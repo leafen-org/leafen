@@ -278,9 +278,6 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const rowWindow = snapshot.rowWindow;
   const { rows: shown, hasMore } = useMemo(() => rowWindow && !rowWindow.perGroup ? tableRowWindow(scoped, rowWindow.count, rowWindow.made) : { rows: scoped, hasMore: false }, [rowWindow, scoped]);
   useEffect(() => { if (faded.size && subitemFilterScope(view.config) !== "parents") setExpandedRows((current) => new Set([...current, ...faded])); }, [faded, view.config]);
-  const barColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, properties, {
-    pagesById, currentPageId: snapshot.contextPageId, currentUserId: snapshot.currentUserId,
-  }, snapshot.queryBounds), [pagesById, properties, snapshot.contextPageId, snapshot.currentUserId, snapshot.queryBounds, view.config]);
   const subtask = view.config?.subtasks;
   // With sub-items on every row and bar starts with its toggle, whether it holds any or not, and an open
   // one ends in the line that adds one.
@@ -312,6 +309,9 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       propsByDatabaseId: { ...snapshot.propertyValueContext.propsByDatabaseId, [snapshot.dataSource.id]: properties },
       snapshotIdentity: snapshot.snapshotIdentity }),
     [pagesById, properties, snapshot]);
+  // Its bars' colors read their values as its bars do (conditionalColorModel.ts).
+  const barColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, properties, { ...propertyValueContext,
+    currentPageId: snapshot.contextPageId }, snapshot.queryBounds), [propertyValueContext, properties, snapshot.contextPageId, snapshot.queryBounds, view.config]);
   const dateProperties = viewDateSources(properties);
   const startProperty = dateProperties.find((property) => property.id === view.config?.timelineBy) ??
     dateProperties.find((property) => property.id === view.config?.calendarBy) ?? firstViewDateSource(dateProperties);

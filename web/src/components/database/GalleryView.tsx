@@ -207,9 +207,6 @@ export function GalleryView({
     [snapshot.dataSource, snapshot.databaseFeatures, snapshot.workspaceId]);
   // A card its conditional colors match takes the color whole: its preview
   // and title alike.
-  const cardColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, {
-    pagesById, currentPageId: snapshot.contextPageId, currentUserId: snapshot.currentUserId,
-  }, snapshot.queryBounds), [pagesById, props, snapshot.contextPageId, snapshot.currentUserId, snapshot.queryBounds, view.config]);
   const presentation = useMemo(
     () => projectCardViewSubitems(database, view, rows, snapshot.queryBounds),
     [database, rows, snapshot.queryBounds, view],
@@ -287,6 +284,9 @@ export function GalleryView({
     },
     snapshotIdentity: snapshot.snapshotIdentity,
   }), [pagesById, props, snapshot]);
+  // Its cards' colors read their values as its cards do (conditionalColorModel.ts).
+  const cardColor = useMemo(() => conditionalColorResolver(viewConfig, props, { ...propertyValueContext, currentPageId: snapshot.contextPageId },
+    snapshot.queryBounds), [propertyValueContext, props, snapshot.contextPageId, snapshot.queryBounds, viewConfig]);
   // Page find reads a long gallery's cards from their data, drawn or not (GalleryWindow.tsx).
   const searchContext = useMemo(() => ({ props, pagesById, currentPageId: snapshot.contextPageId, bounds: snapshot.queryBounds }),
     [pagesById, props, snapshot.contextPageId, snapshot.queryBounds]);

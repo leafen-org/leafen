@@ -171,9 +171,6 @@ export function CalendarView({
     config: snapshot.view.config as ViewConfig,
     position: 0,
   }), [snapshot.view]);
-  const cardColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, {
-    pagesById, currentPageId: snapshot.contextPageId, currentUserId: snapshot.currentUserId,
-  }, snapshot.queryBounds), [pagesById, props, snapshot.contextPageId, snapshot.currentUserId, snapshot.queryBounds, view.config]);
   const database = useMemo(() => dataSourcePage(snapshot.dataSource, snapshot.workspaceId, 0, { databaseFeatures: snapshot.databaseFeatures }),
     [snapshot.dataSource, snapshot.databaseFeatures, snapshot.workspaceId]);
   const presentation = useMemo(
@@ -191,6 +188,9 @@ export function CalendarView({
     },
     snapshotIdentity: snapshot.snapshotIdentity,
   }), [pagesById, props, snapshot.contextIdentity, snapshot.dataSource.id, snapshot.propertyValueContext, snapshot.snapshotIdentity]);
+  // Its cards' colors read their values as its cards do (conditionalColorModel.ts).
+  const cardColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, { ...propertyValueContext,
+    currentPageId: snapshot.contextPageId }, snapshot.queryBounds), [propertyValueContext, props, snapshot.contextPageId, snapshot.queryBounds, view.config]);
   const dateProps = viewDateSources(props);
   const dateProp = dateProps.find((property) => property.id === view.config?.calendarBy) ?? firstViewDateSource(dateProps);
   // A rollup's dates are its related pages': its cards stay where those put

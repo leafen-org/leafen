@@ -112,6 +112,27 @@ function matchingConditions(group: FilterGroup, properties: readonly DbProperty[
 
 type MatchingSetting = ConditionalColorSetting & { conditions: FilterGroup | null };
 
+/**
+ * What a view's colors read its pages' values with: the read its cells draw
+ * them from (PropertyValueReadContext) — the pages it has read, related ones
+ * beside its own, and every database's properties — and the page it sits in.
+ * A formula or a rollup reading through a relation works out from them as
+ * its cell does, so a color matches the value its cell shows: without the
+ * related databases' properties, a formula following sub-items read every
+ * related page's value as empty and colored its row as if it were so.
+ */
+export type ConditionalColorRead = {
+  pagesById: Readonly<Record<string, Page>>;
+  propsByDatabaseId: Readonly<Record<string, readonly DbProperty[]>>;
+  userId?: string;
+  currentPageId?: string;
+};
+
+function colorQueryContext(properties: DbProperty[], read: ConditionalColorRead, bounds: QueryBounds) {
+  return { props: properties, pagesById: read.pagesById as Record<string, Page>, propsByDb: read.propsByDatabaseId as Record<string, DbProperty[]>,
+    currentPageId: read.currentPageId, currentUserId: read.userId, bounds };
+}
+
 /** A view's settings, each with the conditions it matches by, read once for all its pages. */
 function matchingSettings(settings: readonly ConditionalColorSetting[], properties: DbProperty[]): MatchingSetting[] {
   const byId = new Map(properties.map((property) => [property.id, property]));
@@ -133,12 +154,12 @@ export function conditionalColorFor(
   row: Page,
   settings: readonly (ConditionalColorSetting | MatchingSetting)[],
   properties: DbProperty[],
-  context: { pagesById: Record<string, Page>; currentPageId?: string; currentUserId?: string },
+  context: ConditionalColorRead,
   bounds: QueryBounds,
 ): ConditionalColorMatch | null {
   if (!settings.length) return null;
   const byId = new Map(properties.map((property) => [property.id, property]));
-  const queryContext = { props: properties, pagesById: context.pagesById, currentPageId: context.currentPageId, currentUserId: context.currentUserId, bounds };
+  const queryContext = colorQueryContext(properties, context, bounds);
   for (const setting of settings) {
     const property = byId.get(setting.propertyId);
     if (!property) continue;
@@ -163,12 +184,12 @@ export function conditionalCellColorsFor(
   row: Page,
   settings: readonly (ConditionalColorSetting | MatchingSetting)[],
   properties: DbProperty[],
-  context: { pagesById: Record<string, Page>; currentPageId?: string; currentUserId?: string },
+  context: ConditionalColorRead,
   bounds: QueryBounds,
 ): ((propertyId: string) => ColorName | null) | null {
   if (!settings.length) return null;
   const byId = new Map(properties.map((property) => [property.id, property]));
-  const queryContext = { props: properties, pagesById: context.pagesById, currentPageId: context.currentPageId, currentUserId: context.currentUserId, bounds };
+  const queryContext = colorQueryContext(properties, context, bounds);
   const matched: Array<{ applyTo: "row" | "property"; propertyId: string; color: ColorName | null }> = [];
   for (const setting of settings) {
     const property = byId.get(setting.propertyId);
@@ -188,7 +209,7 @@ export function conditionalCellColorsFor(
 export function conditionalCellColorResolver(
   config: Record<string, unknown> | undefined,
   properties: DbProperty[],
-  context: { pagesById: Record<string, Page>; currentPageId?: string; currentUserId?: string },
+  context: ConditionalColorRead,
   bounds: QueryBounds,
 ): (row: Page) => ((propertyId: string) => ColorName | null) | null {
   const settings = matchingSettings(conditionalColorSettings(config), properties);
@@ -200,7 +221,7 @@ export function conditionalCellColorResolver(
 export function conditionalColorResolver(
   config: Record<string, unknown> | undefined,
   properties: DbProperty[],
-  context: { pagesById: Record<string, Page>; currentPageId?: string; currentUserId?: string },
+  context: ConditionalColorRead,
   bounds: QueryBounds,
 ): (row: Page) => ConditionalColorMatch | null {
   const settings = matchingSettings(conditionalColorSettings(config), properties);

@@ -99,9 +99,9 @@ export function MapView({
   const placeless = useMemo(() => placeProperty
     ? rows.filter((row) => !isPlaceValue(cellValue(row, placeProperty)))
     : [], [placeProperty, rows]);
-  const pinColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, properties, {
-    pagesById: snapshot.propertyValueContext.pagesById as Record<string, Page>, currentUserId: snapshot.propertyValueContext.userId,
-  }, snapshot.queryBounds), [properties, snapshot.propertyValueContext, snapshot.queryBounds, view.config]);
+  // Its pins' colors read their values as its cards do (conditionalColorModel.ts).
+  const pinColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, properties, snapshot.propertyValueContext,
+    snapshot.queryBounds), [properties, snapshot.propertyValueContext, snapshot.queryBounds, view.config]);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<MapViewport>({ width: 720, height: 420 });
   // Moved, a view comes back to where its reader left it.

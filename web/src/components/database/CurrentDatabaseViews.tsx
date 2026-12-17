@@ -80,9 +80,8 @@ export function FeedView({
   const properties = snapshot.properties as DbProperty[];
   const visibleProperties = visibleViewProperties(properties, view, snapshot.queryBounds)
     .filter((property) => property.type !== "title");
-  const postColor = conditionalColorResolver(view.config as Record<string, unknown>, properties, {
-    pagesById: snapshot.propertyValueContext.pagesById as Record<string, Page>, currentUserId: snapshot.propertyValueContext.userId,
-  }, snapshot.queryBounds);
+  // Its posts' colors read their values as its posts do (conditionalColorModel.ts).
+  const postColor = conditionalColorResolver(view.config as Record<string, unknown>, properties, snapshot.propertyValueContext, snapshot.queryBounds);
   return (
     <div
       className={styles.feedView}

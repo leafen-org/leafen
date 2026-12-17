@@ -333,8 +333,8 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const { rows: selectedList, shown: selectedShown } = useChosenRowList(selectedRows, allRows, projection.rows, snapshot.sourceRows);
   const widths = properties.map((property) => tableColumnWidth(snapshot.view.config, property.id, property.type));
   const rowColor = useMemo(() => conditionalCellColorResolver(snapshot.view.config, snapshot.properties.map(galleryPresentationProperty), {
-    pagesById: (snapshot.propertyValueContext?.pagesById ?? {}) as Record<string, Page>, currentUserId: snapshot.currentUserId,
-  }, nativeBoardQueryBounds), [snapshot.currentUserId, snapshot.properties, snapshot.propertyValueContext?.pagesById, snapshot.view.config]);
+    pagesById: snapshot.propertyValueContext?.pagesById ?? {}, propsByDatabaseId: snapshot.propertyValueContext?.propsByDatabaseId ?? {}, userId: snapshot.currentUserId,
+  }, nativeBoardQueryBounds), [snapshot.currentUserId, snapshot.properties, snapshot.propertyValueContext, snapshot.view.config]);
   // What a cell shows, as the database's own search reads it; page find
   // reads rows the table has not drawn from it.
   const cellText = useMemo(() => {

@@ -255,9 +255,6 @@ export function ListView({
     config: snapshot.view.config as ViewConfig,
     position: 0,
   }), [snapshot.view]);
-  const rowColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, {
-    pagesById, currentPageId: snapshot.contextPageId,
-  }, snapshot.queryBounds), [pagesById, props, snapshot.contextPageId, snapshot.queryBounds, view.config]);
   const dashboardFiltered = useContext(DashboardFilteredContext);
   const query = viewQuery(view, props, snapshot.queryBounds, dashboardFiltered);
   const subtaskConfig = view.config?.subtasks;
@@ -327,6 +324,9 @@ export function ListView({
     },
     snapshotIdentity: snapshot.snapshotIdentity,
   }), [pagesById, props, snapshot]);
+  // Its rows' colors read their values as its rows do (conditionalColorModel.ts).
+  const rowColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, { ...propertyValueContext,
+    currentPageId: snapshot.contextPageId }, snapshot.queryBounds), [propertyValueContext, props, snapshot.contextPageId, snapshot.queryBounds, view.config]);
   const newPageLabel = t("listView:newPageIn", { dbTitle: snapshot.dataSource.title });
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const newPageButton = (
