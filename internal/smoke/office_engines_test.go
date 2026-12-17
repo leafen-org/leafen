@@ -60,6 +60,10 @@ func TestOfficeEditorsAreTheOffices(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := openSiteData(t, site)
+	var history int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM leafen_schema_migrations`).Scan(&history); err != nil {
+		t.Fatal(err)
+	}
 	asBeforeTheOffice(t, db, owner.id)
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
@@ -97,6 +101,9 @@ func TestOfficeEditorsAreTheOffices(t *testing.T) {
 	}
 	if n := count(`SELECT COUNT(*) FROM leafen_app_packages WHERE hash = ?`, officeTestPackage); n != 1 {
 		t.Error("the app's package is gone")
+	}
+	if n := count(`SELECT COUNT(*) FROM leafen_schema_migrations`); n != history {
+		t.Errorf("the folder's history holds %d migrations after the update, not the %d it had", n, history)
 	}
 }
 
@@ -176,6 +183,18 @@ func noOfficeApps(t *testing.T, site *accessSite, administrator accessPerson) {
 // officeTestPackage names the package the installs before the office ran.
 const officeTestPackage = "0000000000000000000000000000000000000000000000000000000000000ffe"
 
+// undoneAfterTheOffice undoes, by name, what each migration after the
+// office's makes, so it runs again over a folder as a server before the
+// office left it.
+var undoneAfterTheOffice = map[string][]string{
+	// The services' switches: the setting's column and the table of what
+	// happened to accounts while a service was off.
+	"native_service_switches": {
+		`ALTER TABLE leafen_server_settings DROP COLUMN services_off`,
+		`DROP TABLE leafen_service_account_waits`,
+	},
+}
+
 // asBeforeTheOffice makes the folder's data as a server before 0.10.0 left
 // it: its last migration not taken yet, and the two apps installed.
 func asBeforeTheOffice(t *testing.T, db *sql.DB, ownerID string) {
@@ -186,23 +205,50 @@ func asBeforeTheOffice(t *testing.T, db *sql.DB, ownerID string) {
 	}
 	now := time.Now().UnixMilli()
 	manifest, _ := json.Marshal(map[string]any{"schema": 1, "id": "app.leafen.officeeditor", "version": "1.0.0"})
-	// The office's migrations, which change data alone, were the newest as
-	// they came: its taking of the two apps and its hiding of the workspaces
-	// they left. One after them makes this folder another way, as a server
-	// before them left it.
-	var newer int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM leafen_schema_migrations WHERE version >= (SELECT version FROM leafen_schema_migrations
-		WHERE name = 'native_office_engines_taken_from_apps') AND name NOT IN ('native_office_engines_taken_from_apps',
-		'native_office_editor_workspaces_hidden')`).Scan(&newer); err != nil {
+	// The office's migrations, which change data alone, take the two apps and
+	// hide the workspaces they left. The folder's history goes back to just
+	// before the first of them, so they run again as it opens, over the apps
+	// put back below. Every migration after them runs again too, so what each
+	// of those made goes first (undoneAfterTheOffice); one this test doesn't
+	// know yet stops it here, naming the migration to add there.
+	var office int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM leafen_schema_migrations
+		WHERE name IN ('native_office_engines_taken_from_apps', 'native_office_editor_workspaces_hidden')`).Scan(&office); err != nil {
 		t.Fatal(err)
 	}
-	rewound, err := db.Exec(`DELETE FROM leafen_schema_migrations WHERE version >= (SELECT version FROM leafen_schema_migrations
-		WHERE name = 'native_office_engines_taken_from_apps')`)
+	if office != 2 {
+		t.Fatalf("the folder's history holds %d of the office's two migrations", office)
+	}
+	rows, err := db.Query(`SELECT name FROM leafen_schema_migrations WHERE version > (SELECT version FROM leafen_schema_migrations
+		WHERE name = 'native_office_editor_workspaces_hidden') ORDER BY version DESC`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := rewound.RowsAffected(); newer > 0 || n != 2 {
-		t.Fatal("the office's migrations aren't the folder's newest: make the folder as a server before them left it another way")
+	var after []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		after = append(after, name)
+	}
+	if err := rows.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range after {
+		undo, known := undoneAfterTheOffice[name]
+		if !known {
+			t.Fatalf("migration %s comes after the office's: add what undoes it to undoneAfterTheOffice, so it runs again", name)
+		}
+		for _, statement := range undo {
+			if _, err := db.Exec(statement); err != nil {
+				t.Fatalf("undoing %s: %s: %v", name, statement, err)
+			}
+		}
+	}
+	if _, err := db.Exec(`DELETE FROM leafen_schema_migrations WHERE version >= (SELECT version FROM leafen_schema_migrations
+		WHERE name = 'native_office_engines_taken_from_apps')`); err != nil {
+		t.Fatal(err)
 	}
 	for _, statement := range []struct {
 		query string

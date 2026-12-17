@@ -26573,6 +26573,17 @@
    ]
   }
  },
+ "putAdminServices": {
+  "record": "AdministratorServiceSwitchInput",
+  "records": {
+   "AdministratorServiceSwitchInput": [
+    {
+     "name": "on",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "putAdminSsoCompanyGroupsMembers": {
   "record": "CompanyGroupMembersInput",
   "records": {
@@ -36849,6 +36860,18 @@
     "type": "string"
    }
   ]
+ },
+ "switchAdministratorService": {
+  "record": "AdministratorServiceSwitchInput",
+  "records": {
+   "AdministratorServiceSwitchInput": [
+    {
+     "name": "on",
+     "type": "bool"
+    }
+   ]
+  },
+  "answer": "AdministratorServiceList"
  },
  "switcherKeyRevokeReason": {
   "query": [

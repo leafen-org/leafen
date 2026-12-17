@@ -3116,6 +3116,7 @@
   "emailRemoved": "Đã xóa địa chỉ email",
   "auditOutwardConnectionsUpdate": "Đã bật hoặc tắt kết nối bên ngoài",
   "auditPushRelayUpdate": "Đã bật hoặc tắt thông báo đẩy của ứng dụng điện thoại chính thức",
+  "auditServicesUpdate": "Trạng thái dịch vụ đã thay đổi",
   "auditCommercialLicenseUpdate": "Đã thay đổi tệp giấy phép thương mại",
   "auditCommercialLicenseRevokedUpdate": "Đã thay đổi tình trạng thu hồi giấy phép thương mại",
   "auditDetailRevoked": "Đã thu hồi: {{value}}",

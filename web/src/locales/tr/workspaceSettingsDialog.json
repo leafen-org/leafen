@@ -3201,6 +3201,7 @@
   "emailRemoved": "E-posta adresi kaldırıldı",
   "auditOutwardConnectionsUpdate": "Dış bağlantılar açıldı veya kapatıldı",
   "auditPushRelayUpdate": "Resmi telefon uygulaması push'u açıldı veya kapatıldı",
+  "auditServicesUpdate": "Hizmet durumu değiştirildi",
   "auditCommercialLicenseUpdate": "Ticari lisans dosyası değişti",
   "auditCommercialLicenseRevokedUpdate": "Ticari lisans iptal durumu değişti",
   "auditDetailRevoked": "İptal: {{value}}",

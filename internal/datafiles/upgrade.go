@@ -71,6 +71,10 @@ func Upgrade(ctx context.Context, dataDir, keep string, documents func() error, 
 	maintenance.keep = keep
 	maintenance.Unlock()
 	for _, file := range Services() {
+		// A service that is off keeps its file as it is, closed (rest.go).
+		if Resting(file) {
+			continue
+		}
 		from, err := upgradeService(ctx, dataDir, keep, file)
 		if err == nil {
 			if err := forgetFailure(keep, file.Service); err != nil {

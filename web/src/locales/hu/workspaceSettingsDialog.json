@@ -3201,6 +3201,7 @@
   "emailRemoved": "E-mail-cím eltávolítva",
   "auditOutwardConnectionsUpdate": "Külső kapcsolatok be- vagy kikapcsolása",
   "auditPushRelayUpdate": "Hivatalos telefonos app push be- vagy kikapcsolása",
+  "auditServicesUpdate": "Szolgáltatás állapota módosult",
   "auditCommercialLicenseUpdate": "Kereskedelmi licencfájl megváltozott",
   "auditCommercialLicenseRevokedUpdate": "Kereskedelmi licenc visszavonása megváltozott",
   "auditDetailRevoked": "Visszavonva: {{value}}",

@@ -3201,6 +3201,7 @@
   "emailRemoved": "Anwani ya barua pepe imeondolewa",
   "auditOutwardConnectionsUpdate": "Miunganisho ya nje yamewashwa au kuzimwa",
   "auditPushRelayUpdate": "Push ya programu rasmi ya simu imewashwa au imezimwa",
+  "auditServicesUpdate": "Hali ya huduma imebadilika",
   "auditCommercialLicenseUpdate": "Faili ya leseni ya kibiashara imebadilishwa",
   "auditCommercialLicenseRevokedUpdate": "Hali ya ubatilishaji wa leseni ya kibiashara imebadilishwa",
   "auditDetailRevoked": "Imebatilishwa: {{value}}",

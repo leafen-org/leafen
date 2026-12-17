@@ -168,7 +168,8 @@
       "tsName": "AdministratorServiceState",
       "tsValuesName": "administratorServiceStates",
       "values": [
-        { "goName": "administratorServiceRunning", "tsName": "running", "value": "running" }
+        { "goName": "administratorServiceRunning", "tsName": "running", "value": "running" },
+        { "goName": "administratorServiceOff", "tsName": "off", "value": "off" }
       ]
     },
     {
@@ -676,14 +677,26 @@
         { "goName": "StorageBytes", "jsonName": "storageBytes", "goType": "int64", "tsType": "number" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Switchable", "jsonName": "switchable", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Needs", "jsonName": "needs", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Next", "jsonName": "next", "goType": "string", "tsType": "AdministratorServiceState", "optional": true }
       ]
     },
     {
       "goName": "administratorServiceList",
       "tsName": "AdministratorServiceList",
       "fields": [
-        { "goName": "Items", "jsonName": "items", "goType": "[]administratorService", "tsType": "AdministratorService[]" }
+        { "goName": "Items", "jsonName": "items", "goType": "[]administratorService", "tsType": "AdministratorService[]" },
+        { "goName": "SetByEnvironment", "jsonName": "setByEnvironment", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Restart", "jsonName": "restart", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "administratorServiceSwitchInput",
+      "tsName": "AdministratorServiceSwitchInput",
+      "fields": [
+        { "goName": "On", "jsonName": "on", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {

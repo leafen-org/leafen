@@ -2170,10 +2170,11 @@
     "unreachableOff": "Die Liste der widerrufenen Lizenzen kann hier nicht gelesen werden: Verbindungen nach außen sind ausgeschaltet, oder diese Version nennt dafür keine Adresse. Die Lizenz gilt über ihre Signatur."
   },
   "services": {
-    "meta": "Die Dienste, die dieser Server ausführt, jeweils in einer Zeile. Was in einem Dienst steckt, verwalten dessen eigene Admins im Dienst.",
+    "meta": "Die Dienste, die dieser Server ausführt, jeweils eine Zeile. Messenger, Drive und Office werden für alle auf dem Server ein- oder ausgeschaltet. Die Inhalte eines Dienstes werden von dessen eigenen Administrator/-innen im Dienst verwaltet.",
     "state": {
       "running": "Wird ausgeführt",
-      "other": "Nicht aktiv"
+      "other": "Nicht aktiv",
+      "off": "Aus"
     },
     "people_one": "{{count}} Person",
     "people_other": "{{count}} Personen",
@@ -2181,7 +2182,23 @@
     "open": "Öffnen",
     "openNamed": "{{name}} öffnen",
     "readFailed": "Die Dienste konnten nicht geladen werden.",
-    "platform": "Apps verwalten"
+    "platform": "Apps verwalten",
+    "switch": {
+      "named": "Dienststatus {{name}}",
+      "locked": "Die Servereinstellung LEAFEN_SERVICES, die beim Start angegeben wird, legt fest, welche Dienste eingeschaltet sind. Um sie zu ändern, ändere diese Einstellung und starte den Server neu.",
+      "needs": "Nur verfügbar, solange {{needs}} eingeschaltet ist.",
+      "offTitle": "{{name}} für alle deaktivieren?",
+      "offBody": "{{name}} verschwindet für alle auf dem Server: Der Dienst wird vom Startbildschirm und aus der Desktop-App entfernt, und seine Seiten, API, WebDAV sowie Agent- und MCP-Tools antworten, als wäre er nicht vorhanden. Seine Daten bleiben unverändert und sind wieder verfügbar, wenn du den Dienst erneut einschaltest.",
+      "officeFiles": "An Seiten angehängte Word-, Excel- und PowerPoint-Dateien werden in der Vorschau geöffnet, und Hangul-Dateien werden heruntergeladen.",
+      "driveOffice": "Office wird dabei ebenfalls deaktiviert.",
+      "onTitle": "{{name}} für alle aktivieren?",
+      "onBody": "{{name}} kehrt für alle auf dem Server zurück, zusammen mit den Daten, die während der Deaktivierung erhalten geblieben sind.",
+      "restartManual": "Die Änderung wird wirksam, wenn Leafen seinen Server neu startet. Drücke danach auf „Jetzt neu starten“ oder schließe die App und öffne sie erneut.",
+      "waiting": "Der neue Dienststatus gilt beim nächsten Start des Servers oder der App.",
+      "turnOff": "Deaktivieren",
+      "turnOn": "Aktivieren",
+      "failed": "Der Dienststatus konnte nicht geändert werden."
+    }
   },
   "moved": {
     "workspacesTitle": "Workspaces",

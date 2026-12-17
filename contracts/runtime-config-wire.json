@@ -283,6 +283,13 @@
           "goType": "[]string",
           "tsType": "string[]",
           "optional": true
+        },
+        {
+          "goName": "ServicesOff",
+          "jsonName": "servicesOff",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
         }
       ]
     }

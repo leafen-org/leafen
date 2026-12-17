@@ -17,6 +17,7 @@ import { afterPageMade } from "@/lib/pagesNotYetMade";
 import type { Session } from "@/types";
 import type { EmbedDocumentKind } from "@/lib/documentKinds";
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
+import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { readShownText } from "../../../../shared-web/src/readText";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 import styles from "./AppFileOpener.module.css";
@@ -74,10 +75,12 @@ const frameAddress = () => /^https?:$/u.test(window.location.protocol) && isActi
  * Where the Office Editor's package files are for the person, at the frame's
  * server: the frame draws a Word file's or a deck's text in the editor's faces
  * from there (internal/app/documentpreview light-fonts.js), as the office's
- * reading does. Asked once a page; null where the server has no editors.
+ * reading does. Asked once a page; null where the server has no editors —
+ * none where it has the office off, which isn't asked (lib/serverServices.ts).
  */
 let editorFiles: Promise<string | null> | null = null;
-const editorFilesAt = () => (editorFiles ??= fetchSignedIn("/office/engine/info").then(async (answer) => {
+const editorFilesAt = () => (editorFiles ??= fetchRuntimeConfig().then(({ config }) => (config.services?.includes("office")
+  ? fetchSignedIn("/office/engine/info") : Promise.reject(new Error("the office is off")))).then(async (answer) => {
   const info = answer.ok ? ((await answer.json()) as { available?: boolean; base?: string }) : null;
   return info?.available && info.base?.startsWith("/office/engine/") ? new URL(info.base, frameAddress()).href : null;
 }).catch(() => null));

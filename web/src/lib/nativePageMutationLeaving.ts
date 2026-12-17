@@ -12,7 +12,7 @@ import { tabsAlive, thisTab } from "./typedDrafts";
 import { serverScopedName } from "./serverOrigin";
 import { localBoxIfSettled, localEncryptionMode } from "./localLock";
 import { changesGoingTogether, settingsGoingTogether } from "./nativeLeavingTogether";
-import { keptPastListFirst, leavingChangesListName, leavingOverflow } from "./nativeLeavingOverflow";
+import { leavingChangesListName, leavingOverflow } from "./nativeLeavingOverflow";
 import { leavingListReader } from "./nativeLeavingListRead";
 import { nameUnnamedAgain } from "./nativeLeavingUnnamed";
 import { leavingAtOnce } from "./nativeLeavingAtOnce";
@@ -27,8 +27,9 @@ import {
 } from "./leavingChangeRecord";
 
 export type { ElsewhereLeavingChange, LeavingChangesStore, LeavingPageChange } from "./nativeLeavingKinds";
-// `tab` on a change written down on its way: the live tab that wrote it, which sends it itself while it lives.
-type LeavingRecord = (LeavingPageChange & { tab?: string }) | SealedLeavingChange | ElsewhereLeavingChange;
+// `tab` on a change written down on its way: the live tab that wrote it, which sends it itself while it lives;
+// `copied`, a copy of it lies past the list too (nativeLeavingOverflow.ts copy), taken away with it.
+type LeavingRecord = ((LeavingPageChange & { tab?: string }) | SealedLeavingChange) & { copied?: true } | ElsewhereLeavingChange;
 
 /**
  * The page changes that would go with the page: the ones written down as it
@@ -179,9 +180,9 @@ export function createNativePageLeavingChanges(options: {
       if (at >= 0 && (pageLeaving() || !atOnce.forItself(mutationId))) return true;
       const own = { ...records[at] } as LeavingRecord & { tab?: string };
       delete own.tab;
-      // Put past the list first where the browser finishes that write as the page goes, the list naming it: in the
-      // list itself, it went with a browser killed in the minute after (nativeLeavingOverflow.ts keptPastListFirst).
-      const placed = at < 0 && keptPastListFirst() ? putElsewhere(record) ?? record : record;
+      // In the list itself, which a page reloaded at once reads, and a copy past it where the browser may finish that
+      // as the page goes, for a browser killed before the list reached the disk (nativeLeavingOverflow.ts copy).
+      const placed = at < 0 && overflow.copy(mutationId, textOf(record)) ? { ...record, copied: true as const } : record;
       const list = at < 0 ? [...records, placed] : records.map((other, place) => (place === at ? own : other));
       if (!batched) return writeList(list);
       if (!unwritten) {
@@ -207,7 +208,7 @@ export function createNativePageLeavingChanges(options: {
       unwritten = null;
       if (rest.length) localStorage.setItem(leavingKey, `[${rest.map(textOf).join(",")}]`);
       else localStorage.removeItem(leavingKey);
-      for (const other of records) if (other.kind === "elsewhere" && gone.has(other.mutationId)) overflow.drop(other.mutationId);
+      for (const other of records) if ((other.kind === "elsewhere" || "copied" in other) && gone.has(leavingMutationId(other))) overflow.drop(leavingMutationId(other));
       return true;
     } catch {
       return false;
@@ -216,7 +217,7 @@ export function createNativePageLeavingChanges(options: {
   // Big changes written down as they are made (nativeLeavingAtOnce.ts), in the list as it stands now.
   // Sealed at once under the device's own key (leavingChangeRecord.ts); null while this tab has no key yet.
   const sealForDevice = <Record extends LeavingPageChange & { tab?: string; made?: number }>(record: Record) => sealLeavingForDevice(options.userId, leavingKey, record);
-  const atOnce = leavingAtOnce<LeavingRecord>({ userId: options.userId, read: readLeaving, idOf: leavingMutationId, putElsewhere, drop: dropLeaving,
+  const atOnce = leavingAtOnce<LeavingRecord>({ userId: options.userId, read: readLeaving, idOf: leavingMutationId, putElsewhere, copy: overflow.copy, drop: dropLeaving,
     seal: sealForDevice, write: (list) => { unwritten = null; return writeList(list); } });
   const lockBox = () => {
     const gate = localBoxIfSettled(options.userId);

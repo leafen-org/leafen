@@ -3116,6 +3116,7 @@
   "emailRemoved": "Alamat email dihapus",
   "auditOutwardConnectionsUpdate": "Koneksi eksternal diaktifkan atau dinonaktifkan",
   "auditPushRelayUpdate": "Push aplikasi ponsel resmi diaktifkan atau dinonaktifkan",
+  "auditServicesUpdate": "Status layanan diubah",
   "auditCommercialLicenseUpdate": "Perubahan file lisensi komersial",
   "auditCommercialLicenseRevokedUpdate": "Perubahan pencabutan lisensi komersial",
   "auditDetailRevoked": "Dicabut: {{value}}",

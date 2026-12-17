@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
-import { administratorServiceIds, type AdministratorService } from "@/administratorWire.generated";
+import { administratorServiceIds, administratorServiceStates, type AdministratorService } from "@/administratorWire.generated";
 import { openOutsidePage } from "@/lib/outsidePage";
 import { isPackagedClient } from "@/lib/packagedOrigins";
 import { PAGES_PATH, pushRoute } from "@/lib/router";
 import { serverPath } from "@/lib/serverOrigin";
-import { serviceIconUrl } from "../../../../shared-web/src/serviceIcons";
+import { serviceIconUrl, type LeafenService } from "../../../../shared-web/src/serviceIcons";
 
 /** The pages' mark: their service icon, at twice the line's 32 px (ServiceRow.module.css .mark). */
 const PAGES_MARK = serviceIconUrl("pages", 64);
@@ -44,6 +44,10 @@ export function serverServiceLine(service: AdministratorService, t: TFunction<["
   const { id, name: given = "", path = "", icon = "" } = service;
   const name = Object.hasOwn(SERVICE_NAMES, id) ? t(SERVICE_NAMES[id]) : given;
   if (id === administratorServiceIds.pages) return { name, icon: PAGES_MARK, open: () => pushRoute(PAGES_PATH) };
+  // One turned off gives no mark or address of its own: it is drawn with the screens' own icon, and opens nowhere.
+  if (service.state === administratorServiceStates.off && name) {
+    return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? serviceIconUrl(id as LeafenService, 64) : "", open: () => undefined };
+  }
   if (!name || !/^\/(?!\/)/u.test(path)) return undefined;
   return { name, icon, open: () => openServiceAddress(path) };
 }

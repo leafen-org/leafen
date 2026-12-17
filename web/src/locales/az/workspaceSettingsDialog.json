@@ -3201,6 +3201,7 @@
   "emailRemoved": "E-poçt ünvanı silindi",
   "auditOutwardConnectionsUpdate": "Xarici bağlantılar yandırıldı və ya söndürüldü",
   "auditPushRelayUpdate": "Rəsmi telefon tətbiqinin push bildirişlərinin aktivləşdirilməsi və ya söndürülməsi",
+  "auditServicesUpdate": "Xidmət statusu dəyişdirildi",
   "auditCommercialLicenseUpdate": "Kommersiya lisenziyası faylında dəyişiklik",
   "auditCommercialLicenseRevokedUpdate": "Kommersiya lisenziyasının ləğv vəziyyətində dəyişiklik",
   "auditDetailRevoked": "Ləğv edilib: {{value}}",

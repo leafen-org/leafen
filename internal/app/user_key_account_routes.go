@@ -36,7 +36,8 @@ var userKeyKeylessRules = slices.Concat(
 		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
 			closedBecause("Only the person does this, logged in to Leafen itself on that computer: a key doesn't.")
 	},
-		"POST /admin/backups/schedule/restore/restart", "GET /admin/backups/this-computer", "POST /admin/backups/this-computer/folder"),
+		"POST /admin/backups/schedule/restore/restart", "POST /admin/services/restart",
+		"GET /admin/backups/this-computer", "POST /admin/backups/this-computer/folder"),
 	// The desktop app says its computer goes to sleep or it ends, for that
 	// computer's browsers (desktop_notice_asleep.go): a key has no computer.
 	userKeyEach(func(methods, path string) userKeyRule {

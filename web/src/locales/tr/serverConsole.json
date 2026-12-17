@@ -2170,10 +2170,11 @@
     "unreachableOff": "İptal edilen lisanslar listesi burada okunamıyor: dış bağlantılar kapalı ya da bu sürümde liste için bir adres yok. Lisans imzasıyla geçerlidir."
   },
   "services": {
-    "meta": "Bu sunucunun çalıştırdığı hizmetler, her biri bir satırda. Bir hizmetin içindekiler, o hizmetin kendi yöneticileri tarafından hizmetin içinde yönetilir.",
+    "meta": "Bu sunucunun çalıştırdığı hizmetler, her biri tek satırda. Mesajlaşma, Drive ve Office, sunucudaki herkes için açılır veya kapatılır. Bir hizmetin içeriği, o hizmetin kendi yöneticileri tarafından hizmetin içinde yönetilir.",
     "state": {
       "running": "Çalışıyor",
-      "other": "Çalışmıyor"
+      "other": "Çalışmıyor",
+      "off": "Kapalı"
     },
     "people_one": "{{count}} kişi",
     "people_other": "{{count}} kişi",
@@ -2181,7 +2182,23 @@
     "open": "Aç",
     "openNamed": "{{name}} öğesini aç",
     "readFailed": "Hizmetler yüklenemedi.",
-    "platform": "Uygulamaları yönet"
+    "platform": "Uygulamaları yönet",
+    "switch": {
+      "named": "{{name}} hizmeti durumu",
+      "locked": "Sunucunun başlangıçta verilen LEAFEN_SERVICES ayarı, hangi hizmetlerin açık olduğunu belirler. Bunları değiştirmek için bu ayarı değiştirip sunucuyu yeniden başlatın.",
+      "needs": "Yalnızca {{needs}} açıkken kullanılabilir.",
+      "offTitle": "{{name}} herkes için kapatılsın mı?",
+      "offBody": "{{name}}, sunucudaki herkes için ortadan kalkar: başlangıç ekranından ve masaüstü uygulamasından çıkar; sayfaları, API'si, WebDAV'ı, ajan ve MCP araçları sanki hiç yokmuş gibi yanıt verir. Verileri olduğu gibi kalır ve yeniden açtığınızda geri gelir.",
+      "officeFiles": "Sayfalara eklenen Word, Excel ve PowerPoint dosyaları önizlemede açılır, Hangul dosyaları ise indirilir.",
+      "driveOffice": "Office de onunla birlikte kapanır.",
+      "onTitle": "{{name}} herkes için açılsın mı?",
+      "onBody": "{{name}}, kapalıyken koruduğu verilerle birlikte sunucudaki herkes için geri gelir.",
+      "restartManual": "Leafen sunucusunu yeniden başlattığında değişir. Ardından “Şimdi yeniden başlat” düğmesine basın veya uygulamayı kapatıp yeniden açın.",
+      "waiting": "Yeni hizmet durumu, sunucu veya uygulama bir sonraki kez başladığında geçerli olur.",
+      "turnOff": "Kapat",
+      "turnOn": "Aç",
+      "failed": "Hizmet durumu değiştirilemedi."
+    }
   },
   "moved": {
     "workspacesTitle": "Çalışma alanları",

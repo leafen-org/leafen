@@ -2244,10 +2244,11 @@
     "unreachableOff": "A lista de licenças revogadas não pode ser lida aqui: as ligações externas estão desativadas ou esta versão não indica um endereço para ela. A licença é válida pela sua assinatura."
   },
   "services": {
-    "meta": "Os serviços executados por este servidor, um por linha. O que está dentro de um serviço é gerido pelos administradores desse serviço, no próprio serviço.",
+    "meta": "Os serviços que este servidor executa, um por linha. O Mensageiro, o Drive e o Office são ligados ou desligados para todos no servidor. O conteúdo de cada serviço é gerido pelos administradores do próprio serviço, dentro desse serviço.",
     "state": {
       "running": "Em execução",
-      "other": "Parado"
+      "other": "Parado",
+      "off": "Desligado"
     },
     "people_one": "{{count}} pessoa",
     "people_many": "{{count}} de pessoas",
@@ -2256,7 +2257,23 @@
     "open": "Abrir",
     "openNamed": "Abrir {{name}}",
     "readFailed": "Não foi possível carregar os serviços.",
-    "platform": "Gerir apps"
+    "platform": "Gerir apps",
+    "switch": {
+      "named": "Estado do serviço {{name}}",
+      "locked": "A definição LEAFEN_SERVICES do servidor, fornecida no arranque, determina quais os serviços que estão ligados. Para os alterar, altere essa definição e reinicie o servidor.",
+      "needs": "Disponível apenas enquanto o serviço {{needs}} estiver ligado.",
+      "offTitle": "Desligar {{name}} para todos?",
+      "offBody": "O serviço {{name}} deixa de estar disponível para todos no servidor: desaparece do ecrã de início e da aplicação de ambiente de trabalho, e as suas páginas, API, WebDAV e ferramentas de agentes e MCP respondem como se não existisse. Os dados mantêm-se tal como estão e voltam quando o voltar a ligar.",
+      "officeFiles": "Os ficheiros Word, Excel e PowerPoint anexados às páginas abrem na pré-visualização e os ficheiros Hangul são transferidos.",
+      "driveOffice": "O Office também é desligado.",
+      "onTitle": "Ligar {{name}} para todos?",
+      "onBody": "O serviço {{name}} volta a estar disponível para todos no servidor, com os dados que manteve enquanto esteve desligado.",
+      "restartManual": "A alteração é aplicada quando o Leafen reiniciar o servidor. Depois, prima «Reiniciar agora» ou feche a aplicação e volte a abri-la.",
+      "waiting": "O novo estado do serviço aplica-se quando o servidor ou a aplicação iniciar novamente.",
+      "turnOff": "Desligar",
+      "turnOn": "Ligar",
+      "failed": "Não foi possível alterar o estado do serviço."
+    }
   },
   "moved": {
     "workspacesTitle": "Espaços de trabalho",

@@ -39,6 +39,8 @@ const settingsFields: Record<string, string> = {
   read_log: "auditReadLogUpdate",
   outward_connections: "auditOutwardConnectionsUpdate",
   push_relay: "auditPushRelayUpdate",
+  // A service turned on or off for the whole server, from and to the services off (administrator_service_switches.go).
+  services: "auditServicesUpdate",
   google_return_address: "auditSignInReturnUpdate",
   oidc_return_address: "auditSignInReturnUpdate",
   git_install: "auditGitInstall",

@@ -40,7 +40,9 @@ time. The server's administrator also
 has **Server admin** beside it in **Settings** (the gear), and at the foot of
 the admin console's menu, which opens the server admin page. In a browser,
 your account's menu (your picture) has **Start screen**, back to the server's
-start screen.
+start screen. A server's administrator may turn the drive off for everyone
+([Self-hosting](../self-hosting.md#services)), the office with it: what it
+keeps waits, as it was, until it is turned on again.
 
 The drive and the office, like the messenger, call their organization by the
 server's name — the one the start screen and the server admin page show, the

@@ -17,7 +17,8 @@ func mountPlatform() {
 	}
 	// The drive offers the apps that open or make its files (drive.go).
 	platformDriveApps = service.DriveApps
-	app.RegisterService(app.Service{Name: service.Name, Title: service.Title, Prefix: service.Prefix, Routes: service.Routes,
+	// Each of its apps is installed and removed by itself: the platform isn't turned off as a whole (app.Service's Always).
+	app.RegisterService(app.Service{Name: service.Name, Title: service.Title, Always: true, Prefix: service.Prefix, Routes: service.Routes,
 		Answers: service.Answers, Changes: service.Changes, Delivery: service.Delivery, Departure: service.Departure,
 		AgentAsks: service.AgentAsks, AppQuestion: service.AppQuestion, ToolGroups: service.ToolGroups, AppsInstalled: service.AppsInstalled,
 		Shutdown: service.Shutdown, AppNames: service.AppNames, AppSlugs: service.AppSlugs, Methods: service.Methods, OpenToAnyone: service.OpenToAnyone,

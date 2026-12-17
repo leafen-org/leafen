@@ -22,7 +22,9 @@ type Set struct {
 	asks      func(ctx context.Context, identity account.Identity) (bool, error)
 	apps      func(ctx context.Context, identity account.Identity, service string) (account.AppMay, error)
 	// hearers are told every request for access a holding service tells (requests.go).
-	hearers []func(ctx context.Context, request Request)
+	hearers []hearer
+	// on says whether a service is on at this start (UseOn).
+	on func(service string) bool
 }
 
 var server = &Set{}
@@ -45,6 +47,16 @@ func (set *Set) Register(provider Provider) {
 		panic(fmt.Sprintf("leafen: the links of %q are registered twice", provider.Service))
 	}
 	set.providers = append(set.providers, provider)
+}
+
+// UseOn tells the set which services are on at this start: one its
+// administrator turned off has no links — they read as no service's, as on a
+// server without it — and hears no requests, though its provider stays
+// registered for a start that turns it on again.
+func (set *Set) UseOn(on func(service string) bool) {
+	set.mu.Lock()
+	defer set.mu.Unlock()
+	set.on = on
 }
 
 // UseOrigins tells the set the addresses the server answers at, as the
@@ -276,8 +288,11 @@ func (set *Set) provider(ctx context.Context, address string) (Provider, string,
 // an origin.
 func (set *Set) read(ctx context.Context) ([]Provider, func(string) (string, bool)) {
 	set.mu.RLock()
-	providers, origins := slices.Clone(set.providers), set.origins
+	providers, origins, on := slices.Clone(set.providers), set.origins, set.on
 	set.mu.RUnlock()
+	if on != nil {
+		providers = slices.DeleteFunc(providers, func(provider Provider) bool { return !on(provider.Service) })
+	}
 	var known []string
 	read := false
 	return providers, func(address string) (string, bool) {

@@ -2096,17 +2096,34 @@
     "unreachableOff": "Daftar lisensi yang dicabut tidak dapat dibaca di sini: koneksi keluar dimatikan, atau versi ini tidak menyebutkan alamatnya. Lisensi tetap berlaku berdasarkan tanda tangannya."
   },
   "services": {
-    "meta": "Layanan yang dijalankan server ini, satu baris masing-masing. Isi sebuah layanan dikelola oleh administrator layanan itu sendiri, di dalam layanan tersebut.",
+    "meta": "Layanan yang dijalankan server ini, satu baris per layanan. Messenger, Drive, dan Office dinyalakan atau dimatikan untuk semua orang di server. Isi setiap layanan dikelola oleh administrator layanan itu sendiri, di dalam layanan tersebut.",
     "state": {
       "running": "Berjalan",
-      "other": "Tidak berjalan"
+      "other": "Tidak berjalan",
+      "off": "Nonaktif"
     },
     "people_other": "{{count}} orang",
     "storage": "{{size}} tersimpan",
     "open": "Buka",
     "openNamed": "Buka {{name}}",
     "readFailed": "Tidak dapat memuat layanan.",
-    "platform": "Kelola aplikasi"
+    "platform": "Kelola aplikasi",
+    "switch": {
+      "named": "Status layanan {{name}}",
+      "locked": "Pengaturan LEAFEN_SERVICES pada server, yang diberikan saat mulai, menentukan layanan mana yang aktif. Untuk mengubahnya, ubah pengaturan tersebut lalu mulai ulang server.",
+      "needs": "Hanya tersedia saat {{needs}} aktif.",
+      "offTitle": "Nonaktifkan {{name}} untuk semua orang?",
+      "offBody": "{{name}} hilang untuk semua orang di server: layanan ini keluar dari layar mulai dan aplikasi desktop, dan halaman, API, WebDAV, serta alat agent dan MCP-nya merespons seolah-olah tidak ada. Datanya tetap seperti semula dan kembali saat Anda mengaktifkannya lagi.",
+      "officeFiles": "File Word, Excel, dan PowerPoint yang dilampirkan ke halaman terbuka di pratinjau, sedangkan file Hangul diunduh.",
+      "driveOffice": "Office ikut dinonaktifkan.",
+      "onTitle": "Aktifkan {{name}} untuk semua orang?",
+      "onBody": "{{name}} kembali untuk semua orang di server, bersama data yang disimpannya saat nonaktif.",
+      "restartManual": "Perubahan berlaku saat Leafen memulai ulang servernya. Setelah itu, tekan Mulai ulang sekarang, atau tutup aplikasi lalu buka lagi.",
+      "waiting": "Status layanan yang baru berlaku saat server atau aplikasi dijalankan berikutnya.",
+      "turnOff": "Nonaktifkan",
+      "turnOn": "Aktifkan",
+      "failed": "Tidak dapat mengubah status layanan."
+    }
   },
   "moved": {
     "workspacesTitle": "Ruang kerja",

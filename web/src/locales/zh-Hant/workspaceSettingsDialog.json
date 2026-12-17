@@ -3116,6 +3116,7 @@
   "emailRemoved": "已移除電子郵件地址",
   "auditOutwardConnectionsUpdate": "外部連接已開啟或關閉",
   "auditPushRelayUpdate": "官方手機應用程式推播開啟或關閉",
+  "auditServicesUpdate": "服務狀態已變更",
   "auditCommercialLicenseUpdate": "商業授權檔案變更",
   "auditCommercialLicenseRevokedUpdate": "商業授權撤銷狀態變更",
   "auditDetailRevoked": "已撤銷：{{value}}",

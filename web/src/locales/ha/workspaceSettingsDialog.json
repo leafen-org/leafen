@@ -3201,6 +3201,7 @@
   "emailRemoved": "An cire adireshin imel",
   "auditOutwardConnectionsUpdate": "An kunna ko kashe haɗin waje",
   "auditPushRelayUpdate": "An kunna ko an kashe push ɗin manhajar wayar hannu ta hukuma",
+  "auditServicesUpdate": "An canza matsayin sabis",
   "auditCommercialLicenseUpdate": "An canza fayil ɗin lasisin kasuwanci",
   "auditCommercialLicenseRevokedUpdate": "An canza yanayin sokewar lasisin kasuwanci",
   "auditDetailRevoked": "An soke: {{value}}",

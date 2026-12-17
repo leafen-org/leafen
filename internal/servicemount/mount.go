@@ -19,6 +19,12 @@ package servicemount
 // server starts, made from empty on a new server or one that never ran it,
 // and in every backup, restore, replica and upgrade. A program calls it
 // once, before it makes its server.
+//
+// The server's administrators turn the messenger, the drive and the office
+// off (internal/app's service_switches.go), which each start of the server
+// reads: a service that is off stays mounted here, its file kept in every
+// backup, but the server answers as one without it and never opens its file,
+// so nothing of it runs.
 func Mount() {
 	mountMessenger()
 	mountDrive()

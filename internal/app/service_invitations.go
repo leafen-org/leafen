@@ -268,9 +268,10 @@ func describeServiceInvitation(app core.App, invitation serviceInvitation, respo
 }
 
 // serviceTitle is what people call a service, in the server's own words
-// (Service.Title), or its name where it gave none or isn't mounted.
+// (Service.Title), on or off, or its name where it gave none or isn't
+// mounted.
 func serviceTitle(name string) string {
-	for _, service := range services {
+	for _, service := range mountedServices {
 		if service.Name == name && service.Title != "" {
 			return service.Title
 		}

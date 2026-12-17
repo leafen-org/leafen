@@ -2244,10 +2244,11 @@
     "unreachableOff": "Impossible de lire ici la liste des licences révoquées : les connexions externes sont désactivées, ou cette version n’indique aucune adresse pour la liste. La licence reste valable grâce à sa signature."
   },
   "services": {
-    "meta": "Les services exécutés par ce serveur, un par ligne. Le contenu d’un service est géré par les administrateurs de ce service, dans le service.",
+    "meta": "Les services que ce serveur exécute, un par ligne. La messagerie, le drive et le bureau sont activés ou désactivés pour tout le monde sur le serveur. Le contenu d’un service est géré par ses propres administrateurs, dans le service.",
     "state": {
       "running": "En cours",
-      "other": "Arrêté"
+      "other": "Arrêté",
+      "off": "Désactivé"
     },
     "people_one": "{{count}} personne",
     "people_many": "{{count}} personnes",
@@ -2256,7 +2257,23 @@
     "open": "Ouvrir",
     "openNamed": "Ouvrir {{name}}",
     "readFailed": "Impossible de charger les services.",
-    "platform": "Gérer les applications"
+    "platform": "Gérer les applications",
+    "switch": {
+      "named": "État du service {{name}}",
+      "locked": "Le paramètre LEAFEN_SERVICES du serveur, fourni au démarrage, détermine quels services sont activés. Pour les modifier, modifiez ce paramètre et redémarrez le serveur.",
+      "needs": "Disponible uniquement lorsque le service {{needs}} est activé.",
+      "offTitle": "Désactiver {{name}} pour tout le monde ?",
+      "offBody": "{{name}} disparaît pour tout le monde sur le serveur : ce service quitte l’écran de démarrage et l’application de bureau, et ses pages, son API, son WebDAV ainsi que ses outils d’agent et MCP répondent comme si le service n’était pas là. Ses données restent telles quelles et reviennent lorsque vous l’activez à nouveau.",
+      "officeFiles": "Les fichiers Word, Excel et PowerPoint joints aux pages s’ouvrent dans l’aperçu, et les fichiers Hangul sont téléchargés.",
+      "driveOffice": "Le bureau est désactivé en même temps.",
+      "onTitle": "Activer {{name}} pour tout le monde ?",
+      "onBody": "{{name}} revient pour tout le monde sur le serveur, avec les données conservées pendant la désactivation.",
+      "restartManual": "La modification prend effet lorsque Leafen redémarre son serveur. Ensuite, appuyez sur « Redémarrer maintenant », ou fermez l’application et rouvrez-la.",
+      "waiting": "Le nouvel état du service sera appliqué au prochain démarrage du serveur ou de l’application.",
+      "turnOff": "Désactiver",
+      "turnOn": "Activer",
+      "failed": "Impossible de modifier l’état du service."
+    }
   },
   "moved": {
     "workspacesTitle": "Espaces de travail",

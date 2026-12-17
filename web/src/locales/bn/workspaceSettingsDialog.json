@@ -3201,6 +3201,7 @@
   "emailRemoved": "ইমেল ঠিকানা সরানো হয়েছে",
   "auditOutwardConnectionsUpdate": "বাইরের সংযোগ চালু বা বন্ধ করা হয়েছে",
   "auditPushRelayUpdate": "অফিসিয়াল ফোন অ্যাপ পুশ চালু বা বন্ধ করা হয়েছে",
+  "auditServicesUpdate": "পরিষেবার অবস্থা পরিবর্তন",
   "auditCommercialLicenseUpdate": "বাণিজ্যিক লাইসেন্স ফাইল পরিবর্তন",
   "auditCommercialLicenseRevokedUpdate": "বাণিজ্যিক লাইসেন্সের প্রত্যাহার পরিবর্তন",
   "auditDetailRevoked": "প্রত্যাহারকৃত: {{value}}",

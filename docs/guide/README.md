@@ -1,7 +1,9 @@
 # The Leafen guide
 
 This guide explains Leafen one feature at a time: its four services — the
-pages, the messenger, the drive and the office — and the apps a server adds.
+pages, the messenger, the drive and the office, the last three each turned
+off for a whole server where its administrator wants
+([Self-hosting](../self-hosting.md#services)) — and the apps a server adds.
 A person reads the chapter they need. An agent connected to Leafen reads the same chapter and gets the
 exact names, limits, defaults and steps, so it can act without guessing.
 

@@ -2096,17 +2096,34 @@
     "unreachableOff": "Không thể đọc danh sách giấy phép đã thu hồi ở đây: kết nối ra ngoài đang tắt, hoặc phiên bản này không có địa chỉ cho danh sách đó. Giấy phép vẫn có giá trị nhờ chữ ký."
   },
   "services": {
-    "meta": "Các dịch vụ máy chủ này chạy, mỗi dòng một dịch vụ. Nội dung bên trong một dịch vụ do quản trị viên của chính dịch vụ đó quản lý, ngay trong dịch vụ.",
+    "meta": "Các dịch vụ máy chủ này chạy, mỗi dòng một dịch vụ. Messenger, Drive và Office được bật hoặc tắt cho mọi người trên máy chủ. Nội dung bên trong một dịch vụ do quản trị viên của chính dịch vụ đó quản lý, ngay trong dịch vụ.",
     "state": {
       "running": "Đang chạy",
-      "other": "Không chạy"
+      "other": "Không chạy",
+      "off": "Tắt"
     },
     "people_other": "{{count}} người",
     "storage": "Đã lưu {{size}}",
     "open": "Mở",
     "openNamed": "Mở {{name}}",
     "readFailed": "Không thể tải các dịch vụ.",
-    "platform": "Quản lý ứng dụng"
+    "platform": "Quản lý ứng dụng",
+    "switch": {
+      "named": "Trạng thái dịch vụ {{name}}",
+      "locked": "Cài đặt LEAFEN_SERVICES của máy chủ, được cung cấp khi khởi động, quyết định dịch vụ nào được bật. Để thay đổi, hãy sửa cài đặt đó và khởi động lại máy chủ.",
+      "needs": "Chỉ khả dụng khi {{needs}} đang bật.",
+      "offTitle": "Tắt {{name}} cho mọi người?",
+      "offBody": "{{name}} biến mất khỏi mọi người trên máy chủ: dịch vụ không còn trên màn hình khởi động và ứng dụng máy tính, còn các trang, API, WebDAV cùng công cụ trợ lý và MCP của dịch vụ sẽ phản hồi như thể dịch vụ không tồn tại. Dữ liệu của dịch vụ vẫn giữ nguyên và sẽ trở lại khi bạn bật dịch vụ lần nữa.",
+      "officeFiles": "Tệp Word, Excel và PowerPoint đính kèm vào trang sẽ mở trong phần xem trước, còn tệp Hangul sẽ được tải xuống.",
+      "driveOffice": "Văn phòng cũng sẽ tắt theo.",
+      "onTitle": "Bật {{name}} cho mọi người?",
+      "onBody": "{{name}} trở lại với mọi người trên máy chủ, cùng dữ liệu mà dịch vụ đã giữ trong lúc tắt.",
+      "restartManual": "Thay đổi này có hiệu lực khi Leafen khởi động lại máy chủ. Sau đó, hãy nhấn Khởi động lại ngay, hoặc đóng ứng dụng rồi mở lại.",
+      "waiting": "Trạng thái dịch vụ mới sẽ được áp dụng khi máy chủ hoặc ứng dụng khởi động lần tới.",
+      "turnOff": "Tắt",
+      "turnOn": "Bật",
+      "failed": "Không thể thay đổi trạng thái dịch vụ."
+    }
   },
   "moved": {
     "workspacesTitle": "Không gian làm việc",

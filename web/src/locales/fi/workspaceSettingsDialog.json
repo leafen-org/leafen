@@ -3201,6 +3201,7 @@
   "emailRemoved": "Sähköpostiosoite poistettu",
   "auditOutwardConnectionsUpdate": "Ulkoiset yhteydet otettu käyttöön tai poistettu käytöstä",
   "auditPushRelayUpdate": "Virallisen puhelinsovelluksen push-ilmoitukset otettu käyttöön tai poistettu käytöstä",
+  "auditServicesUpdate": "Palvelun tila muutettu",
   "auditCommercialLicenseUpdate": "Kaupallisen lisenssitiedoston muutos",
   "auditCommercialLicenseRevokedUpdate": "Kaupallisen lisenssin peruutuksen muutos",
   "auditDetailRevoked": "Peruutettu: {{value}}",

@@ -60,6 +60,13 @@ type Service struct {
 	// each language the web speaks, which a name given here takes the place
 	// of; a language it has none in takes Title.
 	Names map[string]string
+	// Always keeps it on whatever the server's administrators choose: it is
+	// no service of its own to turn off, as the app platform's installed
+	// apps, each installed and removed by itself (service_switches.go).
+	Always bool
+	// Needs, when set, names the service it runs on: it is off while that
+	// one is, as the office is with the drive its files are kept in.
+	Needs string
 	// Prefix is the path its routes answer under, one of the paths kept for
 	// services (servicePrefixes); its handler sees the whole path.
 	Prefix string
@@ -248,6 +255,7 @@ type ServicePagesApp struct {
 	ID, Slug, Name, Icon string
 }
 
+// services are the mounted services on at this start (service_switches.go).
 var services []Service
 
 // servicePrefixes are the paths kept for services, under which the documents
@@ -274,7 +282,7 @@ func RegisterService(service Service) {
 		panic(fmt.Sprintf("leafen: service %q can't answer under %q: a service answers under one of %s",
 			service.Name, service.Prefix, strings.Join(servicePrefixes, ", ")))
 	}
-	for _, mounted := range services {
+	for _, mounted := range mountedServices {
 		if mounted.Prefix == service.Prefix {
 			panic(fmt.Sprintf("leafen: services %q and %q both answer under %q", mounted.Name, service.Name, service.Prefix))
 		}
@@ -291,12 +299,18 @@ func RegisterService(service Service) {
 	checkServiceTakeover(service)
 	checkServiceFileOpeners(service)
 	service.Names = serviceNamesFilled(service)
-	services = append(services, service)
+	// On until a start of the server reads it is off (service_switches.go).
+	mountedServices = append(mountedServices, service)
+	if ServiceOn(service.Name) {
+		services = append(services, service)
+	}
 }
 
-// handServicesDelivery hands each service the server's delivery.
+// handServicesDelivery hands each service the server's delivery: every one
+// mounted, as the server is made before its start reads which are on; one
+// that is off sends nothing, its file closed.
 func handServicesDelivery(server *delivery.Server) {
-	for _, service := range services {
+	for _, service := range mountedServices {
 		if service.Delivery != nil {
 			service.Delivery(server)
 		}
@@ -362,6 +376,9 @@ func registerServiceRoutes(event *core.ServeEvent) {
 		registerServiceBodyLimits(event, service, routes)
 		handServiceTakeover(event.App, service)
 	}
+	// A service on again hears what happened to accounts while it was off (service_switch_waits.go).
+	app := event.App
+	serverBackgroundOf(app).run("services told what waited while they were off", func(ctx context.Context) { tellServicesWhatWaited(ctx, app) })
 }
 
 // serviceMethods are the methods every service's routes answer.

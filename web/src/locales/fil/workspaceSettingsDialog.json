@@ -3201,6 +3201,7 @@
   "emailRemoved": "Naalis ang email address",
   "auditOutwardConnectionsUpdate": "Pag-on o pag-off ng panlabas na koneksyon",
   "auditPushRelayUpdate": "Pag-on o pag-off ng push ng opisyal na phone app",
+  "auditServicesUpdate": "Nagbago ang status ng serbisyo",
   "auditCommercialLicenseUpdate": "Binago ang file ng komersyal na lisensya",
   "auditCommercialLicenseRevokedUpdate": "Binago ang pagbawi ng komersyal na lisensya",
   "auditDetailRevoked": "Binawi: {{value}}",

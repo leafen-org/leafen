@@ -3201,6 +3201,7 @@
   "emailRemoved": "Электрондық пошта мекенжайы жойылды",
   "auditOutwardConnectionsUpdate": "Сыртқы қосылымдар қосылды немесе өшірілді",
   "auditPushRelayUpdate": "Ресми телефон қосымшасының push-хабарландыруын қосу немесе өшіру",
+  "auditServicesUpdate": "Қызмет күйі өзгертілді",
   "auditCommercialLicenseUpdate": "Коммерциялық лицензия файлының өзгеруі",
   "auditCommercialLicenseRevokedUpdate": "Коммерциялық лицензияның күшін жою өзгерісі",
   "auditDetailRevoked": "Күші жойылды: {{value}}",

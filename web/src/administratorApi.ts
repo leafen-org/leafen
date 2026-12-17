@@ -147,6 +147,12 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
     /** The server's services, one summary line each: whether it runs, how many people use it, what it stores. */
     administratorServices: (session: Session, signal?: AbortSignal) =>
       request<AdministratorServiceList>("/admin/services", { signal }, session),
+    /** Turns a service on or off for the whole server; the server starts again on it by itself, or when the app's own is started again. */
+    switchAdministratorService: (session: Session, service: string, on: boolean) =>
+      request<AdministratorServiceList>(`/admin/services/${encodeURIComponent(service)}`, { method: "PUT", body: JSON.stringify({ on }) }, session),
+    /** Starts the server again where a service's switch waits for it. */
+    restartForServiceSwitches: (session: Session) =>
+      request<{ restarting: boolean }>("/admin/services/restart", { method: "POST", body: "{}" }, session),
     /** An organization's workspaces, for its owner and admins: found by name or owner, or one read again by its ID. */
     organizationWorkspaceDirectory: (
       session: Session, organizationId: string, input: { query?: string; cursor?: string; id?: string } = {}, signal?: AbortSignal,

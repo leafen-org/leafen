@@ -38,6 +38,15 @@ func (api *API) UseEditors(has func(ctx context.Context, userID, pack string) (b
 	api.hasEditors = has
 }
 
+// officeAnswers says whether the office's editors answer for a person: not
+// where the server has the office off.
+func (api *API) officeAnswers(ctx context.Context, userID string) (bool, error) {
+	if api.hasEditors == nil {
+		return false, nil
+	}
+	return api.hasEditors(ctx, userID, "office")
+}
+
 func (api *API) appList(ctx context.Context, person member) ([]map[string]any, error) {
 	list := []map[string]any{}
 	app := func(id, name string, more map[string]any) {
@@ -65,9 +74,15 @@ func (api *API) appList(ctx context.Context, person member) ([]map[string]any, e
 			"productUrl":       person.origin + "/office/" + editor.kind,
 			"primaryMimeTypes": texts(editor.types), "primaryFileExtensions": texts(editor.endings)})
 	}
-	outside, err := api.outsideEditors(ctx, api.store.DB())
-	if err != nil {
+	// The editors outside Leafen open under the office's path too: they are
+	// there while the office's own are, which a server turns off with it.
+	outside := []outsideEditor{}
+	if office, err := api.officeAnswers(ctx, person.UserID); err != nil {
 		return nil, err
+	} else if office {
+		if outside, err = api.outsideEditors(ctx, api.store.DB()); err != nil {
+			return nil, err
+		}
 	}
 	for _, one := range outside {
 		found, _ := api.discovery(ctx, one.Address, false)

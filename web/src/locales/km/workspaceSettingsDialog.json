@@ -3116,6 +3116,7 @@
   "emailRemoved": "បានដកអាសយដ្ឋានអ៊ីមែលចេញ",
   "auditOutwardConnectionsUpdate": "ការតភ្ជាប់ខាងក្រៅត្រូវបានបើក ឬបិទ",
   "auditPushRelayUpdate": "បើក ឬបិទការជូនដំណឹងរុញរបស់កម្មវិធីទូរស័ព្ទផ្លូវការ",
+  "auditServicesUpdate": "ស្ថានភាពសេវាកម្មបានផ្លាស់ប្តូរ",
   "auditCommercialLicenseUpdate": "ឯកសារអាជ្ញាបណ្ណពាណិជ្ជកម្មត្រូវបានផ្លាស់ប្តូរ",
   "auditCommercialLicenseRevokedUpdate": "ការដកហូតអាជ្ញាបណ្ណពាណិជ្ជកម្មបានផ្លាស់ប្តូរ",
   "auditDetailRevoked": "បានដកហូត៖ {{value}}",

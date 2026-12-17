@@ -3116,6 +3116,7 @@
   "emailRemoved": "ลบอีเมลเรียบร้อยแล้ว",
   "auditOutwardConnectionsUpdate": "เปิดหรือปิดการเชื่อมต่อภายนอก",
   "auditPushRelayUpdate": "เปิดหรือปิดการแจ้งเตือนพุชของแอพโทรศัพท์ทางการ",
+  "auditServicesUpdate": "เปลี่ยนสถานะบริการแล้ว",
   "auditCommercialLicenseUpdate": "ไฟล์ใบอนุญาตเชิงพาณิชย์เปลี่ยนแปลง",
   "auditCommercialLicenseRevokedUpdate": "การเพิกถอนใบอนุญาตเชิงพาณิชย์เปลี่ยนแปลง",
   "auditDetailRevoked": "ถูกเพิกถอน: {{value}}",

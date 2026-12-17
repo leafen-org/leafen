@@ -3116,6 +3116,7 @@
   "emailRemoved": "အီးမေးလ်လိပ်စာ ဖယ်ရှားပြီးပါပြီ",
   "auditOutwardConnectionsUpdate": "ပြင်ပ ချိတ်ဆက်မှုများ ဖွင့်/ပိတ် ပြောင်းလဲခြင်း",
   "auditPushRelayUpdate": "တရားဝင် ဖုန်းအက်ပ် ပြန်ကြားချက်ကို ဖွင့်ခြင်း သို့မဟုတ် ပိတ်ခြင်း",
+  "auditServicesUpdate": "ဝန်ဆောင်မှု အခြေအနေ ပြောင်းလဲမှု",
   "auditCommercialLicenseUpdate": "စီးပွားရေးလိုင်စင်ဖိုင် ပြောင်းလဲမှု",
   "auditCommercialLicenseRevokedUpdate": "စီးပွားရေးလိုင်စင် ရုပ်သိမ်းမှု ပြောင်းလဲမှု",
   "auditDetailRevoked": "ရုပ်သိမ်းထားသည်: {{value}}",

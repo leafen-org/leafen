@@ -3286,6 +3286,7 @@
   "emailRemoved": "Endereço de e-mail removido",
   "auditOutwardConnectionsUpdate": "Conexões externas ativadas ou desativadas",
   "auditPushRelayUpdate": "Push do app oficial para celular ativado ou desativado",
+  "auditServicesUpdate": "Status do serviço alterado",
   "auditCommercialLicenseUpdate": "Arquivo de licença comercial alterado",
   "auditCommercialLicenseRevokedUpdate": "Revogação da licença comercial alterada",
   "auditDetailRevoked": "Revogado: {{value}}",

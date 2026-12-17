@@ -10,15 +10,24 @@ import (
 	"leafen.org/leafen/internal/drive"
 	v3 "leafen.org/leafen/internal/drive/v3"
 	"leafen.org/leafen/internal/drive/wopi"
+	"leafen.org/leafen/internal/messenger"
 	"leafen.org/leafen/internal/platformmount"
 	"leafen.org/leafen/internal/servicelinks"
 	"leafen.org/leafen/internal/storedfiles"
 )
 
-// driveOn says whether Leafen Drive and its office editors answer: always,
-// in every build (Mount). The drive asks it of each request
-// (drive.Config's Enabled).
-func driveOn(context.Context) bool { return true }
+// driveOn says whether Leafen Drive and its office editors answer: while
+// the server's administrators have it on (app.ServiceOn), which a server
+// reads as it starts; off, its routes aren't mounted at all. The drive asks
+// it of each request (drive.Config's Enabled).
+func driveOn(context.Context) bool { return app.ServiceOn(drive.Name) }
+
+// officeName is the office's name among the server's services.
+const officeName = "office"
+
+// officeOn says whether the office's editors answer beside the drive, as
+// the server's administrators have it (drive.Config's Office).
+func officeOn(context.Context) bool { return app.ServiceOn(officeName) }
 
 // familyDirectory is the organization the Google Workspace-like family —
 // drive, office, calendar, mail — shares on the server (internal/directory):
@@ -28,7 +37,11 @@ func driveOn(context.Context) bool { return true }
 // every backup, restore, replica and upgrade.
 var familyDirectory = sync.OnceValue(func() *directory.Directory {
 	shared := directory.New()
-	datafiles.Register(shared.DataFile())
+	file := shared.DataFile()
+	// The messenger finds the server's people in it too: it stays closed only
+	// while both are off (datafiles.Rest).
+	file.For = []string{drive.Name, messenger.Name}
+	datafiles.Register(file)
 	return shared
 })
 
@@ -102,7 +115,7 @@ var driveReads = []string{
 // by the server's mail and push.
 func mountDrive() {
 	// The organization's file opens before the drive's (familyDirectory).
-	service := drive.New(drive.Config{Enabled: driveOn, Directory: familyDirectory(), Outside: app.ServiceOutsideClient(), Within: app.ServeCallWithin,
+	service := drive.New(drive.Config{Enabled: driveOn, Office: officeOn, Directory: familyDirectory(), Outside: app.ServiceOutsideClient(), Within: app.ServeCallWithin,
 		InstalledApps: driveInstalledApps, Screens: driveScreens})
 	datafiles.Register(service.DataFile())
 	service.StoreFilesIn(storedfiles.Register(drive.Name, service.Holds))
@@ -138,7 +151,8 @@ func mountDrive() {
 	// It opens a page's Word, Excel, PowerPoint and Hangul files in its editors too (app.Service's FileOpeners), in
 	// frames with no origin that read the engines' files at their address (FrameRoutes). It is called as the
 	// service chooser calls it in each language (app.Service's Names), where those openers and its line say it.
-	app.RegisterService(app.Service{Name: "office", Title: "Office",
+	// It keeps its files in the drive, whose API its screens use: it is off while the drive is (app.Service's Needs).
+	app.RegisterService(app.Service{Name: officeName, Title: "Office", Needs: drive.Name,
 		Prefix: "/office/", Routes: service.OfficeRoutes,
 		FileOpeners: officeFileOpeners(service), ServerLanguage: service.ReadFontsAhead, FrameRoutes: []string{drive.EngineFrameRoute},
 		// Its line among the server's services, as the drive's and the messenger's.

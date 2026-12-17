@@ -66,6 +66,9 @@ messenger that works like Slack and to office editors and a drive that work
 like Google Docs and Google Drive, on the same server and the same account.
 Those are still early in their development.
 
+My company already runs on it: its Notion workspace came in through Leafen's
+Notion import, its staff use it, and agents work in it over MCP.
+
 I hope it can keep your precious records the same way.
 
 
@@ -124,20 +127,6 @@ any Leafen can add it. Snake and Team Quiz are samples to try and to build
 from. Page plugins already made keep running.
 
 <p align="center"><img src="assets/readme/grid-apps.png" alt="Leafen's start screen with the pages, the messenger, the drive, the office and two apps, and a game of Snake with three people in one room" width="800" /></p>
-
-## Where it is now
-
-This is the 0.10.0 release. My company already runs on it: its Notion
-workspace came in through Leafen's Notion import, its staff use it, and
-agents work in it over MCP.
-
-| | |
-| --- | --- |
-| Finished | Editing pages and blocks, files and media, getting around (sidebar, search, links), databases (properties, views, filters and sorts, forms, templates, automations, task management) |
-| In use, being finished for 1.0 | Setup and accounts, members and teamspaces, Notion import, API and MCP connections and permissions, sharing and publishing, offline, many tabs and dropped connections |
-| In use, being finished after 1.0 | Organization features, apps |
-| Early in development | Messenger; Drive and its office editors |
-| Next | Phone apps (iOS, Android) |
 
 ## Different from the originals
 
@@ -309,7 +298,7 @@ details are in the [architecture guide](docs/architecture.md).
 | Guide | What it covers |
 | --- | --- |
 | [The Leafen guide](docs/guide/README.md) | Every feature, one chapter each, for people and agents — start here |
-| [Drive](docs/guide/drive.md) · [Office files](docs/guide/office.md) | The drive and its Word, Excel, PowerPoint and Hangul editors |
+| [Drive](docs/guide/drive.md) · [Word, Excel, PowerPoint and Hangul files](docs/guide/office.md) | The drive and its Word, Excel, PowerPoint and Hangul editors |
 | [Installing Leafen](docs/install.md) | Desktop, Docker and source installs, first run — agents follow this document too |
 | [Architecture](docs/architecture.md) | Runtime boundaries, durable sources, permissions, recovery |
 | [Self-hosting](docs/self-hosting.md) | Running Docker, settings, proxies, backups, restores, upgrades |
@@ -382,6 +371,16 @@ keep running it.
 
 Nothing. Every feature is in every Leafen, free. The commercial license is
 only for a company that wants terms other than the AGPL's.
+
+</details>
+
+<details>
+<summary>I run a hosting company. Can I offer Leafen?</summary>
+
+Yes, you're welcome to. Leafen runs no hosting of its own and asks hosts for
+nothing, now or later. Unmodified Leafen can be hosted under the AGPL as it
+is; if you want to keep your changes private or use the name, write to
+hello@leafen.org, any time.
 
 </details>
 

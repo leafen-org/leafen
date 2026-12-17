@@ -141,6 +141,8 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_scim_operation_members", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_search_cell_person_mentions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_service_app_passwords", Key: "user_id", Disposition: accountDeletionCleared},
+	// What a service that is off is told of an account once on again, its leaving too (service_switch_waits.go).
+	{Table: serviceAccountWaitsTable, Key: "user_id", Disposition: accountDeletionKeptRecord},
 	// What the sign-in log's lines of a person come to (sign_in_places_schema.go).
 	{Table: signInPlacesTable, Key: "owner_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_slack_notification_settings", Key: "user_id", Disposition: accountDeletionCleared},

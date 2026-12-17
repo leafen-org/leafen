@@ -2170,10 +2170,11 @@
     "unreachableOff": "Listan över återkallade licenser kan inte läsas här: externa anslutningar är avstängda, eller så anger den här versionen ingen adress för den. Licensen gäller via sin signatur."
   },
   "services": {
-    "meta": "Tjänsterna som den här servern kör, en rad var. Det som finns inuti en tjänst hanteras av tjänstens egna administratörer, i tjänsten.",
+    "meta": "Tjänsterna som den här servern kör, en rad var. Messenger, Drive och Office slås på eller av för alla på servern. Innehållet i en tjänst hanteras av tjänstens egna administratörer, i tjänsten.",
     "state": {
       "running": "Kör",
-      "other": "Kör inte"
+      "other": "Kör inte",
+      "off": "Av"
     },
     "people_one": "{{count}} person",
     "people_other": "{{count}} personer",
@@ -2181,7 +2182,23 @@
     "open": "Öppna",
     "openNamed": "Öppna {{name}}",
     "readFailed": "Det gick inte att läsa in tjänsterna.",
-    "platform": "Hantera appar"
+    "platform": "Hantera appar",
+    "switch": {
+      "named": "Status för tjänsten {{name}}",
+      "locked": "Serverns inställning LEAFEN_SERVICES, som anges vid start, bestämmer vilka tjänster som är på. Om du vill ändra dem ändrar du inställningen och startar om servern.",
+      "needs": "Endast tillgänglig när {{needs}} är på.",
+      "offTitle": "Inaktivera {{name}} för alla?",
+      "offBody": "{{name}} försvinner för alla på servern: tjänsten tas bort från startskärmen och skrivbordsappen, och dess sidor, API, WebDAV samt agent- och MCP-verktyg svarar som om den inte fanns. Data ligger kvar och kommer tillbaka när du slår på tjänsten igen.",
+      "officeFiles": "Word-, Excel- och PowerPoint-filer som bifogas till sidor öppnas i förhandsgranskningen, och Hangul-filer laddas ner.",
+      "driveOffice": "Office stängs av tillsammans med den.",
+      "onTitle": "Aktivera {{name}} för alla?",
+      "onBody": "{{name}} kommer tillbaka för alla på servern, med de data som behölls medan tjänsten var avstängd.",
+      "restartManual": "Ändringen gäller när Leafen startar om servern. Tryck sedan på Starta om nu, eller stäng appen och öppna den igen.",
+      "waiting": "Den nya tjänstestatusen gäller när servern eller appen startas nästa gång.",
+      "turnOff": "Inaktivera",
+      "turnOn": "Aktivera",
+      "failed": "Det gick inte att ändra tjänstestatusen."
+    }
   },
   "moved": {
     "workspacesTitle": "Arbetsytor",

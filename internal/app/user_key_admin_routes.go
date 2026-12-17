@@ -98,6 +98,9 @@ var userKeyAdminRules = slices.Concat(
 	[]userKeyRule{
 		userKeyRoute("PATCH", "/admin/settings", userKeyScopeAdmin, userKeyPlacePerson, "").crossing().
 			askedEveryTime().askedWhen(administratorSettingsChangeSafeguards).askedWhereItActs(),
+		// A service turned on or off for everyone on the server, which starts it again (administrator_service_switches.go).
+		userKeyRoute("PUT", "/admin/services/{service}", userKeyScopeAdmin, userKeyPlacePerson, "").crossing().
+			askedEveryTime().askedWhereItActs(),
 	},
 	userKeyEach(func(methods, path string) userKeyRule {
 		return userKeyRoute(methods, path, userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").crossing().

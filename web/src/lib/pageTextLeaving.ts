@@ -1,7 +1,7 @@
 import { bytesToBase64 } from "./collaborationCrdtCodec";
 import { newId } from "./ids";
 import { localEncryptionMode, localLockOnlineOnly } from "./localLock";
-import { keptPastListFirst, leavingOverflow, leavingTextListName as storageName } from "./nativeLeavingOverflow";
+import { leavingOverflow, leavingTextListName as storageName } from "./nativeLeavingOverflow";
 import { leavingKeptElsewhere } from "./leavingKeptElsewhere";
 import { thisTab } from "./typedDrafts";
 import { appendYgoRecoveryUpdate, replayYgoRecoveryUpdates as replayKeptCopy } from "./ygoRecoveryLog";
@@ -27,16 +27,21 @@ import { openWrittenDown, prepareWrittenDownSeal, sealWrittenDown, writtenDownSe
  * nothing is written down as it is: such text waits for the copy, as before;
  * under the device's own key it is written down sealed, as the copy is
  * (writtenDownSeal.ts).
- * It is kept in IndexedDB as a change written down so is, named in the list
- * (nativeLeavingOverflow.ts keptPastListFirst): lying in the list, which the
- * browser writes to the disk a while later, it went with a browser killed in
- * the minute after its tab closed, and nothing else here held that text
+ * It lies in the list itself, which the page opening next reads whatever
+ * became of the page before, and where the browser may finish it a copy is
+ * kept in IndexedDB too, as a change written down so is, the list naming it
+ * beside the text (nativeLeavingOverflow.ts copy): in the list alone, which
+ * the browser writes to the disk a while later, it went with a browser killed
+ * in the minute after its tab closed, and nothing else here held that text
  * (typing kept at each key, typedDrafts.ts, is a field's, not a page's
- * text). Where the browser stops such a write with the page (WebKit) it lies
- * in the list, and only text more than the list carries, or with no room
- * left for it, is kept so (2026-12-06: the words of 30,000 lines pasted, the
- * tab closed at once, were more than the list took, and the lines came back
- * empty).
+ * text); in IndexedDB alone, named in the list, it went with a page reloaded
+ * at once, the browser not finishing that write (2026-12-18: the line typed
+ * after Enter in 7 new pages of 24, each reloaded the moment it showed, came
+ * back empty for good). A copy goes with the text the list holds, never read
+ * while that is there. Only text more than the list carries, or with no room
+ * left for it, is kept in IndexedDB alone, named in the list (2026-12-06:
+ * the words of 30,000 lines pasted, the tab closed at once, were more than
+ * the list took, and the lines came back empty).
  * The browser may end a closed tab before it finishes writing there, most of
  * all one closed while at the back: the list then names text that is
  * nowhere. It names the tab that wrote it too, so once that tab is gone what
@@ -45,10 +50,15 @@ import { openWrittenDown, prepareWrittenDownSeal, sealWrittenDown, writtenDownSe
  * went or Leafen was opened again.
  */
 
-// The most a page's text written down as it goes carries in the list, in characters.
-const WRITTEN_DOWN_MOST = 256 * 1024;
+// The most a page's text written down as it goes carries in the list, in characters: some half of what a site's
+// localStorage holds, the rest left for the changes written down with it. Past a quarter of a million characters it
+// was kept in IndexedDB alone, which a reload at once lost (2026-12-18: 250,000 characters typed at once, the page
+// reloaded the moment they showed, came back empty one time in three).
+const WRITTEN_DOWN_MOST = 2 * 1024 * 1024;
 // A text kept elsewhere is named in the list by its key there after this mark, which no base64 text holds.
 const ELSEWHERE = "@";
+// A copy kept elsewhere of a text the list holds is named in it after this mark: it goes with that text, never read.
+const COPY = "@@";
 
 type WrittenDown = Record<string, string[]>;
 
@@ -79,32 +89,28 @@ export function writeDownPageText(userId: string, pageId: string, update: Uint8A
     if (sealed === null) return false;
     const written = readWrittenDown(userId);
     const text = sealed === "clear" ? bytesToBase64(update) : sealed;
-    const listed = (entry: string) => JSON.stringify({ ...written, [pageId]: [...(written[pageId] ?? []), entry] });
-    const elsewhere = () => {
-      const key = `text:${pageId}:${Date.now()}:${newId()}:${thisTab()}`;
-      const overflow = leavingOverflow(userId);
-      if (!overflow.write(key, text)) return false;
-      try {
-        localStorage.setItem(storageName(userId), listed(`${ELSEWHERE}${key}`));
-        return true;
-      } catch {
-        overflow.drop(key);
-        return false;
-      }
-    };
-    // Kept elsewhere first where the browser finishes that write as the page goes (keptPastListFirst), the list only
-    // naming it; in the list itself where it doesn't, or where nothing can be kept elsewhere now.
-    if (keptPastListFirst() && elsewhere()) return true;
-    const raw = listed(text);
+    const listed = (...entries: string[]) => JSON.stringify({ ...written, [pageId]: [...(written[pageId] ?? []), ...entries] });
+    const key = `text:${pageId}:${Date.now()}:${newId()}:${thisTab()}`;
+    const overflow = leavingOverflow(userId);
+    // In the list itself while it has room, a copy kept elsewhere beside it where the browser may finish that.
+    const copied = overflow.copy(key, text);
+    const raw = copied ? listed(text, `${COPY}${key}`) : listed(text);
     if (raw.length <= WRITTEN_DOWN_MOST) {
       try {
         localStorage.setItem(storageName(userId), raw);
         return true;
       } catch {
-        // No room left: kept elsewhere, below.
+        // No room left: kept elsewhere alone, below.
       }
     }
-    return !keptPastListFirst() && elsewhere();
+    if (!copied && !overflow.write(key, text)) return false;
+    try {
+      localStorage.setItem(storageName(userId), listed(`${ELSEWHERE}${key}`));
+      return true;
+    } catch {
+      overflow.drop(key);
+      return false;
+    }
   } catch {
     return false;
   }
@@ -137,7 +143,9 @@ export function nameKeptTextAgain(userId: string, key: string): boolean | undefi
 }
 
 function dropElsewhere(userId: string, entries: readonly string[]) {
-  for (const entry of entries) if (entry.startsWith(ELSEWHERE)) leavingOverflow(userId).drop(entry.slice(ELSEWHERE.length));
+  for (const entry of entries) {
+    if (entry.startsWith(ELSEWHERE)) leavingOverflow(userId).drop(entry.slice((entry.startsWith(COPY) ? COPY : ELSEWHERE).length));
+  }
 }
 
 const moving = new Map<string, Promise<boolean>>();
@@ -167,6 +175,7 @@ function keepWrittenDown(userId: string, pageId: string): Promise<boolean> {
     const unopened: string[] = [];
     notWhole.delete(name);
     for (const entry of texts) {
+      if (entry.startsWith(COPY)) continue;
       const text = await entryText(userId, entry);
       if (text === null) continue;
       if (text === undefined) notWhole.add(name);
@@ -175,6 +184,8 @@ function keepWrittenDown(userId: string, pageId: string): Promise<boolean> {
       if (bytes) await appendYgoRecoveryUpdate(userId, pageId, bytes, true);
       else unopened.push(entry);
     }
+    // A copy kept elsewhere goes, unread, once the page's texts in the list went: in the copy here, it is there already.
+    if (unopened.length) unopened.push(...texts.filter((entry) => entry.startsWith(COPY)));
     const moved = texts.filter((text) => !unopened.includes(text));
     const now = readWrittenDown(userId);
     const left = (now[pageId] ?? []).filter((text) => !moved.includes(text));

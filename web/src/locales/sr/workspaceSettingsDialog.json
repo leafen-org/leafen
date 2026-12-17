@@ -3286,6 +3286,7 @@
   "emailRemoved": "Адреса е-поште је уклоњена",
   "auditOutwardConnectionsUpdate": "Укључивање или искључивање спољних веза",
   "auditPushRelayUpdate": "Укључена или искључена пуш обавештења званичне апликације за телефон",
+  "auditServicesUpdate": "Промена статуса услуге",
   "auditCommercialLicenseUpdate": "Промена датотеке комерцијалне лиценце",
   "auditCommercialLicenseRevokedUpdate": "Промена опозива комерцијалне лиценце",
   "auditDetailRevoked": "Опозвано: {{value}}",

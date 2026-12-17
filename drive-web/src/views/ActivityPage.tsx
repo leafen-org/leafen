@@ -5,6 +5,7 @@
 import { DetailsButton } from "../shell/DetailsButton";
 import { leaveFor, openPlace } from "../shell/openPlace";
 import { useRef, useState } from "react";
+import { useServiceAnswers } from "@leafen/shared-web/serverServices";
 import { api, type DriveFile, type InboxItem } from "../api";
 import { gridOf, useFit, type Column } from "../files/columns";
 import { PersonCell } from "../files/FileTable";
@@ -49,6 +50,7 @@ export function ActivityPage() {
   const { about, tick, fail, layout, setFocused, setDetailsOpen, setDetailsTab, setDetailsPart } = useDrive();
   const actions = useActions();
   const into = useIntoWorkspaces();
+  const office = useServiceAnswers("office");
   const [again, setAgain] = useState(0);
   // The first page holds every request still open, then the newest notices.
   const { items, more } = usePages(
@@ -87,7 +89,10 @@ export function ActivityPage() {
     if (opens.has(item.kind)) return actions.open(item.file);
     if (item.kind === "comment") return openPlace(`/drive/file/d/${item.file.id}/view?disco=${encodeURIComponent(item.refId ?? "")}`);
     // A template is answered, and seen, in the gallery of its kind of file.
-    if (item.kind === "templateRequest" || item.kind === "templateResult") return leaveFor(`/office/${editorKind(item.file.mimeType) ?? "document"}?ftv=1&tab=organization`);
+    // Without the office on the server, the file's own details answer it.
+    if ((item.kind === "templateRequest" || item.kind === "templateResult") && office) {
+      return leaveFor(`/office/${editorKind(item.file.mimeType) ?? "document"}?ftv=1&tab=organization`);
+    }
     setFocused(item.file);
     setDetailsTab("approvals");
     setDetailsOpen(true);

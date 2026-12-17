@@ -3371,6 +3371,7 @@
   "emailRemoved": "E-mailová adresa odebrána",
   "auditOutwardConnectionsUpdate": "Vnější připojení zapnuta nebo vypnuta",
   "auditPushRelayUpdate": "Zapnutí nebo vypnutí push oznámení oficiální mobilní aplikace",
+  "auditServicesUpdate": "Změna stavu služby",
   "auditCommercialLicenseUpdate": "Změna souboru komerční licence",
   "auditCommercialLicenseRevokedUpdate": "Změna odvolání komerční licence",
   "auditDetailRevoked": "Odvoláno: {{value}}",

@@ -64,7 +64,13 @@ func serviceRestoresFolder(dataDir string) string {
 func upgradeDataFiles(pb *pocketbase.PocketBase) error {
 	// The files that come and go with what a service holds join the set first (datafiles.Discover).
 	datafiles.Found(pb.DataDir())
-	documents := func() error { return runProductMigrations(pb) }
+	// Which services are on is read from data.db once it is upgraded, before any of theirs opens (service_switches.go).
+	documents := func() error {
+		if err := runProductMigrations(pb); err != nil {
+			return err
+		}
+		return chooseServices(pb, pb.Logger())
+	}
 	if !processServes(pb) {
 		return documents()
 	}

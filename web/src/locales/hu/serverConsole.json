@@ -2170,10 +2170,11 @@
     "unreachableOff": "A visszavont licencek listája itt nem olvasható: a külső kapcsolatok ki vannak kapcsolva, vagy ez a verzió nem ad meg címet hozzá. A licenc az aláírása alapján érvényes."
   },
   "services": {
-    "meta": "Az ezen a szerveren futó szolgáltatások, soronként egy. Egy szolgáltatás tartalmát a szolgáltatás saját adminisztrátorai kezelik, magában a szolgáltatásban.",
+    "meta": "A szerveren futó szolgáltatások, soronként egy. Az üzenetküldő, a tárhely és az iroda be- vagy kikapcsolása a szerveren mindenkire érvényes. Egy szolgáltatás tartalmát annak saját rendszergazdái kezelik, magában a szolgáltatásban.",
     "state": {
       "running": "Fut",
-      "other": "Nem fut"
+      "other": "Nem fut",
+      "off": "Ki"
     },
     "people_one": "{{count}} fő",
     "people_other": "{{count}} fő",
@@ -2181,7 +2182,23 @@
     "open": "Megnyitás",
     "openNamed": "{{name}} megnyitása",
     "readFailed": "Nem sikerült betölteni a szolgáltatásokat.",
-    "platform": "Appok kezelése"
+    "platform": "Appok kezelése",
+    "switch": {
+      "named": "{{name}} szolgáltatás állapota",
+      "locked": "A szerver indításkor megadott LEAFEN_SERVICES beállítása határozza meg, mely szolgáltatások vannak bekapcsolva. Módosításukhoz változtasd meg ezt a beállítást, és indítsd újra a szervert.",
+      "needs": "Csak akkor érhető el, ha a(z) {{needs}} be van kapcsolva.",
+      "offTitle": "Kikapcsolod a(z) {{name}} szolgáltatást mindenkinek?",
+      "offBody": "A(z) {{name}} szolgáltatás eltűnik a szerver minden felhasználója számára: kikerül a kezdőképernyőről és az asztali alkalmazásból, az oldalai, API-ja, WebDAV-ja, valamint az ügynök- és MCP-eszközei pedig úgy válaszolnak, mintha nem is lenne ott. Az adatai változatlanok maradnak, és visszatérnek, amikor újra bekapcsolod.",
+      "officeFiles": "Az oldalakhoz csatolt Word-, Excel- és PowerPoint-fájlok előnézetben nyílnak meg, a Hangul-fájlok pedig letöltődnek.",
+      "driveOffice": "Az iroda is kikapcsol.",
+      "onTitle": "Bekapcsolod a(z) {{name}} szolgáltatást mindenkinek?",
+      "onBody": "A(z) {{name}} szolgáltatás visszatér a szerver minden felhasználója számára, a kikapcsolt állapotban megőrzött adataival együtt.",
+      "restartManual": "A módosítás akkor lép életbe, amikor a Leafen újraindítja a szervert. Ezután nyomd meg az „Újraindítás most” gombot, vagy zárd be az alkalmazást, és nyisd meg újra.",
+      "waiting": "Az új szolgáltatásállapot a szerver vagy az alkalmazás legközelebbi indításakor lép életbe.",
+      "turnOff": "Kikapcsolás",
+      "turnOn": "Bekapcsolás",
+      "failed": "Nem sikerült módosítani a szolgáltatás állapotát."
+    }
   },
   "moved": {
     "workspacesTitle": "Munkaterületek",

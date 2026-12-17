@@ -3541,6 +3541,7 @@
   "emailRemoved": "تمت إزالة عنوان البريد الإلكتروني",
   "auditOutwardConnectionsUpdate": "تم تشغيل الاتصالات الخارجية أو إيقافها",
   "auditPushRelayUpdate": "تم تشغيل الإشعارات الفورية لتطبيق الهاتف الرسمي أو إيقافها",
+  "auditServicesUpdate": "تم تغيير حالة الخدمة",
   "auditCommercialLicenseUpdate": "تم تغيير ملف الترخيص التجاري",
   "auditCommercialLicenseRevokedUpdate": "تم تغيير حالة إلغاء الترخيص التجاري",
   "auditDetailRevoked": "تم الإلغاء: {{value}}",

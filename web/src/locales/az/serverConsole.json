@@ -2170,10 +2170,11 @@
     "unreachableOff": "Ləğv edilmiş lisenziyalar siyahısını burada oxumaq mümkün deyil: xarici bağlantılar söndürülüb və ya bu versiyada onun üçün ünvan göstərilməyib. Lisenziya öz imzası ilə qüvvədədir."
   },
   "services": {
-    "meta": "Bu serverin işlətdiyi xidmətlər, hər biri bir sətirdə. Xidmətin içindəkiləri həmin xidmətin öz administratorları xidmətin daxilində idarə edir.",
+    "meta": "Bu serverin işlətdiyi xidmətlər, hər biri bir sətirdə. Messencer, Disk və Ofis serverdəki hər kəs üçün aktiv və ya deaktiv edilir. Xidmətin içindəki hər şey həmin xidmətin öz administratorları tərəfindən xidmətin içində idarə olunur.",
     "state": {
       "running": "İşləyir",
-      "other": "İşləmir"
+      "other": "İşləmir",
+      "off": "Deaktiv"
     },
     "people_one": "{{count}} nəfər",
     "people_other": "{{count}} nəfər",
@@ -2181,7 +2182,23 @@
     "open": "Aç",
     "openNamed": "{{name}} aç",
     "readFailed": "Xidmətləri yükləmək alınmadı.",
-    "platform": "Tətbiqləri idarə et"
+    "platform": "Tətbiqləri idarə et",
+    "switch": {
+      "named": "{{name}} xidmət statusu",
+      "locked": "Server işə salınarkən verilən LEAFEN_SERVICES parametri hansı xidmətlərin aktiv olduğunu müəyyən edir. Onları dəyişmək üçün həmin parametri dəyişin və serveri yenidən başladın.",
+      "needs": "Yalnız {{needs}} aktiv olduqda əlçatandır.",
+      "offTitle": "{{name}} hər kəs üçün deaktiv edilsin?",
+      "offBody": "{{name}} serverdəki hər kəs üçün yox olur: başlanğıc ekranından və masaüstü tətbiqindən çıxır, onun səhifələri, API, WebDAV, agent və MCP alətləri isə sanki o yoxmuş kimi cavab verir. Məlumatları olduğu kimi qalır və onu yenidən aktiv etdikdə geri qayıdır.",
+      "officeFiles": "Səhifələrə əlavə edilmiş Word, Excel və PowerPoint faylları ön izləmədə açılır, Hangul faylları isə endirilir.",
+      "driveOffice": "Ofis də onunla birlikdə deaktiv olur.",
+      "onTitle": "{{name}} hər kəs üçün aktiv edilsin?",
+      "onBody": "{{name}} serverdəki hər kəs üçün, deaktiv olduğu müddətdə saxladığı məlumatlarla birlikdə geri qayıdır.",
+      "restartManual": "Bu, Leafen öz serverini yenidən başlatdıqda dəyişir. Sonra “İndi yenidən başlat” düyməsini basın və ya tətbiqi bağlayıb yenidən açın.",
+      "waiting": "Yeni xidmət statusu server və ya tətbiq növbəti dəfə başladıqda qüvvəyə minir.",
+      "turnOff": "Deaktiv edin",
+      "turnOn": "Aktiv edin",
+      "failed": "Xidmət statusunu dəyişmək alınmadı."
+    }
   },
   "moved": {
     "workspacesTitle": "İş sahələri",

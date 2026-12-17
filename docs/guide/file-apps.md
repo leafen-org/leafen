@@ -31,10 +31,13 @@ A Word, Excel, PowerPoint or Hangul file on a page opens in the office's
 editors, the ones [the office](office.md) opens the drive's files in: to read
 it and, for someone who may change the page, to edit it and save it back in
 its own format. They come with Leafen as the office does, on every server: no
-one installs, removes or turns them off, and they aren't among the page
-plugins. Since 0.10.0 they are every organization member's — not its guests',
-who read a file in Leafen's preview —, and an organization can't narrow them
-to some people or turn them off. The Word, Excel and PowerPoint editors are in
+one installs or removes them, and they aren't among the page plugins. Since
+0.10.0 they are every organization member's — not its guests', who read a
+file in Leafen's preview —, and an organization can't narrow them to some
+people or turn them off. A server whose administrator turned the office off
+([Self-hosting](../self-hosting.md#services)) opens Word, Excel and PowerPoint
+files on pages in Leafen's preview, with **Download** at its head, and
+downloads Hangul files. The Word, Excel and PowerPoint editors are in
 alpha, which the window's head marks **Alpha**: keep a copy of the files that
 matter. Phones, and people who may only view the page, get a lighter view to
 read. An Excel cell with formatting on part of its text (one word bold or red)

@@ -3286,6 +3286,7 @@
   "emailRemoved": "Adresa de e-mail a fost eliminată",
   "auditOutwardConnectionsUpdate": "Conexiuni externe activate sau dezactivate",
   "auditPushRelayUpdate": "Notificările push ale aplicației oficiale de telefon au fost activate sau dezactivate",
+  "auditServicesUpdate": "Stare serviciu schimbată",
   "auditCommercialLicenseUpdate": "Fișierul de licență comercială a fost modificat",
   "auditCommercialLicenseRevokedUpdate": "Revocarea licenței comerciale a fost modificată",
   "auditDetailRevoked": "Revocat: {{value}}",

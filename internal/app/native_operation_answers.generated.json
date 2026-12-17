@@ -2023,12 +2023,32 @@
   {
    "name": "icon",
    "type": "string"
+  },
+  {
+   "name": "switchable",
+   "type": "bool"
+  },
+  {
+   "name": "needs",
+   "type": "string"
+  },
+  {
+   "name": "next",
+   "type": "string"
   }
  ],
  "AdministratorServiceList": [
   {
    "name": "items",
    "type": "AdministratorService[]"
+  },
+  {
+   "name": "setByEnvironment",
+   "type": "bool"
+  },
+  {
+   "name": "restart",
+   "type": "string"
   }
  ],
  "AdministratorSession": [
@@ -16295,6 +16315,10 @@
   },
   {
    "name": "services",
+   "type": "string[]"
+  },
+  {
+   "name": "servicesOff",
    "type": "string[]"
   }
  ],

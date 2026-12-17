@@ -178,6 +178,9 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_agent_sign_in_requests", "leafen_agent_sign_in_off", "leafen_person_steps", "leafen_person_screen_languages",
 		"leafen_service_app_passwords",
 	)
+	add(instanceProductExportExcluded, "what this server's services that are off wait to be told of its accounts; another server's are its own",
+		serviceAccountWaitsTable,
+	)
 	add(instanceProductExportExcluded, "this server's own number; another server has its own",
 		"leafen_server_identity",
 	)

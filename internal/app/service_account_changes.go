@@ -34,6 +34,8 @@ func registerServiceAccountChangeHooks(app core.App) {
 // the account changed, each on its own, a defect or a wait in one holding
 // back none other.
 func tellServicesAccountChanged(app core.App, userID string) {
+	// A service off now is told when it is on again (service_switch_waits.go).
+	waitAccountChanged(app, userID)
 	for _, service := range services {
 		if service.AccountChanged == nil {
 			continue

@@ -3128,6 +3128,7 @@
   "emailRemoved": "이메일 주소를 성공적으로 제거했습니다.",
   "auditOutwardConnectionsUpdate": "외부 연결 켜기·끄기 변경",
   "auditPushRelayUpdate": "공식 폰 앱 푸시 켜기·끄기 변경",
+  "auditServicesUpdate": "서비스 상태 변경",
   "auditCommercialLicenseUpdate": "상용 라이선스 파일 변경",
   "auditCommercialLicenseRevokedUpdate": "상용 라이선스 취소 여부 변경",
   "auditDetailRevoked": "취소됨: {{value}}",

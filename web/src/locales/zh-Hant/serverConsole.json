@@ -2096,17 +2096,34 @@
     "unreachableOff": "此處無法讀取已撤銷授權清單：對外連線已關閉，或此版本未提供清單網址。授權仍憑簽章生效。"
   },
   "services": {
-    "meta": "此伺服器所執行的服務，每項一行。服務內的內容由該服務自己的管理員在服務中管理。",
+    "meta": "此伺服器執行的服務，每行一項。即時通訊、雲端硬碟和 Office 會為伺服器上的所有人開啟或關閉。服務內的內容由該服務自己的管理員在服務內管理。",
     "state": {
       "running": "執行中",
-      "other": "未執行"
+      "other": "未執行",
+      "off": "關閉"
     },
     "people_other": "{{count}} 人",
     "storage": "已儲存 {{size}}",
     "open": "打開",
     "openNamed": "打開{{name}}",
     "readFailed": "無法載入服務。",
-    "platform": "管理應用程式"
+    "platform": "管理應用程式",
+    "switch": {
+      "named": "{{name}} 服務狀態",
+      "locked": "伺服器啟動時提供的 LEAFEN_SERVICES 設定會決定哪些服務開啟。如要變更，請變更該設定並重新啟動伺服器。",
+      "needs": "僅在 {{needs}} 開啟時可用。",
+      "offTitle": "要為所有人關閉 {{name}} 嗎？",
+      "offBody": "{{name}} 會為伺服器上的所有人消失：它會從開始畫面和桌面版應用程式中移除，其頁面、API、WebDAV，以及代理程式和 MCP 工具都會像它不存在一樣回應。其資料會保持原狀，並在再次開啟時復原。",
+      "officeFiles": "附加至頁面的 Word、Excel 和 PowerPoint 檔案會在預覽中開啟，韓文檔案則會下載。",
+      "driveOffice": "辦公室也會一併關閉。",
+      "onTitle": "要為所有人開啟 {{name}} 嗎？",
+      "onBody": "{{name}} 會為伺服器上的所有人恢復，關閉期間保留的資料也會一併恢復。",
+      "restartManual": "Leafen 重新啟動伺服器時才會變更。之後請按下「立即重新啟動」，或關閉應用程式再重新開啟。",
+      "waiting": "新的服務狀態會在伺服器或應用程式下次啟動時套用。",
+      "turnOff": "關閉",
+      "turnOn": "開啟",
+      "failed": "無法變更服務狀態。"
+    }
   },
   "moved": {
     "workspacesTitle": "工作空間",

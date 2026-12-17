@@ -2170,10 +2170,11 @@
     "unreachableOff": "De lijst met ingetrokken licenties kan hier niet worden gelezen: externe verbindingen staan uit, of deze versie noemt er geen adres voor. De licentie geldt op basis van de ondertekening."
   },
   "services": {
-    "meta": "De diensten die deze server draait, elk op één regel. Wat er in een dienst zit, beheren de eigen beheerders van die dienst, in de dienst zelf.",
+    "meta": "De services die deze server draait, één per regel. Messenger, Drive en Office staan voor iedereen op de server aan of uit. Wat er in een service zit, beheren de eigen beheerders van die service, in de service zelf.",
     "state": {
       "running": "Actief",
-      "other": "Niet actief"
+      "other": "Niet actief",
+      "off": "Uit"
     },
     "people_one": "{{count}} persoon",
     "people_other": "{{count}} personen",
@@ -2181,7 +2182,23 @@
     "open": "Openen",
     "openNamed": "{{name}} openen",
     "readFailed": "Kon de diensten niet laden.",
-    "platform": "Apps beheren"
+    "platform": "Apps beheren",
+    "switch": {
+      "named": "Servicestatus van {{name}}",
+      "locked": "De instelling LEAFEN_SERVICES van de server, die bij het opstarten wordt meegegeven, bepaalt welke services aan staan. Om ze te wijzigen, wijzig je die instelling en start je de server opnieuw.",
+      "needs": "Alleen beschikbaar als {{needs}} aan staat.",
+      "offTitle": "{{name}} voor iedereen uitschakelen?",
+      "offBody": "{{name}} verdwijnt voor iedereen op de server: de service staat niet meer op het startscherm en in de desktop-app, en de pagina's, API, WebDAV en agent- en MCP-tools reageren alsof de service er niet is. De gegevens blijven bewaard en komen terug zodra je de service weer aanzet.",
+      "officeFiles": "Word-, Excel- en PowerPoint-bestanden die aan pagina's zijn bijgevoegd, worden in de voorvertoning geopend en Hangul-bestanden worden gedownload.",
+      "driveOffice": "Office wordt dan ook uitgeschakeld.",
+      "onTitle": "{{name}} voor iedereen inschakelen?",
+      "onBody": "{{name}} komt terug voor iedereen op de server, met de gegevens die bewaard bleven terwijl de service uit stond.",
+      "restartManual": "De wijziging gaat in wanneer Leafen de server opnieuw start. Druk daarna op Nu opnieuw starten, of sluit de app en open hem opnieuw.",
+      "waiting": "De nieuwe servicestatus wordt toegepast wanneer de server of de app de volgende keer start.",
+      "turnOff": "Uitschakelen",
+      "turnOn": "Inschakelen",
+      "failed": "Kan de servicestatus niet wijzigen."
+    }
   },
   "moved": {
     "workspacesTitle": "Workspaces",

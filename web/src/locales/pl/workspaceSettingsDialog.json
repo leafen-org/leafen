@@ -3371,6 +3371,7 @@
   "emailRemoved": "Usunięto adres e-mail",
   "auditOutwardConnectionsUpdate": "Włączono lub wyłączono połączenia zewnętrzne",
   "auditPushRelayUpdate": "Włączono lub wyłączono powiadomienia push oficjalnej aplikacji na telefon",
+  "auditServicesUpdate": "Zmiana stanu usługi",
   "auditCommercialLicenseUpdate": "Zmiana pliku komercyjnej licencji",
   "auditCommercialLicenseRevokedUpdate": "Zmiana unieważnienia komercyjnej licencji",
   "auditDetailRevoked": "Unieważniono: {{value}}",

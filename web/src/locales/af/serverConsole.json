@@ -2170,10 +2170,11 @@
     "unreachableOff": "Die lys van herroepte lisensies kan hier nie gelees word nie: buiteverbindings is af, of hierdie weergawe gee geen adres daarvoor nie. Die lisensie geld op grond van sy handtekening."
   },
   "services": {
-    "meta": "Die dienste wat hierdie server bedryf, een per reël. Wat binne 'n diens is, word deur daardie diens se eie administrateurs in die diens bestuur.",
+    "meta": "Die dienste wat hierdie bediener laat loop, een reël elk. Die boodskapper, die skyf en die kantoor word vir almal op die bediener aan- of afgeskakel. Wat binne 'n diens is, word deur daardie diens se eie administrateurs in die diens bestuur.",
     "state": {
       "running": "Aktief",
-      "other": "Onaktief"
+      "other": "Onaktief",
+      "off": "Af"
     },
     "people_one": "{{count}} persoon",
     "people_other": "{{count}} mense",
@@ -2181,7 +2182,23 @@
     "open": "Open",
     "openNamed": "Open {{name}}",
     "readFailed": "Kon nie die dienste laai nie.",
-    "platform": "Bestuur apps"
+    "platform": "Bestuur apps",
+    "switch": {
+      "named": "{{name}}-diensstatus",
+      "locked": "Die bediener se LEAFEN_SERVICES-instelling, wat by die opstart gegee word, bepaal watter dienste aan is. Om dit te verander, verander daardie instelling en herbegin die bediener.",
+      "needs": "Slegs beskikbaar terwyl {{needs}} aan is.",
+      "offTitle": "Skakel {{name}} vir almal af?",
+      "offBody": "{{name}} verdwyn vir almal op die bediener: dit verdwyn van die beginskerm en die lessenaartoepassing, en sy bladsye, API, WebDAV en agent- en MCP-nutsgoed antwoord asof dit nie daar is nie. Die data bly soos dit is en kom terug wanneer jy dit weer aanskakel.",
+      "officeFiles": "Word-, Excel- en PowerPoint-lêers wat aan bladsye geheg is, maak in die voorskou oop, en Hangul-lêers word afgelaai.",
+      "driveOffice": "Die kantoor skakel saam daarmee af.",
+      "onTitle": "Skakel {{name}} vir almal aan?",
+      "onBody": "{{name}} kom terug vir almal op die bediener, saam met die data wat dit gehou het terwyl dit af was.",
+      "restartManual": "Dit verander wanneer Leafen sy bediener herbegin. Druk daarna Herbegin nou, of sluit die toepassing en maak dit weer oop.",
+      "waiting": "Die nuwe diensstatus geld wanneer die bediener of die toepassing volgende keer begin.",
+      "turnOff": "Skakel af",
+      "turnOn": "Skakel aan",
+      "failed": "Kon nie die diensstatus verander nie."
+    }
   },
   "moved": {
     "workspacesTitle": "Werkruimtes",

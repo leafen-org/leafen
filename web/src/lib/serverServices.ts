@@ -9,17 +9,22 @@ import { fetchRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigServi
 // services in its first frame rather than without them first.
 
 let answering: readonly string[] = [];
+// Those the server's administrators turned off (runtime settings' servicesOff): offered nowhere, not even as coming.
+let turnedOff: readonly string[] = [];
 // Whether the server's list has been read at all: before, none answering is a guess.
 let known = false;
 let asked = false;
 const listeners = new Set<() => void>();
 
-function keep(services: readonly string[] | undefined) {
+function keep(services: readonly string[] | undefined, off: readonly string[] | undefined) {
   const next = services ?? [];
-  const same = known && next.length === answering.length && next.every((name, index) => name === answering[index]);
+  const nextOff = off ?? [];
+  const same = known && next.length === answering.length && next.every((name, index) => name === answering[index])
+    && nextOff.length === turnedOff.length && nextOff.every((name, index) => name === turnedOff[index]);
   known = true;
   if (same) return;
   answering = next;
+  turnedOff = nextOff;
   for (const listener of [...listeners]) listener();
 }
 
@@ -28,6 +33,7 @@ function current(): readonly string[] {
     const loaded = fetchRuntimeConfig.loaded();
     if (loaded) {
       answering = loaded.services ?? [];
+      turnedOff = loaded.servicesOff ?? [];
       known = true;
     }
   }
@@ -37,8 +43,8 @@ function current(): readonly string[] {
 function subscribe(listener: () => void) {
   if (!asked) {
     asked = true;
-    void fetchRuntimeConfig().then((result) => keep(result.config.services));
-    subscribeRuntimeConfig((config) => keep(config.services));
+    void fetchRuntimeConfig().then((result) => keep(result.config.services, result.config.servicesOff));
+    subscribeRuntimeConfig((config) => keep(config.services, config.servicesOff));
   }
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -47,6 +53,15 @@ function subscribe(listener: () => void) {
 /** Whether the service of this name answers on the server now. */
 export function useServiceAnswers(name: string): boolean {
   return useSyncExternalStore(subscribe, () => current().includes(name), () => false);
+}
+
+/** Whether the server's administrators turned the service of this name off for everyone. */
+export function useServiceTurnedOff(name: string): boolean {
+  return useSyncExternalStore(subscribe, () => {
+    // Read with the list, from settings already answered too (current).
+    current();
+    return turnedOff.includes(name);
+  }, () => false);
 }
 
 /** Whether any service beside the documents answers on the server now. */

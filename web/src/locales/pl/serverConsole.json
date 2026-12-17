@@ -2318,10 +2318,11 @@
     "unreachableOff": "Nie można tutaj odczytać listy unieważnionych licencji: połączenia zewnętrzne są wyłączone lub ta wersja nie podaje dla niej adresu. Licencja jest ważna na podstawie podpisu."
   },
   "services": {
-    "meta": "Usługi uruchamiane przez ten serwer, każda w osobnym wierszu. Zawartością usługi zarządzają jej administratorzy w samej usłudze.",
+    "meta": "Usługi działające na tym serwerze, po jednej w wierszu. Komunikator, dysk i pakiet biurowy są włączane lub wyłączane dla wszystkich na serwerze. Zawartością danej usługi zarządzają jej administratorzy, wewnątrz tej usługi.",
     "state": {
       "running": "Działa",
-      "other": "Nie działa"
+      "other": "Nie działa",
+      "off": "Wyłączona"
     },
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osoby",
@@ -2331,7 +2332,23 @@
     "open": "Otwórz",
     "openNamed": "Otwórz {{name}}",
     "readFailed": "Nie udało się wczytać usług.",
-    "platform": "Aplikacje"
+    "platform": "Aplikacje",
+    "switch": {
+      "named": "Stan usługi {{name}}",
+      "locked": "Ustawienie serwera LEAFEN_SERVICES podane przy uruchomieniu określa, które usługi są włączone. Aby je zmienić, zmień to ustawienie i uruchom serwer ponownie.",
+      "needs": "Dostępna tylko wtedy, gdy usługa {{needs}} jest włączona.",
+      "offTitle": "Wyłączyć usługę {{name}} dla wszystkich?",
+      "offBody": "{{name}} znika dla wszystkich na serwerze: wypada z ekranu startowego i z aplikacji desktopowej, a jej strony, API, WebDAV oraz narzędzia agenta i MCP odpowiadają tak, jakby jej nie było. Dane zostają bez zmian i wrócą po ponownym włączeniu usługi.",
+      "officeFiles": "Pliki Word, Excel i PowerPoint załączone do stron otwierają się w podglądzie, a pliki Hangul są pobierane.",
+      "driveOffice": "Pakiet biurowy również zostanie wyłączony.",
+      "onTitle": "Włączyć usługę {{name}} dla wszystkich?",
+      "onBody": "{{name}} wraca dla wszystkich na serwerze, a wraz z nią dane zachowane w czasie, gdy usługa była wyłączona.",
+      "restartManual": "Zmieni się, gdy Leafen ponownie uruchomi swój serwer. Następnie naciśnij „Uruchom ponownie teraz” albo zamknij aplikację i otwórz ją ponownie.",
+      "waiting": "Nowy stan usługi zacznie obowiązywać przy następnym uruchomieniu serwera lub aplikacji.",
+      "turnOff": "Wyłącz",
+      "turnOn": "Włącz",
+      "failed": "Nie udało się zmienić stanu usługi."
+    }
   },
   "moved": {
     "workspacesTitle": "Przestrzenie robocze",

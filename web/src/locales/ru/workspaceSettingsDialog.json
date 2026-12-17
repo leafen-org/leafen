@@ -3371,6 +3371,7 @@
   "emailRemoved": "Адрес электронной почты удалён",
   "auditOutwardConnectionsUpdate": "Внешние подключения включены или выключены",
   "auditPushRelayUpdate": "Включение или отключение push-уведомлений официального мобильного приложения",
+  "auditServicesUpdate": "Статус сервиса изменён",
   "auditCommercialLicenseUpdate": "Файл коммерческой лицензии изменён",
   "auditCommercialLicenseRevokedUpdate": "Отзыв коммерческой лицензии изменён",
   "auditDetailRevoked": "Отозвана: {{value}}",

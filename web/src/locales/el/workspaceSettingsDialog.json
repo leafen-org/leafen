@@ -3201,6 +3201,7 @@
   "emailRemoved": "Η διεύθυνση email αφαιρέθηκε",
   "auditOutwardConnectionsUpdate": "Ενεργοποίηση ή απενεργοποίηση εξωτερικών συνδέσεων",
   "auditPushRelayUpdate": "Ενεργοποίηση ή απενεργοποίηση push της επίσημης εφαρμογής τηλεφώνου",
+  "auditServicesUpdate": "Αλλαγή κατάστασης υπηρεσίας",
   "auditCommercialLicenseUpdate": "Αλλαγή αρχείου εμπορικής άδειας",
   "auditCommercialLicenseRevokedUpdate": "Αλλαγή ανάκλησης εμπορικής άδειας",
   "auditDetailRevoked": "Ανακλήθηκε: {{value}}",

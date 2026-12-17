@@ -64,7 +64,7 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `0.10.0-dev`), which does none of these by itself:
+(version `0.10.1-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -121,6 +121,8 @@ docker compose up -d
   copy of the data folder as it was (only the newest such copy stays), and a
   failed update says which release to go back to and how
   ([Upgrades](#upgrades)).
+- `LEAFEN_SERVICES` names the services that run beside the pages
+  ([Services](#services)); empty, every one runs.
 - Write these in a `.env` file beside `compose.yaml`, one `NAME=value` a
   line: Compose reads it each time, run with `sudo` too. A variable set in
   the shell isn't enough there — `sudo` drops it, and
@@ -511,7 +513,8 @@ every administrator made or removed.
 A server's administrators run the server — its accounts and sign-in,
 backups, updates and outside address — and see each service it holds in
 Server admin → Services: whether it runs, how many people use it and what it
-stores. What a workspace holds is not theirs to open. Its owners see its
+stores, and the messenger's, the drive's and the office's status for the
+whole server ([Services](#services)). What a workspace holds is not theirs to open. Its owners see its
 pages and files in Settings → Usage → Pages and files: its pages by where
 they are, read only — but for another member's own private pages, which stay
 theirs, and a page's body only where the owner opens the page themselves —
@@ -524,6 +527,56 @@ owner, members, pages, files and storage, in Settings → Organization →
 Workspaces. What server administrators opened or changed in a workspace
 before it was its owners' to see stays in Settings → Security → Server
 administrator log.
+
+## Services
+
+Beside the pages, a server runs the messenger, the drive and the office, each
+on for everyone until an administrator turns it off. In **Server admin** →
+**Services**, each of the three ends its line in its status, on or off for
+the whole server; the pages are always on. The office keeps its files in the
+drive, so turning the drive off turns the office off with it, and the office
+turns on again only while the drive is on. Turning one off or on asks first,
+saying what happens, and the server then restarts by itself, as after a
+restore, with the page opening again once it is back. The desktop app's own
+server changes as the app restarts its server: **Restart now** under the
+lines, or quitting the app and opening it again.
+
+A service that is off is as on a server without it:
+
+- its pages, its API, its WebDAV folder and its agents' and MCP tools answer
+  as if it weren't there (`404`, and no tool), and its links in pages and
+  messages read as plain links;
+- it leaves the start screen and the desktop app, and what leads to it
+  elsewhere goes too: the drive's file picker and Obsidian import with the
+  drive off, the office's editors with the office off — a page's Word, Excel
+  and PowerPoint files then open in the pages' own preview and its Hangul
+  files download;
+- nothing of it runs: the server doesn't open its data file, start its work
+  or read its editors' and fonts' files, so it takes none of the server's
+  memory.
+
+Its data stays as it is: its file and its files' bytes stay in the data
+folder and go in every backup, restore, replica and move, and turning it on
+again brings back everything it kept. What happens to accounts meanwhile — a
+new name or address, an account deleted — the service is told in order the
+next time it runs. Server admin → Backup → Restore lists only the services
+that are on for a restore of one service's data alone; a whole-server restore
+brings every service's data back.
+
+A server set up by a script names the services it runs at startup with
+`LEAFEN_SERVICES`, a comma-separated list; the pages run whether named or not:
+
+```sh
+LEAFEN_SERVICES=pages            # the pages alone
+LEAFEN_SERVICES=pages,messenger  # the pages and the messenger
+```
+
+While it is set, the switches in Server admin → Services show its choice,
+locked, and a service a later release adds stays off until its name is added
+to the list. Empty or unset, the administrators' switches decide, every
+service on until turned off. A name the server doesn't know is left out, with
+a warning in the server log. With Compose, write it in `.env` beside
+`compose.yaml`; the Docker launcher passes it by name.
 
 ## Shared limits
 

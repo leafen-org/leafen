@@ -3116,6 +3116,7 @@
   "emailRemoved": "メールアドレスを削除しました",
   "auditOutwardConnectionsUpdate": "外部接続をオンまたはオフにする",
   "auditPushRelayUpdate": "公式スマートフォンアプリのプッシュ通知のオン・オフ",
+  "auditServicesUpdate": "サービスのステータス変更",
   "auditCommercialLicenseUpdate": "商用ライセンスファイルの変更",
   "auditCommercialLicenseRevokedUpdate": "商用ライセンスの取り消し状況の変更",
   "auditDetailRevoked": "取り消し：{{value}}",

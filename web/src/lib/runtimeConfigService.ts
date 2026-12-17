@@ -89,6 +89,12 @@ function fallbackRuntimeConfig(): PublicRuntimeConfig {
   };
 }
 
+/** Services' names as the server answers them, kept to the shape a name has. */
+function serviceNames(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((name): name is string => typeof name === "string" && /^[a-z][a-z0-9-]{0,31}$/u.test(name)).slice(0, 32) : [];
+}
+
 function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
   const standing = serverStandingOf(record);
@@ -149,8 +155,9 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     // The workspace menu's GitHub line, unless the server turned it off.
     githubSupportLine: record.githubSupportLine === true,
     // The services beside the documents that answer now (lib/serverServices.ts).
-    services: Array.isArray(record.services)
-      ? record.services.filter((name): name is string => typeof name === "string" && /^[a-z][a-z0-9-]{0,31}$/u.test(name)).slice(0, 32) : [],
+    services: serviceNames(record.services),
+    // Those its administrators turned off (lib/serverServices.ts).
+    servicesOff: serviceNames(record.servicesOff),
     // Where its pages start (lib/pagesEntrance.ts); a server that doesn't say opens them at its root.
     ...(typeof record.pagesEntrance === "string" && /^\/[a-z][a-z-]{0,31}$/u.test(record.pagesEntrance) ? { pagesEntrance: record.pagesEntrance } : {}),
     // That it reads the pages' addresses under that entrance (lib/pagesAddressSpace.mjs); one that doesn't say, the root's alone.

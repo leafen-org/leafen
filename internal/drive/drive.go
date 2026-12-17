@@ -63,6 +63,11 @@ type Config struct {
 	// Enabled says whether the drive answers. Nil, or false, keeps every
 	// path under /drive/ and /office/ answering as a path that isn't there.
 	Enabled func(context.Context) bool
+	// Office says whether the office's editors answer beside the drive; nil
+	// is always. Off, the drive's files open in no editor — the office's or
+	// one outside Leafen, which answer under its path — and the drive's API
+	// names none, never reading the editors' package.
+	Office func(context.Context) bool
 	// Directory is the organization the family's services share, one for the
 	// server. Its file is registered with the server's data files before
 	// the drive's, and the drive's doesn't open while it isn't open.
@@ -326,6 +331,9 @@ func (service *Service) ready() bool {
 		}
 		service.api.UseInstalledApps(installed)
 		service.api.UseEditors(func(ctx context.Context, userID, pack string) (bool, error) {
+			if service.config.Office != nil && !service.config.Office(ctx) {
+				return false, nil
+			}
 			_, found, err := service.engineFor(ctx, userID, pack)
 			return found, err
 		})

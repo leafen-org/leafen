@@ -2170,10 +2170,11 @@
     "unreachableOff": "Bu yerda bekor qilingan litsenziyalar ro‘yxatini o‘qib bo‘lmaydi: tashqi ulanishlar o‘chirilgan yoki bu versiyada ro‘yxat manzili ko‘rsatilmagan. Litsenziya o‘z imzosi bilan amal qiladi."
   },
   "services": {
-    "meta": "Bu server ishga tushiradigan xizmatlar, har biri bir qatorda. Xizmat ichidagi narsalarni o‘sha xizmatning o‘z administratorlari xizmatning ichida boshqaradi.",
+    "meta": "Bu server ishga tushiradigan xizmatlar, har biri alohida qatorda. Messenger, Drive va Office serverdagi hamma uchun yoqiladi yoki o‘chiriladi. Xizmat ichidagi narsalarni o‘sha xizmatning o‘z administratorlari xizmatning o‘zida boshqaradi.",
     "state": {
       "running": "Ishlamoqda",
-      "other": "Ishlamayapti"
+      "other": "Ishlamayapti",
+      "off": "O‘chiq"
     },
     "people_one": "{{count}} kishi",
     "people_other": "{{count}} kishi",
@@ -2181,7 +2182,23 @@
     "open": "Ochish",
     "openNamed": "{{name}} ochish",
     "readFailed": "Xizmatlarni yuklab bo‘lmadi.",
-    "platform": "Ilovalarni boshqarish"
+    "platform": "Ilovalarni boshqarish",
+    "switch": {
+      "named": "{{name}} xizmati holati",
+      "locked": "Server ishga tushganda beriladigan LEAFEN_SERVICES sozlamasi qaysi xizmatlar yoqilganini belgilaydi. Ularni o‘zgartirish uchun shu sozlamani o‘zgartirib, serverni qayta ishga tushiring.",
+      "needs": "Faqat {{needs}} yoqilgan bo‘lsa mavjud.",
+      "offTitle": "{{name}} hamma uchun o‘chirilsinmi?",
+      "offBody": "{{name}} serverdagi hamma uchun yo‘qoladi: u boshlang‘ich ekrandan va ish stoli ilovasidan yo‘qoladi, uning sahifalari, API, WebDAV hamda agent va MCP vositalari u yo‘qdek javob beradi. Ma’lumotlari o‘z holida qoladi va uni qayta yoqsangiz, qaytadi.",
+      "officeFiles": "Sahifalarga biriktirilgan Word, Excel va PowerPoint fayllari oldindan ko‘rishda ochiladi, Hangul fayllari esa yuklab olinadi.",
+      "driveOffice": "Office ham u bilan birga o‘chadi.",
+      "onTitle": "{{name}} hamma uchun yoqilsinmi?",
+      "onBody": "{{name}} o‘chiq bo‘lganida saqlab turgan ma’lumotlari bilan birga serverdagi hamma uchun qaytadi.",
+      "restartManual": "U Leafen serverini qayta ishga tushirganda o‘zgaradi. Shundan keyin “Hozir qayta ishga tushirish”ni bosing yoki ilovani yopib, qayta oching.",
+      "waiting": "Yangi xizmat holati server yoki ilova keyingi safar ishga tushganda kuchga kiradi.",
+      "turnOff": "O‘chirish",
+      "turnOn": "Yoqish",
+      "failed": "Xizmat holatini o‘zgartirib bo‘lmadi."
+    }
   },
   "moved": {
     "workspacesTitle": "Ish maydonlari",

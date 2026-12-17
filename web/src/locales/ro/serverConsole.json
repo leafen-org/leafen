@@ -2244,10 +2244,11 @@
     "unreachableOff": "Lista licențelor revocate nu poate fi citită aici: conexiunile externe sunt oprite sau această versiune nu indică nicio adresă pentru ea. Licența este valabilă prin semnătură."
   },
   "services": {
-    "meta": "Serviciile pe care le rulează acest server, câte unul pe linie. Ce este în interiorul unui serviciu este gestionat de administratorii acelui serviciu, în serviciu.",
+    "meta": "Serviciile pe care le rulează acest server, câte unul pe linie. Mesagerul, Drive și Office se pornesc sau se opresc pentru toți cei de pe server. Conținutul unui serviciu este gestionat de administratorii săi, chiar în cadrul serviciului.",
     "state": {
       "running": "Rulează",
-      "other": "Nu rulează"
+      "other": "Nu rulează",
+      "off": "Oprit"
     },
     "people_one": "{{count}} persoană",
     "people_few": "{{count}} persoane",
@@ -2256,7 +2257,23 @@
     "open": "Deschide",
     "openNamed": "Deschide {{name}}",
     "readFailed": "Nu am putut încărca serviciile.",
-    "platform": "Gestionează aplicații"
+    "platform": "Gestionează aplicații",
+    "switch": {
+      "named": "Starea serviciului {{name}}",
+      "locked": "Setarea LEAFEN_SERVICES a serverului, dată la pornire, stabilește ce servicii sunt pornite. Pentru a le schimba, schimbă setarea respectivă și repornește serverul.",
+      "needs": "Disponibil doar cât timp serviciul {{needs}} este pornit.",
+      "offTitle": "Oprești {{name}} pentru toți?",
+      "offBody": "{{name}} dispare pentru toți cei de pe server: iese din ecranul de pornire și din aplicația desktop, iar paginile, API-ul, WebDAV și instrumentele pentru agenți și MCP răspund ca și cum nu ar exista. Datele sale rămân așa cum sunt și revin când îl pornești din nou.",
+      "officeFiles": "Fișierele Word, Excel și PowerPoint atașate paginilor se deschid în previzualizare, iar fișierele Hangul se descarcă.",
+      "driveOffice": "Office se oprește odată cu el.",
+      "onTitle": "Pornești {{name}} pentru toți?",
+      "onBody": "{{name}} revine pentru toți cei de pe server, împreună cu datele pe care le-a păstrat cât timp a fost oprit.",
+      "restartManual": "Se schimbă când Leafen își repornește serverul. După aceea, apasă „Repornește acum” sau închide aplicația și deschide-o din nou.",
+      "waiting": "Noua stare a serviciului se aplică la următoarea pornire a serverului sau a aplicației.",
+      "turnOff": "Oprește",
+      "turnOn": "Pornește",
+      "failed": "Nu am putut schimba starea serviciului."
+    }
   },
   "moved": {
     "workspacesTitle": "Spații de lucru",

@@ -8,7 +8,7 @@ import { api, ApiError, type DriveFile } from "../api";
 import { useActions } from "../files/actions";
 import { Details } from "../files/Details";
 import { LabelPanel } from "../labels/LabelSection";
-import { editorKind, editorName, openEditor, useEditor } from "../files/editors";
+import { editorKind, editorName, officeIsOff, openEditor, useEditor } from "../files/editors";
 import { openOutside, outsideEditorsFor } from "../files/outside";
 import { riskOf, riskWords } from "../files/risky";
 import { shownKind } from "../format";
@@ -230,7 +230,7 @@ export function Preview({ id, onClose, previous, next, approval = "", session }:
   const openItems: MenuItem[] = file
     ? [
         ...(onClose ? ([{ label: t("menu.newTab"), icon: "open", onSelect: openAlone }] as MenuItem[]) : []),
-        ...(editing ? ([{ label: t(editorName), icon: "edit", disabled: !editors, onSelect: () => openEditor(file) }] as MenuItem[]) : []),
+        ...(editing && !officeIsOff() ? ([{ label: t(editorName), icon: "edit", disabled: !editors, onSelect: () => openEditor(file) }] as MenuItem[]) : []),
         ...outsideEditorsFor(file).map((editor): MenuItem => ({ label: editor.name, icon: "open", onSelect: () => openOutside(file, editor) })),
       ]
     : [];

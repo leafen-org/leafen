@@ -3201,6 +3201,7 @@
   "emailRemoved": "E-posadres verwyder",
   "auditOutwardConnectionsUpdate": "Buiteverbindings aan- of afgeskakel",
   "auditPushRelayUpdate": "Amptelike selfoon-toepassing se stootkennisgewings aan- of afgeskakel",
+  "auditServicesUpdate": "Diensstatus verander",
   "auditCommercialLicenseUpdate": "Kommersiële lisensielêer verander",
   "auditCommercialLicenseRevokedUpdate": "Herroeping van kommersiële lisensie verander",
   "auditDetailRevoked": "Herroep: {{value}}",

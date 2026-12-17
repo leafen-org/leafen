@@ -1,28 +1,36 @@
-import { deviceWritesLand, holdGoingFor } from "./pageLeaving";
+import { holdLeaving } from "./leavingHeld";
+import { deviceWritesLand, holdGoingFor, pageLeaving } from "./pageLeaving";
 import { serverScopedName } from "./serverOrigin";
 
 // A change written down as its page goes (nativePageMutationLeaving.ts),
-// and the page's own text written down so (pageTextLeaving.ts), is put in
-// IndexedDB here, in pieces, and named in its list in localStorage
-// (keptPastListFirst). Lying in the list itself, it went with a browser
-// killed in the minute after its tab closed: Chrome writes localStorage to
-// the disk a while after it is set — a minute and more once the site has
-// set it many times, as a page in use has — and what was set meanwhile is
-// gone, while what IndexedDB took stays. The name lost so, what lies here is
-// named again a while after (nativeLeavingUnnamed.ts) and taken in as a tab
-// gone left it. The list also holds some five million characters for the
-// whole site only (2026-12-06: 30,000 lines pasted and their tab closed at
-// once, 18,000 of them were written down and the other 12,000 went with the
-// tab). Written as a page goes, a value larger than about 64 KiB is handed
-// to the browser as a file of its own, which it didn't finish before the
-// page was gone (none of a 5.7-million-character change was kept), while the
-// same change in pieces of 30,000 characters was kept whole, and 22 million
-// too (Chrome). The database is opened as the page's changes start to be
-// kept and as a page's text is first heard of (leavingOverflow): as the page
-// goes there is no time to open it. WebKit stops a page's writes with the
-// page: there what is written down lies in the list as long as it has room,
-// and the Mac app waits for what is put here before it takes its closed
-// tab's page away (pageLeaving.ts holdGoingFor).
+// and the page's own text written down so (pageTextLeaving.ts), lies in its
+// list in localStorage, which the page opening next reads whatever became of
+// the page before; where the browser may finish an IndexedDB write a page
+// began as it went, a copy is put here too, in pieces, the list naming it
+// (copy). In the list alone, it went with a browser killed in the minute
+// after its tab closed: Chrome writes localStorage to the disk a while after
+// it is set — a minute and more once the site has set it many times, as a
+// page in use has — and what was set meanwhile is gone, while what IndexedDB
+// took stays; the name lost so, what lies here is named again a while after
+// (nativeLeavingUnnamed.ts) and taken in as a tab gone left it. Here alone,
+// named in the list, it went with a page reloaded at once: Chromium didn't
+// finish what the page began here as it went (2026-12-18: the words typed in
+// 7 of 24 new pages, each reloaded the moment they showed, were named and
+// nowhere, and went). What lies here alone (a big change, as below) holds the
+// tab from being left without asking till it is written whole (leavingHeld.ts),
+// as the Mac or Windows app waits for it (holdGoingFor). The list also holds some five million characters for
+// the whole site only (2026-12-06: 30,000 lines pasted and their tab closed
+// at once, 18,000 of them were written down and the other 12,000 went with
+// the tab): what it has no room for is put here alone. Written as a page
+// goes, a value larger than about 64 KiB is handed to the browser as a file
+// of its own, which it didn't finish before the page was gone (none of a
+// 5.7-million-character change was kept), while the same change in pieces of
+// 30,000 characters was kept whole, and 22 million too (Chrome). The
+// database is opened as the page's changes start to be kept and as a page's
+// text is first heard of (leavingOverflow): as the page goes there is no
+// time to open it. WebKit stops a page's writes with the page: there nothing
+// is copied here as it goes, and the Mac app waits for what is put here
+// before it takes its closed tab's page away (pageLeaving.ts holdGoingFor).
 //
 // What is kept here is named in one of the two lists, put here in the same
 // task that names it, and taken away once the list no longer names it. A tab
@@ -45,18 +53,22 @@ export const leavingChangesListName = (userId: string) => serverScopedName(`leaf
 /** The list of a page's text written down as it went (pageTextLeaving.ts), naming what lies here. */
 export const leavingTextListName = (userId: string) => serverScopedName(`leafen:leaving-page-text:${userId}`);
 
-/**
- * Whether what a page writes down is put here first, its list only naming it: where the browser finishes an IndexedDB
- * write a page began as it went — Chromium's (Chrome, Edge, Android's and the Windows app's web views). WebKit (Safari,
- * the Mac app, every browser on an iPhone) stops it with the page, and there it lies in the list while it has room.
- */
-export function keptPastListFirst(): boolean {
-  return typeof navigator !== "undefined" && /(Chrome|Chromium)\//u.test(navigator.userAgent);
-}
+// Whether a copy of what a page writes down as it goes is put here too: where the browser may finish an IndexedDB write
+// a page began as it went — Chromium's (Chrome, Edge, Android's and the Windows app's web views). WebKit (Safari, the
+// Mac app, every browser on an iPhone) stops it with the page.
+const copiedPastList = () => typeof navigator !== "undefined" && /(Chrome|Chromium)\//u.test(navigator.userAgent);
 
 export interface LeavingOverflow {
-  /** Puts `text` under `id` now, in pieces, before anything is awaited; whether it could (the database open here). */
+  /**
+   * Puts `text` under `id` now, in pieces, before anything is awaited, alone: leaving the tab asks first till it is
+   * written or dropped; whether it could (the database open here).
+   */
   write(id: string, text: string): boolean;
+  /**
+   * Puts a copy of what a list holds under `id` too, as `write` does but holding nothing: while the page stays, or as
+   * it goes where the browser may finish that; whether it did.
+   */
+  copy(id: string, text: string): boolean;
   /** The text under `id`, or null when it isn't there whole; throws when it can't be read now. */
   read(id: string): Promise<string | null>;
   drop(id: string): void;
@@ -149,27 +161,42 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
     return [...new Set(keys.map((key) => String(key).replace(/\|\d{6,}$/u, "")))].filter((id) => !named(id));
   };
   let looking: Promise<string[]> | null = null;
-  return {
-    write(id, text) {
-      if (!database || !deviceWritesLand()) return false;
-      try {
-        const transaction = database.transaction(STORE, "readwrite");
-        holdGoingFor(new Promise((done) => {
-          for (const end of ["complete", "abort"]) transaction.addEventListener(end, done, { once: true });
-        }));
-        const store = transaction.objectStore(STORE);
-        // Written again under the same id (a change written ahead of itself, nativeLeavingAtOnce.ts), it is only what is written now.
-        store.delete(pieces(id));
-        let count = 0;
-        for (let at = 0; at < text.length; at += PIECE) store.put(text.slice(at, at + PIECE), pieceKey(id, count++));
-        // How many pieces make it whole, written last.
-        store.put(count, id);
-        transaction.commit?.();
-        return true;
-      } catch {
-        return false;
+  // What lies here alone, its write not ended: leaving the tab asks first meanwhile (put), till it ends or is taken away.
+  const unended = new Map<string, () => void>();
+  const letGo = (id: string) => {
+    unended.get(id)?.();
+    unended.delete(id);
+  };
+  const put = (id: string, text: string, alone: boolean): boolean => {
+    if (!database || !deviceWritesLand()) return false;
+    try {
+      const transaction = database.transaction(STORE, "readwrite");
+      const ended = new Promise((done) => {
+        for (const end of ["complete", "abort"]) transaction.addEventListener(end, done, { once: true });
+      });
+      holdGoingFor(ended);
+      if (alone && !pageLeaving()) {
+        letGo(id);
+        const asking = holdLeaving();
+        unended.set(id, asking);
+        void ended.then(() => { if (unended.get(id) === asking) letGo(id); });
       }
-    },
+      const store = transaction.objectStore(STORE);
+      // Written again under the same id (a change written ahead of itself, nativeLeavingAtOnce.ts), it is only what is written now.
+      store.delete(pieces(id));
+      let count = 0;
+      for (let at = 0; at < text.length; at += PIECE) store.put(text.slice(at, at + PIECE), pieceKey(id, count++));
+      // How many pieces make it whole, written last.
+      store.put(count, id);
+      transaction.commit?.();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  return {
+    write: (id, text) => put(id, text, true),
+    copy: (id, text) => (!pageLeaving() || copiedPastList()) && put(id, text, false),
     async read(id) {
       const made = await open();
       if (!made) throw new Error("The overflow store is not open.");
@@ -178,12 +205,14 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
       return typeof count === "number" && parts.length === count && parts.every((part) => typeof part === "string") ? parts.join("") : null;
     },
     drop(id) {
+      letGo(id);
       change((store) => {
         store.delete(pieces(id));
         store.delete(id);
       });
     },
     clear() {
+      for (const id of [...unended.keys()]) letGo(id);
       change((store) => store.clear());
     },
     unnamedAWhile() {

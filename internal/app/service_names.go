@@ -57,9 +57,10 @@ func serviceNameIn(service Service, code string) string {
 }
 
 // serviceNameFor is what a person calls a service in the language they read
-// Leafen in; a name no service has is said as it is.
+// Leafen in, on or off (service_switches.go); a name no service has is said
+// as it is.
 func serviceNameFor(ctx context.Context, app core.App, name, userID string) string {
-	for _, service := range services {
+	for _, service := range mountedServices {
 		if service.Name != name {
 			continue
 		}

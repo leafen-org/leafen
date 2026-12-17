@@ -3116,6 +3116,7 @@
   "emailRemoved": "Alamat e-mel dibuang",
   "auditOutwardConnectionsUpdate": "Sambungan luar dihidupkan atau dimatikan",
   "auditPushRelayUpdate": "Push apl telefon rasmi dihidupkan atau dimatikan",
+  "auditServicesUpdate": "Status perkhidmatan ditukar",
   "auditCommercialLicenseUpdate": "Perubahan fail lesen komersial",
   "auditCommercialLicenseRevokedUpdate": "Perubahan pembatalan lesen komersial",
   "auditDetailRevoked": "Dibatalkan: {{value}}",

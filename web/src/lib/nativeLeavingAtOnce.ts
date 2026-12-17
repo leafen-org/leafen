@@ -24,9 +24,13 @@ import { thisTab } from "./typedDrafts";
  * ended, they were still lost to a tab closed within it: the lines were made
  * 0.9 s after the paste and the task ended 3.3 s after, and a tab closed 1 s
  * after the paste left nothing, one closed at 3 s the last 1,000 lines and
- * all their words (2026-12-08). So each is put past the list at once, where
- * the browser takes it as it is written (nativeLeavingOverflow.ts), and named
- * in the list in the same moment, by a few words; the part of the change
+ * all their words (2026-12-08). So each is written down at once: in the list
+ * itself while small, a copy put past it too (nativeLeavingOverflow.ts) —
+ * past it alone, named in the list, a page reloaded a moment after lost it,
+ * Chromium not finishing what the page began there in its last tenth of a
+ * second or so (2026-12-18) — and a big one past the list alone, where the
+ * browser takes it as it is written, named in the list by a few words: whole
+ * in it, each part of a paste wrote the whole list again. The part of the change
  * still collected to go with the words the paste writes after its lines
  * (nativeContentGraphWriteCoordinator.ts) is written so too, under the change
  * it goes as (`ahead`), and again with those words the moment they are
@@ -41,6 +45,9 @@ import { thisTab } from "./typedDrafts";
  * its key.
  */
 
+// The most characters a change written down at once lies in the list itself with; a larger one lies past it alone.
+const IN_LIST_MOST = 16_000;
+
 // `made`, when it was made: what no list names any more is named again in that order (nativeLeavingMadeOrder.ts).
 type Written = (LeavingPageChange | SealedLeavingChange) & { tab?: string; made?: number };
 
@@ -52,6 +59,8 @@ export interface LeavingListAccess<Item> {
   idOf(item: Item): string;
   /** Puts a record past the list now (nativeLeavingOverflow.ts); what names it in the list, or null when it couldn't be. */
   putElsewhere(record: Written, text: string): ElsewhereLeavingChange | null;
+  /** Puts a copy of a record the list holds past it now, under its change; whether it could. */
+  copy(mutationId: string, text: string): boolean;
   /** The record as it is written down (sealed under the device's own key); null when it can't be now. */
   seal(record: LeavingPageChange & { tab?: string; made?: number }): Written | null;
   /** Writes the whole list now; whether it could. */
@@ -71,11 +80,13 @@ export function leavingAtOnce<Item>(list: LeavingListAccess<Item>) {
   const madeAt = new Map<string, number>();
   const madeOf = (mutationId: string) => madeAt.get(mutationId) ?? madeAt.set(mutationId, madeNow()).get(mutationId)!;
   const here = () => !pageLeaving() && !hasDesktopMenuBar() && localEncryptionMode(list.userId) !== "passphrase";
-  // Put past the list and named in it now, in place of what named it before — in it whole where nothing can be put
-  // past it here; whether it could.
+  // Written down now, in place of what was before: in the list while small, a copy past it (`copied`, taken away with
+  // it); a big one past the list, named in it, or in it whole where nothing can be put past it here. Whether it could.
   const writeNow = (record: Written | null, mutationId: string): boolean => {
     if (!record) return false;
-    const placed = (list.putElsewhere(record, JSON.stringify(record)) ?? record) as Item;
+    const text = JSON.stringify(record);
+    const placed = (text.length > IN_LIST_MOST ? list.putElsewhere(record, text) ?? record
+      : list.copy(mutationId, text) ? { ...record, copied: true as const } : record) as Item;
     const items = list.read();
     const at = items.findIndex((item) => list.idOf(item) === mutationId);
     return list.write(at < 0 ? [...items, placed] : items.map((item, place) => (place === at ? placed : item)));

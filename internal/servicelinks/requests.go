@@ -35,13 +35,20 @@ type Request struct {
 	Grantors []string
 }
 
-// HearRequests has hear told every request a holding service tells, as it
-// tells it: hear doesn't keep it waiting, and what it does with one is its
-// own — a request told nowhere else still stands in the holding service.
-func (set *Set) HearRequests(hear func(ctx context.Context, request Request)) {
+// HearRequests has service's hear told every request a holding service
+// tells, as it tells it, while service is on (UseOn): hear doesn't keep it
+// waiting, and what it does with one is its own — a request told nowhere
+// else still stands in the holding service.
+func (set *Set) HearRequests(service string, hear func(ctx context.Context, request Request)) {
 	set.mu.Lock()
 	defer set.mu.Unlock()
-	set.hearers = append(set.hearers, hear)
+	set.hearers = append(set.hearers, hearer{service: service, hear: hear})
+}
+
+// hearer is a service that hears requests (HearRequests).
+type hearer struct {
+	service string
+	hear    func(ctx context.Context, request Request)
 }
 
 // TellRequest tells a request to every service that hears them. A holding
@@ -51,10 +58,12 @@ func (set *Set) TellRequest(ctx context.Context, request Request) {
 		return
 	}
 	set.mu.RLock()
-	hearers := slices.Clone(set.hearers)
+	hearers, on := slices.Clone(set.hearers), set.on
 	set.mu.RUnlock()
-	for _, hear := range hearers {
-		hear(ctx, request)
+	for _, each := range hearers {
+		if on == nil || on(each.service) {
+			each.hear(ctx, request)
+		}
 	}
 }
 
@@ -65,7 +74,7 @@ func (set *Set) TellRequest(ctx context.Context, request Request) {
 // holding service that decides none here refuses (Failed).
 func (set *Set) Decide(ctx context.Context, grantor account.Identity, service, id string, approve bool) error {
 	set.mu.RLock()
-	index := slices.IndexFunc(set.providers, func(each Provider) bool { return each.Service == service })
+	index := slices.IndexFunc(set.providers, func(each Provider) bool { return each.Service == service && (set.on == nil || set.on(service)) })
 	var decide func(context.Context, account.Identity, string, bool) error
 	if index >= 0 {
 		decide = set.providers[index].Decide

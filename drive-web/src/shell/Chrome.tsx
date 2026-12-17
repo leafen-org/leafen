@@ -1,5 +1,6 @@
 // The page's frame: the head with the search box and the settings menu, and
 // the left side with New and the places of the drive.
+import { useServiceAnswers } from "@leafen/shared-web/serverServices";
 import { leaveFor, openPlace } from "./openPlace";
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { EarlyAccess } from "@leafen/shared-web/earlyAccess";
@@ -131,6 +132,7 @@ export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) =
   const shut = place?.id === folder && place.shut === true;
   const no = (what: "folder" | "upload" | OfficeKind) => (shut ? { disabled: true, tip: t(noWords[what]) } : {});
   const offices = useEditor("document");
+  const office = useServiceAnswers("office");
   const apps = useInstalledApps();
   const hangul = useEditor("hwp");
   const kind = (label: Parameters<typeof t>[0], icon: ReactElement, key: string, office: OfficeKind): MenuItem => ({
@@ -164,11 +166,14 @@ export function useNewMenu(folder: string): [ReactNode, (x: number, y: number) =
       ...no("upload"),
     },
     "separator",
-    kind("new.word", <KindIcon kind="word" size={16} />, "T", "document"),
-    kind("new.excel", <KindIcon kind="excel" size={16} />, "S", "spreadsheets"),
-    kind("new.powerpoint", <KindIcon kind="powerpoint" size={16} />, "P", "presentation"),
+    // The office's kinds while the server has the office on (shared-web serverServices.ts).
+    ...(office ? [
+      kind("new.word", <KindIcon kind="word" size={16} />, "T", "document"),
+      kind("new.excel", <KindIcon kind="excel" size={16} />, "S", "spreadsheets"),
+      kind("new.powerpoint", <KindIcon kind="powerpoint" size={16} />, "P", "presentation"),
+    ] : []),
     // Making Hangul files is offered where the person has it on (Korean screens, or set).
-    ...(settings.hangulFiles ? [kind("new.hangul", <KindIcon kind="hangul" size={16} />, "H", "hwp")] : []),
+    ...(office && settings.hangulFiles ? [kind("new.hangul", <KindIcon kind="hangul" size={16} />, "H", "hwp")] : []),
     // More: what the apps installed on the server that the person connected make, and the window for others.
     {
       label: t("new.more"),

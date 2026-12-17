@@ -52,7 +52,8 @@ func serveStoredFiles(event *core.ServeEvent) {
 // hour while a backup reads the data folder (stored_files_backup_lease.go).
 func sweepStoredFiles(ctx context.Context, app core.App, before time.Time) {
 	for _, area := range storedfiles.Areas() {
-		if datafiles.Maintenance(area.Service()) != nil {
+		// A service that is off can't say what its records point to: its bytes wait for it (service_switches.go).
+		if datafiles.Maintenance(area.Service()) != nil || !ServiceOn(area.Service()) {
 			continue
 		}
 		release, alone, err := tryStoredFilesClearLease(app.DataDir())

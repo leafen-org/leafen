@@ -111,8 +111,14 @@ func askServiceStandings(ctx context.Context, app core.App, userIDs []string) se
 	if len(userIDs) == 0 {
 		return said
 	}
-	for _, service := range services {
+	for _, service := range mountedServices {
 		if service.Standings.Of == nil {
+			continue
+		}
+		// A service turned off says nothing of anyone: whoever came by its
+		// invitations stays a guest, as while it doesn't answer (service_switches.go).
+		if !ServiceOn(service.Name) {
+			said.silent[service.Name] = true
 			continue
 		}
 		standings, err := answerInTime(ctx, func(ctx context.Context) (map[string]account.Standing, error) {

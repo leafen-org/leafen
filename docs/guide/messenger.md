@@ -53,7 +53,9 @@ the start screen opens it. It is in early access: the start screen says
 card in the corner says what that means, and that calls are still being tried
 out. Close the card with its × and it stays closed on all your devices for the
 rest of the day. What you write in the messenger stays as it is in later
-versions.
+versions. A server's administrator may turn the messenger off for everyone
+([Self-hosting](../self-hosting.md#services)): it then isn't on the start
+screen, and what it keeps waits, as it was, until it is turned on again.
 
 The messenger keeps workspaces of its own, apart from the pages' workspaces.
 On a server whose messenger has none yet, the server's administrator makes the

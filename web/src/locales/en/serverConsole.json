@@ -2170,10 +2170,11 @@
     "unreachableOff": "The list of revoked licenses can’t be read here: outside connections are off, or this version names no address for it. The license holds by its signature."
   },
   "services": {
-    "meta": "The services this server runs, one line each. What is inside a service is managed by that service’s own administrators, in the service.",
+    "meta": "The services this server runs, one line each. The messenger, the drive and the office are turned on or off for everyone on the server. What is inside a service is managed by that service’s own administrators, in the service.",
     "state": {
       "running": "Running",
-      "other": "Not running"
+      "other": "Not running",
+      "off": "Off"
     },
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
@@ -2181,7 +2182,23 @@
     "open": "Open",
     "openNamed": "Open {{name}}",
     "readFailed": "Couldn’t load the services.",
-    "platform": "Manage apps"
+    "platform": "Manage apps",
+    "switch": {
+      "named": "{{name}} service status",
+      "locked": "The server’s LEAFEN_SERVICES setting, given at startup, sets which services are on. To change them, change that setting and restart the server.",
+      "needs": "Available only while {{needs}} is on.",
+      "offTitle": "Turn {{name}} off for everyone?",
+      "offBody": "{{name}} goes away for everyone on the server: it leaves the start screen and the desktop app, and its pages, API, WebDAV and agent and MCP tools answer as if it weren’t there. Its data stays as it is and comes back when you turn it on again.",
+      "officeFiles": "Word, Excel and PowerPoint files attached to pages open in the preview, and Hangul files download.",
+      "driveOffice": "The office turns off with it.",
+      "onTitle": "Turn {{name}} on for everyone?",
+      "onBody": "{{name}} comes back for everyone on the server, with the data it kept while it was off.",
+      "restartManual": "It changes when Leafen restarts its server. Afterwards, press Restart now, or close the app and open it again.",
+      "waiting": "The new service status applies when the server or the app next starts.",
+      "turnOff": "Turn off",
+      "turnOn": "Turn on",
+      "failed": "Couldn’t change the service status."
+    }
   },
   "moved": {
     "workspacesTitle": "Workspaces",

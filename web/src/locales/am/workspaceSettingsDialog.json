@@ -3201,6 +3201,7 @@
   "emailRemoved": "የኢሜይል አድራሻ ተወግዷል",
   "auditOutwardConnectionsUpdate": "ውጫዊ ግንኙነቶች በርተዋል ወይም ጠፍተዋል",
   "auditPushRelayUpdate": "የኦፊሴላዊው የስልክ መተግበሪያ ፑሽ ተብርቷል ወይም ተጥፍቷል",
+  "auditServicesUpdate": "የአገልግሎት ሁኔታ ተቀይሯል",
   "auditCommercialLicenseUpdate": "የንግድ ፈቃድ ፋይል ለውጥ",
   "auditCommercialLicenseRevokedUpdate": "የንግድ ፈቃድ የመሰረዝ ሁኔታ ለውጥ",
   "auditDetailRevoked": "ተሰርዟል፦ {{value}}",

@@ -6,6 +6,7 @@
 // are for the person the server says (/office/engine/info); a page asks once,
 // and again where one no longer answers, as after an update. The drive's
 // preview reads the same module by its own way (drive-web files/editors.ts).
+import { serviceAnswers } from "./serverServices";
 import { fetchSignedIn } from "./signedInRequests";
 
 /** A file's kind as the reading module draws it, and the package it is drawn with. */
@@ -45,7 +46,9 @@ const asked: Partial<Record<OfficeReading["pack"], Promise<string | null>>> = {}
 
 /** Where a package's files are for the person, or null without it. */
 function packBase(pack: OfficeReading["pack"]): Promise<string | null> {
-  const asking = (asked[pack] ??= fetchSignedIn(`/office/engine/info?for=${pack}`)
+  // A server with the office off has none, and nothing of the office's is asked for (serverServices.ts).
+  const asking = (asked[pack] ??= serviceAnswers("office").then((office) => (office
+    ? fetchSignedIn(`/office/engine/info?for=${pack}`) : Promise.resolve(Response.json({ available: false }))))
     .then((answer) => (answer.ok ? (answer.json() as Promise<{ available: boolean; base?: string }>) : Promise.reject(new Error(`engine info: ${answer.status}`))))
     .then((info) => (info.available && info.base ? info.base : null))
     .catch(() => {

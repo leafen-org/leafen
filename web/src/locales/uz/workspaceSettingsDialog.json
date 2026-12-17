@@ -3201,6 +3201,7 @@
   "emailRemoved": "Email manzili olib tashlandi",
   "auditOutwardConnectionsUpdate": "Tashqi ulanishlar yoqildi yoki o‘chirildi",
   "auditPushRelayUpdate": "Rasmiy telefon ilovasining pushi yoqildi yoki o‘chirildi.",
+  "auditServicesUpdate": "Xizmat holati o‘zgardi",
   "auditCommercialLicenseUpdate": "Tijoriy litsenziya fayli o‘zgartirildi",
   "auditCommercialLicenseRevokedUpdate": "Tijoriy litsenziya bekor qilinishi o‘zgartirildi",
   "auditDetailRevoked": "Bekor qilingan: {{value}}",

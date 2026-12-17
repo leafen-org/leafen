@@ -9,7 +9,7 @@ import type { Actions } from "./actions";
 import { isLocked } from "./keeping";
 import { isNamedOnly } from "./NamedOnly";
 import { ownerOf } from "./Blocking";
-import { editorKind, editorName, openEditor, opensInEditor } from "./editors";
+import { editorKind, editorName, officeIsOff, openEditor, opensInEditor } from "./editors";
 import { openOutside, outsideEditorsFor } from "./outside";
 import { appsFor, openInApp, suggestedFor } from "./apps";
 import { allCan, canPutAway, onlyTakenOut } from "./each";
@@ -84,12 +84,12 @@ export function fileMenu(
     { label: t("menu.preview"), icon: "eye", shortcut: key("⌥⌘P"), onSelect: () => actions.preview(file) },
     { label: t("menu.newTab"), icon: "open", onSelect: () => actions.openInNewTab(file) },
     "separator",
-    {
+    ...(officeIsOff() ? [] : [{
       label: t(editorName),
-      icon: "open",
+      icon: "open" as const,
       disabled: !opensInEditor(opened),
       onSelect: () => openEditor(opened),
-    },
+    }]),
     ...outsideEditorsFor(opened).map((editor) => ({ label: editor.name, icon: "open" as const, onSelect: () => openOutside(opened, editor) })),
     // The apps installed on the server that open it, which the person connected;
     // those they haven't, suggested, which ask to be let in as they open it; and the window for all others.

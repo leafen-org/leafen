@@ -3201,6 +3201,7 @@
   "emailRemoved": "نشانی ایمیل حذف شد",
   "auditOutwardConnectionsUpdate": "اتصال‌های خارجی روشن یا خاموش شد",
   "auditPushRelayUpdate": "روشن یا خاموش شدن پوش اپ رسمی گوشی",
+  "auditServicesUpdate": "تغییر وضعیت سرویس",
   "auditCommercialLicenseUpdate": "تغییر فایل مجوز تجاری",
   "auditCommercialLicenseRevokedUpdate": "تغییر وضعیت لغو مجوز تجاری",
   "auditDetailRevoked": "لغوشده: {{value}}",

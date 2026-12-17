@@ -5,6 +5,7 @@ import { openPlace } from "../shell/openPlace";
 import { useEffect, useState } from "react";
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { serviceAnswers } from "@leafen/shared-web/serverServices";
 import type { DriveFile } from "../api";
 import type { t } from "../i18n";
 import { forgetInstalledApps, knowInstalledApps } from "./apps";
@@ -47,6 +48,9 @@ export function editorAddress(file: DriveFile): string | null {
 export const editorName: Parameters<typeof t>[0] = "menu.officeEditor";
 
 const checked: Partial<Record<Pack, Promise<string | null>>> = {};
+/** Whether the server has the office off, once asked (packBase): its editors are named nowhere then, "Open with" included. */
+let officeOff = false;
+export const officeIsOff = (): boolean => officeOff;
 const known: Record<Pack, boolean> = { office: false, hwp: false };
 
 /** Forgets what was asked about the editors: the addresses the server gives a package are the person's. */
@@ -73,7 +77,10 @@ const ASK_AGAIN_MS = 5000;
 /** Where a package's files are for the person, or null without it: asked once a page, and again while the server couldn't say. */
 function packBase(pack: Pack): Promise<string | null> {
   type Info = { available: boolean; base?: string };
-  const asked = (checked[pack] ??= fetchSignedIn(`/office/engine/info?for=${pack}${linked && !loadSession() ? `&file=${encodeURIComponent(linked)}` : ""}`)
+  // A server with the office off has none of its editors, and nothing of its is asked for (serverServices.ts).
+  const asked = (checked[pack] ??= serviceAnswers("office").then((office) => ((officeOff = !office) === false
+    ? fetchSignedIn(`/office/engine/info?for=${pack}${linked && !loadSession() ? `&file=${encodeURIComponent(linked)}` : ""}`)
+    : Promise.resolve(Response.json({ available: false }))))
     .then((response) => (response.ok ? (response.json() as Promise<Info>) : Promise.reject(new Error(`engine info: ${response.status}`))))
     .then((info) => ((known[pack] = info.available && Boolean(info.base)) ? (info.base ?? null) : null))
     .catch(() => {

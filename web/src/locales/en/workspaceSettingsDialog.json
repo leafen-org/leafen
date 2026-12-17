@@ -3201,6 +3201,7 @@
   "emailRemoved": "Email address removed",
   "auditOutwardConnectionsUpdate": "Outside connections turned on or off",
   "auditPushRelayUpdate": "Official phone app push turned on or off",
+  "auditServicesUpdate": "Service status changed",
   "auditCommercialLicenseUpdate": "Commercial license file changed",
   "auditCommercialLicenseRevokedUpdate": "Commercial license revocation changed",
   "auditDetailRevoked": "Revoked: {{value}}",

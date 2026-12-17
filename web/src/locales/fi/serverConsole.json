@@ -2170,10 +2170,11 @@
     "unreachableOff": "Peruutettujen lisenssien luetteloa ei voi lukea tässä: ulkoiset yhteydet ovat pois päältä tai tämä versio ei mainitse sille osoitetta. Lisenssi on voimassa allekirjoituksensa perusteella."
   },
   "services": {
-    "meta": "Palvelut, joita tämä palvelin pyörittää, kukin omalla rivillään. Palvelun sisältöä hallinnoivat kyseisen palvelun omat ylläpitäjät palvelussa itsessään.",
+    "meta": "Palvelut, joita tämä palvelin tarjoaa, yksi rivi kullakin. Pikaviestin, verkkolevy ja toimisto ovat päällä tai pois päältä kaikilla palvelimella. Palvelun sisältöä hallinnoivat sen omat ylläpitäjät palvelun sisällä.",
     "state": {
       "running": "Käynnissä",
-      "other": "Ei käynnissä"
+      "other": "Ei käynnissä",
+      "off": "Pois"
     },
     "people_one": "{{count}} henkilö",
     "people_other": "{{count}} henkilöä",
@@ -2181,7 +2182,23 @@
     "open": "Avaa",
     "openNamed": "Avaa {{name}}",
     "readFailed": "Palveluita ei voitu ladata.",
-    "platform": "Hallitse sovelluksia"
+    "platform": "Hallitse sovelluksia",
+    "switch": {
+      "named": "{{name}}-palvelun tila",
+      "locked": "Palvelimen käynnistyksen yhteydessä annettu LEAFEN_SERVICES-asetus määrittää, mitkä palvelut ovat päällä. Voit muuttaa niitä muuttamalla kyseistä asetusta ja käynnistämällä palvelimen uudelleen.",
+      "needs": "Saatavilla vain, kun {{needs}} on päällä.",
+      "offTitle": "Poistetaanko {{name}} käytöstä kaikilta?",
+      "offBody": "{{name}} poistuu kaikilta palvelimella: se katoaa aloitusnäytöltä ja työpöytäsovelluksesta, ja sen sivut, API, WebDAV sekä palvelija- ja MCP-työkalut vastaavat ikään kuin sitä ei olisi olemassa. Sen tiedot säilyvät ennallaan ja palaavat, kun otat sen uudelleen käyttöön.",
+      "officeFiles": "Sivuille liitetyt Word-, Excel- ja PowerPoint-tiedostot avautuvat esikatselussa, ja Hangul-tiedostot ladataan.",
+      "driveOffice": "Toimisto poistuu käytöstä sen mukana.",
+      "onTitle": "Otetaanko {{name}} käyttöön kaikille?",
+      "onBody": "{{name}} palaa kaikille palvelimella, ja se tuo mukanaan tiedot, jotka se säilytti pois päältä ollessaan.",
+      "restartManual": "Se muuttuu, kun Leafen käynnistää palvelimensa uudelleen. Paina sen jälkeen ”Käynnistä nyt” tai sulje sovellus ja avaa se uudelleen.",
+      "waiting": "Uusi palvelun tila tulee voimaan, kun palvelin tai sovellus käynnistyy seuraavan kerran.",
+      "turnOff": "Poista käytöstä",
+      "turnOn": "Ota käyttöön",
+      "failed": "Palvelun tilan muuttaminen epäonnistui."
+    }
   },
   "moved": {
     "workspacesTitle": "Työtilat",

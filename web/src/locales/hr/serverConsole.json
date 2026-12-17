@@ -2244,10 +2244,11 @@
     "unreachableOff": "Ovdje se popis opozvanih licenci ne može pročitati: vanjske veze su isključene ili ova verzija ne navodi njegovu adresu. Licenca vrijedi na temelju potpisa."
   },
   "services": {
-    "meta": "Usluge koje ovaj poslužitelj pokreće, svaka u jednom retku. Onim što je unutar usluge upravljaju administratori te usluge, u samoj usluzi.",
+    "meta": "Usluge koje ovaj poslužitelj pokreće, svaka u zasebnom retku. Messenger, Drive i Office uključuju se ili isključuju za sve na poslužitelju. Sadržajem unutar usluge upravljaju njezini vlastiti administratori, u samoj usluzi.",
     "state": {
       "running": "Radi",
-      "other": "Ne radi"
+      "other": "Ne radi",
+      "off": "Isključeno"
     },
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osobe",
@@ -2256,7 +2257,23 @@
     "open": "Otvori",
     "openNamed": "Otvori {{name}}",
     "readFailed": "Nije moguće učitati usluge.",
-    "platform": "Upravljaj aplikacijama"
+    "platform": "Upravljaj aplikacijama",
+    "switch": {
+      "named": "Status usluge {{name}}",
+      "locked": "Postavka LEAFEN_SERVICES, koja se poslužitelju zadaje pri pokretanju, određuje koje su usluge uključene. Da biste ih promijenili, promijenite tu postavku i ponovno pokrenite poslužitelj.",
+      "needs": "Dostupno samo kad je uključena usluga {{needs}}.",
+      "offTitle": "Isključiti {{name}} za sve?",
+      "offBody": "Usluga {{name}} nestaje svima na poslužitelju: uklanja se s početnog zaslona i iz stolne aplikacije, a njezine stranice, API, WebDAV te alati za agente i MCP odgovaraju kao da je nema. Njezini podaci ostaju kakvi jesu i vraćaju se kad je ponovno uključite.",
+      "officeFiles": "Word, Excel i PowerPoint datoteke priložene stranicama otvaraju se u pretpregledu, a Hangul datoteke preuzimaju se.",
+      "driveOffice": "Office se isključuje zajedno s tom uslugom.",
+      "onTitle": "Uključiti {{name}} za sve?",
+      "onBody": "Usluga {{name}} vraća se svima na poslužitelju, s podacima koje je čuvala dok je bila isključena.",
+      "restartManual": "Promjena stupa na snagu kad Leafen ponovno pokrene svoj poslužitelj. Nakon toga pritisnite Ponovno pokreni sada ili zatvorite aplikaciju pa je ponovno otvorite.",
+      "waiting": "Novi status usluge primijenit će se pri sljedećem pokretanju poslužitelja ili aplikacije.",
+      "turnOff": "Isključi",
+      "turnOn": "Uključi",
+      "failed": "Nije moguće promijeniti status usluge."
+    }
   },
   "moved": {
     "workspacesTitle": "Radni prostori",

@@ -3286,6 +3286,7 @@
   "emailRemoved": "כתובת האימייל הוסרה",
   "auditOutwardConnectionsUpdate": "הפעלה או כיבוי של החיבורים החיצוניים",
   "auditPushRelayUpdate": "הפעלה או כיבוי של התראות דחיפה באפליקציית הטלפון הרשמית",
+  "auditServicesUpdate": "סטטוס השירות השתנה",
   "auditCommercialLicenseUpdate": "קובץ הרישיון המסחרי שונה",
   "auditCommercialLicenseRevokedUpdate": "ביטול הרישיון המסחרי שונה",
   "auditDetailRevoked": "בוטל: {{value}}",

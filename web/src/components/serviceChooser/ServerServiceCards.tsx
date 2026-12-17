@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useKnownServices } from "@/lib/serverServices";
+import { useKnownServices, useServiceTurnedOff } from "@/lib/serverServices";
 import { EarlyAccessMark } from "../../../../shared-web/src/earlyAccess";
 import { ServiceCard, type OpenPlace, type OtherWays } from "./ServiceAppCard";
 import { ChooserCell, ServiceIcon } from "./ChooserCell";
@@ -23,7 +23,7 @@ const SERVICE_CARDS = [
  * services): a service there is a place that opens it through the chooser's
  * one way to a place (`open`); one not there has none — but the messenger,
  * which says it is being built where the server doesn't run it, with no
- * corner. Until the server's list is known none shows, rather than that one
+ * corner, unless its administrators turned it off there, which shows none. Until the server's list is known none shows, rather than that one
  * for a moment. Each one's corner is the pages' rule (ServiceCard): in the
  * app's window "앱 창에서 열기" (`ways`), in a browser none. The services beside the
  * pages are in early access, which each says under its name here, and once
@@ -36,13 +36,14 @@ export function ServerServiceCards({ inApp, open, ways }: {
 }) {
   const { t, i18n } = useTranslation("desktopLanding");
   const answering = useKnownServices();
+  const messengerOff = useServiceTurnedOff("messenger");
   if (answering === null) return null;
   return (
     <>
       {SERVICE_CARDS.map(({ service, path, title, kinds }) => answering.includes(service)
         ? <ServiceCard key={service} card={service} title={t(title)} icon={<ServiceIcon service={service} />} kinds={t(kinds)}
           mark={<EarlyAccessMark language={i18n.resolvedLanguage} />} path={path} inApp={inApp} open={open} ways={ways} />
-        : service === "messenger" ? <MessengerBuilding key={service} /> : null)}
+        : service === "messenger" && !messengerOff ? <MessengerBuilding key={service} /> : null)}
     </>
   );
 }

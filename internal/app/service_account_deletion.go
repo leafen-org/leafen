@@ -206,7 +206,7 @@ func tellServicesAccountLeaves(ctx context.Context, app core.App, userID string)
 			leaving = append(leaving, service)
 		}
 	}
-	if len(leaving) == 0 {
+	if len(leaving) == 0 && len(offServicesHearing(serviceWaitDeparted)) == 0 {
 		return nil
 	}
 	user, err := app.FindRecordById("users", userID)
@@ -230,6 +230,10 @@ func tellServicesAccountLeaves(ctx context.Context, app core.App, userID string)
 			}
 			return io.NopCloser(bytes.NewReader(kept.Bytes)), kept.ContentType, nil
 		}
+	}
+	// A service off now is told when it is on again (service_switch_waits.go).
+	if err := waitAccountLeaves(ctx, app, departed); err != nil {
+		return fmt.Errorf("keeping an account's leaving for the services that are off: %w", err)
 	}
 	for _, service := range leaving {
 		if err := service.Departure.Leave(ctx, departed); err != nil {

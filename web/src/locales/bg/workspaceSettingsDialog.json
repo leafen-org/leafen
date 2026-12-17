@@ -3201,6 +3201,7 @@
   "emailRemoved": "Имейл адресът е премахнат",
   "auditOutwardConnectionsUpdate": "Външните връзки са включени или изключени",
   "auditPushRelayUpdate": "Включване или изключване на push известия от официалното приложение за телефон",
+  "auditServicesUpdate": "Промяна на състоянието на услуга",
   "auditCommercialLicenseUpdate": "Промяна на файла с търговския лиценз",
   "auditCommercialLicenseRevokedUpdate": "Промяна на отнемането на търговския лиценз",
   "auditDetailRevoked": "Отнет: {{value}}",

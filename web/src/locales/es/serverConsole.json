@@ -2244,10 +2244,11 @@
     "unreachableOff": "Aquí no se puede leer la lista de licencias revocadas: las conexiones externas están desactivadas o esta versión no indica ninguna dirección para ella. La licencia se valida con su firma."
   },
   "services": {
-    "meta": "Los servicios que ejecuta este servidor, uno por línea. Lo que hay dentro de cada servicio lo administran los propios administradores de ese servicio, dentro del servicio.",
+    "meta": "Los servicios que ejecuta este servidor, uno por línea. El mensajero, la unidad y la oficina se activan o desactivan para todos en el servidor. Lo que hay dentro de cada servicio lo administran sus propios administradores, dentro del servicio.",
     "state": {
       "running": "En ejecución",
-      "other": "Detenido"
+      "other": "Detenido",
+      "off": "Desactivado"
     },
     "people_one": "{{count}} persona",
     "people_many": "{{count}} personas",
@@ -2256,7 +2257,23 @@
     "open": "Abrir",
     "openNamed": "Abrir {{name}}",
     "readFailed": "No se pudieron cargar los servicios.",
-    "platform": "Administrar apps"
+    "platform": "Administrar apps",
+    "switch": {
+      "named": "Estado del servicio {{name}}",
+      "locked": "La configuración LEAFEN_SERVICES del servidor, indicada al iniciar, determina qué servicios están activados. Para cambiarlos, modifica esa configuración y reinicia el servidor.",
+      "needs": "Solo disponible mientras el servicio {{needs}} está activado.",
+      "offTitle": "¿Desactivar {{name}} para todos?",
+      "offBody": "{{name}} desaparece para todos en el servidor: sale de la pantalla de inicio y de la app de escritorio, y sus páginas, API, WebDAV y las herramientas de agente y MCP responden como si no estuviera. Sus datos se conservan tal como están y vuelven cuando se activa de nuevo.",
+      "officeFiles": "Los archivos de Word, Excel y PowerPoint adjuntos a las páginas se abren en la vista previa, y los archivos de Hangul se descargan.",
+      "driveOffice": "La oficina también se desactiva.",
+      "onTitle": "¿Activar {{name}} para todos?",
+      "onBody": "{{name}} vuelve para todos en el servidor, con los datos que conservó mientras estuvo desactivado.",
+      "restartManual": "El cambio se aplica cuando Leafen reinicia su servidor. Después, presiona “Reiniciar ahora” o cierra la app y vuelve a abrirla.",
+      "waiting": "El nuevo estado del servicio se aplicará la próxima vez que se inicie el servidor o la app.",
+      "turnOff": "Desactivar",
+      "turnOn": "Activar",
+      "failed": "No se pudo cambiar el estado del servicio."
+    }
   },
   "moved": {
     "workspacesTitle": "Espacios de trabajo",

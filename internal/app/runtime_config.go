@@ -97,6 +97,8 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		PagesAddressSpace: true,
 		// The services beside the documents that answer now (service_routes.go).
 		Services: answeringServices(event.Request.Context()),
+		// Those its administrators turned off, which the screens offer nowhere (service_switches.go).
+		ServicesOff: servicesTurnedOff(),
 		Legal: publicRuntimeLegalLinks{
 			SourceURL: upstreamRepositoryURL,
 		},

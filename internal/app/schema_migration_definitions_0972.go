@@ -88,6 +88,9 @@ var productMigrationsFrom0972 = []productMigration{
 	{version: 999, name: "native_office_editor_workspaces_hidden", checksum: nativeOfficeEditorWorkspacesHiddenChecksum,
 		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
 		up:     hideOfficeEditorWorkspaces, validate: validateOfficeEditorWorkspacesHidden},
+	{version: 1000, name: "native_service_switches", checksum: nativeServiceSwitchesChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeServiceSwitchesSchema, validate: validateNativeServiceSwitchesSchema},
 }
 
 const (

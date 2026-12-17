@@ -3201,6 +3201,7 @@
   "emailRemoved": "ਈਮੇਲ ਪਤਾ ਹਟਾ ਦਿੱਤਾ ਗਿਆ",
   "auditOutwardConnectionsUpdate": "ਬਾਹਰੀ ਕਨੈਕਸ਼ਨ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕੀਤੇ ਗਏ",
   "auditPushRelayUpdate": "ਅਧਿਕਾਰਤ ਫੋਨ ਐਪ ਪੁਸ਼ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕੀਤੀ ਗਈ",
+  "auditServicesUpdate": "ਸੇਵਾ ਦੀ ਸਥਿਤੀ ਬਦਲੀ",
   "auditCommercialLicenseUpdate": "ਵਪਾਰਕ ਲਾਈਸੈਂਸ ਫ਼ਾਈਲ ਬਦਲੀ ਗਈ",
   "auditCommercialLicenseRevokedUpdate": "ਵਪਾਰਕ ਲਾਈਸੈਂਸ ਦੀ ਰੱਦਗੀ ਬਦਲੀ ਗਈ",
   "auditDetailRevoked": "ਰੱਦ ਕੀਤਾ: {{value}}",

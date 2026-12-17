@@ -15,6 +15,9 @@ import (
 
 func registerAdministratorServiceRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/admin/services", listAdministratorServices)
+	// Turning a service on or off (administrator_service_switches.go).
+	event.Router.PUT(apiRoot+"/admin/services/{service}", switchAdministratorService)
+	event.Router.POST(apiRoot+"/admin/services/restart", restartForServiceSwitches)
 }
 
 // listAdministratorServices answers the server's services with their counts,
@@ -30,39 +33,87 @@ func listAdministratorServices(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
 	}
+	list, stage, err := readAdministratorServices(event)
+	if err != nil {
+		return administratorServicesError(event, err, stage)
+	}
+	return event.JSON(http.StatusOK, list)
+}
+
+// readAdministratorServices is the services' lines, the pages' first, and
+// the stage that failed where one did.
+func readAdministratorServices(event *core.RequestEvent) (administratorServiceList, string, error) {
 	pages := administratorService{ID: administratorServicePages, State: administratorServiceRunning}
 	if err := event.App.DB().NewQuery(`
 		SELECT MAX([[people]], 0) FROM {{leafen_page_people_count}} WHERE [[id]] = 'current'
 	`).Row(&pages.People); err != nil {
-		return administratorServicesError(event, err, "people")
+		return administratorServiceList{}, "people", err
 	}
 	if err := event.App.DB().NewQuery(`
 		SELECT [[storage_bytes]] FROM {{leafen_instance_report_authority}} WHERE [[id]] = 'current'
 	`).Row(&pages.StorageBytes); err != nil {
-		return administratorServicesError(event, err, "storage")
+		return administratorServiceList{}, "storage", err
 	}
-	items := []administratorService{pages}
-	// A service that gives lines of its own — each installed app of the
-	// platform's — has them here, in the same shape, while it answers; its
-	// own line called as the reader calls the service (service_names.go).
-	for _, service := range services {
-		if service.Lines == nil || !serviceAnswers(event.Request.Context(), service) {
+	list, err := administratorServiceLines(event, pages)
+	return list, "switches", err
+}
+
+// administratorServiceLines are the pages' line and each service's: those on
+// as they say themselves, with their switches, and those off by their names
+// alone, as their files are closed.
+func administratorServiceLines(event *core.RequestEvent, pages administratorService) (administratorServiceList, error) {
+	ctx := event.Request.Context()
+	wanted, err := wantedServicesOff(event.App)
+	if err != nil {
+		return administratorServiceList{}, err
+	}
+	set, _, _ := servicesFromEnvironment()
+	list := administratorServiceList{Items: []administratorService{pages}, SetByEnvironment: set, Restart: restoreRestartMode(event.App)}
+	reader, _ := authenticatedUser(event)
+	readerID := ""
+	if reader != nil {
+		readerID = reader.Id
+	}
+	listed := map[string]bool{}
+	for _, service := range mountedServices {
+		on := ServiceOn(service.Name)
+		if !on {
+			if !listed[service.Name] {
+				listed[service.Name] = true
+				list.Items = append(list.Items, serviceSwitchLine(service, administratorService{ID: service.Name, State: administratorServiceOff,
+					Name: serviceNameFor(ctx, event.App, service.Name, readerID)}, wanted))
+			}
 			continue
 		}
-		reader, _ := authenticatedUser(event)
-		readerID := ""
-		if reader != nil {
-			readerID = reader.Id
+		if service.Lines == nil || !serviceAnswers(ctx, service) {
+			continue
 		}
-		for _, line := range service.Lines(event.Request.Context(), readerID) {
+		for _, line := range service.Lines(ctx, readerID) {
+			item := administratorService{ID: line.ID, State: administratorServiceRunning, People: line.People,
+				StorageBytes: line.StorageBytes, Name: line.Name, Path: line.Path, Icon: line.Icon}
 			if line.ID == service.Name {
-				line.Name = serviceNameFor(event.Request.Context(), event.App, service.Name, readerID)
+				item.Name = serviceNameFor(ctx, event.App, service.Name, readerID)
+				item = serviceSwitchLine(service, item, wanted)
+				listed[service.Name] = true
 			}
-			items = append(items, administratorService{ID: line.ID, State: administratorServiceRunning, People: line.People,
-				StorageBytes: line.StorageBytes, Name: line.Name, Path: line.Path, Icon: line.Icon})
+			list.Items = append(list.Items, item)
 		}
 	}
-	return event.JSON(http.StatusOK, administratorServiceList{Items: items})
+	return list, nil
+}
+
+// serviceSwitchLine adds to a service's own line its switch: whether its
+// administrators turn it off, what it needs on, and what the next start
+// runs where a change waits for it.
+func serviceSwitchLine(service Service, item administratorService, wanted map[string]bool) administratorService {
+	item.Switchable, item.Needs = !service.Always, service.Needs
+	if next := !wanted[service.Name]; next != ServiceOn(service.Name) {
+		item.Next = administratorServiceOff
+		if next {
+			item.Next = administratorServiceRunning
+		}
+	}
+	return item
 }
 
 func administratorServicesError(event *core.RequestEvent, err error, stage string) error {

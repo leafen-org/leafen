@@ -2170,10 +2170,11 @@
     "unreachableOff": "Hindi mabasa ang listahan ng mga binawing lisensya dito: naka-off ang mga panlabas na koneksyon, o walang address para dito ang bersyong ito. May bisa ang lisensya batay sa lagda nito."
   },
   "services": {
-    "meta": "Ang mga serbisyong pinapatakbo ng server na ito, isa-isa kada linya. Ang laman ng isang serbisyo ay pinamamahalaan ng sariling mga administrator nito, sa loob ng serbisyo.",
+    "meta": "Ang mga serbisyong pinapatakbo ng server na ito, isa-isa sa bawat linya. Ang messenger, drive, at office ay naka-on o naka-off para sa lahat ng tao sa server. Ang nilalaman ng isang serbisyo ay pinamamahalaan ng sariling mga administrator ng serbisyong iyon, sa loob ng serbisyo.",
     "state": {
       "running": "Tumatakbo",
-      "other": "Hindi tumatakbo"
+      "other": "Hindi tumatakbo",
+      "off": "Naka-off"
     },
     "people_one": "{{count}} tao",
     "people_other": "{{count}} tao",
@@ -2181,7 +2182,23 @@
     "open": "Buksan",
     "openNamed": "Buksan ang {{name}}",
     "readFailed": "Hindi ma-load ang mga serbisyo.",
-    "platform": "Pamahalaan ang mga app"
+    "platform": "Pamahalaan ang mga app",
+    "switch": {
+      "named": "Status ng serbisyong {{name}}",
+      "locked": "Ang setting na LEAFEN_SERVICES ng server, na ibinigay sa pagsisimula, ang tumutukoy sa kung aling mga serbisyo ang naka-on. Para baguhin ang mga ito, baguhin ang setting na iyan at i-restart ang server.",
+      "needs": "Magagamit lamang habang naka-on ang {{needs}}.",
+      "offTitle": "I-off ang {{name}} para sa lahat?",
+      "offBody": "Mawawala ang {{name}} para sa lahat sa server: aalis ito sa start screen at desktop app, at ang mga page, API, WebDAV, at mga tool ng agent at MCP nito ay tutugon na parang wala ito. Mananatili ang data nito gaya ng dati at babalik ito kapag i-on mo muli.",
+      "officeFiles": "Ang mga file na Word, Excel, at PowerPoint na naka-attach sa mga page ay bubukas sa preview, at ang mga Hangul file ay dina-download.",
+      "driveOffice": "Mai-off din ang office kasama nito.",
+      "onTitle": "I-on ang {{name}} para sa lahat?",
+      "onBody": "Babalik ang {{name}} para sa lahat sa server, kasama ang data na itinago nito habang naka-off ito.",
+      "restartManual": "Magbabago ito kapag ni-restart ng Leafen ang server nito. Pagkatapos, pindutin ang I-restart ngayon, o isara ang app at buksan itong muli.",
+      "waiting": "Magkakabisa ang bagong status ng serbisyo sa susunod na pag-start ng server o app.",
+      "turnOff": "I-off",
+      "turnOn": "I-on",
+      "failed": "Hindi mabago ang status ng serbisyo."
+    }
   },
   "moved": {
     "workspacesTitle": "Mga workspace",

@@ -2244,10 +2244,11 @@
     "unreachableOff": "Impossibile leggere qui l'elenco delle licenze revocate: le connessioni esterne sono disattivate oppure questa versione non ne indica l'indirizzo. La licenza è valida in base alla sua firma."
   },
   "services": {
-    "meta": "I servizi gestiti da questo server, uno per riga. Ciò che c'è dentro un servizio è gestito dagli amministratori di quel servizio, nel servizio stesso.",
+    "meta": "I servizi eseguiti da questo server, una riga ciascuno. Il messenger, il drive e l'ufficio vengono attivati o disattivati per tutti gli utenti del server. I contenuti di un servizio sono gestiti dai suoi amministratori, all'interno del servizio.",
     "state": {
       "running": "In esecuzione",
-      "other": "Non attivo"
+      "other": "Non attivo",
+      "off": "Disattivato"
     },
     "people_one": "{{count}} persona",
     "people_many": "{{count}} persone",
@@ -2256,7 +2257,23 @@
     "open": "Apri",
     "openNamed": "Apri {{name}}",
     "readFailed": "Impossibile caricare i servizi.",
-    "platform": "Gestisci app"
+    "platform": "Gestisci app",
+    "switch": {
+      "named": "Stato del servizio {{name}}",
+      "locked": "L'impostazione LEAFEN_SERVICES del server, specificata all'avvio, stabilisce quali servizi sono attivi. Per modificarli, cambia l'impostazione e riavvia il server.",
+      "needs": "Disponibile solo quando {{needs}} è attivo.",
+      "offTitle": "Vuoi disattivare {{name}} per tutti?",
+      "offBody": "{{name}} sparisce per tutti gli utenti del server: non compare più nella schermata iniziale né nell'app desktop, e le sue pagine, l'API, WebDAV e gli strumenti per agenti e MCP rispondono come se non ci fosse. I suoi dati restano invariati e tornano quando lo riattivi.",
+      "officeFiles": "I file Word, Excel e PowerPoint allegati alle pagine si aprono nell'anteprima, mentre i file Hangul vengono scaricati.",
+      "driveOffice": "Anche l'ufficio viene disattivato.",
+      "onTitle": "Vuoi attivare {{name}} per tutti?",
+      "onBody": "{{name}} torna disponibile per tutti gli utenti del server, con i dati che ha conservato mentre era disattivato.",
+      "restartManual": "La modifica viene applicata quando Leafen riavvia il server. Poi premi Riavvia ora oppure chiudi l'app e riaprila.",
+      "waiting": "Il nuovo stato del servizio verrà applicato al prossimo avvio del server o dell'app.",
+      "turnOff": "Disattiva",
+      "turnOn": "Attiva",
+      "failed": "Impossibile modificare lo stato del servizio."
+    }
   },
   "moved": {
     "workspacesTitle": "Spazi di lavoro",

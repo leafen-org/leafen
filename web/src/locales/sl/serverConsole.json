@@ -2318,10 +2318,11 @@
     "unreachableOff": "Tu ni mogoče prebrati seznama preklicanih licenc: zunanje povezave so izklopljene ali pa ta različica ne navaja naslova zanj. Licenca velja na podlagi podpisa."
   },
   "services": {
-    "meta": "Storitve, ki jih poganja ta strežnik, vsaka v svoji vrstici. Vsebino storitve upravljajo njeni skrbniki znotraj storitve.",
+    "meta": "Storitve, ki jih poganja ta strežnik, ena na vrstico. Messenger, Drive in Office so za vse na strežniku vklopljeni ali izklopljeni. Vsebino posamezne storitve upravljajo njeni skrbniki v tej storitvi.",
     "state": {
       "running": "Deluje",
-      "other": "Ne deluje"
+      "other": "Ne deluje",
+      "off": "Izklopljeno"
     },
     "people_one": "{{count}} oseba",
     "people_two": "{{count}} osebi",
@@ -2331,7 +2332,23 @@
     "open": "Odpri",
     "openNamed": "Odpri {{name}}",
     "readFailed": "Storitev ni bilo mogoče naložiti.",
-    "platform": "Upravljanje aplikacij"
+    "platform": "Upravljanje aplikacij",
+    "switch": {
+      "named": "Stanje storitve {{name}}",
+      "locked": "Nastavitev strežnika LEAFEN_SERVICES, podana ob zagonu, določa, katere storitve so vklopljene. Če jih želite spremeniti, spremenite to nastavitev in znova zaženite strežnik.",
+      "needs": "Na voljo le, ko je storitev {{needs}} vklopljena.",
+      "offTitle": "Izklopiti storitev {{name}} za vse?",
+      "offBody": "Storitev {{name}} izgine za vse na strežniku: umakne se z začetnega zaslona in iz namizne aplikacije, njene strani, API, WebDAV ter orodja agenta in MCP pa se odzivajo, kot da je ni. Njeni podatki ostanejo takšni, kot so, in se vrnejo, ko jo znova vklopite.",
+      "officeFiles": "Datoteke Word, Excel in PowerPoint, priložene stranem, se odprejo v predogledu, datoteke Hangul pa se prenesejo.",
+      "driveOffice": "Z njo se izklopi tudi Office.",
+      "onTitle": "Vklopiti storitev {{name}} za vse?",
+      "onBody": "Storitev {{name}} se vrne vsem na strežniku, skupaj s podatki, ki jih je hranila, medtem ko je bila izklopljena.",
+      "restartManual": "Spremeni se, ko Leafen znova zažene svoj strežnik. Nato pritisnite »Znova zaženi zdaj« ali zaprite aplikacijo in jo znova odprite.",
+      "waiting": "Novo stanje storitve začne veljati ob naslednjem zagonu strežnika ali aplikacije.",
+      "turnOff": "Izklopite",
+      "turnOn": "Vklopite",
+      "failed": "Stanja storitve ni bilo mogoče spremeniti."
+    }
   },
   "moved": {
     "workspacesTitle": "Delovni prostori",

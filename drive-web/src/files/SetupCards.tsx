@@ -1,6 +1,7 @@
 // The setup cards above Home and My Drive, as the original's: each with its
 // action and a way to close it, the group shown in full or in short, and
 // "remind me later" to put it away for now.
+import { useServiceAnswers } from "@leafen/shared-web/serverServices";
 import { useEffect, useState } from "react";
 import { t, type MessageKey } from "../i18n";
 import { Icon, KindIcon } from "../icons";
@@ -46,15 +47,16 @@ function useSetupState(): SetupState {
 export function useSetupLine(): { percent: number; hidden: boolean; toggle: () => void } | null {
   const { about } = useDrive();
   const state = useSetupState();
-  const who = { drives: about.canCreateDrives !== false, administrator: about.leafenOrganization?.administrator === true };
+  const office = useServiceAnswers("office");
+  const who = { drives: about.canCreateDrives !== false, administrator: about.leafenOrganization?.administrator === true, office };
   const left = cardIds(who).filter((id) => !state.closed.includes(id)).length;
   if (!left) return null;
   const hidden = state.hidden || state.later > Date.now();
   return { percent: percentOf(left, who), hidden, toggle: () => save({ ...state, hidden: !hidden, later: 0 }) };
 }
 
-type Who = { drives: boolean; administrator: boolean };
-const cardIds = ({ drives, administrator }: Who) => [...(administrator ? ["import"] : []), "share", ...(drives ? ["shared-drive"] : []), "office"];
+type Who = { drives: boolean; administrator: boolean; office?: boolean };
+const cardIds = ({ drives, administrator, office = true }: Who) => [...(administrator ? ["import"] : []), "share", ...(drives ? ["shared-drive"] : []), ...(office ? ["office"] : [])];
 /** How far the setup is, as the original counts it: a tenth before any card is done, the rest shared by the cards. */
 const percentOf = (left: number, who: Who) => {
   const all = cardIds(who).length;
@@ -66,14 +68,16 @@ export function SetupCards() {
   const state = useSetupState();
   const [short, setShort] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
-  const who = { drives: about.canCreateDrives !== false, administrator: about.leafenOrganization?.administrator === true };
+  const office = useServiceAnswers("office");
+  const who = { drives: about.canCreateDrives !== false, administrator: about.leafenOrganization?.administrator === true, office };
   const all: Card[] = [
     // An administrator is told first of bringing the organization's files in from another drive: the admin console's data migration, in a tab of its own.
     ...(who.administrator ? [{ id: "import", title: "setup.import.title", body: "setup.import.body", action: "setup.import.action", icon: "move", run: () => openPlace("/drive/ac/data/migration") } as const] : []),
     { id: "share", title: "setup.share.title", body: "setup.share.body", action: "setup.share.action", icon: "share", run: () => document.getElementById("drive-file-input")?.click() },
     // One who may not make shared drives, as a guest, isn't told to.
     ...(about.canCreateDrives === false ? [] : [{ id: "shared-drive", title: "setup.sharedDrive.title", body: "setup.sharedDrive.body", action: "setup.sharedDrive.action", icon: "sharedDrive", run: () => go("/drive/shared-drives") } as const]),
-    { id: "office", title: "setup.office.title", body: "setup.office.body", action: "setup.office.action", icon: "word", run: () => leaveFor("/office/document") },
+    // The office's card while the server has the office on (shared-web serverServices.ts).
+    ...(office ? [{ id: "office", title: "setup.office.title", body: "setup.office.body", action: "setup.office.action", icon: "word", run: () => leaveFor("/office/document") } as const] : []),
   ];
   const cards = all.filter((card) => !state.closed.includes(card.id));
   if (!cards.length || state.hidden || state.later > Date.now()) return null;

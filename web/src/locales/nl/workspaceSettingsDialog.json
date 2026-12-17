@@ -3201,6 +3201,7 @@
   "emailRemoved": "E-mailadres verwijderd",
   "auditOutwardConnectionsUpdate": "Externe verbindingen aan- of uitgezet",
   "auditPushRelayUpdate": "Push van officiële telefoonapp aan- of uitgezet",
+  "auditServicesUpdate": "Servicestatus gewijzigd",
   "auditCommercialLicenseUpdate": "Commercieel licentiebestand gewijzigd",
   "auditCommercialLicenseRevokedUpdate": "Intrekking van commerciële licentie gewijzigd",
   "auditDetailRevoked": "Ingetrokken: {{value}}",

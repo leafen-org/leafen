@@ -3371,6 +3371,7 @@
   "emailRemoved": "E-poštni naslov je odstranjen",
   "auditOutwardConnectionsUpdate": "Zunanje povezave vklopljene ali izklopljene",
   "auditPushRelayUpdate": "Vklop ali izklop potisnih obvestil uradne telefonske aplikacije",
+  "auditServicesUpdate": "Sprememba stanja storitve",
   "auditCommercialLicenseUpdate": "Sprememba datoteke komercialne licence",
   "auditCommercialLicenseRevokedUpdate": "Sprememba preklica komercialne licence",
   "auditDetailRevoked": "Preklicano: {{value}}",

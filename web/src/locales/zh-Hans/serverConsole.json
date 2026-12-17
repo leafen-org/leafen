@@ -2096,17 +2096,34 @@
     "unreachableOff": "此处无法读取已撤销许可证列表：外部连接已关闭，或此版本未提供该列表的地址。许可证凭签名即有效。"
   },
   "services": {
-    "meta": "此服务器运行的服务，每行一个。服务内部的内容由该服务自己的管理员在该服务中管理。",
+    "meta": "此服务器运行的服务，每行一项。消息、云盘和办公服务会为服务器上的所有人统一启用或关闭。服务内部的内容由该服务自己的管理员在该服务内管理。",
     "state": {
       "running": "正在运行",
-      "other": "未运行"
+      "other": "未运行",
+      "off": "已关闭"
     },
     "people_other": "{{count}} 人",
     "storage": "已存储 {{size}}",
     "open": "打开",
     "openNamed": "打开{{name}}",
     "readFailed": "无法加载服务。",
-    "platform": "管理应用"
+    "platform": "管理应用",
+    "switch": {
+      "named": "{{name}} 服务状态",
+      "locked": "服务器启动时提供的 LEAFEN_SERVICES 设置决定了哪些服务处于启用状态。如需更改，请更改该设置并重启服务器。",
+      "needs": "仅在 {{needs}} 启用时可用。",
+      "offTitle": "为所有人关闭 {{name}}？",
+      "offBody": "{{name}} 将为服务器上的所有人消失：它会从起始屏幕和桌面应用中移除，其页面、API、WebDAV 以及代理和 MCP 工具都会像它不存在一样给出响应。其数据保持不变，再次启用时会恢复。",
+      "officeFiles": "页面中附加的 Word、Excel 和 PowerPoint 文件会在预览中打开，Hangul 文件则会下载。",
+      "driveOffice": "办公服务也会随之关闭。",
+      "onTitle": "为所有人启用 {{name}}？",
+      "onBody": "{{name}} 将为服务器上的所有人恢复，其关闭期间保留的数据也会一同恢复。",
+      "restartManual": "更改会在 Leafen 重启服务器时生效。之后，请按“立即重启”，或关闭应用后重新打开。",
+      "waiting": "新的服务状态会在服务器或应用下次启动时生效。",
+      "turnOff": "关闭",
+      "turnOn": "启用",
+      "failed": "无法更改服务状态。"
+    }
   },
   "moved": {
     "workspacesTitle": "工作空间",

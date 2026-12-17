@@ -352,7 +352,8 @@ func authAuditAppPasswords(app core.App, ownerID string, rows []storedAuthAuditE
 			AppName: map[string]string{}}
 		if row.AppPasswordService != "" {
 			entry.AppName["en"] = row.AppPasswordService
-			for _, service := range services {
+			// Named on or off: the log keeps a service turned off since (service_switches.go).
+			for _, service := range mountedServices {
 				if service.Name == row.AppPasswordService {
 					entry.AppName["en"] = serviceCalled(service)
 					break

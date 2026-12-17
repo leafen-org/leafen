@@ -62,6 +62,11 @@ func requestServiceRestore(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeScheduledBackupInputInvalid,
 			"Choose a service that keeps its data in a file of its own; the pages, accounts and settings come back only with the whole server.")
 	}
+	// A service that is off keeps its file closed; its data comes back with the whole server, or alone once it is on (service_switches.go).
+	if datafiles.Resting(file) {
+		return apiError(event, http.StatusConflict, errorCodeScheduledBackupInputInvalid,
+			"Turn the service on first in Server admin → Services; its data stays as it is while it is off.")
+	}
 	return restoreFromSnapshot(event, strings.TrimSpace(input.Snapshot),
 		func(work string, source scheduledBackupSnapshotSource, name string, now time.Time) error {
 			return stageServiceRestore(work, source, name, file, now)
@@ -314,6 +319,10 @@ func projectDataServices(app core.App) []administratorDataService {
 	now := time.Now()
 	services := make([]administratorDataService, 0, len(files))
 	for _, file := range files {
+		// A service that is off isn't among them: its file stays as it is, closed (service_switches.go).
+		if datafiles.Resting(file) {
+			continue
+		}
 		item := administratorDataService{Service: file.Service}
 		if failure, failed := datafiles.Failed(file.Service); failed {
 			item.Maintenance, item.MaintenanceError = failure.Kind, failure.Error

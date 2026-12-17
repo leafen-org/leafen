@@ -2318,10 +2318,11 @@
     "unreachableOff": "Tu sa zoznam odvolaných licencií nedá prečítať: externé pripojenia sú vypnuté alebo táto verzia neuvádza jeho adresu. Licencia platí na základe podpisu."
   },
   "services": {
-    "meta": "Služby, ktoré tento server prevádzkuje, každá na jednom riadku. Obsah vnútri služby spravujú jej vlastní správcovia priamo v službe.",
+    "meta": "Služby, ktoré tento server prevádzkuje, každá na jednom riadku. Messenger, Disk a Office sa zapínajú alebo vypínajú pre všetkých na serveri. Obsah služby spravujú jej vlastní správcovia priamo v službe.",
     "state": {
       "running": "Beží",
-      "other": "Nebeží"
+      "other": "Nebeží",
+      "off": "Vypnutá"
     },
     "people_one": "{{count}} človek",
     "people_few": "{{count}} ľudia",
@@ -2331,7 +2332,23 @@
     "open": "Otvoriť",
     "openNamed": "Otvoriť {{name}}",
     "readFailed": "Nepodarilo sa načítať služby.",
-    "platform": "Správa aplikácií"
+    "platform": "Správa aplikácií",
+    "switch": {
+      "named": "Stav služby {{name}}",
+      "locked": "Nastavenie servera LEAFEN_SERVICES zadané pri spustení určuje, ktoré služby sú zapnuté. Ak ich chcete zmeniť, zmeňte toto nastavenie a reštartujte server.",
+      "needs": "Dostupné iba vtedy, keď je služba {{needs}} zapnutá.",
+      "offTitle": "Vypnúť {{name}} pre všetkých?",
+      "offBody": "Služba {{name}} zmizne pre všetkých na serveri: prestane sa zobrazovať na úvodnej obrazovke aj v desktopovej aplikácii a jej stránky, API, WebDAV, nástroje agenta a MCP reagujú, akoby tam nebola. Jej dáta zostanú tak, ako sú, a vrátia sa, keď ju znova zapnete.",
+      "officeFiles": "Súbory Word, Excel a PowerPoint priložené k stránkam sa otvárajú v náhľade a súbory Hangul sa stiahnu.",
+      "driveOffice": "Spolu s ním sa vypne aj Office.",
+      "onTitle": "Zapnúť {{name}} pre všetkých?",
+      "onBody": "Služba {{name}} sa vráti všetkým na serveri spolu s dátami, ktoré si zachovala, kým bola vypnutá.",
+      "restartManual": "Zmení sa, keď Leafen reštartuje svoj server. Potom stlačte „Reštartovať teraz“ alebo aplikáciu zavrite a znova otvorte.",
+      "waiting": "Nový stav služby sa použije pri najbližšom spustení servera alebo aplikácie.",
+      "turnOff": "Vypnúť",
+      "turnOn": "Zapnúť",
+      "failed": "Nepodarilo sa zmeniť stav služby."
+    }
   },
   "moved": {
     "workspacesTitle": "Pracovné priestory",

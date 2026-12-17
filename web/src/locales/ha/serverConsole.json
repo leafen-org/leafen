@@ -2170,10 +2170,11 @@
     "unreachableOff": "Ba a iya karanta jerin lasisin da aka soke a nan ba: an kashe sadarwar waje, ko kuma wannan sigar ba ta bayyana adireshi gare shi ba. Lasisin yana aiki bisa sa hannunsa."
   },
   "services": {
-    "meta": "Ayyukan da wannan sabar ke tafiyar da su, kowanne a layinsa. Abin da ke cikin aiki, masu gudanar da wannan aikin ne ke sarrafa shi a cikin aikin.",
+    "meta": "Kowane sabis ɗin da wannan uwar garken ke gudanarwa, a layi ɗaya. Ana kunna ko kashe manzo, drive da ofis ga kowa a uwar garken. Masu kula da sabis ɗin ne ke sarrafa abin da ke cikinsa, a cikin sabis ɗin.",
     "state": {
       "running": "Yana aiki",
-      "other": "Ba ya aiki"
+      "other": "Ba ya aiki",
+      "off": "A kashe"
     },
     "people_one": "mutum {{count}}",
     "people_other": "mutane {{count}}",
@@ -2181,7 +2182,23 @@
     "open": "Buɗe",
     "openNamed": "Buɗe {{name}}",
     "readFailed": "Ba a iya loda ayyukan ba.",
-    "platform": "Sarrafa manhajoji"
+    "platform": "Sarrafa manhajoji",
+    "switch": {
+      "named": "Matsayin sabis ɗin {{name}}",
+      "locked": "Saitin LEAFEN_SERVICES na uwar garken, wanda ake bayarwa a lokacin farawa, shi ke ƙayyade waɗanne sabis ne ake kunna. Don canza su, ku canza wannan saitin sannan ku sake farawa uwar garken.",
+      "needs": "Ana iya amfani da shi ne kawai idan an kunna {{needs}}.",
+      "offTitle": "A kashe {{name}} ga kowa?",
+      "offBody": "{{name}} zai ɓace ga kowa a uwar garken: zai fita daga allon farawa da manhajar kwamfuta, kuma shafukansa, API, WebDAV da kayan aikin wakilai da MCP za su amsa kamar ba ya nan. Bayanansa suna nan kamar yadda suke kuma za su dawo idan kun sake kunna shi.",
+      "officeFiles": "Fayilolin Word, Excel da PowerPoint da aka haɗa da shafuka suna buɗewa a cikin samfoti, kuma fayilolin Hangul suna saukewa.",
+      "driveOffice": "Za a kashe ofis ɗin tare da shi.",
+      "onTitle": "A kunna {{name}} ga kowa?",
+      "onBody": "{{name}} zai dawo ga kowa a uwar garken, tare da bayanan da ya adana yayin da aka kashe shi.",
+      "restartManual": "Yana canzawa idan Leafen ya sake farawa uwar garkensa. Bayan haka, ku danna Sake farawa yanzu, ko kuma ku rufe manhajar ku sake buɗe ta.",
+      "waiting": "Sabon matsayin sabis ɗin zai fara aiki a lokacin da uwar garken ko manhajar za su sake farawa.",
+      "turnOff": "Kashe",
+      "turnOn": "Kunna",
+      "failed": "An kasa canza matsayin sabis ɗin."
+    }
   },
   "moved": {
     "workspacesTitle": "Wuraren aiki",

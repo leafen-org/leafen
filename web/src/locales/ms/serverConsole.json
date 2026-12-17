@@ -2096,17 +2096,34 @@
     "unreachableOff": "Senarai lesen dibatalkan tidak dapat dibaca di sini: sambungan luar dimatikan, atau versi ini tidak menyatakan alamat untuknya. Lesen ini kekal sah berdasarkan tandatangannya."
   },
   "services": {
-    "meta": "Perkhidmatan yang dijalankan oleh pelayan ini, satu baris bagi setiap satu. Apa yang ada di dalam sesuatu perkhidmatan diuruskan oleh pentadbir perkhidmatan itu sendiri, di dalam perkhidmatan itu.",
+    "meta": "Perkhidmatan yang dijalankan oleh pelayan ini, satu baris bagi setiap satu. Pemesej, pemacu dan pejabat dihidupkan atau dimatikan untuk semua orang di pelayan. Kandungan dalam sesebuah perkhidmatan diuruskan oleh pentadbir perkhidmatan itu sendiri, di dalam perkhidmatan tersebut.",
     "state": {
       "running": "Berjalan",
-      "other": "Tidak berjalan"
+      "other": "Tidak berjalan",
+      "off": "Mati"
     },
     "people_other": "{{count}} orang",
     "storage": "{{size}} disimpan",
     "open": "Buka",
     "openNamed": "Buka {{name}}",
     "readFailed": "Tidak dapat memuatkan perkhidmatan.",
-    "platform": "Urus aplikasi"
+    "platform": "Urus aplikasi",
+    "switch": {
+      "named": "Status perkhidmatan {{name}}",
+      "locked": "Tetapan LEAFEN_SERVICES pelayan yang diberikan semasa permulaan menentukan perkhidmatan yang dihidupkan. Untuk menukarnya, tukar tetapan itu dan mulakan semula pelayan.",
+      "needs": "Hanya tersedia apabila {{needs}} dihidupkan.",
+      "offTitle": "Matikan {{name}} untuk semua orang?",
+      "offBody": "{{name}} tidak lagi tersedia untuk semua orang di pelayan: ia hilang daripada skrin mula dan aplikasi desktop, dan halaman, API, WebDAV serta alat ejen dan MCP miliknya bertindak balas seolah-olah ia tiada. Datanya kekal seperti sedia ada dan kembali apabila anda menghidupkannya semula.",
+      "officeFiles": "Fail Word, Excel dan PowerPoint yang dilampirkan pada halaman dibuka dalam pratonton, dan fail Hangul dimuat turun.",
+      "driveOffice": "Pejabat turut dimatikan.",
+      "onTitle": "Hidupkan {{name}} untuk semua orang?",
+      "onBody": "{{name}} kembali untuk semua orang di pelayan, bersama data yang disimpannya semasa ia dimatikan.",
+      "restartManual": "Perubahan itu berlaku apabila Leafen memulakan semula pelayannya. Selepas itu, tekan Mula semula sekarang, atau tutup aplikasi dan bukanya semula.",
+      "waiting": "Status perkhidmatan baharu akan berkuat kuasa apabila pelayan atau aplikasi dimulakan seterusnya.",
+      "turnOff": "Matikan",
+      "turnOn": "Hidupkan",
+      "failed": "Tidak dapat menukar status perkhidmatan."
+    }
   },
   "moved": {
     "workspacesTitle": "Ruang kerja",

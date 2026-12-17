@@ -19,7 +19,7 @@ import (
 func mountMessenger() {
 	service := messenger.New()
 	// Requests for access to the other services' things are told in it too.
-	servicelinks.Server().HearRequests(service.HearRequest)
+	servicelinks.Server().HearRequests(messenger.Name, service.HearRequest)
 	datafiles.Register(service.DataFile())
 	service.UseStoredFiles(storedfiles.Register(messenger.Name, service.HoldsStored))
 	storedfiles.Releases(messenger.Name, service.Released())

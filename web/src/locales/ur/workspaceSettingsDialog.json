@@ -3201,6 +3201,7 @@
   "emailRemoved": "ای میل پتہ ہٹا دیا گیا",
   "auditOutwardConnectionsUpdate": "بیرونی کنکشنز آن یا آف کیے گئے",
   "auditPushRelayUpdate": "آفیشل فون ایپ پش آن یا آف ہونا",
+  "auditServicesUpdate": "سروس کی حیثیت بدلی",
   "auditCommercialLicenseUpdate": "تجارتی لائسنس فائل تبدیل ہوئی",
   "auditCommercialLicenseRevokedUpdate": "تجارتی لائسنس کی منسوخی تبدیل ہوئی",
   "auditDetailRevoked": "منسوخ: {{value}}",

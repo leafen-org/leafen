@@ -2170,10 +2170,11 @@
     "unreachableOff": "Orodha ya leseni zilizobatilishwa haiwezi kusomwa hapa: miunganisho ya nje imezimwa, au toleo hili halitaji anwani yake. Leseni ni halali kwa sahihi yake."
   },
   "services": {
-    "meta": "Huduma ambazo seva hii inaendesha, kila moja kwenye mstari wake. Kilicho ndani ya huduma husimamiwa na wasimamizi wa huduma hiyo wenyewe, ndani ya huduma.",
+    "meta": "Huduma ambazo seva hii inaendesha, kila moja kwenye mstari wake. Msengeri, hifadhi na ofisi huwashwa au huzimwa kwa kila mtu kwenye seva. Yaliyomo ndani ya huduma husimamiwa na wasimamizi wa huduma hiyo wenyewe, ndani ya huduma.",
     "state": {
       "running": "Inafanya kazi",
-      "other": "Haifanyi kazi"
+      "other": "Haifanyi kazi",
+      "off": "Imezimwa"
     },
     "people_one": "mtu {{count}}",
     "people_other": "watu {{count}}",
@@ -2181,7 +2182,23 @@
     "open": "Fungua",
     "openNamed": "Fungua {{name}}",
     "readFailed": "Imeshindwa kupakia huduma.",
-    "platform": "Dhibiti programu"
+    "platform": "Dhibiti programu",
+    "switch": {
+      "named": "Hali ya huduma ya {{name}}",
+      "locked": "Kipangilio LEAFEN_SERVICES cha seva, kinachotolewa wakati wa kuanzisha, huamua huduma zipi zimewashwa. Ili kuzibadilisha, badilisha kipangilio hicho na uanzishe seva upya.",
+      "needs": "Inapatikana tu ikiwa {{needs}} imewashwa.",
+      "offTitle": "Zima {{name}} kwa kila mtu?",
+      "offBody": "{{name}} huondoka kwa kila mtu kwenye seva: huondolewa kwenye skrini ya kuanza na programu ya kompyuta, na kurasa zake, API, WebDAV na zana za wakala na MCP hujibu kana kwamba haipo. Data yake hubaki kama ilivyo na hurudi ukiiwasha tena.",
+      "officeFiles": "Faili za Word, Excel na PowerPoint zilizoambatishwa kwenye kurasa hufunguka kwenye onyesho la awali, na faili za Hangul hupakuliwa.",
+      "driveOffice": "Ofisi huzimwa pamoja nayo.",
+      "onTitle": "Washa {{name}} kwa kila mtu?",
+      "onBody": "{{name}} hurudi kwa kila mtu kwenye seva, pamoja na data iliyohifadhiwa wakati huduma ilipokuwa imezimwa.",
+      "restartManual": "Hubadilika Leafen inapoanzisha seva yake upya. Baada ya hapo, bonyeza Anzisha upya sasa, au funga programu na uifungue tena.",
+      "waiting": "Hali mpya ya huduma itaanza kutumika wakati seva au programu itakapoanzishwa tena.",
+      "turnOff": "Zima",
+      "turnOn": "Washa",
+      "failed": "Imeshindikana kubadilisha hali ya huduma."
+    }
   },
   "moved": {
     "workspacesTitle": "Nafasi za kazi",

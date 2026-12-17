@@ -3201,6 +3201,7 @@
   "emailRemoved": "E-mailadressen blev fjernet",
   "auditOutwardConnectionsUpdate": "Udgående forbindelser slået til eller fra",
   "auditPushRelayUpdate": "Push fra den officielle telefonapp slået til eller fra",
+  "auditServicesUpdate": "Tjenestestatus ændret",
   "auditCommercialLicenseUpdate": "Kommerciel licensfil ændret",
   "auditCommercialLicenseRevokedUpdate": "Tilbagekaldelse af kommerciel licens ændret",
   "auditDetailRevoked": "Tilbagekaldt: {{value}}",

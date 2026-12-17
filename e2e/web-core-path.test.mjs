@@ -24,8 +24,14 @@ const secondName = 'Second Person'
 const secondEmail = 'second@example.test'
 const pageTitle = 'Trip plan'
 const pageText = 'Pack the tent and the lantern.'
-// Pages typed and reloaded one after another, each in the page the reload before it opened.
-const morePages = [['Packing list', 'Tent, lantern and a map.'], ['Lake walk', 'Three hours around the lake.']]
+// Pages typed and reloaded one after another, each in the page the reload before it opened. Eight in all: a line lost
+// as a browser now and then drops what a page began to write as it went showed in one walk of three pages in ten, and
+// in eight walks of eight in ten.
+const morePages = [
+  ['Packing list', 'Tent, lantern and a map.'], ['Lake walk', 'Three hours around the lake.'], ['Camp food', 'Rice, beans and coffee.'],
+  ['Route notes', 'Left at the old bridge.'], ['Weather', 'Rain on the second day.'], ['Gear check', 'Stove, fuel and matches.'],
+  ['Day two', 'Up the hill before noon.'],
+]
 const liveText = 'A line typed while the other person watches.'
 const databaseTitle = 'Reading list'
 const firstRow = 'First book'

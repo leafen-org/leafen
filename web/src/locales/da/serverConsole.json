@@ -2170,10 +2170,11 @@
     "unreachableOff": "Listen over tilbagekaldte licenser kan ikke læses her: eksterne forbindelser er slået fra, eller denne version angiver ingen adresse til den. Licensen gælder ved sin signatur."
   },
   "services": {
-    "meta": "De tjenester, som denne server kører, én linje pr. tjeneste. Det, der er inde i en tjeneste, administreres af tjenestens egne administratorer i tjenesten.",
+    "meta": "De tjenester, denne server kører, én linje hver. Messengeren, drevet og kontoret slås til eller fra for alle på serveren. Indholdet i en tjeneste administreres af tjenestens egne administratorer i selve tjenesten.",
     "state": {
       "running": "Kører",
-      "other": "Kører ikke"
+      "other": "Kører ikke",
+      "off": "Fra"
     },
     "people_one": "{{count}} person",
     "people_other": "{{count}} personer",
@@ -2181,7 +2182,23 @@
     "open": "Åbn",
     "openNamed": "Åbn {{name}}",
     "readFailed": "Kunne ikke indlæse tjenesterne.",
-    "platform": "Administrer apps"
+    "platform": "Administrer apps",
+    "switch": {
+      "named": "{{name}}-tjenestens status",
+      "locked": "Serverens indstilling LEAFEN_SERVICES, der angives ved opstart, bestemmer, hvilke tjenester der er slået til. Hvis du vil ændre dem, skal du ændre indstillingen og genstarte serveren.",
+      "needs": "Kun tilgængelig, mens {{needs}} er slået til.",
+      "offTitle": "Vil du slå {{name}} fra for alle?",
+      "offBody": "{{name}} forsvinder for alle på serveren: den fjernes fra startskærmen og computerappen, og dens sider, API, WebDAV samt agent- og MCP-værktøjer svarer, som om den ikke var der. Dens data forbliver, som de er, og kommer tilbage, når du slår den til igen.",
+      "officeFiles": "Word-, Excel- og PowerPoint-filer, der er vedhæftet sider, åbnes i forhåndsvisningen, og Hangul-filer downloades.",
+      "driveOffice": "Kontoret slås fra samtidig.",
+      "onTitle": "Vil du slå {{name}} til for alle?",
+      "onBody": "{{name}} kommer tilbage for alle på serveren med de data, den beholdt, mens den var slået fra.",
+      "restartManual": "Det ændres, når Leafen genstarter sin server. Derefter skal du trykke på Genstart nu eller lukke appen og åbne den igen.",
+      "waiting": "Den nye tjenestestatus gælder, når serveren eller appen næste gang starter.",
+      "turnOff": "Slå fra",
+      "turnOn": "Slå til",
+      "failed": "Kunne ikke ændre tjenestens status."
+    }
   },
   "moved": {
     "workspacesTitle": "Arbejdsområder",

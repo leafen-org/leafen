@@ -2,6 +2,7 @@
 // file, by its ending, offered beside Leafen's own under Open with.
 import { openPlace } from "../shell/openPlace";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { serviceAnswers } from "@leafen/shared-web/serverServices";
 import type { DriveFile } from "../api";
 
 export type OutsideEditor = { id: string; name: string; fileExtensions: string[] };
@@ -17,7 +18,8 @@ export function forgetOutsideEditors(): void {
 
 /** Asks once a page which there are. */
 export function knowOutsideEditors(): Promise<void> {
-  asked ??= fetchSignedIn("/drive/v3/outsideEditors")
+  // They open under the office's path: none while the server has the office off (shared-web serverServices.ts).
+  asked ??= serviceAnswers("office").then((office) => (office ? fetchSignedIn("/drive/v3/outsideEditors") : new Response(null, { status: 404 })))
     .then(async (response) => {
       if (response.ok) known = ((await response.json()) as { outsideEditors: OutsideEditor[] }).outsideEditors;
     })

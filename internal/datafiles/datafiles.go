@@ -86,6 +86,11 @@ type File struct {
 	// keys: a copy of the data folder looks for them, so files that went with
 	// their disk aren't taken for deleted ones.
 	Stored func(ctx context.Context, db *sql.DB, most int) ([]string, error)
+	// For, when set, names the services whose data the file holds when it
+	// is not its Service's own alone — the organization the drive and the
+	// messenger share: it stays closed only while every one of them is off
+	// (Rest).
+	For []string
 	// Unavailable, when set, writes the answer a request gets while the
 	// service is under maintenance — any but a browser's page (Guard) — or
 	// one the server refuses before the service sees it (Refuse): a

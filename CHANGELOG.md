@@ -2,6 +2,7 @@
 
 What each release changed is in its release notes on GitHub.
 
+- **0.10.1**, 2026-12-18: [release notes](https://github.com/leafen-org/leafen/releases/tag/v0.10.1)
 - **0.10.0**, 2026-12-18: [release notes](https://github.com/leafen-org/leafen/releases/tag/v0.10.0)
 - **0.9.1**, 2026-12-13: [release notes](https://github.com/leafen-org/leafen/releases/tag/v0.9.1)
 - **0.9.0**, 2026-12-12: [release notes](https://github.com/leafen-org/leafen/releases/tag/v0.9.0)
@@ -18,4 +19,4 @@ What each release changed is in its release notes on GitHub.
 
 Releases after 0.7.0 are 0.7.x, finishing and fixing area by area; 1.0 is the
 release in which the areas for 1.0 are finished, and the other areas are
-finished after it, as [What comes next](README.md#what-comes-next) says.
+finished after it.

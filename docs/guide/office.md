@@ -29,9 +29,13 @@ matters.
 The editors are the office's own: Craft's WordCraft, GridCraft and DeckCraft
 for Word, Excel and PowerPoint files and rhwp for Hangul files come inside
 Leafen, on every server and in the desktop app, ready from the first start.
-No administrator installs, removes or turns them off, and since 0.10.0 every
-person with the drive has them: an organization can't narrow them to some of
-its people or turn them off. They open a page's Word, Excel, PowerPoint and
+No administrator installs or removes them, and since 0.10.0 every person with
+the drive has them: an organization can't narrow them to some of its people or
+turn them off. A server's administrator may turn the office off for everyone
+on the server, as the drive with it ([Self-hosting](../self-hosting.md#services)):
+the drive then opens these files in its preview, a page's Word, Excel and
+PowerPoint files open in the pages' own preview and its Hangul files download,
+and the office's files stay in the drive as they are. They open a page's Word, Excel, PowerPoint and
 Hangul files too ([File apps](file-apps.md)). **Server admin** → **Services**
 lists the office as it lists the pages, the messenger and the drive, with
 **Open** alone: the people who use it, the drive's, and what its Word, Excel,

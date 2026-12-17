@@ -2318,10 +2318,11 @@
     "unreachableOff": "Seznam odvolaných licencí zde nelze načíst: externí připojení jsou vypnutá nebo tato verze neuvádí jeho adresu. Licence platí na základě podpisu."
   },
   "services": {
-    "meta": "Služby, které tento server provozuje, každá na jednom řádku. Obsah služby spravují její vlastní správci přímo v této službě.",
+    "meta": "Služby, které tento server provozuje, každá na jednom řádku. Messenger, disk a Office se zapínají nebo vypínají pro všechny na serveru. Obsah uvnitř služby spravují její vlastní správci přímo ve službě.",
     "state": {
       "running": "Běží",
-      "other": "Neběží"
+      "other": "Neběží",
+      "off": "Vypnuto"
     },
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osoby",
@@ -2331,7 +2332,23 @@
     "open": "Otevřít",
     "openNamed": "Otevřít {{name}}",
     "readFailed": "Nepodařilo se načíst služby.",
-    "platform": "Správa aplikací"
+    "platform": "Správa aplikací",
+    "switch": {
+      "named": "Stav služby {{name}}",
+      "locked": "Nastavení serveru LEAFEN_SERVICES, zadané při spuštění, určuje, které služby jsou zapnuté. Chcete-li je změnit, změňte toto nastavení a restartujte server.",
+      "needs": "Dostupné jen při zapnuté službě {{needs}}.",
+      "offTitle": "Vypnout {{name}} pro všechny?",
+      "offBody": "Služba {{name}} zmizí pro všechny na serveru: zmizí z úvodní obrazovky a desktopové aplikace a její stránky, API, WebDAV a nástroje agenta a MCP odpovídají, jako by tam nebyla. Její data zůstanou beze změny a vrátí se, až ji znovu zapnete.",
+      "officeFiles": "Soubory Word, Excel a PowerPoint připojené ke stránkám se otevřou v náhledu a soubory Hangul se stáhnou.",
+      "driveOffice": "Office se vypne spolu s ním.",
+      "onTitle": "Zapnout {{name}} pro všechny?",
+      "onBody": "Služba {{name}} se vrátí všem na serveru i s daty, která si ponechala, když byla vypnutá.",
+      "restartManual": "Změna se projeví, až Leafen restartuje svůj server. Poté stiskněte tlačítko Restartovat nyní, nebo aplikaci zavřete a znovu otevřete.",
+      "waiting": "Nový stav služby se projeví při příštím spuštění serveru nebo aplikace.",
+      "turnOff": "Vypnout",
+      "turnOn": "Zapnout",
+      "failed": "Nepodařilo se změnit stav služby."
+    }
   },
   "moved": {
     "workspacesTitle": "Pracovní prostory",

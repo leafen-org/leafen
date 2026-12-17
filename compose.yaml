@@ -12,7 +12,7 @@
 # "leafen-data" volume, and the backups written to /backups in the
 # "leafen-backups" volume beside it (docs/self-hosting.md, "Backup").
 # LEAFEN_IMAGE names another image or a release's tag
-# (ghcr.io/leafen-org/leafen:0.10.0), LEAFEN_PORT the port it is served on.
+# (ghcr.io/leafen-org/leafen:0.10.1), LEAFEN_PORT the port it is served on.
 # Write them in a .env file beside this one, one NAME=value a line: Compose
 # reads it each time, under sudo too, which drops what the shell set. After
 # `docker compose up -d`, `docker compose images` shows the image that runs,
@@ -48,6 +48,10 @@ services:
       # another domain), which takes over with no new container. Empty, the
       # server finds its address as the guide says.
       LEAFEN_PUBLIC_URL: "${LEAFEN_PUBLIC_URL:-}"
+      # The services that run beside the pages ("pages,messenger"); empty,
+      # every one, each turned off in Server admin -> Services as wanted
+      # (docs/self-hosting.md, "Services").
+      LEAFEN_SERVICES: "${LEAFEN_SERVICES:-}"
     volumes:
       - leafen-data:/data
       # Backups go here, outside the data and the container: a path

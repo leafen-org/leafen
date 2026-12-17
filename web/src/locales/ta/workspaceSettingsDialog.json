@@ -3201,6 +3201,7 @@
   "emailRemoved": "மின்னஞ்சல் முகவரி நீக்கப்பட்டது",
   "auditOutwardConnectionsUpdate": "வெளி இணைப்புகள் இயக்கப்பட்டது அல்லது அணைக்கப்பட்டது",
   "auditPushRelayUpdate": "அதிகாரப்பூர்வ மொபைல் செயலி புஷ் இயக்கப்பட்டது அல்லது அணைக்கப்பட்டது",
+  "auditServicesUpdate": "சேவை நிலை மாற்றம்",
   "auditCommercialLicenseUpdate": "வணிக உரிமக் கோப்பு மாற்றப்பட்டது",
   "auditCommercialLicenseRevokedUpdate": "வணிக உரிம ரத்து மாற்றப்பட்டது",
   "auditDetailRevoked": "ரத்தானது: {{value}}",

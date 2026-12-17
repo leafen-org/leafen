@@ -3201,6 +3201,7 @@
   "emailRemoved": "ඊමේල් ලිපිනය ඉවත් කර ඇත",
   "auditOutwardConnectionsUpdate": "බාහිර සම්බන්ධතා සක්‍රිය හෝ අක්‍රිය කරන ලදී",
   "auditPushRelayUpdate": "නිල දුරකථන යෙදුම් පුෂ් සක්රීය හෝ අක්රීය කිරීම",
+  "auditServicesUpdate": "සේවා තත්ත්වය වෙනස් වීම",
   "auditCommercialLicenseUpdate": "වාණිජ බලපත්‍ර ගොනුව වෙනස් විය",
   "auditCommercialLicenseRevokedUpdate": "වාණිජ බලපත්‍ර අවලංගු කිරීම වෙනස් විය",
   "auditDetailRevoked": "අවලංගු කර ඇත: {{value}}",

@@ -97,7 +97,7 @@ if [ -n "${LEAFEN_UNSPLASH_ACCESS_KEY:-}" ]; then
   cover_key_option=' --env LEAFEN_UNSPLASH_ACCESS_KEY'
 fi
 
-for variable in LEAFEN_PLACE_SEARCH_PROVIDER LEAFEN_PLACE_SEARCH_URL LEAFEN_PLACE_SEARCH_API_KEY LEAFEN_PLACE_SEARCH_API_KEY_ID LEAFEN_PLACE_SEARCH_DISABLED; do
+for variable in LEAFEN_PLACE_SEARCH_PROVIDER LEAFEN_PLACE_SEARCH_URL LEAFEN_PLACE_SEARCH_API_KEY LEAFEN_PLACE_SEARCH_API_KEY_ID LEAFEN_PLACE_SEARCH_DISABLED LEAFEN_SERVICES; do
   # Only these fixed environment names are expanded; their values never enter
   # command arguments or --print output.
   if printenv "$variable" >/dev/null 2>&1; then

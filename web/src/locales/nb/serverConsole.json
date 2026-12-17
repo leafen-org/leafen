@@ -2170,10 +2170,11 @@
     "unreachableOff": "Listen over tilbakekalte lisenser kan ikke leses her: eksterne tilkoblinger er slått av, eller denne versjonen oppgir ingen adresse for den. Lisensen er gyldig basert på signaturen."
   },
   "services": {
-    "meta": "Tjenestene denne serveren kjører, én linje hver. Det som er inne i en tjeneste, administreres av tjenestens egne administratorer, i tjenesten.",
+    "meta": "Tjenestene denne serveren kjører, én linje hver. Meldingstjenesten, Drive og kontoret slås på eller av for alle på serveren. Innholdet i en tjeneste styres av tjenestens egne administratorer, i tjenesten.",
     "state": {
       "running": "Kjører",
-      "other": "Kjører ikke"
+      "other": "Kjører ikke",
+      "off": "Av"
     },
     "people_one": "{{count}} person",
     "people_other": "{{count}} personer",
@@ -2181,7 +2182,23 @@
     "open": "Åpne",
     "openNamed": "Åpne {{name}}",
     "readFailed": "Kunne ikke laste inn tjenestene.",
-    "platform": "Administrer apper"
+    "platform": "Administrer apper",
+    "switch": {
+      "named": "Status for {{name}}-tjenesten",
+      "locked": "Innstillingen LEAFEN_SERVICES på serveren, som gis ved oppstart, bestemmer hvilke tjenester som er på. For å endre dem må du endre innstillingen og starte serveren på nytt.",
+      "needs": "Bare tilgjengelig mens {{needs}} er på.",
+      "offTitle": "Slå av {{name}} for alle?",
+      "offBody": "{{name}} forsvinner for alle på serveren: tjenesten fjernes fra startskjermen og skrivebordsappen, og sidene, API-et, WebDAV og agent- og MCP-verktøyene svarer som om den ikke var der. Dataene blir liggende som de er, og kommer tilbake når du slår den på igjen.",
+      "officeFiles": "Vedlagte Word-, Excel- og PowerPoint-filer på sider åpnes i forhåndsvisningen, og Hangul-filer lastes ned.",
+      "driveOffice": "Kontoret slås av samtidig.",
+      "onTitle": "Slå på {{name}} for alle?",
+      "onBody": "{{name}} kommer tilbake for alle på serveren, med dataene den beholdt mens den var av.",
+      "restartManual": "Endringen gjelder når Leafen starter serveren på nytt. Etterpå trykker du på «Start på nytt nå», eller lukker appen og åpner den igjen.",
+      "waiting": "Den nye tjenestestatusen gjelder neste gang serveren eller appen starter.",
+      "turnOff": "Slå av",
+      "turnOn": "Slå på",
+      "failed": "Kunne ikke endre tjenestestatusen."
+    }
   },
   "moved": {
     "workspacesTitle": "Arbeidsområder",
