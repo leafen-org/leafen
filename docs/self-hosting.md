@@ -1079,7 +1079,9 @@ can't be used, the tunnel or a small VPS with frp).
 After setup, Leafen administrators can configure SMTP email delivery, required
 email verification, Google login, and a discovery-based OIDC provider on the
 server admin page (`/server`). These settings do not require rebuilding the binary or
-container. Moving the OIDC login to another issuer address (a new tenant or
+container. An OIDC issuer URL can be typed with or without its closing `/`:
+Leafen saves it the way the provider itself publishes it (authentik's, for one,
+end in `/`). Moving the OIDC login to another issuer address (a new tenant or
 host) keeps everyone's account: a person who logs in through the new issuer
 lands in the account the old one opened, as long as the new issuer vouches for
 the same email address.

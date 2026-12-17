@@ -173,10 +173,10 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	}
 	// An OpenID provider is saved only once its issuer answers with usable
 	// settings (2026-10-16: an unreachable issuer was saved, and its sign-in
-	// button led to an error).
+	// button led to an error), and as the provider itself writes it.
 	if input.Providers.OIDC.Enabled && (!current.OIDCEnabled || current.OIDCIssuer != input.Providers.OIDC.Issuer) {
 		discoveryContext, cancel := context.WithTimeout(requestContext, 10*time.Second)
-		_, discoveryErr := discoverAuthProvider(discoveryContext, authProviderConfig{Issuer: input.Providers.OIDC.Issuer})
+		issuer, discoveryErr := publishedOIDCIssuer(discoveryContext, input.Providers.OIDC.Issuer)
 		cancel()
 		if discoveryErr != nil {
 			code := errorCodeAuthProviderUnavailable
@@ -185,6 +185,7 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 			}
 			return apiError(event, http.StatusUnprocessableEntity, code, "Couldn't find usable OpenID settings at this issuer.")
 		}
+		input.Providers.OIDC.Issuer = issuer
 	}
 
 	next := storedSettingsFromInput(input, smtpCipher, googleCipher, oidcCipher)

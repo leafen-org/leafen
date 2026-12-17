@@ -18,8 +18,11 @@ import (
 const googleOIDCIssuer = "https://accounts.google.com"
 
 type authProviderConfig struct {
-	ID               string
-	Name             string
+	ID   string
+	Name string
+	// Issuer is what the provider names itself, character for character: its
+	// discovery, its answer to a sign-in and its ID tokens are held to it,
+	// and a person's link is made from it.
 	Issuer           string
 	ClientID         string
 	ClientSecret     string
@@ -82,7 +85,7 @@ func loadAuthProviderConfig(app core.App, provider string) (authProviderConfig, 
 			if !isLoopbackIssuer(testIssuer) {
 				return authProviderConfig{}, errAuthProviderUnavailable
 			}
-			config.Issuer = strings.TrimRight(testIssuer, "/")
+			config.Issuer = testIssuer
 		}
 		config.ClientID = settings.GoogleClientID
 		config.ClientSecret, err = decryptAdministratorSetting(app, settings.GoogleSecretCipher)
@@ -92,7 +95,7 @@ func loadAuthProviderConfig(app core.App, provider string) (authProviderConfig, 
 			return authProviderConfig{}, errAuthProviderNotFound
 		}
 		config.Name = settings.OIDCName
-		config.Issuer = strings.TrimRight(settings.OIDCIssuer, "/")
+		config.Issuer = settings.OIDCIssuer
 		config.ClientID = settings.OIDCClientID
 		config.ClientSecret, err = decryptAdministratorSetting(app, settings.OIDCSecretCipher)
 		config.Scopes = strings.Fields(settings.OIDCScopes)
@@ -105,8 +108,41 @@ func loadAuthProviderConfig(app core.App, provider string) (authProviderConfig, 
 	return config, nil
 }
 
+// discoverAuthProvider reads the provider's settings for a sign-in, published
+// under exactly the issuer it is saved with.
 func discoverAuthProvider(ctx context.Context, config authProviderConfig) (authProviderDiscovery, error) {
-	discoveryURL := strings.TrimRight(config.Issuer, "/") + "/.well-known/openid-configuration"
+	metadata, err := readAuthProviderDiscovery(ctx, config.Issuer)
+	if err != nil {
+		return authProviderDiscovery{}, err
+	}
+	if metadata.Issuer != config.Issuer {
+		return authProviderDiscovery{}, errors.New(errorCodeAuthProviderResponseInvalid)
+	}
+	return metadata, nil
+}
+
+// publishedOIDCIssuer is the issuer to save for the address an administrator
+// typed: the one the provider publishes there. Some providers' issuers end in
+// "/" and others' don't, and both are read from the same discovery address, so
+// a typed one that differs by that one "/" alone is saved as the provider
+// writes it, and every sign-in is then held to it exactly. Any other
+// difference is another issuer, and is refused.
+func publishedOIDCIssuer(ctx context.Context, typed string) (string, error) {
+	metadata, err := readAuthProviderDiscovery(ctx, typed)
+	if err != nil {
+		return "", err
+	}
+	if metadata.Issuer != typed && metadata.Issuer != typed+"/" && metadata.Issuer+"/" != typed {
+		return "", errors.New(errorCodeAuthProviderResponseInvalid)
+	}
+	return metadata.Issuer, nil
+}
+
+// readAuthProviderDiscovery reads the settings published at an issuer's
+// discovery address, which leaves out the issuer's closing "/", and checks
+// that a sign-in can use them. Its callers check the issuer they name.
+func readAuthProviderDiscovery(ctx context.Context, issuer string) (authProviderDiscovery, error) {
+	discoveryURL := strings.TrimRight(issuer, "/") + "/.well-known/openid-configuration"
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, discoveryURL, nil)
 	if err != nil {
 		return authProviderDiscovery{}, err
@@ -125,7 +161,7 @@ func discoverAuthProvider(ctx context.Context, config authProviderConfig) (authP
 	if err := decoder.Decode(&metadata); err != nil {
 		return authProviderDiscovery{}, err
 	}
-	if metadata.Issuer != config.Issuer || !validOIDCEndpoint(metadata.AuthorizationEndpoint) ||
+	if !validOIDCEndpoint(metadata.AuthorizationEndpoint) ||
 		!validOIDCEndpoint(metadata.TokenEndpoint) || !validOIDCEndpoint(metadata.JWKSURI) ||
 		!containsString(metadata.ResponseTypesSupported, "code") ||
 		!containsString(metadata.IDTokenSigningAlgorithms, "RS256") ||

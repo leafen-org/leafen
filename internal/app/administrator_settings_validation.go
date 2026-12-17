@@ -36,7 +36,9 @@ func normalizeAdministratorSettingsInput(input *administratorSettingsInput) erro
 	input.SMTP.SenderAddress = strings.ToLower(strings.TrimSpace(input.SMTP.SenderAddress))
 	input.Providers.Google.ClientID = strings.TrimSpace(input.Providers.Google.ClientID)
 	input.Providers.OIDC.Name = strings.TrimSpace(input.Providers.OIDC.Name)
-	input.Providers.OIDC.Issuer = strings.TrimRight(strings.TrimSpace(input.Providers.OIDC.Issuer), "/")
+	// As typed: an issuer is compared exactly, so its closing "/" stays
+	// (publishedOIDCIssuer).
+	input.Providers.OIDC.Issuer = strings.TrimSpace(input.Providers.OIDC.Issuer)
 	input.Providers.OIDC.ClientID = strings.TrimSpace(input.Providers.OIDC.ClientID)
 	if input.Version != 3 || input.Revision < 1 || !validAdministratorSignupPolicy(input.SignupPolicy) ||
 		!validAdministratorMemberAddPolicy(input.MemberAddPolicy) || !validAdministratorSettingsLengths(*input) {
