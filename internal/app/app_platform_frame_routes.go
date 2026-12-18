@@ -334,68 +334,6 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 	return writeFrameBody(event.Response, event.Request, file.ContentType, filePath, file.Data, gzipNow(file.Data))
 }
 
-// appFramePolicy is the frame's content security policy: no origin of its
-// own (sandbox), scripts and other files only from this version's ticket,
-// and outside addresses only of the kinds the administrator approved; only
-// Leafen frames it. A page the screen frames itself (inner) has a parent with
-// no origin, which no policy can name, so it says nothing of who frames it;
-// it has no origin either, and nothing of Leafen's. Origins are the server's
-// addresses its pages are opened at (framingOrigins).
-func appFramePolicy(origins []string, ticket string, manifest appManifest, inner bool) string {
-	ticketed := []string{}
-	rooms := []string{}
-	for _, origin := range origins {
-		ticketed = append(ticketed, origin+appFramePrefix+ticket+"/")
-		rooms = append(rooms, appRoomsSource(origin, manifest)...)
-	}
-	own := strings.Join(ticketed, " ")
-	// The screen reads its own files too — a WebAssembly module, an engine's
-	// data, blobs and data: addresses it made — which reach no one but Leafen,
-	// as its scripts already do.
-	connect := append(rooms, own, "blob:", "data:")
-	direct := map[string][]string{}
-	for _, entry := range manifest.Network.Direct {
-		source := appframe.CSPSource(entry.URL)
-		if source == "" {
-			continue
-		}
-		for _, kind := range entry.Kinds {
-			direct[kind] = append(direct[kind], source)
-		}
-	}
-	sources := func(kind string, base ...string) string {
-		list := append(base, direct[kind]...)
-		if len(list) == 0 {
-			return "'none'"
-		}
-		return strings.Join(list, " ")
-	}
-	directives := []string{
-		"sandbox allow-scripts allow-forms",
-		"default-src 'none'",
-		"script-src " + own + map[bool]string{true: " 'wasm-unsafe-eval'"}[manifest.WebAssembly] +
-			// Scripts the screen makes, when the app declares it.
-			map[bool]string{true: " 'unsafe-eval' 'unsafe-inline'"}[manifest.ScriptEval],
-		"style-src " + own + " 'unsafe-inline'",
-		"img-src " + sources("img", own, "data:", "blob:"),
-		"font-src " + sources("font", own, "data:"),
-		"media-src " + sources("media", own, "blob:"),
-		"connect-src " + sources("connect", connect...),
-		"frame-src " + sources("frame", own),
-		// A frame with no origin starts workers only from its own blob: copies
-		// (classic ones; browsers refuse it module workers).
-		"worker-src " + own + " blob:",
-		"manifest-src 'none'",
-		"object-src 'none'",
-		"form-action 'none'",
-		"base-uri 'none'",
-	}
-	if !inner {
-		directives = append(directives, frameAncestorsDirective(origins))
-	}
-	return strings.Join(directives, "; ")
-}
-
 // appScreenEntry says a file is a page Leafen opens one of the app's screens
 // at, rather than one the screen frames itself.
 func appScreenEntry(manifest appManifest, path string) bool {
@@ -420,14 +358,4 @@ func appScreenEntry(manifest appManifest, path string) bool {
 		entries = append(entries, editor.Entry)
 	}
 	return slices.Contains(entries, path)
-}
-
-// appRoomsSource opens the frame's connections to the rooms socket, for an
-// app that declares realtime rooms.
-func appRoomsSource(origin string, manifest appManifest) []string {
-	if manifest.Realtime == nil {
-		return nil
-	}
-	socket := strings.Replace(strings.Replace(origin, "https://", "wss://", 1), "http://", "ws://", 1)
-	return []string{socket + apiRoot + "/app-rooms/"}
 }

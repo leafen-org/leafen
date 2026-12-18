@@ -24,9 +24,8 @@ var packagedClientOrigins = appframe.PackagedOrigins
 // server's addresses (framingOrigins) and the packaged client's page, whose
 // wails:// address the server's own addresses never match — the Mac app showed
 // every app's screen blank (2026-11-05). Each origin is named once, however
-// many of them the caller's list already holds (framingOrigins names the
-// packaged client's too). The directive, not the server's SAMEORIGIN,
-// decides, so the frames drop that header.
+// many of them the caller's list already holds. The directive, not the
+// server's SAMEORIGIN, decides, so the frames drop that header.
 func frameAncestorsDirective(origins []string) string {
 	all := make([]string, 0, len(origins)+len(packagedClientOrigins))
 	for _, origin := range append(append([]string{}, origins...), packagedClientOrigins...) {

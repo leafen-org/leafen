@@ -69,15 +69,18 @@ func requestArrivalOrigin(request *http.Request) (string, error) {
 	return requestScheme(request) + "://" + hostURL.Host, nil
 }
 
-// framingOrigins are the addresses Leafen's pages frame the server's own
-// sandboxed frames from: the public address and the one the request came in
-// on, which differ when the server is opened at another of its addresses —
-// 127.0.0.1 for a public localhost, a LAN address (2026-10-16: an app's
-// frame showed only the browser's refusal there). A proxy that rewrites the
-// host still finds the public address listed. The packaged client's page
-// (packagedClientOrigins) frames them too: the desktop app's screen is
-// wails://localhost, and its every app frame stayed a blank white page
-// (2026-11-05).
+// framingOrigins are the server's addresses its own sandboxed frames are
+// served at and framed from by Leafen's pages: the public address and the
+// one the request came in on, which differ when the server is opened at
+// another of its addresses — 127.0.0.1 for a public localhost, a LAN address
+// (2026-10-16: an app's frame showed only the browser's refusal there). A
+// proxy that rewrites the host still finds the public address listed. The
+// packaged client's page frames them too, but serves none of their files —
+// the app opens every frame at its server's address — so its origins
+// (packagedClientOrigins) are named only among who may frame them
+// (frameAncestorsDirective), never as a source of the frames' files: named
+// beside every directive's files they made an app's frame's headers too big
+// for a reverse proxy to pass on.
 func framingOrigins(request *http.Request) ([]string, error) {
 	public, err := publicServerOrigin(request)
 	if err != nil {
@@ -87,7 +90,7 @@ func framingOrigins(request *http.Request) ([]string, error) {
 	if arrival, err := requestArrivalOrigin(request); err == nil && arrival != public {
 		origins = append(origins, arrival)
 	}
-	return append(origins, packagedClientOrigins...), nil
+	return origins, nil
 }
 
 // outwardServerOrigin is the address a person takes elsewhere — a link, a code
