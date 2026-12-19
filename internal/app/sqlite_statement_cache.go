@@ -12,7 +12,8 @@ import (
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Statements stay compiled on their connection (2026-10-14 load
@@ -63,10 +64,16 @@ var dataDatabaseOpens = struct {
 }{byPath: map[string]int{}}
 
 // pocketBaseDBConnect opens PocketBase's databases as it does
-// (core.DefaultDBConnect), the data one keeping its statements compiled.
+// (core.DefaultDBConnect), each connection finding the files SQLite keeps
+// beside one there (datafiles.OpenDatabase), and the data one keeping its
+// statements compiled.
 func pocketBaseDBConnect(dbPath string) (*dbx.DB, error) {
 	if filepath.Base(dbPath) != dataDatabaseFile {
-		return core.DefaultDBConnect(dbPath)
+		db, err := datafiles.OpenDatabase(pocketBaseDSN(dbPath, 32000))
+		if err != nil {
+			return nil, err
+		}
+		return dbx.NewFromDB(db, "sqlite"), nil
 	}
 	dataDatabaseOpens.Lock()
 	dataDatabaseOpens.byPath[dbPath]++
@@ -83,6 +90,15 @@ func pocketBaseDBConnect(dbPath string) (*dbx.DB, error) {
 	return leafenDBConnect(dbPath, sqliteReadStatementCacheSize)
 }
 
+// pocketBaseDSN names a database with PocketBase's pragmas, as
+// core.DefaultDBConnect gives them, and a connection's page cache in KiB.
+func pocketBaseDSN(dbPath string, cacheKiB int64) string {
+	return dbPath + "?_pragma=busy_timeout(" + strconv.FormatInt(sqliteBusyTimeout.Milliseconds(), 10) + ")" +
+		"&_pragma=journal_mode(WAL)&_pragma=journal_size_limit(200000000)" +
+		"&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)" +
+		"&_pragma=cache_size(-" + strconv.FormatInt(cacheKiB, 10) + ")&_defensive=1"
+}
+
 // leafenDBConnect opens the data database with PocketBase's pragmas and
 // any more given, each connection keeping up to size statements compiled.
 func leafenDBConnect(dbPath string, size int, pragmas ...string) (*dbx.DB, error) {
@@ -92,39 +108,31 @@ func leafenDBConnect(dbPath string, size int, pragmas ...string) (*dbx.DB, error
 // leafenDBConnectBeginning opens it with how its transactions begin as well
 // ("immediate"), or SQLite's own way with "".
 func leafenDBConnectBeginning(dbPath string, size int, begin string, pragmas ...string) (*dbx.DB, error) {
-	// PocketBase's pragmas, as core.DefaultDBConnect gives them.
 	// The page cache and the memory map follow the server's memory
 	// (memory_plan.go): 32 MB a connection and a 2 GB map on a large machine.
-	dsn := dbPath + "?_pragma=busy_timeout(" + strconv.FormatInt(sqliteBusyTimeout.Milliseconds(), 10) + ")" +
-		"&_pragma=journal_mode(WAL)&_pragma=journal_size_limit(200000000)" +
-		"&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)" +
-		"&_pragma=cache_size(-" + strconv.FormatInt(sqlitePageCacheKiB(), 10) + ")&_defensive=1" +
-		"&_pragma=mmap_size(" + strconv.FormatInt(sqliteMemoryMap(), 10) + ")"
+	dsn := pocketBaseDSN(dbPath, sqlitePageCacheKiB()) + "&_pragma=mmap_size(" + strconv.FormatInt(sqliteMemoryMap(), 10) + ")"
 	for _, pragma := range pragmas {
 		dsn += "&_pragma=" + pragma
 	}
 	if begin != "" {
 		dsn += "&_txlock=" + begin
 	}
-	// The driver core.DefaultDBConnect opens, under the same name.
-	probe, err := sql.Open("sqlite", "")
+	connector, err := datafiles.NewConnector(dsn)
 	if err != nil {
 		return nil, err
 	}
-	base := probe.Driver()
-	_ = probe.Close()
+	caching := &statementCachingConnector{connector: connector, size: size}
 	if begin == "immediate" {
 		// Its transactions take the write lock as they begin: the one write
 		// connection, lent to one writer at a time (sqlite_write_gate.go).
-		return openWriteConnection(&statementCachingConnector{dsn: dsn, driver: base, size: size}), nil
+		return openWriteConnection(caching), nil
 	}
-	return dbx.NewFromDB(sql.OpenDB(&statementCachingConnector{dsn: dsn, driver: base, size: size}), "sqlite"), nil
+	return dbx.NewFromDB(sql.OpenDB(caching), "sqlite"), nil
 }
 
 type statementCachingConnector struct {
-	dsn    string
-	driver driver.Driver
-	size   int
+	connector driver.Connector
+	size      int
 }
 
 func (connector *statementCachingConnector) Connect(context.Context) (driver.Conn, error) {
@@ -136,14 +144,16 @@ func (connector *statementCachingConnector) Connect(context.Context) (driver.Con
 }
 
 func (connector *statementCachingConnector) open() (*statementCachingConn, error) {
-	conn, err := connector.driver.Open(connector.dsn)
+	conn, err := connector.connector.Connect(context.Background())
 	if err != nil {
 		return nil, err
 	}
 	return &statementCachingConn{inner: conn, size: connector.size, statements: map[string]*cachedStatement{}, order: list.New()}, nil
 }
 
-func (connector *statementCachingConnector) Driver() driver.Driver { return connector.driver }
+func (connector *statementCachingConnector) Driver() driver.Driver {
+	return connector.connector.Driver()
+}
 
 type cachedStatement struct {
 	stmt    driver.Stmt

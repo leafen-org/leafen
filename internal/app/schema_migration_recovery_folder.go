@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"io"
 	"io/fs"
@@ -16,6 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	sqliteDriver "modernc.org/sqlite"
 
+	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/storedfiles"
 )
 
@@ -169,7 +169,7 @@ func keepMigrationRecoveryFiles(app core.App, target string, kept *migrationReco
 // copyMigrationRecoveryDatabase copies the database at source to target, a
 // file that isn't there yet, as it is at one moment.
 func copyMigrationRecoveryDatabase(app core.App, source string, target string) error {
-	database, err := sql.Open("sqlite", source+"?_pragma=busy_timeout("+strconv.FormatInt(sqliteBusyTimeout.Milliseconds(), 10)+")")
+	database, err := datafiles.OpenDatabase(source + "?_pragma=busy_timeout(" + strconv.FormatInt(sqliteBusyTimeout.Milliseconds(), 10) + ")")
 	if err != nil {
 		return err
 	}

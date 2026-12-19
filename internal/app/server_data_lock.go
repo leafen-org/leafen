@@ -13,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 
 	"leafen.org/leafen/internal/containerstart"
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // One server serves a data folder at a time (2026-11-06: two `serve`
@@ -94,7 +95,9 @@ func holdServerDataLock(dataDir string) error {
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		return err
 	}
-	file, err := os.OpenFile(filepath.Join(dataDir, serverDataLockName), os.O_RDWR|os.O_CREATE, 0o600)
+	path := filepath.Join(dataDir, serverDataLockName)
+	datafiles.MakeFirst(path, 0o600)
+	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return err
 	}

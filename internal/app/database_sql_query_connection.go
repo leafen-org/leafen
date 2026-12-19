@@ -12,6 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	sqliteDriver "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // A SQL query's statement — the agent's SQL as Leafen writes it again from
@@ -54,7 +56,7 @@ func databaseSQLReadSource(app core.App) string {
 // connects none until a query runs. What logs the data database's
 // statements (--dev) logs these too.
 func openDatabaseSQLReadPool(app core.App) {
-	opened, err := sql.Open("sqlite", databaseSQLReadSource(app))
+	opened, err := datafiles.OpenDatabase(databaseSQLReadSource(app))
 	if err != nil {
 		app.Logger().Warn("SQL query read connections unavailable; each query opens its own", "error", err)
 		return
@@ -95,7 +97,7 @@ func queryDatabaseSQLReadOnly(
 	if kept && db != nil {
 		pool = db.DB()
 	} else {
-		if pool, err = sql.Open("sqlite", databaseSQLReadSource(app)); err != nil {
+		if pool, err = datafiles.OpenDatabase(databaseSQLReadSource(app)); err != nil {
 			return nil, nil, err
 		}
 		pool.SetMaxOpenConns(1)

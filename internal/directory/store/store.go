@@ -43,8 +43,8 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	// service that handed its organization over drops its own right after
 	// (directory.Take), and a power cut between the two must not lose both.
 	// The organization changes seldom, so the wait is nothing.
-	db, err := sql.Open("sqlite", "file:"+path+
-		"?_pragma=busy_timeout("+fmt.Sprint(busyTimeout.Milliseconds())+")"+
+	db, err := datafiles.OpenDatabase("file:" + path +
+		"?_pragma=busy_timeout(" + fmt.Sprint(busyTimeout.Milliseconds()) + ")" +
 		"&_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, fmt.Errorf("directory: open %s: %w", FileName, err)

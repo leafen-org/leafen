@@ -70,7 +70,7 @@ var allowedModules = map[string]bool{"fts5": true, "rtree": true}
 
 // openAppData opens (making it when it isn't there) an app's file.
 func openAppData(ctx context.Context, path string) (*appData, error) {
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_defensive=1")
+	db, err := datafiles.OpenDatabase("file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_defensive=1")
 	if err != nil {
 		return nil, err
 	}

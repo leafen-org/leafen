@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Removing an app ends it — its screen, its actions, what people let it do
@@ -168,7 +169,7 @@ func emptyFile(ctx context.Context, path string) error {
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(0)")
+	db, err := datafiles.OpenDatabase("file:" + path + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(0)")
 	if err != nil {
 		return err
 	}

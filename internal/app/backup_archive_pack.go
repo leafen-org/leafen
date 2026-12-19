@@ -141,7 +141,7 @@ func (pack *backupPack) addDataFiles(ctx context.Context, app core.App, work str
 // addDataFile packs a SQLite file's copy, which then goes, and gives its
 // place in the backup's list.
 func (pack *backupPack) addDataFile(ctx context.Context, file datafiles.File, copied string) (datafiles.Entry, error) {
-	version, err := datafiles.VersionOf(ctx, file, copied)
+	version, err := datafiles.VersionOfCopy(ctx, file, copied)
 	if err != nil {
 		return datafiles.Entry{}, err
 	}

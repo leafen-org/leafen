@@ -74,7 +74,7 @@ func (service *Service) close(ctx context.Context) error {
 // open brings platform.db up to its newest step, opens it, and opens each
 // installed app's own file.
 func (service *Service) open(ctx context.Context, path string) error {
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
+	db, err := datafiles.OpenDatabase("file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return err
 	}

@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Checkpoints mostly off the write path (2026-10-22, measured on a page of
@@ -86,7 +88,7 @@ func checkpointWAL(ctx context.Context, app core.App) {
 				_ = side.Close()
 			}
 			// The driver the data database opens with, waiting for nothing.
-			if side, err = sql.Open("sqlite", path+"?_pragma=busy_timeout(0)"); err != nil {
+			if side, err = datafiles.OpenDatabase(path + "?_pragma=busy_timeout(0)"); err != nil {
 				side = nil
 				continue
 			}

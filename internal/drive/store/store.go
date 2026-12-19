@@ -51,8 +51,8 @@ func Open(ctx context.Context, path string, shared *directory.Directory) (*Store
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("drive: data folder: %w", err)
 	}
-	db, err := sql.Open("sqlite", "file:"+path+
-		"?_pragma=busy_timeout("+fmt.Sprint(busyTimeout.Milliseconds())+")"+
+	db, err := datafiles.OpenDatabase("file:" + path +
+		"?_pragma=busy_timeout(" + fmt.Sprint(busyTimeout.Milliseconds()) + ")" +
 		"&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, fmt.Errorf("drive: open %s: %w", FileName, err)

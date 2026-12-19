@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"runtime"
 	"time"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // DB is the drive's database as its packages use it. What changes it goes
@@ -27,8 +29,8 @@ func readers() int {
 // openReads opens the connections that read: they can't change the file, yet
 // may keep tables of their own for a moment, as a search does.
 func openReads(path string) (*sql.DB, error) {
-	reads, err := sql.Open("sqlite", "file:"+path+
-		"?mode=ro&_pragma=busy_timeout("+fmt.Sprint(busyTimeout.Milliseconds())+")")
+	reads, err := datafiles.OpenDatabase("file:" + path +
+		"?mode=ro&_pragma=busy_timeout(" + fmt.Sprint(busyTimeout.Milliseconds()) + ")")
 	if err != nil {
 		return nil, err
 	}

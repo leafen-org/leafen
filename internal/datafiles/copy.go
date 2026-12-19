@@ -11,14 +11,21 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-
-	_ "modernc.org/sqlite"
 )
 
-// openFile opens a connection pool to the SQLite file at path, which waits
-// out a moment's lock as the server's own connections do.
+// besideOthers has a connection wait out a moment's lock, as the server's own
+// connections do.
+const besideOthers = "?_pragma=busy_timeout(5000)"
+
+// openFile opens a connection pool to a service's file in the data folder, at
+// path, which the server may have open beside it.
 func openFile(path string) (*sql.DB, error) {
-	return sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)")
+	return OpenDatabase("file:" + path + besideOthers)
+}
+
+// openCopy opens one to a copy of such a file, which no one else has open.
+func openCopy(path string) (*sql.DB, error) {
+	return sql.Open("sqlite", "file:"+path+besideOthers)
 }
 
 // Copy writes the file at path, as it is at one moment, to target: SQLite's
@@ -105,6 +112,16 @@ func VersionOf(ctx context.Context, file File, path string) (int, error) {
 	return version, errors.Join(err, db.Close())
 }
 
+// VersionOfCopy is the upgrade step a copy of a service's file at path holds.
+func VersionOfCopy(ctx context.Context, file File, path string) (int, error) {
+	db, err := openCopy(path)
+	if err != nil {
+		return 0, err
+	}
+	version, err := file.Version(ctx, db)
+	return version, errors.Join(err, db.Close())
+}
+
 // StoredKeys are some of the files a service's records say it keeps
 // (File.Stored), read from its file in the data folder, whichever process
 // has it open; none for a service that has made no file yet.
@@ -148,7 +165,7 @@ func QueryStored(query string) func(context.Context, *sql.DB, int) ([]string, er
 // and passes SQLite's quick check — and one this program can open, no newer
 // than its newest step; it gives the step the copy holds.
 func Check(ctx context.Context, file File, path string) (int, error) {
-	db, err := openFile(path)
+	db, err := openCopy(path)
 	if err != nil {
 		return 0, err
 	}

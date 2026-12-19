@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"time"
 
+	"leafen.org/leafen/internal/datafiles"
 	_ "modernc.org/sqlite"
 )
 
@@ -148,7 +149,7 @@ CREATE TABLE messenger_meta (
 // Open opens the messenger's file at path, making it when it is missing, and
 // brings it up to the newest step.
 func Open(ctx context.Context, path string) (*Store, error) {
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)"+
+	db, err := datafiles.OpenDatabase("file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)" +
 		"&_pragma=synchronous(NORMAL)&_txlock=immediate")
 	if err != nil {
 		return nil, err

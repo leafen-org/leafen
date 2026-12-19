@@ -61,9 +61,9 @@ type File struct {
 	// over a connection opened to it.
 	Version func(ctx context.Context, db *sql.DB) (int, error)
 	// Open brings the file at path up to Newest — making it when it isn't
-	// there — and opens it for the service. The server calls it as it
-	// starts, after the documents' file is upgraded; an error puts the
-	// service under maintenance while the rest of the server serves.
+	// there — and opens it for the service, with OpenDatabase. The server
+	// calls it as it starts, after the documents' file is upgraded; an error
+	// puts the service under maintenance while the rest of the server serves.
 	Open func(ctx context.Context, path string) error
 	// Close closes the file Open opened: every service that keeps its file
 	// open sets it, or leaves its last changes in SQLite's log beside the file
