@@ -29,6 +29,8 @@ import (
 //   - a refused call says why: Leafen's own refusals as "LEAFEN_…: what to
 //     change", an input that doesn't fit its schema by naming the input, and
 //     what isn't MCP at all as JSON-RPC's errors;
+//   - every result under the protocol of 2026-07-28 says it is complete,
+//     whichever tool, service or refusal it is, and none under the older one;
 //   - leafen_call reaches the API's operations by method and path.
 //
 // A tool added, removed or renamed, or an input made required or no longer
@@ -55,6 +57,7 @@ func TestMCPContract(t *testing.T) {
 		{"DatabaseTools", m.databaseTools},
 		{"CommentTools", m.commentTools},
 		{"RefusalsSayWhy", m.refusalsSayWhy},
+		{"ResultsSayComplete", m.resultsSayComplete},
 		{"ProtocolErrors", m.protocolErrors},
 		{"LeafenCallReachesTheAPI", m.leafenCallReachesTheAPI},
 	}

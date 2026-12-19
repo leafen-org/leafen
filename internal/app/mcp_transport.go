@@ -139,9 +139,10 @@ func newMCPServer(app core.App, surface mcpToolSurface) *mcp.Server {
 		// An answer, leafen_call's of a tool too, carries its key's end as it nears (mcp_token_expiry_notice.go), never the person's notices.
 		server.AddReceivingMiddleware(mcpKeyEndInResponses(app))
 	}
-	// Outermost: a call's answer kept for the one the server's stop cuts (mcp_answer_kept.go); a call that panics ends with an error, not the server (panic_guard.go); within it, each answer, leafen_call's
+	// Outermost: a call's answer kept for the one the server's stop cuts (mcp_answer_kept.go); every answer, whoever made it, says it is complete (mcp_answer_result_type.go);
+	// a call that panics ends with an error, not the server (panic_guard.go); within it, each answer, leafen_call's
 	// of a tool too, names the workspaces it worked in (mcp_answer_workspaces.go), inside the answer (mcp_answer_notes.go).
-	server.AddReceivingMiddleware(mcpToolAnswerKept(), mcpPanicGuard(app), mcpAnswerWorkspaces())
+	server.AddReceivingMiddleware(mcpToolAnswerKept(), mcpAnswersSayComplete(), mcpPanicGuard(app), mcpAnswerWorkspaces())
 	return server
 }
 
