@@ -239,15 +239,19 @@ func (r *durableJobRunner) cleanupWorkspaceMarkdownAppend(
 	})
 }
 
+// workspaceMarkdownAppendCleanupAuthorization admits the cleanup's turn as
+// the system (workspace_import_cleanup_subject.go).
 func workspaceMarkdownAppendCleanupAuthorization(job storedJob) func(core.App) (pageAuthorization, error) {
 	return func(txApp core.App) (pageAuthorization, error) {
 		page, err := txApp.FindRecordById(pagesCollection, job.PageID)
 		if err != nil {
 			return pageAuthorization{}, err
 		}
-		authorization, err := authorizePageBody(
-			txApp, page.GetString("owner"), job.PageID, permissionWorkspaceWrite,
-		)
+		system, err := workspaceImportCleanupSubject(txApp, job.WorkspaceID)
+		if err != nil {
+			return pageAuthorization{}, err
+		}
+		authorization, err := system.authorizePageBody(txApp, job.PageID, permissionWorkspaceWrite)
 		if err != nil || authorization.Workspace.WorkspaceID != job.WorkspaceID ||
 			authorization.Workspace.OwnerID != page.GetString("owner") {
 			if err == nil {

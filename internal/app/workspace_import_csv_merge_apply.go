@@ -210,15 +210,17 @@ func (r *durableJobRunner) cleanupWorkspaceCSVMerge(job storedJob, payload works
 	if next > rows || (next == rows && len(payload.MergeNewPropertyIDs) == 0) {
 		return r.finishWorkspaceMarkdownAppendCleanup(job, payload)
 	}
-	page, err := r.app.FindRecordById(pagesCollection, job.PageID)
-	if errors.Is(err, sql.ErrNoRows) {
+	if _, err := r.app.FindRecordById(pagesCollection, job.PageID); errors.Is(err, sql.ErrNoRows) {
 		return r.finishWorkspaceMarkdownAppendCleanup(job, payload)
+	} else if err != nil {
+		return err
 	}
+	// The system deletes them, as the import's own cleanup is the server's
+	// work, no person's (workspace_import_cleanup_subject.go).
+	system, err := workspaceImportCleanupSubject(r.app, job.WorkspaceID)
 	if err != nil {
 		return err
 	}
-	// The page's owner deletes them, as the import's own cleanup acts for it.
-	actorID := page.GetString("owner")
 	return r.app.RunInTransaction(func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, job.Owner)
 		if err != nil || current.Status != durableJobStatusQueued {
@@ -259,7 +261,7 @@ func (r *durableJobRunner) cleanupWorkspaceCSVMerge(job storedJob, payload works
 				continue
 			}
 			requestID := "csv-merge-cleanup:" + id
-			if _, err := admitDatabaseMutationDeletionInTransaction(txApp, actorID, job.PageID, databaseMutationInput{
+			if _, err := admitDatabaseMutationDeletionInTransactionBy(txApp, system, job.PageID, databaseMutationInput{
 				RequestID: requestID, MutationID: requestID, TargetKind: targets[id], TargetID: id,
 			}); err != nil {
 				return err

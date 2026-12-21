@@ -280,6 +280,15 @@ func authorizeWorkspaceImportAdmission(
 		}
 		return workspaceAuthorization{}, err
 	}
+	// A full-page database's body is its database alone
+	// (full_page_database.go): Markdown added to it or put in its place is
+	// refused before it starts, as its first turn would be; a CSV's rows go
+	// into its database.
+	if mergeSourceID == "" && isFullPageDatabase(authorization.Page) {
+		return workspaceAuthorization{}, workspaceImportInvalid(
+			"the page is a full-page database, which holds only its database",
+		)
+	}
 	return authorization.Workspace, nil
 }
 

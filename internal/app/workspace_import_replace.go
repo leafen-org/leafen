@@ -153,7 +153,7 @@ func authorizeWorkspaceMarkdownReplace(
 	app core.App,
 	job storedJob,
 ) (pageAuthorization, workspaceMarkdownReplaceLease, error) {
-	authorization, lease, err := authorizeWorkspaceMarkdownReplaceAs(app, job, job.Owner)
+	authorization, lease, err := authorizeWorkspaceMarkdownReplaceAs(app, job, personAccessSubject(job.Owner))
 	if lease.JobID != "" {
 		if gone := workspaceImportTargetGone(app, job.PageID); gone != nil {
 			return pageAuthorization{}, lease, gone
@@ -162,22 +162,32 @@ func authorizeWorkspaceMarkdownReplace(
 	return authorization, lease, err
 }
 
-func authorizeWorkspaceMarkdownReplaceAs(
-	app core.App,
-	job storedJob,
-	principalID string,
-) (pageAuthorization, workspaceMarkdownReplaceLease, error) {
+// loadWorkspaceMarkdownReplaceLease is the hold a replacement keeps on its
+// page, as the job names it.
+func loadWorkspaceMarkdownReplaceLease(app core.App, job storedJob) (workspaceMarkdownReplaceLease, error) {
 	lease := workspaceMarkdownReplaceLease{}
 	if err := app.DB().NewQuery(`
 		SELECT [[job_id]], [[page_id]], [[owner]], [[workspace_id]], [[page_revision]], [[page_cursor]]
 		FROM {{leafen_workspace_import_replace_leases}} WHERE [[job_id]] = {:jobId}
 	`).Bind(dbx.Params{"jobId": job.ID}).One(&lease); err != nil {
-		return pageAuthorization{}, lease, err
+		return lease, err
 	}
 	if lease.PageID != job.PageID || lease.WorkspaceID != job.WorkspaceID {
-		return pageAuthorization{}, lease, workspaceImportStateErrorAt("replace-lease-identity")
+		return lease, workspaceImportStateErrorAt("replace-lease-identity")
 	}
-	authorization, err := authorizePage(app, principalID, job.PageID, permissionWorkspaceWrite)
+	return lease, nil
+}
+
+func authorizeWorkspaceMarkdownReplaceAs(
+	app core.App,
+	job storedJob,
+	subject pageAccessSubject,
+) (pageAuthorization, workspaceMarkdownReplaceLease, error) {
+	lease, err := loadWorkspaceMarkdownReplaceLease(app, job)
+	if err != nil {
+		return pageAuthorization{}, lease, err
+	}
+	authorization, err := subject.authorizePage(app, job.PageID, permissionWorkspaceWrite)
 	if err != nil || authorization.Workspace.WorkspaceID != job.WorkspaceID ||
 		authorization.Workspace.OwnerID != lease.Owner ||
 		authorization.Page.GetInt("revision") != lease.PageRevision ||
@@ -190,18 +200,18 @@ func authorizeWorkspaceMarkdownReplaceAs(
 	return authorization, lease, nil
 }
 
+// authorizeWorkspaceMarkdownReplaceCleanup admits a cleanup's turn that
+// changes the page, as the system (workspace_import_cleanup_subject.go),
+// while the page is as the replacement's hold found it.
 func authorizeWorkspaceMarkdownReplaceCleanup(
 	app core.App,
 	job storedJob,
 ) (pageAuthorization, workspaceMarkdownReplaceLease, error) {
-	lease := workspaceMarkdownReplaceLease{}
-	if err := app.DB().NewQuery(`
-		SELECT [[job_id]], [[page_id]], [[owner]], [[workspace_id]], [[page_revision]], [[page_cursor]]
-		FROM {{leafen_workspace_import_replace_leases}} WHERE [[job_id]] = {:jobId}
-	`).Bind(dbx.Params{"jobId": job.ID}).One(&lease); err != nil {
-		return pageAuthorization{}, lease, err
+	system, err := workspaceImportCleanupSubject(app, job.WorkspaceID)
+	if err != nil {
+		return pageAuthorization{}, workspaceMarkdownReplaceLease{}, err
 	}
-	return authorizeWorkspaceMarkdownReplaceAs(app, job, lease.Owner)
+	return authorizeWorkspaceMarkdownReplaceAs(app, job, system)
 }
 
 func workspaceMarkdownReplaceAuthorization(job storedJob) func(core.App) (pageAuthorization, error) {
