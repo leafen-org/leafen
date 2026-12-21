@@ -1,0 +1,32 @@
+name: Small issue
+description: Something small looks or reads wrong — a typo, a misplaced button, a confusing label.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. A few lines are enough.
+        If something breaks, loses data or fails every time, please use the bug report instead: it asks for what we need to make it happen again.
+  - type: textarea
+    id: where
+    attributes:
+      label: Where it shows
+      description: The screen or menu, and what you clicked to see it.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong
+      description: What you see, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Leafen version
+      description: Optional.
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Made-up data only — no real pages, names or addresses.

@@ -75,8 +75,8 @@ translated from the English. To fix a line that reads wrong in your
 language, change it in that language's files under
 [`web/src/locales/`](web/src/locales) — keep `{{placeholders}}` and tags as
 they are, and leave `_meta.json` alone — and send a pull request; or report
-it through the bug form, saying where the line shows, what it says and what
-it should say.
+it with the [translation form](https://github.com/leafen-org/leafen/issues/new?template=translation.yml),
+which asks only where the line shows, what it says and what it should say.
 
 A merged fix by a person comes first: machine translation does not overwrite
 it. When the English line behind it changes, the line is translated again

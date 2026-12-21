@@ -4,6 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        A wrong translation or a small glitch has its own short form, which is quicker.
+
         We strongly encourage writing this report with the agent you use: paste this line to it.
 
         ```text
