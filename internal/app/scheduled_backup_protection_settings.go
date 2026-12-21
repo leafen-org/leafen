@@ -319,24 +319,59 @@ func backupCodeCommand() *cobra.Command {
 
 // adoptBackupKey makes the backup key a recovery code or a password opens at
 // the place this server's own, as a server restoring another's backups
-// needs: the newest key it opens; a key a password alone made keeps that
-// password instead. A key opened at another server's place (opened) is
-// marked so: the server reads and restores with it but writes and prunes
-// nothing there until a person chooses it does (2026-11-07: opening a lost
-// server's backups and not restoring had this server's backups pruning
-// the lost one's).
-func adoptBackupKey(app core.App, store scheduledBackupStore, given string, opened bool) error {
+// needs. The code or password is given for what doesn't open here, so a key
+// the server holds already is passed over — a server that wraps its own key
+// with the same password as the backups it restores would otherwise take
+// its own key again, and open nothing — and of the rest the replica's key
+// comes first, then the newest; a key a password alone made keeps that
+// password instead. Another server's replica this server reads already isn't
+// given up for a key it doesn't need. A key opened at another server's place
+// (opened), or another server's replica key, is marked so: the server reads
+// and restores with it but writes and prunes nothing there until a person
+// chooses it does (2026-11-07: opening a lost server's backups and not
+// restoring had this server's backups pruning the lost one's).
+func adoptBackupKey(app core.App, store scheduledBackupStore, given string, opening backupOpening) error {
 	backupProtectionMu.Lock()
 	defer backupProtectionMu.Unlock()
 	records, err := readScheduledBackupKeyRecords(store, scheduledBackupStoreJoin(scheduledBackupRootName, scheduledBackupKeysName))
 	if err != nil {
 		return err
 	}
+	holds := map[string]bool{}
+	for _, key := range opening.held {
+		holds[key.id] = true
+	}
 	secret := scheduledBackupSecret{Code: given, Password: given}
+	// One that opens only what this server reads already changes nothing.
+	opensHeld := false
+	for _, record := range records {
+		if !holds[record.ID] {
+			continue
+		}
+		if key, _ := openScheduledBackupRecord(record, secret); key != nil {
+			opensHeld = true
+			break
+		}
+	}
+	keepsReplica := opening.othersReplica != "" && holds[opening.othersReplica]
+	order := []scheduledBackupKeyRecord{}
 	for at := len(records) - 1; at >= 0; at-- {
-		key, master := openScheduledBackupRecord(records[at], secret)
+		if holds[records[at].ID] {
+			continue
+		}
+		if records[at].ID == opening.othersReplica {
+			order = append([]scheduledBackupKeyRecord{records[at]}, order...)
+		} else {
+			order = append(order, records[at])
+		}
+	}
+	for _, record := range order {
+		key, master := openScheduledBackupRecord(record, secret)
 		if key == nil {
 			continue
+		}
+		if keepsReplica {
+			return nil
 		}
 		if master == nil {
 			cipher, err := encryptAdministratorSetting(app, cipherScheduledBackup, given)
@@ -351,11 +386,15 @@ func adoptBackupKey(app core.App, store scheduledBackupStore, given string, open
 		if err != nil {
 			return err
 		}
+		opened := opening.foreign || record.ID == opening.othersReplica
 		_, err = app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[backup_master_cipher]] = {:master},
 			[[backup_key_record]] = {:record}, [[revision]] = [[revision]] + 1 WHERE [[id]] = 'default'`).Bind(dbx.Params{
-			"master": masterCipher, "record": string(mustJSON(storedBackupKeyRecord{records[at], opened})),
+			"master": masterCipher, "record": string(mustJSON(storedBackupKeyRecord{record, opened})),
 		}).Execute()
 		return err
+	}
+	if opensHeld {
+		return nil
 	}
 	return errBackupOpenerWrong
 }
@@ -384,14 +423,14 @@ func openBackupsWith(event *core.RequestEvent) error {
 	if err != nil {
 		return backupProtectionError(event, err)
 	}
-	opened, err := scheduledBackupPlaceForeign(store, scheduledBackupRootName, current)
+	opening, err := backupOpeningAt(event.App, store, current)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeScheduledBackupFolderUnavailable, "Couldn't read the backups.", err)
 	}
-	if err := adoptBackupKey(event.App, store, strings.TrimSpace(input.Secret), opened); err != nil {
+	if err := adoptBackupKey(event.App, store, strings.TrimSpace(input.Secret), opening); err != nil {
 		if errors.Is(err, errBackupOpenerWrong) {
 			// A password with spaces at its ends is tried as given.
-			err = adoptBackupKey(event.App, store, input.Secret, opened)
+			err = adoptBackupKey(event.App, store, input.Secret, opening)
 		}
 		if err != nil {
 			return backupProtectionError(event, err)

@@ -15,7 +15,13 @@ type Guide = { vertical: boolean; pos: number; index?: number };
 const perCentimetre = 72 / 2.54;
 const shown = (points: number) => String(Math.round((points / perCentimetre) * 100) / 100);
 
-export function GuidesWindow({ engine, ran, onClose }: { engine: Engine; ran: () => void; onClose: () => void }) {
+export function GuidesWindow({ engine, ran, onRefused, onClose }: {
+  engine: Engine;
+  ran: () => void;
+  /** Says why the engine wouldn't do what was pressed for. */
+  onRefused: (error: unknown) => void;
+  onClose: () => void;
+}) {
   const [vertical, setVertical] = useState(true);
   const [guides, setGuides] = useState<Guide[] | null>(null);
   const [size, setSize] = useState<[number, number]>([960, 540]);
@@ -39,11 +45,11 @@ export function GuidesWindow({ engine, ran, onClose }: { engine: Engine; ran: ()
     const before = ((await engine("guide.list").catch(() => null)) ?? []) as Guide[];
     const kept = new Set((guides ?? []).flatMap(({ index }) => (index === undefined ? [] : [index])));
     // Those taken away from the last, so the others keep their places; then those moved, then those added.
-    for (let index = before.length - 1; index >= 0; index -= 1) if (!kept.has(index)) await engine("guide.delete", { index }).catch(() => undefined);
+    for (let index = before.length - 1; index >= 0; index -= 1) if (!kept.has(index)) await engine("guide.delete", { index }).catch(onRefused);
     const left = before.map((_, index) => index).filter((index) => kept.has(index));
     for (const guide of guides ?? []) {
-      if (guide.index === undefined) await engine("guide.add", { vertical: guide.vertical, pos: guide.pos }).catch(() => undefined);
-      else if (guide.pos !== before[guide.index]?.pos) await engine("guide.move", { index: left.indexOf(guide.index), pos: guide.pos }).catch(() => undefined);
+      if (guide.index === undefined) await engine("guide.add", { vertical: guide.vertical, pos: guide.pos }).catch(onRefused);
+      else if (guide.pos !== before[guide.index]?.pos) await engine("guide.move", { index: left.indexOf(guide.index), pos: guide.pos }).catch(onRefused);
     }
     await engine("view.guides", { on: true }).catch(() => undefined);
     ran();

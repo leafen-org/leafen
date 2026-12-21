@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -26,35 +25,12 @@ import (
 // the organization's volatile store — no Leafen data, actions or outside
 // addresses. A room takes the app's declared number of guests, a guest
 // session lasts the link's time or two hours, and revoking a link ends its
-// guests at once.
-
-const (
-	appGuestHeader      = "X-Leafen-Guest"
-	appGuestSessionsMax = 10000
-)
+// guests at once, as taking the app back from who made it does (appHolder).
 
 var (
 	errAppGuestRefused = errors.New(errorCodeAppGuestRefused)
 	errAppGuestBlocked = errors.New("the guest's address was blocked from the link")
 )
-
-type appGuestSession struct {
-	LinkID, InstallID, Tenancy, Room string
-	Expires                          time.Time
-	// AddressHash names the guest's address for its link, to keep a
-	// blocked guest out of it.
-	AddressHash string
-}
-
-type appGuestSessions struct {
-	mu       sync.Mutex
-	sessions map[string]appGuestSession
-	// opening counts the links opened, 30 a minute, by where they are opened
-	// from (request_limit_holders.go).
-	opening *requestHolderLimiter
-}
-
-var appGuests = &appGuestSessions{sessions: map[string]appGuestSession{}, opening: newRequestHolderLimiter(30, time.Minute)}
 
 func appGuestsEnabled(app core.App, installID string) bool {
 	var enabled int
@@ -103,16 +79,21 @@ func openAppGuestSession(app core.App, token, address string, now time.Time) (ap
 		InstallID string `db:"install_id"`
 		Tenancy   string `db:"tenancy"`
 		Room      string `db:"room"`
+		CreatedBy string `db:"created_by"`
 		ExpiresAt int64  `db:"expires_at"`
 		RevokedAt int64  `db:"revoked_at"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[id]], [[install_id]], [[tenancy]], [[room]], [[expires_at]], [[revoked_at]] FROM {{leafen_app_guest_links}}
+	if err := app.DB().NewQuery(`SELECT [[id]], [[install_id]], [[tenancy]], [[room]], [[created_by]], [[expires_at]], [[revoked_at]] FROM {{leafen_app_guest_links}}
 		WHERE [[token_hash]] = {:hash}`).Bind(dbx.Params{"hash": approoms.GuestTokenHash(token)}).One(&link); err != nil ||
 		link.RevokedAt != 0 || link.ExpiresAt <= now.UnixMilli() {
 		return appGuestSessionWire{}, refusedUnlessStorage(errAppGuestRefused, err)
 	}
 	install, err := loadAppInstall(app, link.InstallID)
 	if err != nil || install.Status != "active" || install.RemovedAt != 0 || !appGuestsEnabled(app, install.ID) {
+		return appGuestSessionWire{}, refusedUnlessStorage(errAppGuestRefused, err)
+	}
+	// The link stands by who made it; given the app again, it opens again.
+	if used, err := (appHolder{install.ID, link.Tenancy, link.CreatedBy}).mayUse(app); err != nil || !used {
 		return appGuestSessionWire{}, refusedUnlessStorage(errAppGuestRefused, err)
 	}
 	addressHash := appGuestAddressHash(link.ID, address)
@@ -128,19 +109,10 @@ func openAppGuestSession(app core.App, token, address string, now time.Time) (ap
 		expires = linkEnds
 	}
 	guestToken := "lgs_" + security.RandomString(40)
-	appGuests.mu.Lock()
-	for key, session := range appGuests.sessions {
-		if !session.Expires.After(now) {
-			delete(appGuests.sessions, key)
-		}
-	}
-	if len(appGuests.sessions) >= appGuestSessionsMax {
-		appGuests.mu.Unlock()
+	if !appGuests.open(guestToken, appGuestSession{LinkID: link.ID, InstallID: install.ID, Tenancy: link.Tenancy, Room: link.Room, MadeBy: link.CreatedBy,
+		Expires: expires, AddressHash: addressHash}, now) {
 		return appGuestSessionWire{}, errAppRelayLimited
 	}
-	appGuests.sessions[guestToken] = appGuestSession{LinkID: link.ID, InstallID: install.ID, Tenancy: link.Tenancy, Room: link.Room, Expires: expires,
-		AddressHash: addressHash}
-	appGuests.mu.Unlock()
 	ticket, err := appFrameTicketFor(app, install.ID, install.PackageHash, expires.Unix(), appStrictFor(app, link.Tenancy))
 	if err != nil {
 		return appGuestSessionWire{}, err
@@ -152,28 +124,6 @@ func openAppGuestSession(app core.App, token, address string, now time.Time) (ap
 	return appGuestSessionWire{Name: manifest.Name, Slug: install.Slug, Version: manifest.Version, Developer: appDeveloper(manifest, ""),
 		Builtin:  appInstallBuiltin(app, install),
 		FrameURL: appFramePrefix + ticket + "/" + entry, GuestToken: guestToken, Room: link.Room, ExpiresAt: expires.UnixMilli()}, nil
-}
-
-func appGuestFromRequest(request *http.Request) (appGuestSession, string, bool) {
-	token := request.Header.Get(appGuestHeader)
-	appGuests.mu.Lock()
-	defer appGuests.mu.Unlock()
-	session, ok := appGuests.sessions[token]
-	if !ok || !session.Expires.After(time.Now()) {
-		return appGuestSession{}, "", false
-	}
-	return session, token, true
-}
-
-// endAppGuests ends the guest sessions of a link, or of every link of an app.
-func endAppGuests(installID, linkID string) {
-	appGuests.mu.Lock()
-	defer appGuests.mu.Unlock()
-	for token, session := range appGuests.sessions {
-		if session.InstallID == installID && (linkID == "" || session.LinkID == linkID) {
-			delete(appGuests.sessions, token)
-		}
-	}
 }
 
 // loadAppGuests is the app's guest settings with the first window of its open

@@ -161,6 +161,7 @@
     "acknowledge": "認可",
     "deadlineAcknowledged": "已確認",
     "acknowledgeFailed": "無法確認，請重新嘗試。",
+    "appCallsLost_other": "{{count}} 個呼叫未執行",
     "addressFixes": "你會保持登入狀態。請更新為新地址：{{list}}",
     "quickAddressCut": "已中斷：以舊地址登入的裝置和手機、用該地址送出的邀請和頁面連結，以及外部代理程式。請將新地址發給大家；沒有密碼的人，請從「伺服器 → 使用者」提供裝置代碼。代理程式會重新連接。在「伺服器 → 從外部存取」中選定的固定地址，重新啟動後仍維持不變。",
     "permissionRoles": {
@@ -267,6 +268,7 @@
       "signInReturn": "使用 <page>{{title}}</page> 登入需要在提供者端新增伺服器的新重新導向 URI；在此之前，登入會經過舊地址",
       "appRevoked": "<page>{{title}}</page> 已遭其目錄撤銷並停止",
       "appStopped": "<page>{{title}}</page> 因持續超出預算而停止",
+      "appCallsLost": "<page>{{title}}</page> 已停用一週，因此它接收的 Webhook 呼叫未能執行，已遭清除。",
       "appNotice": "<page>{{title}}</page> 傳送了一則通知給你",
       "system": "<page>{{title}}</page>",
       "appRequest": "有人要求安裝 <page>{{title}}</page> 應用程式",

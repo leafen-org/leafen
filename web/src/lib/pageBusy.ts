@@ -57,6 +57,38 @@ const HOLD_SAID_AFTER_MS = 1_000;
 
 // For each page shown held, a look at once whether it is held still (followPageHold): its hold, or null.
 const holdLooks = new Map<string, () => Promise<string | null>>();
+// And what waits for that hold to be over (afterPageHold), by page.
+const holdWaits = new Map<string, Set<() => void>>();
+const holdWaitsOver = (pageId: string) => {
+  const waits = [...holdWaits.get(pageId) ?? []];
+  holdWaits.delete(pageId);
+  for (const over of waits) over();
+};
+
+/**
+ * Runs `again` — what a hold of one of `pageIds` refused — once, `wait` ms on
+ * at the soonest: a page shown here as held still then is asked after already
+ * (followPageHold), so it waits for that to hear the hold over, or for the
+ * page to be shown no more, and asks nothing meanwhile. Asked again by the
+ * clock alone, a page held for a minute had its comments refused every four
+ * seconds and its visit five times, each a failed request in the console.
+ * Returns what calls it off.
+ */
+export function afterPageHold(pageIds: readonly string[], wait: number, again: () => void): () => void {
+  let stopWaiting = () => {};
+  const look = () => {
+    const held = pageIds.find((id) => holdLooks.has(id));
+    if (held === undefined) return again();
+    const waits = holdWaits.get(held) ?? new Set();
+    holdWaits.set(held, waits.add(look));
+    stopWaiting = () => { waits.delete(look); };
+  };
+  const timer = setTimeout(look, wait);
+  return () => {
+    clearTimeout(timer);
+    stopWaiting();
+  };
+}
 
 /**
  * Follows a page's hold for the reason it is held by (followAcrossTabs, one
@@ -91,6 +123,8 @@ export function followPageHold(pageId: string, reason: string, topic: string, re
     live = false;
     stopFollowing();
     if (holdLooks.get(pageId) === look) holdLooks.delete(pageId);
+    // Over, or the page shown no more — unless it goes on being followed, held for another reason.
+    setTimeout(() => { if (!holdLooks.has(pageId)) holdWaitsOver(pageId); });
   };
 }
 
@@ -125,6 +159,14 @@ export function setPageBusy(pageId: string, reason: string | null) {
 /** The operation holding the page, if any. */
 export function usePageBusy(pageId: string | null | undefined): string | null {
   return useSyncExternalStore(follow, () => (pageId && busy?.pageId === pageId ? busy.reason : null), () => null);
+}
+
+/** Whether the page shows held by an operation now, and each time that changes till the returned stop, as usePageBusy says it. */
+export function followPageHeld(pageId: string, heard: (held: boolean) => void): { held: () => boolean; stop: () => void } {
+  const held = () => busy?.pageId === pageId;
+  let was = held();
+  const stop = follow(() => { if (held() !== was) heard(was = held()); });
+  return { held, stop };
 }
 
 /**

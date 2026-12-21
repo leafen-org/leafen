@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -31,6 +32,8 @@ const Name = "messenger"
 type Service struct {
 	mu   sync.RWMutex
 	data *store.Store
+	// keys are what its secrets are sealed and opened with (UseSecrets).
+	keys store.Keys
 	// openings is whether its file is open, with what runs on it each time (loops.go).
 	openings datafiles.Openings
 	// files is its area of the server's large-file folder, nil until the
@@ -42,12 +45,18 @@ type Service struct {
 	// previews reads a link's preview, nil until the server hands it one
 	// (UseLinkPreviews).
 	previews LinkPreviews
+	// hosting runs the code of the apps whose functions run on the server,
+	// nil until the server hands it one (UseHosting).
+	hosting HostedRunner
 	// serverPeople finds the server's people as its directory lets a person
 	// find them, nil until the server hands it (UseServerPeople).
 	serverPeople ServerPeople
 	// links reads the links to the server's services' things, the server's
 	// own set where nil (UseServiceLinks).
 	links *servicelinks.Set
+	// sheets is the drive's office sheets a workflow adds rows to, nil until
+	// the server hands it (UseSheets).
+	sheets *Sheets
 	// language is a person's language, from the server's checks its routes
 	// were given (Routes): the server's page of services reads the
 	// messenger's line in it (Lines), and a notice's mail is written in it.
@@ -64,6 +73,8 @@ type Service struct {
 	canvases *canvasRooms
 	// notices are its outboxes in the server's delivery (UseDelivery).
 	notices notices
+	// looks says that files wait to be looked over (dlp_files.go).
+	looks chan struct{}
 	// inFlight counts its requests under way — not its live connections —,
 	// which a stopping server lets end (Shutdown).
 	inFlight atomic.Int64
@@ -71,7 +82,7 @@ type Service struct {
 
 // New makes the messenger for a server.
 func New() *Service {
-	return &Service{notices: notices{waiting: make(chan struct{}, 1), reach: map[string]reachKnown{}}}
+	return &Service{looks: make(chan struct{}, 1), notices: notices{waiting: make(chan struct{}, 1), reach: map[string]reachKnown{}}}
 }
 
 // DataFile is the messenger's file for the server's set of data files
@@ -81,18 +92,24 @@ func New() *Service {
 func (service *Service) DataFile() datafiles.File {
 	return datafiles.File{Service: Name, Name: store.FileName, Newest: store.Newest(), Version: store.FileVersion, Open: service.open, Close: service.close,
 		Stored:      datafiles.QueryStored(`SELECT stored_key FROM files WHERE stored_key IS NOT NULL LIMIT ?`),
+		Sealed:      store.HoldsSealed,
+		Unopened:    store.Unopened,
 		Unavailable: slackapi.Unavailable}
 }
 
 // open opens the messenger's file at path, bringing it up to this build's
 // newest step; a server started again in the same process opens it again.
 func (service *Service) open(ctx context.Context, path string) error {
-	data, err := store.Open(ctx, path)
+	service.mu.RLock()
+	keys := service.keys
+	service.mu.RUnlock()
+	data, err := store.OpenWith(ctx, path, keys)
 	if err != nil {
 		return err
 	}
 	data.OnActivity(service.noticeActivity)
 	data.OnPush(service.noticesWait)
+	data.OnLook(service.looksWait)
 	// Canvases being edited are kept in the file they were opened from, and
 	// opened again from this one.
 	service.mu.RLock()
@@ -112,6 +129,11 @@ func (service *Service) open(ctx context.Context, path string) error {
 	// What is written in Korean is split by a dictionary read once, at its
 	// first use: here, ahead, and not while someone's message is written.
 	opening := service.openings.Now()
+	// What a large file may hold of what its secrets were, wiped beside
+	// people's work; stopped, it begins again at the next start.
+	opening.Go("secrets' leftovers", func() {
+		guard.Run("secrets' leftovers", func() { guard.Failed("secrets' leftovers", data.WipeLeftovers(opening)) })
+	})
 	opening.Go("Korean dictionary", func() {
 		guard.Run("Korean dictionary", func() {
 			// dropped read: only reads the dictionary ahead; unread, it is read at its first use
@@ -148,13 +170,38 @@ func (service *Service) Data() *store.Store {
 	return service.data
 }
 
-// currentFile is the messenger's open file as the delivery's store.
+// currentFile is the messenger's open file as the delivery's store, which
+// writes it in turn with everyone else (store.InTurn).
 type currentFile struct{ service *Service }
 
 func (file currentFile) DB() dbx.Builder {
-	return dbx.NewFromDB(file.service.Data().DB(), "sqlite")
+	data := file.service.Data()
+	return turnBuilder{Builder: dbx.NewFromDB(data.DB(), "sqlite"), data: data}
 }
 
 func (file currentFile) RunInTransaction(fn func(delivery.Store) error) error {
-	return delivery.FileStore(dbx.NewFromDB(file.service.Data().DB(), "sqlite")).RunInTransaction(fn)
+	data := file.service.Data()
+	return data.InTurn(context.Background(), func() error {
+		return delivery.FileStore(dbx.NewFromDB(data.DB(), "sqlite")).RunInTransaction(fn)
+	})
+}
+
+// turnBuilder has each statement that isn't a read wait its turn.
+type turnBuilder struct {
+	dbx.Builder
+	data *store.Store
+}
+
+func (builder turnBuilder) NewQuery(statement string) *dbx.Query {
+	query := builder.Builder.NewQuery(statement)
+	if strings.HasPrefix(strings.TrimSpace(statement), "SELECT") {
+		return query
+	}
+	return query.WithExecHook(func(query *dbx.Query, run func() error) error {
+		ctx := query.Context()
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		return builder.data.InTurn(ctx, run)
+	})
 }

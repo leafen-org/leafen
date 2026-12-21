@@ -25,7 +25,13 @@ static void *leafenAppIcon(int *length) {
 */
 import "C"
 
-import "unsafe"
+import (
+	"os/exec"
+	"unsafe"
+)
+
+// showFileInFolder shows a file in the Finder, chosen in its folder.
+func showFileInFolder(path string) { _ = exec.Command("open", "-R", path).Start() }
 
 // appIcon is the app's own icon as a PNG, which the app shows on its
 // message boxes where Wails' info dialog would show an "i". It runs on the

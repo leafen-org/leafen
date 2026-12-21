@@ -14,6 +14,8 @@ export type ReminderNote =
   | { kind: "list"; channel: string; name: string; reminders: { id: string; text: string; time: number }[] }
   // Slackbot's word to one alone in a channel (AloneNote.tsx).
   | { kind: "alone"; channel: string; name: string }
+  // Someone mentioned who isn't in the channel, to add (OutsideNote.tsx).
+  | { kind: "outside"; channel: string; users: string[]; thread?: string }
   // A share link made for other organizations, to copy again (ShareLink.tsx).
   | { kind: "shareLink"; url: string };
 
@@ -65,9 +67,14 @@ export function dayAndTime(t: Words, due: Date, now = new Date()): string {
 let shown: ((event: LiveEvent) => void) | null = null;
 export const showAloneWith = (show: (event: LiveEvent) => void) => void (shown = show);
 
-/** Says something to the one who typed it alone, in the open conversation. */
-export function sayAlone(channel: string, text: string, note?: ReminderNote) {
-  shown?.({ type: "message", subtype: "ephemeral", is_ephemeral: true, channel, ts: (Date.now() / 1000).toFixed(6), user: "", text, note });
+/** Says something to the one who typed it alone, in the open conversation, or in a thread of it. */
+export function sayAlone(channel: string, text: string, note?: ReminderNote, thread?: string) {
+  shown?.({ type: "message", subtype: "ephemeral", is_ephemeral: true, channel, ts: (Date.now() / 1000).toFixed(6), user: "", text, note, ...(thread ? { thread_ts: thread } : {}) });
+}
+
+/** Says something to the reader alone in blocks of rich text, its text as it reads plain. */
+export function sayAloneBlocks(channel: string, text: string, blocks: unknown[]) {
+  shown?.({ type: "message", subtype: "ephemeral", is_ephemeral: true, channel, ts: (Date.now() / 1000).toFixed(6), user: "", text, blocks });
 }
 
 /** Takes away a note said to the reader alone. */

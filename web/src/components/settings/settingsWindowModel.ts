@@ -187,7 +187,7 @@ export function settingsGroups(access: SettingsAccess): SettingsGroup[] {
   }
   // The server management page's line, for one who sees a part of the page;
   // its sections are the page's alone.
-  if (serverAdminSections({ administrator: access.administrator, appPlatform: access.appPlatform === true }).length > 0) {
+  if (serverAdminSections({ administrator: access.administrator }).length > 0) {
     groups.push({ id: "server", sections: [SERVER_ADMIN_LINE] });
   }
   return groups;

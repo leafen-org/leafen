@@ -444,6 +444,12 @@
    "ribbon": "Navigation",
    "koRibbon": "탐색",
    "reach": [
+    "menu:menu.insert › insert.chart › chart.bar",
+    "menu:menu.insert › insert.chart › chart.column",
+    "menu:menu.insert › insert.chart › chart.line",
+    "menu:menu.insert › insert.chart › chart.pie",
+    "menu:menu.insert › insert.image › insert.imageUpload",
+    "tool:tool.insertImage",
     "keys:Escape"
    ]
   },
@@ -4006,7 +4012,7 @@
    "ribbon": "Review › Changes",
    "koRibbon": "검토 › 변경 내용",
    "reach": [
-    "menu:menu.tools › tools.suggestions › tools.acceptAll"
+    "search"
    ]
   },
   "review.rejectAll": {
@@ -4015,7 +4021,7 @@
    "ribbon": "Review › Changes",
    "koRibbon": "검토 › 변경 내용",
    "reach": [
-    "menu:menu.tools › tools.suggestions › tools.rejectAll"
+    "search"
    ]
   },
   "review.accept": {
@@ -4024,7 +4030,7 @@
    "ribbon": "Review › Changes",
    "koRibbon": "검토 › 변경 내용",
    "reach": [
-    "menu:menu.tools › tools.suggestions › tools.accept"
+    "search"
    ]
   },
   "review.reject": {
@@ -4033,7 +4039,7 @@
    "ribbon": "Review › Changes",
    "koRibbon": "검토 › 변경 내용",
    "reach": [
-    "menu:menu.tools › tools.suggestions › tools.reject"
+    "search"
    ]
   },
   "review.acceptAndNext": {
@@ -4060,7 +4066,7 @@
    "ribbon": "Review › Changes",
    "koRibbon": "검토 › 변경 내용",
    "reach": [
-    "menu:menu.tools › tools.suggestions › tools.next"
+    "search"
    ]
   },
   "review.previousChange": {
@@ -4069,7 +4075,7 @@
    "ribbon": "Review › Changes",
    "koRibbon": "검토 › 변경 내용",
    "reach": [
-    "menu:menu.tools › tools.suggestions › tools.previous"
+    "search"
    ]
   },
   "review.markup": {
@@ -4782,6 +4788,8 @@
    "koRibbon": "참조",
    "reach": [
     "menu:menu.insert › insert.pageParts › insert.crossReference › insert.crossReferencesRefresh",
+    "menu:menu.insert › insert.smartChips › chips.variable",
+    "menu:menu.tools › chips.variables",
     "keys:F9"
    ]
   },
@@ -4809,8 +4817,7 @@
    "ribbon": "Insert › Text › Quick Parts",
    "koRibbon": "삽입 › 텍스트 › 빠른 문서 요소",
    "reach": [
-    "menu:menu.insert › insert.smartChips › chips.variable",
-    "menu:menu.tools › chips.variables"
+    "search"
    ],
    "needs": [
     "code"
@@ -8162,6 +8169,7 @@
    "ribbon": "Home › Cells › Delete",
    "koRibbon": "홈 › 셀 › 삭제",
    "reach": [
+    "menu:menu.data › data.cleanUp › data.cleanupSuggestions",
     "menu:menu.edit › edit.move › move.rowDown",
     "menu:menu.edit › menu.delete › table.deleteRow",
     "keys:Cmd+-"
@@ -8832,7 +8840,6 @@
    "ribbon": "Data › Data Tools",
    "koRibbon": "데이터 › 데이터 도구",
    "reach": [
-    "menu:menu.data › data.cleanUp › data.cleanupSuggestions",
     "menu:menu.data › data.cleanUp › data.duplicates"
    ]
   },
@@ -9531,13 +9538,14 @@
   },
   "sheet.read": {
    "label": "Read Range",
-   "reach": [
-    "menu:menu.data › data.cleanUp › data.trim",
-    "menu:menu.data › data.randomize"
-   ]
+   "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
   },
   "cell.get": {
    "label": "Get Cell",
+   "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
+  },
+  "sheet.spills": {
+   "label": "Spilled Ranges",
    "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
   },
   "selection.stats": {
@@ -10847,6 +10855,10 @@
   },
   "app.language.japanese": {
    "label": "Interface Language: Japanese",
+   "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
+  },
+  "app.region": {
+   "label": "Region",
    "omitted": "Not on the engine's ribbon: a command for programs — agents and the page around the engine — not for a person."
   }
  },
@@ -12229,8 +12241,8 @@
    "ribbon": "Picture Format › Adjust",
    "koRibbon": "그림 서식 › 조정",
    "reach": [
-    "menu:menu.arrange › format.image › image.replace",
-    "menu:menu.format › format.image › image.replace"
+    "menu:menu.arrange › format.image › image.replace › insert.imageUpload",
+    "menu:menu.format › format.image › image.replace › insert.imageUpload"
    ]
   },
   "media.options": {

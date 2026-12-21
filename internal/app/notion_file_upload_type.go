@@ -116,8 +116,8 @@ const notionFileUploadUnknownType = "application/octet-stream"
 func normalizeNotionFileUploadMetadata(name string, contentType string) (string, string, error) {
 	named, given := name != "", contentType != ""
 	// A name that doesn't read goes by a stand-in, never refused
-	// (file_sent_name.go); of one that reads, Notion keeps what its
-	// characters leave.
+	// (file_sent_name.go); of one that reads, the characters
+	// notionFileUploadName keeps.
 	if _, read := readSentJSONFileName(name); named && !read {
 		name = fileNameStandInFor(name, contentType)
 	}
@@ -210,10 +210,10 @@ func notionFileUploadSentMetadata(upload storedProductFileUpload, fileName strin
 }
 
 // notionSentPartFileName is a sent part's file name as text: as sent when it
-// is UTF-8, for Notion's rule to keep its characters; its CP949 bytes read;
+// is UTF-8, for notionFileUploadName to keep its characters; its CP949 bytes read;
 // or a stand-in when it reads as neither or there is none.
 func notionSentPartFileName(sent, contentType string) string {
-	read, ok := readFileName(sent)
+	read, ok := decodedFileName(sent)
 	switch {
 	case ok && utf8.ValidString(sent):
 		return sent
@@ -221,39 +221,6 @@ func notionSentPartFileName(sent, contentType string) string {
 		return read
 	}
 	return fileNameStandInFor(sent, contentType)
-}
-
-// notionFileUploadName is a file's name as Notion keeps it (measured
-// 2026-11-11): each whitespace character becomes "_", and of the rest only
-// ASCII letters, digits and "!()-_.", Cyrillic, Hangul jamo, CJK punctuation
-// and kana, the CJK and Hangul ranges from U+3130 and the full- and
-// half-width forms through U+FF9F stay. It is composed first, as Leafen keeps
-// all text (composed_text.go); Notion keeps a decomposed name as sent.
-func notionFileUploadName(value string) string {
-	var kept strings.Builder
-	for _, current := range composedText(value) {
-		switch {
-		case notionFileUploadSpace(current):
-			kept.WriteByte('_')
-		case current >= 'a' && current <= 'z', current >= 'A' && current <= 'Z', current >= '0' && current <= '9',
-			strings.ContainsRune("!()-_.", current),
-			current >= 0x0400 && current <= 0x052f, current >= 0x1100 && current <= 0x11ff,
-			current >= 0x3001 && current <= 0x30ff, current >= 0x3130 && current <= 0xd7ff,
-			current >= 0xff00 && current <= 0xff9f:
-			kept.WriteRune(current)
-		}
-	}
-	return kept.String()
-}
-
-// notionFileUploadSpace is JavaScript's whitespace, which Notion's names turn
-// into "_" (U+FEFF among it, U+0085 not).
-func notionFileUploadSpace(current rune) bool {
-	switch current {
-	case '\t', '\n', '\v', '\f', '\r', ' ', 0x00a0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff:
-		return true
-	}
-	return current >= 0x2000 && current <= 0x200a
 }
 
 func notionFileUploadExtension(name string) string {

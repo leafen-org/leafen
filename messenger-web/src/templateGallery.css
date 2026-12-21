@@ -1,0 +1,242 @@
+/* The template galleries (TemplateGallery.tsx), as Slack's measured at a
+   1440px window: the lists' 1280 × 534 — the names 200 wide on the left, a
+   sheet of the template's columns over the theme's color, a band along its
+   foot —, the canvases' 1246 × 534 — a search and the names 260 wide on a
+   darker ground, the canvas read on a card over the theme's own tint and
+   "템플릿 사용" in a foot of its own. */
+.m-modal.m-gallery {
+  display: flex;
+  width: min(1280px, calc(100vw - 160px));
+  height: min(534px, calc(100vh - 96px));
+  padding: 0;
+  overflow: hidden;
+}
+.m-modal.m-canvas-gallery {
+  width: min(1246px, calc(100vw - 194px));
+}
+.m-gallery-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 200px;
+  min-height: 0;
+  padding: 24px 16px;
+  border-inline-end: 1px solid var(--m-line);
+  box-sizing: border-box;
+}
+.m-gallery-side h1 {
+  flex: none;
+  margin: 0 0 8px;
+  padding-inline-start: 12px;
+  color: var(--m-text);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-gallery-picks {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.m-gallery-picks > button {
+  display: flex;
+  width: 100%;
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: start;
+}
+.m-gallery-picks > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-gallery-picks > button:hover {
+  background: var(--m-hover);
+}
+.m-gallery-picks > button[aria-selected="true"] {
+  background: var(--m-theme-picked);
+  color: var(--m-on-accent);
+}
+.m-gallery-line {
+  height: 1px;
+  margin: 12px 0;
+  background: var(--m-line);
+}
+.m-gallery-show {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--m-search);
+}
+.m-gallery-close {
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-end: 20px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+}
+.m-gallery-sheet {
+  flex: 1;
+  min-height: 0;
+  margin: 60px 40px 0;
+  padding: 40px 40px 0;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: var(--m-view);
+}
+.m-gallery-sheet > h2 {
+  margin: 0 0 24px;
+  color: var(--m-text-bright);
+  font: 900 28px/36px var(--m-font);
+}
+.m-gallery-table {
+  display: grid;
+  border-radius: 8px;
+  background: var(--m-raised);
+  color: var(--m-text-dim);
+  font: 400 15px var(--m-font);
+}
+.m-gallery-head,
+.m-gallery-cell {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 20px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-gallery-head {
+  height: 44px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.m-gallery-banner,
+.m-gallery-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--m-view);
+}
+.m-gallery-banner {
+  height: 138px;
+  padding: 32px;
+  box-sizing: border-box;
+}
+.m-gallery-banner h2 {
+  margin: 0;
+  color: var(--m-text);
+  font: 700 18px/27px var(--m-font);
+}
+.m-gallery-banner p {
+  margin: 0;
+  color: var(--m-text);
+  font-size: 15px;
+  line-height: 22.5px;
+}
+.m-gallery-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 19.5px;
+}
+.m-gallery .m-green {
+  flex: none;
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+/* The canvases': a search over the names, on the darker ground. */
+.m-canvas-gallery .m-gallery-side {
+  width: 260px;
+  padding: 12px 0 0 12px;
+  background: var(--m-sidebar);
+}
+.m-gallery-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 16px 24px 4px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-dim);
+  box-shadow: 0 0 0 1px var(--m-line);
+}
+.m-gallery-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: 400 15px var(--m-font);
+}
+.m-gallery-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-canvas-gallery .m-gallery-picks > button {
+  width: calc(100% - 16px);
+  padding: 6px 8px 6px 36px;
+  border-radius: 6px;
+}
+.m-canvas-gallery .m-gallery-picks > button[aria-selected="true"] {
+  background: var(--m-sidebar-selected);
+}
+.m-gallery-none {
+  margin: 0 16px 0 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-gallery-canvas {
+  display: flex;
+  flex-direction: column;
+  margin: 48px 52px 0;
+  padding: 0;
+  background: var(--m-raised);
+}
+.m-gallery-canvas-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 24px;
+  color: var(--m-text);
+  font-size: 13px;
+}
+.m-gallery-canvas-head strong {
+  font: 700 15px var(--m-font);
+}
+.m-gallery-canvas-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 92px 24px;
+  overflow-y: auto;
+  background: var(--m-view);
+}
+.m-gallery-foot {
+  justify-content: flex-end;
+  height: 69px;
+  padding: 16px;
+  border-block-start: 1px solid var(--m-line);
+  background: var(--m-raised);
+  box-sizing: border-box;
+}
+.m-canvas-read {
+  padding-block-start: 48px;
+}

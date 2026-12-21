@@ -21,13 +21,12 @@ export function PhoneFoot({ place, children }: { place: "inbox" | "page"; childr
     placePhoneFoot(foot, true);
     return () => placePhoneFoot(foot, false);
   }, [foot]);
-  // A page's foot marks the root while it stands, so the page's scroll keeps
-  // its room (PhoneFoot.module.css).
+  // The foot marks the root while it stands, so the page's scroll keeps its
+  // room, and a card in the window's corner stands over it (PhoneFoot.module.css).
   useLayoutEffect(() => {
-    if (place !== "page") return undefined;
-    const root = document.documentElement;
-    root.setAttribute("data-phone-page-foot", "");
-    return () => root.removeAttribute("data-phone-page-foot");
+    const root = document.documentElement, mark = `data-phone-${place}-foot`;
+    root.setAttribute(mark, "");
+    return () => root.removeAttribute(mark);
   }, [place]);
   return <div ref={setFoot} className={styles.foot} data-phone-foot={place} data-inbox-phone-foot={place === "inbox" ? "" : undefined}>{children}</div>;
 }

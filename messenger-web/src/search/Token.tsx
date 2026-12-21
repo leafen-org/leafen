@@ -7,7 +7,7 @@ import { EmojiFace } from "../EmojiFace";
 export type Named = { names: Record<string, string>; channel: (id: string) => string };
 
 export function ModifierMark({ modifier, size = 14 }: { modifier: Modifier; size?: number }) {
-  if (modifier === "from" || modifier === "with") return <I.Person size={size} />;
+  if (modifier === "from" || modifier === "to" || modifier === "with") return <I.Person size={size} />;
   if (modifier === "in") return <I.Hash size={size} />;
   if (modifier === "type") return <I.Files size={size} />;
   if (modifier === "hasmy") return <I.Smile size={size} />;

@@ -162,6 +162,7 @@
     "access": "Nos espaços de trabalho selecionados, ele pode fazer tudo o que você pode, como você: ler, editar e, se você for administrador, gerenciar. Os espaços de trabalho que você não selecionar permanecem ocultos.",
     "agentAccess": "Ele age como você, com tudo o que você pode fazer no Leafen, em todos os seus espaços de trabalho — ler, editar e, se você for administrador, gerenciar — e seu nome fica no que ele altera. Você pode desconectá-lo a qualquer momento nas configurações do Leafen.",
     "agentAccessGuest": "Ele funciona como você, que é convidado aqui: apenas nas páginas compartilhadas com você, lendo e editando na medida do que você pode, com o seu nome no que alterar. Você pode desconectá-lo a qualquer momento nas configurações do Leafen.",
+    "agentAccessNoWorkspace": "Ele funciona como você, com o que você pode fazer no Leafen. Você ainda não está em nenhum espaço de trabalho, então não alcança nenhuma página: no drive e no mensageiro, ele só lê e edita o que você pode ver, com seu nome no que ele altera. Você pode desconectá-lo a qualquer momento nas configurações do Leafen.",
     "agentMessenger": "No Messenger, o agente escreve em seu nome, inclusive em canais com convidados ou conectados ao Slack.",
     "agentRefusedGuest": "Você é um convidado aqui, e a organização que compartilhou páginas com você desativou os agentes de convidados, então um agente seu não pode se conectar. Um administrador da organização pode ativá-los novamente.",
     "workspacesLegend": "Espaços de trabalho para conectar",
@@ -178,7 +179,7 @@
     "waitingFull": "Há muitas conexões aprovadas ainda esperando pelos agentes. Tente novamente em alguns minutos.",
     "appTitle": "Aprovar app",
     "appAccess": {
-      "read": "Ele pode ler páginas, bases de dados e comentários nos espaços de trabalho selecionados, como você.",
+      "read": "Pode ler páginas, bases de dados, comentários e arquivos nos espaços de trabalho selecionados, como você.",
       "content": "Ele pode ler e editar páginas, blocos, comentários, arquivos e linhas de base de dados nos espaços de trabalho selecionados, como você.",
       "structure": "Também pode alterar bases de dados, visualizações, automações, a barra lateral e o compartilhamento nos espaços de trabalho selecionados, como você.",
       "admin": "Também pode gerenciar membros e configurações dos espaços de trabalho selecionados, como você."
@@ -313,6 +314,8 @@
   "invitationWorking": "Entrando…",
   "invitationHaveAccount": "Já tenho uma conta aqui",
   "invitationSignIn": "O e-mail deste convite já tem uma conta aqui. Faça login e o convite será seu.",
+  "invitationAddressUsed": "Uma conta aqui já usa este e-mail. Se for a sua, faça login.",
+  "invitationJoinAsNew": "Não é minha conta — entrar como novo",
   "deviceOwnerButton": "Fazer login como dono deste dispositivo",
   "deviceOwnerHelp": "O Touch ID, o Face ID ou a senha do dispositivo confirmam que ele é seu.",
   "deviceOwnerHelpWindows": "O Windows Hello ou sua senha do Windows confirmam que este dispositivo é seu.",
@@ -390,6 +393,9 @@
     "deviceTitle": "Este link conecta um dispositivo",
     "deviceBody": "É um link de uso único que conecta um dispositivo a uma conta. Este navegador já está conectado como {{account}}, então ele não foi usado aqui. Abra no dispositivo que deve entrar, ou em outro navegador ou em uma janela privada.",
     "deviceBodyApp": "É um link de uso único que conecta um dispositivo a uma conta. Este app já está conectado como {{account}}, então ele não foi usado aqui. Abra no dispositivo que deve entrar, ou em uma janela privada do navegador.",
+    "addressUsedTitle": "Outra conta usa o e-mail deste convite",
+    "addressUsedBody": "Se essa conta for sua, faça login nela para aceitar o convite. Se não for, você pode aceitá-lo como {{account}}, a conta conectada aqui agora.",
+    "takeHere": "Aceitar com esta conta",
     "copy": "Copiar link",
     "close": "Fechar",
     "copied": "Link copiado"

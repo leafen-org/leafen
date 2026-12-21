@@ -1,3 +1,4 @@
+import { withItsPictures } from "@/lib/outsidePictures";
 import type { Session } from "./types";
 import type { PlaceSearchResponse } from "./administratorWire.generated";
 import { sha256Hex } from "./lib/browserCrypto";
@@ -51,14 +52,14 @@ export function createFormApi(request: JsonRequest) {
     getFormDefinition: (
       input: Omit<FormDefinitionRequest, "action">,
       session?: Session | null,
-    ) => request<FormDefinitionResponse>(
+    ) => withItsPictures(request<FormDefinitionResponse>(
       formOperations.definition.path,
       {
         method: formOperations.definition.method,
         body: JSON.stringify({ ...input, action: formActions.definition }),
       },
       session,
-    ),
+    )),
     getFormOptions: (
       session: Session | null | undefined,
       input: Omit<FormOptionsRequest, "action">,

@@ -1,9 +1,11 @@
-/* The early-access mark and card (earlyAccess.tsx), the same in every
-   service: grey and quiet, no warning colour, in the service's own light or
+/* A quiet word's mark beside a name (an app market's sample, AppSampleMark)
+   and the early-access card (earlyAccess.tsx), the same in every service:
+   grey and quiet, no warning colour, in the service's own light or
    dark (each sets its color-scheme, which the system colours follow) and
    its own type. A service may give them its own surface and ink through the
    custom properties below; the card's offset lifts it over a bar along the
-   window's bottom, as a phone's tabs. While it shows, the page's
+   window's bottom, as a phone's tabs, and its end moves it off a pane at the
+   window's side whose buttons it would cover. While it shows, the page's
    --leafen-early-access-room is the room it takes there — its height and the
    gap under it —, which a service's lists leave below their last line where
    the card stands over them, so it covers none. */
@@ -27,7 +29,7 @@
   position: fixed;
   z-index: var(--leafen-early-access-layer, 36);
   inset-block-end: calc(16px + var(--leafen-early-access-offset, 0px) + env(safe-area-inset-bottom, 0px));
-  inset-inline-end: 16px;
+  inset-inline-end: calc(16px + var(--leafen-early-access-end, 0px));
   box-sizing: border-box;
   width: 320px;
   max-width: calc(100vw - 32px);

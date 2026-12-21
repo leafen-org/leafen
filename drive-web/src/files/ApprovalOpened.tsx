@@ -4,6 +4,7 @@
 // added, or put in another's place, are picked on a page of the pane.
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { giveWordsBack } from "@leafen/shared-web/wordsBack";
 import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
 import type { Approval, DriveUser } from "../api";
 import { t, type MessageKey } from "../i18n";
@@ -22,7 +23,7 @@ const answered = { APPROVED: "APPROVE", DECLINED: "DECLINE" } as const;
 
 export function ApprovalOpened({ approval, writer, head, onBack, onNew, onAct }: {
   approval: Approval; writer: boolean; head: Head; onBack: () => void; /** A new request, where one may be made now. */ onNew?: () => void;
-  onAct: (method: Act, message?: string, more?: object) => Promise<void>;
+  /** Whether it was done. */ onAct: (method: Act, message?: string, more?: object) => Promise<boolean>;
 }) {
   const { about } = useDrive();
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -35,10 +36,11 @@ export function ApprovalOpened({ approval, writer, head, onBack, onNew, onAct }:
   const may = running && (writer || approval.initiator.me);
   const run = async (method: Act, words = "", more: object = {}) => {
     setBusy(true);
-    await onAct(method, words, more);
+    const done = await onAct(method, words, more);
     setBusy(false);
     setAsking(null);
     setReplacing(null);
+    return done;
   };
   const lead = (back: () => void) => head.lead && createPortal(
     <button className="icon-button small" aria-label={t("share.back")} onClick={back}><Icon name="back" size={20} /></button>, head.lead);
@@ -115,7 +117,13 @@ export function ApprovalOpened({ approval, writer, head, onBack, onNew, onAct }:
         className="approval-reply"
         onSubmit={(event) => {
           event.preventDefault();
-          if (text.trim()) void run("comment", text.trim()).then(() => setText(""));
+          // The words leave the field as they go, so what is typed straight after is the next comment's; words that
+          // didn't go come back to it.
+          const words = text.trim();
+          if (!words || busy) return;
+          const going = run("comment", words);
+          setText("");
+          void going.then((done) => done || giveWordsBack(words, setText, " "));
         }}
       >
         <input className="text-field" aria-label={t("approval.commentPlaceholder")} placeholder={t("approval.commentPlaceholder")} value={text} onChange={(event) => setText(event.target.value)} />

@@ -91,7 +91,7 @@ func populatePublicMutationAccessSources(
 			}
 		}
 	}
-	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, state.WorkspaceID, authorization.Page.Id)
+	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, authorization.Workspace.PrincipalID, state.WorkspaceID, authorization.Page.Id)
 	if err != nil {
 		return err
 	}
@@ -200,8 +200,9 @@ func publicMutationOtherAccessFor(
 }
 
 // publicMutationPageParent names the page above a page: its ID, its title,
-// and whether it is a database, which an untitled one is called by.
-func publicMutationPageParent(ctx context.Context, app core.App, workspaceID, pageID string) (string, string, bool, error) {
+// as readerID reads it, and whether it is a database, which an untitled one
+// is called by.
+func publicMutationPageParent(ctx context.Context, app core.App, readerID, workspaceID, pageID string) (string, string, bool, error) {
 	row := struct {
 		ParentID       string `db:"parent_id"`
 		ParentTitle    string `db:"parent_title"`
@@ -218,5 +219,8 @@ func publicMutationPageParent(ctx context.Context, app core.App, workspaceID, pa
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", false, nil
 	}
-	return row.ParentID, row.ParentTitle, row.ParentDatabase, err
+	if err != nil {
+		return "", "", false, err
+	}
+	return row.ParentID, rowTitleAsRead(app, readerID, row.ParentID, row.ParentTitle), row.ParentDatabase, nil
 }

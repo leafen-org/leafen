@@ -160,6 +160,7 @@
     "access": "In de geselecteerde workspaces kan de app alles wat jij kunt, namens jou: lezen, bewerken en, als je beheerder bent, beheren. Workspaces die je niet selecteert, blijven verborgen.",
     "agentAccess": "Het werkt namens jou, met alles wat je in Leafen kunt doen, in al je workspaces — lezen, bewerken en, als je beheerder bent, beheren — en je naam staat op wat het wijzigt. Je kunt het op elk gewenst moment loskoppelen via de instellingen van Leafen.",
     "agentAccessGuest": "Het werkt als jij, een gast hier: alleen op pagina's die met je zijn gedeeld, en het leest en bewerkt alleen wat jij mag. Wat het wijzigt, staat op jouw naam. Je kunt de verbinding altijd verbreken in de instellingen van Leafen.",
+    "agentAccessNoWorkspace": "Het werkt als jij, met wat je in Leafen kunt doen. Je zit nog in geen enkele workspace, dus het kan geen pagina bereiken: in de drive en de messenger leest en bewerkt het alleen wat je kunt zien, met je naam op wat het wijzigt. Je kunt het altijd loskoppelen in de instellingen van Leafen.",
     "agentMessenger": "In Messenger schrijft de agent in je naam, ook in kanalen met gasten of die aan Slack zijn gekoppeld.",
     "agentRefusedGuest": "Je bent hier een gast, en de organisatie die pagina's met je heeft gedeeld, heeft agents van gasten uitgeschakeld, dus een agent van jou kan geen verbinding maken. Een beheerder daar kan ze weer inschakelen.",
     "workspacesLegend": "Workspaces om te koppelen",
@@ -175,7 +176,7 @@
     "waitingFull": "Te veel goedgekeurde koppelingen wachten nog op hun agents. Probeer het over een paar minuten opnieuw.",
     "appTitle": "App goedkeuren",
     "appAccess": {
-      "read": "De app kan pagina's, databases en opmerkingen in de geselecteerde workspaces lezen, namens jou.",
+      "read": "Het kan pagina's, databases, opmerkingen en bestanden in de geselecteerde workspaces lezen, namens jou.",
       "content": "De app kan pagina's, blokken, opmerkingen, bestanden en databaserijen in de geselecteerde workspaces lezen en bewerken, namens jou.",
       "structure": "Het kan ook databases, weergaven, automatiseringen, de zijbalk en het delen in de geselecteerde workspaces wijzigen, namens jou.",
       "admin": "Het kan ook leden en instellingen van de geselecteerde workspaces beheren, namens jou."
@@ -307,6 +308,8 @@
   "invitationWorking": "Deelnemen...",
   "invitationHaveAccount": "Ik heb hier al een account",
   "invitationSignIn": "Er bestaat hier al een account voor het e-mailadres van deze uitnodiging. Log in, dan is de uitnodiging voor jou.",
+  "invitationAddressUsed": "Een account hier gebruikt dit e-mailadres al. Als dat van jou is, log dan in.",
+  "invitationJoinAsNew": "Niet mijn account — als nieuw deelnemen",
   "deviceOwnerButton": "Inloggen als eigenaar van dit apparaat",
   "deviceOwnerHelp": "Met Touch ID, Face ID of het wachtwoord van het apparaat laat je zien dat dit apparaat van jou is.",
   "deviceOwnerHelpWindows": "Met Windows Hello of je Windows-wachtwoord laat je zien dat dit apparaat van jou is.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Deze link logt een apparaat in",
     "deviceBody": "Het is een eenmalige link die één apparaat in een account inlogt. Deze browser is al ingelogd als {{account}}, dus de link is hier niet gebruikt. Open hem op het apparaat dat moet inloggen, of in een andere browser of een privévenster.",
     "deviceBodyApp": "Het is een eenmalige link die één apparaat in een account inlogt. Deze app is al ingelogd als {{account}}, dus de link is hier niet gebruikt. Open hem op het apparaat dat moet inloggen, of in een privévenster van een browser.",
+    "addressUsedTitle": "Dit uitnodigings-e-mailadres hoort bij een ander account",
+    "addressUsedBody": "Als dat account van jou is, log dan in op dat account om de uitnodiging te accepteren. Als dat niet zo is, kun je de uitnodiging accepteren als {{account}}, waarmee je hier nu bent ingelogd.",
+    "takeHere": "Met dit account accepteren",
     "copy": "Link kopiëren",
     "close": "Sluiten",
     "copied": "Link gekopieerd"

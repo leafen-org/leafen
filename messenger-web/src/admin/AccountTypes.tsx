@@ -4,10 +4,11 @@
 // name or a word of it. A row an administrator changes has ⋯ › Edit
 // permissions: its kinds' boxes (the primary owner's always on), saved as
 // the workspace's rule or setting it is (admin.rules.set, admin.settings.set)
-// — the server's table (admin.accountTypes.list) says which.
+// or as the permission alone (admin.accountTypes.set) — the server's table
+// (admin.accountTypes.list) says which.
 import { useEffect, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -108,7 +109,9 @@ function EditKinds(props: { t: Words; row: Row; kinds: string[]; onClose: () => 
     const may = (kind: string) => on.includes(kind);
     const answer = row.rule
       ? await callMethod("admin.rules.set", { rules: JSON.stringify({ [row.rule]: may("member") ? "all" : "admins" }) })
-      : await callMethod("admin.settings.set", { settings: JSON.stringify({ [row.setting ?? ""]: may("multi_channel_guest") }) });
+      : row.setting
+        ? await callMethod("admin.settings.set", { settings: JSON.stringify({ [row.setting]: may("multi_channel_guest") }) })
+        : await callMethod("admin.accountTypes.set", { permission: row.key, kinds: on.join(",") });
     if (!answer.ok) return setWhy(whyWords(t, answer.error));
     props.onSaved();
   }

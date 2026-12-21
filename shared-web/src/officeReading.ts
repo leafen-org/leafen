@@ -6,6 +6,7 @@
 // are for the person the server says (/office/engine/info); a page asks once,
 // and again where one no longer answers, as after an update. The drive's
 // preview reads the same module by its own way (drive-web files/editors.ts).
+import type { EngineInfo } from "./engineWire.generated";
 import { serviceAnswers } from "./serverServices";
 import { fetchSignedIn } from "./signedInRequests";
 
@@ -29,6 +30,10 @@ const byType: Record<string, OfficeReading> = {
 };
 const byEnding: Record<string, OfficeReading> = { docx: word, xlsx: sheet, pptx: deck, hwp: hangul, hwpx: hangul };
 
+/** How large a file is drawn to read at most, on every service's screens: drawing needs all of it in the page, and
+ * what it opens to some times over, so a larger one is downloaded, not drawn. */
+export const OFFICE_DRAWN_MOST = 100 << 20;
+
 /** How a file is read, by its type or else its name's ending; null for one the office doesn't read. */
 export function officeReadingOf(name: string, mimetype: string): OfficeReading | null {
   const ending = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
@@ -49,7 +54,7 @@ function packBase(pack: OfficeReading["pack"]): Promise<string | null> {
   // A server with the office off has none, and nothing of the office's is asked for (serverServices.ts).
   const asking = (asked[pack] ??= serviceAnswers("office").then((office) => (office
     ? fetchSignedIn(`/office/engine/info?for=${pack}`) : Promise.resolve(Response.json({ available: false }))))
-    .then((answer) => (answer.ok ? (answer.json() as Promise<{ available: boolean; base?: string }>) : Promise.reject(new Error(`engine info: ${answer.status}`))))
+    .then((answer) => (answer.ok ? (answer.json() as Promise<EngineInfo>) : Promise.reject(new Error(`engine info: ${answer.status}`))))
     .then((info) => (info.available && info.base ? info.base : null))
     .catch(() => {
       window.setTimeout(() => asked[pack] === asking && delete asked[pack], ASK_AGAIN_MS);

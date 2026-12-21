@@ -339,6 +339,12 @@ func (scope databaseContainerPickerScope) search(query string, after *databaseCo
 	`).Bind(scope.params).All(&read); err != nil {
 		return nil, err
 	}
+	// By the names the reader reads: none is found by the words of a mention closed to them.
+	names := newListedNames()
+	for index := range read {
+		names.source(read[index].DataSourceID, &read[index].Title)
+	}
+	names.asRead(scope.app, scope.params["reader"].(string))
 	places, err := scope.places()
 	if err != nil {
 		return nil, err

@@ -117,6 +117,11 @@ func notionPageTemplateRowValues(
 			databaseRowPageMoveValueEmpty(value.Value) {
 			continue
 		}
+		// Text goes with its mentions: their words alone would name a page
+		// closed to whoever reads the page made.
+		if value.Type != graphValueTypeRichText {
+			value.Spans = nil
+		}
 		values[propertyID] = value
 	}
 	// The source gives only what its user may set (database_property_access.go).

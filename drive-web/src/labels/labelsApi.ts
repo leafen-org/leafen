@@ -2,42 +2,28 @@
 // Labels API for what a label is, its Drive API for the labels on files.
 import { useEffect, useSyncExternalStore } from "react";
 import { call, query, type DriveFile } from "../api";
-import type { FileLabel, FileLabelField as FieldValues, LabelList, ModifyLabelsResponse } from "../filesWire.generated";
+import type { FileLabel, FileLabelField as FieldValues, LabelList, LabelModification, ModifyLabelsRequest, ModifyLabelsResponse } from "../filesWire.generated";
+import type {
+  Label as DriveLabel, LabelAppliedPolicy, LabelBadgeConfig, LabelChoice, LabelChoiceProperties, LabelColor, LabelField, LabelFieldDisplayHints, LabelLifecycle,
+  LabelSelectionOptions, ListLabelsResponse,
+} from "../labelsWire.generated";
 import { t } from "../i18n";
 
-export type Color = { red?: number; green?: number; blue?: number };
-export type LabelState = "UNPUBLISHED_DRAFT" | "PUBLISHED" | "DISABLED";
-export type Choice = {
-  id: string;
-  properties: { displayName: string; description?: string; badgeConfig?: { color: Color } };
-  lifecycle: { state: LabelState };
-  displayHints: { disabled: boolean; shownInApply: boolean; hiddenInSearch?: boolean };
+export type Color = LabelColor;
+export type LabelState = LabelLifecycle["state"];
+/** An option as the screens show it: as the server answers it, or as a draft's change makes it. */
+export type Choice = Omit<LabelChoice, "properties"> & {
+  properties: Omit<LabelChoiceProperties, "badgeConfig"> & { badgeConfig?: Pick<LabelBadgeConfig, "color"> & Partial<LabelBadgeConfig> };
 };
 export type FieldKind = "text" | "integer" | "date" | "selection" | "user";
-export type Field = {
-  id: string;
-  properties: { displayName: string; required?: boolean };
-  lifecycle: { state: LabelState };
-  displayHints: { disabled: boolean; shownInApply: boolean; hiddenInSearch?: boolean };
-  textOptions?: object;
-  integerOptions?: object;
-  dateOptions?: { dateFormatType: "LONG_DATE" | "SHORT_DATE" };
-  selectionOptions?: { listOptions?: { maxEntries: number }; choices: Choice[] };
-  userOptions?: { listOptions?: { maxEntries: number } };
+/** A field as the screens show it: as the server answers it, or as a draft's preview makes it. */
+export type Field = Omit<LabelField, "displayHints" | "selectionOptions"> & {
+  displayHints: Pick<LabelFieldDisplayHints, "disabled" | "shownInApply"> & Partial<LabelFieldDisplayHints>;
+  selectionOptions?: Omit<LabelSelectionOptions, "choices"> & { choices: Choice[] };
 };
-export type Label = {
-  id: string;
-  revisionId: string;
-  properties: { title: string; description?: string };
-  learnMoreUri?: string;
-  lifecycle: { state: LabelState; hasUnpublishedChanges: boolean };
-  displayHints: { disabled: boolean; shownInApply: boolean; priority: string };
-  enabledAppSettings: { enabledApps: { app: string }[] };
-  appliedCapabilities: { canRead: boolean; canApply: boolean; canRemove: boolean };
-  appliedLabelPolicy?: { copyMode: CopyMode };
-  fields: Field[];
-};
-export type CopyMode = "DO_NOT_COPY" | "ALWAYS_COPY" | "COPY_APPLIABLE";
+/** A label as the screens read it, whole (view=LABEL_VIEW_FULL). */
+export type Label = Omit<DriveLabel, "fields" | "lifecycle"> & { fields: Field[]; lifecycle: LabelLifecycle & { hasUnpublishedChanges: boolean } };
+export type CopyMode = LabelAppliedPolicy["copyMode"];
 
 /** A field's values on a file, as the Drive API's LabelField, and a label on a file: the drive's contract's (contracts/drive-files-wire.json). */
 export type { FileLabel, FileLabelField as FieldValues } from "../filesWire.generated";
@@ -60,11 +46,38 @@ export const changeOf = (field: Field, values: string[]): FieldChange => {
   return held.length ? { fieldId: field.id, [setters[kindOf(field)]]: held } : { fieldId: field.id, unsetValues: true };
 };
 
+const kinds = { text: "text", integer: "integer", date: "dateString", selection: "selection", user: "user" } as const;
+/** A field's values as they will be on a file: a person's by the address picked, their name once the server says it. */
+function valuesOf(field: Field, values: string[]): FieldValues {
+  const held = values.map((value) => value.trim()).filter(Boolean);
+  const kind = kinds[kindOf(field)];
+  const people = held.map((emailAddress) => ({ kind: "drive#user" as const, displayName: "", emailAddress, me: false, permissionId: "" }));
+  return { kind: "drive#labelField", id: field.id, valueType: kind, [kind]: kind === "user" ? people : held };
+}
+
+/** A file's labels as they are with one on it, those of its fields filled in changed and the others as they were. */
+export function withLabel(carried: FileLabel[] | undefined, label: Label, filled: Record<string, string[]>): FileLabel[] {
+  const all = carried ?? [];
+  const on = all.find((each) => each.id === label.id) ?? { kind: "drive#label" as const, id: label.id, revisionId: label.revisionId, fields: {} };
+  const fields = { ...on.fields };
+  for (const field of label.fields) {
+    if (!filled[field.id]) continue;
+    if (filled[field.id].some((value) => value.trim())) fields[field.id] = valuesOf(field, filled[field.id]);
+    else delete fields[field.id];
+  }
+  return putLabel(all, { ...on, fields, leafenByDefault: undefined });
+}
+
+/** A file's labels with one of them as the server says it is, or with it put on. */
+export const putLabel = (carried: FileLabel[], on: FileLabel): FileLabel[] =>
+  carried.some((each) => each.id === on.id) ? carried.map((each) => (each.id === on.id ? on : each)) : [...carried, on];
+
 export const labelsApi = {
-  list: () => call<{ labels: Label[] }>(`/drive/labels/v2/labels${query({ view: "LABEL_VIEW_FULL", publishedOnly: true })}`).then((answer) => answer.labels),
+  list: () => call<ListLabelsResponse>(`/drive/labels/v2/labels${query({ view: "LABEL_VIEW_FULL", publishedOnly: true })}`).then((answer) => answer.labels as Label[]),
   onFile: (id: string) => call<LabelList>(`/drive/v3/files/${encodeURIComponent(id)}/listLabels`).then((answer) => answer.labels),
-  modify: (id: string, changes: { labelId: string; removeLabel?: boolean; fieldModifications?: FieldChange[] }[]) =>
-    call<ModifyLabelsResponse>(`/drive/v3/files/${encodeURIComponent(id)}/modifyLabels`, { method: "POST", body: JSON.stringify({ labelModifications: changes }) }),
+  modify: (id: string, changes: LabelModification[]) =>
+    // Its window closes before the answer: the change goes on though the page, or the editor's pane it is in, is left meanwhile.
+    call<ModifyLabelsResponse>(`/drive/v3/files/${encodeURIComponent(id)}/modifyLabels`, { method: "POST", keepalive: true, body: JSON.stringify({ labelModifications: changes } satisfies ModifyLabelsRequest) }),
 };
 
 // ---- the labels the person sees, read again when a minute has passed ----
@@ -99,6 +112,9 @@ export function useLabels(): Label[] | null {
 
 /** Whether the organization has labels the person sees, as far as they are read: without any, nothing speaks of them. */
 export const hasLabels = (): boolean => Boolean(labels?.length);
+
+/** Whether there may be labels: some read, or none read yet. */
+export const labelsMayBe = (): boolean => labels === null || labels.length > 0;
 
 /** The labels the person may put on files, as far as they are read. */
 export const labelsToApply = (): Label[] => labels?.filter((label) => label.appliedCapabilities.canApply) ?? [];

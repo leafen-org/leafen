@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-letters",
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "lettersSend", "tsName": "send", "name": "letters.send", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/letters" }, "request": "Letter", "answer": "LetterSent" }
+  ],
+  "records": [
+    {
+      "goName": "letterWire",
+      "tsName": "Letter",
+      "about": "A mail about an item to people it is shared with, as the original's share\ndialog's \"Email\": Leafen's resource beside Google's, whose API doesn't\nhave it.",
+      "fields": [
+        { "goName": "To", "jsonName": "to", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Addresses, or the IDs of people the drive suggests." },
+        { "goName": "GroupID", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Subject", "jsonName": "subject", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CopyToMe", "jsonName": "copyToMe", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Whether the sender gets one too." }
+      ]
+    },
+    {
+      "goName": "letterSentWire",
+      "tsName": "LetterSent",
+      "about": "How many it went to — those with an account on the server —, and the\naddresses it didn't.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#letter\"" },
+        { "goName": "Sent", "jsonName": "sent", "goType": "int", "tsType": "number" },
+        { "goName": "NotSent", "jsonName": "notSent", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

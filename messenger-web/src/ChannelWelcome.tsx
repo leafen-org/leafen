@@ -1,13 +1,14 @@
 // A channel's beginning, as Slack's: an archived one says so; the two its
 // sign-up made say what they are for — the first one welcomes the reader to
 // their first channel, the social one asks for a chat — with Slack's cards
-// for starting out (connecting apps, inviting the team) where the reader
-// lets them (환경설정 › 홈 › "새로운 채널에서 시작하기에 대한 제안 표시"); any
-// other, archived or not, begins as a channel someone made (MadeChannelHead).
-// Slack's templates card waits for channel templates, and its GIF card isn't
-// (no GIF search is offered).
+// for starting out (a template for the first, connecting apps, inviting the
+// team — HeadCards.tsx) where the reader lets them (환경설정 › 홈 › "새로운
+// 채널에서 시작하기에 대한 제안 표시"); any other, archived or not, begins as
+// a channel someone made (MadeChannelHead). Slack's GIF card isn't (no GIF
+// search is offered).
 import { useContext } from "react";
 
+import { HeadCard, HeadCards } from "./HeadCards";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { MadeChannelHead } from "./MadeChannelHead";
@@ -35,20 +36,16 @@ export function ChannelWelcome(props: { t: Words; language: string; id: string; 
       <h2 className="m-welcome-big">👋 {kind === "first" ? t("welcomeFirst", { name: person }) : t("welcomeSocial", { channel: name })}</h2>
       <p className="m-welcome-about">{t(kind === "first" ? "welcomeFirstAbout" : "welcomeSocialAbout")}</p>
       {cards && (
-        <div className="m-welcome-cards">
+        <HeadCards tall>
           {kind === "first" && (
-            <button type="button" className="m-welcome-card" onClick={() => broadcast({ type: "open_tools", open: "apps" })}>
-              <strong>{t("welcomeCardApps")}</strong>
-              <span>{t("welcomeCardAppsAbout")}</span>
-              <span className="m-welcome-card-mark"><I.Apps size={40} /></span>
-            </button>
+            <HeadCard tone="yellow" title={t("welcomeCardTemplates")} about={t("welcomeCardTemplatesAbout")} mark={<I.Copy size={48} />}
+              onClick={() => broadcast({ type: "open_channel_templates", channel: id })} />
           )}
-          <button type="button" className="m-welcome-card" onClick={() => broadcast({ type: "open_invite" })}>
-            <strong>{t("welcomeCardInvite")}</strong>
-            <span>{t("welcomeCardInviteAbout")}</span>
-            <span className="m-welcome-card-mark"><I.PersonPlus size={40} /></span>
-          </button>
-        </div>
+          {kind === "first" && (
+            <HeadCard tone="blue" title={t("welcomeCardApps")} about={t("welcomeCardAppsAbout")} mark={<I.Apps size={48} />} onClick={() => broadcast({ type: "open_tools", open: "apps" })} />
+          )}
+          <HeadCard tone="purple" title={t("welcomeCardInvite")} about={t("welcomeCardInviteAbout")} mark={<I.PersonPlus size={48} />} onClick={() => broadcast({ type: "open_invite" })} />
+        </HeadCards>
       )}
     </>
   );

@@ -28,6 +28,7 @@
     "appOpen": "Az alkalmazásban megnyitva",
     "appList": "Az alkalmazásban listában megjelenítve",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Ügynök",
     "mcpClient": "Ügynök · {{client}}",
     "share": "Megosztási link",

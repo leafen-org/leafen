@@ -27,6 +27,7 @@
     "appOpen": "เปิดในแอพ",
     "appList": "แสดงในรายการในแอพ",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "เอเจนต์",
     "mcpClient": "เอเจนต์ · {{client}}",
     "share": "ลิงค์ที่แชร์",

@@ -20,10 +20,11 @@ import (
 // what an agent sends to its door — into that person's My Drive as theirs,
 // or into the shared drive, and the move says how far each is and what was
 // left out. What was shared there is shared again only as the administrator
-// asks, by who is who.
+// asks, by who is who. The routes and what they carry are
+// contracts/drive-data-migrations-wire.json's.
 
 // MigrationsPath is where the drive answers data migrations.
-const MigrationsPath = ImportPath + "migrations"
+const MigrationsPath = migrationsListPath
 
 const (
 	// migrationLinesMost is how many lines a move holds, and
@@ -34,40 +35,14 @@ const (
 )
 
 func (api *API) migrationRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+MigrationsPath, api.admin(api.listMigrations))
-	handle("POST "+MigrationsPath, api.admin(api.createMigration))
-	handle("GET "+MigrationsPath+"/{migrationId}", api.admin(api.getMigration))
-	handle("PATCH "+MigrationsPath+"/{migrationId}", api.admin(api.updateMigration))
-	handle("DELETE "+MigrationsPath+"/{migrationId}", api.admin(api.deleteMigration))
-	handle("POST "+MigrationsPath+"/{migrationId}/lines/{line}/start", api.admin(api.startMigrationLine))
-	handle("POST "+MigrationsPath+"/{migrationId}/shares", api.admin(api.shareMigration))
-	handle("GET "+MigrationsPath+"/{migrationId}/report", api.admin(api.migrationReport))
-}
-
-// migrationInput is a move as an administrator writes it. A line's target is
-// a person's address or ID, or a shared drive's ID or name; people are who
-// each address at the source is here, an address or an ID.
-type migrationInput struct {
-	Name   *string           `json:"name"`
-	Source string            `json:"source"`
-	Lines  []migrationTarget `json:"lines"`
-	People map[string]string `json:"people"`
-	// Settings are its own, as the original's fourth step (data_migration_settings.go).
-	Settings *migrationSettings `json:"settings"`
-}
-
-type migrationTarget struct {
-	Source string `json:"source"`
-	Target string `json:"target"`
-}
-
-// refusedLine names a line a move can't take, with why.
-type refusedLine struct {
-	Line    int    `json:"line"`
-	Source  string `json:"source"`
-	Target  string `json:"target"`
-	Reason  string `json:"reason"`
-	Message string `json:"message"`
+	handle(migrationsListHTTPMethod+" "+migrationsListPath, api.admin(api.listMigrations))
+	handle(migrationsCreateHTTPMethod+" "+migrationsCreatePath, api.admin(api.createMigration))
+	handle(migrationsGetHTTPMethod+" "+migrationsGetPath, api.admin(api.getMigration))
+	handle(migrationsUpdateHTTPMethod+" "+migrationsUpdatePath, api.admin(api.updateMigration))
+	handle(migrationsDeleteHTTPMethod+" "+migrationsDeletePath, api.admin(api.deleteMigration))
+	handle(migrationsStartLineHTTPMethod+" "+migrationsStartLinePath, api.admin(api.startMigrationLine))
+	handle(migrationsShareHTTPMethod+" "+migrationsSharePath, api.admin(api.shareMigration))
+	handle(migrationsReportHTTPMethod+" "+migrationsReportPath, api.admin(api.migrationReport))
 }
 
 func (api *API) createMigration(response http.ResponseWriter, request *http.Request, person member) {
@@ -152,9 +127,9 @@ func (api *API) migrationSound(response http.ResponseWriter, request *http.Reque
 		lines = append(lines, line)
 	}
 	if len(refused) > 0 {
-		writeJSON(response, http.StatusBadRequest, map[string]any{"error": map[string]any{"code": http.StatusBadRequest, "status": "INVALID_ARGUMENT",
-			"message": fmt.Sprintf("%d of %d lines can't be taken. The first: line %d, %s", len(refused), len(wanted.Lines), refused[0].Line, refused[0].Message),
-			"errors":  []any{map[string]any{"domain": "global", "reason": "migrationLines", "message": refused[0].Message}}}, "lines": refused})
+		writeJSON(response, http.StatusBadRequest, migrationRefusalWire{Error: errorBodyWire{Code: http.StatusBadRequest, Status: "INVALID_ARGUMENT",
+			Message: fmt.Sprintf("%d of %d lines can't be taken. The first: line %d, %s", len(refused), len(wanted.Lines), refused[0].Line, refused[0].Message),
+			Errors:  []errorItemWire{{Domain: "global", Reason: "migrationLines", Message: refused[0].Message}}}, Lines: refused})
 		return nil, "", false
 	}
 	people := map[string]string{}
@@ -391,9 +366,9 @@ func (api *API) migrationReceiver(ctx context.Context, userID string) (member, e
 
 // shareMigration shares the items of the lines that are done again, as they
 // were at the source, with whom its people are here; links and organization
-// as an import's own (sharesWanted). No one is told.
+// as an import's own (importSharesWantedWire). No one is told.
 func (api *API) shareMigration(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted sharesWanted
+	var wanted importSharesWantedWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

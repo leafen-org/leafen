@@ -86,7 +86,7 @@ func moveMCPPagesIntoDataSource(
 			if err != nil {
 				return nil, notionMCPMovePagesOutput{}, mcpRefusedUnlessStorage(mcpDenied("each page to move is one this account may change, in the data source's workspace"), err)
 			}
-			titles[index] = record.GetString("title")
+			titles[index] = mcpRowTitleAsRead(app, mcpReaderCloses(app, authority), pageID, record.GetString("title"))
 			rows[index] = &mcpRowMove{index: index, rowID: pageID, title: titles[index],
 				requestID: mcpPageMoveMutationID(authority.ConnectionID, seed, index), addNone: values.addNone}
 			if err := admitMCPRowMove(ctx, app, authority, rows[index], dataSourceID, values.drop); err != nil {
@@ -98,7 +98,7 @@ func moveMCPPagesIntoDataSource(
 		if err != nil {
 			return nil, notionMCPMovePagesOutput{}, mcpRefusedUnlessStorage(mcpDenied("each page to move is one this account may change, in the data source's workspace"), err)
 		}
-		titles[index] = page.Page.GetString("title")
+		titles[index] = mcpRowTitleAsRead(app, mcpReaderCloses(app, authority), pageID, page.Page.GetString("title"))
 	}
 	// Each admitted, the person is asked what the move opens them to.
 	if ctx, err = askOpening(ctx, workspace.WorkspaceID, containerPageID, pageIDs); err != nil {
@@ -194,7 +194,7 @@ func moveMCPDatabasePagesOut(
 		if !isRow {
 			continue
 		}
-		title := databaseRowPageTitle(app, pageID)
+		title := mcpRowTitleAsRead(app, mcpReaderCloses(app, authority), pageID, databaseRowPageTitle(app, pageID))
 		receipt, err := persistence.convertDatabaseRowToPage(ctx, databaseRowToPageRequest{
 			PrincipalID: authority.PrincipalID, RowID: pageID, ContainerPageID: row.ContainerPageID, ParentID: parentID,
 			MutationID: mcpPageMoveMutationID(authority.ConnectionID, seed, index), RequestHash: batchHash, Lock: pageLockIgnored,

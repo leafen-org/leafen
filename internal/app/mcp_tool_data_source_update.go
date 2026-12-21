@@ -126,8 +126,9 @@ func updateMCPDataSource(
 	if err != nil {
 		return nil, notionMCPDatabaseAnswer{}, failedBecause(errMCPToolFailed, err)
 	}
+	receipt := graphMutationReceipt{}
 	if title != "" || len(statements) > 0 {
-		if _, err := applyMCPDataSourceStatements(
+		if receipt, err = applyMCPDataSourceStatements(
 			ctx, app, persistence, authority, workspace, location, dataSourceID, title, statements,
 		); err != nil {
 			return nil, notionMCPDatabaseAnswer{}, err
@@ -162,23 +163,24 @@ func updateMCPDataSource(
 		}
 		answer.Result = mcpUpdatedDataSourceLead + read.Fetch.Text
 	}
-	answer.Warnings = append(warnings, mcpComputedTypeChangeWarnings(app, location, computed)...)
+	answer.Warnings = append(warnings, mcpComputedTypeChangeWarnings(app, authority, location, computed)...)
+	answer.Warnings = append(answer.Warnings, mcpRelationsEmptiedWarnings(app, authority, location.PageID, receipt.RelationsEmptied)...)
 	return nil, answer, nil
 }
 
 // applyMCPDataSourceStatements changes a data source's title and schema as
-// one content graph change; it reports a replayed one.
+// one content graph change, answering with its receipt.
 func applyMCPDataSourceStatements(
 	ctx context.Context, app core.App, persistence *pocketBaseYgoPersistence, authority mcpAuthority,
 	workspace workspaceAuthorization, location mcpDataSourceLocation, dataSourceID, title string,
 	statements []mcpDataSourceUpdateStatement,
-) (bool, error) {
+) (graphMutationReceipt, error) {
 	seed := mcpCallSeed()
 	identity := mcpDataSourceUpdateIDs(authority.ConnectionID, seed, len(statements))
 	identity.Renamed = mcpAskedRenamesIn(ctx)
 	requestHash, err := mcpDataSourceUpdateRequestHash(dataSourceID, title, statements)
 	if err != nil {
-		return false, failedBecause(errMCPToolFailed, err)
+		return graphMutationReceipt{}, failedBecause(errMCPToolFailed, err)
 	}
 	dropped, changed := []string{}, 0
 	expectedSources := 0
@@ -250,14 +252,14 @@ func applyMCPDataSourceStatements(
 		},
 	)
 	if err != nil {
-		return false, mcpDatabaseCreateError(err)
+		return graphMutationReceipt{}, mcpDatabaseCreateError(err)
 	}
 	// A new Verification property comes with its Owner, so there may be more;
 	// a change replayed was counted when it was made.
 	if receipt.Counts.DataSources != expectedSources || receipt.Counts.Properties < changed {
-		return false, errMCPToolFailed
+		return graphMutationReceipt{}, errMCPToolFailed
 	}
-	return receipt.Duplicate, nil
+	return receipt, nil
 }
 
 func parseMCPDataSourceIdentifier(raw string) (string, bool) {

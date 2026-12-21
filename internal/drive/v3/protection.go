@@ -22,23 +22,10 @@ import (
 // the drive's unit. The files are looked at beside the requests that change
 // them (protection_scan.go); here are the rules and what they ask of a file.
 
-// protectionRule is a rule, its condition read.
+// protectionRule is a rule as its contract writes it
+// (contracts/drive-protection-wire.json), its condition read.
 type protectionRule struct {
-	ID          string           `json:"id"`
-	Name        string           `json:"displayName"`
-	Description string           `json:"description"`
-	State       string           `json:"state"`
-	Scope       protectionScope  `json:"scope"`
-	Condition   string           `json:"contentCondition"`
-	Action      protectionDoes   `json:"action"`
-	Severity    string           `json:"severity"`
-	Alerts      protectionAlerts `json:"alerts"`
-	Created     string           `json:"createTime"`
-	Updated     string           `json:"updateTime"`
-
-	// Tree is the condition as its parts, which a screen puts together; sent
-	// with a rule, the condition is written from it.
-	Tree *dlp.Expression `json:"conditionTree,omitempty"`
+	protectionRuleWire
 
 	condition dlp.Expression
 }
@@ -49,24 +36,6 @@ const (
 	ruleInactive = "INACTIVE"
 	ruleDeleted  = "DELETED"
 )
-
-// protectionScope is where a rule holds: for the whole organization, or for
-// some units — those below them too — and company groups, but for others.
-type protectionScope struct {
-	Everyone     bool     `json:"everyone"`
-	Units        []string `json:"orgUnitIds"`
-	Groups       []string `json:"groupIds"`
-	ExceptUnits  []string `json:"exceptOrgUnitIds"`
-	ExceptGroups []string `json:"exceptGroupIds"`
-}
-
-// protectionAlerts is who hears of what a rule finds: the alert center's
-// list, and by mail and notice every administrator or some.
-type protectionAlerts struct {
-	Center         bool     `json:"alertCenter"`
-	Administrators bool     `json:"everyAdministrator"`
-	People         []string `json:"userIds"`
-}
 
 // The actions of a rule, by the words of Google's Policy API.
 const (
@@ -88,44 +57,6 @@ const (
 	copyViewers  = "VIEWERS_AND_COMMENTERS"
 	copyEveryone = "ALL_COLLABORATORS"
 )
-
-// protectionDoes is a rule's action: whom it keeps from copying, the labels
-// it puts on and whether people may change them after, and who the file may
-// be shared with.
-type protectionDoes struct {
-	Type    string             `json:"type"`
-	Scope   string             `json:"scope,omitempty"`
-	Labels  []protectionLabel  `json:"labels,omitempty"`
-	Free    bool               `json:"allowUserOverride,omitempty"`
-	Sharing *protectionSharing `json:"sharing,omitempty"`
-}
-
-// protectionLabel is a label a rule puts on, by an option of one of its lists.
-type protectionLabel struct {
-	Label  string `json:"labelId"`
-	Field  string `json:"fieldId,omitempty"`
-	Choice string `json:"choiceId,omitempty"`
-}
-
-// protectionSharing is a sharing condition: ALLOW, shared with no one but
-// these units, groups and domains, or DENY, not with these.
-type protectionSharing struct {
-	Mode    string   `json:"mode"`
-	Units   []string `json:"orgUnitIds"`
-	Groups  []string `json:"groupIds"`
-	Domains []string `json:"domains"`
-}
-
-// protectionDetector is the administrators' own detector.
-type protectionDetector struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"displayName"`
-	Description string   `json:"description"`
-	Expression  string   `json:"regularExpression,omitempty"`
-	Words       []string `json:"words,omitempty"`
-	Created     string   `json:"createTime"`
-	Updated     string   `json:"updateTime"`
-}
 
 // protecting holds the rules as they are, read once and again after a change.
 type protecting struct {

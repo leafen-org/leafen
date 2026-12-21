@@ -233,7 +233,7 @@ func (namer *mcpActionNamer) remembered(kind, id string, name func() (string, bo
 func (namer *mcpActionNamer) pathValue(name, id string, values [][2]string) (string, string, bool) {
 	kind := map[string]string{"workspaceId": "workspace", "pageId": "page", "rowId": "page", "dataSourceId": "database",
 		"blockId": "database", "propertyId": "property", "userId": "person", "accountId": "person", "organizationId": "organization",
-		"invitationId": "invitation", "fileId": "file", "legalHoldId": "legalHold", "installId": "app"}[name]
+		"invitationId": "invitation", "fileId": "file", "legalHoldId": "legalHold", "installId": "app", "service": "service"}[name]
 	if kind == "" {
 		return "", "", false
 	}
@@ -249,6 +249,8 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 		return "", false
 	}
 	switch field {
+	case "service":
+		return namer.serviceKnown(id)
 	case "workspaceId", "workspaceIds":
 		return namer.remembered("workspace", id, func() (string, bool) {
 			if role, _ := workspaceRoleOf(app, person, id); role == "" && !namer.admin { // dropped read: fails closed
@@ -264,7 +266,8 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 				return "", false
 			}
 			// One without a title as fetch calls it, in the person's language (mcp_untitled_names.go).
-			return mcpNamedOrCalled(page.GetString("title"), func() string { return mcpUntitledPageNameIn(app, namer.language, page) }), true
+			title := closedMentionsInTitle(pageTitleAsRead(app, namer.personID, page), namer.language)
+			return mcpNamedOrCalled(title, func() string { return mcpUntitledPageNameIn(app, namer.personID, namer.language, page) }), true
 		})
 	case "rowId":
 		return namer.remembered("row", id, func() (string, bool) {
@@ -273,9 +276,9 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 			if !found || !namer.opens(pageID) {
 				return "", false
 			}
-			return mcpNamedOrCalled(databaseRowPageTitle(app, id), func() string {
+			return mcpNamedOrCalled(closedMentionsInTitle(rowTitleAsRead(app, namer.personID, id, databaseRowPageTitle(app, id)), namer.language), func() string {
 				row, _ := app.FindRecordById(pagesCollection, id) // dropped read: unread, it is called untitled
-				return mcpUntitledPageNameIn(app, namer.language, row)
+				return mcpUntitledPageNameIn(app, namer.personID, namer.language, row)
 			}), true
 		})
 	case "dataSourceId", "blockId":
@@ -285,6 +288,10 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 				return "", false
 			}
 			title, _ := namer.column(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`, id)
+			named := newListedNames()
+			named.source(id, &title)
+			named.asRead(app, namer.personID)
+			title = closedMentionsInTitle(title, namer.language)
 			return mcpNamedOrCalled(title, func() string {
 				location, _ := loadMCPDataSourceLocationToRead(app, id) // dropped read: unread, it is called untitled
 				return mcpUntitledDataSourceNameIn(app, namer.language, location)
@@ -322,14 +329,13 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 		})
 	case "groupId":
 		return namer.remembered("group", id, func() (string, bool) {
-			workspaceID, found := namer.column(`SELECT [[workspace_id]] FROM {{leafen_workspace_permission_groups}} WHERE [[id]] = {:id}`, id)
-			if !found {
-				return "", false
-			}
-			if role, _ := workspaceRoleOf(app, person, workspaceID); role == "" { // dropped read: fails closed
-				return "", false
-			}
-			return namer.column(`SELECT [[name]] FROM {{leafen_workspace_permission_groups}} WHERE [[id]] = {:id}`, id)
+			name := ""
+			// dropped read: fails closed, as the namer's reads do.
+			_ = app.DB().NewQuery(`SELECT COALESCE((SELECT ` + workspaceGroupNameSQL("[[place]].[[id]]", "{:id}") + ` AS [[called]]
+				FROM (SELECT [[workspace_id]] AS [[id]] FROM {{leafen_workspace_memberships}} WHERE [[user_id]] = {:person}
+					UNION SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[workspace_owner]] = {:person}) [[place]]
+				WHERE [[called]] IS NOT NULL LIMIT 1), '')`).Bind(dbx.Params{"id": id, "person": person}).Row(&name)
+			return name, name != ""
 		})
 	case "organizationId":
 		return namer.remembered("organization", id, func() (string, bool) {

@@ -1,5 +1,5 @@
 // The office's screens, as the drive's, name colours by token only. A colour
-// is written once, in the palette blocks at the head of src/styles.css (between
+// is written once, in the palette blocks of src/styles-palette.css (between
 // "palette:start" and "palette:end"): the original's set, which the screens
 // are measured against, and Leafen's, which they ship with. Anywhere else a
 // hex colour, rgb()/hsl() or a named colour is refused, so changing Leafen's
@@ -41,7 +41,7 @@ for (const path of files) {
     });
 }
 if (found.length) {
-  console.error("Colours written outside the palette (name them by token, set them in src/styles.css's palette):");
+  console.error("Colours written outside the palette (name them by token, set them in src/styles-palette.css's palette):");
   for (const line of found) console.error("  " + line);
   process.exit(1);
 }

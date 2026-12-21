@@ -87,23 +87,22 @@ func orgOf(ctx context.Context, data *store.Store, workspaces []string) string {
 
 // holds says whether an installation is installed where an event happened:
 // one over a whole organization (no workspace of its own) is installed in
-// each of its workspaces, as Slack's organization-wide installation hears
-// each workspace it is in.
+// each workspace it is added to, as Slack's organization-wide installation
+// hears each workspace it is in — and of what the whole organization
+// shares, once it is added to any.
 func (place eventPlace) holds(installation store.Installation) bool {
 	switch {
 	case place.members:
 		return true
 	case place.org != "":
-		return installation.Org == place.org
-	case installation.Workspace == "":
-		return place.of != "" && installation.Org == place.of
+		return installation.Org == place.org && len(installation.Places()) > 0
 	}
-	return slices.Contains(place.workspaces, installation.Workspace)
+	return slices.ContainsFunc(place.workspaces, installation.Covers)
 }
 
 // toldAt is an installation as it is told of an event: one over a whole
-// organization is told the workspace the event happened in — the first of
-// its organization's the event names —, as Slack's team_id names where an
+// organization is told the workspace the event happened in — the first the
+// event names that it is added to —, as Slack's team_id names where an
 // event occurred; one of a workspace is told its own.
 func (place eventPlace) toldAt(ctx context.Context, data *store.Store, one heardBy) heardBy {
 	if one.installation.Workspace != "" || len(place.workspaces) == 0 || data == nil {
@@ -115,7 +114,7 @@ func (place eventPlace) toldAt(ctx context.Context, data *store.Store, one heard
 	}
 	for _, id := range place.workspaces {
 		for _, workspace := range all {
-			if workspace.ID == id && workspace.Org == one.installation.Org {
+			if workspace.ID == id && one.installation.Covers(id) {
 				one.workspace = workspace
 				return one
 			}

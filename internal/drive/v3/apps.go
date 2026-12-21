@@ -18,51 +18,53 @@ import (
 // of an app's.
 
 // appRules are the rules of routes that aren't the API's usual: reading is
-// open, a change asks.
+// open, a change asks. Each route is its contract's
+// (contracts/drive-*-wire.json); one without a method is every method at its
+// path.
 var appRules = appRoutes(map[account.AppRule][]string{
 	account.AppClosed: {
 		// What opens an editor is a key to write the file with.
-		Root + "files/{fileId}/editor",
+		editorOpenPath,
 		// The organization's people, whom no app is given.
-		Root + "people",
+		peopleListPath,
 		// Who viewed a file, and who of some people can't open it.
-		ViewHistoryPath, Root + "files/{fileId}/withoutAccess",
+		ViewHistoryPath, permissionsWithoutAccessPath,
 		// The person's own settings, and what they keep others from them by.
-		"PATCH " + Root + "settings", "PATCH " + Root + "files/{fileId}/commentNotifications",
+		settingsUpdateHTTPMethod + " " + settingsUpdatePath, commentNotificationsUpdateHTTPMethod + " " + commentNotificationsUpdatePath,
 		// What they searched for lately.
-		Root + "searches",
-		Root + "blocked", Root + "blocked/{personId}", Root + "spam", Root + "spam/{fileId}", Root + "files/{fileId}/report",
+		searchesListPath,
+		blockedListPath, blockedDeletePath, spamDeleteAllPath, spamDeletePath, filesReportPath,
 		// The organization's to set, some of it leading the server outside.
-		Root + "outsideEditors", Root + "outsideEditors/{editorId}", Root + "templateCategories", Root + "templateCategories/{categoryId}",
-		Root + "defaultTemplates", Root + "defaultTemplates/{templateId}/sync",
-		LabelsRoot + "labels/{label}/permissions",
+		outsideEditorsListPath, outsideEditorsUpdatePath, templateCategoriesCreatePath, templateCategoriesRenamePath,
+		defaultTemplatesListPath, defaultTemplatesSyncPath,
+		labelsPermissionsListPath,
 		// A signature is its person's own to give, or to refuse.
-		"POST " + Root + "files/{fileId}/signature:sign", "POST " + Root + "files/{fileId}/signature:decline",
+		signatureSignHTTPMethod + " " + signatureSignPath, signatureDeclineHTTPMethod + " " + signatureDeclinePath,
 		// Where the server is to call an address the request names.
-		Root + "files/{fileId}/watch", Root + "changes/watch", Root + "channels/stop",
+		filesWatchPath, changesWatchPath, channelsStopPath,
 	},
 	account.AppAsks: {
 		// Asked only where it opens the item to more people (AppQuestion).
-		"PATCH " + Root + "files/{fileId}",
+		filesUpdateHTTPMethod + " " + filesUpdatePath,
 		// And here only where it publishes it to the web.
-		"PATCH " + Root + "files/{fileId}/revisions/{revisionId}",
+		revisionsUpdateHTTPMethod + " " + revisionsUpdatePath,
 		// All the person has, in one file.
 		TakeoutPath,
 	},
 	account.AppOpen: {
-		"POST " + Root + "files", "POST " + Root + "files/{fileId}/copy",
-		"POST " + Root + "files/{fileId}/modifyLabels", "POST " + Root + "files/{fileId}/approvals:start", "PUT " + Root + "files/{fileId}/signature",
-		"POST " + Root + "files/{fileId}/comments", "PATCH " + Root + "files/{fileId}/comments/{commentId}", "DELETE " + Root + "files/{fileId}/comments/{commentId}",
-		"POST " + Root + "files/{fileId}/comments/{commentId}/replies", "PATCH " + Root + "files/{fileId}/comments/{commentId}/replies/{replyId}",
-		"DELETE " + Root + "files/{fileId}/comments/{commentId}/replies/{replyId}",
-		"POST " + Root + "files/{fileId}/revisions/{revisionId}/restore",
-		"POST " + Root + "drives", "POST " + Root + "drives/{driveId}/hide", "POST " + Root + "drives/{driveId}/unhide", "POST " + teamDrivesRoot,
-		"POST " + Root + "workspaces", "PATCH " + Root + "workspaces/{workspaceId}", "DELETE " + Root + "workspaces/{workspaceId}",
-		"POST " + Root + "workspaces/{workspaceId}/files", "DELETE " + Root + "workspaces/{workspaceId}/files/{fileId}",
+		filesCreateHTTPMethod + " " + filesCreatePath, filesCopyHTTPMethod + " " + filesCopyPath,
+		filesModifyLabelsHTTPMethod + " " + filesModifyLabelsPath, approvalsStartHTTPMethod + " " + approvalsStartPath, signaturePutHTTPMethod + " " + signaturePutPath,
+		commentsCreateHTTPMethod + " " + commentsCreatePath, commentsUpdateHTTPMethod + " " + commentsUpdatePath, commentsDeleteHTTPMethod + " " + commentsDeletePath,
+		repliesCreateHTTPMethod + " " + repliesCreatePath, repliesUpdateHTTPMethod + " " + repliesUpdatePath,
+		repliesDeleteHTTPMethod + " " + repliesDeletePath,
+		revisionsRestoreHTTPMethod + " " + revisionsRestorePath,
+		drivesCreateHTTPMethod + " " + drivesCreatePath, drivesHideHTTPMethod + " " + drivesHidePath, drivesUnhideHTTPMethod + " " + drivesUnhidePath, teamDrivesCreateHTTPMethod + " " + teamDrivesCreatePath,
+		workspacesCreateHTTPMethod + " " + workspacesCreatePath, workspacesUpdateHTTPMethod + " " + workspacesUpdatePath, workspacesDeleteHTTPMethod + " " + workspacesDeletePath,
+		workspacesAddFileHTTPMethod + " " + workspacesAddFilePath, workspacesRemoveFileHTTPMethod + " " + workspacesRemoveFilePath,
 		// Addresses, for a while, of what the app reads already, and what they give.
-		"POST " + Root + "files/{fileId}/contentLink", "POST " + Root + "files/archive", "POST " + Root + "files/{fileId}/download",
-		"GET " + ContentPath + "{key}", "GET " + PublishedPath + "{token}", "GET " + PublishedPath + "{token}/content", "GET " + ThumbnailPath + "{key}", "GET " + ArchivePath + "{key}",
-		"GET " + LabelsRoot + "labels", "GET " + LabelsRoot + "labels/{label}", "POST " + ActivityRoot + "activity:query",
+		filesContentLinkHTTPMethod + " " + filesContentLinkPath, filesArchiveHTTPMethod + " " + filesArchivePath, filesDownloadHTTPMethod + " " + filesDownloadPath,
+		"GET " + ContentPath + "{key}", publishedGetHTTPMethod + " " + publishedGetPath, publishedContentHTTPMethod + " " + publishedContentPath, "GET " + ThumbnailPath + "{key}", "GET " + ArchivePath + "{key}",
+		labelsListHTTPMethod + " " + labelsListPath, labelsGetHTTPMethod + " " + labelsGetPath, activityQueryHTTPMethod + " " + activityQueryPath,
 		UploadRoot, UploadAlias,
 	},
 })

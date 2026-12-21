@@ -1,0 +1,241 @@
+// What stands on a Word document's pages besides their text, where they are cut (light-pages.js): which header and
+// footer each page has — a section's first page and even pages may have their own —, the page's number in them, and
+// which footnotes are named where. docx-preview draws these for the pages it makes itself, and the number the file
+// was last saved with; what it needs told is marked in the document it read before it draws it (markModel).
+
+// Letters no file has, standing where a page's number, or how many pages there are, is to be.
+const PAGE = "\ue0f0";
+const PAGES = "\ue0f1";
+
+const add = (element, name) => { element.className = [element.className, name].filter(Boolean).join(" "); };
+
+/** The sections' properties of a document, in their order. */
+const propsOf = ({ documentPart: { body } }) => [...body.children.map((child) => child.sectionProps), body.props].filter(Boolean);
+
+/** Marks, in a document docx-preview read and is to draw, what its pages are cut by. */
+export function markModel(model) {
+  // A section that names no header or footer of a kind has the one before its own, which docx-preview leaves out.
+  propsOf(model).reduce((before, props) => {
+    for (const kind of ["headerRefs", "footerRefs"]) {
+      const own = props[kind] ?? [];
+      props[kind] = [...own, ...(before[kind] ?? []).filter(({ type }) => !own.some((ref) => ref.type === type))];
+    }
+    return props;
+  }, {});
+  const styles = new Map((model.stylesPart?.styles ?? []).map((style) => [style.id, style]));
+  const keeps = (id, seen = new Set()) => {
+    const style = styles.get(id);
+    if (!style || seen.has(id)) return false;
+    seen.add(id);
+    return style.paragraphProps?.keepNext ?? keeps(style.basedOn, seen);
+  };
+  const mark = (element) => {
+    if (element.type === "paragraph" && (element.keepNext ?? keeps(element.styleName))) add(element, "kept-with-next");
+    // Said without a value (<w:tblHeader/>), as Word writes it, docx-preview reads it as null.
+    if (element.type === "row" && "isHeader" in element && element.isHeader !== false) add(element, "heading-row");
+    if (element.type === "run" && element.children?.some(({ type }) => type === "footnoteReference" || type === "endnoteReference")) {
+      // A note's mark stands raised by itself: a run that says so too is drawn, and its note listed, twice.
+      delete element.verticalAlign;
+      if (element.children.some(({ type }) => type === "footnoteReference")) add(element, "footnote-mark");
+    }
+    element.children?.forEach(mark);
+  };
+  mark(model.documentPart.body);
+  for (const part of model.parts) if (["header", "footer"].includes(part.rootElement?.type)) markNumbers(part.rootElement);
+}
+
+// markNumbers puts the mark of a number where a field says the page's, in the first of the runs that show it as it was
+// when the file was saved, or in one of its own where the file keeps none.
+function markNumbers(element) {
+  for (const child of element.children ?? []) markNumbers(child);
+  if (element.type !== "paragraph") return;
+  const runs = [];
+  let field = null;
+  for (const run of element.children ?? []) {
+    let shown = false;
+    for (const part of run.type === "run" ? run.children : []) {
+      if (part.type === "complexField" && part.charType === "begin") field = { says: "", outer: field, open: false };
+      else if (part.type === "instruction" && field && !field.open) field.says += part.text;
+      else if (part.type === "complexField" && part.charType === "separate" && field) field.open = true;
+      else if (part.type === "complexField" && part.charType === "end" && field) {
+        const letter = letterOf(field.says);
+        if (letter && !field.told) runs.push({ type: "run", cssStyle: run.cssStyle, styleName: run.styleName, children: [{ type: "text", text: letter }] });
+        field = field.outer;
+      } else if (part.type === "text" && field?.open && !run.fieldRun && letterOf(field.says)) {
+        part.text = field.told ? "" : letterOf(field.says);
+        field.told = true;
+      }
+      shown = true;
+    }
+    if (shown || run.type !== "run") runs.push(run);
+  }
+  element.children = runs;
+}
+
+const simpleField = /<(\w+):fldSimple((?:\s+[\w:]+=(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/gu;
+
+/**
+ * A Word file whose fields are each written the long way, as runs that begin it, say what it is and end it, round the
+ * words it last showed: docx-preview leaves out one written the short way (<w:fldSimple>), words and all. The bytes as
+ * they came where none is.
+ */
+export async function wholeFields(data) {
+  const zip = await globalThis.JSZip.loadAsync(data);
+  let found = false;
+  for (const { name } of zip.file(/^word\/(?:document|header\d*|footer\d*|footnotes|endnotes)\.xml$/u)) {
+    const xml = await zip.file(name).async("string");
+    if (!xml.includes(":fldSimple")) continue;
+    found = true;
+    const mark = (w, kind) => `<${w}:r><${w}:fldChar ${w}:fldCharType="${kind}"/></${w}:r>`;
+    zip.file(name, xml.replace(simpleField, (_, w, attributes, empty) => {
+      const says = /:instr=(?:"([^"]*)"|'([^']*)')/u.exec(attributes);
+      const begun = `${mark(w, "begin")}<${w}:r><${w}:instrText xml:space="preserve">${says?.[1] ?? says?.[2] ?? ""}</${w}:instrText></${w}:r>${mark(w, "separate")}`;
+      return empty ? begun + mark(w, "end") : begun;
+    }).replace(/<\/(\w+):fldSimple>/gu, (_, w) => mark(w, "end")));
+  }
+  return found ? zip.generateAsync({ type: "uint8array", compression: "STORE" }) : data;
+}
+
+function letterOf(says) {
+  const name = /^\s*([a-z]+)/iu.exec(says)?.[1].toUpperCase();
+  return name === "PAGE" ? PAGE : name === "NUMPAGES" ? PAGES : "";
+}
+
+const breaksPage = (run) => run.type === "run" && run.children?.some((child) => child.type === "break" && child.break === "page");
+
+// bare leaves of a document only what makes its pages, so that it draws as many with nothing on them but their headers
+// and footers; each section's props are told apart by its left margin, which is its place among them.
+function bare(model, choose) {
+  const { body } = model.documentPart;
+  const props = [];
+  body.children = body.children.filter((child) => child.type === "paragraph");
+  for (const paragraph of body.children) {
+    paragraph.children = paragraph.children?.filter(breaksPage);
+    if (paragraph.sectionProps) props.push(paragraph.sectionProps);
+  }
+  props.push(body.props);
+  props.forEach((one, at) => {
+    one.titlePage = false;
+    one.pageMargins = { ...one.pageMargins, left: `${at}px` };
+    for (const kind of ["headerRefs", "footerRefs"]) if (one[kind]) one[kind] = choose(one[kind]);
+  });
+  if (model.settingsPart?.settings) model.settingsPart.settings.evenAndOddHeaders = false;
+  return props;
+}
+
+const usualOf = (refs) => refs.filter((ref) => ref.type === "default");
+const evenOf = (refs) => refs.filter((ref) => ref.type === "even").map((ref) => ({ ...ref, type: "default" }));
+
+const headOf = (page) => [...page.children].find((child) => child.tagName === "HEADER");
+const footOf = (page) => [...page.children].find((child) => child.tagName === "FOOTER");
+
+/**
+ * The headers and footers of the pages drawn in root, of the document model says. again reads the document anew, has it
+ * changed by the function given, and answers the pages it then draws.
+ */
+export async function pageHeads(model, root, again) {
+  const sections = [...root.querySelectorAll("section.docx")];
+  const all = propsOf(model);
+  const evenly = Boolean(model.settingsPart?.settings?.evenAndOddHeaders);
+  const counted = all.some(({ pageNumber }) => pageNumber);
+  // A first page's own header, an even page's, or numbers that start again: what the pages made have is asked of the file.
+  let props = [];
+  let usual = null;
+  let even = null;
+  if (evenly || counted || all.some(({ titlePage }) => titlePage)) {
+    usual = await again((read) => { props = bare(read, usualOf); });
+    if (evenly) even = await again((read) => void bare(read, evenOf));
+    if (usual.length !== sections.length) usual = even = null;
+  }
+  const own = sections.map((page) => [headOf(page), footOf(page)]);
+  // Which of the file's sections each page drawn is of, by its left margin, and whether it is that one's first.
+  const places = sections.map((page, at) => parseInt(usual?.[at].style.paddingLeft ?? "0", 10));
+  const starts = places.map((place, at) => place !== places[at - 1]);
+  const numbers = places.map((place) => props[place]?.pageNumber);
+  const firsts = new Set(sections.filter((page, at) => starts[at] && usual && all[places[at]]?.titlePage));
+  for (const page of [...sections, ...(usual ?? []), ...(even ?? [])]) boxNumbers(page);
+  const ofPage = (at, number) => {
+    const page = (number % 2 === 0 && even ? even : usual)?.[at];
+    return page ? [headOf(page), footOf(page)] : own[at];
+  };
+  const wear = (page, [head, foot]) => {
+    headOf(page)?.remove();
+    footOf(page)?.remove();
+    if (head) page.prepend(head.cloneNode(true));
+    if (foot) page.append(foot.cloneNode(true));
+  };
+  return {
+    sections,
+    /** How much more than a section's first page the pages after it give to their header and footer, at the pages' size. */
+    roomTaken(at) {
+      if (!usual) return 0;
+      const height = (parts) => {
+        const page = sections[at].cloneNode(false);
+        page.style.cssText += "; position: absolute; visibility: hidden; min-height: 0;";
+        wear(page, parts);
+        sections[at].after(page);
+        const { offsetHeight } = page;
+        page.remove();
+        return offsetHeight;
+      };
+      return Math.max(height(ofPage(at, 1)), height(ofPage(at, 2))) - height(own[at]);
+    },
+    /** Gives every page its header and footer, and each its number; from(page) is the section it was cut from. */
+    dress(pages, from) {
+      let number = 0;
+      pages.forEach((page) => {
+        const at = sections.indexOf(from(page));
+        const first = page === sections[at];
+        number += 1;
+        if (first && starts[at] && numbers[at]?.start != null) number = numbers[at].start;
+        // An even page is one of an even number, whatever its place among the pages.
+        if (!first || (even && !firsts.has(page))) wear(page, ofPage(at, number));
+        for (const part of [headOf(page), footOf(page)]) {
+          for (const place of part?.querySelectorAll("[data-counts]") ?? []) {
+            place.textContent = place.dataset.counts === "page" ? written(number, numbers[at]?.format) : String(pages.length);
+          }
+        }
+      });
+    },
+    /** A section's footnotes: each one's mark in the text, and its words under it, in their order. */
+    footnotesOf(section) {
+      const marks = [...section.querySelectorAll(":scope > article .footnote-mark")];
+      const list = [...section.children].find((child) => child.tagName === "OL");
+      if (!marks.length || !list || list.childElementCount !== marks.length) return [];
+      return marks.map((mark, at) => {
+        list.children[at].dataset.named = "1"; // by a mark on one of the pages: it stands there
+        return { mark, item: list.children[at] };
+      });
+    },
+  };
+}
+
+// boxNumbers puts each mark of a number in a box of its own, to be written again as the pages change.
+function boxNumbers(page) {
+  for (const part of [headOf(page), footOf(page)].filter(Boolean)) {
+    const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) if ([PAGE, PAGES].includes(walker.currentNode.data)) found.push(walker.currentNode);
+    for (const text of found) {
+      const box = document.createElement("span");
+      box.dataset.counts = text.data === PAGE ? "page" : "pages";
+      text.replaceWith(box);
+    }
+  }
+}
+
+// written is a page's number in the letters its section counts in.
+function written(number, format) {
+  if (/^(lower|upper)Roman$/u.test(format) && number > 0) {
+    const signs = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+    let left = number;
+    let roman = "";
+    for (const [worth, sign] of signs) for (; left >= worth; left -= worth) roman += sign;
+    return format === "upperRoman" ? roman.toUpperCase() : roman;
+  }
+  if (/^(lower|upper)Letter$/u.test(format) && number > 0) {
+    const letters = String.fromCharCode(97 + ((number - 1) % 26)).repeat(Math.ceil(number / 26));
+    return format === "upperLetter" ? letters.toUpperCase() : letters;
+  }
+  return format === "numberInDash" ? `- ${number} -` : String(number);
+}

@@ -46,6 +46,11 @@ const syncFoldersHomeEnvironment = "LEAFEN_DESKTOP_SYNC_HOME"
 func findSyncFolders() []SyncFolder {
 	home := os.Getenv(syncFoldersHomeEnvironment)
 	if home == "" {
+		// A test looks in a home of its own, with no folders named
+		// (tests_kept_apart.go).
+		if run := testRunFolder(); run != "" {
+			return syncFoldersIn(runtime.GOOS, run, func(string) string { return "" })
+		}
 		var err error
 		if home, err = os.UserHomeDir(); err != nil {
 			return nil

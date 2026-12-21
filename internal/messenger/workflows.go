@@ -16,7 +16,8 @@ import (
 // Workflows, as Slack's builder makes them: made and published by whoever
 // manages them, started by what their trigger says, run by the engine.
 // Slack publishes only the methods of a channel's featured workflows
-// (workflows.featured.*); the others' names and shapes are ours.
+// (workflows.featured.*); the others' names and shapes are ours, a
+// channel's bookmarked ones' shaped as those (workflow_featured.go).
 func (w *web) registerWorkflows(api *slackapi.API) {
 	api.Handle("workflows.list", reading(w.workflowsList))
 	api.Handle("workflows.info", reading(w.workflowsInfo))
@@ -34,10 +35,7 @@ func (w *web) registerWorkflows(api *slackapi.API) {
 	api.Handle("workflows.triggers.trip", changing(w.workflowsTrip))
 	api.Handle("workflows.steps.submit", changing(w.workflowsSubmit))
 	api.Handle("workflows.steps.press", changing(w.workflowsPress))
-	api.Handle("workflows.featured.list", reading(w.featuredList))
-	api.Handle("workflows.featured.add", changing(w.featuredChange("add")))
-	api.Handle("workflows.featured.remove", changing(w.featuredChange("remove")))
-	api.Handle("workflows.featured.set", changing(w.featuredChange("set")))
+	w.registerChannelWorkflows(api)
 }
 
 // workflow is the workflow a call names, refused to someone who may do less
@@ -62,6 +60,10 @@ func (w *web) workflowByID(ctx context.Context, me caller, id string) (store.Wor
 	if err != nil {
 		return workflow, "", found(err, "workflow_not_found")
 	}
+	if me.remote != "" {
+		role, err := w.outsiderWorkflow(ctx, me, workflow)
+		return workflow, role, err
+	}
 	role, err := me.data.WorkflowRole(ctx, workflow, me.user.PK)
 	if err == nil && (role == "" || role == "user" && workflow.Published == "") {
 		err = slackapi.Refuse("workflow_not_found")
@@ -85,6 +87,9 @@ func workflowObject(workflow store.Workflow, role string, people map[int64]store
 	}
 	if bot, ok := people[workflow.Bot]; ok {
 		object["bot"], object["image"] = bot.ID, photoURL(bot.Profile)
+	}
+	if workflow.App != "" {
+		object["app_id"] = workflow.App
 	}
 	if workflow.Published != "" {
 		object["published"] = workflow.PublishedAt
@@ -170,10 +175,13 @@ func (w *web) workflowsInfo(ctx context.Context, call *slackapi.Call) (slackapi.
 		object["trigger_fixed"] = startFixed(workflow)
 		object["managers"], object["chosen"] = named(managers), named(chosen)
 		object["usable"], object["copyable"] = workflow.Usable, workflow.Copyable
+		object["outside"], _ = me.data.WorkflowOutside(ctx, workflow.ID)
 		definition := workflowdoc.Definition{}
 		_ = json.Unmarshal([]byte(workflow.Draft), &definition)
 		if definition.Trigger.Type == workflowdoc.Webhook {
-			object["webhook"] = Prefix + "triggers/" + workflow.Link + "/" + workflow.Secret
+			// One no key opens is said so, to be made anew.
+			object["webhook"] = w.hookPath(workflow)
+			object["webhook_unread"] = object["webhook"] == ""
 		}
 		object["problem"] = problem(cmp.Or(definition.Check(), w.checkAppSteps(ctx, me, definition)))
 	}
@@ -236,13 +244,13 @@ func (w *web) workflowsCreate(ctx context.Context, call *slackapi.Call) (slackap
 
 func (w *web) newWorkflow(ctx context.Context, me caller, workflow store.Workflow) (store.Workflow, error) {
 	var err error
-	if workflow.ID, err = ids.Named("Wf", 12); err != nil {
+	if workflow.ID, err = ids.Named("Wf", 10); err != nil {
 		return workflow, err
 	}
-	if workflow.Link, err = ids.Named("Ft", 14); err != nil {
+	if workflow.Link, err = ids.Named("Ft", 10); err != nil {
 		return workflow, err
 	}
-	if workflow.Secret, err = ids.Named("", 32); err != nil {
+	if workflow.Secret, err = hookSecret(me.data); err != nil {
 		return workflow, err
 	}
 	workflow.Org, workflow.Workspace, workflow.CreatedBy, workflow.CreatedAt = me.workspace.Org, me.workspace.ID, me.user.PK, w.now().Unix()
@@ -260,11 +268,15 @@ func (w *web) newWorkflow(ctx context.Context, me caller, workflow store.Workflo
 
 // workflowsUpdate keeps what a workflow's builder changed: its name, what
 // it says of itself, its steps, and who manages, starts and
-// copies it. What runs stays as it was published.
+// copies it — or, alone, a new web request address (newHook). What runs
+// stays as it was published.
 func (w *web) workflowsUpdate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, workflow, _, err := w.workflow(ctx, call, "manager")
 	if err != nil {
 		return nil, err
+	}
+	if flag(call, "new_webhook") {
+		return w.newHook(ctx, me, workflow)
 	}
 	draft, given, err := definitionArg(call)
 	if err != nil {
@@ -332,6 +344,12 @@ func (w *web) workflowsUpdate(ctx context.Context, call *slackapi.Call) (slackap
 		if err := writer.NameBot(workflow.Bot, workflow.Org, workflow.Title, w.now()); err != nil {
 			return err
 		}
+		// Whether connected organizations find and run it.
+		if _, there := call.Args["outside"]; there {
+			if err := writer.SetWorkflowOutside(workflow.ID, flag(call, "outside")); err != nil {
+				return err
+			}
+		}
 		return writer.SaveWorkflow(workflow)
 	}); err != nil {
 		return nil, err
@@ -396,12 +414,13 @@ func (w *web) workflowsPublish(ctx context.Context, call *slackapi.Call) (slacka
 		return nil, err
 	}
 	w.announceWorkflows(ctx, me)
-	result := slackapi.Result{}
+	// Its trigger's ID, which puts it in a channel's lists (workflows.featured.add, workflows.bookmarks.add) whatever starts it.
+	result := slackapi.Result{"trigger_id": workflow.Link}
 	switch definition.Trigger.Type {
 	case workflowdoc.Link:
 		result["link"] = Prefix + "shortcuts/" + workflow.Link
 	case workflowdoc.Webhook:
-		result["webhook"] = Prefix + "triggers/" + workflow.Link + "/" + workflow.Secret
+		result["webhook"] = w.hookPath(workflow)
 	}
 	return result, nil
 }
@@ -465,32 +484,4 @@ func (w *web) workflowsDelete(ctx context.Context, call *slackapi.Call) (slackap
 	}
 	w.announceWorkflows(ctx, me)
 	return slackapi.Result{}, nil
-}
-
-// workflowsDuplicate makes the caller a workflow of their own like another
-// they may copy, not yet published.
-func (w *web) workflowsDuplicate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, workflow, role, err := w.workflow(ctx, call, "user")
-	if err != nil {
-		return nil, err
-	}
-	if role != "manager" && workflow.Copyable != "everyone" {
-		return nil, slackapi.Refuse("restricted_action")
-	}
-	title := arg(call, "title")
-	if title == "" {
-		title = workflow.Title
-	}
-	draft := workflow.Draft
-	if role != "manager" {
-		draft = workflow.Published
-	}
-	if !workflowdoc.Titled(title, workflow.About) {
-		return nil, slackapi.Refuse("invalid_name")
-	}
-	made, err := w.newWorkflow(ctx, me, store.Workflow{Title: title, About: workflow.About, Draft: draft})
-	if err != nil {
-		return nil, err
-	}
-	return slackapi.Result{"workflow_id": made.ID}, nil
 }

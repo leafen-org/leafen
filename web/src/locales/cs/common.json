@@ -138,7 +138,7 @@
       "trashedManager": "Tento plugin je v koši (trvale smazán {{date}}). Obnovit ho můžete ve Správě serveru → Aplikace → Nainstalované.",
       "revoked": "Katalog aplikací tuto verzi odvolal, a proto se plugin zastavil. Požádejte správce, aby ho aktualizoval na jinou verzi.",
       "platformRevoked": "Katalog aplikací tuto verzi zrušil, a proto se aplikace zastavila. Požádejte správce o aktualizaci na jinou verzi.",
-      "revokedManager": "Katalog aplikací tuto verzi odvolal, takže se plugin zastavil. Chcete-li ho znovu používat, aktualizujte ho na jinou verzi ve Správě serveru → Aplikace → Nainstalované.",
+      "revokedManager": "Katalog aplikací tuto verzi odvolal, takže plugin se zastavil. Aktualizujte ho na jinou verzi v části Správa serveru → Aplikace → Nainstalované a potom ho zapněte, abyste ho mohli znovu používat.",
       "notGranted": "Nepatříte mezi uživatele, kteří mohou tento plugin používat. Obraťte se na správce.",
       "platformNotGranted": "Nepatříte mezi lidi, kteří mohou tuto aplikaci používat. Zeptejte se správce.",
       "notGrantedManager": "Zatím nepatříte mezi uživatele, kteří mohou tento plugin používat. Vlastník organizace nebo správce IT ho zapíná v Nastavení → Organizace → Pluginy stránek; u pracovních prostorů mimo organizaci najdete stejné nastavení ve Správě serveru → Aplikace → Nainstalované.",
@@ -153,7 +153,7 @@
       "turnedOffUnread": "Tato aplikace je na stránkách této organizace vypnutá. Vlastník organizace nebo správce IT ji může znovu zapnout v Nastavení → Organizace → Pluginy stránek.",
       "openOrganizationApps": "Otevřít pluginy stránek organizace",
       "platformStoppedManager": "Tato aplikace je zastavená. Znovu ji zapnete ve Správě serveru → Aplikace → Nainstalované.",
-      "platformRevokedManager": "Katalog aplikací tuto verzi odvolal, a proto se aplikace zastavila. Chcete-li ji znovu používat, nainstalujte ve Správě serveru → Aplikace jinou verzi.",
+      "platformRevokedManager": "Katalog aplikací tuto verzi odvolal, takže aplikace se zastavila. Nainstalujte jinou verzi v části Správa serveru → Aplikace a potom ji zapněte, abyste ji mohli znovu používat.",
       "platformNotGrantedManager": "Zatím nepatříte mezi lidi, kteří mohou tuto aplikaci používat. Kdo ji může používat, se nastavuje ve Správě serveru → Aplikace → Nainstalované."
     },
     "unreachableTitle": "Plugin se nepodařilo otevřít",
@@ -338,6 +338,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Zpět na {{name}}",
     "loading": "Otevírání pluginu…",
     "serviceLoading": "Otevírání editoru…",
     "consent": "Nejprve na vlastní obrazovce pluginu odsouhlaste, co tento plugin smí dělat.",

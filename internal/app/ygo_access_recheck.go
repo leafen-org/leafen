@@ -153,9 +153,10 @@ func (a *ygoRoomAuthorization) evaluateRoomAccessAs(userID, sessionID, room stri
 		return ygoRoomAccess{}, false
 	}
 	// A page in the trash, or under one, stays readable but takes no edits
-	// until it is restored; so does a locked page, unless this person has
+	// until it is restored, but for its maker's while it is a draft
+	// (page_drafts.go); so does a locked page, unless this person has
 	// unlocked it for themselves.
-	trashed, err := pageInTrashPath(a.app, room)
+	trashed, err := pageTrashHoldsOff(a.app, room, userID)
 	// dropped read: unread, the room is refused, the narrower side; the socket asks again
 	if err != nil {
 		return ygoRoomAccess{}, false

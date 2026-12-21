@@ -30,7 +30,7 @@ const (
 )
 
 // ReportsRoot is where the console reads the reports and lets one go.
-const ReportsRoot = "/drive/admin/leafen/v1/reports"
+const ReportsRoot = reportsListPath
 
 // reportToAdmins answers a report of a file: {"reason": one of reportReasons,
 // "words": at most reportWordsMost letters}.
@@ -61,10 +61,7 @@ func (api *API) reportToAdmins(response http.ResponseWriter, request *http.Reque
 // reportRead reads a report's reason and words, refusing one that has no
 // reason of reportReasons or too many words.
 func reportRead(response http.ResponseWriter, request *http.Request) (reason, words string, ok bool) {
-	var wanted struct {
-		Reason string `json:"reason"`
-		Words  string `json:"words"`
-	}
+	var wanted abuseReportSentWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return "", "", false
@@ -145,23 +142,24 @@ func (api *API) listReports(response http.ResponseWriter, request *http.Request,
 		writeBackendError(response)
 		return
 	}
-	answer, reports := map[string]any{}, []map[string]any{}
+	answer := abuseReportListWire{Reports: []abuseReportWire{}}
 	for index, one := range found {
 		if index == reportsPage {
-			answer["nextPageToken"] = found[index-1].Time + "|" + found[index-1].ID
+			answer.NextPageToken = found[index-1].Time + "|" + found[index-1].ID
 			break
 		}
-		each := map[string]any{"reportId": one.ID, "createTime": one.Time, "fileId": one.File, "title": one.Title, "reason": one.Reason, "words": one.Words}
+		each := abuseReportWire{ReportID: one.ID, CreateTime: one.Time, FileID: one.File, Title: one.Title, Reason: one.Reason, Words: one.Words}
 		if one.Owner != "" {
-			each["owner"] = api.userByID(ctx, db, one.Owner, person)
+			owner := api.userRecordByID(ctx, db, one.Owner, person)
+			each.Owner = &owner
 		}
 		if one.Reporter != "" {
-			each["reporter"] = api.userByID(ctx, db, one.Reporter, person)
+			reporter := api.userRecordByID(ctx, db, one.Reporter, person)
+			each.Reporter = &reporter
 		}
-		reports = append(reports, each)
+		answer.Reports = append(answer.Reports, each)
 	}
-	answer["reports"] = reports
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, written(answer))
 }
 
 // deleteReport lets a report go from the console's reports, looked into.

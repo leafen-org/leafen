@@ -143,6 +143,15 @@ export function invitationServiceAwayText(caught: unknown, t: TFunction): string
   return errorField(caught, "causeKey") === "invitationServiceAway" ? t("authGate:invitationServiceAway") : "";
 }
 
+/**
+ * Whether an invitation was refused because an account here uses its address
+ * without having proven it (the server's invited_address_said.go): it may be
+ * the person's own, or someone else's.
+ */
+export function invitedAddressSaid(caught: unknown): boolean {
+  return errorField(caught, "causeKey") === "invitedAddressSaid";
+}
+
 /** Where sign-up is closed: why, and whom to ask if the administrator named someone. */
 export function signupClosedNotice(t: TFunction, contact: string, mail: boolean): string {
   // Without mail an invited address can't be proven; only the invitation's link lets its person in.

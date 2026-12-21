@@ -338,7 +338,7 @@ export function Sidebar({
     openDocuments: () => onOpenLibrary("documents"),
     openMyTasks,
     openPage: (page) => onOpenPage(page, false),
-    createRootPage: (database) => onCreateRootPage(database, { atEnd: !database }), // the "새 페이지" shortcut's page goes last
+    createRootPage: (database, draft) => onCreateRootPage(database, { atEnd: !database, draft }), // the "새 페이지" shortcut's page goes last
     createSubpage: onCreateSubpage,
   };
 

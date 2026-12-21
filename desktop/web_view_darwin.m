@@ -261,11 +261,12 @@ static id leafenSend(id object, NSString *name) {
 	return ((id (*)(id, SEL))objc_msgSend)(object, command);
 }
 
-// leafenInspector is the window's page's web inspector, allowed first.
+extern WKWebView *leafenShownPageOf(NSWindow *window);
+
+// leafenInspector is the shown page's web inspector, allowed first.
 static id leafenInspector(void *window) {
-	NSWindow *native = (__bridge NSWindow *)window;
-	WKWebView *webView = leafenSend(native, @"webView");
-	if (![webView isKindOfClass:[WKWebView class]]) return nil;
+	WKWebView *webView = leafenShownPageOf((__bridge NSWindow *)window);
+	if (!webView) return nil;
 	if (@available(macOS 13.3, *)) {
 		if (!webView.inspectable) webView.inspectable = YES;
 	}
@@ -322,6 +323,7 @@ void leafenAnswerOpenPanels(Class delegate);
 void leafenAnswerLocation(Class delegate);
 void leafenAnswerDownloads(Class delegate);
 void leafenAnswerLeaving(Class delegate);
+void leafenAnswerNewWindows(Class delegate);
 
 // leafenPrepareWebViews sets these once, before the app's first window:
 // Wails' window delegate and the app's pop-ups (new_window_darwin.m) answer
@@ -343,6 +345,7 @@ void leafenPrepareWebViews(void) {
 	leafenAnswerLeaving(objc_getClass("WebviewWindowDelegate"));
 	leafenAnswerLeaving(objc_getClass("LeafenPopup"));
 	leafenAnswerLocation(objc_getClass("WebviewWindowDelegate"));
+	leafenAnswerNewWindows(objc_getClass("WebviewWindowDelegate"));
 	leafenOrderMouseEvents();
 	leafenRunScriptsWithoutPress();
 	leafenCheckSpelling();

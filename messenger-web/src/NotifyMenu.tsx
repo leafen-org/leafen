@@ -5,10 +5,10 @@
 // settings (desktop, mobile, a badge for every message, following every
 // thread) come with notifications' delivery. A sidebar row's own menu has
 // the same lines (NotifyLines, NotifyMore).
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import * as I from "./icons";
-import { broadcast } from "./liveBus";
+import { broadcast, useLive } from "./liveBus";
 import { mutedNow, type NotifyPref } from "./useNotifyPrefs";
 import type { Words } from "./words";
 import { Submenu, SubmenuRow } from "./Submenu";
@@ -77,6 +77,8 @@ export function NotifyMenu(props: {
   const { t, pref } = props;
   const [open, setOpen] = useState<{ top: number; right: number } | null>(null);
   const [more, setMore] = useState(false);
+  const bell = useRef<HTMLButtonElement>(null);
+  useLive((event) => void (event.type === "open_notify" && !props.pill && bell.current?.click()));
   const muted = mutedNow(pref);
   const chosen = notifyChosen(pref, props.global);
   const close = () => {
@@ -86,6 +88,7 @@ export function NotifyMenu(props: {
   return (
     <span className="m-menu-holder">
       <button
+        ref={bell}
         type="button"
         className={props.pill ? "m-details-pill" : "m-icon-button"}
         aria-label={t("editNotifications")}

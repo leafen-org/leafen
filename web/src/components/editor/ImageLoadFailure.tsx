@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LeafenApiError } from "@/apiTransport";
 import { ImageBrokenIcon } from "@/icons/leafen";
+import { isOutsidePicture, pictureOriginalHref, useUnreadOutsidePicture } from "@/lib/outsidePictures";
 import { serverOrigin } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 import { createUrlMetadataApi } from "@/urlMetadataApi";
@@ -13,7 +14,13 @@ import styles from "./editorStyles.generated.module.css";
 // gone, "couldn't load" otherwise — over the address (a 404 and an address
 // whose host has no address alike "couldn't find" over "example.com(오류
 // 404)", a 500 and a 403 "couldn't load" over the host alone). There is no
-// help link; its line is kept.
+// help link. A picture another site keeps is read by this server, never by
+// the reader's browser (lib/outsidePictures.ts), so where the server couldn't
+// the words say it was the server, or that its outside connections are off,
+// and that line opens the original: only a press goes to the site, in a tab
+// of its own that isn't told where it was pressed. Anyone who reads the page
+// has it. The line is empty for this server's own file and for an address
+// that is no web address.
 
 // The server's own files answer the page's request; another site's answer
 // can't be read here, so the server asks it whether anything is there
@@ -51,8 +58,9 @@ function useFailureStatus(url: string, session?: Session | null) {
  * server ask another site whether its picture is there.
  */
 export function ImageLoadFailure({ url, refused = 0, session }: { url: string; refused?: number; session?: Session | null }) {
-  const fetched = useFailureStatus(refused ? "" : url, session);
-  const status = refused || fetched;
+  const unread = useUnreadOutsidePicture(url);
+  const fetched = useFailureStatus(refused || unread ? "" : url, session);
+  const status = refused || unread?.failedStatus || fetched;
   const gone = status === 404 || status === 410;
   let host = "";
   try {
@@ -61,15 +69,21 @@ export function ImageLoadFailure({ url, refused = 0, session }: { url: string; r
   } catch {
     host = "";
   }
-  const message = blockItemText(gone ? "image.notFound" : "image.loadFailed");
+  const message = blockItemText(gone ? "image.notFound" : unread?.off ? "image.serverKeepsIn" : unread ? "image.serverCouldNotRead" : "image.loadFailed");
+  // Another site's refusal is named by its host alone, as the server that read it can't tell one from the next.
+  const named = gone || !isOutsidePicture(url) ? status : 0;
+  const original = pictureOriginalHref(url);
   return (
-    <div className={styles.imageFailure} role="img" aria-label={message} data-image-failed={status || "unknown"}>
+    <div className={styles.imageFailure} role="group" aria-label={message} data-image-failed={status || "unknown"}>
       <ImageBrokenIcon aria-hidden="true" />
       <div className={styles.imageFailureText}>
         <div>{message}</div>
-        <div className={styles.imageFailureLink} aria-hidden="true" />
+        <div className={styles.imageFailureLink}>
+          {original ? <a href={original} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" draggable={false}
+            data-image-original="" onClick={(event) => event.stopPropagation()}>{blockItemText("image.openOriginal")}</a> : null}
+        </div>
       </div>
-      {host ? <div className={styles.imageFailureAddress}>{status ? blockItemText("image.failedAt", { host, status }) : host}</div> : null}
+      {host ? <div className={styles.imageFailureAddress}>{named ? blockItemText("image.failedAt", { host, status: named }) : host}</div> : null}
     </div>
   );
 }

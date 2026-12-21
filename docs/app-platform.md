@@ -31,13 +31,19 @@ See [What a plugin is](apps.md#what-a-plugin-is) and [The manifest](apps.md#the-
 
 A plugin is installed once per server, by its administrator, who approves
 exactly what it may reach; nobody else installs or adds one. The server
-page's Apps lists every app and page plugin installed on the server in one list, and its
-**Add app** — as the start screen's — opens the app market: the trusted
+page's Apps, which is the start screen's **Manage apps**, lists every service,
+app and page plugin on the server, and its
+**Browse** — as the start screen's **Add app** — is the app market: the trusted
 catalogs' apps on the app platform, installed, updated or opened from there,
 those installed here from a file or from GitHub beside them, and an app's
-page saying what it uses and what is known of its version. The
+page saying what it uses and what is known of its version. Before **Add app**
+the start screen shows its administrators, faded, the app Leafen's official
+list features while it isn't installed here — never while the server's
+outside connections are off or the list couldn't be read: pressing it reviews
+and installs it, and it opens at once; **Dismiss** in its menu stops offering
+it to that administrator (`setAside` on `PATCH /account/start-screen`). The
 same catalogs' page plugins, which go into pages, are browsed the same way
-with **Add plugin**, beside **Add app** and in an organization's settings ›
+with **Add plugin**, under the apps there and in an organization's settings ›
 Page plugins. Each organization that uses it gets its own plugin
 workspace and data. A new install is open to every organization's people at
 once — the owners and members of its workspaces, never its guests — and the

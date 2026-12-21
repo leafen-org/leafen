@@ -9,7 +9,8 @@ import { SettingsRowMenu } from "@/components/settings/SettingsRowMenu";
 import type { EnterpriseActionRunner, EnterpriseOperationContext } from "@/lib/enterpriseSettingsAdapter";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
-import { EnterpriseIdentityProvisioning } from "./enterprise/EnterpriseIdentityProvisioning";
+import { ConnectionLoginMethod } from "./enterprise/ConnectionLoginMethod";
+import { EnterpriseScimProvisioning } from "./enterprise/EnterpriseScimProvisioning";
 import type { EnterpriseActionResult } from "./enterprise/EnterpriseActionFeedback";
 import { ManagedUserPolicies } from "./ManagedUserPolicies";
 import { ServerSSOCompanyGroups } from "./ServerSSOCompanyGroups";
@@ -20,8 +21,8 @@ type Run = (key: string, action: () => Promise<unknown>) => Promise<boolean>;
 
 /**
  * One SSO connection: its name and what it holds (the server's administrator
- * renames it, chooses its administrators or deletes it), its SAML sign-in
- * and SCIM directory, its company groups, and its managed people. It points
+ * renames it, chooses its administrators or deletes it), its SAML or OIDC
+ * sign-in and SCIM directory, its company groups, and its managed people. It points
  * at no app's organization: each app lets the people it signs in join by
  * its own ways.
  */
@@ -114,9 +115,10 @@ export function ServerSSOConnection({ session, connection, domains, administrato
           </div>
         ) : null}
       </section>
-      <EnterpriseIdentityProvisioning {...shared} part="sso" />
-      <EnterpriseIdentityProvisioning {...shared} part="scim" />
-      <ServerSSOCompanyGroups session={session} connection={connection} />
+      <ConnectionLoginMethod session={session} connection={connection} administrator={administrator} {...shared} />
+      <EnterpriseScimProvisioning {...shared} serviceAddress={connection.oidcRedirectUri}
+        reread={() => { setReads((value) => value + 1); reread(); }} />
+      <ServerSSOCompanyGroups session={session} connection={connection} reread={reread} />
       <section className={styles.section} role="region" aria-label={t("serverSSO.policiesTitle")} data-server-sso-policies={connection.id}>
         <div className={styles.sectionTitle}>{t("serverSSO.policiesTitle")}</div>
         <ManagedUserPolicies session={session} connectionId={connection.id} />

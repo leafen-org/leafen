@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-data-migrations",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["MigrationInput"], "methods": ["migrations.list", "migrations.create", "migrations.get", "migrations.update", "migrations.delete", "migrations.lines.start", "migrations.share"] }
+  ],
+  "methods": [
+    {"goName": "migrationsList", "tsName": "list", "name": "migrations.list", "http": {"method": "GET", "path": "/drive/import/v1/migrations"}, "answer": "DataMigrationList"},
+    {"goName": "migrationsCreate", "tsName": "create", "name": "migrations.create", "http": {"method": "POST", "path": "/drive/import/v1/migrations"}, "request": "MigrationInput", "answer": "DataMigration"},
+    {"goName": "migrationsGet", "tsName": "get", "name": "migrations.get", "http": {"method": "GET", "path": "/drive/import/v1/migrations/{migrationId}"}, "answer": "DataMigration"},
+    {"goName": "migrationsUpdate", "tsName": "update", "name": "migrations.update", "http": {"method": "PATCH", "path": "/drive/import/v1/migrations/{migrationId}"}, "request": "MigrationInput", "answer": "DataMigration"},
+    {"goName": "migrationsDelete", "tsName": "delete", "name": "migrations.delete", "http": {"method": "DELETE", "path": "/drive/import/v1/migrations/{migrationId}"}},
+    {"goName": "migrationsStartLine", "tsName": "startLine", "name": "migrations.lines.start", "http": {"method": "POST", "path": "/drive/import/v1/migrations/{migrationId}/lines/{line}/start"}},
+    {"goName": "migrationsShare", "tsName": "share", "name": "migrations.share", "http": {"method": "POST", "path": "/drive/import/v1/migrations/{migrationId}/shares"}, "answer": "DataMigration"},
+    {"goName": "migrationsReport", "tsName": "report", "name": "migrations.report", "http": {"method": "GET", "path": "/drive/import/v1/migrations/{migrationId}/report"}}
+  ],
+  "records": [
+    {
+      "goName": "dataMigrationWire",
+      "tsName": "DataMigration",
+      "about": "Leafen's: an organization's move from another drive, as the admin console's\ndata migration has one: whose files there, or which folder, go to whom or\nto which shared drive here, line by line, and how far it is, by each\nline's last import. Its fields are in the order the answer writes them.",
+      "fields": [
+        {"goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number"},
+        {"goName": "BytesDone", "jsonName": "bytesDone", "goType": "int64", "tsType": "number"},
+        {"goName": "CreatedBy", "jsonName": "createdBy", "goType": "string", "tsType": "string", "about": "Its maker's address."},
+        {"goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string"},
+        {"goName": "Failed", "jsonName": "failed", "goType": "int64", "tsType": "number"},
+        {"goName": "Files", "jsonName": "files", "goType": "int64", "tsType": "number"},
+        {"goName": "FilesDone", "jsonName": "filesDone", "goType": "int64", "tsType": "number"},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Imported", "jsonName": "imported", "goType": "int64", "tsType": "number"},
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#dataMigration\""},
+        {"goName": "LineCount", "jsonName": "lineCount", "goType": "migrationLineCountWire", "tsType": "MigrationLineCount"},
+        {"goName": "Lines", "jsonName": "lines", "goType": "[]migrationLineWire", "tsType": "MigrationLine[]", "optional": true, "keepsEmpty": true, "about": "Read one by one: its lines, in order."},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "People", "jsonName": "people", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "keepsEmpty": true, "about": "Read one by one: who each address at the source is here."},
+        {"goName": "PeopleKnown", "jsonName": "peopleKnown", "goType": "int", "tsType": "number"},
+        {"goName": "Settings", "jsonName": "settings", "goType": "*migrationSettings", "tsType": "MigrationSettings", "optional": true, "about": "Read one by one: its own settings."},
+        {"goName": "SharedAtSource", "jsonName": "sharedAtSource", "goType": "bool", "tsType": "boolean", "about": "What came of it was shared at the source, which can be shared again here."},
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "\"googleDrive\" | \"dropbox\" | \"oneDrive\" | \"sharePoint\""},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"notStarted\" | \"running\" | \"partly\" | \"done\""},
+        {"goName": "Unchanged", "jsonName": "unchanged", "goType": "int64", "tsType": "number"},
+        {"goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "migrationLineCountWire",
+      "tsName": "MigrationLineCount",
+      "fields": [
+        {"goName": "All", "jsonName": "all", "goType": "int64", "tsType": "number"},
+        {"goName": "Done", "jsonName": "done", "goType": "int64", "tsType": "number"},
+        {"goName": "NotStarted", "jsonName": "notStarted", "goType": "int64", "tsType": "number"},
+        {"goName": "Running", "jsonName": "running", "goType": "int64", "tsType": "number"},
+        {"goName": "Stopped", "jsonName": "stopped", "goType": "int64", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "migrationLineWire",
+      "tsName": "MigrationLine",
+      "fields": [
+        {"goName": "Import", "jsonName": "import", "goType": "*importWire", "tsType": "Import", "optional": true, "about": "Its last import, once one began."},
+        {"goName": "Line", "jsonName": "line", "goType": "int", "tsType": "number"},
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string"},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"notStarted\" | Import[\"state\"]"},
+        {"goName": "Target", "jsonName": "target", "goType": "string", "tsType": "string", "about": "Whom it goes to here, by address, or the shared drive by name."},
+        {"goName": "TargetType", "jsonName": "targetType", "goType": "string", "tsType": "\"user\" | \"sharedDrive\""}
+      ]
+    },
+    {
+      "goName": "dataMigrationListWire",
+      "tsName": "DataMigrationList",
+      "about": "The moves, the newest first.",
+      "fields": [
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#dataMigrationList\""},
+        {"goName": "Migrations", "jsonName": "migrations", "goType": "[]dataMigrationWire", "tsType": "DataMigration[]"},
+        {"goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "migrationInput",
+      "tsName": "MigrationInput",
+      "about": "A move as an administrator writes it, or what they change of one. A line's\ntarget is a person's address or ID, or a shared drive's ID or name.",
+      "fields": [
+        {"goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "\"googleDrive\" | \"dropbox\" | \"oneDrive\" | \"sharePoint\"", "optional": true, "about": "Needed to make one."},
+        {"goName": "Lines", "jsonName": "lines", "goType": "[]migrationTarget", "tsType": "MigrationPair[]", "optional": true, "about": "Lines to make it of, or to add."},
+        {"goName": "People", "jsonName": "people", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "keepsEmpty": true, "about": "Who each address at the source is here, an address or an ID: given empty, it knows no one any more."},
+        {"goName": "Settings", "jsonName": "settings", "goType": "*migrationSettings", "tsType": "MigrationSettings", "optional": true}
+      ]
+    },
+    {
+      "goName": "migrationTarget",
+      "tsName": "MigrationPair",
+      "fields": [
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string"},
+        {"goName": "Target", "jsonName": "target", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "migrationSettings",
+      "tsName": "MigrationSettings",
+      "about": "A move's own settings, as the original's fourth step: who an address nobody\nnamed is here, and which files come. A file left out by them is told as\nsuch, never left out unsaid.",
+      "fields": [
+        {"goName": "Unmapped", "jsonName": "unmapped", "goType": "string", "tsType": "\"keep\" | \"domain\"", "optional": true, "about": "keep, the same address here, or domain, its name at domain, for an address\nnobody named."},
+        {"goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Since", "jsonName": "since", "goType": "string", "tsType": "string", "optional": true, "about": "A day, YYYY-MM-DD: a file created before it stays out, or last changed\nbefore it when sinceBy is modified."},
+        {"goName": "SinceBy", "jsonName": "sinceBy", "goType": "string", "tsType": "\"created\" | \"modified\"", "optional": true},
+        {"goName": "Skip", "jsonName": "skip", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Endings whose files stay out, without the dot."},
+        {"goName": "Largest", "jsonName": "largest", "goType": "int64", "tsType": "number", "optional": true, "about": "The most bytes a file that comes holds, none for no limit."}
+      ]
+    },
+    {
+      "goName": "refusedLine",
+      "tsName": "RefusedLine",
+      "about": "A line a move can't take, with why.",
+      "fields": [
+        {"goName": "Line", "jsonName": "line", "goType": "int", "tsType": "number"},
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string"},
+        {"goName": "Target", "jsonName": "target", "goType": "string", "tsType": "string"},
+        {"goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string"},
+        {"goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "migrationRefusalWire",
+      "tsName": "MigrationRefusal",
+      "about": "A move none of whose lines is taken, for those it can't take, each with why.",
+      "fields": [
+        {"goName": "Error", "jsonName": "error", "goType": "errorBodyWire", "tsType": "ErrorBody"},
+        {"goName": "Lines", "jsonName": "lines", "goType": "[]refusedLine", "tsType": "RefusedLine[]"}
+      ]
+    }
+  ]
+}

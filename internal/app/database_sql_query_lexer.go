@@ -58,12 +58,8 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 	}
 	tokens := make([]databaseSQLToken, 0, min(len(query)/2, maxDatabaseSQLQueryTokens))
 	depth, parameters, start := 0, 0, 0
-	appendToken := func(kind databaseSQLTokenKind, text string) error {
-		if len(tokens) >= maxDatabaseSQLQueryTokens {
-			return databaseSQLQueryInvalid("the query is longer than %d words and signs", maxDatabaseSQLQueryTokens)
-		}
+	appendToken := func(kind databaseSQLTokenKind, text string) {
 		tokens = append(tokens, databaseSQLToken{Kind: kind, Text: text, Start: start})
-		return nil
 	}
 	// A token ends where the next turn starts: each turn reads one.
 	ended := func(offset int) {
@@ -79,12 +75,18 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 			offset++
 			continue
 		}
+		// What comes past the most a query takes is refused for that alone,
+		// whatever it is.
+		if len(tokens) >= maxDatabaseSQLQueryTokens {
+			return nil, databaseSQLQueryInvalid("the query is longer than %d words and signs: give many values as one JSON list in params, read with json_each(?)", maxDatabaseSQLQueryTokens)
+		}
 		// A name in brackets, as a data source's is often written.
 		if value == '[' {
 			end := strings.IndexByte(query[offset:], ']')
-			if end < 2 || appendToken(databaseSQLTokenQuotedIdentifier, query[offset+1:offset+end]) != nil {
+			if end < 2 {
 				return nil, databaseSQLQueryInvalid("a name in brackets doesn't close")
 			}
+			appendToken(databaseSQLTokenQuotedIdentifier, query[offset+1:offset+end])
 			offset += end + 1
 			continue
 		}
@@ -99,37 +101,35 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 		switch value {
 		case '(':
 			depth++
-			if depth > maxDatabaseSQLQueryDepth || appendToken(databaseSQLTokenLeftParen, "(") != nil {
+			if depth > maxDatabaseSQLQueryDepth {
 				return nil, databaseSQLQueryInvalid("parentheses go at most %d deep", maxDatabaseSQLQueryDepth)
 			}
+			appendToken(databaseSQLTokenLeftParen, "(")
 			offset++
 			continue
 		case ')':
 			depth--
-			if depth < 0 || appendToken(databaseSQLTokenRightParen, ")") != nil {
+			if depth < 0 {
 				return nil, databaseSQLQueryInvalid("a parenthesis closes that didn't open")
 			}
+			appendToken(databaseSQLTokenRightParen, ")")
 			offset++
 			continue
 		case ',':
-			if appendToken(databaseSQLTokenComma, ",") != nil {
-				return nil, databaseSQLQueryInvalid("the query is too long")
-			}
+			appendToken(databaseSQLTokenComma, ",")
 			offset++
 			continue
 		case '.':
 			if offset+1 < len(query) && isDatabaseSQLDigit(query[offset+1]) {
 				end := scanDatabaseSQLNumber(query, offset)
-				if _, err := strconv.ParseFloat(query[offset:end], 64); err != nil ||
-					appendToken(databaseSQLTokenNumber, query[offset:end]) != nil {
+				if _, err := strconv.ParseFloat(query[offset:end], 64); err != nil {
 					return nil, databaseSQLQueryInvalid("a number didn't read")
 				}
+				appendToken(databaseSQLTokenNumber, query[offset:end])
 				offset = end
 				continue
 			}
-			if appendToken(databaseSQLTokenDot, ".") != nil {
-				return nil, databaseSQLQueryInvalid("the query is too long")
-			}
+			appendToken(databaseSQLTokenDot, ".")
 			offset++
 			continue
 		case '?':
@@ -137,32 +137,35 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 				return nil, databaseSQLQueryInvalid("parameters are a plain ?, given in order in params, not ?1")
 			}
 			parameters++
-			if parameters > maxDatabaseSQLQueryParameters || appendToken(databaseSQLTokenParameter, "?") != nil {
+			if parameters > maxDatabaseSQLQueryParameters {
 				return nil, databaseSQLQueryInvalid("the query has more than %d parameters", maxDatabaseSQLQueryParameters)
 			}
+			appendToken(databaseSQLTokenParameter, "?")
 			offset++
 			continue
 		case '\'':
 			text, end, ok := scanDatabaseSQLDelimited(query, offset, '\'')
-			if !ok || appendToken(databaseSQLTokenString, text) != nil {
+			if !ok {
 				return nil, databaseSQLQueryInvalid("a text in single quotes doesn't close")
 			}
+			appendToken(databaseSQLTokenString, text)
 			offset = end
 			continue
 		case '"':
 			text, end, ok := scanDatabaseSQLDelimited(query, offset, '"')
-			if !ok || text == "" || appendToken(databaseSQLTokenQuotedIdentifier, text) != nil {
+			if !ok || text == "" {
 				return nil, databaseSQLQueryInvalid("a name in double quotes doesn't close, or is empty")
 			}
+			appendToken(databaseSQLTokenQuotedIdentifier, text)
 			offset = end
 			continue
 		}
 		if isDatabaseSQLDigit(value) {
 			end := scanDatabaseSQLNumber(query, offset)
-			if _, err := strconv.ParseFloat(query[offset:end], 64); err != nil ||
-				appendToken(databaseSQLTokenNumber, query[offset:end]) != nil {
+			if _, err := strconv.ParseFloat(query[offset:end], 64); err != nil {
 				return nil, databaseSQLQueryInvalid("a number didn't read")
 			}
+			appendToken(databaseSQLTokenNumber, query[offset:end])
 			offset = end
 			continue
 		}
@@ -171,9 +174,7 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 			for end < len(query) && isDatabaseSQLWordPart(query[end]) {
 				end++
 			}
-			if appendToken(databaseSQLTokenWord, strings.ToUpper(query[offset:end])) != nil {
-				return nil, databaseSQLQueryInvalid("the query is too long")
-			}
+			appendToken(databaseSQLTokenWord, strings.ToUpper(query[offset:end]))
 			tokens[len(tokens)-1].Raw = query[offset:end]
 			offset = end
 			continue
@@ -184,9 +185,10 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 				end++
 			}
 			operator := query[offset:end]
-			if !databaseSQLAllowedOperator(operator) || appendToken(databaseSQLTokenOperator, operator) != nil {
+			if !databaseSQLAllowedOperator(operator) {
 				return nil, databaseSQLQueryInvalid("%q isn't an operator Leafen's SQL takes", operator)
 			}
+			appendToken(databaseSQLTokenOperator, operator)
 			offset = end
 			continue
 		}

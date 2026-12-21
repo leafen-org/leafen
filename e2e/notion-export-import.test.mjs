@@ -59,7 +59,7 @@ test('a Notion export ZIP chosen on the import screen becomes its pages, its tab
     const context = await personBrowser(browser)
     context.setDefaultTimeout(30_000)
     page = await context.newPage()
-    await setUpFromFirstScreen(page, server.origin, 'Owner Person')
+    page = await setUpFromFirstScreen(page, server.origin, 'Owner Person')
 
     await page.locator('[data-sidebar-workspace-button]').click()
     await page.locator('[data-workspace-menu-settings]').click()

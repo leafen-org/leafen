@@ -37,8 +37,8 @@ func workspaceActivityTitleVersion(app core.App, pageID string) (int, error) {
 // at its last, where they differ, or the name a sub-page's making gave it
 // (workspace_activity_sub_page.go). A database page's is its title
 // property's, read with its other properties (workspace_activity_properties.go).
-func withWorkspaceActivityTitle(app core.App, pageID string, row storedWorkspaceActivity, changes []workspaceActivityChange, more int) ([]workspaceActivityChange, int, error) {
-	title, found, err := workspaceActivityTitleChange(app, pageID, row)
+func withWorkspaceActivityTitle(app core.App, readerID, pageID string, row storedWorkspaceActivity, changes []workspaceActivityChange, more int) ([]workspaceActivityChange, int, error) {
+	title, found, err := workspaceActivityTitleChange(app, readerID, pageID, row)
 	if err != nil || !found {
 		return changes, more, err
 	}
@@ -50,9 +50,10 @@ func withWorkspaceActivityTitle(app core.App, pageID string, row storedWorkspace
 }
 
 // workspaceActivityTitleChange is the title change withWorkspaceActivityTitle
-// lists, if any.
-func workspaceActivityTitleChange(app core.App, pageID string, row storedWorkspaceActivity) (workspaceActivityChange, bool, error) {
-	made, named := workspaceActivityMadeTitle(row)
+// lists, if any, as readerID reads both titles.
+func workspaceActivityTitleChange(app core.App, readerID, pageID string, row storedWorkspaceActivity) (workspaceActivityChange, bool, error) {
+	closer := readerCloser(app, readerID)
+	made, named := workspaceActivityMadeTitle(closer, row)
 	if !row.FirstVersion.Valid || !row.LastVersion.Valid {
 		return made, named, nil
 	}
@@ -72,6 +73,8 @@ func workspaceActivityTitleChange(app core.App, pageID string, row storedWorkspa
 	if workspaceActivityName(before.Title) == workspaceActivityName(after.Title) {
 		return made, named, nil
 	}
+	before.Title = titleThenAsRead(app, closer, pageID, before.Title, before.TitleSpans)
+	after.Title = titleThenAsRead(app, closer, pageID, after.Title, after.TitleSpans)
 	// A title taken out shows its old one struck, as a cleared value does.
 	return workspaceActivityChange{Kind: workspaceActivityChangeProperty, BlockID: graphValueTypeTitle, PropertyType: graphValueTypeTitle,
 		Before: workspaceActivityClip(before.Title), After: workspaceActivityClip(after.Title),

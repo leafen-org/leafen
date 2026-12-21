@@ -1,10 +1,10 @@
-import { hasDesktopMenuBar, packagedWindows } from "./desktopMenuCommands";
+import { hasDesktopMenuBar, packagedWithoutMenuBar } from "./desktopMenuCommands";
 
-// In the Mac or Windows app's window a right press no screen takes opens a
+// In the Mac, Windows or Linux app's window a right press no screen takes opens a
 // short menu — the page's own (desktopTextMenu.ts), or on a Mac the app's
 // where the page draws none (desktop/text_menu_darwin.m) — and the press
-// chooses the word under it, as a Mac's does (on Windows a misspelt word, for
-// its corrections). The words chosen at that press draw no text toolbar under
+// chooses the word under it, as a Mac's does (on Windows and Linux a misspelt word,
+// for its corrections). The words chosen at that press draw no text toolbar under
 // that menu, nor after it while they stay chosen: the next press or key is
 // the person's again. A browser keeps its own menu's ways.
 
@@ -29,7 +29,7 @@ export function rightPressChose(): void {
 
 /** Calls `watch` as a right press chooses words for the app's menu, or the person goes on; returns the way to stop. */
 export function watchRightPressChoice(watch: () => void): () => void {
-  if (!hasDesktopMenuBar() && !packagedWindows()) return () => undefined;
+  if (!hasDesktopMenuBar() && !packagedWithoutMenuBar()) return () => undefined;
   if (!watchers.size) {
     window.addEventListener("contextmenu", rightPressed);
     window.addEventListener("pointerdown", goesOn, true);

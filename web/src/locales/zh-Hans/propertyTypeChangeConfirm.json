@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "无法安全地更改此类型",
   "unsupportedMessage": "如果没有由服务器完成的值迁移，Leafen 无法安全地将此属性转换为{{typeLabel}}。请改为创建一个{{typeLabel}}属性，并将“{{propName}}”中的值移过去。",
+  "linksGo": "每一行都会丢失此属性中关联的页面",
+  "linksComeBack": "在 30 天内将其改回与同一数据库的关联关系，这些链接就会恢复。",
   "twoWayEnds": "关联的数据库也会停止双向同步此关联关系",
   "twoWayContinue": "继续",
   "changedToast": "属性类型已更改",

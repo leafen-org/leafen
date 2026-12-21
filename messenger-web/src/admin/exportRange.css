@@ -1,0 +1,36 @@
+/* The dates an export takes, as Slack's export page asks them: its name over
+   them, a choice 225 wide, and for a span of days two fields joined in one
+   frame, 258 each and 40 high. */
+.m-export-range-label {
+  display: block;
+  margin-block-start: 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.m-export-range {
+  margin-block-start: 12px;
+  gap: 13px;
+}
+.m-export-range > .m-select {
+  width: 225px;
+}
+.m-export-days {
+  display: flex;
+}
+.m-export-days .m-pick-field {
+  width: 258px;
+  height: 40px;
+  border-radius: 0;
+  font-size: 15px;
+}
+.m-export-days > .m-date-field + .m-date-field {
+  margin-inline-start: -1px;
+}
+.m-export-days > .m-date-field:first-child .m-pick-field {
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+}
+.m-export-days > .m-date-field:last-child .m-pick-field {
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}

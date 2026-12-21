@@ -456,7 +456,7 @@ type ListState struct {
 }
 
 // SettleList keeps how a list stands as its newest version, a new one when
-// the last began versionEvery ago, as a canvas's. An edit comes before it:
+// the last began versionEvery ago. An edit comes before it:
 // what a version holds is how the list stood at the end of that while.
 func (store *Store) SettleList(ctx context.Context, file File, at time.Time) error {
 	list, err := store.ListOf(ctx, file.PK)

@@ -2,6 +2,7 @@ package filetext
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"unicode/utf8"
 
@@ -35,6 +36,24 @@ func ReadText(content []byte) (text, letters string, told bool) {
 		return korean, "euc-kr", true
 	}
 	return "", "", false
+}
+
+// Read is a text file's characters as source gives them, written in letters
+// (ReadText's names), for one too large to hold whole: "" and "utf-8" are
+// read as they are.
+func Read(source io.Reader, letters string) io.Reader {
+	var written encoding.Encoding
+	switch letters {
+	case "utf-16le":
+		written = unicode.UTF16(unicode.LittleEndian, unicode.UseBOM)
+	case "utf-16be":
+		written = unicode.UTF16(unicode.BigEndian, unicode.UseBOM)
+	case "euc-kr":
+		written = korean.EUCKR
+	default:
+		return source
+	}
+	return written.NewDecoder().Reader(source)
 }
 
 // decodeText is content read as written in letters, a byte that doesn't read

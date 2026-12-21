@@ -1,0 +1,632 @@
+diff --git a/crates/ui-egui/src/i18n.rs b/crates/ui-egui/src/i18n.rs
+index edb1bf6..7a9df25 100644
+--- a/crates/ui-egui/src/i18n.rs
++++ b/crates/ui-egui/src/i18n.rs
+@@ -606,6 +606,57 @@ mod tests {
+         }
+     }
+ 
++    /// The PivotTable Fields pane, its field menus and the window its Calculated Field… opens have a
++    /// row in every catalog, with no silent English fallback.
++    #[test]
++    fn the_pivot_pane_is_translated_in_every_catalog() {
++        let keys = [
++            "PivotTable Fields",
++            "Choose fields to add to report:",
++            "Use a field's menu to move it between areas:",
++            "Filters",
++            "Columns",
++            "Rows",
++            "Values",
++            "Move to Row Labels",
++            "Move to Column Labels",
++            "Move to Report Filter",
++            "Move to Values",
++            "Summarize by Sum",
++            "Summarize by Count",
++            "Summarize by Distinct Count",
++            "Summarize by Average",
++            "Summarize by Max",
++            "Summarize by Min",
++            "Show as No Calculation",
++            "Show as % of Grand Total",
++            "Show as Running Total",
++            "Show as Rank",
++            "Sort A to Z",
++            "Sort Z to A",
++            "Group by Years",
++            "Group by Quarters",
++            "Group by Months",
++            "Ungroup",
++            "Remove Field",
++            "Refresh",
++            "Calculated Field…",
++            "Report Layout",
++            "Compact",
++            "Report Layout|Outline",
++            "Tabular",
++            "Insert Calculated Field",
++            "Formula:",
++        ];
++        for key in keys {
++            for language in Language::ALL.into_iter().filter(|l| *l != Language::En) {
++                let code = language.code();
++                let shown = language.translated(key).unwrap_or_else(|| panic!("{code}: no row for {key:?}"));
++                assert!(!shown.trim().is_empty() && !shown.contains(['\n', '|']), "{code}: bad translation of {key:?}: {shown:?}");
++            }
++        }
++    }
++
+     #[test]
+     fn fill_puts_each_value_in_once() {
+         // A value holding a placeholder (a macro named `{steps}`) is shown as it is.
+diff --git a/crates/ui-egui/src/i18n/cs.rs b/crates/ui-egui/src/i18n/cs.rs
+index 0de9839..02a1f48 100644
+--- a/crates/ui-egui/src/i18n/cs.rs
++++ b/crates/ui-egui/src/i18n/cs.rs
+@@ -780,6 +780,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Světle červená výplň",
+         "Red Text" => "Červený text",
+         "Red Border" => "Červený rámeček",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "Pole kontingenční tabulky",
++        "Choose fields to add to report:" => "Zvolte pole, která chcete přidat do sestavy:",
++        "Use a field's menu to move it between areas:" => "Pomocí nabídky pole ho přesunete mezi oblastmi:",
++        "Filters" => "Filtry",
++        "Columns" => "Sloupce",
++        "Rows" => "Řádky",
++        "Values" => "Hodnoty",
++        "Move to Row Labels" => "Přesunout do popisků řádků",
++        "Move to Column Labels" => "Přesunout do popisků sloupců",
++        "Move to Report Filter" => "Přesunout do filtru sestavy",
++        "Move to Values" => "Přesunout do hodnot",
++        "Summarize by Sum" => "Shrnout podle součtu",
++        "Summarize by Count" => "Shrnout podle počtu",
++        "Summarize by Average" => "Shrnout podle průměru",
++        "Summarize by Max" => "Shrnout podle maxima",
++        "Summarize by Min" => "Shrnout podle minima",
++        "Show as No Calculation" => "Zobrazit bez výpočtu",
++        "Show as % of Grand Total" => "Zobrazit jako % z celkového součtu",
++        "Show as Running Total" => "Zobrazit jako průběžný součet",
++        "Show as Rank" => "Zobrazit jako pořadí",
++        "Group by Years" => "Seskupit podle roků",
++        "Group by Quarters" => "Seskupit podle čtvrtletí",
++        "Group by Months" => "Seskupit podle měsíců",
++        "Remove Field" => "Odebrat pole",
++        "Refresh" => "Aktualizovat",
++        "Calculated Field…" => "Počítané pole…",
++        "Report Layout" => "Rozložení sestavy",
++        "Compact" => "Kompaktní",
++        "Report Layout|Outline" => "Osnova",
++        "Tabular" => "Tabulkové",
++        "Insert Calculated Field" => "Vložit počítané pole",
++        "Formula:" => "Vzorec:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/de.rs b/crates/ui-egui/src/i18n/de.rs
+index cf3fdbf..2b09148 100644
+--- a/crates/ui-egui/src/i18n/de.rs
++++ b/crates/ui-egui/src/i18n/de.rs
+@@ -705,6 +705,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Helle rote Füllung",
+         "Red Text" => "Roter Text",
+         "Red Border" => "Roter Rahmen",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "PivotTable-Felder",
++        "Choose fields to add to report:" => "Felder auswählen, die dem Bericht hinzugefügt werden sollen:",
++        "Use a field's menu to move it between areas:" => "Über das Menü eines Felds lässt es sich zwischen den Bereichen verschieben:",
++        "Filters" => "Filter",
++        "Columns" => "Spalten",
++        "Rows" => "Zeilen",
++        "Values" => "Werte",
++        "Move to Row Labels" => "Zu Zeilenbeschriftungen verschieben",
++        "Move to Column Labels" => "Zu Spaltenbeschriftungen verschieben",
++        "Move to Report Filter" => "Zu Berichtsfilter verschieben",
++        "Move to Values" => "Zu Werten verschieben",
++        "Summarize by Sum" => "Nach Summe zusammenfassen",
++        "Summarize by Count" => "Nach Anzahl zusammenfassen",
++        "Summarize by Average" => "Nach Mittelwert zusammenfassen",
++        "Summarize by Max" => "Nach Maximum zusammenfassen",
++        "Summarize by Min" => "Nach Minimum zusammenfassen",
++        "Show as No Calculation" => "Ohne Berechnung anzeigen",
++        "Show as % of Grand Total" => "Als % des Gesamtergebnisses anzeigen",
++        "Show as Running Total" => "Als laufende Summe anzeigen",
++        "Show as Rank" => "Als Rang anzeigen",
++        "Group by Years" => "Nach Jahren gruppieren",
++        "Group by Quarters" => "Nach Quartalen gruppieren",
++        "Group by Months" => "Nach Monaten gruppieren",
++        "Remove Field" => "Feld entfernen",
++        "Refresh" => "Aktualisieren",
++        "Calculated Field…" => "Berechnetes Feld…",
++        "Report Layout" => "Berichtslayout",
++        "Compact" => "Kurzformat",
++        "Report Layout|Outline" => "Gliederungsformat",
++        "Tabular" => "Tabellenformat",
++        "Insert Calculated Field" => "Berechnetes Feld einfügen",
++        "Formula:" => "Formel:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/el.rs b/crates/ui-egui/src/i18n/el.rs
+index 6f5e09d..488b8d4 100644
+--- a/crates/ui-egui/src/i18n/el.rs
++++ b/crates/ui-egui/src/i18n/el.rs
+@@ -456,6 +456,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Compact" => "Συμπαγής",
+         "Outline" => "Διάρθρωση",
+         "Tabular" => "Πινακοειδής",
++        "Report Layout|Outline" => "Διάρθρωση",
+         "Cancel" => "Ακύρωση",
+         "Expand formula bar" => "Ανάπτυξη γραμμής τύπων",
+         "Insert Function" => "Εισαγωγή συνάρτησης",
+diff --git a/crates/ui-egui/src/i18n/es.rs b/crates/ui-egui/src/i18n/es.rs
+index 5ce8fad..4323b50 100644
+--- a/crates/ui-egui/src/i18n/es.rs
++++ b/crates/ui-egui/src/i18n/es.rs
+@@ -503,6 +503,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Compact" => "Compacto",
+         "Outline" => "Esquema",
+         "Tabular" => "Tabular",
++        "Insert Calculated Field" => "Insertar campo calculado",
++        "Formula:" => "Fórmula:",
++        "Report Layout|Outline" => "Esquema",
+         "Insert Sheet" => "Insertar hoja",
+         "Rename" => "Cambiar nombre",
+         "Move or Copy…" => "Mover o copiar…",
+diff --git a/crates/ui-egui/src/i18n/fr.rs b/crates/ui-egui/src/i18n/fr.rs
+index 4738343..e706ea6 100644
+--- a/crates/ui-egui/src/i18n/fr.rs
++++ b/crates/ui-egui/src/i18n/fr.rs
+@@ -673,6 +673,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Remplissage rouge clair",
+         "Red Text" => "Texte rouge",
+         "Red Border" => "Bordure rouge",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "Champs de tableau croisé dynamique",
++        "Choose fields to add to report:" => "Choisissez les champs à ajouter au rapport :",
++        "Use a field's menu to move it between areas:" => "Utilisez le menu d'un champ pour le déplacer entre les zones :",
++        "Filters" => "Filtres",
++        "Columns" => "Colonnes",
++        "Rows" => "Lignes",
++        "Values" => "Valeurs",
++        "Move to Row Labels" => "Déplacer vers les étiquettes de lignes",
++        "Move to Column Labels" => "Déplacer vers les étiquettes de colonnes",
++        "Move to Report Filter" => "Déplacer vers le filtre du rapport",
++        "Move to Values" => "Déplacer vers les valeurs",
++        "Summarize by Sum" => "Synthétiser par somme",
++        "Summarize by Count" => "Synthétiser par nombre",
++        "Summarize by Average" => "Synthétiser par moyenne",
++        "Summarize by Max" => "Synthétiser par maximum",
++        "Summarize by Min" => "Synthétiser par minimum",
++        "Show as No Calculation" => "Afficher sans calcul",
++        "Show as % of Grand Total" => "Afficher en % du total général",
++        "Show as Running Total" => "Afficher en total cumulé",
++        "Show as Rank" => "Afficher en rang",
++        "Group by Years" => "Grouper par années",
++        "Group by Quarters" => "Grouper par trimestres",
++        "Group by Months" => "Grouper par mois",
++        "Remove Field" => "Supprimer le champ",
++        "Refresh" => "Actualiser",
++        "Calculated Field…" => "Champ calculé…",
++        "Report Layout" => "Disposition du rapport",
++        "Compact" => "Forme compactée",
++        "Report Layout|Outline" => "Mode Plan",
++        "Tabular" => "Forme tabulaire",
++        "Insert Calculated Field" => "Insérer un champ calculé",
++        "Formula:" => "Formule :",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/it.rs b/crates/ui-egui/src/i18n/it.rs
+index 41127f0..84b4a4b 100644
+--- a/crates/ui-egui/src/i18n/it.rs
++++ b/crates/ui-egui/src/i18n/it.rs
+@@ -1037,6 +1037,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Report Layout" => "Layout rapporto",
+         "Compact" => "Compatto",
+         "Tabular" => "Tabulare",
++        "Report Layout|Outline" => "Struttura",
+         "Record Macro" => "Registra macro",
+         "Stop Recording" => "Interrompi registrazione",
+         "Use Relative References" => "Usa riferimenti relativi",
+diff --git a/crates/ui-egui/src/i18n/ja.rs b/crates/ui-egui/src/i18n/ja.rs
+index fc52f22..ba79d1e 100644
+--- a/crates/ui-egui/src/i18n/ja.rs
++++ b/crates/ui-egui/src/i18n/ja.rs
+@@ -1348,6 +1348,35 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
+         "セルを 100,000 個調べたところで検査を止めました。入力規則が設定されたセルの一部は、無効なデータかどうか確認されていません。",
+     ),
+     ("What this means", "詳しい説明"),
++    // The PivotTable Fields pane.
++    ("PivotTable Fields", "ピボットテーブルのフィールド"),
++    ("Choose fields to add to report:", "レポートに追加するフィールドを選択してください:"),
++    ("Use a field's menu to move it between areas:", "フィールドのメニューからエリア間を移動できます:"),
++    ("Filters", "フィルター"),
++    ("Values", "値"),
++    ("Move to Row Labels", "行ラベルに移動"),
++    ("Move to Column Labels", "列ラベルに移動"),
++    ("Move to Report Filter", "レポート フィルターに移動"),
++    ("Move to Values", "値に移動"),
++    ("Summarize by Sum", "合計で集計"),
++    ("Summarize by Count", "個数で集計"),
++    ("Summarize by Average", "平均で集計"),
++    ("Summarize by Max", "最大値で集計"),
++    ("Summarize by Min", "最小値で集計"),
++    ("Show as No Calculation", "計算なしで表示"),
++    ("Show as % of Grand Total", "総計に対する % で表示"),
++    ("Show as Running Total", "累計で表示"),
++    ("Show as Rank", "順位で表示"),
++    ("Group by Years", "年でグループ化"),
++    ("Group by Quarters", "四半期でグループ化"),
++    ("Group by Months", "月でグループ化"),
++    ("Remove Field", "フィールドの削除"),
++    ("Refresh", "更新"),
++    ("Calculated Field…", "集計フィールド…"),
++    ("Report Layout", "レポートのレイアウト"),
++    ("Compact", "コンパクト形式"),
++    ("Tabular", "表形式"),
++    ("Report Layout|Outline", "アウトライン形式"),
+ ];
+ 
+ /// Translates an interface label; `None` for a label the catalog does not know, so `i18n.rs` can
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index 50ace14..8eeb341 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -100,7 +100,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Replace…" => "바꾸기…",
+         "Go To…" => "이동…",
+         "Go To Special…" => "선택하여 이동…",
+-        "PivotTable" => "피벗 테이블",
++        "PivotTable" => "피봇 테이블",
+         "Recommended\nCharts" => "추천\n차트",
+         "Table" => "표",
+         "Pictures" => "그림",
+@@ -498,7 +498,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Expand dialog" => "대화 상자 확장",
+         "Distinct Count" => "고유 개수",
+         "Summarize by Distinct Count" => "고유 개수로 요약",
+-        "A calculated field can't use Distinct Count." => "계산 필드에는 고유 개수를 사용할 수 없습니다.",
++        "A calculated field can't use Distinct Count." => "계산된 필드에는 고유 개수를 사용할 수 없습니다.",
+         "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only GridCraft reads, so Excel's Refresh turns it into a plain count." => {
+             "이 통합 문서에는 값 필드가 '고유 개수'인 피벗 테이블이 있습니다. .xlsx 파일에는 일반 개수와 GridCraft만 읽는 표식으로 저장되므로, Excel에서 새로 고치면 일반 개수로 바뀝니다."
+         }
+@@ -686,6 +686,47 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data." => "셀 100,000개를 살펴본 뒤 검사를 멈췄습니다. 유효성 검사가 설정된 셀 가운데 일부는 잘못된 데이터인지 확인하지 않았습니다.",
+         "What this means" => "자세한 내용",
+         "Dismiss" => "닫기",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "피봇 테이블 필드",
++        "Choose fields to add to report:" => "보고서에 추가할 필드를 선택하세요:",
++        "Use a field's menu to move it between areas:" => "필드의 메뉴로 영역 사이를 옮기세요:",
++        "Filters" => "필터",
++        "Columns" => "열",
++        "Rows" => "행",
++        "Values" => "값",
++        "Move to Row Labels" => "행으로 이동",
++        "Move to Column Labels" => "열로 이동",
++        "Move to Report Filter" => "필터로 이동",
++        "Move to Values" => "값으로 이동",
++        "Summarize by Sum" => "합계로 요약",
++        "Summarize by Count" => "개수로 요약",
++        "Summarize by Average" => "평균으로 요약",
++        "Summarize by Max" => "최댓값으로 요약",
++        "Summarize by Min" => "최솟값으로 요약",
++        "Show as No Calculation" => "기본값으로 표시",
++        "Show as % of Grand Total" => "총계의 %로 표시",
++        "Show as Running Total" => "누계로 표시",
++        "Show as Rank" => "순위로 표시",
++        "Group by Years" => "연도별 그룹화",
++        "Group by Quarters" => "분기별 그룹화",
++        "Group by Months" => "월별 그룹화",
++        "Remove Field" => "필드 삭제",
++        "Refresh" => "새로고침",
++        "Calculated Field…" => "계산된 필드…",
++        "Report Layout" => "보고서 레이아웃",
++        "Compact" => "압축 형식",
++        "Report Layout|Outline" => "개요 형식",
++        "Tabular" => "테이블 형식",
++        "Insert Calculated Field" => "계산된 필드 추가",
++        "Formula:" => "수식:",
++        "Show Details" => "세부정보 표시",
++        "Cannot group that selection." => "선택한 항목을 그룹화할 수 없습니다.",
++        "PivotTable field name already exists." => "같은 이름의 피봇 테이블 필드가 이미 있습니다.",
++        "The field you are moving cannot be placed in that PivotTable area." => "옮기려는 필드는 그 영역에 둘 수 없습니다.",
++        "A calculated field can only be placed in the Values area." => "계산된 필드는 값 영역에만 둘 수 있습니다.",
++        "The PivotTable report can't overlap its source data. Choose a different location." => "피봇 테이블은 원본 데이터와 겹칠 수 없습니다. 다른 위치를 선택하세요.",
++        "A PivotTable report cannot overlap another PivotTable report." => "피봇 테이블은 다른 피봇 테이블과 겹칠 수 없습니다.",
++        "A PivotTable report cannot overlap a table." => "피봇 테이블은 표와 겹칠 수 없습니다.",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/nl.rs b/crates/ui-egui/src/i18n/nl.rs
+index 3840267..fa041e5 100644
+--- a/crates/ui-egui/src/i18n/nl.rs
++++ b/crates/ui-egui/src/i18n/nl.rs
+@@ -743,6 +743,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Lichte rode opvulling",
+         "Red Text" => "Rode tekst",
+         "Red Border" => "Rode rand",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "Draaitabelvelden",
++        "Choose fields to add to report:" => "Kies velden om aan het rapport toe te voegen:",
++        "Use a field's menu to move it between areas:" => "Gebruik het menu van een veld om het tussen gebieden te verplaatsen:",
++        "Filters" => "Filters",
++        "Columns" => "Kolommen",
++        "Rows" => "Rijen",
++        "Values" => "Waarden",
++        "Move to Row Labels" => "Verplaatsen naar rijlabels",
++        "Move to Column Labels" => "Verplaatsen naar kolomlabels",
++        "Move to Report Filter" => "Verplaatsen naar rapportfilter",
++        "Move to Values" => "Verplaatsen naar waarden",
++        "Summarize by Sum" => "Samenvatten op som",
++        "Summarize by Count" => "Samenvatten op aantal",
++        "Summarize by Average" => "Samenvatten op gemiddelde",
++        "Summarize by Max" => "Samenvatten op maximum",
++        "Summarize by Min" => "Samenvatten op minimum",
++        "Show as No Calculation" => "Weergeven zonder berekening",
++        "Show as % of Grand Total" => "Weergeven als % van eindtotaal",
++        "Show as Running Total" => "Weergeven als voorlopig totaal",
++        "Show as Rank" => "Weergeven als rangorde",
++        "Group by Years" => "Groeperen op jaren",
++        "Group by Quarters" => "Groeperen op kwartalen",
++        "Group by Months" => "Groeperen op maanden",
++        "Remove Field" => "Veld verwijderen",
++        "Refresh" => "Vernieuwen",
++        "Calculated Field…" => "Berekend veld…",
++        "Report Layout" => "Rapportindeling",
++        "Compact" => "Compact",
++        "Report Layout|Outline" => "Overzicht",
++        "Tabular" => "Tabelvorm",
++        "Insert Calculated Field" => "Berekend veld invoegen",
++        "Formula:" => "Formule:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/pl.rs b/crates/ui-egui/src/i18n/pl.rs
+index 982e976..33c4c61 100644
+--- a/crates/ui-egui/src/i18n/pl.rs
++++ b/crates/ui-egui/src/i18n/pl.rs
+@@ -1022,6 +1022,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Report Layout" => "Układ raportu",
+         "Compact" => "Kompaktowy",
+         "Tabular" => "Tabelaryczny",
++        "Report Layout|Outline" => "Konspekt",
+         "Record Macro" => "Zarejestruj makro",
+         "Stop Recording" => "Zatrzymaj rejestrowanie",
+         "Use Relative References" => "Użyj odwołań względnych",
+diff --git a/crates/ui-egui/src/i18n/pt.rs b/crates/ui-egui/src/i18n/pt.rs
+index ff54207..194f977 100644
+--- a/crates/ui-egui/src/i18n/pt.rs
++++ b/crates/ui-egui/src/i18n/pt.rs
+@@ -1190,6 +1190,35 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Percentile" => "Percentil",
+         "Formula" => "Fórmula",
+         "More Rules…" => "Mais Regras…",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "Campos da tabela dinâmica",
++        "Choose fields to add to report:" => "Escolha os campos para adicionar ao relatório:",
++        "Use a field's menu to move it between areas:" => "Use o menu de um campo para movê-lo entre as áreas:",
++        "Filters" => "Filtros",
++        "Values" => "Valores",
++        "Move to Row Labels" => "Mover para rótulos de linha",
++        "Move to Column Labels" => "Mover para rótulos de coluna",
++        "Move to Report Filter" => "Mover para filtro de relatório",
++        "Move to Values" => "Mover para valores",
++        "Summarize by Sum" => "Resumir por soma",
++        "Summarize by Count" => "Resumir por contagem",
++        "Summarize by Average" => "Resumir por média",
++        "Summarize by Max" => "Resumir por máximo",
++        "Summarize by Min" => "Resumir por mínimo",
++        "Show as No Calculation" => "Mostrar sem cálculo",
++        "Show as % of Grand Total" => "Mostrar como % do total geral",
++        "Show as Running Total" => "Mostrar como soma acumulada",
++        "Show as Rank" => "Mostrar como classificação",
++        "Group by Years" => "Agrupar por anos",
++        "Group by Quarters" => "Agrupar por trimestres",
++        "Group by Months" => "Agrupar por meses",
++        "Remove Field" => "Remover campo",
++        "Refresh" => "Atualizar",
++        "Calculated Field…" => "Campo calculado…",
++        "Report Layout" => "Layout do relatório",
++        "Compact" => "Compacto",
++        "Tabular" => "Tabular",
++        "Report Layout|Outline" => "Estrutura de tópicos",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/ro.rs b/crates/ui-egui/src/i18n/ro.rs
+index 70e2fd0..f01faca 100644
+--- a/crates/ui-egui/src/i18n/ro.rs
++++ b/crates/ui-egui/src/i18n/ro.rs
+@@ -1026,6 +1026,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Summarize by Min" => "Rezumare după minim",
+         "Summarize by Sum" => "Rezumare după sumă",
+         "Tabular" => "Tabelar",
++        "Report Layout|Outline" => "Schiță",
+         "Use a field's menu to move it between areas:" => "Folosiți meniul unui câmp ca să-l mutați între zone:",
+         "Values" => "Valori",
+         "Header (&L left, &C center, &R right; &P page, &N pages, &D date, &A sheet):" => {
+diff --git a/crates/ui-egui/src/i18n/ru.rs b/crates/ui-egui/src/i18n/ru.rs
+index 0862e9a..00a5f16 100644
+--- a/crates/ui-egui/src/i18n/ru.rs
++++ b/crates/ui-egui/src/i18n/ru.rs
+@@ -1047,6 +1047,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Report Layout" => "Макет отчёта",
+         "Compact" => "Сжатый",
+         "Tabular" => "Табличный",
++        "Report Layout|Outline" => "Форма структуры",
+         "Rename" => "Переименовать",
+         "Move or Copy…" => "Переместить или скопировать…",
+         "Duplicate" => "Дублировать",
+diff --git a/crates/ui-egui/src/i18n/sr.rs b/crates/ui-egui/src/i18n/sr.rs
+index dee5795..235a141 100644
+--- a/crates/ui-egui/src/i18n/sr.rs
++++ b/crates/ui-egui/src/i18n/sr.rs
+@@ -664,6 +664,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Svetlo crvena ispuna",
+         "Red Text" => "Crveni tekst",
+         "Red Border" => "Crveni okvir",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "Polja izvedene tabele",
++        "Choose fields to add to report:" => "Izaberite polja koja želite da dodate u izveštaj:",
++        "Use a field's menu to move it between areas:" => "Pomoću menija polja premestite ga između oblasti:",
++        "Filters" => "Filteri",
++        "Columns" => "Kolone",
++        "Rows" => "Redovi",
++        "Values" => "Vrednosti",
++        "Move to Row Labels" => "Premesti u oznake redova",
++        "Move to Column Labels" => "Premesti u oznake kolona",
++        "Move to Report Filter" => "Premesti u filter izveštaja",
++        "Move to Values" => "Premesti u vrednosti",
++        "Summarize by Sum" => "Sažmi po zbiru",
++        "Summarize by Count" => "Sažmi po broju",
++        "Summarize by Average" => "Sažmi po proseku",
++        "Summarize by Max" => "Sažmi po maksimumu",
++        "Summarize by Min" => "Sažmi po minimumu",
++        "Show as No Calculation" => "Prikaži bez izračunavanja",
++        "Show as % of Grand Total" => "Prikaži kao % sveukupnog zbira",
++        "Show as Running Total" => "Prikaži kao tekući zbir",
++        "Show as Rank" => "Prikaži kao rang",
++        "Group by Years" => "Grupiši po godinama",
++        "Group by Quarters" => "Grupiši po kvartalima",
++        "Group by Months" => "Grupiši po mesecima",
++        "Remove Field" => "Ukloni polje",
++        "Refresh" => "Osveži",
++        "Calculated Field…" => "Izračunato polje…",
++        "Report Layout" => "Raspored izveštaja",
++        "Compact" => "Sažeto",
++        "Report Layout|Outline" => "Prikaz strukture",
++        "Tabular" => "Tabelarno",
++        "Insert Calculated Field" => "Umetni izračunato polje",
++        "Formula:" => "Formula:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/tr.rs b/crates/ui-egui/src/i18n/tr.rs
+index 302bea1..75777dc 100644
+--- a/crates/ui-egui/src/i18n/tr.rs
++++ b/crates/ui-egui/src/i18n/tr.rs
+@@ -634,6 +634,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Açık Kırmızı Dolgu",
+         "Red Text" => "Kırmızı Metin",
+         "Red Border" => "Kırmızı Kenarlık",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "PivotTable Alanları",
++        "Choose fields to add to report:" => "Rapora eklenecek alanları seçin:",
++        "Use a field's menu to move it between areas:" => "Alanlar arasında taşımak için alanın menüsünü kullanın:",
++        "Filters" => "Filtreler",
++        "Columns" => "Sütunlar",
++        "Rows" => "Satırlar",
++        "Values" => "Değerler",
++        "Move to Row Labels" => "Satır Etiketlerine Taşı",
++        "Move to Column Labels" => "Sütun Etiketlerine Taşı",
++        "Move to Report Filter" => "Rapor Filtresine Taşı",
++        "Move to Values" => "Değerlere Taşı",
++        "Summarize by Sum" => "Toplama göre özetle",
++        "Summarize by Count" => "Sayıya göre özetle",
++        "Summarize by Average" => "Ortalamaya göre özetle",
++        "Summarize by Max" => "En büyüğe göre özetle",
++        "Summarize by Min" => "En küçüğe göre özetle",
++        "Show as No Calculation" => "Hesaplama olmadan göster",
++        "Show as % of Grand Total" => "Genel toplamın %'si olarak göster",
++        "Show as Running Total" => "Değişen toplam olarak göster",
++        "Show as Rank" => "Sıra olarak göster",
++        "Group by Years" => "Yıllara göre grupla",
++        "Group by Quarters" => "Çeyreklere göre grupla",
++        "Group by Months" => "Aylara göre grupla",
++        "Remove Field" => "Alanı Kaldır",
++        "Refresh" => "Yenile",
++        "Calculated Field…" => "Hesaplanmış Alan…",
++        "Report Layout" => "Rapor Düzeni",
++        "Compact" => "Sıkışık",
++        "Report Layout|Outline" => "Anahat",
++        "Tabular" => "Tablo",
++        "Insert Calculated Field" => "Hesaplanmış Alan Ekle",
++        "Formula:" => "Formül:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/uk.rs b/crates/ui-egui/src/i18n/uk.rs
+index 2fb9e85..4c49559 100644
+--- a/crates/ui-egui/src/i18n/uk.rs
++++ b/crates/ui-egui/src/i18n/uk.rs
+@@ -1026,6 +1026,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Report Layout" => "Report Layout",
+         "Compact" => "Compact",
+         "Tabular" => "Tabular",
++        "Report Layout|Outline" => "Структура",
+         "Record Macro" => "Записати макрос",
+         "Stop Recording" => "Зупинити запис",
+         "Use Relative References" => "Використовувати відносні посилання",
+diff --git a/crates/ui-egui/src/i18n/vi.rs b/crates/ui-egui/src/i18n/vi.rs
+index a870ca9..ea1d01b 100644
+--- a/crates/ui-egui/src/i18n/vi.rs
++++ b/crates/ui-egui/src/i18n/vi.rs
+@@ -1030,6 +1030,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Report Layout" => "Bố cục báo cáo",
+         "Compact" => "Thu gọn",
+         "Tabular" => "Dạng bảng",
++        "Report Layout|Outline" => "Dạng đề cương",
+         // Print settings, cell styles, conditional formatting, chart types, sheet tab menu & account.
+         "20% - Accent1" => "20% - Nhấn 1",
+         "20% - Accent2" => "20% - Nhấn 2",
+diff --git a/crates/ui-egui/src/i18n/zh.rs b/crates/ui-egui/src/i18n/zh.rs
+index 38b305a..d743970 100644
+--- a/crates/ui-egui/src/i18n/zh.rs
++++ b/crates/ui-egui/src/i18n/zh.rs
+@@ -669,6 +669,39 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data." => "检查 100,000 个单元格后扫描已停止；部分设置了数据验证的单元格未检查是否有无效数据。",
+         "What this means" => "了解详情",
+         "Dismiss" => "关闭",
++        // The PivotTable Fields pane.
++        "PivotTable Fields" => "数据透视表字段",
++        "Choose fields to add to report:" => "选择要添加到报表的字段:",
++        "Use a field's menu to move it between areas:" => "使用字段的菜单在区域之间移动字段:",
++        "Filters" => "筛选",
++        "Columns" => "列",
++        "Rows" => "行",
++        "Values" => "值",
++        "Move to Row Labels" => "移动到行标签",
++        "Move to Column Labels" => "移动到列标签",
++        "Move to Report Filter" => "移动到报表筛选",
++        "Move to Values" => "移动到值",
++        "Summarize by Sum" => "按求和汇总",
++        "Summarize by Count" => "按计数汇总",
++        "Summarize by Average" => "按平均值汇总",
++        "Summarize by Max" => "按最大值汇总",
++        "Summarize by Min" => "按最小值汇总",
++        "Show as No Calculation" => "显示为无计算",
++        "Show as % of Grand Total" => "显示为总计的百分比",
++        "Show as Running Total" => "显示为累计",
++        "Show as Rank" => "显示为排名",
++        "Group by Years" => "按年分组",
++        "Group by Quarters" => "按季度分组",
++        "Group by Months" => "按月分组",
++        "Remove Field" => "删除字段",
++        "Refresh" => "刷新",
++        "Calculated Field…" => "计算字段…",
++        "Report Layout" => "报表布局",
++        "Compact" => "压缩形式",
++        "Report Layout|Outline" => "大纲形式",
++        "Tabular" => "表格形式",
++        "Insert Calculated Field" => "插入计算字段",
++        "Formula:" => "公式:",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/pivot_pane.rs b/crates/ui-egui/src/pivot_pane.rs
+index 3869e33..9f2795e 100644
+--- a/crates/ui-egui/src/pivot_pane.rs
++++ b/crates/ui-egui/src/pivot_pane.rs
+@@ -184,7 +184,8 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
+             egui::ComboBox::from_id_salt("pv_layout")
+                 .selected_text(lang.tr("Report Layout"))
+                 .show_ui(ui, |ui| {
+-                    for (l, v) in [("Compact", "compact"), ("Outline", "outline"), ("Tabular", "tabular")] {
++                    // "Outline" alone is a cell's outside border.
++                    for (l, v) in [("Compact", "compact"), ("Report Layout|Outline", "outline"), ("Tabular", "tabular")] {
+                         if ui.button(lang.tr(l)).clicked() {
+                             app.run_or_alert("pivot.layout", json!({"pivot": name, "layout": v}));
+                         }

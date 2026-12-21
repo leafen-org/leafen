@@ -147,14 +147,23 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   then, so the page holds it as not saved and enters the cell before saving
   (`ui/cell-editing.js`). Keys go to what shows: the editor once it shows,
   else the light view they scroll, also when the frame gets the focus back,
-  as after the question about a newer version. Before anything in the window
+  as after the question about a newer version. Leafen tells the page as it
+  gives its frame the focus (`ui/frame-keys.js`), which a browser tells a
+  frame of another process only as the first key comes, so that the first
+  letter typed is in the file. Before anything in the window
   is typed or pressed, Escape closes it (`ui/closing-key.js`).
+- What a sheet's protection allows goes back as the file had it
+  (`ui/sheet-protection.js`): the spreadsheet's engine writes objects, links
+  and scenarios shut, whatever the file said of them.
 - The word processor's web build (0.21.0) asks its own clipboard for what a
   paste brings and has nothing in it, and the presentations' (0.20.0) pastes
   twice, its own last copy and what the browser brings: the words and HTML of
   the browser's paste event go to the engine's paste command instead, once
-  (`ui/pasting.js`), but for a picture alone and a paste into one of its
-  boxes.
+  (`ui/pasting.js`), but for a paste into one of its boxes. None of the three
+  web builds puts in a picture pasted — a screenshot, an image copied on a
+  page —: the same file has the engine's Insert › Picture put it in, over the
+  cells in a spreadsheet. Words that bring a picture of themselves along, as
+  office apps copy them, stay words.
 - What the spreadsheet handles differently in a file (an Excel extension it
   drops, such as LibreOffice's calculation setting, or a data bar it draws
   plainer) it says in a message that takes every key and in a bar above the
@@ -168,18 +177,21 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   effect styles) and the styles' links to the theme's fonts and colours,
   which become fixed ones; the spreadsheet the theme's gradient and effect
   styles and the file's category and the date it was made (formatting on
-  part of a cell's text it keeps, draws and prints, by the patch
+  part of a cell's text it keeps with the cell, draws and prints, by the patch
   `craft-patches/gridcraft/0005-…`). So once the engine has the file open, the page has
   it save the file untouched, which goes nowhere, and on each save
   compares: a theme, or the word processor's styles, written as then goes
   back as the file had it, while what points at the styles still finds it;
   a property the engine never writes is carried over (the date it was last
-  changed made now's); a cell formatted in part that the engine wrote with
-  its runs is left as it is (a format given to the whole cell reaches its
-  runs, as in Excel), and one whose text and look are written as then but
-  plain gets its formatting back, followed to where a row or
-  column put in or taken out, a cut and paste, a sort or a sheet's new name
-  took it (`ui/cell-runs.js`, `ui/moved-cells.js`). The file as it was and
+  changed made now's); a cell formatted in part is the engine's to keep,
+  as it keeps the runs with the cell — wherever it goes, apart from every
+  other cell of the same text — and a format given to the whole cell
+  reaches its runs, as in Excel; one whose runs the engine couldn't read,
+  which it writes plain, gets its formatting back where its text and look
+  are written as then, followed to where a row or column put in or taken
+  out, a cut and paste, a sort or a sheet's new name took it, and no other
+  cell takes it for holding the same text (`ui/cell-runs.js`,
+  `ui/moved-cells.js`). The file as it was and
   the untouched save are read once; a save reads only itself, the browser
   packing and unpacking its parts (`ui/zip-parts.js`), so a big workbook's
   saves don't hold up the page. The drive's office screens
@@ -200,7 +212,10 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   engine has the file open and the person rests (no key or button held, no
   scrolling, no words chosen), it takes the view's place with what was read
   still in view — the paragraph, the sheet and its cells, the slide
-  (`ui/handover.js`). A new or empty document, with nothing to show, waits
+  (`ui/handover.js`), and the keys go where the person had pressed in it
+  (`ui/pressed-place.js`): the cell, the place in the paragraph, the object of
+  the slide, or nowhere till the editor is pressed, where that isn't to be
+  found. A new or empty document, with nothing to show, waits
   for the engine instead. A phone, someone who may not change the page, a
   browser with neither WebGPU nor WebGL2 and a file the engine couldn't open
   read with the light view alone; a wider touch screen and a narrow window
@@ -222,6 +237,12 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   the kind is asked for before the modules, a sheet's view only for a sheet,
   and a deck's first slide is drawn first, the slides after it as they come
   into view (1.0.64).
+- One of each control over a page's file (`ui/engine-title.js`): the engine's
+  title row — the file's name, a switch to save by itself, its own start
+  screen, Save, Share and the way to its makers — is cut away, as the window in
+  Leafen around it names the file, downloads it and has the one Save; undo and
+  redo stand in the bar over the engine. While the engine shows its File
+  screen, one of its windows or a slideshow, all of it is shown.
 - Inside Leafen (`ui/outside.js`): the engines' buttons to their makers'
   community, site and source go nowhere, a link in the document opens in a
   new tab once the person agrees, and the engines' Open — which would put
@@ -229,7 +250,9 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   open. The engines start in the person's language and Leafen's theme where
   they take them: the word processor both from the page's address, the
   spreadsheet the language through its own command, the presentations the
-  dark theme through theirs (they have no Korean words). The word
+  dark theme through theirs (they have no catalogs: the page hands their
+  empty notes field the original's words in Korean, 발표자 노트를 추가하려면
+  클릭하세요., and leaves their own in English). The word
   processor records new comments and tracked changes under the person's
   display name and its initials (`context.file.author`; the drive's office
   screens hand the same name), and the spreadsheet the comments and replies
@@ -237,7 +260,8 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   only as it starts — the name is put there before it starts and taken out
   once it has; the presentations keep their own, which no command sets. The word
   processor's Zotero tab is hidden — its commands reach the Zotero desktop
-  app, which the frame can't — and a document the engines' File › New (or
+  app, which the frame can't —, and so is its tabs' Share button, which opens
+  the engine's own export where the page shares the file, and a document the engines' File › New (or
   one of its templates) opens beside the page's file closes as it opens,
   with a word on making new documents from Leafen's Library → Documents
   (`ui/engine-fit.js`).
@@ -264,9 +288,9 @@ release's):
 
 | Folder | From | Kept |
 | --- | --- | --- |
-| `wordcraft-web-0.21.0` | WordCraft's tag `v0.21.0` (commit `261c6192c03d90fe6de6ca2ccd4beae37f865159`), with craft-i18n `02f5956811881daad9ea25c87501671b1e140a97` and craft-fonts `b076417b5880bd4154bd22f00695b1d28c6bea83`, with `craft-patches/wordcraft/0001-east-asian-fonts-by-their-kind.patch` | the glue module and its snippet as built, the WebAssembly zstd-compressed, `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE`, `ATTRIBUTION.md` and the licenses of the fonts it carries (`licenses/`), and the patch (`leafen-changes/`) |
-| `gridcraft-web-0.20.0` | GridCraft's tag `v0.20.0` (commit `fc9fd456b70041e7beced6d295085b83349c3ea3`), with `craft-patches/gridcraft/0001-keys-typed-within-one-frame-in-order.patch` | the glue module and its snippet as built, the WebAssembly zstd-compressed, `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE` and `ATTRIBUTION.md`, and the patch (`leafen-changes/`) |
-| `deckcraft-web-0.20.0` | DeckCraft's tag `v0.20.0` (commit `99f845c691382f9d6e38d224cd19b617ac49096d`), with the patches in `craft-patches/deckcraft/` (0001 to 0004, listed in its README) | the same, and the patches (`leafen-changes/`) |
+| `wordcraft-web-0.21.0` | WordCraft's tag `v0.21.0` (commit `261c6192c03d90fe6de6ca2ccd4beae37f865159`), with craft-i18n `02f5956811881daad9ea25c87501671b1e140a97` and craft-fonts `b076417b5880bd4154bd22f00695b1d28c6bea83`, with the patches in `craft-patches/wordcraft/` (0001 to 0005) and, on craft-i18n, `craft-patches/craft-i18n/` (0001 and 0002), listed in `craft-patches/README.md` | the glue module and its snippet as built, the WebAssembly zstd-compressed, `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE`, `ATTRIBUTION.md` and the licenses of the fonts it carries (`licenses/`), and the patches (`leafen-changes/`) |
+| `gridcraft-web-0.20.0` | GridCraft's tag `v0.20.0` (commit `fc9fd456b70041e7beced6d295085b83349c3ea3`), with the patches in `craft-patches/gridcraft/` (0001 to 0015, listed there) | the glue module and its snippet as built, the WebAssembly zstd-compressed, `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE` and `ATTRIBUTION.md`, and the patches (`leafen-changes/`) |
+| `deckcraft-web-0.20.0` | DeckCraft's tag `v0.20.0` (commit `99f845c691382f9d6e38d224cd19b617ac49096d`), with the patches in `craft-patches/deckcraft/` (0001 to 0008, listed there) | the same, and the patches (`leafen-changes/`) |
 | `noto-sans-kr-2.004` | Noto Sans KR Regular and Bold from `notofonts/noto-cjk` at `Sans2.004` (SIL OFL 1.1) | the two OpenType files zstd-compressed, with the license, for the Hangul and Chinese characters of documents and presentations and for the spreadsheet's print |
 | `noto-serif-kr-2.003` | Noto Serif KR Regular and Bold from `notofonts/noto-cjk` at `Serif2.003` (SIL OFL 1.1) | the same, for files written mostly in a Korean face with serifs |
 | `carlito-1.104` | Carlito from `google/fonts`' `ofl/carlito` at commit `605c9f29dd57` (SIL OFL 1.1, Reserved Font Name Carlito) | its four TrueType files as published, only zstd-compressed, with `OFL.txt` as the license, for Calibri |

@@ -217,6 +217,10 @@
   right: 0;
   min-width: 260px;
 }
+.m-profile-more.m-profile-more-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 .m-profile-section {
   padding: 16px;
   border-top: 1px solid var(--m-line);
@@ -349,6 +353,44 @@
 }
 .m-profile-edit-photo .m-outline {
   width: 100%;
+}
+/* Whether other organizations are shown a photo of its own, and that photo
+   beside its words and under the other. */
+.m-profile-edit .m-field-label:has(+ .m-card-check) {
+  padding-bottom: 3px;
+}
+.m-profile-edit .m-profile-field .m-card-check {
+  margin-top: 0;
+}
+.m-profile-edit .m-profile-field .m-card-check input {
+  width: auto;
+  height: auto;
+  margin: 5.5px 0 0;
+}
+.m-outside-photo {
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: 29px;
+  padding-inline-start: 24px;
+}
+.m-outside-photo .m-profile-edit-photo {
+  flex: none;
+  margin-top: 4px;
+}
+.m-outside-photo img {
+  border-radius: 8px;
+}
+.m-outside-words {
+  flex: 1;
+  min-width: 0;
+}
+.m-profile-field .m-outside-words .m-field-help:first-child {
+  margin-top: 0;
+}
+/* In no conversation with another organization, said a little under it. */
+.m-profile-field .m-outside-words .m-outside-none {
+  margin-top: 40px;
 }
 .m-profile-field {
   display: block;

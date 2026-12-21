@@ -94,22 +94,21 @@ func (settings *ChannelSettings) read() error {
 }
 
 // LatestMessages are the newest messages of some conversations, by
-// conversation, with what they carry beside their words.
-func (store *Store) LatestMessages(ctx context.Context, conversations []int64) (map[int64]Stored, error) {
+// conversation, without what they carry beside their words, and of those
+// words the first letters alone: read so, a page of conversations holds as
+// much as the lines it shows, whatever their messages carry.
+func (store *Store) LatestMessages(ctx context.Context, conversations []int64, letters int) (map[int64]Stored, error) {
 	ids, err := json.Marshal(conversations)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := store.db.QueryContext(ctx, `SELECT `+storedColumns+` FROM conversations AS c
+	rows, err := store.db.QueryContext(ctx, `SELECT `+previewColumns+` FROM conversations AS c
 		JOIN messages AS m ON m.conversation = c.pk AND m.ts = c.latest_ts
-		WHERE c.pk IN (SELECT value FROM json_each(?))`, string(ids))
+		WHERE c.pk IN (SELECT value FROM json_each(?2))`, letters, string(ids))
 	if err != nil {
 		return nil, err
 	}
 	found, err := collect(rows)
-	if err == nil {
-		err = store.Gather(ctx, found)
-	}
 	latest := make(map[int64]Stored, len(found))
 	for _, message := range found {
 		latest[message.Conversation] = message

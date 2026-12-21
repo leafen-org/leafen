@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import { adminApi, type Effective, type Policy } from "./adminApi";
-import { FieldEditors, said } from "./FieldEditor";
+import { FieldEditors, said, worded } from "./FieldEditor";
 import { GroupPriorities } from "./GroupPriorities";
 import { called, ConsoleLink, Crumbs, type Step } from "./parts";
 import { SideCard, Targets, type Subject, type Target } from "./SideCard";
@@ -91,7 +91,8 @@ export function SettingsSection({ section, place, head, data, reload, notify }: 
     : [t("admin.showing.unit"), target.kind === "everyone" ? t("admin.showing.everyone") : unitName(data, unit)];
   return (
     <>
-      <Crumbs steps={[...place.steps, { path: place.path, name: place.subject.name }, { name: t(section.title) }]} />
+      {/* A page that is its one section is named once. */}
+      <Crumbs steps={[...place.steps, ...(place.subject.name === t(section.title) ? [] : [{ path: place.path, name: place.subject.name }]), { name: t(section.title) }]} />
       <div className="ac-columns">
         <SideCard subject={place.subject}>
           {section.on !== "whole" && (
@@ -171,7 +172,7 @@ function SettingCard({ close, ...props }: SettingProps & { close?: () => void })
     <div className="ac-setting open">
       <Named {...props} />
       <div className="ac-setting-fields">
-        {group.body && <p className="ac-choice-body">{t(group.body)}</p>}
+        {group.body && <p className="ac-choice-body">{worded(data, group.body)}</p>}
         {target.kind === "everyone" ? <EveryoneField data={data} group={group} values={changed ? values : null} change={setDraft} />
           : target.kind === "group" && group.onlyOn ? (
             <label className="ac-choice">

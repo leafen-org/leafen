@@ -16,7 +16,9 @@ import (
 // one met in a shared channel is opened as anyone else is, by
 // conversations.open. The opener's server keeps it, as a shared channel's
 // host does, and shares it with the other's server; that one keeps a copy,
-// told of it by dm.open through the outbox ahead of what is said in it.
+// told of it by dm.open through the outbox ahead of what is said in it. One
+// met in a channel a third server keeps is the other's own server's to
+// share with, which that third introduces first: it never carries them.
 
 // openRemoteDM is the caller's direct messages with a person of another
 // server, made when there are none yet.
@@ -29,6 +31,9 @@ func (w *web) openRemoteDM(ctx context.Context, me caller, person int64, server,
 		return nil, slackapi.Refuse("not_connected")
 	}
 	if err := w.refuseAcross(ctx, me, me.workspace.ID, "connect"); err != nil {
+		return nil, err
+	}
+	if err := keptFromConnect(ctx, me.data, me.workspace.Org, me.user.PK); err != nil {
 		return nil, err
 	}
 	found, err := me.data.DirectMessage(ctx, me.workspace.Org, me.user.PK, person)
@@ -45,8 +50,22 @@ func (w *web) openRemoteDM(ctx context.Context, me caller, person int64, server,
 	if arg(call, "prevent_creation") == "true" || arg(call, "prevent_creation") == "1" {
 		return slackapi.Answer(conversationsOpenAnswer{NoOp: true}), nil
 	}
-	if w.outsideOff() {
-		return nil, slackapi.Refuse("outside_access_off")
+	if err := w.outsideRefused(); err != nil {
+		return nil, err
+	}
+	// One met through a server not theirs is reached at theirs, which the
+	// first introduces this one to (connect_homes.go).
+	home, id, err := w.reachHome(ctx, me, person)
+	if err != nil {
+		return nil, err
+	}
+	known, server, theirs = home, home.ID, id
+	// Their server says they are its own; one not reached now is told later.
+	if _, err := w.federate(ctx, me.data, known.Address, "group.check", map[string]any{"users": []string{theirs}}); err != nil {
+		var refusal *slackapi.Error
+		if asRefusal(err, &refusal) {
+			return nil, refusal
+		}
 	}
 	var made store.Made
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
@@ -66,6 +85,8 @@ func (w *web) openRemoteDM(ctx context.Context, me caller, person int64, server,
 	w.outbox.put(serverTarget+server, map[string]any{"op": "dm.open", "channel": made.ID, "user": theirs,
 		"from": map[string]any{"id": me.user.ID, "name": w.callerName(ctx, me)}, "team": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}})
 	w.federation.send(server)
+	// Made now: the opener's other screens put it on their list too.
+	w.sayOpen(me, "im", made.ID, true)
 	return opened(made.ID, false), nil
 }
 
@@ -97,7 +118,10 @@ func (w *web) takeDMOpen(ctx context.Context, data *store.Store, from string, ke
 	if err != nil || kind == "remote" {
 		return nil, slackapi.Refuse("user_not_found")
 	}
-	workspace, ok := w.personWorkspace(ctx, data, told.User)
+	workspace, ok, err := w.connectingWorkspace(ctx, data, told.User)
+	if err != nil {
+		return nil, err
+	}
 	if !ok {
 		return nil, slackapi.Refuse("user_not_found")
 	}
@@ -143,4 +167,36 @@ func (w *web) personWorkspace(ctx context.Context, data *store.Store, id string)
 		}
 	}
 	return store.Workspace{}, false
+}
+
+// connectingWorkspace is a workspace a person here takes another
+// organization's invitations in — a channel's by name, a direct message's —
+// as Slack Connect's are all members' by default but not guests' or
+// frontline members' (frontline_connect.go): one they are a member of. One
+// here only as either is refused (user_is_restricted), as they couldn't
+// answer it; found is false for one here in none.
+func (w *web) connectingWorkspace(ctx context.Context, data *store.Store, id string) (place store.Workspace, found bool, err error) {
+	workspaces, err := data.Workspaces(ctx)
+	if err != nil {
+		return place, false, err
+	}
+	for _, workspace := range workspaces {
+		person, err := data.PersonByID(ctx, workspace, id)
+		if err != nil || !person.Here() || person.Deactivated {
+			continue
+		}
+		if !isGuest(person.Role) {
+			frontline, err := data.IsFrontline(ctx, workspace.Org, person.PK)
+			if err != nil {
+				return place, false, err
+			} else if !frontline {
+				return workspace, true, nil
+			}
+		}
+		found = true
+	}
+	if found {
+		return place, true, slackapi.Refuse("user_is_restricted")
+	}
+	return place, false, nil
 }

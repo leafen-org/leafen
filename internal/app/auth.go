@@ -76,8 +76,9 @@ func registerAccount(event *core.RequestEvent) error {
 		if !matchedAccountEmailVerified(existing, input.Email) {
 			existingPassword = checkPassword(existing, input.Password)
 		}
-		// The server's mail may take the address from it (account_email_proof.go).
-		if mailed {
+		// The server's mail may take the address from it, or the account be
+		// made without it (account_email_proof.go).
+		if mailed || input.WithoutEmail {
 			password = preparePassword(event.App, "users", input.Password)
 		}
 	} else if storageFailure(err) {
@@ -92,6 +93,7 @@ func registerAccount(event *core.RequestEvent) error {
 	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
 	asked := askServiceInvitations(event.Request.Context(), event.App, input.Invitation, input.Email)
 	err := event.App.RunInTransaction(func(txApp core.App) error {
+		address := input.Email
 		if existing, err := findAccountByEmail(txApp, input.Email); err == nil {
 			existingOwnerID = existing.Id
 			if !matchedAccountEmailVerified(existing, input.Email) && existingPassword.holds(existing, input.Password) {
@@ -103,9 +105,15 @@ func registerAccount(event *core.RequestEvent) error {
 				)
 			}
 			// An invitation the server mailed takes the address from an
-			// account that never proved it (account_email_proof.go).
-			if err := freeAddressForMailedInvitation(txApp, input.Invitation, input.Email, "", mailed, asked); err != nil {
+			// account that never proved it (account_email_proof.go); by a
+			// copied one the account is made without it, once its person says
+			// so, its password for when it has an address to log in with.
+			given, err := freeAddressForInvitation(txApp, input.Invitation, input.Email, "", mailed, input.WithoutEmail, asked)
+			if err != nil {
 				return err
+			}
+			if !given {
+				address = ""
 			}
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -128,7 +136,7 @@ func registerAccount(event *core.RequestEvent) error {
 			return err
 		}
 		record = core.NewRecord(users)
-		record.SetEmail(input.Email)
+		record.SetEmail(address)
 		password.set(record)
 		record.Set("name", input.Name)
 		// An email invitation's token was sent to, or handed on for, this
@@ -152,7 +160,11 @@ func registerAccount(event *core.RequestEvent) error {
 			}
 		}
 		// An email invitation's address counts where its link says (account_email_workspace_trust.go).
-		if admission.ProvesEmail {
+		if admission.ProvesEmail && address == "" {
+			if err := takeInvitationWithoutAddress(txApp, record.Id, strings.TrimSpace(input.Invitation), time.Now()); err != nil {
+				return err
+			}
+		} else if admission.ProvesEmail {
 			if err := keepInvitedAddress(txApp, record.Id, record.Email(), admission.Join.WorkspaceID, mailed, false, time.Now()); err != nil {
 				return err
 			}
@@ -178,10 +190,25 @@ func registerAccount(event *core.RequestEvent) error {
 			authAuditMethodPasswordSignup, authAuditPhaseVerify,
 		)
 	})
+	if errors.Is(err, errInvitedAddressSaid) {
+		apiErrorBecause(event, "", invitedAddressSaid)
+		return recordRejectedAuthAttempt(
+			event, "", input.Email, authAuditMethodPasswordSignup, authAuditPhaseVerify,
+			http.StatusConflict, errorCodeAccountExists, invitedAddressSaidMessage,
+		)
+	}
 	if errors.Is(err, errRegistrationAccountExists) {
 		return recordRejectedAuthAttempt(
 			event, existingOwnerID, input.Email, authAuditMethodPasswordSignup, authAuditPhaseVerify,
 			http.StatusConflict, errorCodeAccountExists, "This email is already in use.",
+		)
+	}
+	// An address of a company whose connection requires single sign-on makes
+	// its account there: the sign-up page goes on to it, as its login does.
+	if errors.Is(err, errSAMLRequired) {
+		return recordRejectedAuthAttempt(
+			event, "", input.Email, authAuditMethodPasswordSignup, authAuditPhaseVerify,
+			http.StatusForbidden, errorCodeSAMLRequired, "This address logs in through its company's single sign-on.",
 		)
 	}
 	// A guest invite link whose page is held says so (page_guest_link_held.go).
@@ -346,7 +373,7 @@ func loginAccount(event *core.RequestEvent) error {
 	if errors.Is(err, errSAMLRequired) {
 		return recordRejectedAuthAttempt(
 			event, ownerID, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
-			http.StatusForbidden, errorCodeSAMLRequired, "This organization requires SAML login.",
+			http.StatusForbidden, errorCodeSAMLRequired, "This organization requires its single sign-on.",
 		)
 	}
 	if err != nil {

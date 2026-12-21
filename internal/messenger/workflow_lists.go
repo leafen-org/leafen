@@ -61,10 +61,6 @@ func (turn *turn) list(ctx context.Context, step workflowdoc.Step) error {
 		_, err := turn.call(ctx, "slackLists.items.delete", map[string]any{"list_id": open.file.ID, "id": item})
 		return err
 	case "list_find":
-		items, names, err := turn.web.wholeList(ctx, open, false)
-		if err != nil {
-			return err
-		}
 		view := listdoc.View{ShowCompleted: true}
 		if id := step.Word("column"); id != "" {
 			column, ok := listdoc.ColumnOf(columns, id)
@@ -74,10 +70,20 @@ func (turn *turn) list(ctx context.Context, step workflowdoc.Step) error {
 			view.Filters = []listdoc.Filter{turn.filter(column, step.Word("equals"))}
 		}
 		// What it finds is all it finds, or the step fails: past the most a
-		// repeat takes, a list of some of them would be taken for all.
-		shown := view.Shown(items, columns, names)
-		if len(shown) > workflowdoc.MostRepeats {
-			return slackapi.Refuse("too_many_items")
+		// repeat takes, a list of some of them would be taken for all. It is
+		// read as a view's page is, the list never held whole.
+		shown, total := []listdoc.Item{}, 0
+		for {
+			page, _, all, err := turn.web.viewPage(ctx, open, view, len(shown), workflowdoc.MostRepeats, false)
+			if err != nil {
+				return err
+			}
+			if total = all; total > workflowdoc.MostRepeats {
+				return slackapi.Refuse("too_many_items")
+			}
+			if shown = append(shown, page...); len(page) == 0 || len(shown) >= total {
+				break
+			}
 		}
 		found := []any{}
 		for _, one := range shown {

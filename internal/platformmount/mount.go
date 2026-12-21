@@ -12,6 +12,7 @@ import (
 	"os/exec"
 
 	"leafen.org/leafen/internal/appengine"
+	"leafen.org/leafen/internal/approoms"
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/outbound"
 	"leafen.org/leafen/internal/platform"
@@ -28,6 +29,17 @@ var enabled = func(context.Context) bool { return true }
 // worker is the argument the program runs the platform's engine child for
 // (internal/appengine): an app's worker, shut in.
 const worker = "platform-worker"
+
+// WorkerCommand is the command that starts an engine child: the program
+// itself, again, for worker. The hosted JavaScript the services run
+// (internal/hostedjs) starts its children by it too, apart from the apps'.
+func WorkerCommand() (*exec.Cmd, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	return exec.Command(self, worker), nil
+}
 
 // RunWorker runs the engine's child when the program is started for one.
 func RunWorker(args []string, stdin io.Reader, stdout io.Writer) (int, bool) {
@@ -114,23 +126,20 @@ func Make() (Service, bool) {
 	if enabled == nil {
 		return Service{}, false
 	}
-	// Four children, two calls of one app at a time (internal/platform): one busy app leaves room for the others.
-	engine := appengine.New(appengine.Config{Children: 4, Command: func() (*exec.Cmd, error) {
-		self, err := os.Executable()
-		if err != nil {
-			return nil, err
-		}
-		return exec.Command(self, worker), nil
-	}})
+	// Each engine runs as many children as below on a server with the memory
+	// for them, and fewer on one that plans for less (appengine.Children; the
+	// platform sizes them as it is given the server's checks).
+	// Four children, two calls of one app at a time (internal/platform): one
+	// busy app leaves room for the others. Two at fewest, one of them kept
+	// for the calls people wait for.
+	engine := appengine.New(appengine.Config{Children: 4, Least: 2, Command: WorkerCommand})
 	// Long runs — an app's action kept running — take children of their own, four at once.
-	long := appengine.New(appengine.Config{Children: 4, Command: func() (*exec.Cmd, error) {
-		self, err := os.Executable()
-		if err != nil {
-			return nil, err
-		}
-		return exec.Command(self, worker), nil
-	}})
-	service := platform.New(platform.Config{Enabled: enabled, Engine: engine, LongEngine: long})
+	long := appengine.New(appengine.Config{Children: 4, Least: 1, Command: WorkerCommand})
+	// Rooms' loops — a game's referee each — take children apart from those: one
+	// for each loop the server runs at once, so rooms in play hold back no app's
+	// long run, and each loop has its child.
+	loops := appengine.New(appengine.Config{Children: approoms.LoopsMax, Least: 1, Command: WorkerCommand})
+	service := platform.New(platform.Config{Enabled: enabled, Engine: engine, LongEngine: long, LoopEngine: loops})
 	datafiles.Register(service.DataFile())
 	// Each app's own file joins the server's data files wherever the data folder is known.
 	datafiles.Discover(platform.Discover)
@@ -139,7 +148,8 @@ func Make() (Service, bool) {
 		Methods:          slices.DeleteFunc(slices.Clone(outbound.EndpointMethods), func(method string) bool { return slices.Contains(browserMethods, method) }),
 		OpenToAnyone:     service.OpenToAnyone,
 		FrameRoutes:      platform.FrameRoutes,
-		Answers:          service.Answers, Changes: service.Changes, AgentAsks: service.AgentAsks, AppQuestion: service.AgentQuestion,
+		BuildFiles:       platform.BuildFiles, Guest: service.Guest,
+		Answers: service.Answers, Changes: service.Changes, AgentAsks: service.AgentAsks, AppQuestion: service.AgentQuestion,
 		ToolGroups: service.AgentTools(), Delivery: service.UseDelivery, Departure: service.Departure(), AppsInstalled: service.AppsInstalled, AppNames: service.AppNames,
 		AppSlugs: service.AppSlugs,
 		Shutdown: service.Shutdown,
@@ -154,6 +164,13 @@ func Make() (Service, bool) {
 			apps := []PagesApp{}
 			for _, each := range service.PagesListed(ctx, userID, all) {
 				apps = append(apps, PagesApp(each))
+			}
+			return apps
+		},
+		StartApps: func(ctx context.Context, userID string) []StartApp {
+			apps := []StartApp{}
+			for _, each := range service.StartApps(ctx, userID) {
+				apps = append(apps, StartApp(each))
 			}
 			return apps
 		},

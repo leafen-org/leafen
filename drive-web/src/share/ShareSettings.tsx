@@ -3,6 +3,7 @@
 // — writers too, or only readers — and a folder's limited access. With
 // several items open each setting is set on all of them, and shows a dash
 // where they don't agree.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { type DriveFile } from "../api";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -29,7 +30,7 @@ export function ShareSettings({ files, busy, onBack, onChange }: { files: DriveF
   // As the original's: with editors kept from sharing, those of a folder it is in can still share that folder.
   const inFolder = mine.some((file) => file.parents?.some((parent) => parent !== about.rootFolderId));
   return (
-    <ShareWindow title={single ? t("share.settingsTitle", { name: single.name }) : t("share.settingsTitleMany", { count: files.length })} onBack={onBack} busy={busy}>
+    <ShareWindow title={single ? t("share.settingsTitle", { name: fileNameInLine(single.name) }) : t("share.settingsTitleMany", { count: files.length })} onBack={onBack} busy={busy}>
       <div className="share-settings">
         {mine.length > 0 && (
           <>
@@ -58,8 +59,8 @@ export function ShareSettings({ files, busy, onBack, onChange }: { files: DriveF
         )}
         {single && isFolder(single) && single.parents?.length ? (
           <Check
-            checked={single.inheritedPermissionsDisabled === true} label={t("share.limit", { name: single.name })} hint={t("share.limitBody")} more={{ label: t("share.learnMore"), href: guideUrl("sharing") }}
-            onChange={(on) => void onChange(() => ({ inheritedPermissionsDisabled: on }), t("share.limitChanged", { name: single.name }))}
+            checked={single.inheritedPermissionsDisabled === true} label={t("share.limit", { name: fileNameInLine(single.name) })} hint={t("share.limitBody")} more={{ label: t("share.learnMore"), href: guideUrl("sharing") }}
+            onChange={(on) => void onChange(() => ({ inheritedPermissionsDisabled: on }), t("share.limitChanged", { name: fileNameInLine(single.name) }))}
           />
         ) : null}
       </div>

@@ -32,6 +32,8 @@ const (
 )
 
 type outboundFetchGate struct {
+	// each is how many one person has at once, outboundFetchesPerPerson for 0.
+	each      int
 	slots     chan struct{}
 	mu        sync.Mutex
 	perPerson map[string]int
@@ -50,6 +52,19 @@ const visitorFetchesAtOnce = 8
 
 var visitorFetches = &outboundFetchGate{
 	slots: make(chan struct{}, visitorFetchesAtOnce), perPerson: map[string]int{},
+}
+
+// The pictures other sites keep have a room of their own
+// (outside_image_kept.go): a page draws dozens at once, each read once for
+// everyone and written to a file as it comes, so more are read together than
+// of links, and neither keeps the other waiting.
+const (
+	pictureFetchesPerPerson = 12
+	pictureFetchesAtOnce    = 48
+)
+
+var pictureFetches = &outboundFetchGate{
+	each: pictureFetchesPerPerson, slots: make(chan struct{}, pictureFetchesAtOnce), perPerson: map[string]int{},
 }
 
 // acquire holds one of the person's reads and one of the server's, waiting
@@ -91,6 +106,10 @@ func (gate *outboundFetchGate) hold(ctx context.Context, personID string, person
 // one of theirs to end while they have as many as they may; false when none
 // ended in time.
 func (gate *outboundFetchGate) holdPerson(ctx context.Context, personID string, wait time.Duration) bool {
+	most := gate.each
+	if most == 0 {
+		most = outboundFetchesPerPerson
+	}
 	var deadline <-chan time.Time
 	if wait > 0 {
 		timer := time.NewTimer(wait)
@@ -99,7 +118,7 @@ func (gate *outboundFetchGate) holdPerson(ctx context.Context, personID string, 
 	}
 	for {
 		gate.mu.Lock()
-		if gate.perPerson[personID] < outboundFetchesPerPerson {
+		if gate.perPerson[personID] < most {
 			gate.perPerson[personID]++
 			gate.mu.Unlock()
 			return true
@@ -153,7 +172,13 @@ func (gate *outboundFetchGate) admitWaiting(
 	if ok {
 		return release, nil, true
 	}
+	return nil, tooManyOutboundFetches(event), false
+}
+
+// tooManyOutboundFetches answers that too many are being read at once, and
+// when to try again.
+func tooManyOutboundFetches(event *core.RequestEvent) error {
 	event.Response.Header().Set("Retry-After", strconv.Itoa(outboundFetchRetryAfter))
-	return nil, apiError(event, http.StatusTooManyRequests, errorCodeRateLimited,
-		"Too many links are being read at once. Try again in a few seconds."), false
+	return apiError(event, http.StatusTooManyRequests, errorCodeRateLimited,
+		"Too many links are being read at once. Try again in a few seconds.")
 }

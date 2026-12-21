@@ -5,7 +5,7 @@
 // later is kept (users.scheduledStatus.*) and the window stays, listing it.
 import { useEffect, useRef, useState } from "react";
 
-import { act } from "./act";
+import { act, sayWhy } from "./act";
 import { callMethod, list } from "./api";
 import { DateField, startOfDay, TimeField } from "./Calendar";
 import { Over } from "./Confirm";
@@ -94,6 +94,8 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
   const [picking, setPicking] = useState(false);
   const [refusal, setRefusal] = useState("");
   const field = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const own = useRef<HTMLDivElement>(null);
 
   const loadScheduled = () =>
     void callMethod("users.scheduledStatus.list").then((answer) => {
@@ -102,9 +104,11 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
       setScheduledWhy(found ? "" : String(answer.error));
     });
   useEffect(() => {
-    field.current?.focus();
+    // The window itself, as Slack's: its field is a press or a Tab away.
+    own.current?.focus();
     loadScheduled();
     void callMethod("team.prefs.get").then((answer) => {
+      // quiet: the workspace's own statuses are offered once read; the usual ones show meanwhile.
       if (answer.ok) setPresets((answer.prefs as { custom_status_presets?: string[][] }).custom_status_presets ?? []);
     });
   }, []);
@@ -210,7 +214,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
     setScheduled((list) => list && list.filter((other) => other.id !== one.id));
     props.say(t("scheduledStatusRemoved"));
     const answer = await callMethod("users.scheduledStatus.delete", { id: one.id });
-    if (!answer.ok) props.say(whyWords(t, answer.error));
+    if (!answer.ok) sayWhy(answer.error);
     loadScheduled();
   };
 
@@ -233,7 +237,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
 
   return (
     <Over onClose={props.onClose}>
-      <div className="m-modal m-status-dialog" role="dialog" aria-label={t(editing ? "editStatus" : "setStatus")} onClick={(event) => event.stopPropagation()}>
+      <div ref={own} tabIndex={-1} className="m-modal m-status-dialog" role="dialog" aria-label={t(editing ? "editStatus" : "setStatus")} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <h2>{t(editing ? "editStatus" : "setStatus")}</h2>
           <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={20} /></button>
@@ -245,7 +249,7 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
           }}
         >
           <div className="m-status-field">
-            <button type="button" className="m-status-emoji-button" aria-label={t("statusEmoji")} onClick={() => setPicking(!picking)}>
+            <button ref={opener} type="button" className="m-status-emoji-button" aria-label={t("statusEmoji")} onClick={() => setPicking(!picking)}>
               {emoji ? <EmojiFace name={emoji} /> : text.trim() ? emojiOf(":speech_balloon:") : <I.Smile size={20} />}
             </button>
             <input
@@ -263,10 +267,11 @@ export function StatusDialog(props: { t: Words; language: string; workspace: str
             />
             {filled && <button type="button" className="m-icon-button m-status-clear" aria-label={t("clearAll")} onClick={clearAll}><I.Close size={14} /></button>}
             {picking && (
-              <Under plain label={t("statusEmoji")} onClose={() => setPicking(false)}>
+              // Closed without a pick (Esc, a press beside it), the button that opened it has the focus again, as Slack's.
+              <Under plain label={t("statusEmoji")} onClose={() => (setPicking(false), opener.current?.focus())}>
                 <EmojiPicker
                   t={t}
-                  onClose={() => setPicking(false)}
+                  onClose={() => (setPicking(false), opener.current?.focus())}
                   onPick={(name) => {
                     setPicking(false);
                     setEmoji(`:${name}:`);

@@ -21,8 +21,7 @@
     "tunnel": "从外部访问",
     "general": "通用",
     "standby": "备用服务器",
-    "restore": "恢复并移动",
-    "services": "服务"
+    "restore": "恢复并移动"
   },
   "page": {
     "title": "服务器管理",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "输入提供商的客户端 ID。",
     "oidcSecretRequired": "输入提供商的客户端密钥。",
     "oidcScopesRequired": "在范围中包含 openid，并以空格分隔。",
-    "issuerRequired": "输入提供商的地址，例如 https://login.example.com。"
+    "issuerRequired": "输入提供商的地址，例如 https://login.example.com。",
+    "connections": "公司登录",
+    "connectionsRow": "OIDC 和 SAML 登录",
+    "connectionsHelp": "通过公司自有的身份验证服务商登录，需在 SSO 连接中设置。",
+    "connectionsOpen": "打开 SSO 连接"
   },
   "users": {
     "title": "服务器用户",
@@ -307,6 +310,8 @@
     "appAutoUpdate": "自动更新 Leafen 应用",
     "appAutoUpdateHelp": "在后台下载新版本，验证其制作者，并在应用重启时切换。系统会保留一份数据副本，无法启动的版本会回滚到上一个版本。",
     "appAutoUpdateManaged": "你的组织已关闭此应用的更新（LEAFEN_DESKTOP_AUTO_UPDATE=off）。",
+    "appUpdateNotice": "有新版本时通知我",
+    "appUpdateNoticeHelp": "有新版本发布时通知。由你自行安装。",
     "meta": "本服务器的版本，以及新版本检查。",
     "currentTitle": "当前版本",
     "securityBand": "安全更新 {{version}} 已发布。请更新此服务器。",
@@ -606,6 +611,7 @@
     "title": "服务数据",
     "meta": "每项服务的数据都存放在各自的文件中。可以只将一项服务的数据恢复到备份时的状态，而服务器其余内容保持不变。",
     "open": "服务器启动时正常打开。",
+    "damaged": "已打开，但服务器启动后的检查发现它已损坏。损坏部分中的内容无法打开或保存。请用损坏之前制作的备份恢复它。",
     "maintenance": "维护中；服务器其余部分照常运行。{{reason}}",
     "reason": {
       "no-room": "服务器磁盘空间不足，无法将其数据升级到此版本。",
@@ -627,20 +633,29 @@
       "app": "{{app}} 应用"
     }
   },
+  "damage": {
+    "title": "已损坏的数据文件",
+    "notice": "服务器数据中的文件已损坏：{{files}}。损坏部分中的内容无法打开或保存。",
+    "open": "恢复并移动",
+    "documents": "包含服务器帐号、设置和页面的文件。损坏部分中的内容无法打开或保存；其余部分仍可照常使用。请用损坏之前制作的备份恢复服务器。",
+    "service": "包含 {{service}} 数据的文件。损坏部分中的内容无法打开或保存；其余部分仍可照常使用。可以仅将此服务的数据恢复到损坏之前制作的备份（服务数据）。",
+    "log": "包含服务器请求日志的文件。其中不含任何页面或服务的数据，备份也不会包含它。在服务器停止的情况下，将其移出数据文件夹后，下次启动时会生成新的文件。",
+    "found": "SQLite 检查发现：{{found}}"
+  },
   "apps": {
     "title": "应用",
-    "meta": "浏览并安装来自 Leafen 以及此服务器所信任目录的应用，并在一处管理此服务器上已安装的应用。应用只会在你批准的权限范围内访问人们的数据和外部地址。",
     "installFile": "从文件安装",
-    "empty": "未安装任何应用",
     "loading": "正在加载应用…",
     "more": "展开",
     "readFailed": "无法读取应用",
+    "readFailed_plugin": "无法读取插件",
     "uploadFailed": "无法读取应用文件。",
     "unsignedRefused": "此服务器仅安装已签名的应用，因此没有接受此文件。要安装它，请在下方应用策略中开启“允许未签名的应用文件”。",
     "packageTooLarge": "此应用文件超过了此服务器接受的应用文件大小上限。",
-    "workerModuleTooLarge": "此应用的某个 worker 模块大于 Leafen 可运行的最大值 {{limit}}。应用制作者必须先将其缩小，才能安装此应用。",
+    "workerModuleTooLarge": "此插件的其中一个 worker 模块大于 Leafen 运行的上限 {{limit}}。插件的制作者必须先将其缩小，才能安装此插件。",
     "uploadRefused": "Leafen 拒绝了此应用文件：其中有内容无效。在其文件夹中运行 leafen app validate 即可查看具体问题。",
     "changeFailed": "无法更改应用",
+    "changeFailed_plugin": "无法更改插件",
     "saved": "已保存",
     "version": "版本 {{version}}",
     "by": "创建人：{{developer}}",
@@ -667,6 +682,7 @@
     "serverTenancy": "组织外的工作空间",
     "remove": "移除",
     "removeConfirmTitle": "是否要移除 {{name}}？",
+    "removeConfirmTitle_plugin": "要移除 {{name}} 吗？",
     "removeConfirmBody": "它会在本服务器上停止，并从列表中移除。",
     "review": {
       "title": "安装 {{name}}",
@@ -830,14 +846,14 @@
       "fullscreen": "全屏"
     },
     "removal": {
-      "intro": "应用的数据：",
+      "intro": "插件的数据：",
       "workspace": "{{tenancy}}：{{pagesText}}，{{databasesText}}，{{peopleText}}",
       "pagesCount_other": "{{count}} 个页面",
       "databasesCount_other": "{{count}} 个数据库",
       "peopleCount_other": "{{count}} 名人员",
       "held": "已被依法保留",
       "legalHold": "依法保留会保留这些数据，因此无法将其移至垃圾箱；这些数据将作为普通工作空间保留。",
-      "trash_other": "将应用及其数据移至垃圾箱（{{count}} 天后永久删除）",
+      "trash_other": "将插件及其数据移至垃圾箱（{{count}} 天后永久删除）",
       "keep": "将数据保留为普通工作空间",
       "exportButton": "导出"
     },
@@ -860,6 +876,7 @@
       "needsEntry": "此服务器无法打开已保存的值（该值使用另一密钥加密，例如在其他位置恢复后）。请重新输入。",
       "open": "密钥",
       "meta": "应用连接下方地址时，此服务器会填入该值。应用看不到它，此处只显示最后四个字符。",
+      "meta_plugin": "当插件连接到下方地址时，此服务器会填入该值。插件无法看到该值，这里只显示最后四个字符。",
       "set": "已设置 · 结尾是 {{last4}}",
       "empty": "未设置",
       "usedBy": "用于 {{hosts}}",
@@ -880,6 +897,8 @@
       "set": "密钥已设置 · 结尾是 {{last4}}",
       "empty": "尚无密钥：创建后才能接受调用",
       "waiting_other": "{{count}} 个调用等待中",
+      "waitingStopped_other": "{{count}} 个调用正在等待应用重新开启",
+      "failed_other": "过去 7 天内 {{count}} 个调用失败。最后一个：{{reason}}",
       "last": "上次 {{date}}",
       "make": "创建密钥",
       "remake": "替换密钥",
@@ -910,7 +929,7 @@
       "events": "在变更时运行",
       "whereEmpty": "{{property}} 为空白",
       "whereNotEmpty": "{{property}} 不为空白",
-      "none": "此应用没有计划或变更触发器",
+      "none": "此插件没有计划或更改触发器",
       "runs": "最近运行",
       "noRuns": "尚无运行。",
       "duration": "{{ms}} 毫秒",
@@ -931,17 +950,22 @@
         "ok": "已完成",
         "failed": "失败",
         "running": "正在运行",
-        "halted": "应用停止时结束"
+        "halted": "插件停止时结束"
       },
       "failure": {
         "serverRestarted": "服务器重启时结束",
         "pastLimit": "运行超过了 {{limit}} 的时间限制",
         "busy": "应用过于繁忙，无法运行此任务",
+        "busy_plugin": "插件过于繁忙，无法运行此操作",
         "outputTooLarge_other": "输出已超出 {{bytes}} 字节",
         "workerStopped": "应用运行器在完成前已停止",
+        "workerStopped_plugin": "插件的运行器在完成前已停止",
         "moduleTooLarge": "应用的 worker 模块大于 Leafen 可运行的最大值 {{limit}}",
+        "moduleTooLarge_plugin": "插件的 worker 模块大于 Leafen 运行的上限 {{limit}}",
         "moduleNotLoaded": "Leafen 无法打开应用的 worker 模块",
-        "other": "应用无法完成此任务"
+        "moduleNotLoaded_plugin": "Leafen 无法打开插件的 worker 模块",
+        "other": "应用无法完成此任务",
+        "other_plugin": "插件无法完成此操作"
       },
       "longRuns": "长时间运行的工作进程",
       "longStatus": {
@@ -953,7 +977,7 @@
       "next": "自 {{date}}开始",
       "restarts_other": "连续 {{count}} 次失败",
       "approvals": "审批",
-      "screen": "应用屏幕",
+      "screen": "插件屏幕",
       "forHour": "1 小时",
       "allowance": "{{person}} 允许在 {{way}} 上执行 {{action}}，直到 {{date}}",
       "approval": {
@@ -967,7 +991,7 @@
       "optedOut_other": "{{count}} 人已关闭",
       "zone": {
         "label": "时区",
-        "default": "应用默认 ({{zone}})",
+        "default": "插件默认（{{zone}}）",
         "server": "服务器时间 ({{offset}})",
         "eachPerson": "每个人各自的时区"
       },
@@ -978,7 +1002,7 @@
     "guests": {
       "open": "访客",
       "title": "{{name}} 访客",
-      "body_other": "使用该应用的人可以创建一个链接，让任何人无需登录即可进入。每个房间最多容纳 {{count}} 名访客。访客只能使用该房间和应用的临时存储，看不到任何数据。",
+      "body_other": "使用此插件的人可以创建一个链接，让任何人无需登录即可进入。每个房间最多容纳 {{count}} 位访客。访客只能使用该房间和插件的临时存储空间，不会看到任何数据。",
       "enabled": "允许他人创建访客链接",
       "enabledBody": "默认关闭。关闭后会立即结束所有访客的会话。",
       "links": "打开的链接",
@@ -1027,7 +1051,7 @@
         "installed": "已安装",
         "needsLeafen": "需要 Leafen {{version}}"
       },
-      "fetchFailed": "无法从目录获取该应用"
+      "fetchFailed": "无法从目录获取插件"
     },
     "catalogs": {
       "title": "应用目录",
@@ -1063,18 +1087,18 @@
       "invalid": "该目录无法读取，或与密钥不匹配。请检查密钥和地址。",
       "refreshFailed": "无法刷新目录"
     },
-    "pausedBudget": "因调用 Leafen 过于频繁且时间过长而停止。修复应用后，请重新开启。",
+    "pausedBudget": "因调用 Leafen 过于频繁、时间过长而停止。修复插件后请重新开启。",
     "usage": {
       "open": "使用情况",
       "title": "{{name}} 使用情况",
-      "body": "过去 24 小时。对 Leafen 的调用来自应用的屏幕、其 Workers 以及使用其工具的代理。",
+      "body": "过去 24 小时。对 Leafen 的调用来自插件的屏幕、其 worker，以及使用其工具的代理。",
       "calls": "Leafen 调用",
       "reads": "读取",
       "writes": "写入",
       "delayed": "已限流",
       "refused": "超限被拒",
       "limit": "限额",
-      "limitValue": "每人每分钟 {{callsText}} 和 {{writesText}}，应用本身也同样如此",
+      "limitValue": "每个人每分钟 {{callsText}} 和 {{writesText}}，插件本身同样如此",
       "callsCount_other": "{{count}} 次调用",
       "writesCount_other": "{{count}} 次写入",
       "workers": "Workers",
@@ -1104,12 +1128,12 @@
       "endpointPerMinute": "每人每分钟请求",
       "endpointConcurrent": "并发请求",
       "endpointPersonStorage": "每人存储空间（MiB，0 表示没有自己的存储）",
-      "endpointLimitsNote": "默认情况下每分钟 {{perMinute}} 次、同时 {{concurrent}} 个，应用本身没有存储空间限额；组织的存储空间限额始终适用。",
+      "endpointLimitsNote": "默认情况下每分钟 {{perMinute}}，同时 {{concurrent}}，插件本身没有存储空间限制；组织的存储空间限制始终适用。",
       "endpointLimitsSave": "保存限额",
       "endpointLimitsSaved": "已保存",
       "endpointLimitsFailed": "无法保存限额",
       "endpointPublic": "无需登录即可打开",
-      "endpointPublicNote": "该应用将此端点声明为公开。一旦打开，任何人都无需登录即可通过此地址访问应用；更改应用权限的更新会再次将其关闭。",
+      "endpointPublicNote": "插件声明此端点为公开。一旦打开，任何人都无需登录即可通过此地址访问该插件；更改插件权限的更新会再次将其关闭。",
       "endpointPublicFailed": "无法更改端点"
     },
     "revokedNote": "已被其目录撤销：{{reason}}",
@@ -1117,31 +1141,35 @@
       "open": "设置",
       "title": "{{name}} 设置",
       "meta": "应用只会连接这些地址，且需要你先设置。如果端口不是常用端口，请在冒号后填写。",
+      "meta_plugin": "插件只会连接这些地址，且仅在你设置之后。如果不是默认端口，请在冒号后添加端口。",
       "set": "已设置",
       "empty": "未设置 — 应用尚无法连接",
+      "empty_plugin": "未设置 — 插件还无法连接",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "输入主机名或 IP 地址，如需端口，请在冒号后填写。"
     },
     "credentials": {
       "title": "人员的凭据",
-      "enabled": "允许人员向此应用提供凭据",
-      "meta": "每个人都在 Leafen 窗口中输入自己的凭据；应用始终看不到这些凭据。人员可以随时移除自己的凭据。",
+      "enabled": "允许人员为此应用提供自己的凭据",
+      "enabled_plugin": "允许人员为此插件提供自己的凭据",
+      "meta": "每个人都在 Leafen 窗口中输入自己的凭据；应用始终不会看到。人员可以随时移除。",
+      "meta_plugin": "每个人都在 Leafen 窗口中输入自己的凭据；插件始终不会看到。人员可以随时移除。",
       "people_other": "{{count}} 人已输入",
       "revoke": "全部删除",
       "revokeConfirm": "是否删除人员提供给 {{name}} 的所有凭据？",
       "revokeConfirmDetail": "他们需要重新输入"
     },
     "data": {
-      "title": "更新对应用数据的更改",
+      "title": "更新对插件数据的更改",
       "add": "添加 {{name}}",
       "remove": "将 {{name}} 移至垃圾箱",
       "kept": "{{name}}：更改后的设置未应用，因为可能已有人改过它们",
       "columnsAdded": "添加 {{names}}",
       "columnsConverted": "转换 {{names}}",
       "columnsRemoved": "将 {{names}} 移至垃圾箱",
-      "accept": "移入垃圾箱的内容会从所有组织的应用数据中移除；可从垃圾箱恢复。我了解。",
+      "accept": "移入垃圾箱的内容会从所有组织的插件数据中移除；人员可以从垃圾箱中恢复。我了解。",
       "left": "{{name}}：保持原样，因为新版本不再使用它",
-      "leftRows": "应用放入 {{name}} 中的行：保持原样",
+      "leftRows": "插件放入 {{name}} 的行：保持原样",
       "behind": "{{line}} — 此处上次更新尚未完成"
     },
     "agentWords": {
@@ -1153,7 +1181,7 @@
         "description": "{{name}}：描述",
         "input": "{{name}}：输入"
       },
-      "summary": "应用摘要",
+      "summary": "插件摘要",
       "instructions": "代理说明",
       "resource": {
         "add": "新资源：{{name}}",
@@ -1204,28 +1232,34 @@
     "packageLimit": {
       "title": "最大应用文件"
     },
-    "dataFailure": "无法完成此应用数据的生成。下次有人打开此应用时会继续处理。原因：{{reason}}",
-    "dataUpdateFailure": "无法将此应用的数据全部更新到新版本。下次有人打开此应用时会继续进行。原因：{{reason}}",
-    "personDataFailure_other": "无法为此应用完成 {{count}} 位用户各自数据的创建。他们下次使用此应用时会继续进行。原因：{{reason}}",
+    "dataFailure": "无法完成此插件数据的创建。下次有人打开此插件时会继续。原因：{{reason}}",
+    "dataUpdateFailure": "无法完成将此插件的数据更新到新版本。下次有人打开此插件时会继续。原因：{{reason}}",
+    "personDataFailure_other": "无法完成创建 {{count}} 人在此插件中的个人数据。他们每个人下次使用此插件时会继续。原因：{{reason}}",
     "policiesTitle": "应用策略",
     "nobodyYet": "目前还没有人可以使用。",
     "statusHint": {
       "active": "人员可以使用此应用。",
-      "stopped": "正在运行的工作完成后，应用会停止。",
-      "emergency": "正在运行的工作会被中断，应用立即停止。"
+      "active_plugin": "人员可以使用此插件。",
+      "stopped": "运行中的工作完成后，插件停止。",
+      "emergency": "运行中的工作被中断，插件立即停止。"
     },
     "rowMenu": "{{name}} 的更多操作",
     "installedToast": "已安装 {{name}}",
+    "installedToast_plugin": "已安装 {{name}}",
     "updatedToast": "已将 {{name}} 更新至版本 {{version}}",
+    "updatedToast_plugin": "已将 {{name}} 更新到版本 {{version}}",
     "reinstalledToast": "已重新安装 {{name}}",
+    "reinstalledToast_plugin": "已重新安装 {{name}}",
     "downgradedToast": "已将 {{name}} 改回版本 {{version}}",
+    "downgradedToast_plugin": "已将 {{name}} 改回版本 {{version}}",
     "removedToast": "已移除{{name}}",
+    "removedToast_plugin": "已移除 {{name}}。",
     "trashedToast": "已将 {{name}} 移至垃圾箱",
     "restoredToast": "已恢复 {{name}}。开启后即可再次使用。",
     "updateTo": "更新至 {{version}}",
-    "removeConfirmTrash_other": "应用将停止并移至垃圾箱。你可以在 {{count}} 天内恢复。",
+    "removeConfirmTrash_other": "插件将停止并移至垃圾箱。你可以在 {{count}} 天内恢复。",
     "reachOpen": "所有组织的成员（访客除外）。各组织的所有者或 IT 管理员可以在设置 → 组织 → 页面插件中将其关闭。",
-    "reachChosen": "仅限已将其开启的组织：该应用是在新应用向所有组织开放之前安装的。组织的所有者或 IT 管理员可以在设置 → 组织 → 页面插件中将其开启。",
+    "reachChosen": "仅限已启用的组织：它是在新插件向所有组织开放之前安装的。组织的所有者或 IT 管理员可在设置 → 组织 → 页面插件中启用。",
     "kind": {
       "service-app": "应用",
       "page-plugin": "页面插件"
@@ -1261,6 +1295,7 @@
       "pausedByYou": "已暂停：它不会运行任何内容，使用它的人员会看到它已暂停。其数据和使用权限保持不变。",
       "pausedForRefusals": "服务器已停止：连续十分钟内每分钟被拒绝超过 100 次。其数据和使用权限保持不变。",
       "pausedRevoked": "已停止：此服务器信任的某个目录撤销了此应用的签名密钥或软件包。{{reason}}",
+      "pausedSinceRevoked": "已停止：此服务器信任的目录之前已撤销它。此版本未被撤销，因此你可以再次启用。",
       "unavailable": "此应用的数据目前无法使用，因此应用不会运行。",
       "failedRun": "定时运行失败：{{name}} · {{date}}",
       "trouble": "{{name}} 在过去一天：跳过 {{skipped}} 次，失败 {{failed}} 次",
@@ -1275,9 +1310,7 @@
       "callBy": "人员",
       "callWhat": "请求",
       "callAnswer": "回答",
-      "removeAsk": "应用会连同人们授予它的权限一起移除。其数据会一直保留，直到你删除它；再次安装同一应用时会接着使用这些数据。",
       "removedNote": "已移除 {{date}} · 保留了 {{size}} 的数据",
-      "empty": "删除数据",
       "emptyTitle": "删除 {{name}} 留下的数据？",
       "emptyAsk": "此应用保存的所有内容都将被删除，且无法恢复。",
       "audienceLabel": "谁可以使用 {{name}}",
@@ -1372,7 +1405,8 @@
       "guestsNote": "使用该应用的人可以创建链接，让没有帐号的人暂时进入其某个房间。关闭此选项后，所有访客的访问都会结束。",
       "reviewDevice": "其屏幕可能会向浏览器请求：{{names}}",
       "reviewWebRTC": "其屏幕会保持对等连接 (WebRTC)，此类连接不经过此服务器",
-      "reviewGuests_other": "一旦你允许其接待访客，没有帐号的人即可通过链接进入其房间，每个房间最多 {{count}} 人"
+      "reviewGuests_other": "一旦你允许其接待访客，没有帐号的人即可通过链接进入其房间，每个房间最多 {{count}} 人",
+      "gone": "此服务器上未安装此应用。"
     },
     "market": {
       "title": "添加应用",
@@ -1415,7 +1449,7 @@
         "mayRead": "读取",
         "mayChange": "读取 · 更改",
         "pluginUses": "在页面内使用，权限范围以安装时审核为准。",
-        "license": "开源许可证：{{license}}",
+        "license": "许可证：{{license}}",
         "desktopOnly": "仅限桌面端",
         "reviewed": "Leafen 已审核",
         "shot_other": "{{name}} 屏幕 {{count}}",
@@ -1475,17 +1509,24 @@
         "stillUnread": "已重试，但仍无法读取。"
       },
       "sample": "示例",
+      "englishApps": "同时显示英文应用",
+      "inEnglish": "英文显示",
       "publish": {
         "title": "发布到其他 Leafen 服务器",
         "lead": "此应用专为此服务器创建，并安装在这里。加入 Leafen 的应用列表后，其他 Leafen 服务器的管理员可以在“添加应用”中找到并安装它。",
-        "openSource": "该列表收录代码可供他人阅读的开源应用。",
+        "openSource": "该列表收录代码可供任何人阅读的应用，许可证不限：无论是开源许可证、你自己的许可证，还是商业许可证都可以。",
         "english": "应用名称和描述也需提供英文版本，并且每种设备至少提供两张截图。",
-        "reviewed": "每个版本在列表中显示前都会经过 Leafen 审核。",
+        "reviewed": "每个版本在列表中显示前，Leafen 都会让代理根据其源代码进行审核，因此源代码必须公开。",
+        "copies": "申请加入列表即表示允许 Leafen 构建应用以进行审核、保留其软件包和屏幕截图的副本，并将其提供给其他 Leafen 服务器。",
+        "versions": "每个版本都以拉取请求的形式进入列表：第一个版本添加该应用所在的行，之后的每个版本只更改该行的发布标签。仅创建发布版本或创建议题不会将其加入列表。",
         "copy": "让代理准备发布",
         "copyHint": "拷贝一段文字，供你粘贴到创建此应用的 AI 代理对话中",
         "guide": "应用如何加入列表（开发者指南）"
       }
-    }
+    },
+    "pluginsHeading": "页面插件",
+    "pluginsMeta": "在页面内工作的插件。仅在你批准的权限范围内访问用户的数据和公开地址。",
+    "pluginsEmpty": "没有已安装的页面插件"
   },
   "placeSearch": {
     "title": "地点搜索",
@@ -1507,6 +1548,7 @@
     "apiKeyIdRequired": "输入提供商提供的 API 密钥 ID。"
   },
   "tunnel": {
+    "plainAddress": "此服务器的地址 {{address}} 是明文 http，因此无法与其他组织的服务器连接：服务器之间相互发送的内容可能在传输途中被读取。在下方开启 Leafen 自己的 https 地址（快速隧道或 Tailscale）即可连接。",
     "configuredUnreached": "{{address}} 已无法访问此服务器，用它生成的链接、邀请和二维码都打不开了。请在启动服务器的地方（在 Railway 上是服务的 Variables）把 LEAFEN_PUBLIC_URL 改成你现在打开所用的地址，然后重新部署。",
     "title": "从外部访问",
     "meta": "让网络之外的人和代理（例如网页版 ChatGPT 或 Claude）无需域名、端口转发或证书即可访问此服务器。只有管理员可以开启。",
@@ -2096,32 +2138,14 @@
     "unreachableOff": "此处无法读取已撤销许可证列表：外部连接已关闭，或此版本未提供该列表的地址。许可证凭签名即有效。"
   },
   "services": {
-    "meta": "此服务器运行的服务，每行一项。消息、云盘和办公服务会为服务器上的所有人统一启用或关闭。服务内部的内容由该服务自己的管理员在该服务内管理。",
-    "state": {
-      "running": "正在运行",
-      "other": "未运行",
-      "off": "已关闭"
-    },
     "people_other": "{{count}} 人",
     "storage": "已存储 {{size}}",
-    "open": "打开",
-    "openNamed": "打开{{name}}",
     "readFailed": "无法加载服务。",
-    "platform": "管理应用",
     "switch": {
-      "named": "{{name}} 服务状态",
       "locked": "服务器启动时提供的 LEAFEN_SERVICES 设置决定了哪些服务处于启用状态。如需更改，请更改该设置并重启服务器。",
-      "needs": "仅在 {{needs}} 启用时可用。",
       "offTitle": "为所有人关闭 {{name}}？",
-      "offBody": "{{name}} 将为服务器上的所有人消失：它会从起始屏幕和桌面应用中移除，其页面、API、WebDAV 以及代理和 MCP 工具都会像它不存在一样给出响应。其数据保持不变，再次启用时会恢复。",
-      "officeFiles": "页面中附加的 Word、Excel 和 PowerPoint 文件会在预览中打开，Hangul 文件则会下载。",
-      "driveOffice": "办公服务也会随之关闭。",
       "onTitle": "为所有人启用 {{name}}？",
-      "onBody": "{{name}} 将为服务器上的所有人恢复，其关闭期间保留的数据也会一同恢复。",
-      "restartManual": "更改会在 Leafen 重启服务器时生效。之后，请按“立即重启”，或关闭应用后重新打开。",
       "waiting": "新的服务状态会在服务器或应用下次启动时生效。",
-      "turnOff": "关闭",
-      "turnOn": "启用",
       "failed": "无法更改服务状态。"
     }
   },

@@ -2,6 +2,8 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { loadSession } from "@/lib/authSessionStore";
 import { pushRoute } from "@/lib/router";
 import { serverOrigin, serverPath } from "@/lib/serverOrigin";
+import { frameReveal } from "../../../../shared-web/src/frameReveal";
+import { AppWaitingLine } from "./AppFrameBox";
 import { appFrameTheme } from "./appFrameBridge";
 import type { PlatformPageApp } from "./platformPageApps";
 import styles from "./AppPlaceFrame.module.css";
@@ -14,7 +16,7 @@ import styles from "./AppPlaceFrame.module.css";
 // its own. The page and it talk by messages, each { leafen: "seat", type },
 // from the frame's window and this server's origin only, both ways:
 //
-//   place → page: ready { signIn? } · resize { height } · blockProps { id, props } · navigate { path }
+//   place → page: ready { signIn? } · shown (a block's screen is drawn) · resize { height } · blockProps { id, props } · navigate { path }
 //                 line { height }                                (Leafen's line above the app's screen, 0 for none)
 //                 setValue { id, value } · closeEditor          (a property's editor)
 //                 escape                                         (an Escape its screen left unused)
@@ -50,6 +52,8 @@ export type SeatContext = {
 };
 
 const LOWEST = 48;
+// The most a place that never says its screen is drawn is covered by the line that it opens.
+const OPENING_MOST_MS = 10_000;
 const HIGHEST = 2000;
 const MOST_PROPS = 8 * 1024;
 // A line of a few wrapped rows at most, in the narrowest place.
@@ -87,12 +91,16 @@ function seatPath(path: unknown, origin: string): string {
   return address.origin === origin ? `${address.pathname}${address.search}${address.hash}` : "";
 }
 
-export function PlatformSeatFrame({ app, seat, title, style, context, queued = true, onResize, onBlockProps, onSetValue, onCloseEditor, onEscape }: {
+export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, opening = "", context, queued = true, onResize, onBlockProps, onSetValue, onCloseEditor, onEscape }: {
   app: PlatformPageApp;
   /** The place: "block/<key>", "panel" or "propertyEditor/<key>". */
   seat: string;
   title: string;
   style?: CSSProperties;
+  /** Whether the height given is one the place said itself before, which holds its line already. */
+  lineHeld?: boolean;
+  /** What stands over a block till its screen is drawn: that it opens. */
+  opening?: string;
   context: SeatContext;
   /**
    * Whether it opens in its app's turn. A cell, which shows a value, and an
@@ -115,6 +123,17 @@ export function PlatformSeatFrame({ app, seat, title, style, context, queued = t
   // The place's line, and whether its own height came (which holds the line).
   const [line, setLine] = useState(0);
   const [asked, setAsked] = useState(false);
+  // Whether the app's screen is drawn in the place: the line that it opens stands over it till then.
+  const [drawn, setDrawn] = useState(!opening);
+  const [reveal] = useState(() => frameReveal(() => setDrawn(true)));
+  useEffect(() => {
+    if (!open) return undefined;
+    const most = window.setTimeout(() => setDrawn(true), OPENING_MOST_MS);
+    return () => {
+      window.clearTimeout(most);
+      reveal.stop();
+    };
+  }, [open, reveal]);
   const ready = useRef(false);
   const release = useRef<() => void>(() => {});
   const latest = useRef({ context, onResize, onBlockProps, onSetValue, onCloseEditor, onEscape });
@@ -157,9 +176,12 @@ export function PlatformSeatFrame({ app, seat, title, style, context, queued = t
       if (typeof message !== "object" || message === null || message.leafen !== "seat") return;
       if (message.type === "ready") {
         ready.current = true;
+        reveal.opened();
         setLine(0);
         const session = message.signIn === true ? loadSession() : null;
         say("context", { ...told(), ...(session ? { session } : {}) });
+      } else if (message.type === "shown") {
+        setDrawn(true);
       } else if (message.type === "resize") {
         const height = Math.round(Number(message.height));
         const resize = latest.current.onResize;
@@ -223,13 +245,14 @@ export function PlatformSeatFrame({ app, seat, title, style, context, queued = t
 
   // A height given here stands for the app's screen: the line goes on top.
   const given = style?.height;
-  const shown = typeof given === "number" && !asked && line > 0 ? { ...style, height: given + line } : style;
+  const shown = typeof given === "number" && !asked && !lineHeld && line > 0 ? { ...style, height: given + line } : style;
   return (
-    <div ref={boxRef} style={shown} data-platform-seat={seat} data-platform-app={app.id}>
+    <div ref={boxRef} style={drawn ? shown : { ...shown, position: "relative" }} data-platform-seat={seat} data-platform-app={app.id}>
       {open ? (
         <iframe ref={frameRef} className={styles.frame} style={{ height: "100%" }} title={title} referrerPolicy="same-origin"
-          src={serverPath(`/a/${app.slug}/_/place/${seat}`)} data-platform-seat-frame={seat} />
+          src={serverPath(`/a/${app.slug}/_/place/${seat}`)} data-platform-seat-frame={seat} onLoad={reveal.loaded} />
       ) : null}
+      {drawn ? null : <AppWaitingLine since={Number.NEGATIVE_INFINITY} label={opening} className={styles.opening} over />}
     </div>
   );
 }

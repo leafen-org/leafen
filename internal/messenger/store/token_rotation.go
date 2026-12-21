@@ -11,7 +11,7 @@ import (
 // Token rotation, as Slack's: an app that turns it on gets access tokens
 // that expire in twelve hours and a refresh token (kind refresh) for each,
 // used once for the next pair. A refresh token keeps which kind of token it
-// gives (its scopes begin with "@bot" or "@user") and, when it came of
+// gives (its scopes begin with "@bot", "@user" or "@app") and, when it came of
 // exchanging a long-lived token, that token's hash (rotated_from), which its
 // first use lets go.
 
@@ -19,8 +19,10 @@ import (
 // app, installation, person and scopes, and the long-lived token it
 // replaces ("" for none).
 type Refresh struct {
-	Token       Token
-	Bot         bool
+	Token Token
+	Bot   bool
+	// AppLevel says it refreshes an app's app-level token (app_level_tokens.go).
+	AppLevel    bool
 	RotatedFrom string
 }
 
@@ -56,7 +58,7 @@ func (store *Store) RefreshByValue(ctx context.Context, token string) (Refresh, 
 	}
 	all := scopes(kept)
 	if len(all) > 0 {
-		one.Bot = all[0] == "@bot"
+		one.Bot, one.AppLevel = all[0] == "@bot", all[0] == "@app"
 		all = all[1:]
 	}
 	one.Token.Scopes, one.RotatedFrom = all, from

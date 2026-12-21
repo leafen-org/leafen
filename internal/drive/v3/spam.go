@@ -17,7 +17,8 @@ import (
 // more in any list, search or folder of theirs, until they say it isn't, and
 // after spamKept it goes from their spam with the access they were given on
 // it. Blocked, a person and who blocked them reach nothing of the other's
-// and share nothing with each other (blockedBetween).
+// and share nothing with each other (blockedBetween). What these take and
+// answer, contracts/drive-spam-wire.json writes.
 
 // spamKept is how long an item stays in someone's spam.
 const spamKept = 30 * 24 * time.Hour
@@ -42,10 +43,7 @@ func (api *API) reportable(ctx context.Context, q querier, person member, id str
 // reportFile puts an item in the person's spam, keeping what they reported
 // it for, and blocks its owner when they ask that too.
 func (api *API) reportFile(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Reason string `json:"reason"`
-		Block  bool   `json:"block"`
-	}
+	var wanted reportWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -102,7 +100,7 @@ func (api *API) listBlocked(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []driveUserWire{}
 	for rows.Next() {
 		var id, name, email string
 		if err := rows.Scan(&id, &name, &email); err != nil {
@@ -111,14 +109,12 @@ func (api *API) listBlocked(response http.ResponseWriter, request *http.Request,
 		}
 		list = append(list, user(id, name, email, person))
 	}
-	writeJSON(response, http.StatusOK, written(map[string]any{"kind": "drive#blockedList", "people": list}))
+	writeJSON(response, http.StatusOK, written(blockedListWire{Kind: "drive#blockedList", People: list}))
 }
 
 // blockPerson blocks the owner of an item someone shared with the person.
 func (api *API) blockPerson(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		FileID string `json:"fileId"`
-	}
+	var wanted blockWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

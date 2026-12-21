@@ -1,11 +1,12 @@
 // The preview's menus: what each offers for the file it shows and the way
-// it is shown. A file in the trash is only looked at and downloaded.
+// it is shown. A file in the trash is only looked at, as the original's: its
+// approvals, its labels, its details and limits, and printing it.
 import { FOLDER, query, type DriveFile, type FileCapabilities } from "../api";
 import { switchCaptions } from "../captions/tracks";
 import type { Actions } from "../files/actions";
 import { shownKey } from "../files/fileMenu";
 import { t } from "../i18n";
-import { hasLabels } from "../labels/labelsApi";
+import { labelsMayBe } from "../labels/labelsApi";
 import type { MenuItem } from "../Menu";
 import { FEEDBACK_URL, openOutside } from "../shell/guide";
 import { openPlace } from "../shell/openPlace";
@@ -70,12 +71,15 @@ function fileItems(file: DriveFile, { shown, openItems, mayDownload, tools, acti
       ],
     });
   }
-  if (mayDownload) items.push({ label: t("menu.download"), icon: "download", shortcut: shownKey("⌘D"), onSelect: download });
+  if (mayDownload && !file.trashed) items.push({ label: t("menu.download"), icon: "download", shortcut: shownKey("⌘D"), onSelect: download });
   // Approvals go with sharing and downloading, as the original's groups them.
-  if (!file.trashed && file.mimeType !== FOLDER) items.push({ label: t("details.tabApprovals"), icon: "check", onSelect: approvals });
+  if (file.mimeType !== FOLDER) items.push({ label: t("details.tabApprovals"), icon: "check", onSelect: approvals });
   if (items.at(-1) !== "separator") items.push("separator");
-  if (!file.trashed) {
-    if (hasLabels()) items.push({ label: t("labels.title"), icon: "tag", onSelect: labels });
+  // There while the labels are read, as the file lists' menus (files/fileMenu.tsx).
+  if (labelsMayBe()) items.push({ label: t("labels.title"), icon: "tag", onSelect: labels });
+  if (file.trashed) {
+    if (items.at(-1) !== "separator") items.push("separator");
+  } else {
     items.push(
       { label: t("preview.rename"), icon: "edit", disabled: !can("canRename"), onSelect: () => actions.rename(file) },
       { label: t("menu.move"), icon: "move", disabled: !can("canMoveItemWithinDrive"), onSelect: () => actions.move([file]) },
@@ -84,7 +88,7 @@ function fileItems(file: DriveFile, { shown, openItems, mayDownload, tools, acti
     );
   }
   items.push({ label: t("menu.details"), icon: "info", shortcut: "D", onSelect: details });
-  if (!file.trashed) items.push({ label: t("drives.restrictions"), icon: "shield", onSelect: limits });
+  items.push({ label: t("drives.restrictions"), icon: "shield", onSelect: limits });
   if (tools.print && mayDownload) items.push({ label: t("preview.print"), icon: "print", shortcut: shownKey("⌘P"), onSelect: print });
   // A film's editors attach its caption tracks on a page of their own, as the original's.
   if (shown === "video" && !file.trashed && can("canEdit")) {
@@ -92,6 +96,18 @@ function fileItems(file: DriveFile, { shown, openItems, mayDownload, tools, acti
   }
   return items;
 }
+
+/** View › Comments: none shown, those open, or the resolved too, as the original's; a file read with no sign-in has it too (link/linkMenus.ts). */
+export const commentsLine = (talk: Pick<Commenting, "shown" | "setShown">): MenuItem => ({
+  label: t("comment.comments"),
+  icon: "comment",
+  items: [
+    { label: t("comment.hide"), checked: talk.shown === "hidden", onSelect: () => talk.setShown("hidden") },
+    { label: t("comment.show"), checked: talk.shown === "open", onSelect: () => talk.setShown("open") },
+    "separator",
+    { label: t("comment.showAll"), checked: talk.shown === "all", onSelect: () => talk.setShown("all") },
+  ],
+});
 
 function viewItems({ shown, broken, tools, zoom, thumbnails, talk, stepZoom, resetZoom, fullScreen }: Viewing): MenuItem[] {
   const items: MenuItem[] = [];
@@ -111,21 +127,7 @@ function viewItems({ shown, broken, tools, zoom, thumbnails, talk, stepZoom, res
       "separator",
     );
   }
-  if (!broken) {
-    items.push(
-      {
-        label: t("comment.comments"),
-        icon: "comment",
-        items: [
-          { label: t("comment.hide"), checked: talk.shown === "hidden", onSelect: () => talk.setShown("hidden") },
-          { label: t("comment.show"), checked: talk.shown === "open", onSelect: () => talk.setShown("open") },
-          "separator",
-          { label: t("comment.showAll"), checked: talk.shown === "all", onSelect: () => talk.setShown("all") },
-        ],
-      },
-      "separator",
-    );
-  }
+  if (!broken) items.push(commentsLine(talk), "separator");
   if (tools.zoom) {
     items.push({
       label: t("preview.zoom"),

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-settings",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["SettingsChange"], "methods": ["settings.get", "settings.update"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "settingsGet", "tsName": "get", "name": "settings.get", "http": { "method": "GET", "path": "/drive/v3/settings" }, "answer": "Settings" },
+    { "goName": "settingsUpdate", "tsName": "update", "name": "settings.update", "http": { "method": "PATCH", "path": "/drive/v3/settings" }, "request": "SettingsChange", "answer": "Settings" }
+  ],
+  "records": [
+    {
+      "goName": "settingsWire",
+      "tsName": "Settings",
+      "about": "A person's drive settings, Leafen's resource beside Google's for what\nGoogle Drive's settings page keeps (Google keeps them outside its API), with\nwhat the organization lets the person do. It is answered with every field\nwhen no fields are asked for.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#settings\"" },
+        { "goName": "Organization", "jsonName": "organization", "goType": "organizationLetsWire", "tsType": "OrganizationLets", "about": "What the organization lets the person do (the admin console's settings):\nthe screens offer nothing else." },
+        { "goName": "StartPage", "jsonName": "startPage", "goType": "string", "tsType": "\"home\" | \"my-drive\"" },
+        { "goName": "Appearance", "jsonName": "appearance", "goType": "string", "tsType": "\"light\" | \"dark\" | \"system\"" },
+        { "goName": "Density", "jsonName": "density", "goType": "string", "tsType": "\"comfortable\" | \"cozy\" | \"compact\"" },
+        { "goName": "OpenPdfs", "jsonName": "openPdfs", "goType": "string", "tsType": "\"new-tab\" | \"preview\"" },
+        { "goName": "ShowWorkspaces", "jsonName": "showWorkspaces", "goType": "bool", "tsType": "boolean" },
+        { "goName": "HoverCards", "jsonName": "hoverCards", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Sounds", "jsonName": "sounds", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SharingSuggestions", "jsonName": "sharingSuggestions", "goType": "bool", "tsType": "boolean", "about": "The person's to turn off, and the organization's to turn on." },
+        { "goName": "FoldersFirst", "jsonName": "foldersFirst", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NotifyBrowser", "jsonName": "notifyBrowser", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NotifyEmail", "jsonName": "notifyEmail", "goType": "bool", "tsType": "boolean" },
+        { "goName": "NotifyDigest", "jsonName": "notifyDigest", "goType": "bool", "tsType": "boolean" },
+        { "goName": "HangulFiles", "jsonName": "hangulFiles", "goType": "*bool", "tsType": "boolean | null", "about": "Whether making Hangul files is offered: null until decided, and on once\nthe person's screens are in Korean. Opening the Hangul files there are is\neveryone's, whatever this says." },
+        { "goName": "ViewHistory", "jsonName": "viewHistory", "goType": "bool", "tsType": "boolean", "about": "Whether the person's views show in files' activity dashboards, where the\norganization keeps them at all." },
+        { "goName": "DefaultApps", "jsonName": "defaultApps", "goType": "[]string", "tsType": "string[]", "about": "The installed apps the person uses by default, by ID." },
+        { "goName": "DocumentStyles", "jsonName": "documentStyles", "goType": "json.RawMessage", "tsType": "unknown", "about": "The person's own default styles for documents, as the document editor\nwrites them (Format › Paragraph styles › Options); null for none." },
+        { "goName": "OfficeView", "jsonName": "officeView", "goType": "map[string]map[string]bool", "tsType": "Partial<Record<\"docx\" | \"xlsx\" | \"pptx\", Record<string, boolean>>>", "about": "The office editors' View toggles the person keeps, by kind of file, each\ntoggle by its name." }
+      ]
+    },
+    {
+      "goName": "organizationLetsWire",
+      "tsName": "OrganizationLets",
+      "about": "What the organization lets a person do, as its administrators set it,\nand its name.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "about": "The server's name, in the person's language." },
+        { "goName": "CreateFiles", "jsonName": "createFiles", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CreateDocuments", "jsonName": "createDocuments", "goType": "bool", "tsType": "boolean", "about": "A new document is a file too." },
+        { "goName": "SharingSuggestions", "jsonName": "sharingSuggestions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "HighlightExternalFiles", "jsonName": "highlightExternalFiles", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Offline", "jsonName": "offline", "goType": "bool", "tsType": "boolean" },
+        { "goName": "RestoreVersions", "jsonName": "restoreVersions", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ViewHistory", "jsonName": "viewHistory", "goType": "bool", "tsType": "boolean" },
+        { "goName": "TargetAudiences", "jsonName": "targetAudiences", "goType": "[]targetAudienceWire", "tsType": "TargetAudience[]", "about": "Whom the person may open an item to by its domain, the first the one\ngeneral access is given to by default." }
+      ]
+    },
+    {
+      "goName": "settingsChangeWire",
+      "tsName": "SettingsChange",
+      "about": "The settings a change sets; one it leaves out, or gives as null, stays\nas it was — but for documentStyles, whose null forgets them.",
+      "fields": [
+        { "goName": "StartPage", "jsonName": "startPage", "goType": "*string", "tsType": "Settings[\"startPage\"]", "optional": true },
+        { "goName": "Appearance", "jsonName": "appearance", "goType": "*string", "tsType": "Settings[\"appearance\"]", "optional": true },
+        { "goName": "Density", "jsonName": "density", "goType": "*string", "tsType": "Settings[\"density\"]", "optional": true },
+        { "goName": "OpenPdfs", "jsonName": "openPdfs", "goType": "*string", "tsType": "Settings[\"openPdfs\"]", "optional": true },
+        { "goName": "ShowWorkspaces", "jsonName": "showWorkspaces", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "HoverCards", "jsonName": "hoverCards", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Sounds", "jsonName": "sounds", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "SharingSuggestions", "jsonName": "sharingSuggestions", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "FoldersFirst", "jsonName": "foldersFirst", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "NotifyBrowser", "jsonName": "notifyBrowser", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "NotifyEmail", "jsonName": "notifyEmail", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "NotifyDigest", "jsonName": "notifyDigest", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "HangulFiles", "jsonName": "hangulFiles", "goType": "*bool", "tsType": "boolean | null", "optional": true },
+        { "goName": "ViewHistory", "jsonName": "viewHistory", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "DefaultApps", "jsonName": "defaultApps", "goType": "*[]string", "tsType": "string[]", "optional": true, "about": "Those of the given the person may use." },
+        { "goName": "DocumentStyles", "jsonName": "documentStyles", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "An object of up to 16 KB, or null to forget them." },
+        { "goName": "OfficeView", "jsonName": "officeView", "goType": "*json.RawMessage", "tsType": "Settings[\"officeView\"]", "optional": true, "about": "Every kind's toggles at once: an object of the kinds, each of names to\ntrue or false." }
+      ]
+    }
+  ]
+}

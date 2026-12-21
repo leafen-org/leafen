@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { useTranslation } from "react-i18next";
 import type { KeptImportBatch } from "@/lib/importBatchMemory";
 import styles from "./ImportDialog.module.css";
@@ -21,8 +22,8 @@ export function ImportBatchUnfinished({ kept, done, sending }: {
     <div className={styles.serverStatus} role="status" data-import-unfinished>
       {t(sending ? "batch.unfinishedSending" : "batch.unfinished", {
         names: kept.fileCount > kept.names.length
-          ? t("batch.moreNames", { names: kept.names.join(", "), count: kept.fileCount - kept.names.length })
-          : kept.names.join(", "),
+          ? t("batch.moreNames", { names: kept.names.map(fileNameInLine).join(", "), count: kept.fileCount - kept.names.length })
+          : kept.names.map(fileNameInLine).join(", "),
         imported: done, total: kept.total, remaining: kept.total - done,
       })}
     </div>

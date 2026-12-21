@@ -3,6 +3,7 @@ package messenger
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -144,7 +145,7 @@ func (w *web) listsDownloadStart(ctx context.Context, call *slackapi.Call) (slac
 	if _, err := exportFormat(call); err != nil {
 		return nil, err
 	}
-	job, err := ids.Named("Le", 10)
+	job, err := ids.Named(exportJob, 10)
 	return slackapi.Result{"job_id": job}, err
 }
 
@@ -170,20 +171,43 @@ func (w *web) listsDownloadGet(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	if !strings.HasPrefix(arg(call, "job_id"), "Le") {
+	if !strings.HasPrefix(arg(call, "job_id"), exportJob) {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	archived := "0"
-	if flag(call, "include_archived") {
-		archived = "1"
-	}
-	until := w.now().Add(exportLife).Unix()
-	sig, err := w.sign(ctx, exportOf(open.file.ID, open.me.user.ID, format, archived), until)
+	address, err := w.listAddress(ctx, open.file.ID, open.file.Title, open.me.user.ID, format, flag(call, "include_archived"), exportWith(call))
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"status": "COMPLETED", "download_url": fmt.Sprintf("%sexports/%s/%s.%s?as=%s&archived=%s&exp=%d&sig=%s",
-		Prefix, open.file.ID, url.PathEscape(exportName(open.file.Title)), format, open.me.user.ID, archived, until, sig)}, nil
+	return slackapi.Result{"status": "COMPLETED", "download_url": address}, nil
+}
+
+// exportJob begins the ID of a job writing a list out.
+const exportJob = "Le"
+
+// listAddress is where a list is downloaded, signed for a while for the
+// one who asked; with is what its JSON takes besides its items (exportWith).
+func (w *web) listAddress(ctx context.Context, list, title, person, format string, whole bool, with string) (string, error) {
+	archived := "0"
+	if whole {
+		archived = "1"
+	}
+	until := w.now().Add(exportLife).Unix()
+	sig, err := w.sign(ctx, exportOf(list, person, format, archived)+with, until)
+	if err != nil {
+		return "", err
+	}
+	if with != "" {
+		with = "&with=" + with
+	}
+	return fmt.Sprintf("%sexports/%s/%s.%s?as=%s&archived=%s%s&exp=%d&sig=%s", Prefix, list, url.PathEscape(exportName(title)), format, person, archived, with, until, sig), nil
+}
+
+// exportHead says what a list written out is: a file to keep, by its name.
+func exportHead(header http.Header, name, format string) {
+	header.Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(name))
+	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Cache-Control", "private, no-store")
+	header.Set("Content-Type", map[string]string{"csv": "text/csv; charset=utf-8", "json": "application/json; charset=utf-8"}[format])
 }
 
 func exportOf(list, person, format, archived string) string {
@@ -213,12 +237,20 @@ func (w *web) serveList(response http.ResponseWriter, request *http.Request) {
 	if strings.HasSuffix(name, ".json") {
 		format = "json"
 	}
-	if !w.signedOK(ctx, exportOf(id, query.Get("as"), format, query.Get("archived")), query) {
+	with := query.Get("with")
+	if !w.signedOK(ctx, exportOf(id, query.Get("as"), format, query.Get("archived"))+with, query) {
 		http.Error(response, "invalid_link", http.StatusForbidden)
 		return
 	}
 	data := w.service.Data()
 	file, err := data.FileByID(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		// One a shared channel's host keeps.
+		if server, err := data.RemoteCanvas(ctx, id); err == nil {
+			w.serveHostList(response, request, server, id, name, format)
+			return
+		}
+	}
 	if err != nil {
 		http.Error(response, "list_not_found", http.StatusNotFound)
 		return
@@ -238,20 +270,21 @@ func (w *web) serveList(response http.ResponseWriter, request *http.Request) {
 		http.Error(response, "service_unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	header := response.Header()
-	header.Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(name))
-	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Cache-Control", "private, no-store")
 	if format == "json" {
-		header.Set("Content-Type", "application/json; charset=utf-8")
+		items := itemObjects(file.ID, open.list.Columns, docs)
+		if err := w.exportBesides(ctx, open, items, with); err != nil {
+			http.Error(response, "service_unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		exportHead(response.Header(), name, format)
 		_ = json.NewEncoder(response).Encode(map[string]any{"id": file.ID, "title": file.Title, "schema": open.list.Columns,
-			"views": open.list.Views, "items": itemObjects(file.ID, open.list.Columns, docs)})
+			"views": open.list.Views, "items": items})
 		return
 	}
-	header.Set("Content-Type", "text/csv; charset=utf-8")
+	exportHead(response.Header(), name, format)
 	// A spreadsheet reads the words of every language by this mark.
 	_, _ = response.Write([]byte("\xef\xbb\xbf"))
-	_ = listdoc.WriteCSV(response, open.list.Columns, docs, names)
+	_ = listdoc.WriteCSV(response, w.headed(ctx, me, open.list.Columns), docs, names)
 }
 
 // exporter is who a list's address was signed for, as a caller.

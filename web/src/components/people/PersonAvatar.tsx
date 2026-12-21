@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
 import { AVATAR_ICONS, type AvatarIconName } from "@/avatarIcons.generated";
 import type { AVATAR_ICON_FINE_WEIGHTS } from "@/avatarIconFineWeights.generated";
+import { AddressPicture } from "@/components/AddressPicture";
 import { SuspendedPersonGlyph } from "@/components/SuspendedPersonGlyph";
 import { safePresentationImage } from "@/components/page/pagePresentation";
 import { personAvatarValue, personIsBot, personName, personSuspended } from "@/lib/peopleDirectory";
@@ -143,7 +144,7 @@ export function PersonAvatar({ userId, avatar, name, size = 20, className, title
     // A photo kept with the account lives on the server the person is on.
     const image = safePresentationImage(value);
     const src = image.startsWith("/api/") ? serverPath(image) : image;
-    return <span className={classes} style={style} data-avatar="image" data-avatar-bot={integration} title={title} aria-hidden="true"><img src={src} alt="" loading="lazy" /></span>;
+    return <span className={classes} style={style} data-avatar="image" data-avatar-bot={integration} title={title} aria-hidden="true"><AddressPicture src={src} alt="" loading="lazy" /></span>;
   }
   // An emoji chosen before line icons existed stays; a connection's own icon.
   if (kind === "emoji") {

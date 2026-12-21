@@ -54,26 +54,74 @@ export function Submenu(props: { className?: string; children: ReactNode }) {
   );
 }
 
+// How long another item of the menu is passed over on the way to the submenu
+// before it closes (Slack's: 150 ms).
+const PASSING = 150;
+const ITEM = 'button, a, label, [role^="menuitem"]';
+
+/**
+ * Closes an open submenu as the pointer leaves it and its row, as Slack's
+ * does: out of the menu, or straight onto another of its items, at once. On
+ * what is no item — a line between them — it stays, and an item reached over
+ * that is given a moment: the pointer goes to the submenu aslant, over the
+ * items below its row, and it must still be there. It answers what the row's
+ * holder hears the pointer by.
+ */
+function useLeaving(open: boolean, close: () => void, stays?: (holder: HTMLElement) => boolean) {
+  const closing = useRef(close);
+  closing.current = () => void (holder.current && stays?.(holder.current) ? undefined : close());
+  const holder = useRef<HTMLDivElement | null>(null);
+  const stop = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (!open) stop.current();
+    return () => stop.current();
+  }, [open]);
+  const onMouseLeave = (event: MouseEvent<HTMLDivElement>) => {
+    const row = (holder.current = event.currentTarget);
+    const menu = row.parentElement?.closest(".m-menu");
+    const between = (on: EventTarget | null) => on instanceof Element && Boolean(menu?.contains(on)) && !on.closest(ITEM);
+    stop.current();
+    if (!between(event.relatedTarget)) return closing.current();
+    let timer = 0;
+    const moved = ({ relatedTarget: target }: globalThis.MouseEvent) => {
+      if (between(target) || (target instanceof Node && row.contains(target))) return;
+      const item = target instanceof Element && menu?.contains(target);
+      // Another row's submenu opens there: never two at once.
+      if (item && !target.closest(".m-submenu-holder")) timer ||= window.setTimeout(() => (stop.current(), closing.current()), PASSING);
+      else (stop.current(), closing.current());
+    };
+    // Heard as the pointer goes out of what it was on, before the rows hear it
+    // come (React tells that by the same event): one closes, the next opens.
+    document.addEventListener("mouseout", moved, true);
+    stop.current = () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("mouseout", moved, true);
+    };
+  };
+  return { onMouseLeave, back: () => stop.current() };
+}
+
 /**
  * A menu's row opening a submenu beside it, as Slack's: the pointer on it
- * opens it, and off the row and the submenu closes it; a press opens it and
- * never closes it — a finger's tap comes as the pointer arriving, then the
- * press, and a press after the pointer opened it would have shut it —;
- * →, Enter and Space open it with its first item focused, and ← or Esc in it
- * close it alone, the row focused again. `onLeave` is what the pointer
- * leaving does, where that isn't closing it.
+ * opens it, and gone from the row and the submenu closes it (useLeaving); a
+ * press opens it and never closes it — a finger's tap comes as the pointer
+ * arriving, then the press, and a press after the pointer opened it would
+ * have shut it —; →, Enter and Space open it with its first item focused, and
+ * ← or Esc in it close it alone, the row focused again. `stays` says whether
+ * it stays open as the pointer leaves, where it does (one being written in).
  */
 export function SubmenuRow(props: {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
-  onLeave?: (event: MouseEvent<HTMLDivElement>) => void;
+  stays?: (holder: HTMLElement) => boolean;
   row: ReactNode;
   rowClass?: string;
   children: ReactNode;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const leaving = useLeaving(props.open, props.onClose, props.stays);
   // Opened by a key, the submenu's first item takes the focus as it shows.
   const byKey = useRef(false);
   const submenu = () => holder.current?.querySelector('[role="menu"]');
@@ -91,8 +139,8 @@ export function SubmenuRow(props: {
     <div
       ref={holder}
       className="m-submenu-holder"
-      onMouseEnter={props.onOpen}
-      onMouseLeave={props.onLeave ?? props.onClose}
+      onMouseEnter={() => (leaving.back(), props.onOpen())}
+      onMouseLeave={leaving.onMouseLeave}
       onKeyDown={(event) => {
         const target = event.target as HTMLElement;
         if (target === button.current) {

@@ -27,6 +27,16 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* The name and what it says of itself give way, what it says first; what
+   stands after them — whether it is published, the button that publishes
+   it, its menu — keeps its words whole on one line. */
+.m-wf-head .m-wf-name span {
+  flex-shrink: 4;
+}
+.m-wf-head > :not(.m-wf-name, .m-viewer-gap) {
+  flex: none;
+  white-space: nowrap;
+}
 
 /* A saved form under its step: its title, then its questions. */
 .m-wf-card:has(.m-wf-form-says) {
@@ -341,4 +351,14 @@
   .m-wf-fixed-tip::after {
     inset-inline-start: 30px;
   }
+}
+/* A web request address made anew, under it at its end: a link's words. */
+.m-wf-renew {
+  align-self: flex-end;
+  color: var(--m-link);
+  font-size: 13px;
+}
+.m-wf-renew[aria-busy] {
+  color: var(--m-text-dim);
+  cursor: progress;
 }

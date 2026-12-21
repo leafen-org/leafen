@@ -28,15 +28,15 @@ index 615215b..6f6062f 100644
  use draw::{Block, PrintedBlock, draw_block, draw_block_links, draw_headings, make_block, printed_target};
 diff --git a/crates/engine/src/cmd/print/rich_text.rs b/crates/engine/src/cmd/print/rich_text.rs
 new file mode 100644
-index 0000000..f4df161
+index 0000000..08b446a
 --- /dev/null
 +++ b/crates/engine/src/cmd/print/rich_text.rs
-@@ -0,0 +1,151 @@
-+//! Cells formatted in part on the printed page: a cell whose text is one of the workbook's strings
+@@ -0,0 +1,169 @@
++//! Cells formatted in part on the printed page: a cell that holds one of the workbook's strings
 +//! with runs in fonts of their own sets each run in its face, size, colour, underline and strike
 +//! line, as the grid draws it. Turned and stacked text prints as before.
 +
-+use gridcraft_model::{Font as CellFont, RichRun, Underline, VertAlign, Workbook};
++use gridcraft_model::{Cell, Font as CellFont, RichRun, Underline, VertAlign, Workbook};
 +
 +use super::draw::rgb_of;
 +use super::{Font, Page, Point, Rgb, TextDirection, Value};
@@ -66,16 +66,13 @@ index 0000000..f4df161
 +}
 +
 +impl<'a> RichText<'a> {
-+    /// The runs of `v`, when it is a string formatted in part and `text`, what the cell prints, is it.
-+    pub(super) fn find(wb: &'a Workbook, v: &Value, text: &str, cell: &'a CellFont, color: Rgb) -> Option<RichText<'a>> {
-+        if wb.rich_strings.is_empty() {
-+            return None;
-+        }
-+        let Value::Text(s) = v else { return None };
-+        if s.as_ref() != text {
-+            return None;
-+        }
-+        wb.rich_strings.get(s).map(|runs| RichText { runs, cell, color, wb })
++    /// The runs of the string `held`, the cell, holds, when it is formatted in part and `text`,
++    /// what the cell prints, is it.
++    pub(super) fn find(wb: &'a Workbook, held: Option<&Cell>, text: &str, cell: &'a CellFont, color: Rgb) -> Option<RichText<'a>> {
++        let held = held?;
++        let runs = wb.rich_strings.of(held)?;
++        let Value::Text(s) = &held.value else { return None };
++        (s.as_ref() == text).then_some(RichText { runs, cell, color, wb })
 +    }
 +
 +    /// The pieces of `line`, a left-to-right line of the cell's text as printed (its line breaks
@@ -131,6 +128,23 @@ index 0000000..f4df161
 +    pieces.iter().map(|p| gridcraft_pdf::text_width_with_direction(p.font, p.size, &p.text, TextDirection::LeftToRight)).sum()
 +}
 +
++/// How wide a cell's `text` prints on one line at `size`: run by run where the cell is formatted
++/// in part and the line goes left to right, else in the cell's `font`.
++pub(super) fn text_width(rich: Option<&RichText<'_>>, font: Font, size: f32, text: &str, direction: TextDirection) -> f32 {
++    rich.filter(|_| direction != TextDirection::RightToLeft)
++        .and_then(|r| r.width(text, size))
++        .unwrap_or_else(|| gridcraft_pdf::text_width_with_direction(font, size, text, direction))
++}
++
++/// How wide a printed `line` is: its `pieces` where the cell is formatted in part, else the line in
++/// the cell's `font`.
++pub(super) fn line_width(pieces: Option<&[Piece]>, font: Font, size: f32, line: &str, direction: TextDirection) -> f32 {
++    match pieces {
++        Some(pieces) => width(pieces),
++        None => gridcraft_pdf::text_width_with_direction(font, size, line, direction),
++    }
++}
++
 +/// Prints `pieces` from `x` along the baseline `y`, each with its underline and strike line.
 +pub(super) fn draw(pg: &mut Page, x: f32, y: f32, pieces: &[Piece]) {
 +    let mut x = x;
@@ -172,38 +186,39 @@ index 0000000..f4df161
 +        let mut s = Session::new();
 +        s.new_workbook();
 +        s.execute("cell.set", json!({"cell": "A1", "input": "Total due"})).unwrap();
++        s.execute("cell.set", json!({"cell": "A3", "input": "Total due"})).unwrap();
 +        let bold = CellFont { bold: true, underline: Underline::Single, color: Color::Rgb(0xFF0000), ..CellFont::default() };
 +        let runs = vec![RichRun { text: "Total ".into(), font: None }, RichRun { text: "due".into(), font: Some(bold) }];
-+        std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb).rich_strings = RichStrings::from_items([("Total due".to_string(), runs)]);
++        let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
++        let Value::Text(string) = wb.sheet(0).unwrap().value(gridcraft_core::CellRef::new(0, 0)) else { panic!("A1 holds text") };
++        wb.rich_strings = RichStrings::from_items([(string, runs)]);
 +        let r = s.execute("file.exportPdf", json!({})).unwrap();
 +        let pdf = crate::io::base64_decode(r["base64"].as_str().unwrap()).unwrap();
 +        let pdf = String::from_utf8_lossy(&pdf);
 +        let (plain, bold) = (font_of(&pdf, "Total "), font_of(&pdf, "due"));
 +        assert!(plain.is_some() && bold.is_some() && plain != bold, "each run in its own face: {plain:?} {bold:?}");
 +        assert!(pdf.contains("1 0 0 rg"), "the bold run prints red");
++        assert!(font_of(&pdf, "Total due").is_some(), "the other cell of the same text prints plain, in one piece");
 +    }
 +}
 diff --git a/crates/engine/src/cmd/print/text.rs b/crates/engine/src/cmd/print/text.rs
-index 3c4c837..e0035ff 100644
+index 3c4c837..fafa590 100644
 --- a/crates/engine/src/cmd/print/text.rs
 +++ b/crates/engine/src/cmd/print/text.rs
 @@ -275,6 +275,7 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
          // The look's code, which a conditional format can override (#1163).
          crate::display::value_text_as(wb, &v, code)
      };
-+    let rich = super::rich_text::RichText::find(wb, &v, &text, &st.font, color);
++    let rich = super::rich_text::RichText::find(wb, sh.cell(c), &text, &st.font, color);
      if !wrap {
          text = text.replace(['\n', '\r'], " ");
      }
-@@ -282,10 +283,14 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
+@@ -282,10 +283,11 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
          return;
      }
      let direction = text_direction(st.align.reading_order.unwrap_or_default()).resolve(&text);
 -    let mut tw = gridcraft_pdf::text_width_with_direction(font, size, &text, direction);
-+    let measure = |size: f32| {
-+        let rich = rich.as_ref().filter(|_| direction != TextDirection::RightToLeft).and_then(|r| r.width(&text, size));
-+        rich.unwrap_or_else(|| gridcraft_pdf::text_width_with_direction(font, size, &text, direction))
-+    };
++    let measure = |size: f32| super::rich_text::text_width(rich.as_ref(), font, size, &text, direction);
 +    let mut tw = measure(size);
      if st.align.shrink && !wrap && tw > avail && tw > 0.0 {
          size = (size * avail / tw).max(1.0);
@@ -212,7 +227,7 @@ index 3c4c837..e0035ff 100644
      }
      if is_num && !wrap && tw > avail + 0.01 && !sh.show_formulas {
          let hash = gridcraft_pdf::text_width(font, size, "#").max(0.1);
-@@ -374,8 +379,13 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
+@@ -374,8 +376,10 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
          pg.restore();
          return;
      }
@@ -220,24 +235,235 @@ index 3c4c837..e0035ff 100644
      for (i, line) in lines.iter().enumerate() {
 -        let lw = gridcraft_pdf::text_width_with_direction(font, size, &line.text, line.direction);
 +        let pieces = rich.as_ref().and_then(|r| r.line(&line.text, line.direction, &mut from, size));
-+        let lw = match &pieces {
-+            Some(pieces) => super::rich_text::width(pieces),
-+            None => gridcraft_pdf::text_width_with_direction(font, size, &line.text, line.direction),
-+        };
++        let lw = super::rich_text::line_width(pieces.as_deref(), font, size, &line.text, line.direction);
          let lx = match h_align {
              HAlign::Right => x + w - pad - lw - indent,
              HAlign::Center => x + (w + across - lw) / 2.0,
-@@ -386,6 +396,10 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
+@@ -386,6 +390,8 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
              continue;
          }
          let lx = b.text_x(lx, lw);
-+        if let Some(pieces) = &pieces {
-+            super::rich_text::draw(pg, lx, ly, pieces);
-+            continue;
-+        }
++        // A line of a cell formatted in part prints run by run, each run with its own lines.
++        let None = pieces.as_deref().map(|pieces| super::rich_text::draw(pg, lx, ly, pieces)) else { continue };
          pg.text_with_direction(Point::new(lx, ly), size, font, color, &line.text, line.direction);
          if st.font.underline != Underline::None {
              let uw = (size * 0.06).max(0.2);
+diff --git a/crates/engine/src/io.rs b/crates/engine/src/io.rs
+index 63415fd..217729c 100644
+--- a/crates/engine/src/io.rs
++++ b/crates/engine/src/io.rs
+@@ -335,6 +335,8 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook,
+             // The file's band placement and cell count are derived state: rebuild them from the
+             // cells themselves, dropping what is outside the sheet grid (#1008).
+             let dropped: usize = wb.sheets.iter_mut().map(|sh| std::sync::Arc::make_mut(sh).cells.rebuild()).sum();
++            // The file keeps each cell's text: the cells it placed strings formatted in part at hold them again.
++            gridcraft_model::RichStrings::link_cells(&mut wb);
+             let mut warnings = Vec::new();
+             if dropped > 0 {
+                 warnings.push(format!("{name}: {dropped} cells outside the 1,048,576 × 16,384 grid were dropped"));
+diff --git a/crates/engine/src/macros/mod.rs b/crates/engine/src/macros/mod.rs
+index 5df8238..1ae63f6 100644
+--- a/crates/engine/src/macros/mod.rs
++++ b/crates/engine/src/macros/mod.rs
+@@ -213,6 +213,15 @@ pub fn json_bytes(wb: &Workbook) -> crate::Result<Vec<u8>> {
+     for m in &wb.macros {
+         check(m).map_err(crate::EngineError::Other)?;
+     }
++    // Strings formatted in part go with where the cells that hold them are, as the file keeps a
++    // cell's text alone.
++    let placed;
++    let wb = if wb.rich_strings.is_empty() {
++        wb
++    } else {
++        placed = Workbook { rich_strings: wb.rich_strings.placed(&wb.sheets), ..wb.clone() };
++        &placed
++    };
+     craft_gridcraft_format::write_with_kept(wb, "macros", &wb.macros_unread).map_err(|e| crate::EngineError::Other(e.to_string()))
+ }
+ 
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 098f714..3521ae2 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7408,6 +7408,7 @@ mod objects;
+ mod python_cells;
+ mod python_commands;
+ mod python_files;
++mod rich_text;
+ 
+ #[test]
+ fn text_to_columns_keeps_a_mid_field_quote() {
+diff --git a/crates/engine/src/tests/rich_text.rs b/crates/engine/src/tests/rich_text.rs
+new file mode 100644
+index 0000000..d407393
+--- /dev/null
++++ b/crates/engine/src/tests/rich_text.rs
+@@ -0,0 +1,165 @@
++//! Text formatted in part belongs to the cell that holds it: a plain cell of the same text, text
++//! typed into a cell and the same head on another sheet keep their own look while one cell's runs
++//! are opened, formatted, moved and saved.
++
++use std::io::{Cursor, Read, Write};
++
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++/// "Total due" with "due" red (item 0), and plain (item 1), as Excel keeps two items of one text
++/// whose runs differ: Jan!A1 and Feb!A1, the head each month's sheet repeats, hold item 0; Jan!A5
++/// holds item 1.
++fn months() -> Vec<u8> {
++    let ns = r#"xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships""#;
++    let rel = |id: &str, kind: &str, target: &str| {
++        format!(r#"<Relationship Id="{id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}" Target="{target}"/>"#)
++    };
++    let rels = |inner: String| {
++        format!(r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{inner}</Relationships>"#)
++    };
++    let sheet = |rows: &str| format!(r#"<?xml version="1.0"?><worksheet {ns}><sheetData>{rows}</sheetData></worksheet>"#);
++    let parts = [
++        (
++            "[Content_Types].xml",
++            r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/></Types>"#.to_string(),
++        ),
++        ("_rels/.rels", rels(rel("rId1", "officeDocument", "xl/workbook.xml"))),
++        (
++            "xl/workbook.xml",
++            format!(r#"<?xml version="1.0"?><workbook {ns}><sheets><sheet name="Jan" sheetId="1" r:id="rId1"/><sheet name="Feb" sheetId="2" r:id="rId2"/></sheets></workbook>"#),
++        ),
++        (
++            "xl/_rels/workbook.xml.rels",
++            rels(rel("rId1", "worksheet", "worksheets/sheet1.xml") + &rel("rId2", "worksheet", "worksheets/sheet2.xml") + &rel("rId3", "sharedStrings", "sharedStrings.xml")),
++        ),
++        ("xl/worksheets/sheet1.xml", sheet(r#"<row r="1"><c r="A1" t="s"><v>0</v></c></row><row r="5"><c r="A5" t="s"><v>1</v></c></row>"#)),
++        ("xl/worksheets/sheet2.xml", sheet(r#"<row r="1"><c r="A1" t="s"><v>0</v></c></row>"#)),
++        (
++            "xl/sharedStrings.xml",
++            r#"<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="3" uniqueCount="2"><si><r><t xml:space="preserve">Total </t></r><r><rPr><sz val="11"/><color rgb="FFFF0000"/><rFont val="Calibri"/></rPr><t>due</t></r></si><si><t>Total due</t></si></sst>"#.to_string(),
++        ),
++    ];
++    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
++    for (name, xml) in parts {
++        zip.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
++        zip.write_all(xml.as_bytes()).unwrap();
++    }
++    zip.finish().unwrap().into_inner()
++}
++
++fn open(s: &mut Session, name: &str, bytes: &[u8]) {
++    s.execute("file.open", json!({"name": name, "base64": crate::io::base64_encode(bytes)})).unwrap();
++}
++
++fn save(s: &mut Session, format: &str) -> Vec<u8> {
++    let r = s.execute("file.saveBytes", json!({"format": format})).unwrap();
++    crate::io::base64_decode(r["base64"].as_str().unwrap()).unwrap()
++}
++
++/// The contents of the string item a cell of a saved workbook holds; `sheet` counts from 1.
++fn item(bytes: &[u8], sheet: usize, cell: &str) -> String {
++    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
++    let mut part = |name: &str| {
++        let mut text = String::new();
++        zip.by_name(name).unwrap().read_to_string(&mut text).unwrap();
++        text
++    };
++    let sst = part("xl/sharedStrings.xml");
++    let items: Vec<&str> = sst.split("<si>").skip(1).map(|s| s.split("</si>").next().unwrap()).collect();
++    let xml = part(&format!("xl/worksheets/sheet{sheet}.xml"));
++    let c =
++        xml.split(&format!("<c r=\"{cell}\"")).nth(1).unwrap_or_else(|| panic!("no {cell} in sheet {sheet}: {xml}")).split("</c>").next().unwrap();
++    assert!(c.contains("t=\"s\""), "{cell} holds a shared string: {c}");
++    items[c.split("<v>").nth(1).unwrap().split("</v>").next().unwrap().parse::<usize>().unwrap()].to_string()
++}
++
++const PLAIN: &str = "<t>Total due</t>";
++const RED: &str = "FFFF0000";
++
++#[test]
++fn a_plain_cell_of_the_same_text_stays_plain() {
++    let mut s = s();
++    open(&mut s, "months.xlsx", &months());
++    s.execute("cell.set", json!({"cell": "Jan!C9", "input": "elsewhere"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert!(item(&saved, 1, "A1").contains(RED), "the cell formatted in part keeps its runs");
++    assert_eq!(item(&saved, 1, "A5"), PLAIN, "the plain cell of the same text gets none of them");
++    assert_eq!(item(&saved, 2, "A1"), item(&saved, 1, "A1"), "the cells of one item share it");
++}
++
++#[test]
++fn one_cells_format_stays_in_that_cell() {
++    let mut s = s();
++    open(&mut s, "months.xlsx", &months());
++    s.execute("home.italic", json!({"range": "Feb!A1"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    let feb = item(&saved, 2, "A1");
++    assert!(feb.contains("<i/>") && feb.contains(RED), "the cell formatted takes the italic, its runs with it: {feb}");
++    let jan = item(&saved, 1, "A1");
++    assert!(!jan.contains("<i/>") && jan.contains(RED), "the same head on another sheet keeps its runs: {jan}");
++    assert_eq!(item(&saved, 1, "A5"), PLAIN);
++    s.execute("edit.undo", json!({})).unwrap();
++    let undone = save(&mut s, "xlsx");
++    assert!(!item(&undone, 2, "A1").contains("<i/>"), "undo takes the italic back");
++    s.execute("edit.redo", json!({})).unwrap();
++    let redone = save(&mut s, "xlsx");
++    assert!(item(&redone, 2, "A1").contains("<i/>") && !item(&redone, 1, "A1").contains("<i/>"));
++}
++
++#[test]
++fn text_typed_into_a_cell_is_plain() {
++    let mut s = s();
++    open(&mut s, "months.xlsx", &months());
++    s.execute("cell.set", json!({"cell": "Jan!C1", "input": "Total due"})).unwrap();
++    s.execute("cell.set", json!({"cell": "Feb!A1", "input": "Total due"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert_eq!(item(&saved, 1, "C1"), PLAIN, "a new cell given the text is plain");
++    assert_eq!(item(&saved, 2, "A1"), PLAIN, "a cell given its text again is plain, as one given another text");
++    assert!(item(&saved, 1, "A1").contains(RED), "the cell formatted in part keeps its runs");
++}
++
++#[test]
++fn a_cell_keeps_its_runs_where_it_goes() {
++    let mut s = s();
++    open(&mut s, "months.xlsx", &months());
++    s.execute("edit.cut", json!({"range": "Jan!A1"})).unwrap();
++    s.execute("sheet.activate", json!({"sheet": "Feb"})).unwrap();
++    s.execute("edit.paste", json!({"at": "C3"})).unwrap();
++    s.execute("home.insertRows", json!({"rows": "1", "sheet": "Feb"})).unwrap();
++    s.execute("edit.copy", json!({"range": "Jan!A5"})).unwrap();
++    s.execute("edit.paste", json!({"at": "D1"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert!(item(&saved, 2, "C4").contains(RED), "cut, pasted on another sheet and moved down by a row, it keeps its runs");
++    assert!(item(&saved, 2, "A2").contains(RED), "the head moved down by the row keeps its runs");
++    assert_eq!(item(&saved, 2, "D1"), PLAIN, "a copy of the plain cell is plain");
++    assert_eq!(item(&saved, 1, "A5"), PLAIN);
++}
++
++#[test]
++fn a_sort_takes_each_cells_runs_with_it() {
++    let mut s = s();
++    open(&mut s, "months.xlsx", &months());
++    s.execute("cell.set", json!({"cell": "Jan!B1", "input": "2"})).unwrap();
++    s.execute("cell.set", json!({"cell": "Jan!B5", "input": "1"})).unwrap();
++    s.execute("data.sortAscending", json!({"range": "Jan!A1:B5", "column": "B"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert_eq!(item(&saved, 1, "A1"), PLAIN, "the plain cell sorted first stays plain");
++    assert!(item(&saved, 1, "A2").contains(RED), "the cell formatted in part sorted after it keeps its runs");
++}
++
++#[test]
++fn the_workbooks_own_format_keeps_each_cells_runs() {
++    let mut s = s();
++    open(&mut s, "months.xlsx", &months());
++    s.execute("home.italic", json!({"range": "Feb!A1"})).unwrap();
++    let json = save(&mut s, "json");
++    let mut again = super::s();
++    open(&mut again, "months.json", &json);
++    let saved = save(&mut again, "xlsx");
++    assert!(item(&saved, 1, "A1").contains(RED) && !item(&saved, 1, "A1").contains("<i/>"));
++    assert!(item(&saved, 2, "A1").contains(RED) && item(&saved, 2, "A1").contains("<i/>"));
++    assert_eq!(item(&saved, 1, "A5"), PLAIN);
++}
 diff --git a/crates/model/src/lib.rs b/crates/model/src/lib.rs
 index 9ee52a8..bcaf24c 100644
 --- a/crates/model/src/lib.rs
@@ -260,18 +486,20 @@ index 9ee52a8..bcaf24c 100644
  pub use style::{
 diff --git a/crates/model/src/rich_text.rs b/crates/model/src/rich_text.rs
 new file mode 100644
-index 0000000..eeaa4a4
+index 0000000..f1aadfa
 --- /dev/null
 +++ b/crates/model/src/rich_text.rs
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,318 @@
 +//! Text formatted in part: a string item whose runs (`<r>`) carry fonts of their own, such as a
 +//! cell where one word is bold or red.
 +
 +use std::collections::BTreeMap;
 +use std::sync::Arc;
 +
-+use serde::{Deserialize, Serialize};
++use gridcraft_core::{CellRef, RangeRef, Value};
++use serde::{Deserialize, Deserializer, Serialize, Serializer};
 +
++use crate::Cell;
 +use crate::style::Font;
 +
 +/// One run of a string formatted in part: its text and, when the run states a font of its own
@@ -286,27 +514,43 @@ index 0000000..eeaa4a4
 +    pub font: Option<Font>,
 +}
 +
-+/// The workbook's strings formatted in part, each by its text.
++/// A string formatted in part — the very string its cells hold — and its runs. `cells` is where
++/// the workbook's own format finds those cells again, as it saves a cell's string by its text.
++#[derive(Clone, Debug, Serialize, Deserialize)]
++struct RichString {
++    #[serde(rename = "text")]
++    string: Arc<str>,
++    runs: Vec<RichRun>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    cells: Vec<(usize, CellRef)>,
++}
++
++/// The workbook's strings formatted in part, each with the string its cells hold.
 +///
-+/// Keyed by text, as [`crate::PhoneticString`] is, because the text is all a cell keeps of its
-+/// string: a cell holding the text is drawn and saved with its runs, and a cell whose text is
-+/// changed is plain again. Two items of the same text with different runs keep the first. Shared,
-+/// so a copy of the workbook (every edit's undo step) doesn't copy it.
-+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-+#[serde(transparent)]
-+pub struct RichStrings(Arc<BTreeMap<String, Vec<RichRun>>>);
++/// A cell's runs belong to the string its value holds (the `Arc<str>` of [`Value::Text`]), not to
++/// its text, as an Excel cell's belong to the string item it points at: the cells of one item of a
++/// file hold one string and share its runs, and a cell moved, sorted, copied or kept in an undo
++/// step holds it still; another cell of the same text — another item of the file, text typed in, a
++/// formula's result — holds another string, plain. Formatting one cell gives that cell a string of
++/// its own ([`restyle_runs`]). The table holds each of its strings, so no other string takes one's
++/// place in memory. Shared, so a copy of the workbook (every edit's undo step) doesn't copy it.
++#[derive(Clone, Debug, Default)]
++pub struct RichStrings(Arc<BTreeMap<usize, RichString>>);
++
++/// Where `string` is, which tells it from another string of the same text.
++fn key(string: &Arc<str>) -> usize {
++    Arc::as_ptr(string).cast::<u8>().addr()
++}
 +
 +impl RichStrings {
-+    /// The strings of `items` whose runs hold a font of their own and make up their text; the
-+    /// first of the same text wins.
-+    pub fn from_items(items: impl IntoIterator<Item = (String, Vec<RichRun>)>) -> RichStrings {
-+        let mut map = BTreeMap::new();
-+        for (text, runs) in items {
-+            if Self::fits(&text, &runs) {
-+                map.entry(text).or_insert(runs);
-+            }
++    /// The strings of `items` whose runs hold a font of their own and make up their text, each
++    /// with its runs.
++    pub fn from_items(items: impl IntoIterator<Item = (Arc<str>, Vec<RichRun>)>) -> RichStrings {
++        let mut rich = RichStrings::default();
++        for (string, runs) in items {
++            rich.insert(string, runs);
 +        }
-+        RichStrings(Arc::new(map))
++        rich
 +    }
 +
 +    /// Whether `runs` belong with `text`: they make it up and one has a font of its own.
@@ -321,9 +565,30 @@ index 0000000..eeaa4a4
 +        }
 +    }
 +
-+    /// The runs of the string `text`, when it is formatted in part.
-+    pub fn get(&self, text: &str) -> Option<&[RichRun]> {
-+        self.0.get(text).map(Vec::as_slice)
++    /// Keeps `runs` with `string`, when they belong with its text ([`RichStrings::fits`]).
++    pub fn insert(&mut self, string: Arc<str>, runs: Vec<RichRun>) -> bool {
++        if !Self::fits(&string, &runs) {
++            return false;
++        }
++        Arc::make_mut(&mut self.0).insert(key(&string), RichString { string, runs, cells: Vec::new() });
++        true
++    }
++
++    /// The runs of `string` itself, when it is formatted in part.
++    pub fn get(&self, string: &Arc<str>) -> Option<&[RichRun]> {
++        self.0.get(&key(string)).filter(|r| Arc::ptr_eq(&r.string, string)).map(|r| r.runs.as_slice())
++    }
++
++    /// The runs of the string `cell` holds, when it is formatted in part. A formula's result is
++    /// plain, as in Excel, whatever string it gives.
++    pub fn of(&self, cell: &Cell) -> Option<&[RichRun]> {
++        if self.0.is_empty() || cell.formula.is_some() || cell.py.is_some() {
++            return None;
++        }
++        match &cell.value {
++            Value::Text(string) => self.get(string),
++            _ => None,
++        }
 +    }
 +
 +    pub fn is_empty(&self) -> bool {
@@ -334,36 +599,127 @@ index 0000000..eeaa4a4
 +        self.0.len()
 +    }
 +
-+    /// Changes the fonts of the runs of each of `texts` that have one with `f`.
-+    pub fn restyle(&mut self, texts: &[String], f: impl Fn(&mut Font)) {
-+        if !texts.iter().any(|t| self.0.contains_key(t)) {
-+            return;
-+        }
-+        let map = Arc::make_mut(&mut self.0);
-+        for text in texts {
-+            for font in map.get_mut(text).into_iter().flatten().filter_map(|r| r.font.as_mut()) {
-+                f(font);
++    /// The strings the cells of `sheets` hold, each with where those cells are, for the
++    /// workbook's own format; a string no cell holds any longer is left out.
++    pub fn placed(&self, sheets: &[Arc<crate::Sheet>]) -> RichStrings {
++        let mut placed: BTreeMap<usize, RichString> = BTreeMap::new();
++        for (index, sheet) in sheets.iter().enumerate() {
++            for (at, cell) in sheet.cells.iter() {
++                let (Some(_), Value::Text(string)) = (self.of(cell), &cell.value) else { continue };
++                if let Some(found) = self.0.get(&key(string)) {
++                    placed.entry(key(string)).or_insert_with(|| RichString { cells: Vec::new(), ..found.clone() }).cells.push((index, at));
++                }
 +            }
 +        }
++        RichStrings(Arc::new(placed))
++    }
++
++    /// Gives the cells the workbook's own format placed each string at ([`RichStrings::placed`])
++    /// that string again, where a cell still holds its text; a string placed nowhere goes.
++    pub fn link_cells(wb: &mut crate::Workbook) {
++        let read = std::mem::take(&mut wb.rich_strings);
++        let mut linked = RichStrings::default();
++        for found in read.0.values() {
++            let mut held = false;
++            for &(index, at) in &found.cells {
++                let Some(cell) = wb.sheet_mut(index).and_then(|sh| sh.cells.get_mut(at)) else { continue };
++                if cell.formula.is_none() && cell.py.is_none() && matches!(&cell.value, Value::Text(t) if **t == *found.string) {
++                    cell.value = Value::Text(found.string.clone());
++                    held = true;
++                }
++            }
++            if held {
++                linked.insert(found.string.clone(), found.runs.clone());
++            }
++        }
++        wb.rich_strings = linked;
++    }
++}
++
++/// Whether `a` and `b` hold the same runs, each as often, in any order.
++fn same_items(a: &[&[RichRun]], b: &[&[RichRun]]) -> bool {
++    let mut left = b.to_vec();
++    a.len() == b.len() && a.iter().all(|runs| left.iter().position(|other| other == runs).map(|at| left.swap_remove(at)).is_some())
++}
++
++/// The runs of each string of `rich`, by its text.
++fn by_text(rich: &RichStrings) -> BTreeMap<&str, Vec<&[RichRun]>> {
++    let mut texts: BTreeMap<&str, Vec<&[RichRun]>> = BTreeMap::new();
++    for r in rich.0.values() {
++        texts.entry(&*r.string).or_default().push(r.runs.as_slice());
++    }
++    texts
++}
++
++/// The same strings formatted in part — their text and runs —, whichever cells hold them.
++impl PartialEq for RichStrings {
++    fn eq(&self, other: &Self) -> bool {
++        let (mine, theirs) = (by_text(self), by_text(other));
++        mine.len() == theirs.len() && mine.iter().all(|(text, runs)| theirs.get(text).is_some_and(|other| same_items(runs, other)))
++    }
++}
++
++/// In the workbook's own format, each string with its runs and the cells that hold it.
++impl Serialize for RichStrings {
++    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
++        s.collect_seq(self.0.values())
++    }
++}
++
++impl<'de> Deserialize<'de> for RichStrings {
++    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
++        // A file that kept them by their text alone, which can't say whose they are, opens
++        // without them.
++        #[derive(Deserialize)]
++        #[serde(untagged)]
++        enum Kept {
++            Placed(Vec<RichString>),
++            ByText(serde::de::IgnoredAny),
++        }
++        Ok(match Kept::deserialize(d)? {
++            Kept::Placed(strings) => RichStrings(Arc::new(strings.into_iter().map(|r| (key(&r.string), r)).collect())),
++            Kept::ByText(_) => RichStrings::default(),
++        })
 +    }
 +}
 +
 +/// A font format given to whole cells — bold, a colour, a size — reaches the runs of the strings
-+/// formatted in part those cells of `sheet` in `ranges` hold, as Excel gives it to every run.
-+pub fn restyle_runs(wb: &mut crate::Workbook, sheet: usize, ranges: &[gridcraft_core::RangeRef], f: impl Fn(&mut Font)) {
++/// formatted in part those cells of `sheet` in `ranges` hold, as Excel gives it to every run. The
++/// cells take a string of their own with the format, so another cell of the string, elsewhere in
++/// the workbook, keeps its runs as they are.
++pub fn restyle_runs(wb: &mut crate::Workbook, sheet: usize, ranges: &[RangeRef], f: impl Fn(&mut Font)) {
 +    if wb.rich_strings.is_empty() {
 +        return;
 +    }
 +    let Some(sh) = wb.sheet(sheet) else { return };
-+    let texts: Vec<String> = ranges
++    let chosen: Vec<(CellRef, Arc<str>)> = ranges
 +        .iter()
 +        .flat_map(|r| sh.cells.iter_range(*r))
-+        .filter_map(|(_, c)| match &c.value {
-+            gridcraft_core::Value::Text(t) => Some(t.to_string()),
++        .filter_map(|(at, c)| match (wb.rich_strings.of(c), &c.value) {
++            (Some(_), Value::Text(string)) => Some((at, string.clone())),
 +            _ => None,
 +        })
 +        .collect();
-+    wb.rich_strings.restyle(&texts, f);
++    let mut copies: BTreeMap<usize, Arc<str>> = BTreeMap::new();
++    for (_, string) in &chosen {
++        if copies.contains_key(&key(string)) {
++            continue;
++        }
++        let Some(runs) = wb.rich_strings.get(string) else { continue };
++        let mut runs = runs.to_vec();
++        for font in runs.iter_mut().filter_map(|r| r.font.as_mut()) {
++            f(font);
++        }
++        let copy: Arc<str> = Arc::from(&**string);
++        wb.rich_strings.insert(copy.clone(), runs);
++        copies.insert(key(string), copy);
++    }
++    let Some(sh) = wb.sheet_mut(sheet) else { return };
++    for (at, string) in chosen {
++        if let (Some(cell), Some(copy)) = (sh.cells.get_mut(at), copies.get(&key(&string))) {
++            cell.value = Value::Text(copy.clone());
++        }
++    }
 +}
 +
 +#[cfg(test)]
@@ -374,65 +730,101 @@ index 0000000..eeaa4a4
 +        Some(Font { bold: true, ..Font::default() })
 +    }
 +
++    fn cell(wb: &crate::Workbook, a1: &str) -> Cell {
++        wb.sheet(0).unwrap().cells.get(CellRef::parse(a1).unwrap()).unwrap().clone()
++    }
++
 +    #[test]
 +    fn runs_are_kept_only_where_they_make_up_their_text() {
 +        let good = vec![RichRun { text: "Total ".into(), font: None }, RichRun { text: "due".into(), font: bold() }];
 +        let plain = vec![RichRun { text: "Plain".into(), font: None }];
 +        let short = vec![RichRun { text: "Tot".into(), font: bold() }];
 +        let other = vec![RichRun { text: "Total ".into(), font: bold() }, RichRun { text: "owed".into(), font: None }];
-+        let rich = RichStrings::from_items([
-+            ("Total due".to_string(), good.clone()),
-+            ("Plain".to_string(), plain),
-+            ("Total".to_string(), short),
-+            ("Total due".to_string(), other),
-+        ]);
++        let (due, plain_text, due_again): (Arc<str>, Arc<str>, Arc<str>) = ("Total due".into(), "Plain".into(), "Total due".into());
++        let rich =
++            RichStrings::from_items([(due.clone(), good.clone()), (plain_text.clone(), plain), ("Total".into(), short), (due_again.clone(), other)]);
 +        assert_eq!(rich.len(), 1);
-+        assert_eq!(rich.get("Total due"), Some(good.as_slice()));
-+        assert_eq!(rich.get("Plain"), None);
++        assert_eq!(rich.get(&due), Some(good.as_slice()));
++        assert_eq!(rich.get(&plain_text), None);
++        assert_eq!(rich.get(&due_again), None, "another string of the same text keeps runs of its own, or none");
 +    }
 +
 +    #[test]
-+    fn a_whole_cell_format_reaches_its_runs() {
++    fn a_whole_cell_format_reaches_its_runs_and_no_other_cells() {
 +        let mut wb = crate::Workbook::new();
-+        let text = "plain bold";
++        let text: Arc<str> = "plain bold".into();
 +        let runs = vec![RichRun { text: "plain ".into(), font: None }, RichRun { text: "bold".into(), font: bold() }];
-+        wb.rich_strings = RichStrings::from_items([(text.to_string(), runs)]);
++        wb.rich_strings = RichStrings::from_items([(text.clone(), runs)]);
 +        if let Some(sh) = wb.sheet_mut(0) {
-+            sh.cells.set(gridcraft_core::CellRef::new(0, 0), crate::Cell::value(gridcraft_core::Value::text(text)));
++            for (a1, value) in [("A1", Value::Text(text.clone())), ("B1", Value::Text(text.clone())), ("C1", Value::text("plain bold"))] {
++                sh.cells.set(CellRef::parse(a1).unwrap(), Cell::value(value));
++            }
 +        }
-+        let before = wb.rich_strings.clone();
-+        let whole = gridcraft_core::RangeRef::parse("A1").expect("a range");
-+        restyle_runs(&mut wb, 0, &[whole], |f| f.italic = true);
-+        let runs = wb.rich_strings.get(text).expect("still formatted in part");
++        let before = wb.clone();
++        assert!(wb.rich_strings.of(&cell(&wb, "B1")).is_some(), "cells of one string share its runs");
++        assert!(wb.rich_strings.of(&cell(&wb, "C1")).is_none(), "a cell of the same text holding another string is plain");
++        restyle_runs(&mut wb, 0, &[RangeRef::parse("A1").unwrap()], |f| f.italic = true);
++        let runs = wb.rich_strings.of(&cell(&wb, "A1")).expect("still formatted in part");
 +        assert!(runs[1].font.as_ref().is_some_and(|f| f.italic && f.bold), "the run with a font of its own takes the italic");
 +        assert!(runs[0].font.is_none(), "a run in its cell's font follows the cell");
-+        assert!(before.get(text).is_some_and(|r| r[1].font.as_ref().is_some_and(|f| !f.italic)), "a copy (an undo step) keeps the runs as they were");
++        let other = wb.rich_strings.of(&cell(&wb, "B1")).expect("the other cell keeps its runs");
++        assert!(other[1].font.as_ref().is_some_and(|f| !f.italic), "the other cell of the string isn't formatted");
++        assert!(wb.rich_strings.of(&cell(&wb, "C1")).is_none());
++        let kept = before.rich_strings.of(&cell(&before, "A1"));
++        assert!(kept.is_some_and(|r| r[1].font.as_ref().is_some_and(|f| !f.italic)), "a copy (an undo step) keeps the runs as they were");
 +    }
 +
 +    #[test]
-+    fn rich_strings_round_trip_through_json() -> Result<(), serde_json::Error> {
-+        let rich = RichStrings::from_items([("ab".to_string(), vec![RichRun { text: "a".into(), font: bold() }, RichRun { text: "b".into(), font: None }])]);
-+        let json = serde_json::to_string(&rich)?;
-+        assert_eq!(serde_json::from_str::<RichStrings>(&json)?, rich);
++    fn a_formulas_result_is_plain() {
++        let text: Arc<str> = "Total due".into();
++        let rich = RichStrings::from_items([(text.clone(), vec![RichRun { text: "Total due".into(), font: bold() }])]);
++        let mut cell = Cell::value(Value::Text(text));
++        assert!(rich.of(&cell).is_some());
++        cell.formula = Some(Arc::new(crate::Formula::new("=A1")));
++        assert!(rich.of(&cell).is_none(), "=A1 gives the string, not its runs");
++    }
++
++    #[test]
++    fn rich_strings_round_trip_through_json_with_their_cells() -> Result<(), serde_json::Error> {
++        let mut wb = crate::Workbook::new();
++        let text: Arc<str> = "ab".into();
++        wb.rich_strings =
++            RichStrings::from_items([(text.clone(), vec![RichRun { text: "a".into(), font: bold() }, RichRun { text: "b".into(), font: None }])]);
++        if let Some(sh) = wb.sheet_mut(0) {
++            sh.cells.set(CellRef::new(0, 0), Cell::value(Value::Text(text)));
++            sh.cells.set(CellRef::new(4, 0), Cell::value(Value::text("ab")));
++        }
++        let json = serde_json::to_string(&wb.rich_strings.placed(&wb.sheets))?;
++        // Read back, each cell holds a string of its own, as the format keeps a cell's text.
++        let mut again = wb.clone();
++        again.sheet_mut(0).unwrap().cells.set(CellRef::new(0, 0), Cell::value(Value::text("ab")));
++        again.rich_strings = serde_json::from_str(&json)?;
++        RichStrings::link_cells(&mut again);
++        assert_eq!(again.rich_strings, wb.rich_strings);
++        assert!(again.rich_strings.of(&cell(&again, "A1")).is_some(), "the cell placed is formatted in part again");
++        assert!(again.rich_strings.of(&cell(&again, "A5")).is_none(), "the plain cell of the same text stays plain");
++        let by_text: RichStrings = serde_json::from_str(r#"{"ab": [{"text": "ab"}]}"#)?;
++        assert!(by_text.is_empty(), "a file that kept them by text alone opens without them");
 +        Ok(())
 +    }
 +}
 diff --git a/crates/model/src/workbook.rs b/crates/model/src/workbook.rs
-index e38c3d1..404a4dc 100644
+index e38c3d1..9756fbd 100644
 --- a/crates/model/src/workbook.rs
 +++ b/crates/model/src/workbook.rs
-@@ -292,6 +292,10 @@ pub struct Workbook {
+@@ -292,6 +292,11 @@ pub struct Workbook {
      /// which holds unmodelled parts), so it is saved to JSON as well as to XLSX.
      #[serde(default, skip_serializing_if = "Vec::is_empty")]
      pub phonetics: Vec<PhoneticString>,
-+    /// Strings formatted in part (runs with fonts of their own), by their text, so that a cell
-+    /// with one bold or coloured word is drawn and saved so.
++    /// Strings formatted in part (runs with fonts of their own), each with the string its cells
++    /// hold, so that a cell with one bold or coloured word is drawn and saved so, and another cell
++    /// of the same text isn't.
 +    #[serde(default, skip_serializing_if = "crate::RichStrings::is_empty")]
 +    pub rich_strings: crate::RichStrings,
      /// VBA project (`xl/vbaProject.bin`) carried through unchanged. GridCraft does not run
      /// macros; the blob is preserved so that saving a macro-enabled workbook never destroys the
      /// macros it arrived with. base64 in JSON. `None` = the workbook has no macros. Shared, so a
-@@ -635,6 +639,7 @@ impl Workbook {
+@@ -635,6 +640,7 @@ impl Workbook {
              custom_lists: vec![],
              cell_styles: vec![],
              phonetics: vec![],
@@ -453,14 +845,23 @@ index ee1413e..c613fc7 100644
  mod show;
  mod tables;
 diff --git a/crates/ui-egui/src/grid/quadrant.rs b/crates/ui-egui/src/grid/quadrant.rs
-index a222222..b97205d 100644
+index a222222..51ada8d 100644
 --- a/crates/ui-egui/src/grid/quadrant.rs
 +++ b/crates/ui-egui/src/grid/quadrant.rs
+@@ -1,7 +1,7 @@
+ use super::active_row::paint_active_row;
+ use super::cell_paint::{
+     Look, MergedArea, cell_job, cell_text_y, center_across_end, col32, display_text, galley_baseline_bounds, look, merged_edges, paint_border,
+-    paint_cell_galley, paint_cf_icon, painted_halign, rotated_text_pos, shrink_font, wrapped_cell_text_y,
++    paint_cf_icon, painted_halign, rotated_text_pos, shrink_font, wrapped_cell_text_y,
+ };
+ use super::geo::Geo;
+ use super::tables::{filter_button_rect, paint_filter_button};
 @@ -368,6 +368,7 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
          return;
      }
      let color = ncolor.unwrap_or(lk.text_color);
-+    let rich = super::rich_cell::RichCell::find(wb, &v, &text, &st.font);
++    let rich = super::rich_cell::RichCell::find(wb, sh.cell(c), &text, &st.font);
      let direction = crate::text_direction::cell_direction(st.align.reading_order, &text);
      let halign = match st.align.h {
          HAlign::General => match v {
@@ -474,19 +875,16 @@ index a222222..b97205d 100644
          job.direction = direction;
          job.halign_min_is_start = false;
          job.halign = match painted_halign(halign, geo.rtl) {
-@@ -402,7 +404,10 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
+@@ -402,7 +404,7 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
          let (text_top, text_bottom) = galley_baseline_bounds(&galley);
          let y = wrapped_cell_text_y(st.align.v, *rect, text_bottom - text_top, z) - text_top;
          let text_clip = wrapped_text_clip(p, *rect, &galley, y, st.align.v);
 -        paint_cell_galley(&p.with_clip_rect(text_clip), pos2(x, y), galley, color, bold_dx(size));
-+        match &rich {
-+            Some(r) => r.paint(&p.with_clip_rect(text_clip), pos2(x, y), galley, color, bold_dx(size)),
-+            None => paint_cell_galley(&p.with_clip_rect(text_clip), pos2(x, y), galley, color, bold_dx(size)),
-+        }
++        super::rich_cell::paint(rich.as_ref(), &p.with_clip_rect(text_clip), pos2(x, y), galley, color, bold_dx(size));
          return;
      }
      // Wrap Text off: Excel ignores the line breaks and draws the whole string on one line.
-@@ -417,7 +422,8 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
+@@ -417,7 +419,8 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
      let shrunk = small.is_some();
      let font = small.unwrap_or(font);
      let layout = |text: String| {
@@ -496,7 +894,7 @@ index a222222..b97205d 100644
          job.direction = direction;
          job.halign_min_is_start = false;
          p.layout_job(job)
-@@ -512,17 +518,25 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
+@@ -512,17 +515,22 @@ fn paint_cell(q: &QuadrantPaint<'_>, painted: &(CellRef, Rect, Look, Option<CfLo
          let angle = -(st.align.rotation as f32).to_radians();
          // Upright (±90°) wrapped text wraps to the row height: lines then stack across the column.
          let galley = if st.align.wrap && st.align.rotation.abs() == 90 {
@@ -511,32 +909,31 @@ index a222222..b97205d 100644
          };
          let pos = rotated_text_pos(*rect, galley.size(), angle, halign, st.align.v, pad, indent);
 -        paint_rotated_galley(&cp, pos, galley, color, angle, bold_dx(font.size));
-+        let rich_drawn = rich.as_ref().is_some_and(|r| r.drew(&galley));
-+        paint_rotated_galley(&cp, pos, galley, color, angle, if rich_drawn { 0.0 } else { bold_dx(font.size) });
-+    } else if let Some(r) = &rich {
-+        r.paint(&cp, pos2(x, y), galley.clone(), color, bold_dx(font.size));
++        let dx = super::rich_cell::turned_bold_dx(rich.as_ref(), &galley, bold_dx(font.size));
++        paint_rotated_galley(&cp, pos, galley, color, angle, dx);
      } else {
-         paint_cell_galley(&cp, pos2(x, y), galley.clone(), color, bold_dx(font.size));
+-        paint_cell_galley(&cp, pos2(x, y), galley.clone(), color, bold_dx(font.size));
++        super::rich_cell::paint(rich.as_ref(), &cp, pos2(x, y), galley.clone(), color, bold_dx(font.size));
      }
-+    if rich.as_ref().is_some_and(|r| r.drew(&galley)) {
-+        return;
-+    }
++    // A cell formatted in part has drawn its runs' own lines.
++    let None = rich.as_ref().filter(|r| r.drew(&galley)) else { return };
      paint_text_decorations(
          &cp,
          TextDecoration { x, y: y + text_top, width: w, height: text_height, color, underline: st.font.underline, strike: st.font.strike },
 diff --git a/crates/ui-egui/src/grid/rich_cell.rs b/crates/ui-egui/src/grid/rich_cell.rs
 new file mode 100644
-index 0000000..013d4c1
+index 0000000..831965e
 --- /dev/null
 +++ b/crates/ui-egui/src/grid/rich_cell.rs
-@@ -0,0 +1,210 @@
-+//! Cells formatted in part: a cell whose text is one of the workbook's strings with runs in fonts
-+//! of their own (one word bold, red, struck through…) draws each run in its font, as Excel does.
+@@ -0,0 +1,226 @@
++//! Cells formatted in part: a cell that holds one of the workbook's strings with runs in fonts of
++//! their own (one word bold, red, struck through…) draws each run in its font, as Excel does.
++//! Another cell of the same text, holding another string, is drawn plain.
 +
 +use std::sync::Arc;
 +
 +use egui::text::{LayoutJob, TextFormat};
-+use gridcraft_engine::model::{Font, RichRun, VertAlign};
++use gridcraft_engine::model::{Cell, Font, RichRun, VertAlign};
 +
 +use super::cell_paint::col32;
 +use super::{Color32, FontId, Painter, Pos2, Stroke, Underline, Value, Workbook, pos2, theme, vec2};
@@ -553,16 +950,13 @@ index 0000000..013d4c1
 +}
 +
 +impl<'a> RichCell<'a> {
-+    /// The runs of `v`, when it is a string formatted in part and `text`, what the cell shows, is it.
-+    pub(super) fn find(wb: &'a Workbook, v: &Value, text: &str, cell: &'a Font) -> Option<RichCell<'a>> {
-+        if wb.rich_strings.is_empty() {
-+            return None;
-+        }
-+        let Value::Text(s) = v else { return None };
-+        if s.as_ref() != text {
-+            return None;
-+        }
-+        wb.rich_strings.get(s).map(|runs| RichCell { runs, cell, wb })
++    /// The runs of the string `held`, the cell, holds, when it is formatted in part and `text`,
++    /// what the cell shows, is it.
++    pub(super) fn find(wb: &'a Workbook, held: Option<&Cell>, text: &str, cell: &'a Font) -> Option<RichCell<'a>> {
++        let held = held?;
++        let runs = wb.rich_strings.of(held)?;
++        let Value::Text(s) = &held.value else { return None };
++        (s.as_ref() == text).then_some(RichCell { runs, cell, wb })
 +    }
 +
 +    /// The runs' pieces of `text`, which is the string or the string without its line breaks
@@ -664,6 +1058,21 @@ index 0000000..013d4c1
 +    }
 +}
 +
++/// Paints a cell's galley: with its runs where the cell is formatted in part ([`RichCell::paint`]),
++/// else as a plain cell's, `bold_dx` its thickening.
++pub(super) fn paint(rich: Option<&RichCell<'_>>, p: &Painter, pos: Pos2, galley: Arc<egui::Galley>, color: Color32, bold_dx: f32) {
++    match rich {
++        Some(r) => r.paint(p, pos, galley, color, bold_dx),
++        None => super::cell_paint::paint_cell_galley(p, pos, galley, color, bold_dx),
++    }
++}
++
++/// How far turned text is drawn again to look bold: not at all for a galley laid out from a cell's
++/// runs, each in its own face, else `bold_dx`.
++pub(super) fn turned_bold_dx(rich: Option<&RichCell<'_>>, galley: &egui::Galley, bold_dx: f32) -> f32 {
++    if rich.is_some_and(|r| r.drew(galley)) { 0.0 } else { bold_dx }
++}
++
 +/// Underlines and strike lines under the letters of each run that has them, row by row. A row's
 +/// letters are the job's characters in order; `runs` holds each run's end in the text.
 +fn paint_run_lines(p: &Painter, pos: Pos2, galley: &egui::Galley, runs: &[(usize, &Font, Color32)]) {
@@ -716,19 +1125,20 @@ index 0000000..013d4c1
 +    use super::*;
 +    use gridcraft_engine::model::RichStrings;
 +
-+    fn workbook(runs: Vec<RichRun>) -> Workbook {
-+        let text: String = runs.iter().map(|r| r.text.as_str()).collect();
-+        Workbook { rich_strings: RichStrings::from_items([(text, runs)]), ..Workbook::default() }
++    /// A workbook whose string `held` is formatted in part with `runs`.
++    fn workbook(runs: Vec<RichRun>, held: &Cell) -> Workbook {
++        let Value::Text(string) = &held.value else { panic!("a string") };
++        Workbook { rich_strings: RichStrings::from_items([(string.clone(), runs)]), ..Workbook::default() }
 +    }
 +
 +    #[test]
 +    fn a_cell_formatted_in_part_draws_each_run_in_its_font() {
 +        let bold = Font { bold: true, color: gridcraft_engine::model::Color::Rgb(0xFF0000), size: 22.0, ..Font::default() };
-+        let wb = workbook(vec![RichRun { text: "Total ".into(), font: None }, RichRun { text: "due\nnow".into(), font: Some(bold) }]);
++        let held = Cell::value(Value::text("Total due\nnow"));
++        let wb = workbook(vec![RichRun { text: "Total ".into(), font: None }, RichRun { text: "due\nnow".into(), font: Some(bold) }], &held);
 +        let cell = Font::default();
-+        let v = Value::text("Total due\nnow");
 +        let font = FontId::proportional(22.0);
-+        let rich = RichCell::find(&wb, &v, "Total due\nnow", &cell).expect("the cell's string is formatted in part");
++        let rich = RichCell::find(&wb, Some(&held), "Total due\nnow", &cell).expect("the cell's string is formatted in part");
 +        let job = rich.job("Total due\nnow", &font, Color32::GRAY, f32::INFINITY, false).expect("its own text");
 +        assert_eq!(job.sections.len(), 2);
 +        assert_eq!(job.sections[0].format.color, Color32::GRAY, "a run without a font of its own takes the cell's");
@@ -737,45 +1147,51 @@ index 0000000..013d4c1
 +        let one_line = rich.job("Total duenow", &font, Color32::GRAY, f32::INFINITY, false).expect("the text without its breaks");
 +        assert_eq!(one_line.text, "Total duenow");
 +        assert!(rich.job("Total due", &font, Color32::GRAY, f32::INFINITY, false).is_none(), "another text is drawn plain");
-+        assert!(RichCell::find(&wb, &Value::text("Total"), "Total", &cell).is_none());
++        assert!(RichCell::find(&wb, Some(&Cell::value(Value::text("Total"))), "Total", &cell).is_none());
++        let same_text = Cell::value(Value::text("Total due\nnow"));
++        assert!(RichCell::find(&wb, Some(&same_text), "Total due\nnow", &cell).is_none(), "another cell of the same text is drawn plain");
 +    }
 +}
 diff --git a/crates/xlsx/src/lib.rs b/crates/xlsx/src/lib.rs
-index a153753..b575b15 100644
+index a153753..f98e8d7 100644
 --- a/crates/xlsx/src/lib.rs
 +++ b/crates/xlsx/src/lib.rs
-@@ -29,6 +29,7 @@ mod pivot;
+@@ -28,6 +28,7 @@ mod passthrough;
+ mod pivot;
  mod python_part;
  mod read;
- mod richdata;
 +mod rich_strings;
+ mod richdata;
  mod sheet_read;
  mod sheet_write;
- mod styles;
 diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
-index b52cbe5..3747061 100644
+index b52cbe5..64c0cd9 100644
 --- a/crates/xlsx/src/read.rs
 +++ b/crates/xlsx/src/read.rs
-@@ -20,6 +20,8 @@ pub struct Ctx<'a> {
+@@ -20,6 +20,9 @@ pub struct Ctx<'a> {
      pub sst: Vec<Arc<str>>,
      /// Phonetic (furigana) data of the shared strings, one entry per base text.
      pub phonetics: Vec<PhoneticString>,
-+    /// Strings formatted in part, read from the shared strings and inline strings.
-+    pub rich: Vec<(String, Vec<gridcraft_model::RichRun>)>,
++    /// Strings formatted in part, read from the shared strings and inline strings: each the
++    /// string its cells hold, with its runs.
++    pub rich: Vec<(Arc<str>, Vec<gridcraft_model::RichRun>)>,
      /// Cell format index → model style.
      pub xf_map: Vec<StyleId>,
      pub dxfs: Vec<Style>,
-@@ -193,6 +195,9 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
+@@ -193,7 +196,11 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
                      if !runs.is_empty() || props.is_some() {
                          phonetics.push(PhoneticString { text: text.clone(), runs, props });
                      }
+-                    sst.push(Arc::from(text));
++                    let string: Arc<str> = Arc::from(text);
 +                    if let Some(runs) = crate::rich_strings::read_runs(&si, &cx.palette) {
-+                        cx.rich.push((text.clone(), runs));
++                        cx.rich.push((string.clone(), runs));
 +                    }
-                     sst.push(Arc::from(text));
++                    sst.push(string);
                      Ok(())
                  });
-@@ -329,6 +334,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
+                 match res {
+@@ -329,6 +336,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
          report: ReadReport::default(),
          sst: vec![],
          phonetics: vec![],
@@ -783,7 +1199,7 @@ index b52cbe5..3747061 100644
          xf_map: vec![],
          dxfs: vec![],
          palette: crate::tables::INDEXED.to_vec(),
-@@ -572,6 +578,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
+@@ -572,6 +580,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
      crate::array_formula::apply_legacy(&mut wb, legacy_formulas, functions);
      wb.styles = cx.styles;
      wb.phonetics = cx.phonetics;
@@ -793,16 +1209,18 @@ index b52cbe5..3747061 100644
  
 diff --git a/crates/xlsx/src/rich_strings.rs b/crates/xlsx/src/rich_strings.rs
 new file mode 100644
-index 0000000..09c2557
+index 0000000..b550cce
 --- /dev/null
 +++ b/crates/xlsx/src/rich_strings.rs
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,150 @@
 +//! Strings formatted in part: string items whose runs (`<r>`) carry fonts of their own (`<rPr>`),
-+//! read from the shared strings and from cells' inline strings, and written back to the shared
-+//! strings. Behaviour reference: ISO/IEC 29500-1 §18.4.4 `r`, §18.4.7 `rPr` (`CT_RPrElt`, whose
++//! read from the shared strings and from cells' inline strings, each the string its cells hold, and
++//! written back to the shared strings, an item for each (a plain cell of the same text has its
++//! own). Behaviour reference: ISO/IEC 29500-1 §18.4.4 `r`, §18.4.7 `rPr` (`CT_RPrElt`, whose
 +//! elements may come in any order) and §18.4.8 `si`.
 +
 +use std::fmt::Write as _;
++use std::sync::Arc;
 +
 +use gridcraft_core::Value;
 +use gridcraft_model::{PhoneticString, RichRun};
@@ -825,18 +1243,20 @@ index 0000000..09c2557
 +    Some(runs)
 +}
 +
-+/// A cell's inline string (`<is>`): its text, with its runs kept when they have fonts of their own.
++/// A cell's inline string (`<is>`): its text, a string of its own, with its runs kept when they
++/// have fonts of their own.
 +pub(crate) fn inline(cx: &mut Ctx<'_>, s: &craft_xlsx::StringItem) -> Value {
++    let string: Arc<str> = Arc::from(s.text.as_ref());
 +    if s.runs.iter().any(|r| r.font.is_some()) {
 +        let mut xml = String::new();
 +        s.to_el("is").write_xml(&mut xml);
 +        if let Ok(e) = crate::xml::parse(xml.as_bytes())
 +            && let Some(runs) = read_runs(&e, &cx.palette)
 +        {
-+            cx.rich.push((s.text.to_string(), runs));
++            cx.rich.push((string.clone(), runs));
 +        }
 +    }
-+    Value::Text(s.text.as_ref().into())
++    Value::Text(string)
 +}
 +
 +/// The contents of a shared string item: the runs of a string formatted in part, else its text;
@@ -860,7 +1280,11 @@ index 0000000..09c2557
 +
 +/// A run's `<rPr>`: the font as a cell format writes it, with its face named by `rFont`.
 +fn run_props(font: &gridcraft_model::Font, minor: bool) -> String {
-+    crate::styles::font_xml(font, None, minor).replacen("<font>", "<rPr>", 1).replacen("</font>", "</rPr>", 1).replacen("<name val=", "<rFont val=", 1)
++    crate::styles::font_xml(font, None, minor).replacen("<font>", "<rPr>", 1).replacen("</font>", "</rPr>", 1).replacen(
++        "<name val=",
++        "<rFont val=",
++        1,
++    )
 +}
 +
 +#[cfg(test)]
@@ -887,15 +1311,18 @@ index 0000000..09c2557
 +    fn text_formatted_in_part_survives_open_and_save() {
 +        let body = r#"<sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="inlineStr"><is><r><t>a</t></r><r><rPr><i/><rFont val="Arial"/></rPr><t>b</t></r></is></c></row></sheetData>"#;
 +        let (wb, _) = read_xlsx(&minimal(body, &[("xl/sharedStrings.xml", SST)], SST_RELS, "")).unwrap();
-+        let runs = wb.rich_strings.get("Total due now").unwrap();
++        let runs_at = |wb: &gridcraft_model::Workbook, a1: &str| {
++            wb.rich_strings.of(wb.sheet(0).unwrap().cells.get(CellRef::parse(a1).unwrap()).unwrap()).map(<[_]>::to_vec)
++        };
++        let runs = runs_at(&wb, "A1").unwrap();
 +        assert_eq!(runs.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["Total ", "due", " now"]);
 +        assert!(runs[0].font.is_none());
 +        let due = runs[1].font.as_ref().unwrap();
 +        assert!(due.bold && !due.italic && due.color == Color::Rgb(0xFF0000));
 +        let now = runs[2].font.as_ref().unwrap();
 +        assert!(now.strike && now.underline == Underline::Single && !now.bold);
-+        assert!(wb.rich_strings.get("plain").is_none());
-+        assert!(wb.rich_strings.get("ab").unwrap()[1].font.as_ref().unwrap().italic, "an inline string's runs are read too");
++        assert!(runs_at(&wb, "B1").is_none());
++        assert!(runs_at(&wb, "C1").unwrap()[1].font.as_ref().unwrap().italic, "an inline string's runs are read too");
 +
 +        let sst = part(&write_xlsx(&wb).unwrap(), "xl/sharedStrings.xml");
 +        assert!(sst.contains(r#"<si><r><t xml:space="preserve">Total </t></r><r><rPr><b/><sz val="11"/><color rgb="FFFF0000"/><rFont val="Calibri"/><family val="2"/><scheme val="minor"/></rPr><t>due</t></r>"#), "{sst}");
@@ -904,11 +1331,36 @@ index 0000000..09c2557
 +
 +        // Opened again, the same runs; a cell given another text is plain.
 +        let (mut again, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
-+        assert_eq!(again.rich_strings.get("Total due now"), wb.rich_strings.get("Total due now"));
++        assert_eq!(runs_at(&again, "A1"), runs_at(&wb, "A1"));
 +        let at = CellRef::parse("A1").unwrap();
 +        again.sheet_mut(0).unwrap().cells.set(at, gridcraft_model::Cell::value(gridcraft_core::Value::text("Total due later")));
 +        let sst = part(&write_xlsx(&again).unwrap(), "xl/sharedStrings.xml");
 +        assert!(sst.contains("<si><t>Total due later</t></si>") && !sst.contains("Total </t>"), "{sst}");
++    }
++
++    /// The string item a cell of a written sheet holds.
++    fn item_of(bytes: &[u8], cell: &str) -> String {
++        let sst = part(bytes, "xl/sharedStrings.xml");
++        let items: Vec<&str> = sst.split("<si>").skip(1).map(|s| s.split("</si>").next().unwrap()).collect();
++        let sheet = part(bytes, "xl/worksheets/sheet1.xml");
++        let c = sheet.split(&format!("<c r=\"{cell}\"")).nth(1).unwrap().split("</c>").next().unwrap();
++        assert!(c.contains("t=\"s\""), "{cell} holds a shared string: {c}");
++        items[c.split("<v>").nth(1).unwrap().split("</v>").next().unwrap().parse::<usize>().unwrap()].to_string()
++    }
++
++    #[test]
++    fn items_of_one_text_keep_their_own_runs() {
++        // "Total due now" formatted in part (item 0) and plain (item 2), as Excel keeps two items of
++        // one text when their runs differ; A1 and B1 hold item 0, A5 item 2.
++        let sst =
++            SST.replace(r#"count="2" uniqueCount="2""#, r#"count="4" uniqueCount="3""#).replace("</sst>", "<si><t>Total due now</t></si></sst>");
++        let body = r#"<sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>0</v></c></row><row r="5"><c r="A5" t="s"><v>2</v></c></row></sheetData>"#;
++        let (wb, _) = read_xlsx(&minimal(body, &[("xl/sharedStrings.xml", &sst)], SST_RELS, "")).unwrap();
++        for bytes in [write_xlsx(&wb).unwrap(), write_xlsx(&read_xlsx(&write_xlsx(&wb).unwrap()).unwrap().0).unwrap()] {
++            assert!(item_of(&bytes, "A1").contains("<rPr>"), "the item formatted in part keeps its runs");
++            assert_eq!(item_of(&bytes, "B1"), item_of(&bytes, "A1"), "cells of one item share it");
++            assert_eq!(item_of(&bytes, "A5"), "<t>Total due now</t>", "the plain item of the same text stays plain");
++        }
 +    }
 +}
 diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
@@ -932,6 +1384,45 @@ index 54aec55..88a64f8 100644
              xf_map: vec![],
              dxfs: vec![],
              palette: vec![],
+diff --git a/crates/xlsx/src/sheet_write.rs b/crates/xlsx/src/sheet_write.rs
+index 99ad6ca..7a9346c 100644
+--- a/crates/xlsx/src/sheet_write.rs
++++ b/crates/xlsx/src/sheet_write.rs
+@@ -335,6 +335,8 @@ fn build_craft_view(sheet: &Sheet, selected: bool) -> CraftSheetView {
+ struct CellWriteInput<'a> {
+     reference: CellRef,
+     cell: Option<&'a Cell>,
++    /// The runs of the string formatted in part the cell holds, which its item is written with.
++    runs: Option<&'a [gridcraft_model::RichRun]>,
+     picture: Option<&'a std::sync::Arc<gridcraft_model::CellPicture>>,
+     header_override: Option<&'a String>,
+     spill_value: Option<&'a Value>,
+@@ -725,6 +727,7 @@ fn build_craft_rows(data: SheetCellData<'_>, sid: &dyn Fn(gridcraft_model::Style
+                 CellWriteInput {
+                     reference: cell_ref,
+                     cell,
++                    runs: cell.and_then(|x| workbook.rich_strings.of(x)),
+                     picture: sheet.cell_pictures.get(&cell_ref),
+                     header_override: ov,
+                     spill_value: ex,
+@@ -750,7 +753,7 @@ fn build_craft_rows(data: SheetCellData<'_>, sid: &dyn Fn(gridcraft_model::Style
+ }
+ 
+ fn build_craft_cell(input: CellWriteInput<'_>, sid: &dyn Fn(gridcraft_model::StyleId) -> u32, out: &mut Out) -> CraftCell {
+-    let CellWriteInput { reference: c, cell, picture, header_override: ov, spill_value: extra, dynamic_range: dynamic } = input;
++    let CellWriteInput { reference: c, cell, runs, picture, header_override: ov, spill_value: extra, dynamic_range: dynamic } = input;
+     let style = cell.map(|x| sid(x.style)).unwrap_or(0);
+     let at = to_craft_cell_ref(c);
+     if let Some(picture) = picture {
+@@ -821,7 +824,7 @@ fn build_craft_cell(input: CellWriteInput<'_>, sid: &dyn Fn(gridcraft_model::Sty
+         Value::Empty | Value::Array(_) => CraftValue::Empty,
+         Value::Number(n) => CraftValue::Number(*n),
+         Value::Text(t) if extra.is_some() => CraftValue::Text(t.as_ref().into()),
+-        Value::Text(t) => CraftValue::Shared(out.sst.index(t)),
++        Value::Text(t) => CraftValue::Shared(out.sst.index(t, runs.filter(|_| ov.is_none()))),
+         Value::Bool(b) => CraftValue::Bool(*b),
+         Value::Error(e) => CraftValue::Error(to_craft_error(*e)),
+     };
 diff --git a/crates/xlsx/src/styles.rs b/crates/xlsx/src/styles.rs
 index ac489f7..e3f036c 100644
 --- a/crates/xlsx/src/styles.rs
@@ -946,15 +1437,58 @@ index ac489f7..e3f036c 100644
      let mut s = String::from("<font>");
      for (on, said, tag) in [(f.bold, stated.bold, "b"), (f.italic, stated.italic, "i"), (f.strike, stated.strike, "strike")] {
 diff --git a/crates/xlsx/src/write.rs b/crates/xlsx/src/write.rs
-index 8845f1b..e902cad 100644
+index 8845f1b..62fd825 100644
 --- a/crates/xlsx/src/write.rs
 +++ b/crates/xlsx/src/write.rs
-@@ -384,7 +384,7 @@ pub fn write_xlsx_named_with(wb: &Workbook, kind: XlsxKind, book_name: Option<&s
+@@ -84,23 +84,33 @@ impl Rels {
+     }
+ }
+ 
+-/// Shared string table being built.
++/// Shared string table being built: an item for each text, and one for each string formatted in
++/// part (`runs`, [`gridcraft_model::RichStrings`]), which only the cells that hold that string
++/// point at — a plain cell of the same text points at the plain item.
+ #[derive(Default)]
+ pub struct Sst {
+-    list: Vec<String>,
++    list: Vec<(String, Option<Vec<gridcraft_model::RichRun>>)>,
+     map: HashMap<String, u32>,
++    rich: HashMap<usize, u32>,
+     pub count: u64,
+ }
+ 
+ impl Sst {
+-    pub fn index(&mut self, s: &str) -> u32 {
++    pub fn index(&mut self, s: &str, runs: Option<&[gridcraft_model::RichRun]>) -> u32 {
+         self.count += 1;
+-        if let Some(&i) = self.map.get(s) {
++        let found = match runs {
++            Some(runs) => self.rich.get(&runs.as_ptr().addr()),
++            None => self.map.get(s),
++        };
++        if let Some(&i) = found {
+             return i;
+         }
+         let i = self.list.len() as u32;
+-        self.list.push(s.to_string());
+-        self.map.insert(s.to_string(), i);
++        self.list.push((s.to_string(), runs.map(<[_]>::to_vec)));
++        match runs {
++            Some(runs) => self.rich.insert(runs.as_ptr().addr(), i),
++            None => self.map.insert(s.to_string(), i),
++        };
+         i
+     }
+ }
+@@ -383,8 +393,9 @@ pub fn write_xlsx_named_with(wb: &Workbook, kind: XlsxKind, book_name: Option<&s
+     // the runs of the entry with that text are written next to it (`Workbook::phonetics`).
      let phonetics: HashMap<&str, &PhoneticString> = wb.phonetics.iter().map(|p| (p.text.as_str(), p)).collect();
      let mut sst = format!("{XML_DECL}<sst xmlns=\"{NS_MAIN}\" count=\"{}\" uniqueCount=\"{}\">", out.sst.count, out.sst.list.len());
-     for t in &out.sst.list {
+-    for t in &out.sst.list {
 -        let _ = write!(sst, "<si>{}</si>", crate::xml::si_body(t, phonetics.get(t.as_str()).copied()));
-+        let _ = write!(sst, "<si>{}</si>", crate::rich_strings::si_body(t, wb.rich_strings.get(t), phonetics.get(t.as_str()).copied(), &wb.theme.minor_font));
++    for (t, runs) in &out.sst.list {
++        let _ =
++            write!(sst, "<si>{}</si>", crate::rich_strings::si_body(t, runs.as_deref(), phonetics.get(t.as_str()).copied(), &wb.theme.minor_font));
      }
      sst.push_str("</sst>");
      out.part("xl/sharedStrings.xml", Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"), sst.into_bytes());

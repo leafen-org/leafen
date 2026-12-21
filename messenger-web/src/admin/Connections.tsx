@@ -2,15 +2,20 @@
 // connections page (its admin site's "Connections"): each with whether it is
 // connected and how many channels are shared with it, and, at its ⋯,
 // disconnecting it — from every channel and direct message at once, asked
-// first, as it can't be undone.
+// first, as it can't be undone. Leafen's own: a connection that goes nowhere
+// for an address read on the way says it has stopped, and why — this
+// server's, said once above the list with the one press to an https
+// address of Leafen's own, or the other's, on its row.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { broadcast } from "../liveBus";
 import { Confirm } from "../Confirm";
-import { whyWords } from "../FailedLine";
 import * as I from "../icons";
+import { whyWords } from "../FailedLine";
 import { ReadEnd } from "../ReadEnd";
+import { ShareWhy } from "../ShareWhy";
 import { Under } from "../Under";
 import { useRead } from "../useRead";
 import type { Word } from "../words";
@@ -23,6 +28,8 @@ type Organization = {
   private_channel_count: number;
   connection_status: "CONNECTED" | "DISCONNECTED" | "IN_REVIEW";
   last_active_timestamp: number;
+  // Why it goes nowhere now, where it doesn't (plain_address, peer_plain_address).
+  stopped?: string;
 };
 
 const STATUS: Record<Organization["connection_status"], Word> = { CONNECTED: "connConnected", DISCONNECTED: "connDisconnected", IN_REVIEW: "connInReview" };
@@ -31,8 +38,11 @@ export default function Connections(props: AdminShared) {
   const { t } = props;
   const [menu, setMenu] = useState("");
   const [cutting, setCutting] = useState<Organization | null>(null);
+  // This server's own reason none of its connections goes anywhere now.
+  const [stopped, setStopped] = useState("");
   const read = useRead<Organization>("connections", async () => {
     const answer = await callMethod("team.externalTeams.list");
+    if (answer.ok) setStopped(typeof answer.stopped === "string" ? answer.stopped : "");
     return answer.ok ? { items: list<Organization>(answer, "organizations") ?? [], next: "" } : { why: answer.error };
   });
   const day = (at: number) => (at ? new Intl.DateTimeFormat(props.language, { dateStyle: "medium" }).format(new Date(at * 1000)) : "");
@@ -40,12 +50,14 @@ export default function Connections(props: AdminShared) {
   const disconnect = async (one: Organization) => {
     setCutting(null);
     const answer = await callMethod("team.externalTeams.disconnect", { target_team: one.team_id });
-    props.say(answer.ok ? t("connDisconnectedSaid", { name: one.team_name }) : whyWords(t, answer.error));
-    if (answer.ok) read.reload();
+    if (!answer.ok) return sayWhy(answer.error);
+    props.say(t("connDisconnectedSaid", { name: one.team_name }));
+    read.reload();
   };
   return (
     <>
       <AdminHead title={t("connTitle")} />
+      {stopped && <ShareWhy t={t} why={stopped} />}
       <div className="m-admin-table">
         {read.items.length > 0 && (
           <table>
@@ -69,7 +81,10 @@ export default function Connections(props: AdminShared) {
                       )}
                     </span>
                   </td>
-                  <td>{t(STATUS[one.connection_status] ?? "connConnected")}</td>
+                  <td>
+                    {one.stopped ? t("connStopped") : t(STATUS[one.connection_status] ?? "connConnected")}
+                    {one.stopped === "peer_plain_address" && <small className="m-conn-why">{whyWords(t, one.stopped)}</small>}
+                  </td>
                   <td>{one.public_channel_count + one.private_channel_count}</td>
                   <td>{day(one.last_active_timestamp)}</td>
                 </tr>
@@ -77,7 +92,7 @@ export default function Connections(props: AdminShared) {
             </tbody>
           </table>
         )}
-        <ReadEnd t={t} read={read} />
+        <ReadEnd t={t} read={read} words={t("connectionsFailed")} />
         {read.known && read.items.length === 0 && (
           <div className="m-empty m-admin-empty">
             <p>{t("connNone")}</p>

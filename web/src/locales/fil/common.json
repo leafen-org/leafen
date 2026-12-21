@@ -134,7 +134,7 @@
       "trashedManager": "Nasa basurahan ang plugin na ito (tuluyang mabubura sa {{date}}). Maaari mo itong ibalik sa Admin ng server → Mga app → Naka-install.",
       "revoked": "Binawi ng katalogo ng app ang bersyong ito, kaya huminto ang plugin. Hilingin sa administrator na i-update ito sa ibang bersyon.",
       "platformRevoked": "Binawi ng isang catalog ng app ang bersyong ito, kaya huminto ang app. Hilingin sa isang administrator na i-update ito sa ibang bersyon.",
-      "revokedManager": "Binawi ng katalogo ng app ang bersyong ito, kaya huminto ang plugin. I-update ito sa ibang bersyon sa Admin ng server → Mga app → Naka-install para magamit itong muli.",
+      "revokedManager": "Binawi ng isang katalogo ng app ang bersyong ito, kaya tumigil ang plugin. I-update ito sa ibang bersyon sa Admin ng server → Mga app → Naka-install, pagkatapos ay i-on ito para magamit muli.",
       "notGranted": "Hindi ka kabilang sa mga taong pinapayagang gumamit ng plugin na ito. Magtanong sa administrator.",
       "platformNotGranted": "Hindi ka kabilang sa mga taong maaaring gumamit ng app na ito. Magtanong sa isang administrator.",
       "notGrantedManager": "Hindi ka pa kabilang sa mga taong maaaring gumamit ng plugin na ito. Binubuksan ito ng may-ari ng organisasyon o IT admin sa Mga setting → Organisasyon → Mga page plugin; para sa mga workspace na wala sa organisasyon, nasa Admin ng server → Mga app → Naka-install ito.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Naka-off ang app na ito sa mga page ng organisasyong ito. Maaaring i-on muli ito ng may-ari ng organisasyon o ng isang IT admin sa Mga Setting → Organisasyon → Mga page plugin.",
       "openOrganizationApps": "Buksan ang mga page plugin ng organisasyon",
       "platformStoppedManager": "Nakahinto ang app na ito. Maaari mo itong i-on muli sa Admin ng server → Mga App → Naka-install.",
-      "platformRevokedManager": "Binawi ng isang app catalog ang bersyong ito, kaya tumigil ang app. Mag-install ng ibang bersyon sa Admin ng server → Mga App para magamit ito muli.",
+      "platformRevokedManager": "Binawi ng isang katalogo ng app ang bersyong ito, kaya tumigil ang app. Mag-install ng ibang bersyon sa Admin ng server → Mga app, pagkatapos ay i-on ito para magamit muli.",
       "platformNotGrantedManager": "Hindi ka pa kabilang sa mga taong maaaring gumamit ng app na ito. Kung sino ang maaaring gumamit nito ay nakatakda sa Admin ng server → Mga App → Naka-install."
     },
     "unreachableTitle": "Hindi mabuksan ang plugin",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Bumalik sa {{name}}",
     "loading": "Binubuksan ang plugin…",
     "serviceLoading": "Binubuksan ang editor…",
     "consent": "Sumang-ayon muna sa kung ano ang maaaring gawin ng plugin na ito, sa sarili nitong screen.",

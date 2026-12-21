@@ -6,6 +6,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 
 	"leafen.org/leafen/internal/messenger/realtime"
@@ -22,7 +23,7 @@ const serverTarget = "server:"
 
 // federationKinds are the events that go to the servers a channel is shared with.
 var federationKinds = map[string]bool{"message": true, "reaction_added": true, "reaction_removed": true, "member_joined_channel": true, "member_left_channel": true,
-	"conversation_tabs_changed": true, "pin_added": true, "pin_removed": true}
+	"conversation_tabs_changed": true, "pin_added": true, "pin_removed": true, "group_converted_to_channel": true, "channel_rules_changed": true}
 
 type federation struct {
 	web     *web
@@ -93,11 +94,13 @@ func (f *federation) hear(event realtime.Event) {
 	if len(servers) == 0 {
 		return
 	}
-	// What a message said before it changed is the copy's own to know, and
-	// would go twice.
-	if event["previous_message"] != nil {
-		event = maps.Clone(event)
-		delete(event, "previous_message")
+	// What a message said before it changed, and what began its thread, are
+	// the copy's own to know, and would go twice.
+	for _, known := range []string{"previous_message", "root"} {
+		if event[known] != nil {
+			event = maps.Clone(event)
+			delete(event, known)
+		}
 	}
 	// The names of those it names come along, for a copy that never met them.
 	names := map[string]string{}
@@ -115,10 +118,25 @@ func (f *federation) hear(event realtime.Event) {
 		}
 		names, _ = data.NamesOf(context.Background(), ids)
 	}
+	job := map[string]any{"channel": channel, "event": event, "names": names}
+	// What the one who reacted or came in may run of other organizations'
+	// workflows, for a copy whose own start at it (connect_workflows.go).
+	if id, _ := event["user"].(string); id != "" && (kind == "reaction_added" || kind == "member_joined_channel") {
+		job["workflows"] = map[string]any{id: f.web.runsOfPerson(context.Background(), channel, id)}
+	}
 	for _, server := range servers {
-		f.web.outbox.put(serverTarget+server, map[string]any{"channel": channel, "event": event, "names": names})
+		f.web.outbox.put(serverTarget+server, job)
 		f.send(server)
 	}
+}
+
+// asList is a list of IDs written with commas, as a value.
+func asList(ids string) []any {
+	list := []any{}
+	for _, id := range strings.Split(ids, ",") {
+		list = append(list, id)
+	}
+	return list
 }
 
 // renamed are the IDs another server's people in an event go by there, once
@@ -129,7 +147,11 @@ func renamed(value any, theirs map[string]string) []string {
 	look = func(value any) {
 		switch one := value.(type) {
 		case map[string]any:
-			for _, inner := range one {
+			for name, inner := range one {
+				if words, ok := inner.(string); ok && name == "editors" {
+					look(asList(words))
+					continue
+				}
 				look(inner)
 			}
 		case []any:
@@ -160,6 +182,15 @@ func theirIDs(value any, theirs map[string]string) any {
 				if there, known := theirs[id]; known {
 					one[name] = there
 				}
+				continue
+			}
+			// A canvas line's editors, by commas.
+			if ids, ok := inner.(string); ok && name == "editors" {
+				named := []string{}
+				for _, id := range strings.Split(ids, ",") {
+					named = append(named, cmpOr(theirs[id], id))
+				}
+				one[name] = strings.Join(named, ",")
 				continue
 			}
 			one[name] = theirIDs(inner, theirs)

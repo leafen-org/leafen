@@ -242,10 +242,14 @@ func serveNotionDatabaseTemplatePageUpdate(event *core.RequestEvent, ygo *pocket
 	if err != nil {
 		return true, notionDatabaseRowPageMutationError(event, err)
 	}
-	response, err := notionDatabaseTemplatePageObject(event.App, event.Request, workspace.Identity, templateID)
-	if err != nil {
-		return true, notionRequestNotCompleted(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return true, event.JSON(http.StatusOK, response)
+	return true, answerKeptNotionWrite(event, func() map[string]any {
+		return notionWrittenPage(event, workspace.Identity, notionWrittenPageFacts{ID: notionDashedUUID(strings.TrimSpace(publicPageID)), Sent: input.Properties})
+	}, func() error {
+		response, err := notionDatabaseTemplatePageObject(event.App, event.Request, workspace.Identity, templateID)
+		if err != nil {
+			return notionRequestNotCompleted(event, err)
+		}
+		event.Response.Header().Set("Cache-Control", "no-store")
+		return event.JSON(http.StatusOK, response)
+	})
 }

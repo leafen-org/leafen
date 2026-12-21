@@ -14,20 +14,14 @@ import (
 // Giving access: whom a share names and how far the drive, the organization
 // and the sharer's own role let it go, and the permission it makes.
 
-// permissionInput is a permission as a client writes it.
+// permissionInput is a permission as a client writes it
+// (contracts/drive-permissions-wire.json), with what the drive asks of the
+// share beside it.
 type permissionInput struct {
-	Type               string  `json:"type"`
-	Role               string  `json:"role"`
-	EmailAddress       string  `json:"emailAddress"`
-	Domain             string  `json:"domain"`
-	AllowFileDiscovery bool    `json:"allowFileDiscovery"`
-	ExpirationTime     *string `json:"expirationTime"`
+	permissionChangeWire
 	// account is whom a request accepted was for: an account itself,
 	// whatever is known of its address.
 	account string
-	// GroupID names a group by its ID, as emailAddress does too for a client
-	// that knows no other way.
-	GroupID string `json:"groupId"`
 	// notify and message are the request's sendNotificationEmail and
 	// emailMessage: a person granted access is told, with the message.
 	notify  bool
@@ -145,11 +139,7 @@ func (api *API) createPermission(response http.ResponseWriter, request *http.Req
 		writeBackendError(response)
 		return
 	}
-	fields := values.Get("fields")
-	if fields == "" {
-		fields = "kind,id,type,role"
-	}
-	writeFields(response, fields, perm.resource(person))
+	api.answerPermission(response, request, person, perm)
 }
 
 // grantOn gives a permission on the item id names, as the person sees it.
@@ -230,9 +220,9 @@ func (api *API) grant(ctx context.Context, q querier, person member, item *file,
 			return permission{}, err
 		}
 		if to.shown = address; !strings.Contains(address, "@") {
-			known := api.userByID(ctx, q, reached, person)
-			if to.shown, _ = known["emailAddress"].(string); to.shown == "" {
-				to.shown, _ = known["displayName"].(string)
+			known := api.userRecordByID(ctx, q, reached, person)
+			if to.shown = known.EmailAddress; to.shown == "" {
+				to.shown = known.DisplayName
 			}
 		}
 		if blocked, err := api.blockedBetween(ctx, q, person, reached); err != nil || blocked {

@@ -41,8 +41,10 @@ type appWorkerLimitSet struct {
 }
 
 var (
-	errAppWorkerBusy   = errors.New("the app's workers are busy")
-	errAppWorkerHalted = errors.New("ended by the app's emergency stop")
+	errAppWorkerBusy = errors.New("the app's workers are busy")
+	// errAppWorkerHalted is a call an emergency stop ended, or one that still
+	// waited for a worker as the app was stopped, and never ran.
+	errAppWorkerHalted = errors.New("ended as the app was stopped")
 	// errAppWorkerStopped wraps a worker that went away mid-call.
 	errAppWorkerStopped = appengine.ErrStopped
 )
@@ -99,8 +101,11 @@ type appWorkerPool struct {
 	idle    map[string][]*appWorkerConn
 	busy    map[string]map[*appWorkerConn]bool
 	running map[string]int
-	atOnce  chan struct{}
-	nextID  int64
+	// atOnce are the server's places for calls, as many as the memory the
+	// server plans for gives (placesAtOnce), made as the first call comes.
+	atOnce chan struct{}
+	sized  sync.Once
+	nextID int64
 	// waiting are the calls of each app waiting for one of its workers, in
 	// the order they came.
 	waiting map[string][]int64
@@ -113,7 +118,7 @@ type appWorkerPool struct {
 }
 
 var appWorkers = &appWorkerPool{idle: map[string][]*appWorkerConn{}, busy: map[string]map[*appWorkerConn]bool{}, running: map[string]int{},
-	atOnce: make(chan struct{}, appWorkerLimits.atOnce), waiting: map[string][]int64{}, halts: map[string]int{},
+	waiting: map[string][]int64{}, halts: map[string]int{},
 	starting: map[string]int{}, placing: map[string]int{}}
 
 func init() {
@@ -172,6 +177,9 @@ type appWorkerCall struct {
 	// CompiledIn is the folder the app's compiled code is kept in
 	// (appCompiledCodeIn).
 	CompiledIn string
+	// Ready is asked once the call has its places: it may have waited for
+	// them, and its error is the call's, the function never called.
+	Ready func() error
 }
 
 // The host functions a module may call, each answered by the parent.
@@ -210,7 +218,7 @@ func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host fu
 		pool.unreserve(call.InstallID)
 		return nil, err
 	}
-	defer func() { <-pool.atOnce }()
+	defer func() { <-pool.placesAtOnce() }()
 	// A call waiting when the app's emergency stop came doesn't start once a
 	// worker is free (2026-11-03 audit: two waiting calls ran their whole
 	// time after it).
@@ -220,6 +228,12 @@ func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host fu
 	if halted {
 		pool.unreserve(call.InstallID)
 		return nil, errAppWorkerHalted
+	}
+	if call.Ready != nil {
+		if err := call.Ready(); err != nil {
+			pool.unreserve(call.InstallID)
+			return nil, err
+		}
 	}
 	conn, err := pool.take(call.InstallID)
 	if err != nil {
@@ -308,7 +322,7 @@ func (pool *appWorkerPool) place(ctx context.Context, installID string) error {
 	count(1)
 	defer count(-1)
 	select {
-	case pool.atOnce <- struct{}{}:
+	case pool.placesAtOnce() <- struct{}{}:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()

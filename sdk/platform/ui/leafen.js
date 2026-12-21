@@ -2,7 +2,9 @@
 // Leafen's source): `leafen app init` writes this file into a new app's ui/.
 // How a screen talks to the page around it (platform-web/src/screen.ts,
 // seat.ts): it runs the app's actions, hears where it is drawn and how its
-// person reads, and asks for what only the page does.
+// person reads, and asks for what only the page does. A refusal is an error
+// with its code and the sentence the page gave, in the person's language:
+// the module has no words of its own.
 
 let next = 1;
 const waiting = new Map();
@@ -146,9 +148,16 @@ export async function accounts() {
  * serverUrl, room roomName, params { ticket }.
  */
 export async function room(name) {
+  return (await ticketTo(name)).room;
+}
+
+// A room's ticket as the page answers it, with what the screen says if the
+// room's server then doesn't let its socket in, which the page can't see:
+// unjoined, { error, message }.
+async function ticketTo(name) {
   const result = await ask({ leafen: "room", room: name });
   if (!result.ok) throw Object.assign(new Error(result.message), { code: result.error });
-  return result.room;
+  return result;
 }
 
 /**
@@ -157,7 +166,7 @@ export async function room(name) {
  * sent goes to the app's realtime action, or its room's loop.
  */
 export async function joinRoom(name) {
-  const ticket = await room(name);
+  const { room: ticket, unjoined } = await ticketTo(name);
   const socket = new WebSocket(ticket.url);
   socket.binaryType = "arraybuffer";
   const messages = new Set(), closes = new Set(), waiting = [];
@@ -197,7 +206,14 @@ export async function joinRoom(name) {
         close: () => socket.close(),
       });
     };
-    socket.onerror = () => reject(new Error("The room couldn't be joined."));
+    // A socket the room's server doesn't let in — the room filled, or the
+    // server runs as many rooms' loops as it may — is refused with the words
+    // the page gave with the ticket; a Leafen from before it gave them, which
+    // says all its refusals in English, by its English line.
+    socket.onerror = () => {
+      const said = unjoined ?? { error: "room_failed", message: "The room couldn't be opened." };
+      reject(Object.assign(new Error(said.message), { code: said.error }));
+    };
   });
 }
 
@@ -220,7 +236,7 @@ export async function guestLink(room, minutes) {
  */
 export async function setValue(value) {
   const result = await ask({ leafen: "setValue", value });
-  if (!result.ok) throw Object.assign(new Error(result.message ?? "The value wasn't written."), { code: result.error });
+  if (!result.ok) throw Object.assign(new Error(result.message), { code: result.error });
 }
 
 /**
@@ -229,7 +245,7 @@ export async function setValue(value) {
  */
 export async function setProps(props) {
   const result = await ask({ leafen: "blockProps", props });
-  if (!result.ok) throw Object.assign(new Error(result.message ?? "The block's settings weren't kept."), { code: result.error });
+  if (!result.ok) throw Object.assign(new Error(result.message), { code: result.error });
 }
 
 /** Says a property editor is done: the page closes its box. */

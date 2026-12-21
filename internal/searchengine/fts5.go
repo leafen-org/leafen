@@ -245,8 +245,12 @@ func (index *FTS5) Find(ctx context.Context, query Query) ([]Hit, error) {
 		limit = fts5FindMost
 	}
 	offset := max(query.Offset, 0)
+	whole := index.wholePhrases(conn, query)
 	if query.Order == Relevant {
-		return index.findRelevant(ctx, conn, query, where, arguments, limit, offset)
+		return index.findRelevant(ctx, conn, query, whole, where, arguments, limit, offset)
+	}
+	if whole != nil {
+		return index.findWhole(ctx, conn, whole, where, arguments, limit, offset)
 	}
 	rows, err := conn.QueryContext(ctx, `SELECT id, scope, at`+where+` ORDER BY rowid DESC LIMIT ? OFFSET ?`,
 		append(arguments, limit, offset)...)
@@ -269,44 +273,42 @@ func (index *FTS5) Find(ctx context.Context, query Query) ([]Hit, error) {
 // findRelevant lists a relevant search's entries: its newest matches, a
 // window at a time (RelevantWindow), each window ranked (Ranking) — the
 // first window's best match first, the next window's after the first's
-// last.
-func (index *FTS5) findRelevant(ctx context.Context, conn *sql.Conn, query Query, where string, arguments []any, limit, offset int) ([]Hit, error) {
-	statement := `SELECT id, scope, at, substr(name, 1, ?), substr(body, 1, ?)` + where + ` ORDER BY rowid DESC LIMIT ? OFFSET ?`
+// last. whole, where there is one, leaves out what cuts a phrase's words.
+func (index *FTS5) findRelevant(ctx context.Context, conn *sql.Conn, query Query, whole *wholePhrases, where string, arguments []any, limit, offset int) ([]Hit, error) {
 	hits := []Hit{}
-	for window := offset / RelevantWindow; len(hits) < limit; window++ {
-		rows, err := conn.QueryContext(ctx, statement, append(append([]any{RankTextMost, RankTextMost}, arguments...),
-			RelevantWindow, window*RelevantWindow)...)
+	// How many come before the ones asked for: counted a window at a time,
+	// or, where some of a window's are left out, from the first on.
+	window := offset / RelevantWindow
+	skip := offset - window*RelevantWindow
+	if whole != nil {
+		window, skip = 0, offset
+	}
+	for each := newWindows(conn, where, arguments, window*RelevantWindow, whole); len(hits) < limit; {
+		read, last, err := each.next(ctx)
 		if err != nil {
-			return nil, err
+			return hits, err
 		}
 		ranking := NewRanking(query)
 		found := []Hit{}
-		for rows.Next() {
-			var hit Hit
-			var at int64
-			var name, body string
-			if err := rows.Scan(&hit.ID, &hit.Scope, &at, &name, &body); err != nil {
-				_ = rows.Close()
+		for _, one := range read {
+			if stands, err := whole.stand(ctx, one); err != nil {
 				return nil, err
+			} else if !stands {
+				continue
 			}
-			ranking.Add(Field{Text: name, Weight: fts5NameWeight}, Field{Text: body, Weight: fts5BodyWeight})
-			found = append(found, foundAt(hit, at))
-		}
-		err = rows.Err()
-		if closed := rows.Close(); err == nil {
-			err = closed
-		}
-		if err != nil {
-			return nil, err
+			ranking.Add(Field{Text: one.name, Weight: fts5NameWeight}, Field{Text: one.body, Weight: fts5BodyWeight})
+			found = append(found, foundAt(one.hit, one.at))
 		}
 		order := ranking.Order()
-		for _, place := range order[min(max(offset-window*RelevantWindow, 0), len(order)):] {
+		passed := min(skip, len(order))
+		skip -= passed
+		for _, place := range order[passed:] {
 			if len(hits) == limit {
 				break
 			}
 			hits = append(hits, found[place])
 		}
-		if len(found) < RelevantWindow {
+		if last {
 			break
 		}
 	}

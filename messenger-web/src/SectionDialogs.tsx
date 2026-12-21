@@ -41,11 +41,9 @@ export function SectionDialogs(props: { t: Words; sections: Sections; pickables:
         t={t}
         suggested={dialog}
         onClose={close}
-        onDone={async (name, emoji, sort) => {
-          const id = await sx.create(name, emoji, sort);
-          // Refused (said): the window stays with what was typed.
-          if (!id) return;
-          const made: Section = { id, type: "standard", name, emoji, sort, filter: "active", collapsed: false, ids: [] };
+        onDone={(name, emoji, sort) => {
+          // Refused (said): the window is back with what was typed.
+          const made = sx.create(name, emoji, sort, () => sx.setDialog({ kind: "new", moving: dialog.moving, name, emoji, sort }));
           // Made to move a conversation there: step two with it chosen already.
           sx.setDialog({ kind: "pick", section: made, step: true, chosen: dialog.moving ? [dialog.moving].flat() : undefined });
         }}

@@ -38,6 +38,12 @@ export async function slideWords(bytes: Uint8Array): Promise<string[]> {
   }));
 }
 
+/** How wide a deck's slides are at 100%, as the original draws them: their width in the file (EMU) at 96 to the inch. */
+export async function slideWidthOf(bytes: Uint8Array): Promise<number> {
+  const cx = /<p:sldSz\b[^>]*\bcx="(\d+)"/u.exec(await partsOf(bytes)("ppt/presentation.xml"))?.[1];
+  return cx ? Number(cx) / 9525 : 0;
+}
+
 /** The folder a part is in and a target named from it, as a path from the package's root. */
 function resolved(from: string, target: string): string {
   if (target.startsWith("/")) return target.slice(1);

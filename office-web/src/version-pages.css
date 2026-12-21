@@ -1,0 +1,18 @@
+/* How large a version is read (VersionHistory.tsx): so much of a document's pages', a deck's slides' and a Hangul file's pages'
+   own size, and Fit as wide as the room. */
+.versions-stage > .docx > * { zoom: var(--reading-zoom, 1); }
+.versions-stage > .pptx > * { width: calc(var(--slide-own, 100%) * var(--reading-zoom, 1)); margin-inline: auto; }
+.versions-stage[data-zoom="fit"] > .pptx > * { width: 100%; }
+.versions-stage .hwp-page { width: calc(min(820px, 100%) * var(--reading-zoom, 1)); }
+.versions-stage[data-zoom="fit"] .hwp-page { width: 100%; }
+/* The version and the list of them stand side by side at any width of a computer's window, as the original's; a phone's, where
+   the list would leave the version no room, has the list under it. */
+@media (max-width: 500px) {
+  .versions-page { grid-template: minmax(0, 1fr) minmax(0, 40vh) / minmax(0, 1fr); }
+  .versions-list { border-inline-start: 0; border-top: 1px solid var(--line); }
+}
+/* A Word file's version read (VersionHistory.tsx) as the original's: the sidebar (OutlinePane.tsx) down the left and its pages
+   at their own size, the box of them zoomed and placed by pagePlace.ts: 11 and its room (5 at the zoom) below the tools, the
+   room scrolling sideways as far as its end and that room again. */
+.versions-stage > main.light.docx { padding-block-start: 11px; padding-inline: 0; }
+.versions-stage > main.light.docx .docx-wrapper { inline-size: max-content; padding-block-start: 5px; padding-inline-end: 5px; }

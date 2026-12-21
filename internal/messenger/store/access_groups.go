@@ -23,8 +23,8 @@ CREATE INDEX conversation_access_groups_group ON conversation_access_groups(user
 `
 
 // ErrRestricted is someone let into a channel kept to groups they are in
-// none of.
-var ErrRestricted = errors.New("messenger store: the channel is kept to groups the person is in none of")
+// none of, or a guest into one kept from guests.
+var ErrRestricted = errors.New("messenger store: the channel is kept from the person")
 
 // ErrLinked is a group linked to a channel already.
 var ErrLinked = errors.New("messenger store: the group is linked to the channel already")

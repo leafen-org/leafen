@@ -174,13 +174,6 @@ func (w *web) adminInvite(ctx context.Context, me caller, channel store.Channel,
 	return err
 }
 
-// adminChannel is a channel as these methods list it.
-func adminChannel(channel store.Channel) map[string]any {
-	return map[string]any{"id": channel.ID, "name": channel.Name, "purpose": channel.Purpose, "topic": channel.Topic, "member_count": channel.Members, "created": channel.CreatedAt, "creator_id": channel.Creator,
-		"is_private": channel.Kind == "private", "is_archived": channel.Archived, "is_general": channel.General, "is_member": channel.IsMember, "last_activity_ts": channel.Latest / 1_000_000,
-		"is_ext_shared": false, "is_org_shared": false, "is_frozen": false, "is_global_shared": false, "is_pending_ext_shared": false, "is_disconnect_in_progress": false}
-}
-
 func (w *web) adminChannelsSearch(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
@@ -196,7 +189,9 @@ func (w *web) adminChannelsSearch(ctx context.Context, call *slackapi.Call) (sla
 			return nil, slackapi.Refuse("invalid_cursor")
 		}
 	}
-	what := store.ChannelSearch{Words: arg(call, "query"), Sort: map[string]string{"": "name", "name": "name", "member_count": "members", "created": "created", "last_activity_ts": "latest"}[arg(call, "sort")], Down: arg(call, "sort_dir") == "desc"}
+	what := store.ChannelSearch{Words: arg(call, "query"), Sort: map[string]string{"": "name", "name": "name", "member_count": "members", "created": "created", "last_activity_ts": "latest",
+		"external_user_count": "outside", "channel_manager_count": "managers"}[arg(call, "sort")], Down: arg(call, "sort_dir") == "desc",
+		Workspaces: listed(call, "team_ids")}
 	if what.Sort == "" {
 		return nil, slackapi.Refuse("invalid_sort")
 	}
@@ -208,6 +203,10 @@ func (w *web) adminChannelsSearch(ctx context.Context, call *slackapi.Call) (sla
 			what.Kind = "public"
 		case "archived":
 			what.Archived = 1
+		case "org_wide":
+			what.OrgWide = true
+		case "external_shared":
+			what.Shared = true
 		case "exclude_archived":
 			what.Archived = -1
 		default:
@@ -218,10 +217,11 @@ func (w *web) adminChannelsSearch(ctx context.Context, call *slackapi.Call) (sla
 	if err != nil {
 		return nil, err
 	}
-	objects, next := []map[string]any{}, ""
-	for _, channel := range channels {
-		objects = append(objects, adminChannel(channel))
+	objects, err := adminChannels(ctx, me, channels)
+	if err != nil {
+		return nil, err
 	}
+	next := ""
 	if after+len(channels) < count {
 		next = strconv.Itoa(after + len(channels))
 	}
@@ -280,7 +280,7 @@ func (w *web) adminChannelsCreate(ctx context.Context, call *slackapi.Call) (sla
 			return nil, slackapi.Refuse("name_taken")
 		}
 	}
-	made, err := w.conversationsCreate(ctx, call)
+	made, err := w.makeConversation(ctx, call, false)
 	if err != nil {
 		return nil, err
 	}
@@ -471,43 +471,6 @@ func (w *web) channelPrefs(ctx context.Context, call *slackapi.Call) (slackapi.R
 	return slackapi.Result{"prefs": rules}, err
 }
 
-// whoKinds are the kinds of people a rule may name.
-var whoKinds = []string{"admin", "org_admin", "ra", "everyone"}
-
-// readWho reads who a rule lets: Slack's object, or its words
-// ("type:admin,user:U1234,subteam:S1234"); nothing said lets anyone.
-func readWho(raw json.RawMessage) (*store.Who, error) {
-	who, words := store.Who{}, ""
-	if len(raw) == 0 || string(raw) == "null" {
-		return nil, nil
-	}
-	if json.Unmarshal(raw, &words) == nil {
-		for _, part := range strings.Split(words, ",") {
-			kind, id, _ := strings.Cut(strings.TrimSpace(part), ":")
-			switch kind {
-			case "type":
-				who.Type = append(who.Type, id)
-			case "user":
-				who.User = append(who.User, id)
-			case "subteam":
-				who.Subteam = append(who.Subteam, id)
-			case "":
-			default:
-				return nil, slackapi.Refuse("invalid_arguments")
-			}
-		}
-	} else if json.Unmarshal(raw, &who) != nil {
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	if slices.ContainsFunc(who.Type, func(kind string) bool { return !slices.Contains(whoKinds, kind) }) || len(who.User)+len(who.Subteam) > 500 {
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	if len(who.Type)+len(who.User)+len(who.Subteam) == 0 || slices.Contains(who.Type, "everyone") {
-		return nil, nil
-	}
-	return &who, nil
-}
-
 // jsonOf is a value as JSON, to tell two apart.
 func jsonOf(value any) string {
 	raw, _ := json.Marshal(value)
@@ -537,10 +500,11 @@ func (w *web) setChannelPrefs(ctx context.Context, call *slackapi.Call) (slackap
 			rules.Post, err = readWho(raw)
 		case "can_thread":
 			rules.Thread, err = readWho(raw)
-		case "can_huddle", "enable_at_here", "enable_at_channel":
+		case "can_huddle", "enable_at_here", "enable_at_channel", "can_change_tabs", "guest_access":
 			on := store.Switch{Enabled: true}
 			err = json.Unmarshal(raw, &on)
-			to := map[string]**store.Switch{"can_huddle": &rules.Huddle, "enable_at_here": &rules.Here, "enable_at_channel": &rules.Channel}[name]
+			to := map[string]**store.Switch{"can_huddle": &rules.Huddle, "enable_at_here": &rules.Here, "enable_at_channel": &rules.Channel,
+				"can_change_tabs": &rules.Tabs, "guest_access": &rules.Guests}[name]
 			if *to = &on; on.Enabled {
 				*to = nil
 			}
@@ -558,8 +522,11 @@ func (w *web) setChannelPrefs(ctx context.Context, call *slackapi.Call) (slackap
 		return w.audit(writer, me, "channel_posting_pref_changed", map[string]any{"type": "channel", "channel": map[string]any{"id": channel.ID, "name": channel.Name}}, map[string]any{"prefs": rules})
 	}
 	// A change says so in the channel, once for what was saved together, as
-	// Slack's (channel_posting_permissions).
-	if was, now := jsonOf(before), jsonOf(rules); was == now {
+	// Slack's (channel_posting_permissions); who changes its tabs, and whether
+	// guests come in, goes unsaid.
+	said := rules
+	said.Tabs, said.Guests = before.Tabs, before.Guests
+	if was, now := jsonOf(before), jsonOf(said); was == now {
 		err = me.data.Write(ctx, change)
 	} else {
 		_, err = w.saySet(ctx, me, channel, change, "channel_posting_permissions", "changed the channel posting permissions", map[string]string{})
@@ -570,24 +537,10 @@ func (w *web) setChannelPrefs(ctx context.Context, call *slackapi.Call) (slackap
 	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
 		w.live.Send(accounts, realtime.Event{"type": "channel_rules_changed", "channel": channel.ID})
 	}
+	if _, asked := given["guest_access"]; asked && rules.Guests != nil {
+		return slackapi.Result{}, w.guestsGo(ctx, me, channel)
+	}
 	return slackapi.Result{}, nil
-}
-
-// conversationsRules is what the caller may do in a conversation by its
-// rules, for its box to say before they write.
-func (w *web) conversationsRules(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	channel, err := w.conversation(ctx, me, call)
-	if err != nil {
-		return nil, err
-	}
-	if channel.Kind != "public" && channel.Kind != "private" {
-		return slackapi.Result{"prefs": map[string]any{}, "may_post": true, "may_thread": true}, nil
-	}
-	return w.rulesObject(ctx, me, channel)
 }
 
 func (w *web) customRetention(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {

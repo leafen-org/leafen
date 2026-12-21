@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -8,14 +9,18 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/filenames"
 )
 
 // A result found by the words of a document said only its page — not which
 // of the page's files held them (2026-10-16: a phrase only budget.xlsx holds
 // found "문서 모음" and nothing more). The result's line is the words as they
-// stand in the search body, which takes a file block's name and a document's
-// words as they are, so the file whose name or words hold the line is the one
-// it came from: a file block of the page, in the page's order, or else a file
+// stand in the search body, which takes a file block's name as it shows
+// (filenames.Kept) and a document's words as they are, so the file whose name
+// or words hold the line is the one
+// it came from: a block of the page that holds a document
+// (workspaceDocumentHolders), in the page's order, or else a file
 // a database item's property holds, leaving out properties whose access rules
 // keep them from search.
 
@@ -24,26 +29,33 @@ func workspaceSearchFileOf(app core.App, pageID, dataSourceID, line string) (*wo
 	if line == "" {
 		return nil, nil
 	}
-	found := struct {
+	// A file block's name stands in the search body as it shows
+	// (searchFileTexts), so it holds the line by that name, and the result
+	// names its file so.
+	holders := []struct {
 		BlockID string `db:"block_id"`
 		Name    string `db:"name"`
+		File    bool   `db:"file"`
+		Words   bool   `db:"words"`
 	}{}
-	err := app.DB().NewQuery(`
-		SELECT [[block]].[[id]] AS [[block_id]], COALESCE(json_extract([[block]].[[content]], '$.name'), '') AS [[name]]
+	if err := app.DB().NewQuery(`
+		SELECT [[block]].[[id]] AS [[block_id]], COALESCE(json_extract([[block]].[[content]], '$.name'), '') AS [[name]],
+			[[block]].[[type]] = 'file' AS [[file]], instr(COALESCE([[text]].[[text]], ''), {:line}) > 0 AS [[words]]
 		FROM {{leafen_blocks}} [[block]]
 		LEFT JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = json_extract([[block]].[[content]], '$.fileId')
 			AND ([[text]].[[status]] = 'done' OR [[text]].[[partial]] != '')
-		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ('file', 'pdf')
-			AND (instr(COALESCE([[text]].[[text]], ''), {:line}) > 0
-				OR [[block]].[[type]] = 'file' AND instr(trim(COALESCE(json_extract([[block]].[[content]], '$.name'), '')), {:line}) > 0)
+		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ` + workspaceDocumentHoldersSQL + `
 		ORDER BY [[block]].[[parent_id]], [[block]].[[position]], [[block]].[[id]]
-		LIMIT 1
-	`).Bind(dbx.Params{"pageId": pageID, "line": line}).One(&found)
-	if err == nil {
-		return &workspaceSearchFile{BlockID: found.BlockID, Name: found.Name}, nil
+	`).Bind(dbx.Params{"pageId": pageID, "line": line}).All(&holders); err != nil {
+		return nil, err
 	}
-	if !errors.Is(err, sql.ErrNoRows) || dataSourceID == "" {
-		return nil, ignoreNoRows(err)
+	for _, holder := range holders {
+		if holder.Words || holder.File && strings.Contains(filenames.Kept(holder.Name), line) {
+			return &workspaceSearchFile{BlockID: holder.BlockID, Name: cmp.Or(filenames.Kept(holder.Name), holder.Name)}, nil
+		}
+	}
+	if dataSourceID == "" {
+		return nil, nil
 	}
 	rules, err := loadDatabasePropertyAccessRules(app, []string{dataSourceID})
 	if err != nil {
@@ -68,7 +80,7 @@ func workspaceSearchFileOf(app core.App, pageID, dataSourceID, line string) (*wo
 	}
 	for _, row := range rows {
 		if rules[dataSourceID][row.PropertyID] == nil {
-			return &workspaceSearchFile{Name: row.Name}, nil
+			return &workspaceSearchFile{Name: cmp.Or(filenames.Kept(row.Name), row.Name)}, nil
 		}
 	}
 	return nil, nil
@@ -87,7 +99,7 @@ func ignoreNoRows(err error) error {
 // under "찾기워드.docx"). The result says how many more of the page's files
 // hold a keyword, and each highlight says the file it came from.
 
-// workspaceSearchOtherFiles counts a page's file blocks, other than the one
+// workspaceSearchOtherFiles counts a page's document blocks, other than the one
 // a result's line came from, whose words hold a keyword of the search.
 func workspaceSearchOtherFiles(app core.App, pageID, blockID, plainQuery string) (int, error) {
 	words := strings.Fields(plainQuery)
@@ -106,7 +118,7 @@ func workspaceSearchOtherFiles(app core.App, pageID, blockID, plainQuery string)
 		SELECT COUNT(DISTINCT [[block]].[[id]]) FROM {{leafen_blocks}} [[block]]
 		JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = json_extract([[block]].[[content]], '$.fileId')
 			AND ([[text]].[[status]] = 'done' OR [[text]].[[partial]] != '')
-		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ('file', 'pdf') AND [[block]].[[id]] != {:blockId}
+		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ` + workspaceDocumentHoldersSQL + ` AND [[block]].[[id]] != {:blockId}
 			AND (` + strings.Join(holds, " OR ") + `)
 	`).Bind(params).Row(&count)
 	return count, err

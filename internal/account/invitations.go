@@ -41,9 +41,12 @@ type AddressInvitation struct {
 	// in: a path under the service's own, with its query. "" is the
 	// service's first screen.
 	Next string
-	// Lifetime is how long the link works from when it is first made; 0 is
-	// InvitationLifetime. The service may end an invitation sooner, by what
-	// Waits says.
+	// Lifetime is how long the link works from now. The service's word is the
+	// one there is: asked for again with another time, the link the
+	// invitation has works so long from then, longer or shorter, and again
+	// where its time had passed. 0 is InvitationLifetime from when the link
+	// is first made, and stays so; one past it gets another link. The service
+	// may end an invitation sooner, by what Waits says.
 	Lifetime time.Duration
 }
 

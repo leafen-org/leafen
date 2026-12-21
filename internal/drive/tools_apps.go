@@ -7,7 +7,6 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // appTools are the apps a person opens files with — Leafen's editors, the
@@ -39,7 +38,7 @@ func appTools() []agenttools.Tool {
 				if in.FileExtension != "" {
 					query.Set("appFilterExtensions", in.FileExtension)
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"apps", query, nil, "")
+				return toolRequest(ctx, appsListHTTPMethod, appsListPath, query, nil, "")
 			},
 		},
 	}
@@ -57,7 +56,7 @@ func installedAppAdminTools() []agenttools.Tool {
 				"trustedApps and blockedApps of app ids; an app in neither is limited. Installing apps and who may use them is the " +
 				"server's administration, not the drive's.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, v3.InstalledAppsPath, nil, nil, "")
+				return toolRequest(ctx, appsInstalledHTTPMethod, appsInstalledPath, nil, nil, "")
 			},
 		},
 	}

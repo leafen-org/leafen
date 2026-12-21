@@ -71,7 +71,7 @@ func oneMarkPerMention(words string) string {
 // linked database's page with no name of its own by its source's name now,
 // none where that database is closed to them (madeNamesAsRead).
 func publicTitleAsRead(app core.App, closer func() searchMentionCloser, pageID, title string) string {
-	if read, made := pageMadeNameAsRead(app, closer, pageID, title); made {
+	if read, made := pageMadeNameAsRead(app, closer, pageID, title, true); made {
 		return read
 	}
 	spans, mentions := pageNameSpans(app, pageID)
@@ -261,7 +261,8 @@ func publicSearchFound(app core.App, summaries []publicContentPageSummary, rows 
 
 // publicGraphNamesAsRead puts the names a public page's graph holds as its
 // visitor reads them: a data source's name and description, a database
-// block's linked name and the name its page's title spells.
+// block's linked name and the name its page's title spells, and the pages a
+// button's steps name.
 func publicGraphNamesAsRead(items []graphReadItem, closer func() searchMentionCloser) {
 	for _, item := range items {
 		switch item.Kind {
@@ -272,6 +273,11 @@ func publicGraphNamesAsRead(items []graphReadItem, closer func() searchMentionCl
 			if content, ok := item.Value["content"].(map[string]any); ok {
 				publicGraphNameAsRead(content, "linkedTitle", "linkedTitleSpans", closer)
 				publicGraphNameAsRead(content, "", "pageTitleSpans", closer)
+				publicStepsAsRead(content[buttonBlockStepsKey], closer)
+			}
+		case graphReadKindProperty:
+			if config, ok := item.Value["config"].(map[string]any); ok {
+				publicStepsAsRead(config[buttonPropertyStepsKey], closer)
 			}
 		}
 	}

@@ -55,7 +55,7 @@ const PHONE_ROW_HEIGHT = 66;
  * (onMakeTeamspace). Only the members near what the window shows are
  * drawn: a group of 10,000 drew every row as 멤버 opened (2026-12-13).
  */
-export function WorkspaceGroupDetailDialog({ session, workspace, members, membersReading, groupId, canManage, onClose, onChanged, onMakeTeamspace }: {
+export function WorkspaceGroupDetailDialog({ session, workspace, members, membersReading, groupId, canManage: managesGroups, onClose, onChanged, onMakeTeamspace }: {
   session: Session;
   workspace: Workspace;
   members: WorkspaceMemberDirectoryItem[];
@@ -74,6 +74,9 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, member
   const dialogRef = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [group, setGroup] = useState<WorkspacePermissionGroupDetail | null>(null);
+  // A company group is changed where the company keeps it, by no one here.
+  const company = group?.source === "company";
+  const canManage = managesGroups && !company;
   const [tab, setTab] = useState<GroupTab>("general");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -279,6 +282,11 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, member
                 </HoverTip>
               )}
             </div>
+            {company ? (
+              <div className={styles.row} data-group-company>
+                <span className={styles.rowText}><strong>{t("groupTypeCompany")}</strong><span>{t("groupCompanyDetail")}</span></span>
+              </div>
+            ) : null}
             {canManage ? (
               <div className={styles.row}>
                 <span className={styles.rowText}><strong>{t("groupDeleteRow")}</strong><span>{t("groupDeleteConfirmDetail")}</span></span>

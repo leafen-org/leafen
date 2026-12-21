@@ -268,8 +268,7 @@ func (w *web) answerAutomatically(ctx context.Context, me caller, channel store.
 		return
 	}
 	answer := one.Replies[rand.IntN(len(one.Replies))]
-	icon, _ := teamIcon(place)["image_68"].(string)
-	fields := map[string]string{"username": place.Name, "icon_url": icon}
+	fields := map[string]string{"username": place.Name, "icon_url": teamIcon(place).Image68}
 	w.sayAutomatically(ctx, me, channel, posted.ThreadTS, answer, fields)
 }
 

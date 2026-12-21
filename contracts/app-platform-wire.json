@@ -357,7 +357,7 @@
         { "goName": "RemovedAt", "jsonName": "removedAt", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "PurgeAt", "jsonName": "purgeAt", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "RevokedReason", "jsonName": "revokedReason", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "PausedReason", "jsonName": "pausedReason", "goType": "string", "tsType": "\"budget\"", "optional": true },
+        { "goName": "PausedReason", "jsonName": "pausedReason", "goType": "string", "tsType": "\"budget\" | \"revoked\"", "optional": true },
         { "goName": "IconURL", "jsonName": "iconUrl", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Next", "jsonName": "next", "goType": "string", "tsType": "string", "optional": true }
       ]
@@ -1093,6 +1093,8 @@
         { "goName": "Set", "jsonName": "set", "goType": "bool", "tsType": "boolean" },
         { "goName": "Last4", "jsonName": "last4", "goType": "string", "tsType": "string" },
         { "goName": "Waiting", "jsonName": "waiting", "goType": "int", "tsType": "number" },
+        { "goName": "Failed", "jsonName": "failed", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "LastError", "jsonName": "lastError", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LastReceivedAt", "jsonName": "lastReceivedAt", "goType": "int64", "tsType": "number" },
         { "goName": "NeedsNewSecret", "jsonName": "needsNewSecret", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "EarlierAddress", "jsonName": "earlierAddress", "goType": "string", "tsType": "string", "optional": true },
@@ -1108,6 +1110,8 @@
         { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
         { "goName": "Last4", "jsonName": "last4", "goType": "string", "tsType": "string" },
         { "goName": "Waiting", "jsonName": "waiting", "goType": "int", "tsType": "number" },
+        { "goName": "Failed", "jsonName": "failed", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "LastError", "jsonName": "lastError", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LastReceivedAt", "jsonName": "lastReceivedAt", "goType": "int64", "tsType": "number" },
         { "goName": "NeedsNewSecret", "jsonName": "needsNewSecret", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "EarlierAddress", "jsonName": "earlierAddress", "goType": "string", "tsType": "string", "optional": true }
@@ -1369,7 +1373,7 @@
         { "goName": "WritesPerMinute", "jsonName": "writesPerMinute", "goType": "int", "tsType": "number" },
         { "goName": "WorkerMemoryMB", "jsonName": "workerMemoryMb", "goType": "int", "tsType": "number" },
         { "goName": "WorkerSeconds", "jsonName": "workerSeconds", "goType": "int", "tsType": "number" },
-        { "goName": "PausedReason", "jsonName": "pausedReason", "goType": "string", "tsType": "\"\" | \"budget\"" },
+        { "goName": "PausedReason", "jsonName": "pausedReason", "goType": "string", "tsType": "\"\" | \"budget\" | \"revoked\"" },
         { "goName": "Endpoints", "jsonName": "endpoints", "goType": "*appEndpointUsageWire", "tsType": "AppEndpointUsage", "optional": true }
       ]
     },

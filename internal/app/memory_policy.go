@@ -14,8 +14,12 @@ const (
 	memoryGiB                  = int64(1024) * memoryMiB
 	memoryAutomaticHostFloor   = int64(4)
 	memoryDefaultLimitFloorMiB = int64(2_048)
-	memoryOverrideFloorMiB     = int64(1_536)
-	memoryOverrideCeilingMiB   = int64(1024 * 1024)
+	// The least memory a server is planned for when told (2026-12-20): all of
+	// Leafen ran in a 512 MiB container under four agents at once with no
+	// request refused; at 256 MiB what it held of its own after them, 187
+	// MiB, left too little room and requests waited.
+	memoryOverrideFloorMiB   = int64(512)
+	memoryOverrideCeilingMiB = int64(1024 * 1024)
 )
 
 var memoryOverridePattern = regexp.MustCompile(`^([1-9][0-9]*)([mMgG])$`)
@@ -63,8 +67,8 @@ func resolveSelfHostMemoryPolicy(totalMemoryBytes int64, override string) (selfH
 	}
 	if nominalHostGiB < memoryAutomaticHostFloor {
 		return selfHostMemoryPolicy{}, fmt.Errorf(
-			"automatic sizing requires at least 4 GiB of host RAM; detected about %d GiB; use a larger host or an explicit 1536m override after confirming system headroom",
-			nominalHostGiB,
+			"automatic sizing requires at least 4 GiB of host RAM; detected about %d GiB; use a larger host or set LEAFEN_MEMORY_LIMIT to what this host has room for, at least %dm",
+			nominalHostGiB, memoryOverrideFloorMiB,
 		)
 	}
 	limitMiB := max(memoryDefaultLimitFloorMiB, nominalHostGiB*1024/2)

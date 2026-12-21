@@ -14,11 +14,16 @@ import (
 
 // TakeoutPath answers a person's whole drive as one zip to download, as
 // Google Takeout exports Drive: what they own in My Drive, out of the trash,
-// in its folders, each file's current content, under "Takeout/Drive".
+// in its folders, each file's current content, under "Takeout/Drive". Where the
+// organization keeps its people from exporting (takeoutAllowed), neither the
+// zip nor an address for it is given, nor one given before it did.
 const TakeoutPath = "/drive/takeout/v1/archive"
 
 func (api *API) takeout(response http.ResponseWriter, request *http.Request, person member) {
 	ctx := request.Context()
+	if !api.mayTakeOut(response, request, person) {
+		return
+	}
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT f.id, COALESCE(f.parent_id, ''), f.name, f.mime_type, COALESCE(r.blob, ''), f.modified_time
 		FROM files f LEFT JOIN revisions r ON r.id = f.head_revision_id
 		WHERE f.owner_id = ? AND f.drive_id IS NULL AND f.trashed = 0 AND f.id <> ?`, person.UserID, person.rootFolderID)
@@ -45,6 +50,19 @@ func (api *API) takeout(response http.ResponseWriter, request *http.Request, per
 	api.zipOut(ctx, response, entries, "takeout-"+archiveStamp()+".zip", top, missed)
 }
 
+// mayTakeOut answers for a person the organization keeps from exporting.
+func (api *API) mayTakeOut(response http.ResponseWriter, request *http.Request, person member) bool {
+	allowed, err := api.takeoutAllowed(request.Context(), person.UserID)
+	if err != nil {
+		writeBackendError(response)
+		return false
+	}
+	if !allowed {
+		writeForbidden(response, "domainPolicy", "The domain administrators don't let you export your data.")
+	}
+	return allowed
+}
+
 // takeoutKey signs the addresses an export downloads from; a new one each
 // time the server starts.
 var takeoutKey = func() []byte {
@@ -67,6 +85,9 @@ func takeoutSignature(userID string, until int64) string {
 // export from for ten minutes, which a browser opens with no sign-in of its
 // own, so the archive goes straight to the person's disk.
 func (api *API) prepareTakeout(response http.ResponseWriter, request *http.Request, person member) {
+	if !api.mayTakeOut(response, request, person) {
+		return
+	}
 	until := time.Now().Add(takeoutLife).Unix()
 	key := person.UserID + "." + strconv.FormatInt(until, 10) + "." + takeoutSignature(person.UserID, until)
 	writeJSON(response, http.StatusOK, map[string]any{"downloadUrl": TakeoutPath + "/" + key, "expiresTime": time.Unix(until, 0).UTC().Format(timeLayout)})

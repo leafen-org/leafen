@@ -6,19 +6,23 @@ import (
 	"leafen.org/leafen/internal/messenger/ids"
 )
 
-// Bookmark is a link a channel keeps at its top, as Slack's: an app adds
-// one by the Web API, a person sees it among the channel's.
+// Bookmark is a link or a file a channel keeps in a folder at its top, or
+// the folder itself (bookmark_folders.go), as Slack's: a person or an app's
+// Web API adds one, everyone sees it among the channel's.
 type Bookmark struct {
 	ID, Title, Link, Emoji, Type string
-	Position                     int64
-	CreatedAt, UpdatedAt         int64
+	// Parent is the folder it is in, Entity the file it is, by their IDs.
+	Parent, Entity       string
+	Position             int64
+	CreatedAt, UpdatedAt int64
 	// UpdatedBy is who changed it last, their ID.
 	UpdatedBy string
 }
 
 // Bookmarks are a conversation's, in their order.
 func (store *Store) Bookmarks(ctx context.Context, conversation int64) ([]Bookmark, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT b.id, b.title, b.link, b.emoji, b.type, b.position, b.created_at, b.updated_at, ifnull(u.id, '')
+	rows, err := store.db.QueryContext(ctx, `SELECT b.id, b.title, b.link, b.emoji, b.type, ifnull(b.parent, ''), ifnull(b.entity, ''),
+			b.position, b.created_at, b.updated_at, ifnull(u.id, '')
 		FROM bookmarks AS b LEFT JOIN users AS u ON u.pk = b.updated_by WHERE b.conversation = ? ORDER BY b.position, b.id`, conversation)
 	if err != nil {
 		return nil, err
@@ -27,7 +31,8 @@ func (store *Store) Bookmarks(ctx context.Context, conversation int64) ([]Bookma
 	list := []Bookmark{}
 	for rows.Next() {
 		one := Bookmark{}
-		if err := rows.Scan(&one.ID, &one.Title, &one.Link, &one.Emoji, &one.Type, &one.Position, &one.CreatedAt, &one.UpdatedAt, &one.UpdatedBy); err != nil {
+		if err := rows.Scan(&one.ID, &one.Title, &one.Link, &one.Emoji, &one.Type, &one.Parent, &one.Entity,
+			&one.Position, &one.CreatedAt, &one.UpdatedAt, &one.UpdatedBy); err != nil {
 			return nil, err
 		}
 		list = append(list, one)
@@ -41,9 +46,9 @@ func (w *Writer) AddBookmark(conversation, user int64, one Bookmark) (Bookmark, 
 	if one.ID, err = ids.Named("Bk", 10); err != nil {
 		return one, err
 	}
-	err = w.row(`INSERT INTO bookmarks (id, conversation, title, type, link, emoji, position, created_by, created_at, updated_by, updated_at)
-		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ifnull(max(position), 0) + 1, ?7, ?8, ?7, ?8 FROM bookmarks WHERE conversation = ?2 RETURNING position`,
-		one.ID, conversation, one.Title, one.Type, one.Link, one.Emoji, user, one.CreatedAt).Scan(&one.Position)
+	err = w.row(`INSERT INTO bookmarks (id, conversation, title, type, link, emoji, parent, entity, position, created_by, created_at, updated_by, updated_at)
+		SELECT ?1, ?2, ?3, ?4, ?5, ?6, nullif(?9, ''), nullif(?10, ''), ifnull(max(position), 0) + 1, ?7, ?8, ?7, ?8 FROM bookmarks WHERE conversation = ?2 RETURNING position`,
+		one.ID, conversation, one.Title, one.Type, one.Link, one.Emoji, user, one.CreatedAt, one.Parent, one.Entity).Scan(&one.Position)
 	return one, err
 }
 

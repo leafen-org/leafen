@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-vault",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["MatterChange", "Hold", "MatterSearch", "NamedQuery"], "methods": ["matters.list", "matters.create", "matters.get", "matters.update", "matters.delete", "matters.close", "matters.reopen", "matters.undelete", "matters.search", "matters.holds.list", "matters.holds.create", "matters.holds.update", "matters.holds.delete", "matters.savedQueries.list", "matters.exports.list", "matters.exports.create"] }
+  ],
+  "methods": [
+    {"goName": "mattersList", "tsName": "matters", "name": "matters.list", "http": {"method": "GET", "path": "/drive/admin/vault/v1/matters"}, "answer": "MatterList"},
+    {"goName": "mattersCreate", "tsName": "createMatter", "name": "matters.create", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters"}, "request": "MatterChange", "answer": "Matter"},
+    {"goName": "mattersGet", "tsName": "matter", "name": "matters.get", "http": {"method": "GET", "path": "/drive/admin/vault/v1/matters/{matter}"}, "answer": "Matter"},
+    {"goName": "mattersUpdate", "tsName": "updateMatter", "name": "matters.update", "http": {"method": "PUT", "path": "/drive/admin/vault/v1/matters/{matter}"}, "request": "MatterChange", "answer": "Matter"},
+    {"goName": "mattersDelete", "tsName": "deleteMatter", "name": "matters.delete", "http": {"method": "DELETE", "path": "/drive/admin/vault/v1/matters/{matter}"}, "answer": "Matter"},
+    {"goName": "mattersClose", "tsName": "closeMatter", "name": "matters.close", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}:close"}, "answer": "Matter"},
+    {"goName": "mattersReopen", "tsName": "reopenMatter", "name": "matters.reopen", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}:reopen"}, "answer": "Matter"},
+    {"goName": "mattersUndelete", "tsName": "undeleteMatter", "name": "matters.undelete", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}:undelete"}, "answer": "Matter"},
+    {"goName": "mattersSearch", "tsName": "search", "name": "matters.search", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}/search"}, "request": "MatterSearch", "answer": "MatterSearchResult"},
+    {"goName": "holdsList", "tsName": "holds", "name": "matters.holds.list", "http": {"method": "GET", "path": "/drive/admin/vault/v1/matters/{matter}/holds"}, "answer": "HoldList"},
+    {"goName": "holdsCreate", "tsName": "createHold", "name": "matters.holds.create", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}/holds"}, "request": "Hold", "answer": "Hold"},
+    {"goName": "holdsUpdate", "tsName": "updateHold", "name": "matters.holds.update", "http": {"method": "PUT", "path": "/drive/admin/vault/v1/matters/{matter}/holds/{hold}"}, "request": "Hold", "answer": "Hold"},
+    {"goName": "holdsDelete", "tsName": "deleteHold", "name": "matters.holds.delete", "http": {"method": "DELETE", "path": "/drive/admin/vault/v1/matters/{matter}/holds/{hold}"}},
+    {"goName": "savedQueriesList", "tsName": "savedQueries", "name": "matters.savedQueries.list", "http": {"method": "GET", "path": "/drive/admin/vault/v1/matters/{matter}/savedQueries"}, "answer": "SavedQueryList"},
+    {"goName": "savedQueriesCreate", "tsName": "createSavedQuery", "name": "matters.savedQueries.create", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}/savedQueries"}, "request": "NamedQuery", "answer": "SavedQuery"},
+    {"goName": "savedQueriesDelete", "tsName": "deleteSavedQuery", "name": "matters.savedQueries.delete", "http": {"method": "DELETE", "path": "/drive/admin/vault/v1/matters/{matter}/savedQueries/{query}"}},
+    {"goName": "exportsList", "tsName": "exports", "name": "matters.exports.list", "http": {"method": "GET", "path": "/drive/admin/vault/v1/matters/{matter}/exports"}, "answer": "ExportList"},
+    {"goName": "exportsCreate", "tsName": "createExport", "name": "matters.exports.create", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}/exports"}, "request": "NamedQuery", "answer": "Export"},
+    {"goName": "exportsDelete", "tsName": "deleteExport", "name": "matters.exports.delete", "http": {"method": "DELETE", "path": "/drive/admin/vault/v1/matters/{matter}/exports/{export}"}},
+    {"goName": "exportsDownload", "tsName": "downloadExport", "name": "matters.exports.download", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}/exports/{export}/download"}, "answer": "DownloadLink"},
+    {"goName": "foundGet", "tsName": "foundFile", "name": "matters.files.get", "http": {"method": "GET", "path": "/drive/admin/vault/v1/matters/{matter}/files/{fileId}"}},
+    {"goName": "foundLink", "tsName": "foundLink", "name": "matters.files.link", "http": {"method": "POST", "path": "/drive/admin/vault/v1/matters/{matter}/files/{fileId}/link"}, "answer": "DownloadLink"}
+  ],
+  "records": [
+    {
+      "goName": "matterOut",
+      "tsName": "Matter",
+      "about": "A legal matter, as Google's Vault API has one for Drive: it holds people's\nfiles, searches what the drive has of them, and exports what it found. One\ndeleted is brought back within thirty days.",
+      "fields": [
+        {"goName": "ID", "jsonName": "matterId", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string"},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"OPEN\" | \"CLOSED\" | \"DELETED\""},
+        {"goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string"},
+        {"goName": "Creator", "jsonName": "createdBy", "goType": "string", "tsType": "string", "about": "Its maker's address, or their name where they have none."},
+        {"goName": "Holds", "jsonName": "holdCount", "goType": "int", "tsType": "number", "about": "Leafen's: how many holds it has; a matter with any isn't closed."}
+      ]
+    },
+    {
+      "goName": "matterListWire",
+      "tsName": "MatterList",
+      "about": "The matters of a state, the newest first; without one, all but those deleted.",
+      "fields": [
+        {"goName": "Matters", "jsonName": "matters", "goType": "[]matterOut", "tsType": "Matter[]"}
+      ]
+    },
+    {
+      "goName": "matterChangeWire",
+      "tsName": "MatterChange",
+      "fields": [
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "holdOut",
+      "tsName": "Hold",
+      "about": "A hold, as Google's Vault API writes one, for Drive alone: on people, or on a\nunit.",
+      "fields": [
+        {"goName": "ID", "jsonName": "holdId", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "Corpus", "jsonName": "corpus", "goType": "string", "tsType": "\"DRIVE\""},
+        {"goName": "Accounts", "jsonName": "accounts", "goType": "[]heldAccount", "tsType": "HeldAccount[]", "optional": true},
+        {"goName": "Unit", "jsonName": "orgUnit", "goType": "*heldUnit", "tsType": "HeldOrgUnit", "optional": true},
+        {"goName": "Query", "jsonName": "query", "goType": "holdQuery", "tsType": "HoldQuery"},
+        {"goName": "Updated", "jsonName": "updateTime", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "heldAccount",
+      "tsName": "HeldAccount",
+      "about": "A person held, by ID or by address as one is sent.",
+      "fields": [
+        {"goName": "ID", "jsonName": "accountId", "goType": "string", "tsType": "string"},
+        {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "heldUnit",
+      "tsName": "HeldOrgUnit",
+      "fields": [
+        {"goName": "ID", "jsonName": "orgUnitId", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "holdQuery",
+      "tsName": "HoldQuery",
+      "fields": [
+        {"goName": "Drive", "jsonName": "driveQuery", "goType": "holdDriveQuery", "tsType": "HoldDriveQuery"}
+      ]
+    },
+    {
+      "goName": "holdDriveQuery",
+      "tsName": "HoldDriveQuery",
+      "fields": [
+        {"goName": "Shared", "jsonName": "includeSharedDriveFiles", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "holdListWire",
+      "tsName": "HoldList",
+      "fields": [
+        {"goName": "Holds", "jsonName": "holds", "goType": "[]holdOut", "tsType": "Hold[]"}
+      ]
+    },
+    {
+      "goName": "vaultQuery",
+      "tsName": "VaultQuery",
+      "about": "What a matter searches, by the fields of Google's Query for Drive.",
+      "fields": [
+        {"goName": "Corpus", "jsonName": "corpus", "goType": "string", "tsType": "\"DRIVE\"", "optional": true},
+        {"goName": "DataScope", "jsonName": "dataScope", "goType": "string", "tsType": "\"ALL_DATA\" | \"HELD_DATA\"", "optional": true, "about": "HELD_DATA for what the matter's holds keep."},
+        {"goName": "Method", "jsonName": "method", "goType": "string", "tsType": "\"ACCOUNT\" | \"ORG_UNIT\" | \"SHARED_DRIVE\"", "about": "Each with its own names."},
+        {"goName": "Accounts", "jsonName": "accountInfo", "goType": "*vaultAccountInfo", "tsType": "VaultAccountInfo", "optional": true},
+        {"goName": "Unit", "jsonName": "orgUnitInfo", "goType": "*vaultOrgUnitInfo", "tsType": "VaultOrgUnitInfo", "optional": true},
+        {"goName": "Drives", "jsonName": "sharedDriveInfo", "goType": "*vaultSharedDriveInfo", "tsType": "VaultSharedDriveInfo", "optional": true},
+        {"goName": "Terms", "jsonName": "terms", "goType": "string", "tsType": "string", "optional": true, "about": "Words of a file's name or text, with title:, type: and owner:."},
+        {"goName": "Start", "jsonName": "startTime", "goType": "string", "tsType": "string", "optional": true, "about": "startTime and endTime bound when a file was last changed."},
+        {"goName": "End", "jsonName": "endTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Options", "jsonName": "driveOptions", "goType": "*vaultDriveOptions", "tsType": "VaultDriveOptions", "optional": true}
+      ]
+    },
+    {
+      "goName": "vaultAccountInfo",
+      "tsName": "VaultAccountInfo",
+      "fields": [
+        {"goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]"}
+      ]
+    },
+    {
+      "goName": "vaultOrgUnitInfo",
+      "tsName": "VaultOrgUnitInfo",
+      "fields": [
+        {"goName": "ID", "jsonName": "orgUnitId", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "vaultSharedDriveInfo",
+      "tsName": "VaultSharedDriveInfo",
+      "fields": [
+        {"goName": "IDs", "jsonName": "sharedDriveIds", "goType": "[]string", "tsType": "string[]"}
+      ]
+    },
+    {
+      "goName": "vaultDriveOptions",
+      "tsName": "VaultDriveOptions",
+      "fields": [
+        {"goName": "Shared", "jsonName": "sharedDrivesOption", "goType": "string", "tsType": "\"INCLUDED\" | \"NOT_INCLUDED\"", "optional": true, "about": "INCLUDED for the files of the shared drives the people are members of, too."},
+        {"goName": "Version", "jsonName": "versionDate", "goType": "string", "tsType": "string", "optional": true, "about": "An export takes each file as it was at this time."}
+      ]
+    },
+    {
+      "goName": "matterSearchWire",
+      "tsName": "MatterSearch",
+      "about": "Leafen's: a matter's search, which only reads, by POST.",
+      "fields": [
+        {"goName": "Query", "jsonName": "query", "goType": "vaultQuery", "tsType": "VaultQuery"},
+        {"goName": "PageToken", "jsonName": "pageToken", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "matterSearchResultWire",
+      "tsName": "MatterSearchResult",
+      "fields": [
+        {"goName": "Count", "jsonName": "count", "goType": "string", "tsType": "string", "optional": true, "about": "How many it finds in all, with the first page, but of what holds keep."},
+        {"goName": "Files", "jsonName": "files", "goType": "[]foundFile", "tsType": "FoundFile[]"},
+        {"goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "foundFile",
+      "tsName": "FoundFile",
+      "about": "A file a matter's search found, there, in the trash or deleted for good and\nkept.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string"},
+        {"goName": "Owner", "jsonName": "owner", "goType": "string", "tsType": "string"},
+        {"goName": "Drive", "jsonName": "sharedDrive", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "DriveID", "jsonName": "sharedDriveId", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Created", "jsonName": "createdTime", "goType": "string", "tsType": "string"},
+        {"goName": "Modified", "jsonName": "modifiedTime", "goType": "string", "tsType": "string"},
+        {"goName": "Size", "jsonName": "size", "goType": "int64", "tsType": "string", "asString": true},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"ACTIVE\" | \"TRASHED\" | \"DELETED\"", "about": "DELETED: for good, and kept."},
+        {"goName": "Deleted", "jsonName": "deletedTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Held", "jsonName": "held", "goType": "bool", "tsType": "boolean", "about": "A hold keeps it."},
+        {"goName": "Until", "jsonName": "retainedUntil", "goType": "string", "tsType": "string", "optional": true, "about": "When a retention rule lets it go; none for one none keeps, 9999… for one kept\nwithout end."}
+      ]
+    },
+    {
+      "goName": "savedQueryWire",
+      "tsName": "SavedQuery",
+      "fields": [
+        {"goName": "ID", "jsonName": "savedQueryId", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string"},
+        {"goName": "Query", "jsonName": "query", "goType": "json.RawMessage", "tsType": "VaultQuery"},
+        {"goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "savedQueryListWire",
+      "tsName": "SavedQueryList",
+      "fields": [
+        {"goName": "SavedQueries", "jsonName": "savedQueries", "goType": "[]savedQueryWire", "tsType": "SavedQuery[]"}
+      ]
+    },
+    {
+      "goName": "namedQueryWire",
+      "tsName": "NamedQuery",
+      "about": "A query with a name, to be saved or to export what it finds.",
+      "fields": [
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true, "about": "An export's name."},
+        {"goName": "Display", "jsonName": "displayName", "goType": "string", "tsType": "string", "optional": true, "about": "A saved query's name."},
+        {"goName": "Query", "jsonName": "query", "goType": "vaultQuery", "tsType": "VaultQuery"}
+      ]
+    },
+    {
+      "goName": "exportWire",
+      "tsName": "Export",
+      "about": "An export of what a matter's query found, as Google's Vault API answers one.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "MatterID", "jsonName": "matterId", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "Query", "jsonName": "query", "goType": "json.RawMessage", "tsType": "VaultQuery"},
+        {"goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string"},
+        {"goName": "Requester", "jsonName": "requester", "goType": "exportRequesterWire", "tsType": "ExportRequester"},
+        {"goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"COMPLETED\" | \"EXPIRED\""},
+        {"goName": "Stats", "jsonName": "stats", "goType": "exportStatsWire", "tsType": "ExportStats"},
+        {"goName": "Expires", "jsonName": "expireTime", "goType": "string", "tsType": "string", "about": "Its fifteen days end."}
+      ]
+    },
+    {
+      "goName": "exportRequesterWire",
+      "tsName": "ExportRequester",
+      "fields": [
+        {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "exportStatsWire",
+      "tsName": "ExportStats",
+      "fields": [
+        {"goName": "Files", "jsonName": "exportedArtifactCount", "goType": "string", "tsType": "string"},
+        {"goName": "Bytes", "jsonName": "sizeInBytes", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "exportListWire",
+      "tsName": "ExportList",
+      "fields": [
+        {"goName": "Exports", "jsonName": "exports", "goType": "[]exportWire", "tsType": "Export[]"}
+      ]
+    },
+    {
+      "goName": "downloadLinkWire",
+      "tsName": "DownloadLink",
+      "about": "Leafen's: the address an export or a found file downloads at, signed, for ten\nminutes; the browser takes it to the disk.",
+      "fields": [
+        {"goName": "URL", "jsonName": "downloadUrl", "goType": "string", "tsType": "string"},
+        {"goName": "Expires", "jsonName": "expiresTime", "goType": "string", "tsType": "string"}
+      ]
+    }
+  ]
+}

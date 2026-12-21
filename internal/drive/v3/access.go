@@ -106,7 +106,7 @@ func (api *API) inDrive(ctx context.Context, q querier, person member, driveID s
 		if membersOnly || domainOnly {
 			return "", true, nil
 		}
-		published, err := api.publishedIn(ctx, q, driveID, unit)
+		published, err := person.publishedOnce("drive "+driveID, func() (bool, error) { return api.publishedIn(ctx, q, driveID, unit) })
 		return "", !published, err
 	case domainOnly && outside, membersOnly && role == "":
 		return "", true, nil

@@ -168,13 +168,16 @@ function otherServers(): ServerProfile[] {
   return listProfiles().filter((profile) => profile.id !== LOCAL_PROFILE_ID);
 }
 
+/** The servers kept there, and those of them the page's own storage knew nothing of: added there since, or lost here. */
+type KeptThere = { kept: string[]; unknown: string[] };
+
 // Answers the servers kept there.
-async function settle(accounts: AccountListStore): Promise<string[]> {
+async function settle(accounts: AccountListStore): Promise<KeptThere> {
   const listed = await accounts.list();
   if (!listed) {
     // This app keeps no list there (an Android app from before it did).
     off = true;
-    return [];
+    return { kept: [], unknown: [] };
   }
   settledAt = Date.now();
   const where = listed.place;
@@ -227,7 +230,7 @@ async function settle(accounts: AccountListStore): Promise<string[]> {
   }
   for (const id of removed) forgetProfile(id);
   for (const [id, entry] of writes) await write(accounts, where, id, entry);
-  return [...there].flatMap(([id, entry]) => entry ? [id] : []);
+  return { kept: [...there].flatMap(([id, entry]) => entry ? [id] : []), unknown: added.map((profile) => profile.id) };
 }
 
 // Writes there what changed in the page since it last wrote.
@@ -249,12 +252,20 @@ let started = false;
 
 // The servers kept there at the start's read, once it is done: none where the
 // app keeps no list there or it couldn't be read.
-let keptAtStart: (servers: string[]) => void = () => undefined;
-const startRead = new Promise<string[]>((resolve) => { keptAtStart = resolve; });
+let keptAtStart: (servers: KeptThere) => void = () => undefined;
+const startRead = new Promise<KeptThere>((resolve) => { keptAtStart = resolve; });
 
 /** The servers the app's secret storage kept as the page started, once read (keepProfileListInApp); none where it keeps none. */
 export function serversKeptAtStart(): Promise<string[]> {
-  return startRead;
+  return startRead.then(({ kept }) => kept);
+}
+
+/**
+ * Those of them the page's own storage knew nothing of as it started — not even as removed since —, in the order they
+ * were added to its list then: another of the maker's apps added them, or this page's storage lost them.
+ */
+export function serversUnknownAtStart(): Promise<string[]> {
+  return startRead.then(({ unknown }) => unknown);
 }
 
 /**
@@ -268,11 +279,11 @@ export function keepProfileListInApp(): void {
   void (async () => {
     const accounts = (await packagedCredentials())?.accounts;
     if (!accounts) {
-      keptAtStart([]);
+      keptAtStart({ kept: [], unknown: [] });
       return;
     }
     queue(() => settle(accounts).then(keptAtStart, (error: unknown) => {
-      keptAtStart([]);
+      keptAtStart({ kept: [], unknown: [] });
       throw error;
     }));
     subscribeProfiles(() => {

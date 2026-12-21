@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -187,14 +188,14 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose }:
   const appShell = document.querySelector<HTMLElement>("[data-app-main]")?.parentElement ?? document.body;
   // One of several sources goes by its own name, or, with none, "제목 없음" over the list and its sources' names in the preview.
   const several = members.length > 1;
-  const listTitle = several ? ownName || t("common:labels.untitled") : database.title.trim();
+  const listTitle = several ? ownName || t("common:labels.untitled") : titleWithClosedMentions(database.title).trim();
   const title = listTitle || untitledPageDisplayTitle({ kind: "database" });
   const current = selectedGroup !== undefined && selectedGroup === groups[0];
   const latest = selectedGroup?.authors[0];
   const shown = preview?.database && preview.at === at ? preview.database : null;
   const heading = !shown ? "" : ownName || (severalSources(shown)
     ? untitledDatabaseSourcesName((shown.sources ?? []).map((source) => source.linked ? { title: source.title, linked: true as const } : source.title))
-    : shown.title.trim() || database.title.trim());
+    : titleWithClosedMentions(shown.title.trim() || database.title.trim()));
   const table = shown ? (
     <article className={`${previewStyles.historyPreviewDocument} ${fontStyles.font}`} data-history-full-page-database="true">
       <h1 data-history-untitled={ownName || !severalSources(shown) ? undefined : "true"}>{heading || untitledPageDisplayTitle({ kind: "database" })}</h1>

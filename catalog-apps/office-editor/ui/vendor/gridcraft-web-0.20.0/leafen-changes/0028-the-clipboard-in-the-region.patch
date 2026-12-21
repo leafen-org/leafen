@@ -1,0 +1,376 @@
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 93a563b..94ab3a0 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -88,14 +88,14 @@ pub fn specs() -> Vec<CommandSpec> {
+         cmd!(noundo "edit.goToSpecial", "Go To Special…", ["Home", "Editing", "Find & Select"], None, "{kind: blanks|constants|formulas|comments|lastCell|currentRegion|visible|conditionalFormats|dataValidation|errors|numbers|text}", has_doc, go_to_special),
+         cmd!(noundo "edit.undo", "Undo", ["Edit"], Some("Cmd+Z"), "{steps?: 1}", can_undo, undo),
+         cmd!(noundo "edit.redo", "Redo", ["Edit"], Some("Cmd+Y"), "{steps?: 1}", can_redo, redo),
+-        cmd!(noundo "edit.copy", "Copy", ["Home", "Clipboard"], Some("Cmd+C"), "{range?, html?: bool} → {range, text, html?} (html: a styled HTML table, only when requested and small enough)", has_doc, copy),
+-        cmd!(noundo "edit.cut", "Cut", ["Home", "Clipboard"], Some("Cmd+X"), "{range?, html?: bool} → {range, text, html?} (html: a styled HTML table, only when requested and small enough)", has_doc, cut),
++        cmd!(noundo "edit.copy", "Copy", ["Home", "Clipboard"], Some("Cmd+C"), "{range?, html?: bool, region?: \"de-DE\"} → {range, text, html?} (html: a styled HTML table, only when requested and small enough; text: the cells as they show in `region`, en-US without one)", has_doc, copy),
++        cmd!(noundo "edit.cut", "Cut", ["Home", "Clipboard"], Some("Cmd+X"), "{range?, html?: bool, region?: \"de-DE\"} → {range, text, html?} (html: a styled HTML table, only when requested and small enough; text: the cells as they show in `region`, en-US without one)", has_doc, cut),
+         cmd!(
+             "edit.paste",
+             "Paste",
+             ["Home", "Clipboard"],
+             Some("Cmd+V"),
+-            "{at?: \"C3\", text?: \"tab-separated text from the system clipboard\", html?: \"the clipboard's HTML flavour; cells the source recorded as numbers (x:num, sdval) stay numbers\"}",
++            "{at?: \"C3\", text?: \"tab-separated text from the system clipboard\", html?: \"the clipboard's HTML flavour; cells the source recorded as numbers (x:num, sdval) stay numbers\", region?: \"de-DE\" — the region the text is read in as a person typed it there, formulas in its syntax; en-US without one, invalid?: \"refuse\"|\"keep\" — as for cell.set; a formula refused is pasted as text}",
+             has_doc,
+             paste
+         ),
+diff --git a/crates/engine/src/cmd/edit/cell.rs b/crates/engine/src/cmd/edit/cell.rs
+index 9ee1e5b..7f4731c 100644
+--- a/crates/engine/src/cmd/edit/cell.rs
++++ b/crates/engine/src/cmd/edit/cell.rs
+@@ -120,7 +120,7 @@ fn input_to_cell_in(
+ /// Whether a formula entry that doesn't parse, or calls a function with the wrong number of
+ /// arguments, is kept (`invalid: "keep"`), as Google Sheets keeps it, or refused as Excel refuses
+ /// it (`"refuse"`, the default).
+-fn keeps_invalid(p: &Json, cmd: &str) -> Result<bool> {
++pub(super) fn keeps_invalid(p: &Json, cmd: &str) -> Result<bool> {
+     match p.get("invalid") {
+         None | Some(Json::Null) => Ok(false),
+         Some(v) if v == "keep" => Ok(true),
+@@ -133,7 +133,7 @@ fn keeps_invalid(p: &Json, cmd: &str) -> Result<bool> {
+ /// is kept as typed ([`Formula::kept`], `#ERROR!`) and one that calls a function with the wrong
+ /// number of arguments is entered. So is an entry whose `=` is doubled (`==SUM(1.5,2)`), however it
+ /// reads: a caller keeps so a formula that didn't parse in the syntax it was typed in.
+-fn entered_cell(
++pub(super) fn entered_cell(
+     input: &str,
+     sheet: usize,
+     at: CellRef,
+diff --git a/crates/engine/src/cmd/edit/clipboard.rs b/crates/engine/src/cmd/edit/clipboard.rs
+index 6b1d0f4..fad9702 100644
+--- a/crates/engine/src/cmd/edit/clipboard.rs
++++ b/crates/engine/src/cmd/edit/clipboard.rs
+@@ -1,4 +1,4 @@
+-use super::cell::input_to_cell;
++use super::cell::{entered_cell, keeps_invalid};
+ use super::paste_special::paste_special;
+ use super::{
+     Cell, CellRef, Clipboard, EngineError, Json, RangeRef, Result, Session, Value, bad, bool_param, cell_param_on, edit, json, ok, str_param,
+@@ -9,6 +9,8 @@ use super::{
+ 
+ fn copy_impl(s: &mut Session, p: &Json, cut: bool) -> Result<Json> {
+     let multiple = || EngineError::Other("This action won't work on multiple selections.".into());
++    // The text is the cells as they show in the region the person reads it in (en-US without one).
++    let region = crate::cmd::typed_region(p, if cut { "edit.cut" } else { "edit.copy" })?;
+     let sheet = target_sheet(s, p)?;
+     let ranges = target_ranges(s, p)?;
+     if ranges.len() > 1 && cut {
+@@ -53,7 +55,7 @@ fn copy_impl(s: &mut Session, p: &Json, cut: bool) -> Result<Json> {
+         }
+         packed
+     };
+-    let text = crate::display::range_text(&wb, sheet, range);
++    let text = crate::display::range_text_in(&wb, sheet, range, region);
+     // The HTML rendering is for the host clipboard (UI); it can reach 4 MB, so agents and
+     // scripts get it only when they ask for it.
+     let html = if p.get("html").and_then(Json::as_bool) == Some(true) { crate::io::range_html(&wb, sheet, range, &text) } else { None };
+@@ -309,6 +311,8 @@ pub(super) fn range_move(s: &mut Session, p: &Json) -> Result<Json> {
+ }
+ 
+ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
++    let region = crate::cmd::typed_region(p, "edit.paste")?;
++    let keep = keeps_invalid(p, "edit.paste")?;
+     let sheet = target_sheet(s, p)?;
+     let at = cell_param_on(s, p, "at", sheet)?.unwrap_or(s.doc()?.selection.current().start);
+     let rows: Vec<Vec<String>> = parse_tsv(text);
+@@ -321,7 +325,7 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+         for (ri, row) in rows.iter().enumerate() {
+             for (ci, v) in row.iter().enumerate() {
+                 let Some(c) = at.offset(ri as i64, ci as i64) else { continue };
+-                let mut cell = input_to_cell(v, sheet, c, &mut cx.wb).unwrap_or_else(|_| Some(Cell::value(Value::text(v.as_str()))));
++                let mut cell = pasted_cell(v, sheet, c, &mut cx.wb, region, keep).unwrap_or_else(|_| Some(Cell::value(Value::text(v.as_str()))));
+                 if let Some(cl) = cell.as_mut() {
+                     numeric_from_html(cl, v, html.get(ri).and_then(|r| r.get(ci)), &mut cx.wb);
+                 }
+@@ -344,6 +348,40 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+     Ok(json!({"rows": h, "cols": w}))
+ }
+ 
++/// What a pasted field enters, as if a person had typed it in `region`: its numbers, dates and
++/// times read the region's way, and a formula in the region's syntax (`=SUM(1,5;2)` where numbers
++/// take a decimal comma) taken in canonical syntax. With `keep`, a formula that doesn't parse
++/// there is kept as pasted, showing #ERROR!, as a typed one is; else it is refused.
++fn pasted_cell(
++    field: &str,
++    sheet: usize,
++    at: CellRef,
++    wb: &mut gridcraft_model::Workbook,
++    region: &'static gridcraft_core::Region,
++    keep: bool,
++) -> Result<Option<Cell>> {
++    let as_text = wb.sheet(sheet).is_some_and(|sh| wb.styles.get(sh.style_id(at)).num_fmt.as_str() == "@");
++    if as_text || region.decimal != ',' {
++        return entered_cell(field, sheet, at, wb, region, keep);
++    }
++    // A `+` or `-` entry is a formula when it reads as one, as when it is typed.
++    let typed_formula = field.starts_with('=');
++    let body = match field.strip_prefix('=') {
++        Some(body) => body,
++        None if super::cell::is_formula_input_in(field, wb.date_system, region) => field,
++        None => return entered_cell(field, sheet, at, wb, region, keep),
++    };
++    let locale = gridcraft_formula::FormulaLocale::EnDecimalComma;
++    match gridcraft_formula::parse_closing_parens(body, |text| gridcraft_formula::parse_input(text, locale, |_| false)) {
++        Ok(expr) => entered_cell(&format!("={}", gridcraft_formula::print(&expr)), sheet, at, wb, region, keep),
++        // Its `=` doubled keeps it as pasted however it reads in canonical syntax.
++        Err(_) if typed_formula && keep => entered_cell(&format!("={field}"), sheet, at, wb, region, keep),
++        Err(_) if typed_formula => Err(EngineError::Other("There's a problem with this formula.".into())),
++        // A signed entry that is no formula in the region is the text it is.
++        Err(_) => entered_cell(&format!("'{field}"), sheet, at, wb, region, keep),
++    }
++}
++
+ /// A pasted cell that came out as text ("Rp10,000.00" isn't en-US input) becomes the number the
+ /// source recorded for it in its HTML, with a format that shows the same text when one can be
+ /// inferred and the cell has none. The HTML cell must show the same text as the tab-separated
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index d995165..15f7139 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -226,9 +226,16 @@ fn with_fill_space(f: Formatted) -> String {
+ }
+ 
+ /// Tab-separated text of a range, as the system clipboard gets it. Always en-US, whatever the
+-/// workbook's region: `edit.paste` and Get Data from a range read it back the en-US way, so a
+-/// regional `1.234,50` would come back as text.
++/// workbook's region: `edit.paste` without a `region` and Get Data from a range read it back the
++/// en-US way, so a regional `1.234,50` would come back as text.
+ pub fn range_text(wb: &Workbook, sheet: usize, r: RangeRef) -> String {
++    range_text_in(wb, sheet, r, &gridcraft_core::region::EN_US)
++}
++
++/// [`range_text`] with each cell as it shows in `region` (`1.000,12`, `26.09.2008`), for a person
++/// who reads and pastes it there: `edit.copy` with a `region`, which `edit.paste` with the same
++/// `region` reads back.
++pub fn range_text_in(wb: &Workbook, sheet: usize, r: RangeRef, region: &Region) -> String {
+     let Some(sh) = wb.sheet(sheet) else { return String::new() };
+     let mut out = String::new();
+     let r = clipboard_range(r);
+@@ -242,7 +249,7 @@ pub fn range_text(wb: &Workbook, sheet: usize, r: RangeRef) -> String {
+                 out.push('\t');
+             }
+             first = false;
+-            let t = cell_text_in(wb, sh, CellRef::new(row, col), &gridcraft_core::region::EN_US);
++            let t = cell_text_in(wb, sh, CellRef::new(row, col), region);
+             // Like Excel, only text with a tab or line break is quoted (its quotes doubled);
+             // `say "hi"` is copied as it is (#2225).
+             if t.contains(['\t', '\n', '\r']) {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 7111dca..5ddd102 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7454,6 +7454,7 @@ mod phonetics;
+ mod python_cells;
+ mod python_commands;
+ mod python_files;
++mod region_clipboard;
+ mod region_display;
+ mod region_input;
+ mod region_lists;
+diff --git a/crates/engine/src/tests/region_clipboard.rs b/crates/engine/src/tests/region_clipboard.rs
+new file mode 100644
+index 0000000..a27bba1
+--- /dev/null
++++ b/crates/engine/src/tests/region_clipboard.rs
+@@ -0,0 +1,87 @@
++//! The clipboard's text is a person's: `edit.copy` with a `region` writes the cells as they show
++//! there, and `edit.paste` with one reads text as if it had been typed there, formulas in the
++//! region's syntax and, with `invalid: "keep"`, one that doesn't parse kept as typed. A copy pasted
++//! in the same workbook keeps its values, and command text without a region stays en-US.
++
++use gridcraft_core::{CellError, CellRef, Value};
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++fn value(s: &Session, cell: &str) -> Value {
++    s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++fn input(s: &Session, cell: &str) -> String {
++    s.doc().unwrap().wb.active().unwrap().input_text(CellRef::parse(cell).unwrap())
++}
++
++fn pasted(s: &mut Session, at: &str, text: &str, region: &str) {
++    s.execute("edit.paste", json!({"at": at, "text": text, "region": region, "invalid": "keep"})).unwrap();
++}
++
++#[test]
++fn text_pasted_in_a_region_is_read_as_typed_there() {
++    let mut s = s();
++    pasted(&mut s, "A1", "1,5\t1.000,12\n26.09.2008\t10,5%\n15:59\t-1,5\n", "de-DE");
++    assert_eq!(value(&s, "A1"), Value::Number(1.5));
++    assert_eq!(value(&s, "B1"), Value::Number(1000.12));
++    assert_eq!(value(&s, "A2"), Value::Number(39717.0));
++    assert_eq!(value(&s, "B2"), Value::Number(0.105));
++    assert!((value(&s, "A3").as_f64().unwrap() - (15.0 * 60.0 + 59.0) / 1440.0).abs() < 1e-9);
++    assert_eq!(value(&s, "B3"), Value::Number(-1.5));
++    // Formulas in the region's syntax; one that doesn't parse there is kept as pasted.
++    pasted(&mut s, "C1", "=SUM(1,5;2)\t=SUM(1.5,2)\t=1+\n", "de-DE");
++    assert_eq!(value(&s, "C1"), Value::Number(3.5));
++    assert_eq!(input(&s, "C1"), "=SUM(1.5,2)");
++    assert_eq!(value(&s, "D1"), Value::Error(CellError::Parse));
++    assert_eq!(value(&s, "E1"), Value::Error(CellError::Parse));
++    // In Korean and English the decimal point and the formula syntax are en-US's.
++    pasted(&mut s, "A5", "1.5\t=SUM(1.5,2)\t1,000.12\n", "ko-KR");
++    assert_eq!((value(&s, "A5"), value(&s, "B5"), value(&s, "C5")), (Value::Number(1.5), Value::Number(3.5), Value::Number(1000.12)));
++    // Without a region the text is en-US, and a formula that doesn't parse is the text it is.
++    s.execute("edit.paste", json!({"at": "A7", "text": "1,5\t=1+"})).unwrap();
++    assert_eq!((value(&s, "A7"), value(&s, "B7")), (Value::text("1,5"), Value::text("=1+")));
++    assert!(s.execute("edit.paste", json!({"at": "A8", "text": "1", "region": "xx-YY"})).is_err());
++}
++
++#[test]
++fn a_cell_formatted_as_text_takes_a_pasted_formula_as_text() {
++    let mut s = s();
++    s.execute("home.numberFormat", json!({"range": "A1", "code": "@"})).unwrap();
++    pasted(&mut s, "A1", "=SUM(1,5;2)", "de-DE");
++    assert_eq!(value(&s, "A1"), Value::text("=SUM(1,5;2)"));
++}
++
++#[test]
++fn cells_are_copied_as_they_show_in_the_region() {
++    let mut s = s();
++    s.execute("cell.set", json!({"cell": "A1", "input": "1.5"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A2", "input": "1000.12"})).unwrap();
++    s.execute("home.numberFormat", json!({"range": "A2", "code": "#,##0.00"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A3", "input": "=1+2.5"})).unwrap();
++    s.execute("app.region", json!({"region": "de-DE"})).unwrap();
++    let copied = s.execute("edit.copy", json!({"range": "A1:A3", "region": "de-DE"})).unwrap();
++    assert_eq!(copied["text"], "1,5\n1.000,12\n3,5\n");
++    // What the region writes reads back there as the same numbers.
++    pasted(&mut s, "C1", "1,5\n1.000,12\n3,5\n", "de-DE");
++    assert_eq!((value(&s, "C1"), value(&s, "C2"), value(&s, "C3")), (Value::Number(1.5), Value::Number(1000.12), Value::Number(3.5)));
++    // Without a region the copy is en-US, as before.
++    let plain = s.execute("edit.copy", json!({"range": "A1:A3"})).unwrap();
++    assert_eq!(plain["text"], "1.5\n1,000.12\n3.5\n");
++}
++
++#[test]
++fn a_copy_pasted_in_its_workbook_keeps_its_values() {
++    let mut s = s();
++    s.execute("cell.set", json!({"cell": "A1", "input": "1.23456789012345"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A2", "input": "=A1*2"})).unwrap();
++    s.execute("app.region", json!({"region": "de-DE"})).unwrap();
++    let copied = s.execute("edit.copy", json!({"range": "A1:A2", "region": "de-DE"})).unwrap();
++    let text = copied["text"].as_str().unwrap().to_string();
++    assert_ne!(text, "1.23456789012345\n2.4691357802469\n", "the copy is written as the cells show");
++    pasted(&mut s, "C1", &text, "de-DE");
++    assert_eq!(value(&s, "C1"), Value::Number(1.23456789012345));
++    assert_eq!(input(&s, "C2"), "=C1*2");
++}
+diff --git a/crates/ui-egui/src/app/clipboard.rs b/crates/ui-egui/src/app/clipboard.rs
+index 7c65328..d7aece4 100644
+--- a/crates/ui-egui/src/app/clipboard.rs
++++ b/crates/ui-egui/src/app/clipboard.rs
+@@ -4,8 +4,10 @@ impl SheetApp {
+     /// Copy or cut the selected cells to the system clipboard. Engine-only commands keep
+     /// their existing internal clipboard behavior and do not write to the host clipboard.
+     pub fn copy_to_clipboard(&mut self, ctx: &egui::Context, command: &str) {
+-        // Only ask the engine for HTML when the host can publish it.
+-        let result = match self.run_command(command, json!({"html": self.services.copy_html.is_some()})) {
++        // Only ask the engine for HTML when the host can publish it. The text is the cells as they
++        // show in the workbook's region, which a paste here reads back.
++        let params = json!({"html": self.services.copy_html.is_some(), "region": self.clipboard_region()});
++        let result = match self.run_command(command, params) {
+             Ok(result) => result,
+             Err(e) => return self.alert(e),
+         };
+@@ -41,13 +43,19 @@ impl SheetApp {
+         }
+         // A paste held for a later pass reads the HTML the clipboard had along with it then.
+         let html = self.held_paste_html(&text).unwrap_or_else(|| self.services.paste_html.as_mut().and_then(|read| read()));
+-        let params = match html {
+-            Some(html) => json!({"text": text, "html": html}),
+-            None => json!({"text": text}),
+-        };
++        // Read as if typed in the workbook's region, a formula that doesn't parse kept as typed.
++        let mut params = json!({"text": text, "region": self.clipboard_region(), "invalid": "keep"});
++        if let Some(html) = html {
++            params["html"] = Json::String(html);
++        }
+         self.run_or_alert("edit.paste", params);
+     }
+ 
++    /// The region the active workbook is shown in: the clipboard's text is written and read there.
++    fn clipboard_region(&self) -> Option<&'static str> {
++        self.session.active().map(|d| d.wb.region.tag)
++    }
++
+     /// Ribbon and menu Paste: paste the text on the system clipboard, as Cmd/Ctrl+V does. With no
+     /// text there but a picture, the picture is pasted. With neither, no host clipboard (web), or
+     /// the text that was there when GridCraft last copied without publishing, GridCraft's own
+diff --git a/crates/ui-egui/tests/it/main.rs b/crates/ui-egui/tests/it/main.rs
+index 217c799..62e4734 100644
+--- a/crates/ui-egui/tests/it/main.rs
++++ b/crates/ui-egui/tests/it/main.rs
+@@ -103,6 +103,7 @@ mod python_hidden;
+ mod python_mode;
+ mod quick_analysis_button;
+ mod ref_edit;
++mod region_clipboard;
+ mod ribbon_layout;
+ mod right_to_left;
+ mod scroll_position;
+diff --git a/crates/ui-egui/tests/it/region_clipboard.rs b/crates/ui-egui/tests/it/region_clipboard.rs
+new file mode 100644
+index 0000000..3b053b6
+--- /dev/null
++++ b/crates/ui-egui/tests/it/region_clipboard.rs
+@@ -0,0 +1,49 @@
++//! The grid's copy writes the cells as they show in the workbook's region, and a paste from the
++//! system clipboard reads its text as if it had been typed there: Google Sheets reads `1,5` pasted
++//! in German as 1.5, `=SUM(1,5;2)` as its formula, and keeps `=1+` with #ERROR!.
++use gridcraft_engine::{
++    Session,
++    core::{CellError, CellRef, Value},
++};
++use gridcraft_ui_egui::{SheetApp, i18n::Language};
++use serde_json::json;
++
++fn app(region: &str) -> SheetApp {
++    let mut session = Session::new();
++    session.new_workbook();
++    let mut app = crate::common::app(session);
++    app.ui.language = Language::En;
++    app.run("app.region", json!({"region": region})).unwrap();
++    app
++}
++fn value(app: &SheetApp, cell: &str) -> Value {
++    app.session.active().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++#[test]
++fn text_pasted_from_outside_is_read_in_the_workbooks_region() {
++    let mut app = app("de-DE");
++    app.paste_external("1,5\t=SUM(1,5;2)\n=1+\t26.09.2008\n".into());
++    assert_eq!(value(&app, "A1"), Value::Number(1.5));
++    assert_eq!(value(&app, "B1"), Value::Number(3.5));
++    assert_eq!(value(&app, "A2"), Value::Error(CellError::Parse));
++    assert_eq!(value(&app, "B2"), Value::Number(39717.0));
++    assert!(app.message.is_none());
++}
++
++#[test]
++fn a_copy_is_written_in_the_region_and_pastes_back_its_values() {
++    let mut app = app("de-DE");
++    app.run("cell.set", json!({"cell": "A1", "input": "1.23456789012345"})).unwrap();
++    app.run("cell.set", json!({"cell": "A2", "input": "1000.12"})).unwrap();
++    app.run("home.numberFormat", json!({"range": "A2", "code": "#,##0.00"})).unwrap();
++    app.run("selection.set", json!({"range": "A1:A2"})).unwrap();
++    let ctx = egui::Context::default();
++    app.copy_to_clipboard(&ctx, "edit.copy");
++    let text = app.session.clipboard.as_ref().unwrap().text.clone();
++    assert!(text.starts_with("1,23456") && text.ends_with("\n1.000,12\n"), "{text}");
++    app.run("selection.set", json!({"range": "C1"})).unwrap();
++    app.paste_external(text);
++    assert_eq!(value(&app, "C1"), Value::Number(1.23456789012345));
++    assert_eq!(value(&app, "C2"), Value::Number(1000.12));
++}

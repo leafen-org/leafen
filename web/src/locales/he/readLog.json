@@ -29,6 +29,7 @@
     "appOpen": "נפתח באפליקציה",
     "appList": "מוצג ברשימה באפליקציה",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "סוכן",
     "mcpClient": "סוכן · {{client}}",
     "share": "קישור לשיתוף",

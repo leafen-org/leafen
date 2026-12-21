@@ -45,7 +45,7 @@ func readPageHistoryDatabaseAt(event *core.RequestEvent) error {
 		if err != nil || !found {
 			return err
 		}
-		databases, err := pageHistoryVersionDatabases(txApp, pageID, cursor, at)
+		databases, err := pageHistoryVersionDatabases(txApp, user.Id, pageID, cursor, at)
 		if err != nil {
 			return err
 		}

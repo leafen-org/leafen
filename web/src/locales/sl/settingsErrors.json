@@ -11,6 +11,7 @@
   "unreachableSave": "Spremembe ni bilo mogoče shraniti: strežnik ni dosegljiv.",
   "backend": {
     "groupNameTaken": "Druga skupina že ima to ime.",
+    "groupCompanyKept": "To je skupina podjetja, ki jo upravlja imenik podjetja ali skrbnik strežnika. V delovnem prostoru je ni mogoče spremeniti.",
     "workspaceAdminRequired": "Potreben je dostop skrbnika delovnega prostora.",
     "workspaceOwnerRequired": "Potreben je dostop lastnika delovnega prostora.",
     "onlyOwnersAssignAdmin": "Vlogo skrbnika lahko dodelijo samo lastniki delovnega prostora.",

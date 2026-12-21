@@ -50,7 +50,7 @@ func (w *web) aclEntities(ctx context.Context, me caller, call *slackapi.Call) (
 		}
 	}
 	for _, id := range groups {
-		if _, err := me.data.Usergroup(ctx, me.workspace.Org, id); err != nil {
+		if _, err := w.administeredGroup(ctx, me, id); err != nil {
 			return nil, nil, nil, slackapi.Refuse("usergroup_not_found")
 		}
 	}

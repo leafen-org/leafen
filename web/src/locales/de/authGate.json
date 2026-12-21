@@ -160,6 +160,7 @@
     "access": "In den ausgewählten Workspaces kann der Client alles, was du kannst, in deinem Namen tun: lesen, bearbeiten und – wenn du Admin bist – verwalten. Workspaces, die du nicht auswählst, bleiben ausgeblendet.",
     "agentAccess": "Es handelt als du, mit allem, was du in Leafen tun kannst, in allen deinen Workspaces – lesen, bearbeiten und, wenn du Admin bist, verwalten. Dein Name steht auf allem, was es ändert. Du kannst die Verbindung jederzeit in den Einstellungen von Leafen trennen.",
     "agentAccessGuest": "Er arbeitet als du, hier als Gast: nur auf den Seiten, die mit dir geteilt sind, und liest und bearbeitet so weit, wie du es darfst; was er ändert, trägt deinen Namen. Du kannst die Verbindung jederzeit in den Einstellungen von Leafen trennen.",
+    "agentAccessNoWorkspace": "Es arbeitet als du, mit dem, was du in Leafen tun kannst. Du bist noch in keinem Workspace, daher erreicht es keine Seite: Im Drive und im Messenger liest und bearbeitet es nur, was du sehen kannst, und dein Name steht an dem, was es ändert. Du kannst die Verbindung jederzeit in Leafens Einstellungen trennen.",
     "agentMessenger": "Im Messenger schreibt der Agent in deinem Namen, auch in Channels mit Gästen oder in solchen, die mit Slack verbunden sind.",
     "agentRefusedGuest": "Du bist hier Gast, und die Organisation, die Seiten mit dir geteilt hat, hat die Agents von Gästen deaktiviert, daher kann ein Agent von dir keine Verbindung herstellen. Ein Admin dort kann sie wieder aktivieren.",
     "workspacesLegend": "Zu verbindende Workspaces",
@@ -175,7 +176,7 @@
     "waitingFull": "Zu viele genehmigte Verbindungen warten noch auf ihre Agenten. Versuche es in wenigen Minuten erneut.",
     "appTitle": "App genehmigen",
     "appAccess": {
-      "read": "Der Client kann in den ausgewählten Workspaces Seiten, Datenbanken und Kommentare in deinem Namen lesen.",
+      "read": "Es kann Seiten, Datenbanken, Kommentare und Dateien in den ausgewählten Workspaces in deinem Namen lesen.",
       "content": "Der Client kann in den ausgewählten Workspaces Seiten, Blöcke, Kommentare, Dateien und Datenbankzeilen in deinem Namen lesen und bearbeiten.",
       "structure": "Außerdem kann es Datenbanken, Ansichten, Automatisierungen, die Seitenleiste und Freigaben in den ausgewählten Workspaces in deinem Namen ändern.",
       "admin": "Außerdem kann es Mitglieder und Einstellungen der ausgewählten Workspaces in deinem Namen verwalten."
@@ -307,6 +308,8 @@
   "invitationWorking": "Beitritt läuft …",
   "invitationHaveAccount": "Ich habe hier bereits ein Konto",
   "invitationSignIn": "Für die E-Mail-Adresse dieser Einladung gibt es hier bereits ein Konto. Melde dich an, und die Einladung gehört dir.",
+  "invitationAddressUsed": "Ein Konto hier verwendet diese E-Mail-Adresse bereits. Wenn es deins ist, melde dich an.",
+  "invitationJoinAsNew": "Nicht mein Konto — neu beitreten",
   "deviceOwnerButton": "Als Gerätebesitzer/-in anmelden",
   "deviceOwnerHelp": "Mit Touch ID, Face ID oder dem Passwort des Geräts wird bestätigt, dass dir dieses Gerät gehört.",
   "deviceOwnerHelpWindows": "Mit Windows Hello oder deinem Windows-Passwort wird bestätigt, dass dir dieses Gerät gehört.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Dieser Link meldet ein Gerät an",
     "deviceBody": "Das ist ein Einmal-Link, der ein Gerät bei einem Konto anmeldet. Dieser Browser ist bereits als {{account}} angemeldet, deshalb wurde er hier nicht verwendet. Öffne ihn auf dem Gerät, das sich anmelden soll, oder in einem anderen Browser bzw. einem privaten Fenster.",
     "deviceBodyApp": "Das ist ein Einmal-Link, der ein Gerät bei einem Konto anmeldet. Diese App ist bereits als {{account}} angemeldet, deshalb wurde er hier nicht verwendet. Öffne ihn auf dem Gerät, das sich anmelden soll, oder in einem privaten Fenster eines Browsers.",
+    "addressUsedTitle": "Ein anderes Konto nutzt die E-Mail dieser Einladung",
+    "addressUsedBody": "Wenn das Konto deins ist, melde dich dort an, um die Einladung anzunehmen. Wenn nicht, kannst du sie mit dem hier gerade angemeldeten Konto {{account}} annehmen.",
+    "takeHere": "Mit diesem Konto annehmen",
     "copy": "Link kopieren",
     "close": "Schließen",
     "copied": "Link kopiert"

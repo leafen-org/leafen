@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/servedfiles"
 )
@@ -218,7 +219,7 @@ func (w *web) servePublicFile(response http.ResponseWriter, request *http.Reques
 	}
 	defer content.Close()
 	publicHeaders(response)
-	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: file.Name, Type: file.Mimetype, Modified: content.ModTime()},
+	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: filenames.Kept(file.Name), Type: file.Mimetype, Modified: content.ModTime()},
 		request.URL.Query().Get("download") != "", content); err != nil {
 		guard.Failed("file answered", err)
 		http.Error(response, "file_unreadable", http.StatusInternalServerError)

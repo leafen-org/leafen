@@ -183,18 +183,6 @@ func noOfficeApps(t *testing.T, site *accessSite, administrator accessPerson) {
 // officeTestPackage names the package the installs before the office ran.
 const officeTestPackage = "0000000000000000000000000000000000000000000000000000000000000ffe"
 
-// undoneAfterTheOffice undoes, by name, what each migration after the
-// office's makes, so it runs again over a folder as a server before the
-// office left it.
-var undoneAfterTheOffice = map[string][]string{
-	// The services' switches: the setting's column and the table of what
-	// happened to accounts while a service was off.
-	"native_service_switches": {
-		`ALTER TABLE leafen_server_settings DROP COLUMN services_off`,
-		`DROP TABLE leafen_service_account_waits`,
-	},
-}
-
 // asBeforeTheOffice makes the folder's data as a server before 0.10.0 left
 // it: its last migration not taken yet, and the two apps installed.
 func asBeforeTheOffice(t *testing.T, db *sql.DB, ownerID string) {
@@ -235,17 +223,7 @@ func asBeforeTheOffice(t *testing.T, db *sql.DB, ownerID string) {
 	if err := rows.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range after {
-		undo, known := undoneAfterTheOffice[name]
-		if !known {
-			t.Fatalf("migration %s comes after the office's: add what undoes it to undoneAfterTheOffice, so it runs again", name)
-		}
-		for _, statement := range undo {
-			if _, err := db.Exec(statement); err != nil {
-				t.Fatalf("undoing %s: %s: %v", name, statement, err)
-			}
-		}
-	}
+	undoAfterTheOffice(t, db, after)
 	if _, err := db.Exec(`DELETE FROM leafen_schema_migrations WHERE version >= (SELECT version FROM leafen_schema_migrations
 		WHERE name = 'native_office_engines_taken_from_apps')`); err != nil {
 		t.Fatal(err)

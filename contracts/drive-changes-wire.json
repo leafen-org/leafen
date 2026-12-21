@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-changes",
+  "screens": ["drive", "drive-shared"],
+  "methods": [
+    { "goName": "changesGetStartPageToken", "tsName": "getStartPageToken", "name": "changes.getStartPageToken", "http": { "method": "GET", "path": "/drive/v3/changes/startPageToken" }, "answer": "StartPageToken" },
+    { "goName": "changesList", "tsName": "list", "name": "changes.list", "http": { "method": "GET", "path": "/drive/v3/changes" }, "answer": "ChangeList" }
+  ],
+  "records": [
+    {
+      "goName": "startPageTokenWire",
+      "tsName": "StartPageToken",
+      "about": "Where a client starts reading the change log from now on.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#startPageToken\"" },
+        { "goName": "StartPageToken", "jsonName": "startPageToken", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "changeListWire",
+      "tsName": "ChangeList",
+      "typeParameters": ["F", "D"],
+      "about": "The changes from a page token on, as Google Drive's ChangeList: a page of\nthem and where the next starts, or, on the last, where to start next\ntime.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#changeList\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "NewStartPageToken", "jsonName": "newStartPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Changes", "jsonName": "changes", "goType": "[]*changeWire", "tsType": "Change<F, D>[]" }
+      ]
+    },
+    {
+      "goName": "changeWire",
+      "tsName": "Change",
+      "typeParameters": ["F", "D"],
+      "about": "A change to an item or a shared drive the person may see, as Google\nDrive's Change, told once a page, with the item or the drive as it is now;\none they may no longer see is removed. F is the file with the fields asked\nof it, D the shared drive.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#change\"" },
+        { "goName": "ChangeType", "jsonName": "changeType", "goType": "string", "tsType": "\"file\" | \"drive\"" },
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" },
+        { "goName": "Removed", "jsonName": "removed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "File", "jsonName": "file", "goType": "*fileWire", "tsType": "F", "optional": true, "about": "The item as it is now, where it isn't removed." },
+        { "goName": "DriveID", "jsonName": "driveId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Drive", "jsonName": "drive", "goType": "*driveWire", "tsType": "D", "optional": true, "about": "The shared drive as it is now, where it isn't removed." }
+      ]
+    }
+  ]
+}

@@ -3,11 +3,13 @@
 // what working with them is and where to begin — a channel with them, a
 // direct message, and for administrators the settings that keep it safe.
 // Slack's pictures and its customers' words are its own and not shown.
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
+import { readIncoming } from "./ConnectWindows";
 import { DirectoryPeople } from "./DirectoryPeople";
 import * as I from "./icons";
-import { broadcast } from "./liveBus";
+import { broadcast, useLive } from "./liveBus";
+import { ReceivedInvites, type Incoming } from "./ReceivedInvites";
 import { PeopleContext } from "./usePeople";
 import type { Words } from "./words";
 
@@ -25,7 +27,12 @@ export function DirectoryOutside(props: {
   const { t, workspace } = props;
   const people = useContext(PeopleContext);
   if (Object.values(people.users).some((user) => user.is_external && !user.deleted)) {
-    return <DirectoryPeople t={t} language={props.language} me={props.me} query={props.query} recent={props.recent} outside />;
+    return (
+      <>
+        <Waiting t={t} />
+        <DirectoryPeople t={t} language={props.language} me={props.me} query={props.query} recent={props.recent} outside />
+      </>
+    );
   }
   const steps: [string, string][] = [
     [t("outsideStep1"), t("outsideStep1Text", { workspace })],
@@ -34,6 +41,7 @@ export function DirectoryOutside(props: {
   ];
   return (
     <div className="m-outside">
+      <Waiting t={t} />
       <section className="m-outside-hero">
         <h2>{t("outsideHeroTitle", { workspace })}</h2>
         <p>{t("outsideHeroText")}</p>
@@ -84,6 +92,21 @@ export function DirectoryOutside(props: {
       </section>
     </div>
   );
+}
+
+// The invitations other organizations sent the reader, over the tab's people,
+// as Slack's: read as the tab opens and as one comes; nothing while none wait.
+function Waiting({ t }: { t: Words }) {
+  const [list, setList] = useState<Incoming[]>([]);
+  const read = async () => {
+    const got = await readIncoming();
+    if (typeof got !== "string") setList(got);
+  };
+  useEffect(() => void read(), []);
+  useLive((event) => {
+    if (event.type === "connect_invite_received") void read();
+  });
+  return <div className="m-outside-waiting"><ReceivedInvites t={t} list={list} changed={() => void read()} /></div>;
 }
 
 /** The "외부" tab's gear, as Slack's: to the settings, the connections, the

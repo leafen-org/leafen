@@ -14,8 +14,17 @@ import {
 import { platformRefusalText } from "./platformRefusals";
 import { useAppPackageRead } from "./useAppPackageRead";
 
-// An app read for its review, and how it installs once the administrator says yes.
-type Reviewed = { facts: PlatformReview; slug: string; install: (trust: boolean) => Promise<PlatformInstalled> };
+/**
+ * What opens an app once it is installed: asked at the press that installs it, so a tab it opens is the press's own
+ * (shared-web ownPlaces.ts openOwnPlaceLater), and told the app's slug once it is in, or that it isn't.
+ */
+export type OpensInstalled = () => { to: (slug: string) => void; no: () => void };
+
+// An app read for its review, how it installs once the administrator says yes, and what opens it then.
+type Reviewed = { facts: PlatformReview; slug: string; install: (trust: boolean) => Promise<PlatformInstalled>; opens?: OpensInstalled };
+
+/** A catalog's app as its install reads it. */
+type CatalogApp = Pick<AppCatalogEntry, "catalogId" | "id" | "name" | "version" | "iconUrl">;
 
 // What a read comes to: the app's review, or what is done in its place.
 type Read = { review: Reviewed } | { instead: () => void };
@@ -23,7 +32,7 @@ type Read = { review: Reviewed } | { instead: () => void };
 // A package's review as the platform read it: from its file or a GitHub release, each service's reason in the reader's words.
 function aboutFacts(about: PlatformPackageAbout, outside: PlatformReview["outside"]): PlatformReview {
   return {
-    name: about.name, version: about.version, developer: about.developer, signedBy: about.signedBy,
+    name: about.name, version: about.version, developer: about.developer, signedBy: about.signedBy, license: about.license,
     uses: about.uses.map((use) => ({ ...use, says: use.says ?? use.why })), agent: about.agent, notices: about.notices, schedules: about.schedules,
     installedVersion: about.installed?.version, change: about.installed && (about.installed.change || "update"), installedUses: about.installed?.uses, revoked: about.revoked, outside,
     network: about.network, installedNetwork: about.installed ? about.installed.network ?? [] : undefined, sockets: about.sockets,
@@ -54,14 +63,15 @@ export type GitHubRead = {
  * plugin's is (useAppPackageRead): it says what it reads from the press on,
  * why it couldn't, and stops when it is closed. Each is reviewed
  * (PlatformAppReviewDialog) before it installs; `installed` names its slug
- * once it has, and what that did to the version there. The newest release of an app installed from GitHub, asked for
+ * once it has, and what that did to the version there. A catalog's app may
+ * open as soon as it is in (`opens`). The newest release of an app installed from GitHub, asked for
  * by its slug, is reviewed against the version installed, or said to be it —
  * such an app is never updated by itself.
  */
 export function usePlatformAppInstall(session: Session, { installed }: {
   installed: (slug: string, name: string, version: string, change?: AppChange) => void;
 }): {
-  fromCatalog: (app: AppCatalogEntry) => void;
+  fromCatalog: (app: CatalogApp, opens?: OpensInstalled) => void;
   /** chooseAgain: another file chosen, for one that couldn't be read. */
   fromFile: (file: File, chooseAgain?: () => void) => void;
   fromGitHub: (release: PlatformGitHubRelease, read: GitHubRead) => void;
@@ -82,12 +92,12 @@ export function usePlatformAppInstall(session: Session, { installed }: {
 
   // A catalog's app read for its review from its package itself, as a file's, never by the entry's word for what it
   // uses and reaches: installing it names the digest the review read, and a package changed since is refused.
-  function fromCatalog(app: AppCatalogEntry) {
+  function fromCatalog(app: CatalogApp, opens?: OpensInstalled) {
     begin();
     packages.read({ source: "catalog", name: appText(app.name, i18n.language), detail: app.version }, async (signal) => {
       const about = await checkPlatformFromCatalog(session, app, signal);
       return { review: { slug: about.slug, facts: { ...aboutFacts(about, undefined), iconUrl: app.iconUrl },
-        install: (trust) => installPlatformFromCatalog(session, app, about.digest, trust) } };
+        install: (trust) => installPlatformFromCatalog(session, app, about.digest, trust), opens } };
     }, (failure) => platformRefusalText(failure, t, t("apps.reading.catalogFailed")));
   }
 
@@ -119,13 +129,16 @@ export function usePlatformAppInstall(session: Session, { installed }: {
     if (!review) return;
     setBusy(true);
     setError("");
+    const opening = review.opens?.();
     try {
       // The version the platform says it installed is the one told, whatever the review read.
       const done = await review.install(trust);
       announceAppsChanged();
       setReview(null);
       installed(done.slug || review.slug, review.facts.name, done.version || review.facts.version, review.facts.change);
+      opening?.to(done.slug || review.slug);
     } catch (failure) {
+      opening?.no();
       setError(platformRefusalText(failure, t, t("apps.changeFailed")));
     } finally {
       setBusy(false);

@@ -6,6 +6,27 @@
 import { callMethod, type Answered, type Contracted, type SlackAnswer } from "./api";
 import { broadcast } from "./liveBus";
 
+/** Says at the corner why something couldn't be done — the server's refusal, by
+ * its code —, marked as what failed and never as something done (useTold). */
+export function sayWhy(why: string, detail = "") {
+  broadcast({ type: "refused", why, detail });
+}
+
+/** The same, in words of its own. */
+export function sayCant(words: string) {
+  broadcast({ type: "refused", words });
+}
+
+/** Says at the corner that something was done, where nothing else shows it. */
+export function sayDone(words: string) {
+  broadcast({ type: "done", words });
+}
+
+/** Says something done to a screen reader alone, where the screen shows it by itself (SaidAloud.tsx). */
+export function sayAloud(words: string) {
+  broadcast({ type: "aloud", words });
+}
+
 /** Asks for a change; whether it went. Refused, it is put back and said. */
 export async function act(method: string, args: Record<string, string> | FormData = {}, putBack?: () => void): Promise<boolean> {
   return (await acted(method, args, putBack)).ok;
@@ -18,7 +39,7 @@ export async function acted(method: string, args: Record<string, string> | FormD
   const answer = await callMethod(method, args);
   if (!answer.ok) {
     putBack?.();
-    broadcast({ type: "refused", why: answer.error, detail: typeof answer.detail === "string" ? answer.detail : "" });
+    sayWhy(answer.error, typeof answer.detail === "string" ? answer.detail : "");
   }
   return answer;
 }

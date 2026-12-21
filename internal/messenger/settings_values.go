@@ -89,13 +89,30 @@ func websiteShown(name string) string {
 	return name
 }
 
+// linkAlone is a link blocked by itself, not its whole website, as it is
+// kept; "" for what is no web link with a page in it.
+func linkAlone(one string) string {
+	address, err := url.Parse(strings.TrimSpace(one))
+	if err != nil || (address.Scheme != "https" && address.Scheme != "http") || websiteName(address.Hostname()) == "" || len(one) > previewLinkLength {
+		return ""
+	}
+	return address.String()
+}
+
 // websites are the blocked websites as they are kept, each once, as people
-// read them. Those kept already stay whatever they are; a new one that is no
+// read them — and the links blocked alone among them, whole. Those kept already stay whatever they are; a new one that is no
 // host is refused, and so is one too many.
 func websites(given, was []string) ([]string, error) {
 	kept, seen := []string{}, map[string]bool{}
 	for _, one := range given {
 		name := websiteName(one)
+		if link := linkAlone(one); name == "" && link != "" {
+			if !seen[link] {
+				seen[link] = true
+				kept = append(kept, link)
+			}
+			continue
+		}
 		if name == "" && slices.Contains(was, one) {
 			name = one
 		} else if name == "" {
@@ -113,7 +130,7 @@ func websites(given, was []string) ([]string, error) {
 }
 
 // previewBlocked says whether a link is of a website the workspace shows no
-// previews of: its host, or one under it.
+// previews of — its host, or one under it —, or is blocked itself.
 func (set settings) previewBlocked(link string) bool {
 	address, err := url.Parse(link)
 	if err != nil {
@@ -121,14 +138,17 @@ func (set settings) previewBlocked(link string) bool {
 	}
 	host := websiteName(address.Hostname())
 	return host != "" && slices.ContainsFunc(set.BlockedPreviews, func(one string) bool {
+		if one == address.String() {
+			return true
+		}
 		blocked := websiteName(one)
 		return blocked != "" && (host == blocked || strings.HasSuffix(host, "."+blocked))
 	})
 }
 
-// blockPreviews adds a link's website to those the workspace shows no
-// previews of.
-func (w *web) blockPreviews(ctx context.Context, me caller, link string) error {
+// blockPreviews adds a link's website — or the link alone — to those the
+// workspace shows no previews of.
+func (w *web) blockPreviews(ctx context.Context, me caller, link string, alone bool) error {
 	address, err := url.Parse(link)
 	if err != nil || websiteName(address.Hostname()) == "" {
 		return slackapi.Refuse("invalid_arguments")
@@ -143,6 +163,9 @@ func (w *web) blockPreviews(ctx context.Context, me caller, link string) error {
 		return nil
 	}
 	host := websiteShown(websiteName(address.Hostname()))
+	if alone {
+		host = address.String()
+	}
 	if set.BlockedPreviews, err = websites(append(slices.Clone(set.BlockedPreviews), host), set.BlockedPreviews); err != nil {
 		return err
 	}

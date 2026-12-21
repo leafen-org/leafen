@@ -47,15 +47,12 @@ func (api *API) officeAnswers(ctx context.Context, userID string) (bool, error) 
 	return api.hasEditors(ctx, userID, "office")
 }
 
-func (api *API) appList(ctx context.Context, person member) ([]map[string]any, error) {
-	list := []map[string]any{}
-	app := func(id, name string, more map[string]any) {
-		one := map[string]any{"kind": "drive#app", "id": id, "name": name, "installed": true, "authorized": true, "hasDriveWideScope": false,
-			"supportsCreate": false, "supportsImport": false, "supportsMultiOpen": false, "supportsOfflineCreate": false, "useByDefault": false,
-			"primaryMimeTypes": []any{}, "secondaryMimeTypes": []any{}, "primaryFileExtensions": []any{}, "secondaryFileExtensions": []any{}, "icons": []any{}}
-		for field, value := range more {
-			one[field] = value
-		}
+func (api *API) appList(ctx context.Context, person member) ([]appWire, error) {
+	list := []appWire{}
+	app := func(id, name string, more func(*appWire)) {
+		one := appWire{Kind: "drive#app", ID: id, Name: name, Installed: true, Authorized: true,
+			PrimaryMimeTypes: []string{}, SecondaryMimeTypes: []string{}, PrimaryFileExtensions: []string{}, SecondaryFileExtensions: []string{}, Icons: []appIconWire{}}
+		more(&one)
 		list = append(list, one)
 	}
 	for _, editor := range editorApps {
@@ -69,10 +66,12 @@ func (api *API) appList(ctx context.Context, person member) ([]map[string]any, e
 		if !has {
 			continue
 		}
-		app("leafen-"+editor.kind, editor.name, map[string]any{"objectType": editor.object, "useByDefault": true,
-			"openUrlTemplate":  person.origin + "/office/" + editor.kind + "/d/{ids}/edit",
-			"productUrl":       person.origin + "/office/" + editor.kind,
-			"primaryMimeTypes": texts(editor.types), "primaryFileExtensions": texts(editor.endings)})
+		app("leafen-"+editor.kind, editor.name, func(one *appWire) {
+			one.ObjectType, one.UseByDefault = editor.object, true
+			one.OpenURLTemplate = person.origin + "/office/" + editor.kind + "/d/{ids}/edit"
+			one.ProductURL = person.origin + "/office/" + editor.kind
+			one.PrimaryMimeTypes, one.PrimaryFileExtensions = texts(editor.types), texts(editor.endings)
+		})
 	}
 	// The editors outside Leafen open under the office's path too: they are
 	// there while the office's own are, which a server turns off with it.
@@ -86,8 +85,10 @@ func (api *API) appList(ctx context.Context, person member) ([]map[string]any, e
 	}
 	for _, one := range outside {
 		found, _ := api.discovery(ctx, one.Address, false)
-		app("outside-"+one.ID, one.Name, map[string]any{"secondaryFileExtensions": texts(one.opens(found)),
-			"openUrlTemplate": person.origin + "/office/outside/" + url.PathEscape(one.ID) + "/d/{ids}/edit"})
+		app("outside-"+one.ID, one.Name, func(app *appWire) {
+			app.SecondaryFileExtensions = texts(one.opens(found))
+			app.OpenURLTemplate = person.origin + "/office/outside/" + url.PathEscape(one.ID) + "/d/{ids}/edit"
+		})
 	}
 	// The apps installed on the server that the person may use and their
 	// unit lets reach the drive: authorized once they let one use it.
@@ -105,12 +106,12 @@ func (api *API) appList(ctx context.Context, person member) ([]map[string]any, e
 	return list, nil
 }
 
-func texts(list []string) []any {
-	all := make([]any, len(list))
-	for at, text := range list {
-		all[at] = text
+// texts is a list as an answer writes it: [] where there is none.
+func texts(list []string) []string {
+	if list == nil {
+		return []string{}
 	}
-	return all
+	return list
 }
 
 // listApps answers apps.list: those that open the types or endings asked of,
@@ -126,30 +127,30 @@ func (api *API) listApps(response http.ResponseWriter, request *http.Request, pe
 		return strings.FieldsFunc(strings.ToLower(values.Get(name)), func(letter rune) bool { return letter == ',' || letter == ' ' })
 	}
 	types, endings := asked("appFilterMimeTypes"), asked("appFilterExtensions")
-	opens := func(one map[string]any, field string, wanted []string) bool {
-		for _, kind := range []string{"primary", "secondary"} {
-			list, _ := one[kind+field].([]any)
-			if slices.ContainsFunc(list, func(value any) bool { return slices.Contains(wanted, strings.ToLower(value.(string))) }) {
+	opens := func(wanted []string, lists ...[]string) bool {
+		for _, list := range lists {
+			if slices.ContainsFunc(list, func(value string) bool { return slices.Contains(wanted, strings.ToLower(value)) }) {
 				return true
 			}
 		}
 		return false
 	}
-	items, defaults := []any{}, []any{}
+	items, defaults := []appWire{}, []string{}
 	for _, one := range all {
-		if len(types)+len(endings) > 0 && !opens(one, "MimeTypes", types) && !opens(one, "FileExtensions", endings) {
+		if len(types)+len(endings) > 0 && !opens(types, one.PrimaryMimeTypes, one.SecondaryMimeTypes) &&
+			!opens(endings, one.PrimaryFileExtensions, one.SecondaryFileExtensions) {
 			continue
 		}
 		items = append(items, one)
-		if one["useByDefault"] == true {
-			defaults = append(defaults, one["id"])
+		if one.UseByDefault {
+			defaults = append(defaults, one.ID)
 		}
 	}
 	fields := values.Get("fields")
 	if fields == "" {
 		fields = "*"
 	}
-	writeFields(response, fields, map[string]any{"kind": "drive#appList", "selfLink": person.origin + Root + "apps", "items": items, "defaultAppIds": defaults})
+	writeFields(response, fields, appListWire{Kind: "drive#appList", SelfLink: person.origin + Root + "apps", Items: items, DefaultAppIDs: defaults})
 }
 
 // getApp answers apps.get.
@@ -161,7 +162,7 @@ func (api *API) getApp(response http.ResponseWriter, request *http.Request, pers
 	}
 	id := request.PathValue("appId")
 	for _, one := range all {
-		if one["id"] == id {
+		if one.ID == id {
 			fields := request.URL.Query().Get("fields")
 			if fields == "" {
 				fields = "*"

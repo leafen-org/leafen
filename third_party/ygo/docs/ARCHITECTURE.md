@@ -115,7 +115,7 @@ When an update references an item whose dependency hasn't arrived yet — a same
 
 The same machinery handles delete-set entries that target not-yet-integrated items (`pendingDs`). State-vector computation is unaffected — pending items don't appear in `StateVector()` until they're integrated, so peers correctly retry the missing dependencies.
 
-The queue is bounded (default 100,000 parked items; configurable via `crdt.WithMaxPendingItems` or `Server.MaxPendingItems`). Updates that would push past the cap return `ErrInvalidUpdate` — see the v1.8.0 CHANGELOG and #46 for the security rationale.
+The queue is bounded (default 100,000 parked items; configurable via `crdt.WithMaxPendingItems` or `Server.MaxPendingItems`). An update that would push past the cap returns `ErrInvalidUpdate` and leaves the document unchanged: the apply checks the whole update against the cap before it integrates any of it (`pendingBudget.checkBeforeApply`). See the v1.8.0 CHANGELOG and #46 for the security rationale. The same cap bounds, separately, the delete ranges parked waiting for the structs they delete, also checked before the apply integrates anything (`checkParkedDeletes`); a client's parked ranges are retried only once its structs have moved past the lowest of them, so an apply that brings nothing for that client costs nothing for them.
 
 ### DeleteSet
 
@@ -207,7 +207,7 @@ Depends on `awareness/` and `crdt/`. Defines the `Relay`/`Sink` abstraction that
 
 ### `provider/websocket/`
 
-`net/http`-compatible handler. One `Doc` per named room. On connect: exchanges `SyncStep1/2` and awareness state. On message: applies update and broadcasts to all other peers in the room.
+`net/http`-compatible handler. One `Doc` per named room. On connect: exchanges `SyncStep1/2` and awareness state. On message: applies a read-write peer's document updates and broadcasts them to the other peers; a read-only peer's `SyncStep2` and `Update` input is neither applied nor forwarded. Awareness updates from read-write peers are applied and broadcast to every peer, including the sender; a read-only peer gets an empty awareness response without changing shared awareness or retaining its input.
 
 **Persistence** is pluggable via the `PersistenceAdapter` interface:
 ```go
@@ -253,9 +253,11 @@ Callbacks cross the boundary as **interfaces** (`DocObserver`, `AwarenessObserve
 
 GC is on by default and is configured at construction — `crdt.New(crdt.WithGC(false))` preserves full history for snapshots and undo/redo. There is no settable `GC` field on `Doc`.
 
-**Automatic.** With GC enabled, each transaction frees the content of the items it deleted, at commit, after observer deltas have been computed and before the document lock is released — so no goroutine ever observes a partially collected state. The update `OnUpdate` receives is encoded after this collection, as in Yjs, so content that one transaction both inserts and deletes is sent as a `ContentDeleted` tombstone. Auto-GC is **suspended while any `UndoManager` is registered**: undoing a deletion re-inserts a copy of the deleted item's content, which requires that content still to be present. Yjs solves this with a per-item keep flag; ygo takes the conservative position of disabling automatic collection entirely for the lifetime of the undo manager.
+**Automatic.** With GC enabled, each transaction frees the content of the items it deleted, at commit, after observer deltas have been computed and before the document lock is released — so no goroutine ever observes a partially collected state. When a collected item holds a nested type, every item under that type, at any depth, becomes a GC struct, as in Yjs. The update `OnUpdate` receives is encoded after this collection, as in Yjs, so content that one transaction both inserts and deletes is sent as a `ContentDeleted` tombstone, and the items under a nested type it collected as GC structs. Auto-GC is **suspended while any `UndoManager` is registered**: undoing a deletion re-inserts a copy of the deleted item's content, which requires that content still to be present. Yjs solves this with a per-item keep flag; ygo takes the conservative position of disabling automatic collection entirely for the lifetime of the undo manager.
 
-**Manual — tombstone reclamation.** `crdt.RunGC(doc)` is the explicit entry point, and remains available when auto-GC is suspended. It does two passes: it replaces deleted item content with lightweight `ContentDeleted` tombstones, then **merges adjacent tombstones from the same client into single nodes**, compacting the linked list so future origin lookups traverse fewer items. Both the structural position information CRDT correctness depends on and the tombstone lengths survive; only the content is discarded. `RunGC` is a no-op when GC is disabled.
+**Struct merge.** After that, with or without GC, each transaction merges the structs it deleted, added or collected with their same-client neighbours wherever the pair encodes as one struct, as Yjs's transaction cleanup does. A run typed or deleted one transaction at a time therefore stays one struct in memory and in a full-state update, as in Yjs. The merge does not combine updates already sent: the update for each transaction still carries only what that transaction added, with its origin.
+
+**Manual — tombstone reclamation.** `crdt.RunGC(doc)` is the explicit entry point, and remains available when auto-GC is suspended. It does two passes: it replaces deleted item content with lightweight `ContentDeleted` tombstones (and the items under a deleted nested type with GC structs), then **merges neighbouring GC structs, and adjacent tombstones, from the same client into single nodes**, compacting the linked list so future origin lookups traverse fewer items. Both the structural position information CRDT correctness depends on and the tombstone lengths survive; only the content is discarded. `RunGC` is a no-op when GC is disabled.
 
 Reclamation is destructive with respect to history: after `RunGC`, `RestoreDocument` can no longer reconstruct states that predate the collected deletions. Take any snapshots you need first.
 

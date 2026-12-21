@@ -8,12 +8,13 @@ import (
 	"strings"
 )
 
-// inbox answers Leafen's inbox resource for the Activity page: what still
-// asks the person's attention, newest first, in pages. The first page starts
-// with every request still open — for access to their items, for their
-// approval — however old; then the other notices, each page taking the
-// next ones after the last it gave (pageToken), as many as fill it once
-// those about items the person can no longer see are left out.
+// inbox answers inbox.list, Leafen's inbox resource for the Activity page
+// (contracts/drive-inbox-wire.json): what still asks the person's
+// attention, newest first, in pages. The first page starts with every
+// request still open — for access to their items, for their approval —
+// however old; then the other notices, each page taking the next ones after
+// the last it gave (pageToken), as many as fill it once those about items
+// the person can no longer see are left out.
 func (api *API) inbox(response http.ResponseWriter, request *http.Request, person member) {
 	ctx := request.Context()
 	db := api.store.DB()
@@ -56,7 +57,7 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 		}
 		return all, rows.Err()
 	}
-	items, held := []any{}, api.rolesOf(db, person)
+	items, held := []inboxItemWire{}, api.rolesOf(db, person)
 	add := func(r row) error {
 		item, role, err := api.find(ctx, db, person, r.fileID, "reader")
 		shut := errors.Is(err, errNotFound) || errors.Is(err, errInsufficient)
@@ -87,11 +88,11 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 				return err
 			}
 		}
-		one := map[string]any{"id": r.id, "kind": r.kind, "refId": r.ref.String, "role": r.role, "subject": r.subject, "message": r.message, "time": r.when,
-			"actor": user(r.actor.String, r.name, r.email, person), "file": file}
+		one := inboxItemWire{ID: r.id, Kind: r.kind, RefID: r.ref.String, Role: r.role, Subject: r.subject, Message: r.message, Time: r.when,
+			Actor: user(r.actor.String, r.name, r.email, person), File: file}
 		if r.kind == "accessRequest" {
-			if proposal, err := api.loadProposal(ctx, db, r.ref.String); err == nil && proposal.forWhom() != "" {
-				one["for"] = proposal.forWhom()
+			if proposal, err := api.loadProposal(ctx, db, r.ref.String); err == nil {
+				one.For = proposal.forWhom()
 			}
 		}
 		items = append(items, one)
@@ -116,7 +117,7 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 		}
 	}
 	// The other notices, after the page token's, read a batch at a time until the page is full.
-	answer := map[string]any{}
+	var answer inboxWire
 	for filled := 0; filled < size; {
 		// A letter's copy to its writer is mail alone (letters.go), and so is
 		// what tells a file was edited (edit_notices.go), and a request of
@@ -154,9 +155,9 @@ func (api *API) inbox(response http.ResponseWriter, request *http.Request, perso
 			break
 		}
 		if filled >= size {
-			answer["nextPageToken"] = afterTime + "|" + afterID
+			answer.NextPageToken = afterTime + "|" + afterID
 		}
 	}
-	answer["items"] = items
+	answer.Items = items
 	writeJSON(response, http.StatusOK, written(answer))
 }

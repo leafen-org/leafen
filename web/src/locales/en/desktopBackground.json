@@ -24,6 +24,7 @@
   "shortcutModifierMac": "The shortcut needs Option, Control or Command in it",
   "shortcutModifierWindows": "The shortcut needs Control or Alt in it",
   "shortcutTaken": "{{shortcut}} is already used",
+  "shortcutRefusedLinux": "{{shortcut}} can’t be used: another app has it, or this desktop hasn’t given it to Leafen. Choose another shortcut, or open the search from Leafen’s icon in the tray.",
   "failed": "Couldn’t change the setting. Try again.",
   "finishSkipped": "Finish what was skipped at install",
   "finishSkippedSection": "Install",

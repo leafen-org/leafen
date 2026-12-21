@@ -387,3 +387,33 @@
 .m-todo-file:hover {
   text-decoration: underline;
 }
+/* A list's item's to-do, as Slack's: the list's mark in its place, and the
+   list it is in. */
+.m-todo-list-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-warning);
+  color: var(--m-on-accent);
+}
+/* A to-do of a message the reader can't see (one of a person they hid), as
+   Slack's: a question mark where the face is, and that alone. */
+.m-todo-lost {
+  align-items: center;
+}
+.m-todo-lost-mark {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 36px;
+  color: var(--m-icon);
+}
+.m-todo-item-of {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

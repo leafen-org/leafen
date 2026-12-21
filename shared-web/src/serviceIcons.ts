@@ -48,11 +48,10 @@ export function serviceIconSrcSet(service: LeafenService, size: number): string 
 /** A link a service's page names in its head: the tab's icon, or a phone's home-screen one. */
 export type ServiceIconLink = { rel: "icon" | "apple-touch-icon"; href: string; sizes: string; type: "image/png" };
 
-/** The tab's icon at 16 and 32 pixels and the home screen's: the links a service's page names in its head. */
+/** The tab's icon at 16, 32 and 48 pixels, the last for a screen of over twice the pixels, and the home screen's: the links a service's page names in its head. */
 export function serviceFaviconLinks(service: LeafenService): ServiceIconLink[] {
   return [
-    { rel: "icon", type: "image/png", sizes: "16x16", href: serviceIconUrl(service, 16) },
-    { rel: "icon", type: "image/png", sizes: "32x32", href: serviceIconUrl(service, 32) },
+    ...[16, 32, 48].map((px): ServiceIconLink => ({ rel: "icon", type: "image/png", sizes: `${px}x${px}`, href: serviceIconUrl(service, px) })),
     { rel: "apple-touch-icon", type: "image/png", sizes: "180x180", href: `${folder}${service}-touch-180.png` },
   ];
 }

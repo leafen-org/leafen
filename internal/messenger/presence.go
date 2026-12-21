@@ -15,9 +15,9 @@ import (
 // presence_change when they become active or away. Who is active is the live
 // line's to know; only "away" by one's own word is kept in the file.
 func (w *web) registerPresence(api *slackapi.API) {
-	api.Handle("users.setPresence", changing(w.setPresence))
-	api.Handle("users.setActive", reading(w.setActive))
-	api.Handle("users.getPresence", reading(w.getPresence))
+	api.Handle(usersSetPresenceMethod, changing(w.setPresence))
+	api.Handle(usersSetActiveMethod, reading(w.setActive))
+	api.Handle(usersGetPresenceMethod, reading(w.getPresence))
 	presence := w.live.Presence
 	presence.Name = ids.OfAccount
 	presence.MaySee = w.maySeePresence
@@ -95,26 +95,25 @@ func (w *web) getPresence(ctx context.Context, call *slackapi.Call) (slackapi.Re
 			return nil, slackapi.Refuse("user_not_found")
 		}
 		if person.App != "" {
-			return slackapi.Result{"presence": "active"}, nil
+			return slackapi.Answer(presenceAnswer{Presence: "active"}), nil
 		}
 		who, mine = person.AccountID, false
 	}
 	standing := w.live.Standing(who)
-	result := slackapi.Result{"presence": "away"}
+	result := presenceAnswer{Presence: "away"}
 	if standing.Active {
-		result["presence"] = "active"
+		result.Presence = "active"
 	}
 	if !mine {
-		return result, nil
+		return slackapi.Answer(result), nil
 	}
 	away, err := me.data.ManualAway(ctx, who)
 	if err != nil {
 		return nil, err
 	}
-	result["online"], result["auto_away"], result["manual_away"] = standing.Online, standing.AutoAway, away
-	result["connection_count"] = standing.Connections
+	result.Online, result.AutoAway, result.ManualAway, result.ConnectionCount = &standing.Online, &standing.AutoAway, &away, &standing.Connections
 	if !standing.LastActivity.IsZero() {
-		result["last_activity"] = standing.LastActivity.Unix()
+		result.LastActivity = standing.LastActivity.Unix()
 	}
-	return result, nil
+	return slackapi.Answer(result), nil
 }

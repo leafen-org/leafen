@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Snabbkommandot måste innehålla Option, Control eller Command",
   "shortcutModifierWindows": "Snabbkommandot måste innehålla Control eller Alt",
   "shortcutTaken": "{{shortcut}} används redan",
+  "shortcutRefusedLinux": "{{shortcut}} kan inte användas: ett annat program använder det, eller så har den här skrivbordsmiljön inte gett det till Leafen. Välj ett annat kortkommando eller öppna sökningen från Leafens ikon i systemfältet.",
   "failed": "Det gick inte att ändra inställningen. Försök igen.",
   "finishSkipped": "Slutför det som hoppades över vid installationen",
   "finishSkippedSection": "Installera",

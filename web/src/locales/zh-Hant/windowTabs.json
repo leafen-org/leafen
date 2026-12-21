@@ -1,0 +1,46 @@
+{
+  "tabs": "分頁",
+  "home": "首頁",
+  "newTab": "新分頁",
+  "allTabs": "所有分頁",
+  "find": "尋找分頁",
+  "noneFound": "沒有相符的分頁",
+  "pin": "釘選",
+  "unpin": "取消釘選",
+  "duplicate": "建立副本",
+  "openOnWeb": "在網頁上打開",
+  "close": "關閉",
+  "closeOthers": "關閉所有其他分頁",
+  "reopen": "重新開啟已關閉的分頁",
+  "closeName": "關閉 {{name}}",
+  "menuOf": "{{name}} 分頁的選單",
+  "pinnedName": "{{name}}，已釘選",
+  "saving": "儲存中",
+  "unread_other": "{{count}} 則未讀",
+  "offline": "離線 · 你寫的內容在這台電腦上",
+  "failed": "無法連接到伺服器",
+  "again": "重新嘗試",
+  "asks": {
+    "keep": "保持開啟",
+    "call": {
+      "title": "你正在通話中",
+      "detail": "關閉分頁就會結束通話。",
+      "close": "結束並關閉"
+    },
+    "upload": {
+      "title": "檔案仍在上傳中",
+      "detail": "其餘檔案將不會上傳。",
+      "close": "停止並關閉"
+    },
+    "unsaved": {
+      "title": "這裡有內容尚未儲存",
+      "detail": "關閉分頁後就會遺失。",
+      "close": "放棄並關閉"
+    },
+    "ending": {
+      "title": "這裡有內容尚未儲存",
+      "detail": "結束應用程式後就會遺失。",
+      "close": "放棄並結束"
+    }
+  }
+}

@@ -2,12 +2,12 @@
 // with a menu, how many of its 25 files it holds, its files with when each was
 // last changed, each with the file's menu ending in taking it out; files are
 // added from a panel at the window's right, the person's recent files first.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
 import { api, type DriveFile, type Workspace } from "../api";
 import { useActions } from "../files/actions";
 import { dateGroup } from "../files/dateGroups";
-import { eachItem, told } from "../files/each";
+import { told } from "../files/each";
 import { fileMenu } from "../files/fileMenu";
 import { ListEnd, usePages } from "../files/pages";
 import { kindName, searchKinds, searchTerms, writeSearch } from "../files/searchQuery";
@@ -20,20 +20,19 @@ import { Menu, type MenuItem } from "../Menu";
 import { useEscape } from "../share/parts";
 import { useDrive } from "../state";
 import { useIntoWorkspaces } from "./workspaceDeeds";
+import { useWorkspaceFiles, useWorkspaceFilesDeeds } from "./workspacesShown";
 
 export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete }: {
   workspace: Workspace; onClose: () => void; onRename: () => void; onHide: () => void; onDelete: () => void;
 }) {
-  const { tick, fail, notify, refresh } = useDrive();
+  const { fail, notify } = useDrive();
   const actions = useActions();
   const rowMenu = useWorkspaceFileMenu(workspace.id);
-  const [files, setFiles] = useState<DriveFile[] | null>(null);
+  const files = useWorkspaceFiles(workspace.id);
+  const { put } = useWorkspaceFilesDeeds();
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
   useEscape(() => (menu ? setMenu(null) : adding ? setAdding(false) : onClose()));
-  useEffect(() => {
-    api.workspaceFiles(workspace.id).then((answer) => setFiles(answer.files), (error: unknown) => (fail(error), setFiles([])));
-  }, [workspace.id, tick, fail]);
   const count = files?.length ?? workspace.fileCount;
   const title: MenuItem[] = [
     { label: t("workspaces.renameShort"), onSelect: onRename },
@@ -42,8 +41,7 @@ export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete
   ];
   const add = async (picked: DriveFile[]) => {
     setAdding(false);
-    const { done, failed } = await eachItem(picked, (file) => api.addToWorkspace(workspace.id, file.id));
-    refresh();
+    const { done, failed } = await put(workspace.id, picked);
     if (done.length) notify(told(t("workspaces.added"), failed));
     else if (failed.length) fail(failed[0].error);
   };
@@ -115,8 +113,9 @@ export function WorkspaceWindow({ workspace, onClose, onRename, onHide, onDelete
 
 /** A file's menu in a workspace: the file's own, its trash given way to taking it out of the workspace, as the original's. */
 export function useWorkspaceFileMenu(workspaceId: string): (file: DriveFile) => MenuItem[] {
-  const { about, fail, notify, refresh, setDetailsOpen, setDetailsTab, setDetailsPart } = useDrive();
+  const { about, fail, notify, setDetailsOpen, setDetailsTab, setDetailsPart } = useDrive();
   const actions = useActions();
+  const { takeOut } = useWorkspaceFilesDeeds();
   const into = useIntoWorkspaces();
   return (file) => {
     const items = fileMenu([file], actions, {
@@ -126,7 +125,7 @@ export function useWorkspaceFileMenu(workspaceId: string): (file: DriveFile) => 
     const at = items.findIndex((item) => item !== "separator" && "label" in item && item.label === t("menu.trash"));
     const out: MenuItem = {
       label: t("workspaces.remove"), icon: "close",
-      onSelect: () => void api.removeFromWorkspace(workspaceId, file.id).then(() => (notify(t("workspaces.removed")), refresh()), fail),
+      onSelect: () => void takeOut(workspaceId, [file]).then(({ failed }) => (failed.length ? fail(failed[0].error) : notify(t("workspaces.removed")))),
     };
     return at < 0 ? [...items, "separator", out] : [...items.slice(0, at), out, ...items.slice(at + 1)];
   };

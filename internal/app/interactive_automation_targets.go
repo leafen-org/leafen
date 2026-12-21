@@ -68,11 +68,12 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 		Owner    string `db:"owner"`
 		PageID   string `db:"page_id"`
 		Title    string `db:"title"`
+		Spans    string `db:"title_spans"`
 		Icon     string `db:"icon"`
 		IconType string `db:"icon_type"`
 	}{}
 	err := event.App.DB().NewQuery(`
-		SELECT [[source]].[[owner]], [[source]].[[page_id]], [[source]].[[title]],
+		SELECT [[source]].[[owner]], [[source]].[[page_id]], [[source]].[[title]], [[source]].[[title_spans]],
 			COALESCE([[source]].[[icon]], '') AS [[icon]], COALESCE(NULLIF([[source]].[[icon_type]], ''), 'none') AS [[icon_type]]
 		FROM {{leafen_data_sources}} AS [[source]]
 		WHERE [[source]].[[id]] = {:id} AND [[source]].[[workspace_id]] = {:workspaceId}
@@ -122,20 +123,22 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 	if len(properties) > maxDatabaseQueryProperties {
 		return apiError(event, http.StatusConflict, errorCodeInteractiveAutomationUnsupported, "This database has too many properties to edit from an action.")
 	}
+	closer := readerCloser(event.App, user.Id)
 	target := interactiveAutomationTargetDatabase{
-		DataSourceID: dataSourceID, PageID: stored.PageID, Title: stored.Title, Icon: stored.Icon, IconType: stored.IconType,
+		DataSourceID: dataSourceID, PageID: stored.PageID, Icon: stored.Icon, IconType: stored.IconType,
+		Title:      databaseNameAsRead(closer, stored.Title, decodeStoredTextSpans(stored.Spans)),
 		Properties: make([]graphProperty, 0, len(properties)),
 	}
 	// An untitled source is the client's "새 데이터베이스" or "새 데이터 소스",
 	// not the page holding it; a full-page database's page is
 	// the database itself.
 	if strings.TrimSpace(target.Title) == "" && authorization.Page.GetString("kind") == "database" {
-		target.Title = authorization.Page.GetString("title")
+		target.Title = pageTitleAsRead(event.App, user.Id, authorization.Page)
 	}
 	for _, property := range properties {
 		target.Properties = append(target.Properties, graphProperty{
 			ID: property.ID, DataSourceID: dataSourceID, Type: property.Type, Name: property.Name,
-			Position: property.Position, Config: json.RawMessage(property.Config),
+			Position: property.Position, Config: propertyConfigAsRead(property.Type, json.RawMessage(property.Config), closer),
 		})
 	}
 	if roles, err := loadDatabaseTaskRoles(event.App, dataSourceID); err != nil {

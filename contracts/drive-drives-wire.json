@@ -1,12 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "drive-drives",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["DriveChange"], "methods": ["drives.list", "drives.create", "drives.update", "drives.delete", "drives.hide", "drives.unhide"] }
+  ],
   "screens": ["drive", "office"],
   "methods": [
     { "goName": "drivesList", "tsName": "list", "name": "drives.list", "http": { "method": "GET", "path": "/drive/v3/drives" }, "answer": "DriveList" },
     { "goName": "drivesGet", "tsName": "get", "name": "drives.get", "http": { "method": "GET", "path": "/drive/v3/drives/{driveId}" }, "answer": "Drive" },
-    { "goName": "drivesCreate", "tsName": "create", "name": "drives.create", "http": { "method": "POST", "path": "/drive/v3/drives" }, "answer": "Drive" },
-    { "goName": "drivesUpdate", "tsName": "update", "name": "drives.update", "http": { "method": "PATCH", "path": "/drive/v3/drives/{driveId}" }, "answer": "Drive" },
+    { "goName": "drivesCreate", "tsName": "create", "name": "drives.create", "http": { "method": "POST", "path": "/drive/v3/drives" }, "request": "DriveChange", "answer": "Drive" },
+    { "goName": "drivesUpdate", "tsName": "update", "name": "drives.update", "http": { "method": "PATCH", "path": "/drive/v3/drives/{driveId}" }, "request": "DriveChange", "answer": "Drive" },
     { "goName": "drivesDelete", "tsName": "delete", "name": "drives.delete", "http": { "method": "DELETE", "path": "/drive/v3/drives/{driveId}" } },
     { "goName": "drivesHide", "tsName": "hide", "name": "drives.hide", "http": { "method": "POST", "path": "/drive/v3/drives/{driveId}/hide" }, "answer": "Drive" },
     { "goName": "drivesUnhide", "tsName": "unhide", "name": "drives.unhide", "http": { "method": "POST", "path": "/drive/v3/drives/{driveId}/unhide" }, "answer": "Drive" }
@@ -73,6 +76,51 @@
         { "goName": "CanResetDriveRestrictions", "jsonName": "canResetDriveRestrictions", "goType": "bool", "tsType": "boolean" },
         { "goName": "CanShare", "jsonName": "canShare", "goType": "bool", "tsType": "boolean" },
         { "goName": "CanTrashChildren", "jsonName": "canTrashChildren", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "driveChangeWire",
+      "tsName": "DriveChange",
+      "about": "A shared drive as a client writes it, to make one (drives.create) or change one (drives.update):\neach field changes it where it is there.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ThemeID", "jsonName": "themeId", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ColorRgb", "jsonName": "colorRgb", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "BackgroundImageFile", "jsonName": "backgroundImageFile", "goType": "*backgroundImageFileWire", "tsType": "BackgroundImageFile", "optional": true, "about": "An image of the drive's to cut the theme's picture from." },
+        { "goName": "Hidden", "jsonName": "hidden", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Restrictions", "jsonName": "restrictions", "goType": "*driveRestrictionsChangeWire", "tsType": "DriveRestrictionsChange", "optional": true }
+      ]
+    },
+    {
+      "goName": "backgroundImageFileWire",
+      "tsName": "BackgroundImageFile",
+      "about": "The image a shared drive's picture is cut from, and the band's place in it by the image's own\nsize: the middle of the whole width where it isn't said.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "X", "jsonName": "xCoordinate", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "Y", "jsonName": "yCoordinate", "goType": "*float64", "tsType": "number", "optional": true },
+        { "goName": "W", "jsonName": "width", "goType": "*float64", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "driveRestrictionsChangeWire",
+      "tsName": "DriveRestrictionsChange",
+      "about": "What of a shared drive's restrictions changes: each where it is there.",
+      "fields": [
+        { "goName": "CopyRequiresWriterPermission", "jsonName": "copyRequiresWriterPermission", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "DomainUsersOnly", "jsonName": "domainUsersOnly", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "DriveMembersOnly", "jsonName": "driveMembersOnly", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "SharingFoldersRequiresOrganizerPermission", "jsonName": "sharingFoldersRequiresOrganizerPermission", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "DownloadRestriction", "jsonName": "downloadRestriction", "goType": "*driveDownloadRestrictionChangeWire", "tsType": "DriveDownloadRestrictionChange", "optional": true }
+      ]
+    },
+    {
+      "goName": "driveDownloadRestrictionChangeWire",
+      "tsName": "DriveDownloadRestrictionChange",
+      "about": "Whether a shared drive's readers, and its writers, are kept from downloading, copying and\nprinting: each where it is there.",
+      "fields": [
+        { "goName": "RestrictedForReaders", "jsonName": "restrictedForReaders", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "RestrictedForWriters", "jsonName": "restrictedForWriters", "goType": "*bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

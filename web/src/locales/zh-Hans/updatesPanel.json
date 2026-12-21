@@ -161,6 +161,7 @@
     "acknowledge": "确认",
     "deadlineAcknowledged": "已确认",
     "acknowledgeFailed": "无法确认。请再试一次。",
+    "appCallsLost_other": "{{count}} 次调用从未运行",
     "addressFixes": "你仍保持登录状态。更新为新地址：{{list}}",
     "quickAddressCut": "已断开：在旧地址登录的设备和手机、用该地址发送的邀请和页面链接，以及外部代理。请把新地址发给相关的人；没有密码的人可从“服务器”→“用户”获取设备代码；代理会重新连接。在“服务器”→“外部访问”中选择的固定地址在重启后保持不变。",
     "permissionRoles": {
@@ -267,6 +268,7 @@
       "signInReturn": "使用 <page>{{title}}</page> 登录需要在提供方添加服务器的新重定向 URI：在此之前，登录仍通过旧地址进行",
       "appRevoked": "<page>{{title}}</page> 已被其应用目录撤销并停止运行",
       "appStopped": "<page>{{title}}</page> 持续超出预算，已停止运行",
+      "appCallsLost": "<page>{{title}}</page> 已停止一周，因此它接收的 Webhook 调用从未运行，并已被清除",
       "appNotice": "<page>{{title}}</page> 向你发送了一条通知",
       "system": "<page>{{title}}</page>",
       "appRequest": "有人申请了 <page>{{title}}</page> 应用",

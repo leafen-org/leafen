@@ -9,19 +9,18 @@ import { t } from "../i18n";
 import type { MenuItem } from "../Menu";
 import { useDrive } from "../state";
 import { openedTo, useOrganization } from "./GeneralAccess";
-import { LetterPage } from "./Letter";
+import { LetterFor } from "./LetterFor";
 import { sharingApi } from "./sharingApi";
 
 type Beside = Awaited<ReturnType<typeof sharingApi.beside>>;
 
 /** Opens a letter that mails a file to the people it is shared with — those of `only`'s addresses, where given — or, for someone who may not share it, the link to send. */
 export function useEmailFile(): (file: DriveFile, only?: string[]) => void {
-  const { openDialog, fail } = useDrive();
+  const { openDialog } = useDrive();
   const actions = useActions();
   return (file, only) =>
     file.capabilities?.canShare !== false
-      ? void api.permissions(file.id).then(({ permissions }) => openDialog(<LetterPage item={file}
-        people={permissions.filter((perm) => !perm.pendingInvite && (!only || only.includes(perm.emailAddress ?? "")))} title={t("share.letterTitle")} />), fail)
+      ? openDialog(<LetterFor item={file} only={only} title={t("share.letterTitle")} />)
       : actions.share(file);
 }
 

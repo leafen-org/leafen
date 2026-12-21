@@ -37,7 +37,14 @@ const read = new Map<string, number>();
 // Those of them the browser answered with a copy of its own, and whether a worker answered for any.
 const fromCache = new Set<string>();
 let throughWorker = false;
+// Those whose answer broke off as it came: the browser keeps none of one, and says no size of it that tells.
+const broken = new Set<string>();
 let reads: PerformanceObserver | null = null;
+
+/** Notes a file whose answer broke off as this page read it, on a line that comes and goes: as one cut short, it is fetched anew where something fails for it. */
+export function brokeOff(address: string): void {
+  broken.add(address);
+}
 
 function noteRead(entries: PerformanceEntryList) {
   for (const entry of entries as PerformanceResourceTiming[]) {
@@ -117,13 +124,13 @@ export async function cutFiles(where: WholeFolder, { which = () => true, unsized
   readNow();
   const sizes = await sizesOf(where);
   const origin = window.location.origin;
-  const paths = new Set([...read.keys()].map((address) => new URL(address).pathname).filter((path) => path.startsWith(where.folder) && which(path)));
+  const paths = new Set([...read.keys(), ...broken].map((address) => new URL(address).pathname).filter((path) => path.startsWith(where.folder) && which(path)));
   if (FRAMES_KEPT) for (const path of Object.keys(sizes)) if (unseen(path)) paths.add(path);
   const cut = await Promise.all([...paths].map(async (path): Promise<CutFile | null> => {
     const size = sizes[path];
     if (typeof size !== "number") return null;
     const address = origin + path;
-    const bytes = read.get(address) || (unsized(path) || unseen(path) ? await bytesKept(address) : null);
+    const bytes = broken.has(address) ? 0 : read.get(address) || (unsized(path) || unseen(path) ? await bytesKept(address) : null);
     return bytes !== null && bytes < size ? { address, size } : null;
   }));
   return cut.filter((file) => file !== null);
@@ -158,6 +165,7 @@ export function fetchWhole(address: string, size = 0, come?: (bytes: number) => 
       }
       if (bytes < size) return false;
       if (size) read.set(address, bytes);
+      broken.delete(address);
       return true;
     })().catch(() => false).finally(() => {
       window.clearTimeout(timer);

@@ -4,7 +4,8 @@ import { useContext, useState, type ReactNode } from "react";
 
 import { acted } from "./act";
 import * as I from "./icons";
-import { useChannelMaking, useGuest } from "./guest";
+import { useChannelMaking, useFrontline, useGuest } from "./guest";
+import { HuddleStartPicker, type HuddlePlaces } from "./huddle/HuddlesTop";
 import { KitPlaceContext } from "./kit/screen";
 import { broadcast, useLive } from "./liveBus";
 import { useNameRules } from "./quick";
@@ -14,15 +15,18 @@ import { WorkspaceAdd } from "./WorkspaceAdd";
 import { Beside, Under } from "./Under";
 import type { Word, Words } from "./words";
 
-/** What "+" makes: a message, a channel, a canvas, a list, a workflow, or
- * someone's invitation. */
-export function NewMenu({ t }: { t: Words }) {
+/** What "+" makes: a message, a channel, a huddle, a canvas, a list, a
+ * workflow, or someone's invitation. */
+export function NewMenu({ t, sidebar, me }: { t: Words; sidebar: HuddlePlaces; me: string }) {
   const [open, setOpen] = useState(false);
+  const [huddling, setHuddling] = useState(false);
   // A list is made where the workspace lets its members make them.
   const listsMade = useNameRules().listsMade;
   // A guest makes no workflow, invites nobody, and makes a private channel at
-  // most (guest.ts).
+  // most; a frontline member makes no channel, huddle, canvas, list or
+  // workflow (guest.ts).
   const guest = useGuest();
+  const frontline = useFrontline();
   const making = useChannelMaking();
   const make = async (method: string, kind: "canvas" | "list", args: Record<string, string> = {}) => {
     const answer = await acted(method, args);
@@ -31,9 +35,12 @@ export function NewMenu({ t }: { t: Words }) {
   const items: [Word, Word, ReactNode, () => void][] = [
     ["makeMessage", "makeMessageHelp", <I.Compose size={18} />, () => broadcast({ type: "open_compose" })],
     ...(!making ? [] : [["makeChannel", "makeChannelHelp", <I.Hash size={18} />, () => broadcast({ type: "new_channel" })] as [Word, Word, ReactNode, () => void]]),
-    ["makeCanvas", "makeCanvasHelp", <I.Canvas size={18} />, () => void make("canvases.create", "canvas")],
-    ...(listsMade ? [["makeList", "makeListHelp", <I.ListTable size={18} />, () => void make("slackLists.create", "list", { name: t("untitledList"), todo_mode: "true", empty_items: "3" })] as [Word, Word, ReactNode, () => void]] : []),
-    ...(guest ? [] : [["makeWorkflow", "makeWorkflowHelp", <I.Workflow size={18} />, () => broadcast({ type: "open_tools", open: "" })] as [Word, Word, ReactNode, () => void]]),
+    ...(frontline ? [] : [
+      ["huddle", "makeHuddleHelp", <I.Headphones size={18} />, () => setHuddling(true)],
+      ["makeCanvas", "makeCanvasHelp", <I.Canvas size={18} />, () => void make("canvases.create", "canvas")],
+    ] as [Word, Word, ReactNode, () => void][]),
+    ...(listsMade && !frontline ? [["makeList", "makeListHelp", <I.ListTable size={18} />, () => void make("slackLists.create", "list", { name: t("untitledList"), todo_mode: "true", empty_items: "3" })] as [Word, Word, ReactNode, () => void]] : []),
+    ...(guest || frontline ? [] : [["makeWorkflow", "makeWorkflowHelp", <I.Workflow size={18} />, () => broadcast({ type: "open_tools", open: "" })] as [Word, Word, ReactNode, () => void]]),
   ];
   return (
     <span className="m-menu-holder">
@@ -48,9 +55,10 @@ export function NewMenu({ t }: { t: Words }) {
             </button>
           ))}
           {!guest && <div className="m-menu-line" role="separator" />}
-          {!guest && <button type="button" role="menuitem" onClick={() => (setOpen(false), broadcast({ type: "open_invite" }))}><I.PersonPlus size={18} /> <span>{t("invitePeople")}</span></button>}
+          {!guest && <button type="button" role="menuitem" onClick={() => (setOpen(false), broadcast({ type: "open_invite" }))}><I.PersonPlus size={18} /> <span>{t("makeInvite")}</span></button>}
         </Beside>
       )}
+      {huddling && <HuddleStartPicker t={t} sidebar={sidebar} me={me} onClose={() => setHuddling(false)} />}
     </span>
   );
 }
@@ -60,7 +68,7 @@ export function RecentMenu({ t }: { t: Words }) {
   const place = useContext(KitPlaceContext);
   const [open, setOpen] = useState(false);
   const words = (one: Recent): [string, ReactNode] => {
-    if (one.kind === "page") return [t(({ compose: "newMessage", outbox: "draftsSent", directory: "directories", threads: "threads", huddles: "huddles", unreads: "unreads" } as const)[one.page]), <I.Clock size={16} />];
+    if (one.kind === "page") return [t(({ compose: "newMessage", outbox: "draftsSent", directory: "directories", threads: "threads", huddles: "huddles", unreads: "unreads", saved: "saved" } as const)[one.page]), <I.Clock size={16} />];
     const channel = place?.channels.find((each) => each.id === one.id);
     return channel ? [channel.name, <I.Hash size={16} />] : [place?.names[one.id] ?? "", <I.Person size={16} />];
   };

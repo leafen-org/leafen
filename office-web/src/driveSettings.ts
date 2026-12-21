@@ -6,15 +6,10 @@
 // HTTP/1.1. One who asks as a page starts takes a reading the page made a
 // moment before; a setting the person changes drops what was read.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type { Settings, SettingsChange } from "./settingsWire.generated";
 
-/** What the office's screens read of the drive's settings. */
-export type DriveSettings = {
-  appearance?: "light" | "dark" | "system";
-  hangulFiles?: boolean | null;
-  organization?: { highlightExternalFiles?: boolean };
-  /** The editors' View toggles the person keeps, by kind (menus/viewKept.ts). */
-  officeView?: Partial<Record<"docx" | "xlsx" | "pptx", Record<string, boolean>>>;
-};
+/** The drive's settings, as its contract has them: the office's screens read the look, Hangul files, the organization's warning of outside files and the editors' View toggles (menus/viewKept.ts). */
+export type DriveSettings = Settings;
 
 /** How old a reading one asking as a page starts takes, in ms. */
 export const STARTING = 5_000;
@@ -49,12 +44,12 @@ export function settingsChanged(): void {
 export async function documentStyles(): Promise<unknown> {
   const answer = await fetchSignedIn("/drive/v3/settings?fields=documentStyles");
   if (!answer.ok) throw new Error(`the drive's settings didn't come (${answer.status})`);
-  return ((await answer.json()) as { documentStyles?: unknown }).documentStyles ?? null;
+  return ((await answer.json()) as Partial<Pick<Settings, "documentStyles">>).documentStyles ?? null;
 }
 
 /** Keeps the person's own default styles for documents, or forgets them with null. */
 export async function keepDocumentStyles(styles: unknown): Promise<void> {
-  const answer = await fetchSignedIn("/drive/v3/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ documentStyles: styles }) });
+  const answer = await fetchSignedIn("/drive/v3/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ documentStyles: styles } satisfies SettingsChange) });
   if (!answer.ok) throw new Error(`the styles weren't kept (${answer.status})`);
   settingsChanged();
 }

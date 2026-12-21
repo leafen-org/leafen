@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-default-templates",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["DefaultTemplateSource"], "methods": ["defaultTemplates.list", "defaultTemplates.publish", "defaultTemplates.sync"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "defaultTemplatesList", "tsName": "list", "name": "defaultTemplates.list", "http": { "method": "GET", "path": "/drive/v3/defaultTemplates" }, "answer": "DefaultTemplateList" },
+    { "goName": "defaultTemplatesPublish", "tsName": "publish", "name": "defaultTemplates.publish", "http": { "method": "POST", "path": "/drive/v3/defaultTemplates" }, "request": "DefaultTemplateSource", "answer": "DefaultTemplate" },
+    { "goName": "defaultTemplatesSync", "tsName": "sync", "name": "defaultTemplates.sync", "http": { "method": "POST", "path": "/drive/v3/defaultTemplates/{templateId}/sync" }, "answer": "DefaultTemplate" },
+    { "goName": "defaultTemplatesMine", "tsName": "mine", "name": "defaultTemplates.mine", "http": { "method": "GET", "path": "/drive/v3/defaultTemplates/mine" }, "answer": "MyDefaultTemplates" }
+  ],
+  "records": [
+    {
+      "goName": "defaultTemplateWire",
+      "tsName": "DefaultTemplate",
+      "about": "A default template, as the admin console shows it, Leafen's resource\nbeside Google's: the copy people see, in the organization's branding\ndrive, and the file it was made of while it is there — which may have\nchanged since. Which unit or group it is set on is the setting's.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#defaultTemplate\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "ChangedSince", "jsonName": "changedSince", "goType": "bool", "tsType": "boolean", "about": "Whether the file it was made of has changed since." },
+        { "goName": "Source", "jsonName": "source", "goType": "*defaultTemplateSourceFileWire", "tsType": "DefaultTemplateSourceFile", "optional": true }
+      ]
+    },
+    {
+      "goName": "defaultTemplateSourceFileWire",
+      "tsName": "DefaultTemplateSourceFile",
+      "about": "The file a default template was made of.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "defaultTemplateListWire",
+      "tsName": "DefaultTemplateList",
+      "about": "The organization's default templates, the newest first.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#defaultTemplateList\"" },
+        { "goName": "DefaultTemplates", "jsonName": "defaultTemplates", "goType": "[]defaultTemplateWire", "tsType": "DefaultTemplate[]" }
+      ]
+    },
+    {
+      "goName": "defaultTemplateSourceWire",
+      "tsName": "DefaultTemplateSource",
+      "about": "The file a default template is made of.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "myDefaultTemplatesWire",
+      "tsName": "MyDefaultTemplates",
+      "about": "The default templates the person's unit or group gives them, by the kind\nof file; none for a guest.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#myDefaultTemplates\"" },
+        { "goName": "Presentation", "jsonName": "presentation", "goType": "*myDefaultTemplateWire", "tsType": "MyDefaultTemplate", "optional": true }
+      ]
+    },
+    {
+      "goName": "myDefaultTemplateWire",
+      "tsName": "MyDefaultTemplate",
+      "about": "A default template as a new file starts from it: its file, by its\nversion, and the organization it is of.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "OrganizationName", "jsonName": "organizationName", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

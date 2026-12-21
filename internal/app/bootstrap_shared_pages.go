@@ -38,13 +38,7 @@ var bootstrapShareRootsSQL = `
 			FROM [[reader_workspaces]] CROSS JOIN {{leafen_page_permissions}} [[permission]]
 			WHERE [[permission]].[[workspace_id]] = [[reader_workspaces]].[[id]]
 				AND [[permission]].[[principal_type]] = 'group' AND [[permission]].[[principal_id]] IN (
-					SELECT [[group_member]].[[group_id]]
-					FROM {{leafen_workspace_permission_group_members}} [[group_member]]
-					JOIN {{leafen_workspace_permission_groups}} [[permission_group]]
-						ON [[permission_group]].[[id]] = [[group_member]].[[group_id]]
-					WHERE [[group_member]].[[user_id]] = {:principalId}
-						AND [[permission_group]].[[workspace_id]] = [[reader_workspaces]].[[id]]
-						AND [[permission_group]].[[deleted_at]] IS NULL)
+					` + workspaceGroupsOfSQL("[[reader_workspaces]].[[id]]", "{:principalId}") + `)
 			UNION
 			SELECT [[permission]].[[page_id]], [[permission]].[[workspace_id]]
 			FROM [[reader_workspaces]] CROSS JOIN {{leafen_page_permissions}} [[permission]]
@@ -430,6 +424,5 @@ func sharedByNameSQL(pageID string) string {
 					([[named]].[[principal_type]] = 'user' AND [[named]].[[principal_id]] = {:principalId})
 					OR ([[named]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[named]]", "principalId") + `)
 					OR ([[named]].[[principal_type]] = 'group' AND [[named]].[[principal_id]] IN (
-						SELECT [[group_member]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[group_member]]
-						WHERE [[group_member]].[[user_id]] = {:principalId}))))`
+						` + workspaceGroupsOfSQL("[[named]].[[workspace_id]]", "{:principalId}") + `))))`
 }

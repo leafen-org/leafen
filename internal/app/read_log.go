@@ -19,8 +19,8 @@ import (
 // to an agent's connection, through a share link or in an export — as the
 // edit history keeps every edit. Only the server's administrators turn it
 // off, for the whole server (administrator settings). A person's reads of
-// one thing the same way within ten minutes are one record that counts
-// them. The records are the organization's audit events, kept, read back to
+// one thing the same way, through one connection, within ten minutes are one
+// record that counts them. The records are the organization's audit events, kept, read back to
 // its administrators and exported as the rest of its audit log. Each record
 // also notes the places it falls in — the thing itself, and each page
 // above it (leafen_read_log_places) — so the people with full access to a
@@ -57,6 +57,10 @@ type contentReader struct {
 	UserID string
 	Via    string
 	Client string
+	// Connection is the ID of the connection they came through
+	// (pageHistoryConnection.ID), "" for none: a person's two apps are two,
+	// whatever their names.
+	Connection string
 }
 
 // contentRead is one thing read: a page, a database item or a file, opened

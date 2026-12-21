@@ -15,28 +15,15 @@ import (
 
 // createLabel answers labels.create: a draft, with the fields given.
 func (api *API) createLabel(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Type       string          `json:"labelType"`
-		Properties labelProperties `json:"properties"`
-		LearnMore  string          `json:"learnMoreUri"`
-		Fields     []fieldInput    `json:"fields"`
-		Apps       *appsInput      `json:"enabledAppSettings"`
-	}
+	var wanted labelCreateWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
 	}
 	body := labelBody{Fields: []labelField{}}
-	changes := []deltaRequest{{}}
-	changes[0].UpdateLabel = &struct {
-		Mask       string          `json:"updateMask"`
-		Properties labelProperties `json:"properties"`
-		LearnMore  *string         `json:"learnMoreUri"`
-	}{Properties: wanted.Properties, LearnMore: &wanted.LearnMore}
+	changes := []labelDeltaRequestWire{{UpdateLabel: &labelUpdateWire{Properties: wanted.Properties, LearnMore: &wanted.LearnMoreURI}}}
 	for _, field := range wanted.Fields {
-		changes = append(changes, deltaRequest{CreateField: &struct {
-			Field fieldInput `json:"field"`
-		}{field}})
+		changes = append(changes, labelDeltaRequestWire{CreateField: &labelCreateFieldWire{Field: field}})
 	}
 	for _, change := range changes {
 		if _, err := body.change(change); err != nil {
@@ -63,7 +50,7 @@ func (api *API) createLabel(response http.ResponseWriter, request *http.Request,
 		}{
 			{`INSERT INTO labels (id, organization_id, state, draft_revision, in_drive, rank, creator_id, created_time)
 				VALUES (?, ?, 'UNPUBLISHED_DRAFT', ?, ?, (SELECT COALESCE(MAX(rank), 0) + 1 FROM labels), ?, ?)`,
-				[]any{id, person.organizationID, revision, boolInt(wanted.Apps == nil || wanted.Apps.drive()), person.UserID, now}},
+				[]any{id, person.organizationID, revision, boolInt(wanted.EnabledAppSettings == nil || wanted.EnabledAppSettings.drive()), person.UserID, now}},
 			{`INSERT INTO label_revisions (id, label_id, body, creator_id, created_time) VALUES (?, ?, ?, ?, ?)`,
 				[]any{revision, id, string(text), person.UserID, now}},
 			// Everyone in the organization applies a new label, until its permissions say otherwise.
@@ -107,18 +94,18 @@ func (api *API) answerMade(response http.ResponseWriter, request *http.Request, 
 	if !answerLabel(response, err) {
 		return
 	}
-	writeJSON(response, http.StatusOK, one.resource(true, "LABEL_VIEW_FULL"))
+	writeJSON(response, http.StatusOK, written(one.resource(true, "LABEL_VIEW_FULL")))
 }
 
 // changeLabel answers the label's custom methods, named after a colon.
 func (api *API) changeLabel(response http.ResponseWriter, request *http.Request, person member) {
 	id, method, _ := strings.Cut(request.PathValue("label"), ":")
-	var wanted labelChange
+	var wanted labelRequestWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
 	}
-	answers, title := []any{}, ""
+	answers, title := []labelDeltaResponseWire{}, ""
 	err := api.labelWrite(request.Context(), func(ctx context.Context, tx *sql.Tx) error {
 		one, err := api.loadLabel(ctx, tx, person, id+"@latest")
 		if err != nil {
@@ -173,7 +160,7 @@ func (api *API) changeLabel(response http.ResponseWriter, request *http.Request,
 				return err
 			}
 			_, err := tx.ExecContext(ctx, `UPDATE labels SET state = 'DISABLED', hide_in_search = ?, show_in_apply = ?, disabler_id = ?, disable_time = ? WHERE id = ?`,
-				boolInt(wanted.Policy.HideInSearch), boolInt(wanted.Policy.ShowInApply), person.UserID, now, id)
+				boolInt(wanted.DisabledPolicy.HideInSearch), boolInt(wanted.DisabledPolicy.ShowInApply), person.UserID, now, id)
 			return err
 		case "enable":
 			if one.State != "DISABLED" {
@@ -188,10 +175,10 @@ func (api *API) changeLabel(response http.ResponseWriter, request *http.Request,
 			_, err := tx.ExecContext(ctx, `UPDATE labels SET copy_mode = ? WHERE id = ?`, wanted.CopyMode, id)
 			return err
 		case "updateLabelEnabledAppSettings":
-			if wanted.Apps == nil {
+			if wanted.EnabledAppSettings == nil {
 				return invalid("Missing required field: enabledAppSettings")
 			}
-			_, err := tx.ExecContext(ctx, `UPDATE labels SET in_drive = ? WHERE id = ?`, boolInt(wanted.Apps.drive()), id)
+			_, err := tx.ExecContext(ctx, `UPDATE labels SET in_drive = ? WHERE id = ?`, boolInt(wanted.EnabledAppSettings.drive()), id)
 			return err
 		case "leafenRank":
 			return rankLabel(ctx, tx, one, wanted.Rank)
@@ -206,7 +193,7 @@ func (api *API) changeLabel(response http.ResponseWriter, request *http.Request,
 		if !answerLabel(response, err) {
 			return
 		}
-		writeJSON(response, http.StatusOK, map[string]any{"responses": answers, "updatedLabel": one.resource(true, "LABEL_VIEW_FULL")})
+		writeJSON(response, http.StatusOK, written(deltaUpdateLabelResponseWire{Responses: answers, UpdatedLabel: one.resource(true, "LABEL_VIEW_FULL")}))
 		return
 	}
 	api.answerMade(response, request, person, id+"@latest", err)

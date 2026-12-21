@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // An editor's engine goes gzipped to a browser that takes gzip, as the app's
@@ -49,7 +51,7 @@ func (service *Service) engineGzipFolder() string {
 	if service.fetched.folder == "" {
 		return ""
 	}
-	return filepath.Join(filepath.Dir(service.fetched.folder), ".leafen_temp", "office-engine-gzip")
+	return datafiles.Scratch(filepath.Dir(service.fetched.folder), "office-engine-gzip")
 }
 
 // serveEngineGzipped sends one of a package's files gzipped where the

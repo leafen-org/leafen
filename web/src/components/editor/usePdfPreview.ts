@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 import { isManagedFileBlock, type GraphBlock } from "../../contentGraph";
@@ -21,7 +22,7 @@ export type PdfStatus =
 
 /** A PDF's name: its kept one, else a link's address's last part, as a linked file's row (MediaBlockContent). */
 export function pdfFileName(block: GraphBlock, externalURL: string) {
-  return String(block.content.name || (externalURL && new URL(externalURL).pathname.split("/").filter(Boolean).at(-1)) || "PDF");
+  return shownFileName(String(block.content.name || (externalURL && new URL(externalURL).pathname.split("/").filter(Boolean).at(-1)) || "")) || "PDF";
 }
 
 /**

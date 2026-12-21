@@ -6,7 +6,6 @@
 import { useState } from "react";
 
 import { Over } from "../Confirm";
-import * as I from "../icons";
 import type { Word, Words } from "../words";
 import { fieldName, kindWord, type Field, type Section } from "../profileLayout";
 
@@ -49,22 +48,18 @@ export function AddField({ t, section, onClose, onAdd }: { t: Words; section: Se
 }
 
 /** A field's edit window: who fills it is shown as it is. */
-export function EditField({ t, field, onClose, onSave, onDelete }: { t: Words; field: Field; onClose: () => void; onSave: (field: Field) => void; onDelete: () => void }) {
-  return (
-    <FieldWindow t={t} title={t("profileEditKind", { kind: t(kindWord(field)) })} yes={t("saveChanges")} field={field} kept onClose={onClose} onSave={onSave}
-      onDelete={field.standard ? undefined : onDelete} />
-  );
+export function EditField({ t, field, onClose, onSave }: { t: Words; field: Field; onClose: () => void; onSave: (field: Field) => void }) {
+  return <FieldWindow t={t} title={t("profileEditKind", { kind: t(kindWord(field)) })} yes={t("saveChanges")} field={field} kept onClose={onClose} onSave={onSave} />;
 }
 
-function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; kept?: boolean; onClose: () => void; onSave: (field: Field) => void; onDelete?: () => void }) {
+function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; kept?: boolean; onClose: () => void; onSave: (field: Field) => void }) {
   const { t } = o;
   const [label, setLabel] = useState(o.field.label || fieldName(t, o.field));
   const [hint, setHint] = useState(o.field.hint);
   const [source, setSource] = useState(o.field.source === "user" && o.field.type === "options_list" ? "options" : o.field.source ?? "user");
   const [options, setOptions] = useState((o.field.possible_values ?? []).join("\n"));
-  // Whether what people write in it finds them (Slack's "검색에 표시"): a field of words, not a date's or a person's.
+  // Whether what a profile says in it finds its person (Slack's "검색에 표시"), whatever kind of field it is.
   const [searched, setSearched] = useState(Boolean(o.field.is_searchable));
-  const words = o.field.type !== "date" && o.field.type !== "user";
   const sources: [string, Word, Word][] = o.field.source === "scim" ? [["scim", "sourceScim", "sourceScimAbout"]]
     : [["user", "sourceUserEdits", "sourceUserAbout"], ["api", "sourceApi", "sourceApiAbout"], ...(o.field.type === "text" || o.field.type === "options_list" ? [["options", "sourceOptions", "sourceOptionsAbout"]] as [string, Word, Word][] : [])];
   const choices = options.split("\n").map((one) => one.trim()).filter(Boolean);
@@ -76,7 +71,7 @@ function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; ke
     hint: hint.trim(), source: source === "options" ? "user" : source,
     type: source === "options" ? "options_list" : o.field.type === "options_list" ? "text" : o.field.type,
     possible_values: source === "options" ? choices : [],
-    is_searchable: words && searched,
+    is_searchable: searched,
   });
   return (
     <Over onClose={o.onClose}>
@@ -90,14 +85,12 @@ function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; ke
           <span className="m-field-label">{t("profilePlaceholder")}</span>
           <input maxLength={150} value={hint} placeholder={t("profilePlaceholderWord")} onChange={(event) => setHint(event.target.value)} />
         </label>
-        {words && (
-          <div className="m-profile-searched">
-            <span><strong>{t("profileShowInSearch")}</strong>{t("profileShowInSearchAbout")}</span>
-            <label className="m-big-switch">
-              <input type="checkbox" role="switch" aria-label={t("profileSearchIndexed")} checked={searched} onChange={() => setSearched(!searched)} />
-            </label>
-          </div>
-        )}
+        <div className="m-profile-searched">
+          <span><strong>{t("profileShowInSearch")}</strong>{t("profileShowInSearchAbout")}</span>
+          <label className="m-big-switch">
+            <input type="checkbox" role="switch" aria-label={t("profileSearchIndexed")} checked={searched} onChange={() => setSearched(!searched)} />
+          </label>
+        </div>
         <hr className="m-preferences-line" />
         <h4 className="m-profile-window-label">{t("profileDataSource")}</h4>
         {sources.map(([value, word, about]) => (
@@ -111,9 +104,6 @@ function FieldWindow(o: { t: Words; title: string; yes: string; field: Field; ke
             value={options} onChange={(event) => setOptions(event.target.value)} />
         )}
         <div className="m-modal-buttons">
-          {o.onDelete && (
-            <button type="button" className="m-plain m-danger-link m-profile-delete" onClick={o.onDelete}><I.Trash size={14} /> {t("delete")}</button>
-          )}
           <button type="button" className="m-plain" onClick={o.onClose}>{t("cancel")}</button>
           <button type="button" className="m-green" disabled={!ready} onClick={save}>{o.yes}</button>
         </div>

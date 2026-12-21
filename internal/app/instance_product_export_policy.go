@@ -85,7 +85,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_organization_legal_hold_scopes", "leafen_organization_legal_holds",
 		"leafen_mcp_enterprise_member_access",
 		"leafen_organization_mcp_approved_clients", "leafen_organization_mcp_workspace_policies",
-		"leafen_organization_admin_roles", "leafen_organization_group_members", "leafen_organization_groups",
+		"leafen_organization_admin_roles", "leafen_organization_admin_groups", "leafen_organization_group_members", "leafen_organization_groups",
 		"leafen_organization_memberships", "leafen_organization_policy_state", "leafen_organization_managed_user_policies",
 		"leafen_organization_sharing_security_policies", "leafen_organization_guest_mfa_workspaces", "leafen_organization_sign_in_policies", "leafen_workspace_restricted_members", "leafen_workspace_person_profiles",
 		"leafen_organization_audit_retention_policies", "leafen_organization_activity_retention_policies", "leafen_organization_account_history_policies", "leafen_organization_view_display_policies", "leafen_organization_storage_reconciliation",
@@ -136,6 +136,9 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 	add(instanceProductExportIncluded, "the server's SSO connections, its verified domains, the people and company groups a connection's directory sent and who administers each connection",
 		ssoConnectionsTable, serverDomainsTable, ssoConnectionAdministratorsTable, ssoConnectionNoticesTable,
 		ssoPeopleTable, companyGroupsTable, companyGroupMembersTable, managedUserPoliciesTable)
+	add(instanceProductExportIncluded, "how a connection's company groups fill from its logins' groups claim", ssoGroupsClaimsTable)
+	add(instanceProductExportExcluded, "what changed the company groups, kept as the server's audit log is, and when a connection's directory last asked this server and what it refused",
+		companyGroupChangesTable, ssoDirectoryReceiptsTable, ssoDirectoryProblemsTable)
 	add(instanceProductExportIncluded, "the workspace a verified domain's single sign-on newcomers join, which an organization names", workspaceSSOArrivalsTable)
 	add(instanceProductExportExcluded, "who a connection's administrators suspended; another server's administrators decide their own", managedUserSuspensionsTable)
 	filePolicy := definitions["leafen_files"]
@@ -173,7 +176,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_notion_oauth_grants", "leafen_notion_oauth_refresh_tokens",
 		"leafen_notion_admin_tokens", "leafen_notion_personal_access_tokens", "leafen_notion_internal_connections", "leafen_notion_internal_connection_owners",
 		internalConnectionSigningKeysTable, internalConnectionAssertionsTable,
-		"leafen_saml_providers", "leafen_saml_requests", "leafen_scim_tokens", "leafen_server_settings",
+		"leafen_saml_providers", "leafen_saml_requests", oidcProvidersTable, "leafen_scim_tokens", "leafen_server_settings",
 		"leafen_user_state", "leafen_account_unknown_passwords", "leafen_password_backoff",
 		"leafen_agent_sign_in_requests", "leafen_agent_sign_in_off", "leafen_person_steps", "leafen_person_screen_languages",
 		"leafen_service_app_passwords",
@@ -213,10 +216,11 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_app_endpoint_limits", "leafen_app_endpoint_usage", "leafen_app_endpoint_files", "leafen_app_endpoint_public",
 		"leafen_platform_apps_off", "leafen_platform_app_events",
 	)
+	add(instanceProductExportExcluded, "which pages made on a screen are still drafts; one a whole-server copy carries arrives as a page kept", pageDraftsTable)
 	add(instanceProductExportExcluded, "operational continuation, delivery, cache, or rebuildable projection",
 		"leafen_file_text_extracts", "leafen_product_afterwork_left", "leafen_page_people_count",
 		"leafen_administrator_account_audit_events", "leafen_administrator_account_cleanup_assignments",
-		"leafen_administrator_account_directory_authority",
+		"leafen_administrator_account_directory_authority", serviceAccountsVersionTable,
 		"leafen_administrator_settings_audit_events", "leafen_server_settings_audit_events", "leafen_database_query_dependency_values",
 		"leafen_release_manifest_state", "leafen_scheduled_backups", "leafen_scheduled_backup_file_hashes", "leafen_data_epoch",
 		"leafen_database_mutation_jobs", "leafen_database_relation_property_targets", "leafen_database_view_property_refs",

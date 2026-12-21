@@ -9,6 +9,7 @@ import { act } from "./act";
 import { callMethod } from "./api";
 import catalog from "./emoji.generated.json";
 import { keep, kept, keptJSON } from "./kept";
+import { prefKept, prefNow, readMyPrefs } from "./myPrefs";
 
 // An emoji of the workspace's own has a picture in place of a character.
 export type Emoji = { char: string; name: string; names: string[]; picture?: string };
@@ -39,8 +40,9 @@ export const ownEmojiCount = () => ownVersion;
  * there were. */
 export async function loadOwnEmoji() {
   const answer = await callMethod("emoji.list");
+  // quiet: what couldn't be read leaves the emoji there were.
   if (!answer.ok) return;
-  own = new Map(Object.entries((answer.emoji as Record<string, string> | undefined) ?? {}));
+  own = new Map(Object.entries(answer.emoji ?? {}));
   ownVersion += 1;
   for (const listener of ownHeard) listener();
 }
@@ -205,10 +207,8 @@ export function skinToneFrom(value: unknown) {
 /** Reads the skin tone the server keeps as the messenger opens; one chosen
  * here before the server kept any goes to the server. */
 export async function loadSkinTone() {
-  const answer = await callMethod("users.prefs.get", {});
-  if (!answer.ok) return;
-  const kept = (answer.prefs as Record<string, string> | undefined)?.preferred_skin_tone;
+  if (!(await readMyPrefs(true))) return;
   const here = skinTone();
-  if (kept === undefined && here.chosen) setSkinTone(here.tone);
-  else skinToneFrom(kept);
+  if (!prefKept("preferred_skin_tone") && here.chosen) setSkinTone(here.tone);
+  else skinToneFrom(prefNow("preferred_skin_tone"));
 }

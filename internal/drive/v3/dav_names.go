@@ -7,10 +7,12 @@ package v3
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -24,21 +26,130 @@ type davChild struct {
 }
 
 func (api *API) davChildren(ctx context.Context, q querier, person member, folder string) ([]davChild, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id FROM files WHERE parent_id = ? AND trashed = 0 AND mime_type <> ? ORDER BY created_time, id`,
-		folder, ShortcutType)
+	loose, err := api.davLoose(ctx, q, person, folder)
 	if err != nil {
 		return nil, err
 	}
+	return api.davHeld(ctx, q, person, folder, loose)
+}
+
+// davHeld are a folder's children, and the items given as JSON (loose) beside them.
+func (api *API) davHeld(ctx context.Context, q querier, person member, folder, loose string) ([]davChild, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id, created_time FROM files WHERE parent_id = ?1 AND trashed = 0 AND mime_type <> ?2
+		UNION SELECT id, created_time FROM files WHERE id IN (SELECT value FROM json_each(?3)) AND trashed = 0 AND mime_type <> ?2
+		ORDER BY created_time, id`, folder, ShortcutType, loose)
+	if err != nil {
+		return nil, err
+	}
+	return api.davRows(ctx, q, person, rows)
+}
+
+// davLoose are the items the top of My Drive shows besides what is in it, as
+// JSON: what the person owns in a folder they don't see (looseOf), which their
+// My Drive lists too. Any other folder shows what it holds alone.
+func (api *API) davLoose(ctx context.Context, q querier, person member, folder string) (string, error) {
+	if folder != person.rootFolderID {
+		return "[]", nil
+	}
+	groups, err := api.groupsOf(ctx, q, person)
+	if err != nil {
+		return "", err
+	}
+	open, err := idsOf(ctx, q, openFolders, person.UserID, groups, Now())
+	if err != nil {
+		return "", err
+	}
+	loose, err := api.looseOf(ctx, q, person, open)
+	return listed(loose), err
+}
+
+// davLooseNamed are those of davLoose whose name, as WebDAV shows it and
+// ignoring case, is one of keys (lowered): what the person owns in others'
+// folders read by its name, and the folder of each asked alone whether they
+// see into it (seesInto) — not every folder they see, whose tree may be tens
+// of thousands, for each path a disk asks. folds says SQLite folds the keys'
+// case; where it can't, the person's items are named here.
+func (api *API) davLooseNamed(ctx context.Context, q querier, person member, folder string, keys []string, folds bool) (string, error) {
+	if folder != person.rootFolderID {
+		return "[]", nil
+	}
+	query := `SELECT f.id, f.parent_id, f.name FROM guests g JOIN files f ON f.id = g.file_id
+		WHERE g.owner_id = ?1 AND f.trashed = 0 AND f.mime_type <> ?2`
+	if folds {
+		query += ` AND ` + davShownLower("f.name") + ` IN (SELECT value FROM json_each(?3))`
+	}
+	rows, err := q.QueryContext(ctx, query, person.UserID, ShortcutType, listed(keys))
+	if err != nil {
+		return "", err
+	}
+	var kept []keptAway
+	for rows.Next() {
+		var one keptAway
+		var name string
+		if err := rows.Scan(&one.id, &one.parent, &name); err != nil {
+			rows.Close()
+			return "", err
+		}
+		if folds || slices.Contains(keys, strings.ToLower(davShown(name))) {
+			kept = append(kept, one)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	if len(kept) == 0 {
+		return "[]", nil
+	}
+	groups, err := api.groupsOf(ctx, q, person)
+	if err != nil {
+		return "", err
+	}
+	now, sees := Now(), map[string]bool{}
+	loose, err := api.looseAmong(ctx, q, person, kept, func(folder string) (bool, error) {
+		seen, read := sees[folder]
+		if !read {
+			if err := q.QueryRowContext(ctx, seesInto, person.UserID, groups, now, folder).Scan(&seen); err != nil {
+				return false, err
+			}
+			sees[folder] = seen
+		}
+		return seen, nil
+	})
+	return listed(loose), err
+}
+
+// davShown is the name WebDAV shows an item by: its own, a slash made an
+// underscore, and none an underscore.
+func davShown(name string) string {
+	shown := strings.NewReplacer("/", "_", "\\", "_").Replace(name)
+	if shown == "" {
+		return "_"
+	}
+	return shown
+}
+
+// davShownLower is davShown in SQL, of a column, lowered as SQLite lowers
+// (ASCII alone).
+func davShownLower(column string) string {
+	return `lower(CASE WHEN ` + column + ` = '' THEN '_' ELSE replace(replace(` + column + `, '/', '_'), '\', '_') END)`
+}
+
+// davRows are the children rows list, by their IDs and when each was made.
+func (api *API) davRows(ctx context.Context, q querier, person member, rows *sql.Rows) ([]davChild, error) {
 	var ids []string
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+		var id, made string
+		if err := rows.Scan(&id, &made); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		ids = append(ids, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	return api.davNamed(ctx, q, person, ids)
 }
 
@@ -56,10 +167,7 @@ func (api *API) davNamed(ctx context.Context, q querier, person member, ids []st
 		if err != nil {
 			return nil, err
 		}
-		name := strings.NewReplacer("/", "_", "\\", "_").Replace(item.Name)
-		if name == "" {
-			name = "_"
-		}
+		name := davShown(item.Name)
 		lower := strings.ToLower(name)
 		if seen[lower] > 0 {
 			extension := path.Ext(name)
@@ -80,36 +188,35 @@ var numbered = regexp.MustCompile(`^(.*) \((\d+)\)(\.[^.]*)?$`)
 // of the name a numbered name ("report (2).docx") was made from, which
 // alone decide each other's numbers, in the folder's order — so finding one
 // item of a path reads its few namesakes, not every item of the folder with
-// its permissions. A name with letters whose case SQLite doesn't fold
-// (beyond ASCII) is looked for among all the folder's children, as
-// davChildren names them.
+// its permissions, nor, at the top of My Drive, every folder the person sees
+// into. A name with letters whose case SQLite doesn't fold (beyond ASCII) is
+// looked for among all the folder's children, as davChildren names them.
 func (api *API) davChildrenNamed(ctx context.Context, q querier, person member, folder, name string) ([]davChild, error) {
-	for _, letter := range name {
-		if letter > unicode.MaxASCII && unicode.ToLower(letter) != unicode.ToUpper(letter) {
-			return api.davChildren(ctx, q, person, folder)
-		}
-	}
-	keys := []any{strings.ToLower(name)}
+	keys := []string{strings.ToLower(name)}
 	if parts := numbered.FindStringSubmatch(name); parts != nil {
 		keys = append(keys, strings.ToLower(parts[1]+parts[3]))
 	}
-	rows, err := q.QueryContext(ctx, `SELECT id FROM files WHERE parent_id = ? AND trashed = 0 AND mime_type <> ?
-		AND lower(CASE WHEN name = '' THEN '_' ELSE replace(replace(name, '/', '_'), '\', '_') END) IN (?`+strings.Repeat(", ?", len(keys)-1)+`)
-		ORDER BY created_time, id`, append([]any{folder, ShortcutType}, keys...)...)
+	for _, letter := range name {
+		if letter > unicode.MaxASCII && unicode.ToLower(letter) != unicode.ToUpper(letter) {
+			loose, err := api.davLooseNamed(ctx, q, person, folder, keys, false)
+			if err != nil {
+				return nil, err
+			}
+			return api.davHeld(ctx, q, person, folder, loose)
+		}
+	}
+	loose, err := api.davLooseNamed(ctx, q, person, folder, keys, true)
 	if err != nil {
 		return nil, err
 	}
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
+	called := ` AND trashed = 0 AND mime_type <> ?2 AND ` + davShownLower("name") + ` IN (SELECT value FROM json_each(?4))`
+	rows, err := q.QueryContext(ctx, `SELECT id, created_time FROM files WHERE parent_id = ?1`+called+`
+		UNION SELECT id, created_time FROM files WHERE id IN (SELECT value FROM json_each(?3))`+called+`
+		ORDER BY created_time, id`, folder, ShortcutType, loose, listed(keys))
+	if err != nil {
+		return nil, err
 	}
-	rows.Close()
-	return api.davNamed(ctx, q, person, ids)
+	return api.davRows(ctx, q, person, rows)
 }
 
 // davDrives are the shared drives the person is a member of, by name.

@@ -58,8 +58,10 @@ export function joined<T>(old: T[], first: T[], key: (item: T) => string = keyOf
   return [...first, ...old.slice(covered + 1).filter((item) => !fresh.has(key(item)))];
 }
 
-/** Reads a list by what is asked (key, "" for nothing yet). */
-export function useRead<T>(key: string, read: (cursor: string) => Promise<Page<T>>): Read<T> {
+/** Reads a list by what is asked (key, "" for nothing yet). One read to its
+ * end (every, as useEvery's) is read anew to its end too when it changes:
+ * reading only its first page again would leave what is past it as it was. */
+export function useRead<T>(key: string, read: (cursor: string) => Promise<Page<T>>, every = false): Read<T> {
   const [now, setNow] = useState<Kept<T>>(none);
   const state = useRef(now);
   state.current = now;
@@ -109,6 +111,9 @@ export function useRead<T>(key: string, read: (cursor: string) => Promise<Page<T
       setNow({ items, known: true, reading: false, why: "", next, total: got.total ?? old.total, more: got.more ?? false });
       return items;
     }
+    // Reading meanwhile, so the list's end doesn't read on a page of the
+    // list being replaced.
+    setNow((old) => ({ ...old, reading: true }));
     const items: T[] = [];
     let cursor = "";
     for (;;) {
@@ -140,9 +145,9 @@ export function useRead<T>(key: string, read: (cursor: string) => Promise<Page<T
     if (gathering.current) return;
     gathering.current = window.setTimeout(() => {
       gathering.current = 0;
-      void reload();
+      void reload(every);
     }, GATHER);
-  }, [reload]);
+  }, [reload, every]);
 
   return {
     items: now.items,

@@ -1,4 +1,5 @@
 import { authErrorCodes } from "@/authWire.generated";
+import { signInsUnread } from "./authSessionStore";
 import { serverScopedName } from "./serverOrigin";
 
 // A request made with this browser's sign-in that the server answers as
@@ -105,7 +106,14 @@ export async function handOverSignIn<T>(handover: () => Promise<T>): Promise<T> 
   }
 }
 
+// The refused token may be one this browser's storage has from before its renewal, the renewed one on the disk still to
+// be read: told once it is, the sign-in held then goes on.
 function tell(token: string) {
+  const unread = signInsUnread();
+  if (unread) {
+    void unread.then(() => { for (const listener of [...listeners]) listener(token); });
+    return;
+  }
   for (const listener of [...listeners]) listener(token);
 }
 

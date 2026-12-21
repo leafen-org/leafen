@@ -435,10 +435,10 @@ export function BlockMoveToDialog({
               </>}
             </NativePickerOption>
           )) : <MoveListRows rows={rows} state={picker.state} owner={{ id: session.user.id, name: session.user.name.trim() || session.user.email }}
-            heading={(group) => t(`blockMoveToDialog:results.${group}`)}
+            heading={(group) => t(`blockMoveToDialog:results.${group}`)} searching={searching}
             onToggle={searching ? undefined : toggle} />}
           {more && <MoveLoadMoreRow state={picker.state} />}
-          {optionCount === 0 && !place && (!searching || titleSearchComplete)
+          {optionCount === 0 && !place && searching && titleSearchComplete
             && <div className={styles.empty} role="status">{t("blockMoveToDialog:results.empty")}</div>}
           {place ? (
             <NativePickerOption state={picker.state} itemKey="__create" className={`${styles.result} ${styles.placeCreate}`}

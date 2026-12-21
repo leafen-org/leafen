@@ -4,6 +4,8 @@ import { presentationBefore, type PagePresentationChange } from "../page/pagePre
 import { noteNameTyped } from "./nameRunSteps";
 import { nativeEditorScope, recordInNativeEditorScope } from "./nativeEditorUndoScopes";
 import { pageEditorOpenHere } from "./nativeTiptapFocus";
+// With it, the histories of the screens with no page open (the home, the library).
+import "@/lib/surfaceUndo";
 import { asPartOfStep, historyPageLeftBy, notePageHistoryStep, withinAnotherStep, type NotedStep } from "./pageUndo";
 
 // A change a person makes to a page, or a database's page, from outside its body — a menu's, the sidebar's, its head's:
@@ -29,11 +31,13 @@ function keepNoticed(notice: NoticedChange, pageId: string, step: Noticed) {
 /**
  * Notes a change as one step from its press, gone again if the server refuses it (`saving` false or thrown). One whose
  * notice offers it back (`notice`) is known by its page, for the button to take the step itself (takeNoticedBack).
+ * `shown`: what the step does shows at the key and goes to the server behind the ones before it (notePageHistoryStep).
  */
-export function noteChangeStep(pageId: string, saving: Promise<unknown>, step: Step, { notice, history }: { notice?: NoticedChange; history?: string | null } = {}) {
+export function noteChangeStep(pageId: string, saving: Promise<unknown>, step: Step,
+  { notice, history, shown }: { notice?: NoticedChange; history?: string | null; shown?: boolean } = {}) {
   const along: Step[] = [];
   const taken = notePageHistoryStep(pageId, `change:${pageId}:${++noted}`,
-    async (forward) => (await Promise.all([step, ...along].map((one) => one(forward)))).every(Boolean), history);
+    async (forward) => (await Promise.all([step, ...along].map((one) => one(forward)))).every(Boolean), history, shown);
   const refused = () => taken?.drop();
   void saving.then((done) => { if (done === false || done === null) refused(); }, refused);
   if (taken && notice) keepNoticed(notice, pageId, { drop: taken.drop, along });
@@ -72,7 +76,7 @@ export function renameStep<Name>(pageId: string, before: Name, same: (left: Name
 
 /** A page or a database's page sent to the trash: a step of the page it leaves open (historyPageLeftBy), with its "복원하기". */
 export function noteTrashStep(pageId: string, saving: Promise<unknown>, step: Step) {
-  noteChangeStep(pageId, saving, step, { notice: "trash", history: historyPageLeftBy(pageId) });
+  noteChangeStep(pageId, saving, step, { notice: "trash", history: historyPageLeftBy(pageId), shown: true });
 }
 
 /** Another page going to the trash with one just sent there, a database's with the one it is used with: its ⌘Z and ⌘⇧Z take both. */
@@ -172,7 +176,7 @@ export function notePageChange(page: Page, change: NativePageMetadataChange, sav
   };
   // One that leaves the page as it was is nothing to take back.
   if ((Object.keys(change) as (keyof NativePageMetadataChange)[]).every((key) => change[key] === before[key])) return;
-  noteChangeStep(page.id, saving, (forward) => written(forward ? change : before), isArchived ? { notice: "archive" } : {});
+  noteChangeStep(page.id, saving, (forward) => written(forward ? change : before), { shown: true, ...(isArchived ? { notice: "archive" } : {}) });
 }
 
 /** A copy made of a page: ⌘Z sends it to the trash and ⌘⇧Z brings it back, waiting for it while it is being made. */

@@ -136,7 +136,7 @@
       "trashedManager": "Este plugin está na lixeira (excluído permanentemente em {{date}}). Você pode restaurá-lo em Administração do servidor → Apps → Instalados.",
       "revoked": "Um catálogo de apps revogou esta versão, então o plugin foi interrompido. Peça a um administrador que o atualize para outra versão.",
       "platformRevoked": "Um catálogo de apps revogou esta versão, então o app foi interrompido. Peça a um administrador para atualizá-lo para outra versão.",
-      "revokedManager": "Um catálogo de aplicativos revogou esta versão, então o aplicativo parou. Atualize-o para outra versão em Administração do servidor → Aplicativos → Instalados para usá-lo novamente.",
+      "revokedManager": "Um catálogo de apps revogou esta versão, então o plugin parou. Atualize-o para outra versão em Administração do servidor → Apps → Instalados e depois ative-o para usá-lo de novo.",
       "notGranted": "Você não está entre as pessoas que podem usar este aplicativo. Peça a um administrador.",
       "platformNotGranted": "Você não está entre as pessoas que podem usar este app. Fale com um administrador.",
       "notGrantedManager": "Você ainda não está entre as pessoas que podem usar este aplicativo. O proprietário de uma organização ou o administrador de TI o ativa em Configurações → Organização → Aplicativos; para espaços de trabalho fora de uma organização, fica em Administração do servidor → Aplicativos → Instalados.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Este aplicativo está desativado nas páginas desta organização. O proprietário ou um administrador de TI da organização pode ativá-lo novamente em Configurações → Organização → Plugins de página.",
       "openOrganizationApps": "Abrir plugins de página da organização",
       "platformStoppedManager": "Este aplicativo está interrompido. Você pode reativá-lo em Administração do servidor → Aplicativos → Instalados.",
-      "platformRevokedManager": "Um catálogo de aplicativos revogou esta versão, então o aplicativo foi interrompido. Instale outra versão em Administração do servidor → Aplicativos para usá-lo novamente.",
+      "platformRevokedManager": "Um catálogo de apps revogou esta versão, então o app parou. Instale outra versão em Administração do servidor → Apps e depois ative-o para usá-lo de novo.",
       "platformNotGrantedManager": "Você ainda não está entre as pessoas que podem usar este aplicativo. Quem pode usá-lo é definido em Administração do servidor → Aplicativos → Instalados."
     },
     "unreachableTitle": "Não foi possível abrir o aplicativo",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Voltar para {{name}}",
     "loading": "Abrindo o plugin…",
     "serviceLoading": "Abrindo o editor…",
     "consent": "Primeiro, concorde com o que este plugin pode fazer, na própria tela dele.",

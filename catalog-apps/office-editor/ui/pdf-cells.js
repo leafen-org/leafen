@@ -309,18 +309,20 @@ export function weighFromWorkbook(pages, { pages: printed, sheets, slack }) {
  * next not —, which the engine prints one text object each, so that a run of
  * Chinese-collection letters can't take its style from the text beside it:
  * each takes that of the string's run it is part of (the engine's workbook
- * JSON, `rich_strings`: each run's text and the font it states, or none, which
- * is the cell's and leaves the run as it was). Asked of the engine only where
- * a page has such a cell.
+ * JSON, `rich_strings`: each string formatted in part with its runs — each
+ * run's text and the font it states, or none, which is the cell's and leaves
+ * the run as it was — and the cells that hold it). Asked of the engine only
+ * where a page has such a cell.
  */
 export async function weighRichRuns(pages, control) {
   if (!control || !pages.some(({ blocks }) => blocks.some((block) => block.inParts && block.text))) return;
   const json = JSON.parse(decoded(await control.request("file.saveBytes", { format: "json" })));
   const strings = new Map();
-  for (const runs of Object.values(json?.rich_strings ?? {})) {
+  for (const { runs = [] } of Array.isArray(json?.rich_strings) ? json.rich_strings : []) {
     const text = bare(runs.map((run) => run.text ?? "").join(""));
-    // Two strings of one text but for their spaces can't tell a block which is its own.
-    strings.set(text, strings.has(text) ? null : runs);
+    // Two strings of one text but for their spaces, formatted otherwise, can't tell a block which is its own.
+    const had = strings.get(text);
+    strings.set(text, had === undefined || (had !== null && JSON.stringify(had) === JSON.stringify(runs)) ? runs : null);
   }
   for (const { blocks, styles } of pages) {
     for (const block of blocks) {

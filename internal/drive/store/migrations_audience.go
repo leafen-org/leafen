@@ -36,3 +36,16 @@ CREATE TABLE audience_votes (
 	PRIMARY KEY (question_id, voter)
 );
 `
+
+// audienceTallies has each question say how many like and dislike it
+// (v3/audience_leave.go keeps them with the votes), so that a session's
+// answer, which every screen of its audience asks for again every few
+// seconds, and the room it has for votes are read off its questions and not
+// counted from all their votes.
+const audienceTallies = `
+ALTER TABLE audience_questions ADD COLUMN likes INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE audience_questions ADD COLUMN dislikes INTEGER NOT NULL DEFAULT 0;
+UPDATE audience_questions SET
+	likes = (SELECT COUNT(*) FROM audience_votes v WHERE v.question_id = audience_questions.id AND v.value > 0),
+	dislikes = (SELECT COUNT(*) FROM audience_votes v WHERE v.question_id = audience_questions.id AND v.value < 0);
+`

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-presence-live",
+  "goPackage": "realtime",
+  "events": [
+    { "goName": "presenceChange", "type": "presence_change", "record": "PresenceChangeEvent" },
+    { "goName": "manualPresenceChange", "type": "manual_presence_change", "record": "ManualPresenceChangeEvent" }
+  ],
+  "records": [
+    {
+      "goName": "presenceChangeWire",
+      "tsName": "PresenceChangeEvent",
+      "about": "Someone a window follows became active or away, as Slack's\npresence_change, which the live line tells from itself (realtime):\n\"user\" for one, \"users\" for more at once.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"presence_change\"" },
+        { "goName": "Presence", "jsonName": "presence", "goType": "string", "tsType": "\"active\" | \"away\"" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Users", "jsonName": "users", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "manualPresenceChangeWire",
+      "tsName": "ManualPresenceChangeEvent",
+      "about": "The reader set themselves away, or back to following what they do\n(users.setPresence), as Slack's manual_presence_change: told to their own\nwindows.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"manual_presence_change\"" },
+        { "goName": "Presence", "jsonName": "presence", "goType": "string", "tsType": "\"active\" | \"away\"" }
+      ]
+    }
+  ]
+}

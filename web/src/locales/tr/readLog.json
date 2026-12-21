@@ -28,6 +28,7 @@
     "appOpen": "Uygulamada açıldı",
     "appList": "Uygulamada listede gösterildi",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Ajan",
     "mcpClient": "Ajan · {{client}}",
     "share": "Paylaşım bağlantısı",

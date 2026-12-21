@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-editor",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "editorOpen", "tsName": "open", "name": "editor.open", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/editor" }, "answer": "EditorOpening" },
+    { "goName": "editorGet", "tsName": "get", "name": "editor.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/editor" }, "answer": "EditorState" },
+    { "goName": "editorUntouched", "tsName": "untouched", "name": "editor.untouched", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/editor/untouched" }, "request": "EditorUntouched" }
+  ],
+  "records": [
+    {
+      "goName": "editorOpeningWire",
+      "tsName": "EditorOpening",
+      "about": "What an editor needs to open a file for the person, Leafen's: its WOPI\naddress and the access token, with when the token lapses (WOPI's\naccess_token_ttl), who edits it now, and for one of the outside editors\nthe editor's page the token is posted to.",
+      "fields": [
+        { "goName": "WopiSrc", "jsonName": "wopiSrc", "goType": "string", "tsType": "string" },
+        { "goName": "AccessToken", "jsonName": "accessToken", "goType": "string", "tsType": "string" },
+        { "goName": "AccessTokenTTL", "jsonName": "accessTokenTtl", "goType": "int64", "tsType": "number", "about": "When the access token runs out, in milliseconds since the epoch." },
+        { "goName": "CanWrite", "jsonName": "canWrite", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Editing", "jsonName": "editing", "goType": "*editorHolderWire", "tsType": "EditorHolder | null", "about": "Who holds the file's lock now; null when no one." },
+        { "goName": "ActionURL", "jsonName": "actionUrl", "goType": "string", "tsType": "string", "optional": true, "about": "The page of the outside editor it was opened for." }
+      ]
+    },
+    {
+      "goName": "editorHolderWire",
+      "tsName": "EditorHolder",
+      "about": "Who holds a file's lock and since when, as the drive shows others:\n\"〈name〉 has been editing for 〈minutes〉\".",
+      "fields": [
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string" },
+        { "goName": "Since", "jsonName": "since", "goType": "string", "tsType": "string" },
+        { "goName": "Me", "jsonName": "me", "goType": "bool", "tsType": "boolean" },
+        { "goName": "OutsideEditor", "jsonName": "outsideEditor", "goType": "*editorOutsideWire", "tsType": "EditorOutside", "optional": true, "about": "The outside editor they have it open in, where others edit it together with them." }
+      ]
+    },
+    {
+      "goName": "editorOutsideWire",
+      "tsName": "EditorOutside",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "editorStateWire",
+      "tsName": "EditorState",
+      "about": "Who is editing a file now, for a screen that opened it to read to see\nwhen they are done.",
+      "fields": [
+        { "goName": "Editing", "jsonName": "editing", "goType": "*editorHolderWire", "tsType": "EditorHolder | null" }
+      ]
+    },
+    {
+      "goName": "editorUntouchedWire",
+      "tsName": "EditorUntouched",
+      "about": "A file made new left as it was made as its editor's page goes: the\nversion it was made at, and the tickets the page opened it with.",
+      "fields": [
+        { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
+        { "goName": "Openings", "jsonName": "openings", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

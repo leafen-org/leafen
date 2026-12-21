@@ -24,11 +24,12 @@ func registerAdministratorServiceRoutes(event *core.ServeEvent) {
 // read as the page asks, each kept by the server as what it counts changes:
 // the pages' people — each account that owns or is in a workspace there,
 // once, but for an app's own workspace and one being deleted, and never a
-// connection's own account (administrator_service_people_schema.go) — and
-// the files the pages keep, the sum the server keeps as each file goes in,
-// changes size or goes (its use report's count). Each counted afresh at
-// each opening, the page's line took longer the more members and files the
-// server held.
+// connection's own account (administrator_service_people_schema.go) —, the
+// files the pages keep, the sum the server keeps as each file goes in,
+// changes size or goes (its use report's count), and the server's accounts
+// (administratorReportUsersSQL). Each counted afresh at each opening, the
+// page's line took longer the more members, files and accounts the server
+// held.
 func listAdministratorServices(event *core.RequestEvent) error {
 	if !authorizeAdministratorRequest(event) {
 		return nil
@@ -55,7 +56,16 @@ func readAdministratorServices(event *core.RequestEvent) (administratorServiceLi
 		return administratorServiceList{}, "storage", err
 	}
 	list, err := administratorServiceLines(event, pages)
-	return list, "switches", err
+	if err != nil {
+		return list, "switches", err
+	}
+	// Whom turning a service off, or removing an app everyone has, reaches:
+	// every account of a person's, as the server's users list counts them.
+	if err := event.App.DB().NewQuery(`SELECT ` + administratorReportUsersSQL +
+		` FROM {{leafen_instance_report_authority}} WHERE [[id]] = 'current'`).Row(&list.Accounts); err != nil {
+		return administratorServiceList{}, "accounts", err
+	}
+	return list, "", nil
 }
 
 // administratorServiceLines are the pages' line and each service's: those on

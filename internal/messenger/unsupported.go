@@ -2,11 +2,13 @@ package messenger
 
 import (
 	"archive/zip"
-	"bytes"
+	"bufio"
 	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"io"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -110,58 +112,59 @@ func (w *web) unsupportedExport(ctx context.Context, call *slackapi.Call) (slack
 
 // sendUnsupported reads the people's sessions, and sends the list.
 func (w *web) sendUnsupported(ctx context.Context, me caller, people map[string]store.Member, accounts []string, since time.Time) error {
-	var table bytes.Buffer
-	table.WriteString("\ufeff")
-	rows := csv.NewWriter(&table)
-	_ = rows.Write([]string{"user_id", "name", "email", "software", "version", "supported_from", "device", "session_started", "last_used"})
 	found := map[string]bool{}
-	for _, id := range accounts {
-		person := people[id]
-		if person.Deactivated {
-			continue
-		}
-		sessions, err := w.checks.Sessions(ctx, me.account, id)
+	write := func(out io.Writer) error {
+		archive := zip.NewWriter(out)
+		inside, err := archive.Create("unsupported_versions.csv")
 		if err != nil {
 			return err
 		}
-		for _, one := range sessions {
-			name, has, oldest, old := unsupported(one.UserAgent)
-			if !old || one.LastUsed.Before(since) {
+		if _, err := io.WriteString(inside, "\ufeff"); err != nil {
+			return err
+		}
+		rows := csv.NewWriter(inside)
+		_ = rows.Write([]string{"user_id", "name", "email", "software", "version", "supported_from", "device", "session_started", "last_used"})
+		for _, id := range accounts {
+			person := people[id]
+			if person.Deactivated {
 				continue
 			}
-			found[person.ID] = true
-			_ = rows.Write([]string{person.ID, safeCell(person.Name()), safeCell(person.Profile.Email), name, has.String(), oldest.String(), safeCell(one.Device),
-				one.Created.UTC().Format(time.RFC3339), one.LastUsed.UTC().Format(time.RFC3339)})
+			sessions, err := w.checks.Sessions(ctx, me.account, id)
+			if err != nil {
+				return err
+			}
+			for _, one := range sessions {
+				name, has, oldest, old := unsupported(one.UserAgent)
+				if !old || one.LastUsed.Before(since) {
+					continue
+				}
+				found[person.ID] = true
+				_ = rows.Write([]string{person.ID, safeCell(person.Name()), safeCell(person.Profile.Email), name, has.String(), oldest.String(), safeCell(one.Device),
+					one.Created.UTC().Format(time.RFC3339), one.LastUsed.UTC().Format(time.RFC3339)})
+			}
 		}
+		rows.Flush()
+		return errors.Join(rows.Error(), archive.Close())
 	}
-	rows.Flush()
-	var packed bytes.Buffer
-	archive := zip.NewWriter(&packed)
-	inside, err := archive.Create("unsupported_versions.csv")
-	if err != nil {
-		return err
-	}
-	if _, err := inside.Write(table.Bytes()); err != nil {
-		return err
-	}
-	if err := archive.Close(); err != nil {
-		return err
-	}
-	text := map[bool]string{true: "지원이 끝난 소프트웨어를 쓰는 멤버가 없습니다.", false: "No members use unsupported software."}
-	korean := false
-	if w.service.language != nil {
-		said, err := w.service.language(ctx, me.account.UserID)
-		korean = err == nil && strings.HasPrefix(said, "ko")
-	}
-	if count := strconv.Itoa(len(found)); len(found) > 0 {
-		text = map[bool]string{true: "지원이 끝난 소프트웨어를 쓰는 멤버 " + count + "명의 목록입니다.", false: "Members who use unsupported software: " + count + "."}
-	}
-	return w.handOver(ctx, me, "unsupported_versions.zip", packed.Bytes(), text[korean])
+	return w.handOver(ctx, me, "unsupported_versions.zip", write, func() string {
+		text := map[bool]string{true: "지원이 끝난 소프트웨어를 쓰는 멤버가 없습니다.", false: "No members use unsupported software."}
+		korean := false
+		if w.service.language != nil {
+			said, err := w.service.language(ctx, me.account.UserID)
+			korean = err == nil && strings.HasPrefix(said, "ko")
+		}
+		if count := strconv.Itoa(len(found)); len(found) > 0 {
+			text = map[bool]string{true: "지원이 끝난 소프트웨어를 쓰는 멤버 " + count + "명의 목록입니다.", false: "Members who use unsupported software: " + count + "."}
+		}
+		return text[korean]
+	})
 }
 
 // handOver sends someone a file made for them, with a line, in their own
-// direct messages, said by the messenger itself.
-func (w *web) handOver(ctx context.Context, me caller, name string, content []byte, text string) error {
+// direct messages, said by the messenger itself. The file is written as it
+// is made to a file of its own on the way, never held whole, and its line
+// is told once it is written.
+func (w *web) handOver(ctx context.Context, me caller, name string, write func(io.Writer) error, told func() string) error {
 	w.service.mu.RLock()
 	area := w.service.files
 	w.service.mu.RUnlock()
@@ -176,17 +179,23 @@ func (w *web) handOver(ctx context.Context, me caller, name string, content []by
 	if err != nil {
 		return err
 	}
-	stored, err := area.Put(ctx, bytes.NewReader(content), int64(len(content)))
+	kept, size, err := spill(write)
 	if err != nil {
 		return err
 	}
+	defer dropSpilled(kept)
+	stored, err := area.Put(ctx, kept, size)
+	if err != nil {
+		return err
+	}
+	text := told()
 	mimetype, filetype := fileKind(name)
 	blocks, _ := json.Marshal([]map[string]any{{"type": "rich_text", "elements": []map[string]any{
 		{"type": "rich_text_section", "elements": []map[string]any{{"type": "text", "text": text}}}}}})
 	var ts int64
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
 		now := w.now()
-		if err := writer.StartUpload(id, me.user.PK, name, int64(len(content)), now); err != nil {
+		if err := writer.StartUpload(id, me.user.PK, name, size, now); err != nil {
 			return err
 		}
 		if _, err := writer.Uploaded(id, stored.Key); err != nil {
@@ -211,4 +220,28 @@ func (w *web) handOver(ctx context.Context, me caller, name string, content []by
 	}
 	w.sendMessage(ctx, me, channel, w.messageWithFiles(ctx, posted, nil, me.workspace.ID))
 	return nil
+}
+
+// spill writes a file being made to a file of its own on the way, so what
+// is handed over is never held whole however large, and reads it back from
+// its start: how many bytes it is, too.
+func spill(write func(io.Writer) error) (*os.File, int64, error) {
+	kept, err := os.CreateTemp("", "leafen-handover-*")
+	if err != nil {
+		return nil, 0, err
+	}
+	buffered := bufio.NewWriter(kept)
+	err = errors.Join(write(buffered), buffered.Flush())
+	size, at := kept.Seek(0, io.SeekCurrent)
+	if err = errors.Join(err, at, seekStart(kept)); err != nil {
+		dropSpilled(kept)
+		return nil, 0, err
+	}
+	return kept, size, nil
+}
+
+// dropSpilled lets go of a file spill wrote.
+func dropSpilled(kept *os.File) {
+	_ = kept.Close()
+	_ = os.Remove(kept.Name())
 }

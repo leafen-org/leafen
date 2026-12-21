@@ -176,6 +176,7 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 		}
 	}
 	run.response.Outcomes = withAnswerableFormTokens(event.App, user.Id, run.response.Outcomes)
+	run.response.Confirmation = confirmationAsRead(event.App, user.Id, run.response.Confirmation)
 	return event.JSON(run.status, run.response)
 }
 

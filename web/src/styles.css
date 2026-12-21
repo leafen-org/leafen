@@ -387,10 +387,6 @@ textarea { resize: none; }
 .scalar-block textarea { min-height: 62px; }
 .scalar-block textarea::placeholder { color: #767570; opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
-}
-
 /* What a page's width sets on one box, for that box alone: the room a wide
    table, board, timeline or simple table takes across the page
    (usePageWideTable, usePageWideSimpleTable) and the page's width on its

@@ -11,6 +11,7 @@
   "unreachableSave": "A módosítást nem sikerült menteni: a szerver nem érhető el.",
   "backend": {
     "groupNameTaken": "Ezt a nevet már egy másik csoport használja.",
+    "groupCompanyKept": "Ez egy vállalati csoport, amelyet a vállalat címtára vagy a szerver egyik rendszergazdája tart nyilván. Egy munkaterületen nem módosítható.",
     "workspaceAdminRequired": "Munkaterület-adminisztrátori hozzáférés szükséges.",
     "workspaceOwnerRequired": "Munkaterület-tulajdonosi hozzáférés szükséges.",
     "onlyOwnersAssignAdmin": "Az adminisztrátori szerepkört csak a munkaterület tulajdonosai oszthatják ki.",

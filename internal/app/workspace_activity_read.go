@@ -175,6 +175,7 @@ func readWorkspaceActivityTurn(ctx context.Context, app core.App, user *core.Rec
 	if err != nil {
 		return response, err
 	}
+	targets.names = newWorkspaceActivityNames(app, user.Id, rows, targets, notices)
 	// One database's own updates for someone it alone is shared with (database_share_paths.go).
 	cache, err := workspaceActivityDatabaseCache(app, user.Id, sources)
 	if err != nil {
@@ -186,6 +187,7 @@ func readWorkspaceActivityTurn(ctx context.Context, app core.App, user *core.Rec
 		cursor.Time, cursor.ID, cursor.Seq, cursor.Notice = candidate.at, candidate.id, candidate.seq, candidate.notice != nil
 		if candidate.notice != nil {
 			item := workspacePermissionActivity(*candidate.notice, members[candidate.notice.ID], user.Id)
+			targets.names.ofPage(item.PageID, &item.Name)
 			if item.Location, err = workspacePermissionPlace(ctx, app, user.Id, item.PageID, places); err != nil {
 				return response, err
 			}
@@ -367,7 +369,7 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 	// page's own block's line too.
 	subPageBlock := row.EntityType == "block" && metadata.SubjectPageID != ""
 	if subPageBlock || ownBlock || item.Name == "" && row.EntityType == "page" && row.EntityID == page.Page.Id {
-		if item.Name, err = workspaceActivityPageName(app, page.Page); err != nil {
+		if item.Name, _, err = workspaceActivityPageName(app, page.Page); err != nil {
 			return item, false, err
 		}
 	}
@@ -375,7 +377,7 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 	// list doesn't hold it (page_name_kind.go): a full-page database "새
 	// 데이터베이스".
 	if row.EntityType == "page" && item.Name == "" {
-		kind, err := pageNameKindOf(app, page.Page)
+		kind, err := pageNameKindOf(app, readerCloser(app, actor), page.Page)
 		if err != nil {
 			return item, false, err
 		}
@@ -390,6 +392,12 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 			return item, false, err
 		}
 	}
+	// Its names as the reader reads them (workspace_activity_names_as_read.go).
+	namedPage := ""
+	if row.EntityType == "page" || row.EntityType == "block" && metadata.SubjectPageID != "" {
+		namedPage = page.Page.Id
+	}
+	targets.names.ofLine(&item, metadata, namedPage, targets.sourceSpans[metadata.SourceID])
 	if item.Integrations, item.IntegrationsOnly, err = workspaceActivityIntegrations(app, row); err != nil {
 		return item, false, err
 	}

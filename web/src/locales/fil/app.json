@@ -20,6 +20,8 @@
     "moveToApplications": "May bagong Leafen {{version}}. Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili: ilipat ito sa Applications at buksan muli.",
     "insideZip": "Inilabas na ang Leafen {{version}}. Ang Leafen na binuksan mula sa loob ng zip nito ay hindi makapag-update sa sarili: i-extract ang zip, pagkatapos ay buksan ang Leafen mula sa na-extract na folder.",
     "folderLocked": "May bagong Leafen {{version}}. Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya i-download ang bagong bersyon at palitan ito.",
+    "byHand": "Lumabas na ang Leafen {{version}}. Kunin ito sa pahina ng download at i-install.",
+    "byHandSecurity": "Lumabas na ang security update na Leafen {{version}}. Kunin ito sa pahina ng download at i-install.",
     "update": "I-update",
     "serverNewer": "Ginagamit ng server na ito ang Leafen {{version}}. I-update ang app para makasabay sa mga bagong feature at link nito.",
     "serverNewerHere": "Ginagamit ng server na ito ang Leafen {{version}}, na mas bago kaysa sa app na ito. Maaaring mabuksan ng pag-update ng app ang address na ito.",
@@ -48,7 +50,8 @@
         "otherServer": "Ang {{host}} ay ibang Leafen server. Ilagay ang bagong address ng server na ito.",
         "unproven": "Hindi ipinakita ng {{host}} na ito ang server na ito, kaya walang ipinadala doon ang tab na ito. Suriin ang address sa administrator.",
         "locked": "Hindi makakasama sa {{host}} ang mga pagbabagong naka-lock gamit ang iyong passphrase sa device na ito. I-unlock muna ang mga ito para maisama, o pindutin muli para magpatuloy nang wala ang mga ito.",
-        "services": "Ang mga file na binago offline sa browser na ito ay wala pa sa server. Mananatili ang mga ito sa address na ito at hindi makakasama sa {{host}}. Pindutin muli para magpatuloy nang wala ang mga ito.",
+        "services": "May naiwan sa Messenger, Drive o Office sa browser na ito na wala pa sa server. Mananatili ito sa address na ito at hindi ito makakasama sa {{host}}. Pindutin muli para magpatuloy nang wala ito.",
+        "servicesUnknown": "Hindi sumagot ang storage ng browser na ito, kaya hindi matiyak kung may naiwan dito sa Messenger, Drive o Office na wala pa sa server. Ang anumang ganoon ay mananatili sa address na ito at hindi makakasama sa {{host}}. Pindutin muli para magpatuloy nang wala iyon.",
         "unsent": "May mga pagbabago sa tab na ito na hindi pa nakakaabot sa {{host}}. Subukan muli; hanggang doon, mananatili muna ang mga ito sa tab na ito.",
         "failed": "Hindi mabuksan ang page na ito sa {{host}}. Subukan muli."
       }

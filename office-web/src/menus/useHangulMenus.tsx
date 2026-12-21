@@ -6,13 +6,16 @@
 // its frame (studio-menus.js), which also says where the person is, for what
 // the bar and the toolbar show.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { copyParts, readParts } from "@leafen/shared-web/copyParts";
+import { copyParts, readPaste } from "@leafen/shared-web/copyParts";
 import { base64Of } from "../base64";
-import { download } from "../download";
+import { download, downloadedAs } from "../download";
 import type { Studio } from "../hangul";
 import { t, type MessageKey } from "../i18n";
 import { keysToDocument } from "../keysBack";
+import { Reading, type Watch } from "../screenReader";
+import { inHangul, nothingRead, type Read } from "../screenReaderReads";
 import { toastFor } from "../motion";
+import { saidWhyNot } from "../protectedSheet";
 import { AskWindow } from "./AskWindow";
 import { hangulMenus } from "./hangul";
 import { countHangul } from "./hangulCount";
@@ -42,6 +45,8 @@ type Said = {
   inTable: boolean;
   hasSelection: boolean;
   picture: boolean;
+  boxed: boolean;
+  apart: boolean;
 };
 const nowhere: Here = { picked: false, view: {} };
 /** The studio's highlight where there is none: white. */
@@ -83,11 +88,13 @@ function ownLines(menus: Menu[]): { keys: string; do: Do }[] {
 const searchTool: Tool = { icon: "search", label: "menu.searchMenus", keys: "Alt+/", do: (doing) => doing.search() };
 const pictureTypes = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"];
 
-export function useHangulMenus({ studio, page, korean, hwpx, stem }: {
+export function useHangulMenus({ studio, page, korean, hwpx, stem, waiting = false }: {
   /** The studio, once it has the file open to be changed. */
   studio: Studio | null;
+  /** The studio still comes, the file drawn to read meanwhile: the bar and the toolbar stand where they will, off. */
+  waiting?: boolean;
   page: Page;
-  /** The file's name without its ending, which files kept from it take. */
+  /** The file's whole name, which files kept from it are named after (download.ts). */
   stem: string;
   korean: boolean;
   /** Whether the file is HWPX, which its own download is, the other format the studio's. */
@@ -98,7 +105,8 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem }: {
   hereNow.current = here;
   const [ask, setAsk] = useState<Ask | null>(null);
   const [searching, setSearching] = useState(false);
-  const [told, setTold] = useState<MessageKey | null>(null);
+  // A line's words, or the words a window's work failed with.
+  const [told, setTold] = useState<MessageKey | { words: string } | null>(null);
   const pictures = usePictureWindows(() => setTold("menu.notHere"), pictureTypes);
   const { drivePicture, cameraPicture, urlPicture } = pictures;
   const before = useRef<HTMLElement | null>(null);
@@ -128,6 +136,19 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem }: {
     tell({ leafenStudio: "menus", keys: owned.map(({ keys }) => keys).filter((keys) => !studioOwn.has(keys)) });
     return () => window.removeEventListener("message", heard);
   }, [studio, frame, owned, tell]);
+  // Where the person is, for a screen reader: the frame says it while that is turned on, and the keys stay in the frame.
+  const reads = useCallback<Watch>((read) => {
+    let last = nothingRead;
+    const heard = ({ source, data }: MessageEvent<{ leafenStudio?: string; read?: Read } | null>) => {
+      if (source === frame && data?.leafenStudio === "read" && data.read) read((last = inHangul(data.read, last)));
+    };
+    window.addEventListener("message", heard);
+    tell({ leafenStudio: "reads", on: true });
+    return () => {
+      window.removeEventListener("message", heard);
+      tell({ leafenStudio: "reads", on: false });
+    };
+  }, [frame, tell]);
   useEffect(() => {
     if (!told) return;
     const timer = window.setTimeout(() => setTold(null), toastFor);
@@ -172,7 +193,7 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem }: {
       note: () => undefined,
       // The file in the other Hangul format, as the studio writes it, downloaded at once.
       keep: (format, _params, ending) => {
-        void (format === "hwp" ? studio.exportHwp() : studio.exportHwpx()).then((bytes) => download(bytes, `${stem}.${ending}`), () => setTold("menu.notHere"));
+        void (format === "hwp" ? studio.exportHwp() : studio.exportHwpx()).then((bytes) => download(bytes, downloadedAs(stem, ending)), () => setTold("menu.notHere"));
       },
       // Download › PDF goes to the browser's print window at once, as Print does, where the page is kept as a PDF with
       // its words; the studio's own Save as PDF, which explains that first, the menus' search finds.
@@ -192,9 +213,12 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem }: {
       urlPicture,
       // The clipboard is read here, as the press opens it to the page, and the studio pastes it as its keys do.
       paste: async (plain) => {
-        const held = await readParts(["text/plain", "text/html"]);
+        const held = await readPaste();
         if (!held) return void setTold("menu.pasteByKeys");
-        tell({ leafenStudio: "paste", text: held["text/plain"] ?? "", ...(plain ? {} : { html: held["text/html"] }) });
+        const text = held.getData("text/plain");
+        // The studio puts in a picture before any words: one that comes with words is of them, and is left out.
+        const files = plain || text ? [] : [...held.files];
+        tell({ leafenStudio: "paste", text, files, ...(plain || files.length ? {} : { html: held.getData("text/html") }) });
         back();
       },
       // What the studio copies goes on the clipboard, begun with the press as a browser asks; a cut takes it out only once it is there.
@@ -236,20 +260,24 @@ export function useHangulMenus({ studio, page, korean, hwpx, stem }: {
   }, [doing, owned]);
   const act = useCallback((what: Do) => void (doing && what(doing)), [doing]);
   const found = useCallback(async (lines: Parameters<typeof hangulFound>[0]) => hangulFound(lines, korean), [korean]);
+  const bar = <MenuBar menus={menus} here={here} page={page} onDo={act} />;
+  const toolBar = <ToolBar tools={tools} here={here} page={page} onDo={act} />;
+  if (!doing && waiting) return { bar: <div className="bars-off" inert>{bar}</div>, tools: <div className="bars-off" inert>{toolBar}</div>, over: null };
   if (!doing) return { bar: null, tools: null, over: null };
   const again = () => window.setTimeout(() => before.current?.focus({ preventScroll: true }));
   return {
-    bar: <MenuBar menus={menus} here={here} page={page} onDo={act} />,
-    tools: <ToolBar tools={tools} here={here} page={page} onDo={act} />,
+    bar,
+    tools: toolBar,
     over: (
       <>
         {searching && (
           <MenuSearch kind="docx" menus={menus} here={here} page={page} korean={korean} onDo={act} commands={{ found, where: "search.studio" }}
             onRun={(command) => void doing.run(command)} onClose={() => (setSearching(false), again())} />
         )}
+        <Reading kind="hwp" watch={reads} />
         {pictures.windows}
-        {ask && <AskWindow key={ask.title} ask={ask} onClose={() => (setAsk(null), again())} />}
-        {told && <div className="toast" role="status">{t(told)}</div>}
+        {ask && <AskWindow key={ask.title} ask={ask} onClose={() => (setAsk(null), again())} onFailed={(error) => setTold({ words: saidWhyNot(error) })} />}
+        {told && <div className="toast" role="status">{typeof told === "string" ? t(told) : told.words}</div>}
       </>
     ),
   };

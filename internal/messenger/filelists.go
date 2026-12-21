@@ -85,6 +85,14 @@ func (w *web) filesList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		query.Words = strings.Fields(text)
 	}
 	query.Oldest = arg(call, "sort_dir") == "asc"
+	// The Files tab's orders, Slack's "최근에 확인함" and "마지막으로 업데이트함".
+	switch arg(call, "sort") {
+	case "", "timestamp":
+	case "viewed", "updated":
+		query.Order = arg(call, "sort")
+	default:
+		return nil, slackapi.Refuse("invalid_sort")
+	}
 	query.Templates = flag(call, "templates")
 	found, err := me.data.Files(ctx, query)
 	if err != nil {
@@ -99,9 +107,23 @@ func (w *web) filesList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
+	pks := make([]int64, len(files))
+	for at, file := range files {
+		pks[at] = file.PK
+	}
+	times, err := me.data.TimesOf(ctx, me.user.PK, pks)
+	if err != nil {
+		return nil, err
+	}
 	objects := make([]map[string]any, 0, len(files))
 	for _, file := range files {
-		objects = append(objects, w.fileObject(ctx, file, people))
+		object := w.fileObject(ctx, file, people)
+		// When it last changed, and when the caller last opened it (ours).
+		object["updated"] = times[file.PK].Updated
+		if viewed := times[file.PK].Viewed; viewed > 0 {
+			object["last_viewed"] = viewed
+		}
+		objects = append(objects, object)
 	}
 	paging := searchGroup(nil, count, page, found.Total, false)["paging"].(map[string]any)
 	paging["total_more"] = found.More

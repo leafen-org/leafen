@@ -37,10 +37,10 @@ const MEMBER_ROW_HEIGHT = 48;
 
 /**
  * The organization's groups, as 사람 → 그룹's list: what they are for — and
- * that sharing a page offers a workspace's own groups instead (its 사람 →
- * 그룹), the share window's people being the workspace's — and a
- * group opens to its name and members. A group an identity provider keeps
- * (SCIM) only shows them.
+ * that sharing a page offers a workspace's groups (its 사람 → 그룹), the
+ * company's among them, not those made here — and a group opens to its name
+ * and members. A company group, which the company's directory or the
+ * server's administrators keep, only shows them.
  */
 export function WorkspaceOrganizationGroups({
   session,
@@ -94,7 +94,7 @@ export function WorkspaceOrganizationGroups({
                 <span className={groupStyles.rowIcon} aria-hidden="true"><GroupPeopleIcon size="regular" /></span>
                 <span className={groupStyles.rowName} {...ownWords()}>{group.name}</span>
                 <span className={groupStyles.rowMeta}>
-                  {[group.managedBy === "scim" ? "SCIM" : "", t("groupMemberCount", { count: group.memberCount })].filter(Boolean).join(" · ")}
+                  {[group.managedBy === "scim" ? t("groupTypeCompany") : "", t("groupMemberCount", { count: group.memberCount })].filter(Boolean).join(" · ")}
                 </span>
               </button>
             </li>

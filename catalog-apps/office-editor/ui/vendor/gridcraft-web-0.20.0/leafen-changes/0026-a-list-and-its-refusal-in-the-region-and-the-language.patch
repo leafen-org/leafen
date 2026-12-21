@@ -1,0 +1,320 @@
+diff --git a/crates/engine/src/cmd/data.rs b/crates/engine/src/cmd/data.rs
+index 2224670..b0cfc8b 100644
+--- a/crates/engine/src/cmd/data.rs
++++ b/crates/engine/src/cmd/data.rs
+@@ -35,8 +35,8 @@ use sort::{quick_sort, sort};
+ use tools::split_delimited;
+ use tools::{remove_duplicates, text_to_columns};
+ pub use validation::{
+-    LIST_MATCH_CAP, LIST_SOURCE_BUDGET, ListSource, check_validation, check_validation_in, filter_list_items, list_items, list_search_source,
+-    search_fold, search_matches, search_term,
++    LIST_MATCH_CAP, LIST_SOURCE_BUDGET, ListSource, REFUSED, REFUSED_TITLE, check_validation, check_validation_in, filter_list_items, list_items,
++    list_search_source, search_fold, search_matches, search_term,
+ };
+ use validation::{circle_invalid, validate_cmd, validation, validation_list_cmd};
+ pub(super) use validation::{move_rule_formula, moved_rule_parts, remove_rule_cells, remove_validation_cells};
+diff --git a/crates/engine/src/cmd/data/validation.rs b/crates/engine/src/cmd/data/validation.rs
+index 0dfa677..cb57630 100644
+--- a/crates/engine/src/cmd/data/validation.rs
++++ b/crates/engine/src/cmd/data/validation.rs
+@@ -263,12 +263,21 @@ pub fn list_items(wb: &Workbook, sheet: usize, at: CellRef, dv: &Validation) ->
+     }
+     let first = RangeRef::top_left(&dv.ranges).unwrap_or(at);
+     match gridcraft_calc::evaluate(wb, sheet, at, &formula_at(f, first, at)) {
+-        Value::Array(a) => a.data.iter().filter(|v| !v.is_empty()).map(Value::display).collect(),
+-        v if !v.is_empty() && !v.is_error() => vec![v.display()],
++        Value::Array(a) => a.data.iter().filter(|v| !v.is_empty()).map(|v| entry_text(wb, v, "General")).collect(),
++        v if !v.is_empty() && !v.is_error() => vec![entry_text(wb, &v, "General")],
+         _ => vec![],
+     }
+ }
+ 
++/// An entry of a list as the list shows it: as its cell's format shows it, in the workbook's region
++/// (`1.000,12` and `1,5` in de-DE, as Google Sheets lists them); a computed one as General.
++fn entry_text(wb: &Workbook, v: &Value, code: &str) -> String {
++    match v {
++        Value::Number(_) => crate::display::format(v, code, wb).text,
++        v => v.display(),
++    }
++}
++
+ /// Most entries a searched validation list returns (lists can come from huge ranges).
+ pub const LIST_MATCH_CAP: usize = 10_000;
+ 
+@@ -314,12 +323,12 @@ pub fn list_search_source(wb: &Workbook, sheet: usize, at: CellRef, dv: &Validat
+                     break;
+                 }
+                 if !v.is_empty() {
+-                    out.items.push(v.display());
++                    out.items.push(entry_text(wb, v, "General"));
+                 }
+             }
+             out
+         }
+-        gridcraft_calc::Bounded::Value(v) if !v.is_empty() && !v.is_error() => ListSource { items: vec![v.display()], truncated: false },
++        gridcraft_calc::Bounded::Value(v) if !v.is_empty() && !v.is_error() => ListSource { items: vec![entry_text(wb, &v, "General")], truncated: false },
+         gridcraft_calc::Bounded::Value(_) => ListSource::default(),
+         gridcraft_calc::Bounded::Exhausted => ListSource { items: vec![], truncated: true },
+     }
+@@ -333,20 +342,20 @@ fn walk_area(wb: &Workbook, sheet: usize, range: RangeRef, budget: usize) -> Lis
+     let Some(sh) = wb.sheet(sheet) else { return out };
+     let spilled = sh.spill_ranges.values().filter_map(|r| r.intersection(&range)).collect::<Vec<_>>();
+     let mut seen = 0usize;
+-    let mut take = |v: &Value, out: &mut ListSource| {
++    let mut take = |v: &Value, at: CellRef, out: &mut ListSource| {
+         if seen >= budget {
+             out.truncated = true;
+             return false;
+         }
+         seen += 1;
+         if !v.is_empty() {
+-            out.items.push(v.display());
++            out.items.push(entry_text(wb, v, wb.styles.get(sh.style_id(at)).num_fmt.as_str()));
+         }
+         true
+     };
+     if spilled.is_empty() {
+-        for (_, cell) in sh.cells.iter_range(range) {
+-            if !take(&cell.value, &mut out) {
++        for (at, cell) in sh.cells.iter_range(range) {
++            if !take(&cell.value, at, &mut out) {
+                 break;
+             }
+         }
+@@ -354,7 +363,7 @@ fn walk_area(wb: &Workbook, sheet: usize, range: RangeRef, budget: usize) -> Lis
+         let extent = spilled.iter().fold(sh.used_range(), |u, r| Some(u.map_or(*r, |u| u.union(r))));
+         let Some(range) = extent.and_then(|u| u.intersection(&range)) else { return out };
+         for c in range.iter() {
+-            if !take(&sh.value(c), &mut out) {
++            if !take(&sh.value(c), c, &mut out) {
+                 break;
+             }
+         }
+@@ -489,13 +498,18 @@ pub(super) fn validation_list_cmd(s: &mut Session, p: &Json) -> Result<Json> {
+     Ok(json!({"items": out, "truncated": truncated}))
+ }
+ 
++/// The title of the alert that refuses an entry when its rule names none, as Google Sheets titles it.
++pub const REFUSED_TITLE: &str = "There was a problem";
++/// What the alert says when the rule says nothing, as Google Sheets says it (`{cell}` is the cell).
++pub const REFUSED: &str = "The data you entered in cell {cell} violates the data validation rules set on this cell.";
++
+ /// Checks typed input against the validation of a cell. `Ok(None)` = valid.
+ pub fn check_validation(wb: &Workbook, sheet: usize, at: CellRef, input: &str) -> Option<(Validation, String)> {
+     check_validation_in(wb, sheet, at, input, &gridcraft_core::region::EN_US)
+ }
+ 
+ /// [`check_validation`] for what a person typed in `region` (`1,5` is 1.5 in de-DE): a number or
+-/// date is checked by its value, and found in a list by the canonical text of that value.
++/// date is checked by its value, and found in a list by its text or by that value.
+ pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str, region: &gridcraft_core::Region) -> Option<(Validation, String)> {
+     let sh = wb.sheet(sheet)?;
+     let dv = sh.validations.iter().find(|d| d.ranges.iter().any(|r| r.contains(at)))?;
+@@ -506,9 +520,10 @@ pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str
+         return None;
+     }
+     let v = gridcraft_core::parse::parse_input_in(input, wb.date_system, region).value;
+-    let listed = match &v {
+-        Value::Number(_) if *region != gridcraft_core::region::EN_US => v.display(),
+-        _ => input.to_string(),
++    // An entry is found by its text, or a number or date by its value (`1000,12` is `1.000,12`).
++    let listed = |x: &str| {
++        x.eq_ignore_ascii_case(input)
++            || matches!((&v, gridcraft_core::parse::parse_input_in(x, wb.date_system, wb.region).value), (Value::Number(a), Value::Number(b)) if *a == b)
+     };
+     // The formulas are written for the top-left cell of all the areas and see the value being entered,
+     // as in Excel (a custom `=A1>10` on A1:A9 checks A5's new value at A5).
+@@ -531,7 +546,7 @@ pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str
+     let ok = match dv.kind {
+         // The list is the one the dropdown showed before the entry, as in Excel: a source that takes
+         // in the cell itself (`=$A1:$A2` on A2:A3 is A2:A3 at A3) doesn't list the value being typed.
+-        ValidationKind::List => list_items(original, sheet, at, dv).iter().any(|x| x.eq_ignore_ascii_case(&listed)),
++        ValidationKind::List => list_items(original, sheet, at, dv).iter().any(|x| listed(x)),
+         ValidationKind::Custom => eval(&dv.f1).to_bool().unwrap_or(false),
+         ValidationKind::TextLength => {
+             let n = input.chars().count() as f64;
+@@ -552,7 +567,7 @@ pub fn check_validation_in(wb: &Workbook, sheet: usize, at: CellRef, input: &str
+         return None;
+     }
+     let msg = if dv.error_message.is_empty() {
+-        "This value doesn't match the data validation restrictions defined for this cell.".to_string()
++        REFUSED.replace("{cell}", &at.a1())
+     } else {
+         dv.error_message.clone()
+     };
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 7ed3242..4c6ebea 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7455,6 +7455,7 @@ mod python_commands;
+ mod python_files;
+ mod region_display;
+ mod region_input;
++mod region_lists;
+ mod rich_text;
+ 
+ #[test]
+diff --git a/crates/engine/src/tests/region_lists.rs b/crates/engine/src/tests/region_lists.rs
+new file mode 100644
+index 0000000..2eb63cc
+--- /dev/null
++++ b/crates/engine/src/tests/region_lists.rs
+@@ -0,0 +1,41 @@
++//! A list validation's entries are written as their cells show them in the workbook's region, and
++//! what a person types there is found in the list by its text or by its value.
++
++use gridcraft_core::{CellRef, Value};
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++fn value(s: &Session, cell: &str) -> Value {
++    s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++#[test]
++fn a_list_is_written_and_read_in_the_region() {
++    let mut s = s();
++    for (cell, input) in [("B1", "1.5"), ("B2", "2.5"), ("B3", "1000.12"), ("B4", "9/26/2008")] {
++        s.execute("cell.set", json!({"cell": cell, "input": input})).unwrap();
++    }
++    s.execute("home.numberFormat", json!({"range": "B3", "code": "#,##0.00"})).unwrap();
++    s.execute("data.validation", json!({"range": "C1", "type": "list", "formula1": "=$B$1:$B$4"})).unwrap();
++    let at = CellRef::parse("C1").unwrap();
++    let items = |s: &Session| {
++        let wb = &s.doc().unwrap().wb;
++        let dv = wb.sheet(0).unwrap().validations[0].clone();
++        crate::cmd::data::list_search_source(wb, 0, at, &dv, crate::cmd::data::LIST_SOURCE_BUDGET).items
++    };
++    assert_eq!(items(&s), ["1.5", "2.5", "1,000.12", "9/26/2008"]);
++    s.execute("app.region", json!({"region": "de-DE"})).unwrap();
++    assert_eq!(items(&s), ["1,5", "2,5", "1.000,12", "26.09.2008"]);
++    let de = gridcraft_core::region::find("de-DE").unwrap();
++    let wb = s.doc().unwrap().wb.clone();
++    for typed in ["1,5", "1.000,12", "1000,12", "26.09.2008"] {
++        assert!(crate::cmd::data::check_validation_in(&wb, 0, at, typed, de).is_none(), "{typed}");
++    }
++    let (_, message) = crate::cmd::data::check_validation_in(&wb, 0, at, "1,25", de).unwrap();
++    assert_eq!(message, "The data you entered in cell C1 violates the data validation rules set on this cell.");
++    // An entry picked from the list goes in as the region reads it.
++    s.execute("cell.set", json!({"cell": "C1", "input": "1.000,12", "region": "de-DE"})).unwrap();
++    assert_eq!(value(&s, "C1"), Value::Number(1000.12));
++}
+diff --git a/crates/ui-egui/src/app/editing.rs b/crates/ui-egui/src/app/editing.rs
+index 21e8590..f5690f5 100644
+--- a/crates/ui-egui/src/app/editing.rs
++++ b/crates/ui-egui/src/app/editing.rs
+@@ -177,9 +177,9 @@ impl SheetApp {
+             self.message = Some(("GridCraft".into(), m));
+             return true;
+         }
+-        // A choice from a list is the list's own text, which is canonical; what was typed is read in the
+-        // region the edit started in.
+-        let region = if accepted && ed.list_choice().is_some() { gridcraft_engine::core::region::default_region() } else { ed.region };
++        // What was typed, and a choice from a list (whose entries are written in the workbook's region), is
++        // read in the region the edit started in.
++        let region = ed.region;
+         let text = match self.session.active().map(|d| formula_locale::canonical(&text, ed.locale, region, &d.wb, ed.sheet, ed.cell)) {
+             Some(Ok(text)) => text,
+             Some(Err(error)) => {
+@@ -194,8 +194,14 @@ impl SheetApp {
+         if let Some(d) = self.session.active()
+             && let Some((dv, msg)) = gridcraft_engine::cmd::data::check_validation_in(&d.wb, ed.sheet, ed.cell, &text, region)
+         {
++            // A rule that says nothing is explained in the interface language, naming the cell.
++            let msg = if dv.error_message.is_empty() {
++                self.ui.language.tr_fill(gridcraft_engine::cmd::data::REFUSED, &[("cell", &ed.cell.a1())])
++            } else {
++                msg
++            };
+             if dv.error_style == gridcraft_engine::model::ErrorStyle::Stop {
+-                let title = if dv.error_title.is_empty() { "GridCraft".to_string() } else { dv.error_title.clone() };
++                let title = if dv.error_title.is_empty() { gridcraft_engine::cmd::data::REFUSED_TITLE.to_string() } else { dv.error_title.clone() };
+                 self.message = Some((title, msg));
+                 self.editor = Some(ed);
+                 self.session.mode = gridcraft_engine::Mode::Edit;
+diff --git a/crates/ui-egui/src/grid/editor.rs b/crates/ui-egui/src/grid/editor.rs
+index 28fb89f..164decb 100644
+--- a/crates/ui-egui/src/grid/editor.rs
++++ b/crates/ui-egui/src/grid/editor.rs
+@@ -283,7 +283,8 @@ pub(super) fn list_picker(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
+             egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).show_rows(ui, row_h, items.len(), |ui, rows| {
+                 for it in rows.filter_map(|i| items.get(i)) {
+                     if list_row(ui, r.width().max(100.0), row_h, egui::Button::new(it.as_str()).frame_when_inactive(false)).clicked() {
+-                        app.run_or_alert("cell.set", json!({"cell": c.a1(), "input": it}));
++                        // The entry is written in the workbook's region, which reads it.
++                        app.run_or_alert("cell.set", json!({"cell": c.a1(), "input": it, "region": wb.region.tag}));
+                         close = true;
+                     }
+                 }
+diff --git a/crates/ui-egui/src/i18n/de.rs b/crates/ui-egui/src/i18n/de.rs
+index cfb40dd..92fab5c 100644
+--- a/crates/ui-egui/src/i18n/de.rs
++++ b/crates/ui-egui/src/i18n/de.rs
+@@ -747,6 +747,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "(Blanks)" => "(Leer)",
+         "Clear Filter" => "Filter löschen",
+         "Apply" => "Anwenden",
++        "There was a problem" => "Es ist ein Problem aufgetreten",
++        "The data you entered in cell {cell} violates the data validation rules set on this cell." => "Die Daten, die Sie in die Zelle {cell} eingegeben haben, verstoßen gegen die Daten-Validierungsregeln für diese Zelle.",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index d2f0352..0bcc12d 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -736,6 +736,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "(Blanks)" => "(필드 값 없음)",
+         "Clear Filter" => "필터 지우기",
+         "Apply" => "적용",
++        "There was a problem" => "문제가 발생했습니다.",
++        "The data you entered in cell {cell} violates the data validation rules set on this cell." => "셀 {cell}에 입력한 데이터가 이 셀에 설정된 데이터 확인 규칙을 위반했습니다.",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/widgets.rs b/crates/ui-egui/src/widgets.rs
+index 37f586c..1e973a2 100644
+--- a/crates/ui-egui/src/widgets.rs
++++ b/crates/ui-egui/src/widgets.rs
+@@ -619,7 +619,7 @@ pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
+         });
+         ui.add_space(8.0);
+         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+-            if ui.button("  OK  ").clicked() {
++            if ui.button(format!("  {}  ", app.ui.language.tr("OK"))).clicked() {
+                 close = true;
+             }
+         });
+diff --git a/crates/ui-egui/tests/it/validation_alert.rs b/crates/ui-egui/tests/it/validation_alert.rs
+index dea2285..31c135c 100644
+--- a/crates/ui-egui/tests/it/validation_alert.rs
++++ b/crates/ui-egui/tests/it/validation_alert.rs
+@@ -11,7 +11,7 @@ use serde_json::json;
+ 
+ type Harness = egui_kittest::Harness<'static, SheetApp>;
+ 
+-const MESSAGE: &str = "This value doesn't match the data validation restrictions defined for this cell.";
++const MESSAGE: &str = "The data you entered in cell A1 violates the data validation rules set on this cell.";
+ 
+ /// A1 holds 5 and accepts whole numbers from 1 to 10 (Stop alert).
+ fn harness() -> Harness {
+@@ -103,3 +103,17 @@ fn enter_closes_a_validation_alert_and_leaves_the_entry() {
+     assert_eq!(a1(&h), Value::Number(8.0), "the fixed entry goes in");
+     assert!(!alert_shown(&h));
+ }
++
++/// A rule that says nothing is explained in the interface language, naming the cell, as Google
++/// Sheets explains it; before, the alert was in English whatever the language.
++#[test]
++fn a_validation_alert_speaks_the_interface_language() {
++    let mut h = harness();
++    h.state_mut().ui.language = Language::De;
++    h.state_mut().begin_edit(Some("50".into()), false);
++    h.run_steps(2);
++    key(&mut h, Key::Enter);
++    assert!(h.query_by_label("Es ist ein Problem aufgetreten").is_some(), "the title");
++    let message = "Die Daten, die Sie in die Zelle A1 eingegeben haben, verstoßen gegen die Daten-Validierungsregeln für diese Zelle.";
++    assert!(h.query_by_label(message).is_some(), "the message");
++}

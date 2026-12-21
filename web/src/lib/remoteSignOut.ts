@@ -1,6 +1,7 @@
 import { request as apiRequest } from "@/apiTransport";
 import type { SwitcherKeyList, SwitcherList } from "@/authWire.generated";
 import type { Session } from "@/types";
+import { isSignOutAddress } from "../../../shared-web/src/commonSignIn";
 import { loadSession, otherSessions, switchToOtherSession } from "./authSessionStore";
 import { leaveAccountOn, putBackAccountOn, signOutKeyOf, type LeftAccount } from "./browserServerAccounts";
 import { isPackagedClient } from "./packagedClient";
@@ -188,6 +189,11 @@ export function absorbRemoteSignOutAddress(): void {
   putBackKeptPlace(pending.place);
   window.history.replaceState(null, "", pending.returnPath);
   void continueRemoteSignOut({ ...pending, current: undefined, kept: undefined, place: undefined });
+}
+
+/** Whether this page comes up to sign out: at the sign-out's own address, or for another server's request. */
+export function signOutAhead(): boolean {
+  return isSignOutAddress(window.location.pathname) || read<Incoming>(INCOMING) !== null;
 }
 
 /** Another server's request to sign out here, as checked: where to go back to, the asking server, and whether to sign out. */

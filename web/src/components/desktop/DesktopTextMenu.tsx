@@ -5,7 +5,7 @@ import rowMenu from "@/components/RowMenu.module.css";
 import { copyImage, imageCopyNotice, imagePng } from "@/lib/copyImage";
 import { copyText } from "@/lib/copyText";
 import type { TextMenuPress } from "@/lib/desktopTextMenu";
-import { packagedWindows } from "@/lib/desktopMenuCommands";
+import { packagedWithoutMenuBar } from "@/lib/desktopMenuCommands";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import { ownLinkInApp } from "@/lib/pageLinks";
@@ -139,9 +139,9 @@ function menuSections(press: TextMenuPress, spelling: Spelling, word: string): L
       { key: "imageAddress", label: say("text.copyImageAddress"), run: () => void copyText(src) },
     ]);
   }
-  // Windows names the keys Ctrl+ (menuKeyHint), and offers "붙여넣기" only
+  // Windows and Linux name the keys Ctrl+ (menuKeyHint), and offer "붙여넣기" only
   // with something to paste, and no look-up.
-  const windows = packagedWindows();
+  const windows = packagedWithoutMenuBar();
   const key = (letter: string) => menuKeyHint(`⌘${letter}`);
   const pasting = press.editable && spelling.paste !== false;
   if (press.selection.length || pasting) {
@@ -169,8 +169,8 @@ function menuSections(press: TextMenuPress, spelling: Spelling, word: string): L
 
 /**
  * The menu: a popup menu 4px under the chosen words, from their start, or at
- * the press with none chosen — on Windows always at the press, as Windows
- * menus open; its sections apart by a line, no line lit until pointed at or
+ * the press with none chosen — on Windows and Linux always at the press, as
+ * their menus open; its sections apart by a line, no line lit until pointed at or
  * stepped to. Its lines take no focus, so the choice and the
  * caret stay in the page; ↑ ↓ step, Enter acts, Escape or a press beside it
  * closes it.
@@ -183,7 +183,7 @@ function DesktopTextMenu({ press, sections, onClose }: { press: TextMenuPress; s
     onClose();
     line.run();
   };
-  const place = usePopoverPlacement(menuRef, (size, viewport) => press.selectionRect && !packagedWindows()
+  const place = usePopoverPlacement(menuRef, (size, viewport) => press.selectionRect && !packagedWithoutMenuBar()
     ? placeAround(press.selectionRect, size, viewport, { gap: 4, prefer: "below", align: "start" })
     : placeAtPoint({ x: press.x, y: press.y }, size, viewport), [press], undefined, {
     kind: "menu", restoreFocus: false, onEscape: () => { onClose(); press.restore(); },

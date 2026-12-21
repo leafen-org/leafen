@@ -24,7 +24,7 @@ export function colourOf(name: string): string {
   return colours[sum % colours.length];
 }
 
-export function VersionList({ fileId, versions, chosen, naming, language, highlight, onHighlight, onChoose, onMenu, onName, onFailed }: {
+export function VersionList({ fileId, versions, chosen, naming, language, highlight, onHighlight, unchanged, onUnchanged, onChoose, onMenu, onName, onFailed }: {
   fileId: string;
   /** Oldest first, as the drive gives them; null until it has. */
   versions: Version[] | null;
@@ -35,6 +35,9 @@ export function VersionList({ fileId, versions, chosen, naming, language, highli
   /** Whether what changed in a version is marked on it. */
   highlight: boolean;
   onHighlight: (on: boolean) => void;
+  /** Whether a workbook's version shows the rows nothing changed in; undefined for another kind of file, which has no such choice. */
+  unchanged?: boolean;
+  onUnchanged?: (on: boolean) => void;
   onChoose: (id: string) => void;
   onMenu: (version: Version, x: number, y: number) => void;
   /** The name written for a version, "" for none; null where it was given up. */
@@ -127,10 +130,18 @@ export function VersionList({ fileId, versions, chosen, naming, language, highli
           ))}
         </section>
       ))}
-      <label className="versions-highlight">
-        <input type="checkbox" checked={highlight} onChange={(event) => onHighlight(event.target.checked)} />
-        {t("versions.highlight")}
-      </label>
+      <div className="versions-choices">
+        <label className="versions-highlight">
+          <input type="checkbox" checked={highlight} onChange={(event) => onHighlight(event.target.checked)} />
+          {t("versions.highlight")}
+        </label>
+        {unchanged !== undefined && (
+          <label>
+            <input type="checkbox" checked={unchanged} onChange={(event) => onUnchanged?.(event.target.checked)} />
+            {t("versions.unchangedRows")}
+          </label>
+        )}
+      </div>
     </aside>
   );
 }

@@ -1,6 +1,7 @@
 // An item's menu, as the original's right-click menu: open with, download,
 // rename, copy; share; organize; information; trash — each kind of item
 // with the entries it has.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { FOLDER, SHORTCUT, type DriveFile, type FileCapabilities } from "../api";
 import { API_FOLDER_COLOR } from "../icons";
 import { t, type MessageKey } from "../i18n";
@@ -20,7 +21,7 @@ import { openPlace } from "../shell/openPlace";
 import { ASK_SIGNATURES, VIEW_SIGNATURES } from "../signing/signatures";
 import { go } from "../router";
 import { ask, isAsked, offlineNow } from "../offline/offline";
-import { hasLabels, labelsToApply, showLabelSection } from "../labels/labelsApi";
+import { labelsMayBe, labelsToApply, showLabelSection } from "../labels/labelsApi";
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 /** One key, as this computer names it. */
@@ -61,7 +62,7 @@ export function fileMenu(
           { label: t("menu.details"), icon: "info", shortcut: key("⌘V D"), onSelect: () => more.showDetails(file) },
           { label: t("drives.restrictions"), icon: "shield", onSelect: () => more.showDetails(file, "details", "limits") },
           { label: t("menu.activity"), icon: "activity", shortcut: key("⌘V A"), onSelect: () => more.showDetails(file, "activity") },
-          { label: t("drives.searchWithin", { name: file.name }), icon: "search", onSelect: () => go(searchWithin(file.id)) },
+          { label: t("drives.searchWithin", { name: fileNameInLine(file.name) }), icon: "search", onSelect: () => go(searchWithin(file.id)) },
         ],
       }] as MenuItem[]) : []),
       { label: t("access.request"), icon: "share", disabled: !single, onSelect: () => actions.askAccess(file) },
@@ -84,19 +85,7 @@ export function fileMenu(
     { label: t("menu.preview"), icon: "eye", shortcut: key("⌥⌘P"), onSelect: () => actions.preview(file) },
     { label: t("menu.newTab"), icon: "open", onSelect: () => actions.openInNewTab(file) },
     "separator",
-    ...(officeIsOff() ? [] : [{
-      label: t(editorName),
-      icon: "open" as const,
-      disabled: !opensInEditor(opened),
-      onSelect: () => openEditor(opened),
-    }]),
-    ...outsideEditorsFor(opened).map((editor) => ({ label: editor.name, icon: "open" as const, onSelect: () => openOutside(opened, editor) })),
-    // The apps installed on the server that open it, which the person connected;
-    // those they haven't, suggested, which ask to be let in as they open it; and the window for all others.
-    ...appsFor(opened).map((app) => ({ label: app.name, icon: "open" as const, onSelect: () => openInApp(app, opened) })),
-    ...suggestedApps(opened),
-    "separator",
-    { label: t("apps.connectMoreMenu"), icon: "plus", onSelect: () => actions.connectApps(opened) },
+    ...openersOf(opened, actions),
   ];
   const share: MenuItem = {
     label: t("menu.share"),
@@ -151,21 +140,25 @@ export function fileMenu(
           : !folder && !shortcut && can("canModifyContentRestriction")
             ? ([{ label: t("keep.lock"), icon: "lock", onSelect: () => actions.lock(file) }] as MenuItem[])
             : []),
-        ...(folder ? ([{ label: t("drives.searchWithin", { name: file.name }), icon: "search", onSelect: () => go(searchWithin(file.id)) }] as MenuItem[]) : []),
+        ...(folder ? ([{ label: t("drives.searchWithin", { name: fileNameInLine(file.name) }), icon: "search", onSelect: () => go(searchWithin(file.id)) }] as MenuItem[]) : []),
       ],
     });
   }
-  if (hasLabels() && files.every((item) => item.mimeType !== FOLDER && item.mimeType !== SHORTCUT)) {
+  // While the organization's labels are still being read the line is there, as the original's always is where there are
+  // labels: its labels to suggest are those read by the time it is opened.
+  if (labelsMayBe() && files.every((item) => item.mimeType !== FOLDER && item.mimeType !== SHORTCUT)) {
+    const steady: MenuItem[] = [
+      ...(files.length === 1 ? ([{ label: t("labels.view"), icon: "tag", onSelect: () => (more.showDetails(file), showLabelSection()) }] as MenuItem[]) : []),
+      ...(files.every((item) => item.capabilities?.canModifyLabels)
+        ? ([{ label: t("labels.apply"), icon: "plus", disabled: files.length > 100, hint: files.length > 100 ? t("labels.applyMost") : undefined, onSelect: () => actions.label(files) }] as MenuItem[])
+        : []),
+    ];
     items.push({
       label: t("labels.title"),
       icon: "tag",
-      items: [
-        ...(files.length === 1 ? ([{ label: t("labels.view"), icon: "tag", onSelect: () => (more.showDetails(file), showLabelSection()) }] as MenuItem[]) : []),
-        ...(files.every((item) => item.capabilities?.canModifyLabels)
-          ? ([{ label: t("labels.apply"), icon: "plus", disabled: files.length > 100, hint: files.length > 100 ? t("labels.applyMost") : undefined, onSelect: () => actions.label(files) }] as MenuItem[])
-          : []),
-        ...suggestedLabels(files, actions),
-      ],
+      get items() {
+        return [...steady, ...suggestedLabels(files, actions)];
+      },
     });
   }
   if (files.every((item) => editorKind(item.mimeType) !== null)) {
@@ -212,17 +205,14 @@ function suggestedLabels(files: DriveFile[], actions: Actions): MenuItem[] {
 }
 
 /** A trashed item's menu, as the original's in the trash: a file's apps to open it with, its information, restore, delete forever. */
-export function trashMenu(files: DriveFile[], actions: Actions, showDetails: (file: DriveFile) => void): MenuItem[] {
+export function trashMenu(files: DriveFile[], actions: Actions, showDetails: (file: DriveFile, tab?: "details" | "activity", part?: "limits") => void): MenuItem[] {
   const file = files[0];
   const can = (name: keyof FileCapabilities) => files.every((item) => item.capabilities?.[name] !== false);
-  // In the trash a file opens to be seen, or in the apps connected to it; the editors aren't offered, as the original's.
-  const apps: MenuItem[] = [...appsFor(file).map((app) => ({ label: app.name, icon: "open" as const, onSelect: () => openInApp(app, file) })), ...suggestedApps(file)];
   const openWith: MenuItem[] = [
     { label: t("menu.preview"), icon: "eye", shortcut: key("⌥⌘P"), onSelect: () => actions.preview(file) },
     { label: t("menu.newTab"), icon: "open", onSelect: () => actions.openInNewTab(file) },
-    ...(apps.length ? (["separator", ...apps] as MenuItem[]) : []),
     "separator",
-    { label: t("apps.connectMoreMenu"), icon: "plus", onSelect: () => actions.connectApps(file) },
+    ...openersOf(file, actions),
   ];
   return [
     ...(files.length === 1 && file.mimeType !== FOLDER ? ([{ label: t("menu.openWith"), icon: "open", items: openWith }, "separator"] as MenuItem[]) : []),
@@ -230,7 +220,11 @@ export function trashMenu(files: DriveFile[], actions: Actions, showDetails: (fi
       label: file.mimeType === FOLDER ? t("menu.folderInfo") : t("menu.fileInfo"),
       icon: "info",
       disabled: files.length !== 1,
-      items: [{ label: t("menu.details"), icon: "info", onSelect: () => showDetails(file) }],
+      items: [
+        { label: t("menu.details"), icon: "info", shortcut: key("⌘V D"), onSelect: () => showDetails(file) },
+        { label: t("drives.restrictions"), icon: "shield", onSelect: () => showDetails(file, "details", "limits") },
+        { label: t("menu.activity"), icon: "activity", shortcut: key("⌘V A"), onSelect: () => showDetails(file, "activity") },
+      ],
     },
     { label: t("keep.restore"), icon: "restore", disabled: !can("canUntrash"), onSelect: () => void actions.restore(files) },
     "separator",
@@ -241,9 +235,20 @@ export function trashMenu(files: DriveFile[], actions: Actions, showDetails: (fi
 /** A key's name as the menus show it on this computer. */
 export const shownKey = key;
 
-/** Open with's suggested apps: installed, opening the file, not yet connected. */
-function suggestedApps(file: DriveFile): MenuItem[] {
-  const apps = suggestedFor(file);
-  if (!apps.length) return [];
-  return ["separator", { label: t("apps.suggested"), heading: true }, ...apps.map((app): MenuItem => ({ label: app.name, icon: "open", onSelect: () => openInApp(app, file) }))];
+/**
+ * What a file opens with besides the preview and a tab of its own: the office's editor, for a kind it edits, and those
+ * outside Leafen; the apps installed on the server that open it, which the person connected; those they haven't,
+ * suggested, which ask to be let in as they open it; and the window for all others. In the trash its editors aren't
+ * offered, as the original's.
+ */
+export function openersOf(file: DriveFile, actions: Actions): MenuItem[] {
+  const editors: MenuItem[] = file.trashed ? [] : [
+    ...(officeIsOff() || !editorKind(file.mimeType) ? [] : [{ label: t(editorName), icon: "open" as const, disabled: !opensInEditor(file), onSelect: () => openEditor(file) }]),
+    ...outsideEditorsFor(file).map((editor) => ({ label: editor.name, icon: "open" as const, onSelect: () => openOutside(file, editor) })),
+  ];
+  const connected = [...editors, ...appsFor(file).map((app): MenuItem => ({ label: app.name, icon: "open", onSelect: () => openInApp(app, file) }))];
+  const suggested = suggestedFor(file).map((app): MenuItem => ({ label: app.name, icon: "open", onSelect: () => openInApp(app, file) }));
+  const more: MenuItem = { label: t("apps.connectMoreMenu"), icon: "plus", onSelect: () => actions.connectApps(file) };
+  const groups: MenuItem[][] = [connected, suggested.length ? [{ label: t("apps.suggested"), heading: true }, ...suggested] : [], [more]];
+  return groups.filter((group) => group.length).flatMap((group, at) => (at ? ["separator" as const, ...group] : group));
 }

@@ -14,30 +14,6 @@ import (
 	"leafen.org/leafen/internal/drive/signing"
 )
 
-// signatureInput is a request as a client writes it: the places to sign, who
-// each of their signers is, and what goes with it.
-type signatureInput struct {
-	signaturePlaces
-	Title string `json:"title"`
-	// Emails name each signer, in the order of their labels: an address, or
-	// the ID of someone the drive suggests. A signer with no field isn't asked.
-	Emails  []string `json:"signerEmails"`
-	Message string   `json:"message"`
-	// Language is the trail's, as the drive writes: ko or en.
-	Language string `json:"language"`
-	// Remind sends those who haven't signed a reminder every three days, for nine.
-	Remind bool `json:"remind"`
-	// Zone is the requester's minutes ahead of UTC, for the trail's times.
-	Zone int `json:"zoneMinutes"`
-	// TitlePicture is the title as a PNG, kept where the trail's letters lack one of it.
-	TitlePicture []byte `json:"titlePicture"`
-	// WarnOutside asks to be told before it goes outside the organization.
-	WarnOutside bool `json:"leafenWarnOutside"`
-	// SourceRevision names the version of the document the PDF was made of.
-	SourceID       string `json:"sourceId"`
-	SourceRevision string `json:"sourceRevisionId"`
-}
-
 // remindEvery and remindersMost are when reminders go out, as the original's.
 const (
 	remindEvery   = 72 * time.Hour
@@ -45,8 +21,8 @@ const (
 )
 
 // check makes a request whole, or refuses it.
-func (wanted *signatureInput) check() error {
-	if err := wanted.signaturePlaces.check(); err != nil {
+func (wanted *signatureAskWire) check() error {
+	if err := wanted.places().check(); err != nil {
 		return err
 	}
 	wanted.Title = strings.Join(strings.Fields(wanted.Title), " ")
@@ -141,7 +117,7 @@ func refusedPaper(err error) error {
 // requestSignature asks people to sign a PDF: a copy of it is made for the
 // request beside it, locked, and shared with them.
 func (api *API) requestSignature(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted signatureInput
+	var wanted signatureAskWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -154,10 +130,12 @@ func (api *API) requestSignature(response http.ResponseWriter, request *http.Req
 	}
 	// With no fields of its own it asks by those kept with the PDF, under its name.
 	if len(wanted.Fields) == 0 {
-		if wanted.signaturePlaces, err = savedPlaces(ctx, api.store.DB(), id); err != nil {
+		var kept signaturePlacesWire
+		if kept, err = savedPlaces(ctx, api.store.DB(), id); err != nil {
 			writeBackendError(response)
 			return
 		}
+		wanted.Signers, wanted.Fields = kept.Signers, kept.Fields
 	}
 	if strings.TrimSpace(wanted.Title) == "" {
 		wanted.Title = source.Name
@@ -219,7 +197,7 @@ func (api *API) copyToSign(ctx context.Context, q querier, person member, id, re
 		return nil, "", nil, err
 	}
 	kind := pdfType
-	copied := metadata{Name: &title, MimeType: &kind}
+	copied := metadata{fileChangeWire: fileChangeWire{Name: &title, MimeType: &kind}}
 	if source.Parent.Valid {
 		// Beside the PDF where the person may add there, else in their My Drive.
 		if parent, _, err := api.find(ctx, q, person, source.Parent.String, "writer"); err == nil && parent.isFolder() {
@@ -241,13 +219,13 @@ func (api *API) copyToSign(ctx context.Context, q querier, person member, id, re
 }
 
 // askToSign makes the request's copy and asks its signers.
-func (api *API) askToSign(ctx context.Context, q querier, person member, id, revision string, wanted *signatureInput) (string, error) {
+func (api *API) askToSign(ctx context.Context, q querier, person member, id, revision string, wanted *signatureAskWire) (string, error) {
 	item, role, source, err := api.copyToSign(ctx, q, person, id, revision, wanted.Title)
 	if err != nil {
 		return "", err
 	}
 	made := item.ID
-	places, err := json.Marshal(wanted.signaturePlaces)
+	places, err := json.Marshal(wanted.places())
 	if err != nil {
 		return "", err
 	}
@@ -288,7 +266,7 @@ func (api *API) askToSign(ctx context.Context, q querier, person member, id, rev
 
 // askSigner lets one signer open the request's copy, and tells them of it: an
 // account by its notice, an address with none by an invitation to come.
-func (api *API) askSigner(ctx context.Context, q querier, person member, item *file, role string, wanted *signatureInput, at int, label string) error {
+func (api *API) askSigner(ctx context.Context, q querier, person member, item *file, role string, wanted *signatureAskWire, at int, label string) error {
 	email := wanted.Emails[at]
 	signer := signatureSigner{position: at, label: label}
 	known, found, err := api.personFor(ctx, person, email)
@@ -302,7 +280,8 @@ func (api *API) askSigner(ctx context.Context, q querier, person member, item *f
 	case found && known == person.UserID:
 		// Whoever asks may sign too.
 	default:
-		given, err := api.grant(ctx, q, person, item, role, permissionInput{Type: "user", Role: "reader", EmailAddress: email, warn: wanted.WarnOutside, unlisted: true}, false, false)
+		given, err := api.grant(ctx, q, person, item, role, permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", Role: "reader", EmailAddress: email},
+			warn: wanted.WarnOutside, unlisted: true}, false, false)
 		var refusal *apiError
 		switch {
 		case errors.As(err, &refusal) && refusal.reason == "cannotDowngradeInheritedPermission" && found:
@@ -358,7 +337,7 @@ func (api *API) tryToAsk(ctx context.Context, q querier, person member, fileID s
 		if found && known == person.UserID {
 			continue
 		}
-		_, err = api.grant(ctx, q, person, item, role, permissionInput{Type: "user", Role: "reader", EmailAddress: email}, false, false)
+		_, err = api.grant(ctx, q, person, item, role, permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", Role: "reader", EmailAddress: email}}, false, false)
 		var refusal *apiError
 		if errors.As(err, &refusal) && refusal.reason == "cannotDowngradeInheritedPermission" && found {
 			continue

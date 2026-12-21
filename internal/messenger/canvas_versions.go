@@ -11,7 +11,7 @@ import (
 )
 
 // canvasesVersions lists a canvas's versions, the newest first: each is how
-// it stood at the end of ten minutes in which it was edited.
+// it stood at the end of a minute in which it was edited.
 func (w *web) canvasesVersions(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, file, _, err := w.canvas(ctx, call, "read")
 	if err != nil {
@@ -70,6 +70,10 @@ func (w *web) version(ctx context.Context, me caller, file store.File, call *sla
 	}
 	state, err := me.data.CanvasVersionState(ctx, file.PK, number)
 	if errors.Is(err, store.ErrNotFound) {
+		// Its versions went with a canvas deleted meanwhile.
+		if _, err := me.data.CanvasOf(ctx, file.PK); err != nil {
+			return canvasdoc.Canvas{}, goneCanvas(err)
+		}
 		return canvasdoc.Canvas{}, slackapi.Refuse("version_not_found")
 	} else if err != nil {
 		return canvasdoc.Canvas{}, err

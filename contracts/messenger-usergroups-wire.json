@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-usergroups",
+  "methods": [
+    { "goName": "usergroupsCreate", "tsName": "create", "name": "usergroups.create", "answer": "UsergroupAnswer" },
+    { "goName": "usergroupsUpdate", "tsName": "update", "name": "usergroups.update", "answer": "UsergroupAnswer" },
+    { "goName": "usergroupsDisable", "tsName": "disable", "name": "usergroups.disable", "answer": "UsergroupAnswer" },
+    { "goName": "usergroupsEnable", "tsName": "enable", "name": "usergroups.enable", "answer": "UsergroupAnswer" },
+    { "goName": "usergroupsList", "tsName": "list", "name": "usergroups.list", "answer": "UsergroupsListAnswer" },
+    { "goName": "usergroupsUsersList", "tsName": "usersList", "name": "usergroups.users.list", "answer": "UsergroupUsersAnswer" },
+    { "goName": "usergroupsUsersUpdate", "tsName": "usersUpdate", "name": "usergroups.users.update", "answer": "UsergroupAnswer" }
+  ],
+  "events": [
+    { "goName": "subteamCreated", "type": "subteam_created", "record": "SubteamEvent" },
+    { "goName": "subteamUpdated", "type": "subteam_updated", "record": "SubteamEvent" },
+    { "goName": "subteamMembersChanged", "type": "subteam_members_changed", "record": "SubteamMembersChangedEvent" },
+    { "goName": "subteamSelfAdded", "type": "subteam_self_added", "record": "SubteamSelfEvent" },
+    { "goName": "subteamSelfRemoved", "type": "subteam_self_removed", "record": "SubteamSelfEvent" }
+  ],
+  "records": [
+    {
+      "goName": "usergroupWire",
+      "tsName": "Usergroup",
+      "about": "A user group (@design-team), as Slack's usergroup object; its fields in\nthe order their names sort, as the answers write them.",
+      "fields": [
+        { "goName": "AutoType", "jsonName": "auto_type", "goType": "*string", "tsType": "string | null" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string" },
+        { "goName": "DateCreate", "jsonName": "date_create", "goType": "int64", "tsType": "number" },
+        { "goName": "DateDelete", "jsonName": "date_delete", "goType": "int64", "tsType": "number", "about": "When it was disabled, 0 while it is on." },
+        { "goName": "DateUpdate", "jsonName": "date_update", "goType": "int64", "tsType": "number" },
+        { "goName": "DeletedBy", "jsonName": "deleted_by", "goType": "*string", "tsType": "string | null" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Handle", "jsonName": "handle", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsExternal", "jsonName": "is_external", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsIDPGroup", "jsonName": "is_idp_group", "goType": "bool", "tsType": "boolean", "about": "One of the company's groups: who is in it and what it is called are the\nserver's to say, and nobody here changes its people." },
+        { "goName": "IsMembershipLocked", "jsonName": "is_membership_locked", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsSubteam", "jsonName": "is_subteam", "goType": "bool", "tsType": "true" },
+        { "goName": "IsUsergroup", "jsonName": "is_usergroup", "goType": "bool", "tsType": "true" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Prefs", "jsonName": "prefs", "goType": "usergroupPrefsWire", "tsType": "UsergroupPrefs" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "UpdatedBy", "jsonName": "updated_by", "goType": "string", "tsType": "string" },
+        { "goName": "UserCount", "jsonName": "user_count", "goType": "int", "tsType": "number" },
+        { "goName": "Users", "jsonName": "users", "goType": "*[]string", "tsType": "string[]", "optional": true, "about": "Its people's IDs, where they were asked for (include_users)." }
+      ]
+    },
+    {
+      "goName": "usergroupPrefsWire",
+      "tsName": "UsergroupPrefs",
+      "about": "The channels a group's people are put in, as Slack's prefs.",
+      "fields": [
+        { "goName": "Channels", "jsonName": "channels", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "usergroupAnswer",
+      "tsName": "UsergroupAnswer",
+      "about": "A group, as the methods that make or change one answer it.",
+      "fields": [
+        { "goName": "Usergroup", "jsonName": "usergroup", "goType": "usergroupWire", "tsType": "Usergroup" }
+      ]
+    },
+    {
+      "goName": "usergroupsListAnswer",
+      "tsName": "UsergroupsListAnswer",
+      "about": "The workspace's groups by name, the disabled too where asked.",
+      "fields": [
+        { "goName": "Usergroups", "jsonName": "usergroups", "goType": "[]usergroupWire", "tsType": "Usergroup[]" }
+      ]
+    },
+    {
+      "goName": "usergroupUsersAnswer",
+      "tsName": "UsergroupUsersAnswer",
+      "about": "A group's people's IDs.",
+      "fields": [
+        { "goName": "Users", "jsonName": "users", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "subteamEventWire",
+      "tsName": "SubteamEvent",
+      "about": "The live line's word to the organization that a group was made or\nchanged, as Slack's subteam_created and subteam_updated.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"subteam_created\" | \"subteam_updated\"" },
+        { "goName": "Subteam", "jsonName": "subteam", "goType": "usergroupWire", "tsType": "Usergroup" }
+      ]
+    },
+    {
+      "goName": "subteamMembersChangedEventWire",
+      "tsName": "SubteamMembersChangedEvent",
+      "about": "Who came into a group and who left it, as Slack's\nsubteam_members_changed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"subteam_members_changed\"" },
+        { "goName": "SubteamID", "jsonName": "subteam_id", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "DatePreviousUpdate", "jsonName": "date_previous_update", "goType": "int64", "tsType": "number" },
+        { "goName": "DateUpdate", "jsonName": "date_update", "goType": "int64", "tsType": "number" },
+        { "goName": "AddedUsers", "jsonName": "added_users", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "AddedUsersCount", "jsonName": "added_users_count", "goType": "string", "tsType": "string" },
+        { "goName": "RemovedUsers", "jsonName": "removed_users", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "RemovedUsersCount", "jsonName": "removed_users_count", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "subteamSelfEventWire",
+      "tsName": "SubteamSelfEvent",
+      "about": "Told to one person alone that they came into a group or left it, as\nSlack's subteam_self_added and subteam_self_removed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"subteam_self_added\" | \"subteam_self_removed\"" },
+        { "goName": "SubteamID", "jsonName": "subteam_id", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

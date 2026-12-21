@@ -17,11 +17,11 @@ import (
 // (admin_drives.go).
 
 // StoragePath is where the console reads what the organization's files take.
-const StoragePath = "/drive/admin/leafen/v1/storage"
+const StoragePath = storageGetPath
 
 func (api *API) adminStorageRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+StoragePath, api.admin(api.getStorage))
-	handle("GET "+StoragePath+"/users", api.admin(api.listStorageUsers))
+	handle(storageGetHTTPMethod+" "+storageGetPath, api.admin(api.getStorage))
+	handle(storageUsersHTTPMethod+" "+storageUsersPath, api.admin(api.listStorageUsers))
 }
 
 // getStorage answers what all files take, people's and the shared drives'.
@@ -32,18 +32,7 @@ func (api *API) getStorage(response http.ResponseWriter, request *http.Request, 
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"usageBytes": mine + shared, "userBytes": mine, "sharedDriveBytes": shared})
-}
-
-// userStorage is what one person's My Drive takes.
-type userStorage struct {
-	UserID string `json:"userId"`
-	Name   string `json:"displayName"`
-	Email  string `json:"emailAddress"`
-	Photo  string `json:"photoLink,omitempty"`
-	Usage  int64  `json:"usageBytes"`
-	Items  int64  `json:"itemCount"`
-	Limit  *int64 `json:"limitBytes,omitempty"`
+	writeJSON(response, http.StatusOK, written(storageUseWire{UsageBytes: mine + shared, UserBytes: mine, SharedDriveBytes: shared}))
 }
 
 // most people a page of the list holds, and what it holds when none is asked.
@@ -57,8 +46,8 @@ const (
 // the order asked, one who keeps no files with nothing used.
 func (api *API) listStorageUsers(response http.ResponseWriter, request *http.Request, _ member) {
 	ctx, query := request.Context(), request.URL.Query()
-	answer := map[string]any{}
-	var users []userStorage
+	answer := storageUserListWire{}
+	var users []storageUserWire
 	var err error
 	if named := query["userId"]; len(named) > 0 {
 		if len(named) > mostStorageUsers {
@@ -84,7 +73,7 @@ func (api *API) listStorageUsers(response http.ResponseWriter, request *http.Req
 		if len(users) > size {
 			users = users[:size]
 			last := users[size-1]
-			answer["nextPageToken"] = base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(last.Usage, 10) + " " + last.UserID))
+			answer.NextPageToken = base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(last.Usage, 10) + " " + last.UserID))
 		}
 	}
 	if err == nil {
@@ -94,12 +83,13 @@ func (api *API) listStorageUsers(response http.ResponseWriter, request *http.Req
 		writeBackendError(response)
 		return
 	}
-	answer["users"] = append([]userStorage{}, users...)
+	answer.Users = append([]storageUserWire{}, users...)
+	// Written field by field in the records' order, as it always was.
 	writeJSON(response, http.StatusOK, answer)
 }
 
 // readStorageToken is the last row of the page before, nil for the first page.
-func readStorageToken(token string) (*userStorage, bool) {
+func readStorageToken(token string) (*storageUserWire, bool) {
 	if token == "" {
 		return nil, true
 	}
@@ -109,10 +99,10 @@ func readStorageToken(token string) (*userStorage, bool) {
 	}
 	used, user, cut := strings.Cut(string(decoded), " ")
 	bytes, err := strconv.ParseInt(used, 10, 64)
-	return &userStorage{UserID: user, Usage: bytes}, cut && err == nil && user != ""
+	return &storageUserWire{UserID: user, Usage: bytes}, cut && err == nil && user != ""
 }
 
-func (api *API) busiestUsers(ctx context.Context, after *userStorage, most int) ([]userStorage, error) {
+func (api *API) busiestUsers(ctx context.Context, after *storageUserWire, most int) ([]storageUserWire, error) {
 	where, args := ``, []any{}
 	if after != nil {
 		where, args = ` AND (bytes < ? OR (bytes = ? AND owner_id > ?))`, []any{after.Usage, after.Usage, after.UserID}
@@ -120,7 +110,7 @@ func (api *API) busiestUsers(ctx context.Context, after *userStorage, most int) 
 	return api.readStorage(ctx, `drive_id = '' AND owner_id <> '' AND bytes > 0`+where+` ORDER BY bytes DESC, owner_id LIMIT ?`, append(args, most))
 }
 
-func (api *API) storageOf(ctx context.Context, people []string) ([]userStorage, error) {
+func (api *API) storageOf(ctx context.Context, people []string) ([]storageUserWire, error) {
 	args := []any{}
 	for _, person := range people {
 		args = append(args, person)
@@ -129,10 +119,10 @@ func (api *API) storageOf(ctx context.Context, people []string) ([]userStorage, 
 	if err != nil {
 		return nil, err
 	}
-	users := []userStorage{}
+	users := []storageUserWire{}
 	for _, person := range people {
-		row := userStorage{UserID: person}
-		if at := slices.IndexFunc(found, func(each userStorage) bool { return each.UserID == person }); at >= 0 {
+		row := storageUserWire{UserID: person}
+		if at := slices.IndexFunc(found, func(each storageUserWire) bool { return each.UserID == person }); at >= 0 {
 			row = found[at]
 		}
 		users = append(users, row)
@@ -140,15 +130,15 @@ func (api *API) storageOf(ctx context.Context, people []string) ([]userStorage, 
 	return users, nil
 }
 
-func (api *API) readStorage(ctx context.Context, where string, args []any) ([]userStorage, error) {
+func (api *API) readStorage(ctx context.Context, where string, args []any) ([]storageUserWire, error) {
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT owner_id, bytes, items FROM usage WHERE `+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	users := []userStorage{}
+	users := []storageUserWire{}
 	for rows.Next() {
-		row := userStorage{}
+		row := storageUserWire{}
 		if err := rows.Scan(&row.UserID, &row.Usage, &row.Items); err != nil {
 			return nil, err
 		}
@@ -158,7 +148,7 @@ func (api *API) readStorage(ctx context.Context, where string, args []any) ([]us
 }
 
 // fillStorageUsers writes who each is and the limit they go by.
-func (api *API) fillStorageUsers(ctx context.Context, users []userStorage) error {
+func (api *API) fillStorageUsers(ctx context.Context, users []storageUserWire) error {
 	if len(users) == 0 {
 		return nil
 	}

@@ -11,6 +11,7 @@
   "unreachableSave": "No se pudo guardar el cambio: no se puede conectar con el servidor.",
   "backend": {
     "groupNameTaken": "Otro grupo ya tiene este nombre.",
+    "groupCompanyKept": "Este es un grupo de la empresa, administrado por el directorio de la empresa o por un administrador del servidor. No se puede cambiar en un espacio de trabajo.",
     "workspaceAdminRequired": "Se requiere acceso de admin del espacio de trabajo.",
     "workspaceOwnerRequired": "Se requiere acceso de propietario del espacio de trabajo.",
     "onlyOwnersAssignAdmin": "Solo los propietarios del espacio de trabajo pueden asignar el rol de admin.",

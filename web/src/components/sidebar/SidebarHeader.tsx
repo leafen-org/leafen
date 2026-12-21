@@ -33,6 +33,7 @@ import { SidebarOfflineMark } from "./SidebarOfflineMark";
 import { ownWords } from "@/lib/textDirection";
 import { nameInitial } from "@/lib/nameInitial";
 import { useEdgeFadeAsSized } from "@/lib/edgeFade";
+import { accountNamed } from "@/lib/productSignOut";
 
 /** The menu's account groups, one list that rolls where they are many: the rows above and under it stay. */
 function AccountsList({ children }: { children: ReactNode }) {
@@ -422,7 +423,7 @@ export function SidebarHeader({
         </>
       )}
       {pendingSignOut && (
-        <SidebarPendingSignOut pending={pendingSignOut} returnFocusRef={workspaceButtonRef} />
+        <SidebarPendingSignOut pending={pendingSignOut} account={accountNamed(session.user)} returnFocusRef={workspaceButtonRef} />
       )}
       {connect.windows}
       {addAccountOpen && (

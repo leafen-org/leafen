@@ -1,4 +1,5 @@
 import { holdLeaving } from "./leavingHeld";
+import { EVERY_PIECE, leavingTakenAway, type LeavingTakenAway } from "./nativeLeavingTakenAway";
 import { deviceWritesLand, holdGoingFor, pageLeaving } from "./pageLeaving";
 import { serverScopedName } from "./serverOrigin";
 
@@ -33,8 +34,9 @@ import { serverScopedName } from "./serverOrigin";
 // before it takes its closed tab's page away (pageLeaving.ts holdGoingFor).
 //
 // What is kept here is named in one of the two lists, put here in the same
-// task that names it, and taken away once the list no longer names it. A tab
-// gone before that landed left it lying here, named by none, which nothing
+// task that names it, and taken away once the list no longer names it; a page
+// going before that ended writes down that it was (nativeLeavingTakenAway.ts).
+// A tab killed before it landed left it lying here, named by none, which nothing
 // read or took away (2026-12-08: a tab that crashed 8 s after 30,000 lines
 // were pasted left 232 pieces, 3.6 million characters; a tab closed with the
 // server out of reach left the only copy of 1,000 of its lines and their
@@ -93,13 +95,13 @@ export function leavingOverflow(userId: string): LeavingOverflow {
   const name = serverScopedName(`leafen-leaving:${userId}`);
   let overflow = opened.get(name);
   if (!overflow) {
-    overflow = createLeavingOverflow(name, [leavingChangesListName(userId), leavingTextListName(userId)]);
+    overflow = createLeavingOverflow(name, [leavingChangesListName(userId), leavingTextListName(userId)], leavingTakenAway(userId));
     opened.set(name, overflow);
   }
   return overflow;
 }
 
-function createLeavingOverflow(name: string, lists: readonly string[]): LeavingOverflow {
+function createLeavingOverflow(name: string, lists: readonly string[], takenAway: LeavingTakenAway): LeavingOverflow {
   let database: IDBDatabase | null = null;
   let opening: Promise<IDBDatabase | null> | null = null;
   const open = () => opening ??= new Promise<IDBDatabase | null>((resolve) => {
@@ -139,12 +141,30 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
   // A piece's key sorts by its place: the text is its pieces in key order.
   const pieceKey = (id: string, at: number) => `${id}|${String(at).padStart(6, "0")}`;
   const pieces = (id: string) => IDBKeyRange.bound(`${id}|`, `${id}|￿`);
-  const change = (work: (store: IDBObjectStore) => void) => {
-    void open().then((made) => {
-      if (!made) return;
+  const removeFrom = (store: IDBObjectStore, ids: readonly string[]) => {
+    if (ids.includes(EVERY_PIECE)) return void store.clear();
+    for (const id of ids) {
+      store.delete(pieces(id));
+      store.delete(id);
+    }
+  };
+  // Takes these away, in the order asked among what is written here: at once where the database is open, as `put`
+  // writes. Till that has ended they are written down as going should the page go first.
+  const takeAway = (ids: readonly string[]) => {
+    if (!ids.length) return;
+    takenAway.begun(ids);
+    const remove = (made: IDBDatabase) => {
       const transaction = made.transaction(STORE, "readwrite");
-      work(transaction.objectStore(STORE));
-    }).catch(() => undefined);
+      transaction.addEventListener("complete", () => takenAway.ended(ids), { once: true });
+      removeFrom(transaction.objectStore(STORE), ids);
+      transaction.commit?.();
+    };
+    try {
+      if (database) return remove(database);
+    } catch {
+      // Closing just now: opened again.
+    }
+    void open().then((made) => { if (made) remove(made); }).catch(() => undefined);
   };
   // Looked for as a list writes it (JSON), anywhere in it, which only ever counts more as named.
   const named = (id: string) => {
@@ -157,8 +177,9 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
   const unnamedNow = async (): Promise<string[]> => {
     const made = await open();
     if (!made) return [];
+    takeAway(takenAway.leftOver());
     const keys = await answer(made.transaction(STORE, "readonly").objectStore(STORE).getAllKeys());
-    return [...new Set(keys.map((key) => String(key).replace(/\|\d{6,}$/u, "")))].filter((id) => !named(id));
+    return [...new Set(keys.map((key) => String(key).replace(/\|\d{6,}$/u, "")))].filter((id) => !named(id) && !takenAway.going(id));
   };
   let looking: Promise<string[]> | null = null;
   // What lies here alone, its write not ended: leaving the tab asks first meanwhile (put), till it ends or is taken away.
@@ -170,6 +191,8 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
   const put = (id: string, text: string, alone: boolean): boolean => {
     if (!database || !deviceWritesLand()) return false;
     try {
+      // What a page gone was taking away goes before anything is written, this id's older pieces with it.
+      takeAway(takenAway.leftOver());
       const transaction = database.transaction(STORE, "readwrite");
       const ended = new Promise((done) => {
         for (const end of ["complete", "abort"]) transaction.addEventListener(end, done, { once: true });
@@ -189,6 +212,8 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
       // How many pieces make it whole, written last.
       store.put(count, id);
       transaction.commit?.();
+      // Only now: not written after all, what lay under the id before still goes.
+      takenAway.writtenAnew(id);
       return true;
     } catch {
       return false;
@@ -206,14 +231,11 @@ function createLeavingOverflow(name: string, lists: readonly string[]): LeavingO
     },
     drop(id) {
       letGo(id);
-      change((store) => {
-        store.delete(pieces(id));
-        store.delete(id);
-      });
+      takeAway([id]);
     },
     clear() {
       for (const id of [...unended.keys()]) letGo(id);
-      change((store) => store.clear());
+      takeAway([EVERY_PIECE]);
     },
     unnamedAWhile() {
       return looking ??= (async () => {

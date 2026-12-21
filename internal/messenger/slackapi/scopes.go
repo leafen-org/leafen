@@ -42,6 +42,12 @@ var asks = map[string]Asks{
 	"apps.datastore.get": one("datastore:read"), "apps.datastore.bulkGet": one("datastore:read"), "apps.datastore.query": one("datastore:read"),
 	"apps.datastore.count": one("datastore:read"), "apps.datastore.put": one("datastore:write"), "apps.datastore.update": one("datastore:write"),
 	"apps.datastore.bulkPut": one("datastore:write"), "apps.datastore.delete": one("datastore:write"), "apps.datastore.bulkDelete": one("datastore:write"),
+	// What starts the workflows an app brings, and for whom.
+	"workflows.triggers.create": one("triggers:write"), "workflows.triggers.update": one("triggers:write"), "workflows.triggers.delete": one("triggers:write"),
+	"workflows.triggers.list": one("triggers:read"), "workflows.triggers.permissions.list": one("triggers:read"), "workflows.triggers.permissions.set": one("triggers:write"),
+	"workflows.triggers.permissions.add": one("triggers:write"), "workflows.triggers.permissions.remove": one("triggers:write"),
+	// Outside services' tokens an app signed people in for, no scope either.
+	"apps.auth.external.get": {}, "apps.auth.external.delete": {},
 	// Standardized sign-in's, no scope, as Slack's.
 	"apps.user.connection.update": {}, "apps.user.connection.bulkUpdate": {}, "apps.user.connection.requestAuth": {},
 	// Slack's older windows, still opened by its apps (app_dialogs.go).
@@ -213,6 +219,10 @@ var asks = map[string]Asks{
 	"workflows.featured.list":               one("bookmarks:read"),
 	"workflows.featured.remove":             one("bookmarks:write"),
 	"workflows.featured.set":                one("bookmarks:write"),
+	"workflows.bookmarks.add":               one("bookmarks:write"),
+	"workflows.bookmarks.list":              one("bookmarks:read"),
+	"workflows.bookmarks.remove":            one("bookmarks:write"),
+	"workflows.bookmarks.set":               one("bookmarks:write"),
 	"bookmarks.add":                         one("bookmarks:write"),
 	"bookmarks.edit":                        one("bookmarks:write"),
 	"bookmarks.remove":                      one("bookmarks:write"),
@@ -222,8 +232,9 @@ var asks = map[string]Asks{
 	"assistant.threads.setSuggestedPrompts": one("assistant:write"),
 }
 
-// appOnly are the methods an app's own token calls.
-var appOnly = map[string]bool{"apps.connections.open": true, "apps.event.authorizations.list": true}
+// appOnly are the methods an app's own token calls, by the scope each needs
+// of it, as Slack's app-level token scopes.
+var appOnly = map[string]string{"apps.connections.open": "connections:write", "apps.event.authorizations.list": "authorizations:read"}
 
 // Token is who a token calls as, and what it was granted.
 type Token struct {
@@ -232,12 +243,41 @@ type Token struct {
 	// Bot is whether it is an app's bot, not a person an app acts for.
 	Bot    bool
 	Scopes map[string]bool
-	// App is an app's own token, which opens its connection and nothing else.
+	// App is an app's own token, which opens its connection and lists its
+	// event authorizations, each as its scopes let it, and nothing else.
 	App bool
 	// Config is a person's app configuration token, which calls the
-	// apps.manifest, apps.collaborators, apps.datastore and its functions'
-	// methods and nothing else.
+	// apps.manifest, apps.collaborators, apps.datastore, its deploy's and its
+	// functions' methods, what the Slack CLI logged in with it reads of its
+	// apps and their makers, and auth.revoke as it logs out, and nothing else.
 	Config bool
+	// Placed is the caller (As) as a call it makes names where it is about
+	// (team_id), its refusal answering the call; nil keeps As as it is.
+	Placed func(method string, args map[string]any) (any, error)
+	// Refused is a refusal of its call as it is told it; nil tells it as it is.
+	Refused func(error) error
+}
+
+// admit lets a token make a call: one it may make (may), its caller placed
+// where the call names (Placed).
+func (token *Token) admit(method string, args map[string]any, through bool) error {
+	if refusal := token.may(method, through); refusal != nil {
+		return refusal
+	}
+	if token.Placed == nil {
+		return nil
+	}
+	var err error
+	token.As, err = token.Placed(method, args)
+	return err
+}
+
+// told is a call's refusal as its token is told it (Refused).
+func told(call *Call, err error) error {
+	if err != nil && call.Token != nil && call.Token.Refused != nil {
+		return call.Token.Refused(err)
+	}
+	return err
 }
 
 // may says whether a token may call a method — made by the messenger's MCP
@@ -246,16 +286,24 @@ type Token struct {
 func (token *Token) may(name string, through bool) *Error {
 	if token.Config {
 		if strings.HasPrefix(name, "apps.manifest.") || strings.HasPrefix(name, "apps.collaborators.") || strings.HasPrefix(name, "apps.datastore.") ||
-			strings.HasPrefix(name, "functions.distributions.") || name == "functions.workflows.steps.list" || name == "apps.activities.list" || name == "auth.test" {
+			strings.HasPrefix(name, "functions.distributions.") || strings.HasPrefix(name, "apps.auth.external.") && name != "apps.auth.external.get" || strings.HasPrefix(name, "workflows.triggers.") && name != "workflows.triggers.trip" && name != "workflows.triggers.connect" || name == "functions.workflows.steps.list" || name == "apps.activities.list" || name == "auth.test" ||
+			strings.HasPrefix(name, "apps.hosted.") || name == "apps.developerInstall" || name == "apps.icon.set" || name == "apps.status" ||
+			name == "developer.apps.owners.list" || name == "users.info" || name == "auth.revoke" {
 			return nil
 		}
 		return &Error{Code: "not_allowed_token_type"}
 	}
 	asked, known := asksOf(name, through)
-	if token.App != appOnly[name] {
+	own, only := appOnly[name]
+	switch {
+	case token.App && name == "oauth.v2.exchange":
+		// An app-level token is what it trades, for a rotating one.
+		return nil
+	case token.App != only:
 		return &Error{Code: "not_allowed_token_type"}
-	}
-	if token.App {
+	case token.App && !token.Scopes[own]:
+		return &Error{Code: "missing_scope", Needed: own, Provided: token.provided()}
+	case token.App:
 		return nil
 	}
 	if !known || asked.UserOnly && token.Bot {
@@ -279,6 +327,21 @@ func (token *Token) may(name string, through bool) *Error {
 		}
 	}
 	return &Error{Code: "missing_scope", Needed: strings.Join(needs, ","), Provided: token.provided()}
+}
+
+// BotMay says whether a bot granted some scopes may call a method, in a
+// conversation of a kind ("" for any), nil for yes: for what is done as the
+// bot without a token of its.
+func BotMay(scopes []string, name, kind string) *Error {
+	token := &Token{Bot: true, Scopes: map[string]bool{}}
+	for _, scope := range scopes {
+		token.Scopes[scope] = true
+	}
+	refusal := token.may(name, false)
+	if refusal == nil && kind != "" && !(&Call{Token: token, Method: name}).MayIn(kind) {
+		refusal = &Error{Code: "missing_scope", Needed: strings.Join(token.kindScopes(kinds[kind], asks[name].In), ","), Provided: token.provided()}
+	}
+	return refusal
 }
 
 func (token *Token) provided() string {

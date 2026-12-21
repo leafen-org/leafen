@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"math"
 	"regexp"
 	"slices"
@@ -20,6 +21,12 @@ var linkText = regexp.MustCompile(`<(https?://[^|>\s]+)(?:\|([^>]*))?>`)
 // as it is written from then on (HasLink).
 const stepLinkMarks = `
 UPDATE messages SET marks = marks | 1 WHERE marks & 1 = 0 AND deleted_at IS NULL AND (text LIKE '%<http://%' OR text LIKE '%<https://%');
+`
+
+// stepFilesUpdated orders an organization's files by when each last
+// changed, as the Files tab's "마지막으로 업데이트함" lists them.
+const stepFilesUpdated = `
+CREATE INDEX files_org_updated ON files(org, updated_at);
 `
 
 // HasLink says whether a message's text carries a link, for its marks (the
@@ -51,6 +58,10 @@ type FileQuery struct {
 	Templates bool
 	// Oldest turns the order: the oldest first.
 	Oldest bool
+	// Order is what goes first other than the newest: "viewed", what the
+	// viewer opened last (then what they never did, the newest first), or
+	// "updated", what changed last.
+	Order  string
 	Limit  int
 	Offset int
 }
@@ -144,27 +155,69 @@ func (store *Store) Files(ctx context.Context, query FileQuery) (FilePage, error
 		where.args...).Scan(&page.Total); err != nil {
 		return page, err
 	}
+	// Each order is read along an index of it (files_org, files_org_updated,
+	// file_views_of_user), so a page reads about as many files as it holds.
 	order := ` ORDER BY f.created_at DESC, f.pk DESC`
-	if query.Oldest {
+	switch {
+	case query.Order == "viewed":
+		page.Files, err = viewedFirst(ctx, conn, where, limit, query.Offset)
+	case query.Order == "updated":
+		order = ` ORDER BY f.updated_at DESC, f.pk DESC`
+	case query.Oldest:
 		order = ` ORDER BY f.created_at, f.pk`
 	}
-	rows, err := conn.QueryContext(ctx, `SELECT `+fileColumns+` FROM files AS f WHERE `+where.all()+order+` LIMIT ? OFFSET ?`,
-		append(slices.Clone(where.args), limit, query.Offset)...)
+	if query.Order != "viewed" {
+		page.Files, err = readFiles(ctx, conn, `SELECT `+fileColumns+` FROM files AS f WHERE `+where.all()+order+` LIMIT ? OFFSET ?`,
+			append(slices.Clone(where.args), limit, query.Offset)...)
+	}
+	if page.Total > FileCountMost {
+		page.Total, page.More = max(FileCountMost, query.Offset+len(page.Files)), true
+	}
+	return page, err
+}
+
+// viewedFirst is a page of files in the Files tab's "최근에 확인함" order: those
+// the viewer opened, the last opened first, then those they never did, the
+// newest first — two runs, each along its own index: what the viewer opened
+// by when (file_views_of_user), the rest by when made (files_org).
+func viewedFirst(ctx context.Context, conn *sql.Conn, where *clauses, limit, offset int) ([]File, error) {
+	opened := ` FROM file_views AS v INDEXED BY file_views_of_user CROSS JOIN files AS f ON f.pk = v.file WHERE v.user = ?1 AND ` + where.all()
+	files, err := readFiles(ctx, conn, `SELECT `+fileColumns+opened+` ORDER BY v.seen_at DESC, f.created_at DESC, f.pk DESC LIMIT ? OFFSET ?`,
+		append(slices.Clone(where.args), limit, offset)...)
+	if err != nil || len(files) == limit {
+		return files, err
+	}
+	// A page past every opened one starts that many into the rest.
+	skip := 0
+	if len(files) == 0 && offset > 0 {
+		var all int
+		if err := conn.QueryRowContext(ctx, `SELECT count(*)`+opened, where.args...).Scan(&all); err != nil {
+			return nil, err
+		}
+		skip = max(0, offset-all)
+	}
+	rest, err := readFiles(ctx, conn, `SELECT `+fileColumns+` FROM files AS f WHERE `+where.all()+
+		` AND NOT EXISTS (SELECT 1 FROM file_views WHERE file = f.pk AND user = ?1) ORDER BY f.created_at DESC, f.pk DESC LIMIT ? OFFSET ?`,
+		append(slices.Clone(where.args), limit-len(files), skip)...)
+	return append(files, rest...), err
+}
+
+// readFiles reads the files a query picks, in its order.
+func readFiles(ctx context.Context, conn *sql.Conn, query string, args ...any) ([]File, error) {
+	files := []File{}
+	rows, err := conn.QueryContext(ctx, query, args...)
 	if err != nil {
-		return page, err
+		return files, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		file, err := scanFile(rows.Scan)
 		if err != nil {
-			return page, err
+			return files, err
 		}
-		page.Files = append(page.Files, file)
+		files = append(files, file)
 	}
-	if page.Total > FileCountMost {
-		page.Total, page.More = max(FileCountMost, query.Offset+len(page.Files)), true
-	}
-	return page, rows.Err()
+	return files, rows.Err()
 }
 
 // HasFilesOrLinks says whether a conversation has a file or a link, as its

@@ -9,7 +9,8 @@ import (
 // open, a service's screen says which services' changes it hears of —
 // {"hears":["drive"]} —, and a service tells a person's screens that hear of
 // it that something of theirs there changed: {"type":"changed","service":
-// "drive"}. Never what changed, nor its name: the screen reads that by the
+// "drive"} — as its contract writes them (contracts/open-screen-wire.json),
+// which names every service a screen may hear of. Never what changed, nor its name: the screen reads that by the
 // service's own API as the person, who may see only what is theirs to. So a
 // service's lists follow other people's changes and the person's on another
 // screen within a moment, on the one socket every screen holds already.
@@ -20,6 +21,9 @@ type openScreen struct {
 	hears  map[string]bool
 	// told wakes the socket to say a service changed; one waiting is enough.
 	told chan string
+	// asked wakes the socket to read its sign-in again at once, as one of
+	// its person's ended (tellSignInsEnded).
+	asked chan struct{}
 }
 
 var openScreens = struct {
@@ -29,7 +33,7 @@ var openScreens = struct {
 
 // openScreenOf counts a socket as open for its person until it leaves.
 func openScreenOf(userID string) *openScreen {
-	screen := &openScreen{userID: userID, hears: map[string]bool{}, told: make(chan string, 4)}
+	screen := &openScreen{userID: userID, hears: map[string]bool{}, told: make(chan string, 4), asked: make(chan struct{}, 1)}
 	openScreens.Lock()
 	defer openScreens.Unlock()
 	if openScreens.byUser[userID] == nil {
@@ -50,15 +54,13 @@ func (screen *openScreen) leave() {
 
 // heard takes what a screen said: the services it hears of, in place of any it said before.
 func (screen *openScreen) heard(message []byte) {
-	var said struct {
-		Hears []string `json:"hears"`
-	}
+	var said openScreenHearing
 	if json.Unmarshal(message, &said) != nil || said.Hears == nil {
 		return
 	}
 	hears := map[string]bool{}
 	for _, service := range said.Hears {
-		if len(hears) < 8 && service != "" && len(service) <= 32 {
+		if len(hears) < openScreenHearsMost && service != "" && len(service) <= openScreenHearBytes {
 			hears[service] = true
 		}
 	}
@@ -104,6 +106,6 @@ func TellScreens(service string, userIDs []string) {
 
 // changedMessage is what a screen is sent of a service's change.
 func changedMessage(service string) []byte {
-	text, _ := json.Marshal(map[string]string{"type": "changed", "service": service})
+	text, _ := json.Marshal(openScreenChangedWire{Service: service, Type: openScreenChangedEvent})
 	return text
 }

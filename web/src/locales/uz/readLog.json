@@ -28,6 +28,7 @@
     "appOpen": "Ilovada ochildi",
     "appList": "Ilovadagi ro‘yxatda ko‘rsatildi",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Ulashish havolasi",

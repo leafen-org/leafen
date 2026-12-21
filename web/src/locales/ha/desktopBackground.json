@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Gajeriyar hanya tana buƙatar Option, Control ko Command a cikinta",
   "shortcutModifierWindows": "Gajeriyar hanya tana buƙatar Control ko Alt a cikinta",
   "shortcutTaken": "An riga an yi amfani da {{shortcut}}",
+  "shortcutRefusedLinux": "Ba za a iya amfani da {{shortcut}} ba: wata manhaja tana da shi, ko kuma wannan tebur ɗin bai ba Leafen shi ba. Zaɓi wata gajeriyar hanya, ko buɗe bincike daga alamar Leafen a cikin tiren.",
   "failed": "Ba a iya canza saitin ba. Sake gwadawa.",
   "finishSkipped": "Kammala abin da aka tsallake yayin shigarwa",
   "finishSkippedSection": "Shigarwa",

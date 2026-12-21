@@ -203,8 +203,9 @@ const notionConflictWhileSaving = "Another change was being saved at the same mo
 // notionRequestNotCompleted answers a request the server couldn't finish
 // for cause, which is logged with it.
 func notionRequestNotCompleted(event *core.RequestEvent, cause error) error {
-	return notionCompatibilityErrorWithData(
+	return notionCompatibilityErrorAt(
 		event, http.StatusInternalServerError, "internal_server_error", "The request failed on the server.", nil, cause,
+		diagnosticSourcePosition(1),
 	)
 }
 
@@ -222,6 +223,25 @@ func notionCompatibilityErrorWithData(
 	data map[string]any,
 	cause error,
 ) error {
+	return notionCompatibilityErrorAt(event, status, code, message, data, cause, diagnosticSourcePosition(1))
+}
+
+// notionCompatibilityErrorAt is notionCompatibilityErrorWithData for a
+// failure answered at position.
+func notionCompatibilityErrorAt(
+	event *core.RequestEvent,
+	status int,
+	code string,
+	message string,
+	data map[string]any,
+	cause error,
+	position string,
+) error {
+	// One met after the request's write was kept doesn't undo it: what was
+	// written is answered (notion_kept_write.go).
+	if answered, kept := answeredNotionKeptWrite(event, code, cause, position); kept {
+		return answered
+	}
 	// A refusal for its reason that a route answers as its failure says
 	// itself, as Leafen's own error writer says one (refusalAnswer).
 	if words, refused := refusalWords(cause); refused && status >= http.StatusInternalServerError {
@@ -230,14 +250,19 @@ func notionCompatibilityErrorWithData(
 	// One the server's stop ended is told so (notion_stop_answer.go).
 	if serverStopping(event.App) {
 		status, code, message, data = notionStopAnswer(event, status, code, message, data)
-		return writeNotionError(event, status, code, message, data, "response", code, cause, diagnosticSourcePosition(1))
+		return writeNotionError(event, status, code, message, data, "response", code, cause, position)
 	}
 	// So is a page an operation holds for a while (notion_held_page.go).
 	if isSQLiteBusyError(cause) || notionHeldAnswer(event, status, code, cause) {
 		status, code, message, data = http.StatusConflict, "conflict_error", notionConflictWhileSaving, nil
+	} else if status >= http.StatusInternalServerError {
+		// And one the database's storage failed, by whether it passes (notion_storage_answer.go).
+		if answer, storageCode, words, details, failed := notionStorageAnswer(event, cause); failed {
+			status, code, message, data = answer, storageCode, words, details
+		}
 	}
 	status, code, message, data = notionNotFoundSaid(event, status, code, message, data)
-	return writeNotionError(event, status, code, message, data, "response", code, cause, diagnosticSourcePosition(1))
+	return writeNotionError(event, status, code, message, data, "response", code, cause, position)
 }
 
 // writeNotionError answers with a Notion error as it is given, logged with

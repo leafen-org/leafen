@@ -66,7 +66,7 @@ func (taking *carrying) insert(ctx context.Context, q querier, actor member, par
 	now := Now()
 	modified, created := carriedTime(item.Changed, now), carriedTime(item.Made, now)
 	// What the app already held comes whatever its people may make now.
-	wanted := metadata{Name: &name, Parents: []string{parent}, ModifiedTime: &modified, carried: true}
+	wanted := metadata{fileChangeWire: fileChangeWire{Name: &name, Parents: []string{parent}, ModifiedTime: &modified}, carried: true}
 	if item.Folder {
 		folder := FolderType
 		wanted.MimeType = &folder
@@ -92,7 +92,7 @@ func (taking *carrying) beside(ctx context.Context, q querier, actor member, her
 		if copied != nil && copied.HeadRevision.String == held.copyRevision && atLeast(role, "writer") {
 			if locked, _ := copied.locked(); !locked {
 				changed := carriedTime(item.Changed, Now())
-				if err := taking.api.applyUpdate(ctx, q, actor, copied, role, metadata{ModifiedTime: &changed}, "", "", body); err != nil {
+				if err := taking.api.applyUpdate(ctx, q, actor, copied, role, metadata{fileChangeWire: fileChangeWire{ModifiedTime: &changed}}, "", "", body); err != nil {
 					return err
 				}
 				held.copyRevision, err = headOf(ctx, q, copied.ID)

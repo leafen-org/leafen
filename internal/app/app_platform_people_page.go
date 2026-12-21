@@ -46,9 +46,13 @@ func appPeopleOfPage(app core.App, readerID, organizationID, pageID string) ([]s
 	} else if !isPermissionDenied(err) {
 		return nil, err
 	}
-	among := ""
-	if narrowed {
-		among = ` WHERE [[people]].[[user_id]] IN (` + restrictedVisiblePeopleSQL() + `)`
+	params := dbx.Params{"workspaceId": workspaceID, "readerId": readerID}
+	among, err := restrictedPeopleKept(app, params, narrowed, "[[people]].[[user_id]]")
+	if err != nil {
+		return nil, err
+	}
+	if among != "" {
+		among = ` WHERE ` + among
 	}
 	ids := []string{}
 	err = app.DB().NewQuery(`
@@ -56,7 +60,7 @@ func appPeopleOfPage(app core.App, readerID, organizationID, pageID string) ([]s
 			SELECT [[workspace_owner]] AS [[user_id]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspaceId}
 			UNION SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspaceId}
 		) [[people]]` + among).
-		Bind(dbx.Params{"workspaceId": workspaceID, "readerId": readerID}).Column(&ids)
+		Bind(params).Column(&ids)
 	if ids == nil {
 		ids = []string{}
 	}

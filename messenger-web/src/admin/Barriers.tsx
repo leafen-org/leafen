@@ -2,9 +2,9 @@
 // themselves.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayCant, sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { Confirm } from "../Confirm";
-import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { PeoplePicker } from "../PeoplePicker";
 import { ReadEnd } from "../ReadEnd";
@@ -16,7 +16,7 @@ type Group = { id: string; name?: string; handle?: string };
 type Barrier = { id: string; primary_usergroup: Group; barriered_from_usergroups: Group[] };
 const nameOf = (group: Group) => (group.handle ? `@${group.handle}` : group.id);
 
-export default function Barriers({ t, say }: AdminShared) {
+export default function Barriers({ t }: AdminShared) {
   const [primary, setPrimary] = useState("");
   const [others, setOthers] = useState<string[]>([]);
   const [dropping, setDropping] = useState<Barrier | null>(null);
@@ -27,8 +27,9 @@ export default function Barriers({ t, say }: AdminShared) {
   });
   const run = async (method: string, args: Record<string, string>) => {
     const answer = await callMethod(method, args);
-    if (!answer.ok) say(answer.error === "primary_usergroup_already_in_use" ? t("barrierTaken") : whyWords(t, answer.error));
-    else read.reload();
+    if (answer.ok) read.reload();
+    else if (answer.error === "primary_usergroup_already_in_use") sayCant(t("barrierTaken"));
+    else sayWhy(answer.error);
     return answer.ok;
   };
   const add = async () => {
@@ -45,7 +46,7 @@ export default function Barriers({ t, say }: AdminShared) {
           <button type="button" className="m-icon-button" aria-label={t("delete")} title={t("delete")} onClick={() => setDropping(one)}><I.Trash size={16} /></button>
         </div>
       ))}
-      <ReadEnd t={t} read={read} />
+      <ReadEnd t={t} read={read} words={t("barriersFailed")} />
       {groups.length < 2 ? <p className="m-dim">{t("barrierNeedsGroups")}</p> : (
         <div className="m-admin-form m-admin-chosen">
           <div className="m-wf-field">

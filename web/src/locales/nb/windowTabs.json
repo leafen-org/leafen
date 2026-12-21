@@ -1,0 +1,47 @@
+{
+  "tabs": "Faner",
+  "home": "Hjem",
+  "newTab": "Ny fane",
+  "allTabs": "Alle faner",
+  "find": "Finn en fane",
+  "noneFound": "Ingen treff",
+  "pin": "Fest",
+  "unpin": "Løsne",
+  "duplicate": "Dupliser",
+  "openOnWeb": "Åpne på nettet",
+  "close": "Lukk",
+  "closeOthers": "Lukk alle andre faner",
+  "reopen": "Gjenåpne lukket fane",
+  "closeName": "Lukk {{name}}",
+  "menuOf": "Meny for {{name}}-fanen",
+  "pinnedName": "{{name}}, festet",
+  "saving": "Lagrer",
+  "unread_one": "{{count}} ulest",
+  "unread_other": "{{count}} uleste",
+  "offline": "Frakoblet · Det du har skrevet, ligger på denne datamaskinen",
+  "failed": "Kan ikke koble til serveren",
+  "again": "Prøv på nytt",
+  "asks": {
+    "keep": "Behold den åpen",
+    "call": {
+      "title": "Du er i en samtale",
+      "detail": "Lukker du fanen, avsluttes den.",
+      "close": "Avslutt og lukk"
+    },
+    "upload": {
+      "title": "Filer lastes fortsatt opp",
+      "detail": "Resten blir ikke lastet opp.",
+      "close": "Stopp og lukk"
+    },
+    "unsaved": {
+      "title": "Noe her er ikke lagret",
+      "detail": "Det går tapt hvis du lukker fanen.",
+      "close": "Forkast og lukk"
+    },
+    "ending": {
+      "title": "Noe her er ikke lagret",
+      "detail": "Det går tapt hvis du avslutter appen.",
+      "close": "Forkast og avslutt"
+    }
+  }
+}

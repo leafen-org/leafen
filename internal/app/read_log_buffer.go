@@ -19,8 +19,8 @@ import (
 // reads: a read only notes what was given
 // and goes on, and a second later, or once readLogFlushRows records gather,
 // whichever comes first, they are written in one transaction. A person's
-// reads of one thing the same way within the ten minutes of a record add to
-// its count in memory, so lists read again and again add no rows, only a
+// reads of one thing the same way, through one connection, within the ten
+// minutes of a record add to its count in memory, so lists read again and again add no rows, only a
 // count. Where each read falls, and its title, are found when the records
 // are written, once for the many reads of a second. Everything gathered is
 // written before the server stops or restarts, before a backup and before
@@ -38,16 +38,21 @@ const (
 	readLogBufferKey   = "leafenReadLogBuffer"
 )
 
-// readLogPendingKey is what makes one record: who read what, how, in which
-// ten minutes.
+// readLogPendingKey is what makes one record: who read what, how, through
+// which connection, in which ten minutes. Without the connection, a person's
+// two apps and an agent reading one page were one record under the name of
+// whichever read first.
 type readLogPendingKey struct {
 	workspaceID string
 	actor       string
 	via         string
-	kind        string
-	id          string
-	how         string
-	bucket      int64
+	// connection is the connection's ID, or, for a way in with none, what it
+	// is named by: an export's format.
+	connection string
+	kind       string
+	id         string
+	how        string
+	bucket     int64
 }
 
 type readLogPending struct {
@@ -98,12 +103,13 @@ func (buffer *readLogBuffer) note(workspaceID string, reader contentReader, read
 	}
 	at := now.UnixMilli()
 	bucket := at / readLogBucket.Milliseconds()
+	connection := cmpOr(reader.Connection, reader.Client)
 	buffer.mu.Lock()
 	for _, read := range reads {
 		if read.ID == "" {
 			continue
 		}
-		key := readLogPendingKey{workspaceID: workspaceID, actor: actor, via: reader.Via, kind: read.Kind, id: read.ID, how: read.How, bucket: bucket}
+		key := readLogPendingKey{workspaceID: workspaceID, actor: actor, via: reader.Via, connection: connection, kind: read.Kind, id: read.ID, how: read.How, bucket: bucket}
 		if pending, ok := buffer.pending[key]; ok {
 			pending.count++
 			pending.last = at
@@ -245,6 +251,7 @@ func (buffer *readLogBuffer) resolve(taken map[readLogPendingKey]*readLogPending
 	}
 	rows := []readLogRow{}
 	byID := map[string]int{}
+	names := readLogConnectionNames{app: app, names: map[string]string{}}
 	for workspaceID, keys := range byWorkspace {
 		var organizationID string
 		if err := app.DB().NewQuery(`SELECT [[organization]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspaceId}`).
@@ -275,7 +282,7 @@ func (buffer *readLogBuffer) resolve(taken map[readLogPendingKey]*readLogPending
 				return nil, err
 			}
 			digest := sha256.Sum256([]byte(strings.Join([]string{"leafen-read", organizationID, key.actor, read.Kind, read.ID, key.via, read.How,
-				strconv.FormatInt(key.bucket, 10)}, "\x00")))
+				strconv.FormatInt(key.bucket, 10), key.connection}, "\x00")))
 			id := hex.EncodeToString(digest[:16])
 			if at, ok := byID[id]; ok {
 				rows[at].count += pending.count
@@ -285,7 +292,7 @@ func (buffer *readLogBuffer) resolve(taken map[readLogPendingKey]*readLogPending
 			byID[id] = len(rows)
 			rows = append(rows, readLogRow{id: id, organizationID: organizationID, workspaceID: workspaceID, actor: key.actor,
 				kind: read.Kind, target: read.ID, created: pending.first, last: pending.last, count: pending.count,
-				places: found, via: key.via, how: read.How, client: pending.client, title: places.title(read)})
+				places: found, via: key.via, how: read.How, client: names.of(key.connection, pending.client), title: places.title(read)})
 		}
 	}
 	return rows, nil

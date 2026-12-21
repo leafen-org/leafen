@@ -3,21 +3,21 @@
 // one — another name for an emoji, or a picture.
 import { useEffect, useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { EmojiFace } from "../EmojiFace";
-import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { broadcast, useLive } from "../liveBus";
 import type { AdminShared } from "./AdminPage";
+import type { OwnEmoji as Own } from "../emojiWire.generated";
 
-type Own = { name: string; alias_for?: string; user_id?: string; can_delete?: boolean };
 
-export function CustomEmoji({ t, names, say }: AdminShared) {
+export function CustomEmoji({ t, names }: AdminShared) {
   const [own, setOwn] = useState<Own[] | null>(null);
   const load = async () => {
     const answer = await callMethod("emoji.adminList");
-    if (answer.ok) setOwn(list<Own>(answer, "emoji") ?? []);
-    else say(whyWords(t, answer.error));
+    if (answer.ok) setOwn(list(answer, "emoji") ?? []);
+    else sayWhy(answer.error);
   };
   useEffect(() => void load(), []);
   useLive((event) => {
@@ -25,7 +25,7 @@ export function CustomEmoji({ t, names, say }: AdminShared) {
   });
   const remove = async (one: Own) => {
     const answer = await callMethod("emoji.remove", { name: one.name });
-    if (!answer.ok) say(whyWords(t, answer.error));
+    if (!answer.ok) sayWhy(answer.error);
   };
   return (
     <section className="m-app-part">
@@ -40,7 +40,7 @@ export function CustomEmoji({ t, names, say }: AdminShared) {
                 <tr key={one.name}>
                   <td><span className="m-own-emoji-face"><EmojiFace name={one.name} /></span></td>
                   <td>:{one.name}:{one.alias_for && <small className="m-dim"> {t("ownEmojiStands", { name: `:${one.alias_for}:` })}</small>}</td>
-                  <td>{names[one.user_id ?? ""]}</td>
+                  <td>{names[one.user_id]}</td>
                   <td>
                     {one.can_delete && (
                       <button type="button" className="m-icon-button" aria-label={t("removeOne", { name: `:${one.name}:` })} onClick={() => void remove(one)}><I.Trash size={16} /></button>

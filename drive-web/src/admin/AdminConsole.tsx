@@ -35,7 +35,7 @@ import { Detectors } from "./protection/Detectors";
 import { ProtectionRules } from "./protection/Protection";
 import { RuleEditor } from "./protection/RuleEditor";
 import { RulesLog } from "./protection/RulesLog";
-import { apiControls, directorySections, sections } from "./schema";
+import { apiControls, directorySections, sections, takeout } from "./schema";
 import { SectionCards, type SectionCard } from "./SectionCards";
 import { SettingsSection } from "./SettingsSection";
 import { SharedDrivesAdmin } from "./SharedDrivesAdmin";
@@ -81,6 +81,7 @@ const menu: Place[] = [
   // Taking all the organization's data out is the server's backups: the server's administrator's, on its management page.
   { path: "data", label: "admin.nav.data", icon: "move", under: [{ path: "data/importexport", label: "admin.nav.importExport", under: [
     { path: "data/migration", label: "migration.title" }, { path: "data/export", label: "admin.nav.dataExport", server: "backups" },
+    { path: "data/takeout", label: "admin.takeout.title" },
   ] }] },
   { path: "reporting", label: "admin.nav.reporting", icon: "list", under: [
     { path: "reporting/audit/drive", label: "admin.driveLog.title" }, { path: "reporting/audit/rules", label: "dlp.log.title" }, { path: "reporting/audit/admin", label: "admin.log.title" },
@@ -119,9 +120,11 @@ function Console({ section: address }: { section: string }) {
   const [data, problem, reload, again] = useAdminData();
   const [opened, setOpened] = useState<string | null>(null);
   const [inner, setInner] = useState<string | null>(null);
-  // On a narrow screen the menu stands above the page, so it is away until asked for.
-  const [folded, setFolded] = useState(narrow);
   const section = address.split("/").map(decodeURIComponent).join("/");
+  // A label being edited has the window to itself, as the original's editor has no menu of the console's beside it.
+  const editingLabel = section.startsWith("dc/labels/");
+  // On a narrow screen the menu stands above the page, so it is away until asked for; and while a label is edited.
+  const [folded, setFolded] = useState(() => narrow() || editingLabel);
   const holding = menu.find((place) => place.under && holdsAt(place, section));
   const holdingInner = holding?.under?.find((each) => each.under && holdsAt(each, section))?.path;
   useEffect(() => {
@@ -131,6 +134,10 @@ function Console({ section: address }: { section: string }) {
   useEffect(() => {
     if (narrow()) setFolded(true);
   }, [section]);
+  // Gone into a label's editor the menu goes away, and comes back as it is left.
+  useEffect(() => {
+    if (!narrow()) setFolded(editingLabel);
+  }, [editingLabel]);
   if (problem?.shut)
     return (
       <main className="center-page">
@@ -278,6 +285,8 @@ function Body({ section, ...props }: ScreenProps & { section: string }) {
       return <StorageSettings {...props} />;
     case "security/apicontrols":
       return <SettingsSection {...props} section={apiControls} place={{ subject: { name: t("admin.apps.title"), icon: "shield" }, path: "security/apicontrols", steps: [{ name: t("admin.nav.security") }] }} />;
+    case "data/takeout":
+      return <SettingsSection {...props} section={takeout} place={{ subject: { name: t("admin.takeout.title"), icon: "move" }, path: "data/takeout", steps: [{ name: t("admin.nav.data") }, { name: t("admin.nav.importExport") }] }} />;
     default:
       return <Home data={props.data} />;
   }

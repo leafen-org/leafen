@@ -134,7 +134,7 @@
       "trashedManager": "Det här tillägget ligger i papperskorgen (raderas permanent {{date}}). Du kan återställa det i Serveradministration → Appar → Installerade.",
       "revoked": "En appkatalog har återkallat den här versionen, så tillägget stoppades. Be en administratör att uppdatera det till en annan version.",
       "platformRevoked": "En appkatalog har återkallat den här versionen, så appen stoppades. Be en administratör att uppdatera den till en annan version.",
-      "revokedManager": "En appkatalog har återkallat den här versionen, så tillägget stoppades. Uppdatera det till en annan version i Serveradministration → Appar → Installerade för att använda det igen.",
+      "revokedManager": "En appkatalog har återkallat den här versionen, så pluginen slutade fungera. Uppdatera den till en annan version i Serveradministratör → Appar → Installerade och slå sedan på den för att använda den igen.",
       "notGranted": "Du tillhör inte dem som får använda det här tillägget. Fråga en administratör.",
       "platformNotGranted": "Du tillhör inte dem som får använda den här appen. Fråga en administratör.",
       "notGrantedManager": "Du tillhör inte dem som får använda det här tillägget än. En organisations ägare eller IT-administratör aktiverar det i Inställningar → Organisation → Sidtillägg; för arbetsytor utanför en organisation finns det i Serveradministration → Appar → Installerade.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Den här appen är inaktiverad i den här organisationens sidor. Organisationens ägare eller en IT-administratör kan aktivera den igen i Inställningar → Organisation → Sidplugins.",
       "openOrganizationApps": "Öppna organisationens sidplugins",
       "platformStoppedManager": "Den här appen är stoppad. Du kan slå på den igen i Serveradmin → Appar → Installerade.",
-      "platformRevokedManager": "En appkatalog återkallade den här versionen, så att appen stoppades. Installera en annan version i Serveradmin → Appar för att använda den igen.",
+      "platformRevokedManager": "En appkatalog har återkallat den här versionen, så appen slutade fungera. Installera en annan version i Serveradministratör → Appar och slå sedan på den för att använda den igen.",
       "platformNotGrantedManager": "Du ingår inte bland de personer som får använda den här appen ännu. Vilka som får använda den ställs in i Serveradmin → Appar → Installerade."
     },
     "unreachableTitle": "Det gick inte att öppna tillägget",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Tillbaka till {{name}}",
     "loading": "Öppnar appen …",
     "serviceLoading": "Öppnar redigeraren …",
     "consent": "Samtyck först till vad den här appen får göra på sin egen skärm.",

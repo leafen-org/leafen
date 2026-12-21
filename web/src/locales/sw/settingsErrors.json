@@ -11,6 +11,7 @@
   "unreachableSave": "Imeshindwa kuhifadhi mabadiliko: seva haipatikani.",
   "backend": {
     "groupNameTaken": "Kikundi kingine tayari kina jina hili.",
+    "groupCompanyKept": "Hii ni kikundi cha kampuni, kinachotunzwa na saraka ya kampuni au msimamizi wa seva. Hakiwezi kubadilishwa katika nafasi ya kazi.",
     "workspaceAdminRequired": "Ruhusa ya msimamizi wa nafasi ya kazi inahitajika.",
     "workspaceOwnerRequired": "Ruhusa ya mmiliki wa nafasi ya kazi inahitajika.",
     "onlyOwnersAssignAdmin": "Ni wamiliki wa nafasi ya kazi pekee wanaoweza kugawa jukumu la msimamizi.",

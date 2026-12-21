@@ -443,12 +443,19 @@ func fileSHA256Until(ctx context.Context, path string) (string, int64, error) {
 	return hex.EncodeToString(hasher.Sum(nil)), bytesRead, nil
 }
 
+// pathWithin says whether a path is root or in it, each named whole first:
+// a data folder given by a relative path (--dir data) had what was in it, by
+// a path as short, taken for a place outside it.
 func pathWithin(root string, candidate string) bool {
 	rootPath, err := filepath.Abs(root)
 	if err != nil {
 		return false
 	}
-	relative, err := filepath.Rel(rootPath, candidate)
+	candidatePath, err := filepath.Abs(candidate)
+	if err != nil {
+		return false
+	}
+	relative, err := filepath.Rel(rootPath, candidatePath)
 	if err != nil {
 		return false
 	}

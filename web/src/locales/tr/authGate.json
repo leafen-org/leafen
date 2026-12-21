@@ -160,6 +160,7 @@
     "access": "Seçili çalışma alanlarında sizin yapabildiğiniz her şeyi sizin adınıza yapabilir: okuma, düzenleme ve yöneticiyseniz yönetme. Seçmediğiniz çalışma alanları gizli kalır.",
     "agentAccess": "Sizin kimliğinizle çalışır; Leafen'de yapabildiğiniz her şeyi tüm çalışma alanlarınızda yapar — okuma, düzenleme ve yöneticiyseniz yönetme — değiştirdiği şeylerde adınız yer alır. Leafen ayarlarından istediğiniz zaman bağlantısını kesebilirsiniz.",
     "agentAccessGuest": "Buradaki misafir olarak sizin adınıza çalışır: yalnızca sizinle paylaşılan sayfalarda, yapabildiğiniz kadarını okuyup düzenler ve değiştirdiklerinde adınız görünür. Bağlantıyı Leafen ayarlarından istediğiniz zaman kesebilirsiniz.",
+    "agentAccessNoWorkspace": "Sizin adınıza, Leafen’de yapabildiklerinizle çalışır. Henüz bir çalışma alanında değilsiniz, bu yüzden hiçbir sayfaya erişemez: sürücüde ve mesajlaşmada yalnızca görebildiklerinizi okur ve düzenler; değiştirdiklerinde adınız görünür. Leafen ayarlarından istediğiniz zaman bağlantısını kesebilirsiniz.",
     "agentMessenger": "Messenger'da ajan sizin adınıza yazar; konukların bulunduğu veya Slack'e bağlı kanallar da dahil.",
     "agentRefusedGuest": "Burada misafirsiniz ve sizinle sayfa paylaşan kuruluş misafirlerin ajanlarını kapattığı için sizin bir ajanınız bağlanamıyor. Oradaki bir yönetici bunları yeniden açabilir.",
     "workspacesLegend": "Bağlanacak çalışma alanları",
@@ -175,7 +176,7 @@
     "waitingFull": "Onaylanmış çok sayıda bağlantı ajanlarını hâlâ bekliyor. Birkaç dakika sonra tekrar deneyin.",
     "appTitle": "Uygulamayı onayla",
     "appAccess": {
-      "read": "Seçili çalışma alanlarındaki sayfaları, veritabanlarını ve yorumları sizin adınıza okuyabilir.",
+      "read": "Seçili çalışma alanlarındaki sayfaları, veritabanlarını, yorumları ve dosyaları sizin adınıza okuyabilir.",
       "content": "Seçili çalışma alanlarındaki sayfaları, blokları, yorumları, dosyaları ve veritabanı satırlarını sizin adınıza okuyabilir ve düzenleyebilir.",
       "structure": "Seçili çalışma alanlarındaki veritabanlarını, görünümleri, otomasyonları, kenar çubuğunu ve paylaşımı da sizin adınıza değiştirebilir.",
       "admin": "Seçili çalışma alanlarının üyelerini ve ayarlarını da sizin adınıza yönetebilir."
@@ -307,6 +308,8 @@
   "invitationWorking": "Katılınıyor…",
   "invitationHaveAccount": "Burada zaten bir hesabım var",
   "invitationSignIn": "Bu davetteki e-postanın burada zaten bir hesabı var. Giriş yapın, davet sizin olsun.",
+  "invitationAddressUsed": "Burada bu e-postayı kullanan bir hesap zaten var. Hesap sizinse giriş yapın.",
+  "invitationJoinAsNew": "Hesabım değil — yeni hesapla katıl",
   "deviceOwnerButton": "Bu cihazın sahibi olarak giriş yap",
   "deviceOwnerHelp": "Touch ID, Face ID veya cihazın şifresi bu cihazın sahibi olduğunuzu doğrular.",
   "deviceOwnerHelpWindows": "Windows Hello veya Windows şifreniz bu cihazın sahibi olduğunuzu doğrular.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Bu bağlantı bir cihazda oturum açar",
     "deviceBody": "Bu, tek bir cihazı bir hesapta oturum açtıran tek kullanımlık bir bağlantı. Bu tarayıcı zaten {{account}} olarak oturum açmış durumda, bu yüzden bağlantı burada kullanılmadı. Bağlantıyı, oturum açması gereken cihazda veya başka bir tarayıcıda ya da gizli pencerede açın.",
     "deviceBodyApp": "Bu, tek bir cihazı bir hesapta oturum açtıran tek kullanımlık bir bağlantı. Bu uygulama zaten {{account}} olarak oturum açmış durumda, bu yüzden bağlantı burada kullanılmadı. Bağlantıyı, oturum açması gereken cihazda veya bir tarayıcının gizli penceresinde açın.",
+    "addressUsedTitle": "Bu davetin e-postasını başka bir hesap kullanıyor",
+    "addressUsedBody": "O hesap sizinse daveti kabul etmek için o hesaba giriş yapın. Değilse, burada şu anda oturumu açık olan {{account}} olarak kabul edebilirsiniz.",
+    "takeHere": "Bu hesapla kabul et",
     "copy": "Bağlantıyı kopyala",
     "close": "Kapat",
     "copied": "Bağlantı kopyalandı"

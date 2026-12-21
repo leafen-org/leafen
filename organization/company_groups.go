@@ -16,8 +16,10 @@ import (
 
 // The company's groups (leafen_company_groups): lists of people under an
 // SSO connection, not permissions. Its directory sends some over SCIM and
-// keeps them; its administrators make others here and keep their lists, of
-// the connection's people. Every service of the server uses them its own
+// keeps them, or where it doesn't, its sign-ins' groups claim fills some
+// (internal/app/sso_groups_claim.go); its administrators make others here and
+// keep their lists, of the connection's people. Who came on each and who
+// went is kept with what did it. Every service of the server uses them its own
 // way — the documents as an organization's groups, of its members on the
 // list (internal/app/sso_connections.go).
 
@@ -34,6 +36,7 @@ func registerCompanyGroupRoutes(event *core.ServeEvent) {
 	event.Router.PATCH(leafen.APIRoot+"/admin/sso/company-groups/{groupId}", renameCompanyGroupRoute)
 	event.Router.DELETE(leafen.APIRoot+"/admin/sso/company-groups/{groupId}", deleteCompanyGroupRoute)
 	event.Router.PUT(leafen.APIRoot+"/admin/sso/company-groups/{groupId}/members", setCompanyGroupMembersRoute)
+	event.Router.GET(leafen.APIRoot+"/admin/sso/company-groups/{groupId}/changes", listCompanyGroupChangesRoute)
 }
 
 // companyGroupNameTaken says whether another group of the connection
@@ -62,18 +65,19 @@ type storedCompanyGroup struct {
 	DisplayName      string `db:"display_name"`
 	ExternalID       string `db:"external_id"`
 	ActiveGeneration int    `db:"active_generation"`
+	SyncedAt         int64  `db:"synced_at"`
 	MemberCount      int    `db:"member_count"`
 }
 
-const storedCompanyGroupColumns = `[[group]].[[id]], [[group]].[[connection_id]], [[group]].[[source]], [[group]].[[display_name]],
-	[[group]].[[external_id]], [[group]].[[active_generation]],
+var storedCompanyGroupColumns = `[[group]].[[id]], [[group]].[[connection_id]], [[group]].[[source]], [[group]].[[display_name]],
+	[[group]].[[external_id]], [[group]].[[active_generation]], [[group]].[[synced_at]],
 	(SELECT COUNT(*) FROM {{leafen_company_group_members}} [[member]]
-		WHERE [[member]].[[group_id]] = [[group]].[[id]] AND [[member]].[[generation]] = [[group]].[[active_generation]]) AS [[member_count]]`
+		WHERE [[member]].[[group_id]] = [[group]].[[id]] AND ` + leafen.CompanyGroupMemberNowSQL("[[member]]", "[[group]]") + `) AS [[member_count]]`
 
 func (group storedCompanyGroup) response() leafen.CompanyGroupResponse {
 	return leafen.CompanyGroupResponse{
 		ID: group.ID, ConnectionID: group.ConnectionID, Source: group.Source, Name: group.DisplayName,
-		ExternalID: group.ExternalID, MemberCount: group.MemberCount,
+		ExternalID: group.ExternalID, SyncedAt: group.SyncedAt, MemberCount: group.MemberCount,
 	}
 }
 
@@ -177,40 +181,73 @@ func createCompanyGroupRoute(event *core.RequestEvent) error {
 		return ssoAPIError(event, err, "group-name")
 	}
 	id := core.GenerateDefaultRandomId()
+	now := time.Now().UTC().UnixMilli()
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		if err := refuseTakenCompanyGroupName(txApp, access.ConnectionID, name, ""); err != nil {
 			return err
 		}
-		now := time.Now().UTC().UnixMilli()
-		_, err := txApp.DB().Insert(leafen.CompanyGroupsTable, dbx.Params{
+		if _, err := txApp.DB().Insert(leafen.CompanyGroupsTable, dbx.Params{
 			"id": id, "connection_id": access.ConnectionID, "source": leafen.CompanyGroupSourceAdmin,
 			"display_name": name, "normalized_name": normalizeSCIMGroupName(name), "external_id": "",
 			"active_generation": 1, "current_payload_hash": "", "deleted_at": 0, "created_by": access.PrincipalID,
-			"created_at": now, "updated_at": now,
-		}).Execute()
-		return err
+			"created_at": now, "updated_at": now, "synced_at": now,
+		}).Execute(); err != nil {
+			return err
+		}
+		return recordAdministeredGroup(txApp, access, storedCompanyGroup{ID: id, ConnectionID: access.ConnectionID, DisplayName: name},
+			leafen.CompanyGroupMade, now)
 	})
 	if err != nil {
 		return ssoAPIError(event, err, "group-create")
 	}
 	return event.JSON(http.StatusCreated, leafen.CompanyGroupResponse{
-		ID: id, ConnectionID: access.ConnectionID, Source: leafen.CompanyGroupSourceAdmin, Name: name,
+		ID: id, ConnectionID: access.ConnectionID, Source: leafen.CompanyGroupSourceAdmin, Name: name, SyncedAt: now,
 	})
 }
 
 // administeredGroup is a group its administrators keep, of a connection
-// the call holds; one the directory keeps is changed in the identity
-// provider.
-func administeredGroup(event *core.RequestEvent) (storedCompanyGroup, ssoConnectionAccess, error) {
+// the call holds: one they made, or with claimed, one the sign-ins' claim
+// fills, which they may call something people read — the claim finds it by
+// the value it names it by — and take away. One the directory keeps, and the
+// people of either, are changed in the identity provider.
+func administeredGroup(event *core.RequestEvent, claimed bool) (storedCompanyGroup, ssoConnectionAccess, error) {
 	group, access, err := heldCompanyGroup(event, event.App, strings.TrimSpace(event.Request.PathValue("groupId")))
-	if err == nil && group.Source != leafen.CompanyGroupSourceAdmin {
+	if err == nil && group.Source != leafen.CompanyGroupSourceAdmin && !(claimed && group.Source == leafen.CompanyGroupSourceClaim) {
 		err = errCompanyGroupDirectoryOwned
 	}
 	return group, access, err
 }
 
+// recordAdministeredGroup keeps what an administrator did to a group itself:
+// made it, renamed it or took it away.
+func recordAdministeredGroup(app core.App, access ssoConnectionAccess, group storedCompanyGroup, change string, now int64) error {
+	if err := leafen.RecordCompanyGroupChange(app, leafen.CompanyGroupChange{GroupID: group.ID, ConnectionID: group.ConnectionID,
+		Change: change, Source: leafen.CompanyGroupChangeByAdmin, ActorID: access.PrincipalID, Detail: group.DisplayName}, now); err != nil {
+		return err
+	}
+	return leafen.RecordCompanyGroupAudit(app, access.PrincipalID, "company_group."+change, group.ConnectionID, group.ID, group.DisplayName, 0, 0)
+}
+
+// listCompanyGroupChangesRoute gives a window of what changed a group, newest
+// first (internal/app/company_group_changes.go); ?cursor= goes on.
+func listCompanyGroupChangesRoute(event *core.RequestEvent) error {
+	group, _, err := heldCompanyGroup(event, event.App, strings.TrimSpace(event.Request.PathValue("groupId")))
+	if err != nil {
+		return companyGroupError(event, err, "group-changes-group")
+	}
+	changes, err := leafen.CompanyGroupChangesWindow(event.App, group.ID, event.Request.URL.Query().Get("cursor"))
+	if errors.Is(err, leafen.ErrCompanyGroupChangesCursor) {
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput,
+			"Check cursor: give the nextCursor of the group's last read, or none to start.")
+	}
+	if err != nil {
+		return ssoAPIError(event, err, "group-changes")
+	}
+	return event.JSON(http.StatusOK, changes)
+}
+
 func renameCompanyGroupRoute(event *core.RequestEvent) error {
-	group, access, err := administeredGroup(event)
+	group, access, err := administeredGroup(event, true)
 	if err != nil {
 		return companyGroupError(event, err, "group-rename-read")
 	}
@@ -229,11 +266,20 @@ func renameCompanyGroupRoute(event *core.RequestEvent) error {
 		if err := refuseTakenCompanyGroupName(txApp, access.ConnectionID, name, group.ID); err != nil {
 			return err
 		}
-		_, err := txApp.DB().NewQuery(`UPDATE {{leafen_company_groups}} SET [[display_name]] = {:name},
+		now := time.Now().UTC().UnixMilli()
+		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_company_groups}} SET [[display_name]] = {:name},
 			[[normalized_name]] = {:normalized}, [[updated_at]] = {:now} WHERE [[id]] = {:id}`).Bind(dbx.Params{
-			"name": name, "normalized": normalizeSCIMGroupName(name), "now": time.Now().UTC().UnixMilli(), "id": group.ID,
-		}).Execute()
-		return err
+			"name": name, "normalized": normalizeSCIMGroupName(name), "now": now, "id": group.ID,
+		}).Execute(); err != nil {
+			return err
+		}
+		if name == group.DisplayName {
+			leafen.AdministratorRequestChangedNothing(event)
+			return nil
+		}
+		renamed := group
+		renamed.DisplayName = name
+		return recordAdministeredGroup(txApp, access, renamed, leafen.CompanyGroupRenamed, now)
 	})
 	if err != nil {
 		return ssoAPIError(event, err, "group-rename")
@@ -243,14 +289,42 @@ func renameCompanyGroupRoute(event *core.RequestEvent) error {
 }
 
 func deleteCompanyGroupRoute(event *core.RequestEvent) error {
-	group, _, err := administeredGroup(event)
+	group, access, err := administeredGroup(event, true)
 	if err != nil {
 		return companyGroupError(event, err, "group-delete-read")
 	}
-	if _, err := event.App.DB().Delete(leafen.CompanyGroupsTable, dbx.HashExp{"id": group.ID}).Execute(); err != nil {
+	if err := event.App.RunInTransaction(func(txApp core.App) error {
+		now := time.Now().UTC().UnixMilli()
+		people, err := companyGroupsPeople(txApp, "[[group]].[[id]]", group.ID)
+		if err != nil {
+			return err
+		}
+		if _, err := txApp.DB().Delete(leafen.CompanyGroupsTable, dbx.HashExp{"id": group.ID}).Execute(); err != nil {
+			return err
+		}
+		if err := recordAdministeredGroup(txApp, access, group, leafen.CompanyGroupDeleted, now); err != nil {
+			return err
+		}
+		return leafen.CompanyPeopleChanged(txApp, people, []string{group.ID}, now)
+	}); err != nil {
 		return ssoAPIError(event, err, "group-delete")
 	}
 	return event.NoContent(http.StatusNoContent)
+}
+
+// companyGroupsPeople are the people on the groups the column names by value,
+// read before the groups go: the organizations they are in hear that what the
+// groups gave them went (leafen.CompanyPeopleChanged), their open screens and
+// the apps given to the groups with them, rather than at their next read. A
+// directory's group says so as its list is cleared, and a place that ran out
+// or a login took away as it goes.
+func companyGroupsPeople(app core.App, column, value string) ([]string, error) {
+	people := []string{}
+	err := app.DB().NewQuery(`SELECT DISTINCT [[member]].[[user_id]] FROM {{leafen_company_groups}} [[group]]
+		JOIN {{leafen_company_group_members}} [[member]] ON [[member]].[[group_id]] = [[group]].[[id]]
+			AND ` + leafen.CompanyGroupMemberNowSQL("[[member]]", "[[group]]") + `
+		WHERE ` + column + ` = {:value} AND [[group]].[[deleted_at]] = 0`).Bind(dbx.Params{"value": value}).Column(&people)
+	return people, err
 }
 
 // setCompanyGroupMembersRoute makes the people named by email the group's
@@ -258,7 +332,7 @@ func deleteCompanyGroupRoute(event *core.RequestEvent) error {
 // sent by its directory. A list with lines that can't be on it is refused
 // naming each (connectionEmailAccounts).
 func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
-	group, access, err := administeredGroup(event)
+	group, access, err := administeredGroup(event, false)
 	if err != nil {
 		return companyGroupError(event, err, "group-members-read")
 	}
@@ -275,7 +349,12 @@ func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 	ids, err := connectionEmailAccounts(event.App, input.Emails, access.ConnectionID,
 		leafen.ErrorCodeCompanyGroupMembersInvalid, companyGroupMembersRule)
 	if err == nil {
-		err = saveCompanyGroupMembers(event.App, group, ids)
+		var changed int
+		if changed, err = saveCompanyGroupMembers(event.App, access, group, ids); err == nil && changed == 0 {
+			leafen.AdministratorRequestChangedNothing(event)
+		} else if err == nil {
+			group.SyncedAt = time.Now().UTC().UnixMilli()
+		}
 	}
 	if err != nil {
 		return ssoAPIError(event, err, "group-members")

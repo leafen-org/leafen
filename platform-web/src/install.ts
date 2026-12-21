@@ -6,9 +6,10 @@
 // bar, Safari's File › Add to Dock, a phone's Add to Home Screen. Leafen
 // offers no install of its own.
 
-/** Names the app's manifest and icon in the page, for the browser to install it by. */
+/** Names the app's manifest and icon in the page, for the browser to install it by, and the icon its tab shows, as a service's tab shows its own. */
 export function nameApp(manifest: string, icon: string): void {
-  for (const [rel, href] of [["manifest", manifest], ["apple-touch-icon", icon]] as const) {
+  const named: [string, string][] = [["manifest", manifest], ["apple-touch-icon", icon], ["icon", icon]];
+  for (const [rel, href] of named) {
     let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
     if (!link) {
       link = document.createElement("link");

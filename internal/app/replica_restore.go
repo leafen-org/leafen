@@ -220,7 +220,10 @@ func requestReplicaRestore(event *core.RequestEvent) error {
 		return apiError(event, http.StatusNotFound, errorCodeReplicaUnavailable, "There's no replica in this place.")
 	}
 	if !source.readable {
-		return apiError(event, http.StatusUnprocessableEntity, errorCodeReplicaUnavailable, "The backup password doesn't open this replica.")
+		// Sealed under a key this server doesn't hold: its recovery code or
+		// password opens the backups here first (openBackupsWith).
+		return apiError(event, http.StatusUnprocessableEntity, errorCodeReplicaUnavailable,
+			"This server can't open the replica yet: open the backups with their recovery code or password first.")
 	}
 	input := administratorReplicaRestoreInput{}
 	if err := event.BindBody(&input); err != nil {

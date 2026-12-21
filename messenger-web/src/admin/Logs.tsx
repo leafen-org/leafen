@@ -1,5 +1,6 @@
 // What administrators did, the latest first.
-import { callMethod, list, nextCursor } from "../api";
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
+import { callMethod, list, nextCursor } from "./adminCalls";
 import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
 import type { Word } from "../words";
@@ -36,6 +37,14 @@ const SAID: Record<string, Word> = {
   user_added_to_team: "logUserAddedToTeam",
   user_joined_team: "logUserJoinedTeam",
   user_left_team: "logUserLeftTeam",
+  user_removed_from_team: "logUserRemovedFromTeam",
+  usergroup_workspace_connected: "logGroupConnected",
+  usergroup_workspace_disconnected: "logGroupDisconnected",
+  usergroup_workspace_required: "logGroupRequired",
+  usergroup_workspace_optional: "logGroupOptional",
+  usergroup_channels_changed: "logGroupChannels",
+  usergroup_mention_on: "logGroupMention",
+  usergroup_mention_off: "logGroupNoMention",
   private_channel_converted_to_public: "logChannelPublic",
   channel_retention_changed: "logChannelKeeps",
   channel_posting_pref_changed: "logChannelRules",
@@ -65,14 +74,19 @@ const SAID: Record<string, Word> = {
   slack_channel_disconnected: "logSlackChannelLeft",
 };
 
+// What was found in a file or a canvas is settled by its name.
+const OF_FILES: Record<string, Word> = { dlp_violation_dismiss: "logDlpFileSeen", dlp_violation_restore: "logDlpFileBack", dlp_violation_delete: "logDlpFileDropped" };
+
 export default function Logs({ t, language }: AdminShared) {
   const read = useRead<Entry>("logs", async (cursor) => {
     const answer = await callMethod("admin.logs.list", cursor ? { cursor } : {});
     return answer.ok ? { items: list<Entry>(answer, "entries") ?? [], next: nextCursor(answer) } : { why: answer.error };
   });
+  const saidOf = (one: Entry) => ((one.entity.type as unknown) === "file" && OF_FILES[one.action]) || SAID[one.action];
+  // A file's name goes into its line as a file's name does (fileNameInLine).
   const what = (one: Entry) => {
     const entity = Object.values(one.entity).find((value) => value && typeof value === "object");
-    return entity?.name || entity?.id || "";
+    return ((one.entity.type as unknown) === "file" ? fileNameInLine(entity?.name ?? "") : entity?.name) || entity?.id || "";
   };
   return (
     <>
@@ -84,13 +98,13 @@ export default function Logs({ t, language }: AdminShared) {
             {read.items.map((one) => (
               <tr key={one.id}>
                 <td>{new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(one.date_create * 1000))}</td>
-                <td>{one.actor.user?.name}</td>
-                <td>{SAID[one.action] ? t(SAID[one.action]!, { name: what(one) }) : `${one.action} ${what(one)}`}</td>
+                <td>{one.actor.user?.name || (typeof one.details?.usergroup_name === "string" && t("logByGroup", { group: one.details.usergroup_name }))}</td>
+                <td>{saidOf(one) ? t(saidOf(one)!, { name: what(one) }) : `${one.action} ${what(one)}`}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <ReadEnd t={t} read={read} />
+        <ReadEnd t={t} read={read} words={t("logsFailed")} />
         {read.known && read.items.length === 0 && <p className="m-empty">{t("logNone")}</p>}
       </div>
     </>

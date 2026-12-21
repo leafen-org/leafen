@@ -20,6 +20,8 @@ let last: HTMLElement | null = null;
 const inWindow = new WeakMap<HTMLElement, HTMLElement>();
 
 const windowNow = () => [...document.querySelectorAll<HTMLElement>(windows)].at(-1);
+/** Whether a window is over the page: it has the keys. */
+export const windowOver = () => Boolean(windowNow());
 const there = (one: HTMLElement | null | undefined) => (one?.isConnected && one.checkVisibility() ? one : null);
 function give(to: HTMLElement | null | undefined): void {
   to?.focus({ preventScroll: true });
@@ -34,6 +36,18 @@ const besideDocument = ".doc-outline, .doc-outline-open";
 function documentIn(stage: HTMLElement): HTMLElement | null {
   if (last?.isConnected && stage.contains(last) && !last.closest(besideDocument)) return last;
   return stage.querySelector<HTMLElement>(".studio-stage:not([hidden]) iframe, canvas:not([hidden])");
+}
+
+/**
+ * Puts an editor aside while what it has is read another way over it — a presentation in Commenting or Viewing
+ * (deckModes.tsx), a document's suggestions previewed (changesPreview.ts) — or takes it back: neither its canvas nor the
+ * box beside it the engine types through (which has the keys while a slide's or a cell's words are edited) takes a press
+ * or a key meanwhile, so the keys given back as a menu or a window goes go to neither, and the engine can't take them itself.
+ */
+export function editorAside(canvas: HTMLCanvasElement | null, aside: boolean): void {
+  if (!canvas) return;
+  canvas.inert = aside;
+  for (const box of canvas.parentElement?.querySelectorAll<HTMLElement>(":scope > input") ?? []) box.inert = aside;
 }
 
 /** Gives an editor's document the keys, unless a window is over it. */

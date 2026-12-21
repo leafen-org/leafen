@@ -22,7 +22,7 @@ func mountPlatform() {
 		Answers: service.Answers, Changes: service.Changes, Delivery: service.Delivery, Departure: service.Departure,
 		AgentAsks: service.AgentAsks, AppQuestion: service.AppQuestion, ToolGroups: service.ToolGroups, AppsInstalled: service.AppsInstalled,
 		Shutdown: service.Shutdown, AppNames: service.AppNames, AppSlugs: service.AppSlugs, Methods: service.Methods, OpenToAnyone: service.OpenToAnyone,
-		FrameRoutes: service.FrameRoutes,
+		FrameRoutes: service.FrameRoutes, BuildFiles: service.BuildFiles, Guest: service.Guest,
 		AppPasswordPaths: func() []app.AppPasswordPath {
 			paths := []app.AppPasswordPath{}
 			for _, path := range service.AppPasswordPaths {
@@ -34,6 +34,13 @@ func mountPlatform() {
 			apps := []app.ServicePagesApp{}
 			for _, each := range service.PagesApps(ctx, userID, all) {
 				apps = append(apps, app.ServicePagesApp(each))
+			}
+			return apps
+		},
+		StartApps: func(ctx context.Context, userID string) []app.ServiceStartApp {
+			apps := []app.ServiceStartApp{}
+			for _, each := range service.StartApps(ctx, userID) {
+				apps = append(apps, app.ServiceStartApp(each))
 			}
 			return apps
 		},

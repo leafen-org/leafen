@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { FileText } from "@/icons/leafen";
 import { DataSourceMark } from "@/components/database/DataSourceMark";
 import { dataSourceDisplayTitle, untitledDatabaseSourcesName } from "@/components/editor/databaseTitles";
@@ -291,7 +292,7 @@ export function SearchResults({
                         page's files hold the words, whose lines the preview shows under their own names. */}
                     {inFile && hit.file ? (
                       <span className={styles.resultFile} data-search-file>
-                        <FileText size="small" aria-hidden="true" /><span {...ownWords()}>{hit.file.name}</span>
+                        <FileText size="small" aria-hidden="true" /><span {...ownWords()}>{shownFileName(hit.file.name)}</span>
                         {hit.file.others ? <span className={styles.resultFileMore} data-search-file-more>
                           {t("searchDialog:moreFiles", { count: hit.file.others })}</span> : null}
                       </span>

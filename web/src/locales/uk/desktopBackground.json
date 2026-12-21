@@ -24,6 +24,7 @@
   "shortcutModifierMac": "У сполученні клавіш має бути Option, Control або Command",
   "shortcutModifierWindows": "У сполученні клавіш має бути Control або Alt",
   "shortcutTaken": "{{shortcut}} уже використовується",
+  "shortcutRefusedLinux": "{{shortcut}} не можна використати: ним уже користується інший застосунок, або цей робочий стіл не передав його Leafen. Виберіть інше сполучення клавіш або відкрийте пошук зі значка Leafen у системному лотку.",
   "failed": "Не вдалося змінити налаштування. Спробуйте ще раз.",
   "finishSkipped": "Завершити пропущене під час встановлення",
   "finishSkippedSection": "Встановлення",

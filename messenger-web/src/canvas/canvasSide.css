@@ -1,0 +1,317 @@
+/* What stands round a canvas: its ⋮ in a conversation's tab, its history and
+   details beside it, whose version is shown, and the line saying it is only
+   read. Colors only by the palette's names (palettes.css). */
+.m-canvas-whole {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.m-canvas-whole[hidden] {
+  display: none;
+}
+.m-canvas-with {
+  flex: 1;
+  display: flex;
+  min-block-size: 0;
+}
+.m-canvas-with > .m-canvas {
+  min-inline-size: 0;
+}
+.m-canvas > .m-canvas-top {
+  inset-block-start: 23px;
+  inset-inline-end: 24px;
+}
+.m-icon-button.m-canvas-more {
+  inline-size: 34px;
+  block-size: 34px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+}
+.m-canvas-top .m-canvas-menu {
+  inset-inline: auto 0;
+}
+
+.m-canvas-menu .m-submenu > button {
+  white-space: nowrap;
+}
+
+/* At the end of a block, in the right margin: its reactions and comments. */
+.m-canvas-margin {
+  position: absolute;
+  inset-inline-end: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+}
+.m-canvas-margin:has(> .m-canvas-pills) {
+  z-index: 30;
+}
+.m-canvas-put {
+  font-size: 12px;
+}
+.m-canvas-pills {
+  position: absolute;
+  inset-inline-end: calc(100% + 4px);
+  z-index: 30;
+  display: flex;
+  gap: 4px;
+  padding: 7px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+}
+
+/* Beside it: 330 at a window of 1168, 414 at 1440 and over, as Slack's. */
+.m-canvas-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: min(414px, max(330px, 40%));
+  min-block-size: 0;
+  border-inline-start: 1px solid var(--m-line);
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-canvas-side-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  block-size: 50px;
+  padding-inline: 16px 8px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-canvas-side-head h2 {
+  margin: 0;
+  color: var(--m-text-bright);
+  font: 700 15px / 22px var(--m-font);
+}
+.m-canvas-side-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 8px 14px 16px 16px;
+}
+
+.m-canvas-side-tabs {
+  flex: none;
+  display: flex;
+  gap: 28px;
+  padding-inline: 8px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-canvas-side-tabs > button {
+  padding: 5px 0 4px;
+  border-block-end: 2px solid var(--m-clear);
+  color: var(--m-text-dim);
+  font: 700 13px / 18px var(--m-font);
+}
+.m-canvas-side-tabs > button[aria-selected="true"] {
+  border-color: var(--m-text-bright);
+  color: var(--m-text-bright);
+}
+.m-canvas-side-card {
+  margin-block-start: 8px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-band);
+}
+.m-canvas-side-card > strong {
+  color: var(--m-text-bright);
+  font-size: 18px;
+  line-height: 24px;
+}
+.m-canvas-side-card > p {
+  margin-block: 8px 16px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-canvas-side-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding-inline: 4px;
+}
+.m-canvas-side-line > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-canvas-side-body > .m-outline {
+  margin-block-start: 8px;
+}
+.m-canvas-variable {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 4px 6px;
+  border-radius: 4px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+}
+.m-canvas-variable-ask label {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+.m-canvas-variable-ask label > small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-canvas-variable-ask :is(input, select) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 36px;
+  padding-inline: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 15px var(--m-font);
+}
+
+/* The history: each day a card, in it each sitting under its time. */
+.m-history-day + .m-history-day {
+  margin-block-start: 8px;
+}
+.m-history-day > h3 {
+  margin: 0;
+  padding-block: 0 9px;
+  padding-inline: 12px;
+  color: var(--m-text-bright);
+  font: 700 15px / 22px var(--m-font);
+}
+.m-history-day > div {
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-history-sitting {
+  padding: 8px;
+}
+.m-history-sitting + .m-history-sitting {
+  border-block-start: 1px solid var(--m-line);
+}
+.m-history-sitting > p {
+  margin: 0;
+  padding-block: 4px 8px;
+  padding-inline: 4px;
+  color: var(--m-text-dim);
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-history-sitting > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 32px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  color: var(--m-text);
+  font-size: 15px;
+  text-align: start;
+}
+.m-history-sitting > button:hover {
+  background: var(--m-hover);
+}
+.m-history-sitting > button > strong {
+  flex: 1;
+  overflow: hidden;
+  padding-inline-start: 4px;
+  color: var(--m-text-bright);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-history-sitting > button > em {
+  padding: 2px 11px 3px;
+  border-radius: 14px;
+  background: var(--m-link-soft);
+  color: var(--m-text);
+  font-style: normal;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.m-history-sitting > button > span:last-child {
+  color: var(--m-text-dim);
+  white-space: nowrap;
+}
+.m-history-sitting > button[aria-current="true"],
+.m-history-sitting > button[aria-current="true"] > :is(strong, span:last-child, em) {
+  background: var(--m-link);
+  color: var(--m-on-accent);
+}
+.m-canvas-past > .m-canvas-page {
+  padding-block-end: 24px;
+}
+.m-canvas-shown {
+  justify-content: flex-end;
+  color: var(--m-text);
+  font-size: 15px;
+}
+/* Whose version it is, and putting it back. */
+.m-canvas-whose {
+  flex: none;
+  box-sizing: border-box;
+  min-block-size: 92px;
+  margin: 0 20px 20px;
+  padding: 24px 28px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  text-align: center;
+}
+.m-canvas-whose > p {
+  margin: 0;
+  padding-block: 9px 13px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-canvas-whose > p:last-child {
+  padding-block-end: 9px;
+}
+.m-canvas-whose .m-green {
+  block-size: 36px;
+  padding-inline: 12px;
+  border-radius: 8px;
+}
+.m-canvas-reading {
+  flex: none;
+  margin: 0;
+  padding: 13px 16px;
+  background: var(--m-hover);
+  color: var(--m-text-bright);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+}
+.m-canvas-reading > button {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* On a phone they stand under it. */
+@media (max-width: 767px) {
+  .m-canvas-with {
+    flex-direction: column;
+  }
+  .m-canvas-side,
+  .m-canvas-with > .m-given-details {
+    inline-size: 100%;
+    block-size: 45%;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--m-line);
+  }
+  .m-canvas-whose {
+    min-block-size: 0;
+    margin: 0 12px 12px;
+    padding: 8px 12px;
+  }
+}

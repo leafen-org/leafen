@@ -61,14 +61,23 @@ type requestLimitDefinition struct {
 	// programs marks the limit of a person's programs signing in with their
 	// app passwords, whatever path they ask for.
 	programs bool
+	// frames marks the limit of what frames with no origin read
+	// (request_limit_crowds.go).
+	frames bool
+	// batches marks the limit of what someone signed in reads in batches
+	// (request_limit_batches.go).
+	batches bool
 }
 
 var productionRequestLimits = []requestLimitDefinition{
 	{label: "programs", max: requestLimitPrograms, programs: true},
+	{label: "frames", max: requestLimitFrames, frames: true},
 	{label: "POST /api/leafen/v1/auth/register", max: requestLimitSignUp},
 	{label: "POST /api/leafen/v1/auth/login", max: requestLimitSignIn},
 	// Finding a company's sign-in by an email's domain is tried as sign-in is.
 	{label: "POST /api/leafen/v1/auth/saml/find", max: requestLimitSignIn},
+	// So is ending a sign-in by half its signature (auth_sign_in_end.go).
+	{label: "POST /api/leafen/v1/auth/sessions/end", max: requestLimitSignIn},
 	{label: "/api/leafen/v1/auth/", max: requestLimitAuth},
 	{label: "/api/leafen/v1/files/", max: requestLimitStorage},
 	{label: "/api/leafen/v1/collaboration/", max: requestLimitEvents},
@@ -79,6 +88,7 @@ var productionRequestLimits = []requestLimitDefinition{
 	{label: "POST /oauth/register", max: requestLimitMCPRegistration},
 	{label: "/oauth/", max: requestLimitAuth},
 	{label: "/mcp", max: requestLimitFunctions},
+	{label: "batches", max: requestLimitFunctions, weighted: true, batches: true},
 	{label: "/api/leafen/v1/", max: requestLimitFunctions, weighted: true},
 	{label: "/", max: requestLimitGlobal, weighted: true},
 }
@@ -101,11 +111,15 @@ func registerRequestLimits(event *core.ServeEvent) {
 		if development {
 			maximum = requestLimitDevelopmentMax
 		}
-		limits = append(limits, requestLimit{
+		limit := requestLimit{
 			definition: definition,
 			windows:    newRequestWindowLimiter(maximum, requestLimitWindowSeconds*time.Second),
 			shared:     newRequestWindowLimiter(maximum*requestLimitHiddenShare, requestLimitWindowSeconds*time.Second),
-		})
+		}
+		if definition.frames {
+			limit.frames = newFrameRouteSet(frameRoutes())
+		}
+		limits = append(limits, limit)
 	}
 
 	registerRequestWindows(event.App, development)
@@ -125,8 +139,27 @@ func registerRequestLimits(event *core.ServeEvent) {
 type requestLimit struct {
 	definition requestLimitDefinition
 	windows    *requestWindowLimiter
-	// shared counts all the browsers behind one hidden address together.
+	// shared counts all the browsers behind one hidden address together, or
+	// all the guests at an address.
 	shared *requestWindowLimiter
+	// frames are the routes a limit of frames counts.
+	frames frameRouteSet
+}
+
+// counts says whether the limit is the one for a request: of one a person's
+// program makes (program), the programs', of a frame's read the frames', of a
+// read in someone's batch the batches', and of any other the one whose label
+// names it.
+func (limit requestLimit) counts(event *core.RequestEvent, program string) bool {
+	switch {
+	case limit.definition.programs || program != "":
+		return limit.definition.programs && program != ""
+	case limit.definition.frames:
+		return limit.frames.has(event.Request)
+	case limit.definition.batches:
+		return requestReadInBatch(event)
+	}
+	return requestLimitMatches(limit.definition.label, event.Request)
 }
 
 // admitRequestLimits counts a request, by its weight, against the first
@@ -137,19 +170,15 @@ func admitRequestLimits(event *core.RequestEvent, limits []requestLimit) error {
 	if event.HasSuperuserAuth() || !requestLimitsCount(event.Request) {
 		return event.Next()
 	}
-	// A build's own files never change and cost little to answer: counted, a
-	// browser opening many tabs for the first time refuses itself its screens
-	// (2026-11-05: a sign-in landed on the error card over a 429 for a module).
-	if path := event.Request.URL.Path; strings.HasPrefix(path, "/assets/") || strings.HasPrefix(path, "/fonts/") {
+	if requestBuildFile(event.Request) {
 		return event.Next()
 	}
 	program := requestLimitProgramPerson(event)
 	for _, limit := range limits {
-		if limit.definition.programs != (program != "") ||
-			program == "" && !requestLimitMatches(limit.definition.label, event.Request) {
+		if !limit.counts(event, program) {
 			continue
 		}
-		holder, shared := requestLimitHolders(event)
+		holder, shared := requestLimitCountedAs(event)
 		if program != "" {
 			holder, shared = "person:"+program, ""
 		}
@@ -213,11 +242,18 @@ func requestLimitHolders(event *core.RequestEvent) (holder, shared string) {
 // name and languages, which tell the office's apart well enough to share no
 // count while each has its own wrong tries.
 func requestLimitClient(event *core.RequestEvent) string {
-	address := "address:" + requestLimitAddress(event.RealIP())
-	if !requestAddressHidden(event.Request) {
+	return requestLimitClientOf(event.Request)
+}
+
+// requestLimitClientOf is requestLimitClient for code that holds the request
+// rather than its event: by the same address RealIP() gives
+// (requestClientAddress).
+func requestLimitClientOf(request *http.Request) string {
+	address := "address:" + requestLimitAddress(requestClientAddress(request))
+	if !requestAddressHidden(request) {
 		return address
 	}
-	browser := sha256.Sum256([]byte(event.Request.UserAgent() + "\x00" + event.Request.Header.Get("Accept-Language")))
+	browser := sha256.Sum256([]byte(request.UserAgent() + "\x00" + request.Header.Get("Accept-Language")))
 	return address + "~" + hex.EncodeToString(browser[:8])
 }
 

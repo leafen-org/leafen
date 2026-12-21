@@ -226,7 +226,7 @@ func appDataReadTitle(app core.App, personID, kind, target string) string {
 	case "page":
 		// dropped read: a title only; unread, the read is listed untitled
 		if read, err := authorizePage(app, personID, target, permissionWorkspaceRead); err == nil && read.Page != nil {
-			return strings.TrimSpace(read.Page.GetString("title"))
+			return strings.TrimSpace(pageTitleAsRead(app, personID, read.Page))
 		}
 	case "workspace":
 		// Its owner reads it as its members do: the workspace's own reading

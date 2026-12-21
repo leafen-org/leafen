@@ -163,12 +163,12 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 			}
 			return nil, "", err
 		}
-		if err := nameDeletedDatabaseRowHolder(app, &entry.item); err != nil {
+		if err := nameDeletedDatabaseRowHolder(app, userID, &entry.item); err != nil {
 			return nil, "", err
 		}
 		kept = append(kept, entry)
 	}
-	items, err := nameDeletedDatabaseLines(app, kept)
+	items, err := nameDeletedDatabaseLines(app, userID, kept)
 	if err != nil {
 		return nil, "", err
 	}
@@ -184,7 +184,7 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 // in the trash — a row's body, a template's — which the app's page list
 // doesn't hold: the trash's line places the database below it ("… / 행
 // 하나"), the same as one from a page's body.
-func nameDeletedDatabaseRowHolder(app core.App, item *deletedDatabase) error {
+func nameDeletedDatabaseRowHolder(app core.App, readerID string, item *deletedDatabase) error {
 	holder := struct {
 		Title string `db:"title"`
 	}{}
@@ -197,6 +197,6 @@ func nameDeletedDatabaseRowHolder(app core.App, item *deletedDatabase) error {
 	if err != nil {
 		return err
 	}
-	item.HolderRow, item.HolderTitle = true, holder.Title
+	item.HolderRow, item.HolderTitle = true, rowTitleAsRead(app, readerID, item.PageID, holder.Title)
 	return nil
 }

@@ -1,3 +1,4 @@
+import { authErrorCodes } from "@/authWire.generated";
 import { enterpriseSAMLErrorCodes } from "@/enterpriseSAMLWire.generated";
 
 // The server's SAML codes, each told by one class, in one place for every
@@ -13,7 +14,8 @@ export type SAMLRefusalClass =
   | "saml-dependency-unavailable"
   | "saml-identity-denied"
   | "saml-provider-not-found"
-  | "saml-response-invalid";
+  | "saml-response-invalid"
+  | "provider-email-unverified";
 
 const RESPONSE_CODES: ReadonlySet<string> = new Set([
   enterpriseSAMLErrorCodes.responseInvalid, enterpriseSAMLErrorCodes.requestMismatch,
@@ -30,7 +32,9 @@ export function samlRefusalClass(
   if (code === enterpriseSAMLErrorCodes.required) {
     return signIn || contextKey.startsWith("accountSecurity.") ? "organization-sso-required" : null;
   }
-  if (code === enterpriseSAMLErrorCodes.identityDenied) return "saml-identity-denied";
+  // A connection's OIDC login refuses as its SAML one does; an address its provider doesn't vouch for has its own words.
+  if (code === enterpriseSAMLErrorCodes.identityDenied || code === authErrorCodes.providerIdentityDenied) return "saml-identity-denied";
+  if (code === authErrorCodes.providerEmailUnverified) return "provider-email-unverified";
   if (code === enterpriseSAMLErrorCodes.accountCreationOff) return "saml-account-creation-off";
   if (RESPONSE_CODES.has(code)) return "saml-response-invalid";
   if (code === enterpriseSAMLErrorCodes.unavailable) {

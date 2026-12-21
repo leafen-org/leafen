@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/drive/store"
+	"leafen.org/leafen/internal/filetext"
 )
 
 // The words of files, read for search out of their current versions after
@@ -17,7 +18,7 @@ import (
 // ExtractText reads the text out of a file's bytes for search, as the
 // server's documents do; nil until the server hands its reader over, and
 // then an item is found by its name and description only.
-var ExtractText func(ctx context.Context, mimeType, name string, source io.ReaderAt, size int64) (text string, cut bool, err error)
+var ExtractText func(ctx context.Context, mimeType, name string, source io.ReaderAt, size int64) (filetext.Reading, error)
 
 // textTries is how often a file's text is tried before it is kept as one
 // that couldn't be read; each try waits longer (textRetry).
@@ -124,15 +125,19 @@ func (api *API) readTexts(ctx context.Context) (bool, error) {
 		if at > 0 && time.Now().After(until) {
 			return true, nil
 		}
-		// A file larger than the text read from one isn't read: its name is what search finds.
+		// A file larger than the text read from one isn't read: its name is what search finds, and whether it holds
+		// suggested edits isn't known.
 		if p.size > textMost {
+			if err := keepSuggested(ctx, db, p.id, p.revision, seenIn(filetext.Reading{}, true, p.mimeType, p.name)); err != nil {
+				return false, err
+			}
 			if err := settleText(ctx, db, p); err != nil {
 				return false, err
 			}
 			continue
 		}
 		within, cancel := context.WithTimeout(ctx, textWait)
-		text, cut, readErr := api.readText(within, p.key, p.mimeType, p.name)
+		read, readErr := api.readText(within, p.key, p.mimeType, p.name)
 		cancel()
 		if ctx.Err() != nil {
 			return false, ctx.Err()
@@ -148,7 +153,7 @@ func (api *API) readTexts(ctx context.Context) (bool, error) {
 			}
 			continue
 		}
-		if err := api.keepText(ctx, p, text, cut, readErr != nil); err != nil {
+		if err := api.keepText(ctx, p, read, readErr != nil); err != nil {
 			return false, err
 		}
 	}
@@ -157,19 +162,23 @@ func (api *API) readTexts(ctx context.Context) (bool, error) {
 
 // keepText keeps what was read of a version: its words, whether they stop
 // short of the rest, or that it couldn't be read. The search finds the file
-// by them from here on, and an export gives them (exportFile).
-func (api *API) keepText(ctx context.Context, p pendingRead, text string, cut, failed bool) error {
+// by them from here on, and an export gives them (exportFile); whether it holds
+// suggested edits is kept beside them (suggestions.go).
+func (api *API) keepText(ctx context.Context, p pendingRead, read filetext.Reading, failed bool) error {
 	db := api.store.DB()
 	// Only while the version is still the file's.
 	kept, err := db.ExecContext(ctx, `INSERT INTO file_texts (file_id, revision_id, text, cut, failed)
 		SELECT id, head_revision_id, ?, ?, ? FROM files WHERE id = ? AND head_revision_id = ?
 		ON CONFLICT (file_id) DO UPDATE SET revision_id = excluded.revision_id, text = excluded.text, cut = excluded.cut,
-		failed = excluded.failed`, text, boolInt(cut), boolInt(failed), p.id, p.revision)
+		failed = excluded.failed`, read.Text, boolInt(read.Cut), boolInt(failed), p.id, p.revision)
 	if err != nil {
 		return err
 	}
 	if count, _ := kept.RowsAffected(); count == 0 {
 		return nil
+	}
+	if err := keepSuggested(ctx, db, p.id, p.revision, seenIn(read, failed, p.mimeType, p.name)); err != nil {
+		return err
 	}
 	if index := api.searchIndex(); index != nil {
 		if err := api.reindex(ctx, index, p.id); err != nil {
@@ -224,17 +233,17 @@ func (api *API) textOf(ctx context.Context, item *file) (string, bool, error) {
 	if text, cut, found, err := look(); found || err != nil {
 		return text, cut, err
 	}
-	text, cut, err := api.readNow(ctx, p.key, p.mimeType, p.name)
+	read, err := api.readNow(ctx, p.key, p.mimeType, p.name)
 	var bad *unreadable
 	if err != nil && !errors.As(err, &bad) {
 		return "", false, err
 	}
 	if bad == nil {
-		if err := api.keepText(ctx, p, text, cut, false); err != nil {
+		if err := api.keepText(ctx, p, read, false); err != nil {
 			return "", false, err
 		}
 	}
-	return text, cut, err
+	return read.Text, read.Cut, err
 }
 
 func takeReader(ctx context.Context) (func(), error) {
@@ -247,10 +256,10 @@ func takeReader(ctx context.Context) (func(), error) {
 }
 
 // readText reads a file's text, once a reader is free (textReaders).
-func (api *API) readText(ctx context.Context, key, mimeType, name string) (string, bool, error) {
+func (api *API) readText(ctx context.Context, key, mimeType, name string) (filetext.Reading, error) {
 	release, err := takeReader(ctx)
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	defer release()
 	return api.readNow(ctx, key, mimeType, name)
@@ -258,25 +267,26 @@ func (api *API) readText(ctx context.Context, key, mimeType, name string) (strin
 
 // readNow reads a file's text, an error for one that couldn't be read — its
 // content, or the reader on it — not an empty text.
-func (api *API) readNow(ctx context.Context, key, mimeType, name string) (string, bool, error) {
+func (api *API) readNow(ctx context.Context, key, mimeType, name string) (filetext.Reading, error) {
 	// A text file's words are its content, as Google's search finds them.
 	if plainText(mimeType) {
-		return api.readPlain(ctx, key)
+		text, cut, err := api.readPlain(ctx, key)
+		return filetext.Reading{Text: text, Cut: cut}, err
 	}
 	reader, err := api.openContent(ctx, key)
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	content, err := io.ReadAll(io.LimitReader(reader, textMost))
 	reader.Close()
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
-	text, cut, err := ExtractText(ctx, mimeType, name, bytes.NewReader(content), int64(len(content)))
+	read, err := ExtractText(ctx, mimeType, name, bytes.NewReader(content), int64(len(content)))
 	if err != nil && ctx.Err() == nil {
 		err = &unreadable{err}
 	}
-	return text, cut, err
+	return read, err
 }
 
 // unreadable is why the reader couldn't read a file whose bytes it had: the

@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"time"
 )
@@ -114,27 +113,31 @@ type Workflow struct {
 	// Bot is whom its messages come from, its picture the workflow's.
 	Bot int64
 	// Link names it in its address, Secret its web request's.
-	Link, Secret     string
-	Usable, Copyable string
-	CreatedBy        int64
-	CreatedAt        int64
-	UpdatedBy        int64
-	UpdatedAt        int64
-	PublishedBy      int64
-	PublishedAt      int64 // when it was last published, kept when taken back
-	NextAt           int64
-	Deleted          bool
+	Link                 string
+	Secret               Secret
+	Usable, Copyable     string
+	CreatedBy, CreatedAt int64
+	UpdatedBy            int64
+	UpdatedAt            int64
+	PublishedBy          int64
+	PublishedAt          int64 // when it was last published, kept when taken back
+	NextAt               int64
+	Deleted              bool
+	// App is the app it is of, "" for one people made, AppWorkflow which of
+	// the app's, AppTrigger what starts it, as the app said it (JSON), and
+	// Reach whom it names, where it is for them alone (JSON; app_workflows.go).
+	App, AppWorkflow, AppTrigger, Reach string
 }
 
 const workflowColumns = `w.id, w.org, w.workspace, w.title, w.about, w.draft, ifnull(w.published, ''), w.bot, w.link, w.secret,
 	w.usable, w.copyable, w.created_by, w.created_at, ifnull(w.updated_by, 0), w.updated_at, ifnull(w.published_by, 0), ifnull(w.published_at, 0),
-	ifnull(w.next_at, 0), w.deleted_at IS NOT NULL`
+	ifnull(w.next_at, 0), w.deleted_at IS NOT NULL, w.app, w.app_workflow, w.app_trigger, w.reach`
 
 func scanWorkflow(scan func(...any) error) (Workflow, error) {
 	one := Workflow{}
 	err := scan(&one.ID, &one.Org, &one.Workspace, &one.Title, &one.About, &one.Draft, &one.Published, &one.Bot, &one.Link, &one.Secret,
 		&one.Usable, &one.Copyable, &one.CreatedBy, &one.CreatedAt, &one.UpdatedBy, &one.UpdatedAt, &one.PublishedBy, &one.PublishedAt,
-		&one.NextAt, &one.Deleted)
+		&one.NextAt, &one.Deleted, &one.App, &one.AppWorkflow, &one.AppTrigger, &one.Reach)
 	if errors.Is(err, sql.ErrNoRows) {
 		return one, ErrNotFound
 	}
@@ -171,9 +174,9 @@ func (store *Store) WorkflowByLink(ctx context.Context, link string) (Workflow, 
 // Workflows are a workspace's workflows a person finds, the last changed
 // first: those published they may use, and those they manage.
 func (store *Store) Workflows(ctx context.Context, workspace string, viewer int64) ([]Workflow, error) {
-	return store.workflows(ctx, `WHERE w.workspace = ?1 AND w.deleted_at IS NULL AND (
+	return store.workflows(ctx, `WHERE w.workspace = ?1 AND w.deleted_at IS NULL AND CASE WHEN w.app != '' THEN w.published IS NOT NULL AND `+appReaches("?2")+` ELSE (
 		EXISTS (SELECT 1 FROM workflow_people WHERE workflow = w.id AND user = ?2 AND manages = 1)
-		OR w.published IS NOT NULL AND (w.usable = 'everyone' OR w.usable = 'chosen' AND EXISTS (SELECT 1 FROM workflow_people WHERE workflow = w.id AND user = ?2)))
+		OR w.published IS NOT NULL AND (w.usable = 'everyone' OR w.usable = 'chosen' AND EXISTS (SELECT 1 FROM workflow_people WHERE workflow = w.id AND user = ?2))) END
 		ORDER BY w.updated_at DESC`, workspace, viewer)
 }
 
@@ -187,6 +190,14 @@ func (store *Store) AllWorkflows(ctx context.Context, workspace, text string, af
 // WorkflowRole is what a person may do with a workflow: "manager", "user"
 // for one who may start it, "".
 func (store *Store) WorkflowRole(ctx context.Context, workflow Workflow, user int64) (string, error) {
+	// An app's is changed by its app alone.
+	if workflow.App != "" {
+		may, err := store.appWorkflowFor(ctx, workflow.ID, user)
+		if err != nil || !may {
+			return "", err
+		}
+		return "user", nil
+	}
 	var manages sql.NullBool
 	err := store.db.QueryRowContext(ctx, `SELECT manages FROM workflow_people WHERE workflow = ? AND user = ?`, workflow.ID, user).Scan(&manages)
 	switch {
@@ -317,12 +328,10 @@ func (w *Writer) DeleteWorkflow(id string, at time.Time) error {
 			return err
 		}
 	}
-	for _, gone := range []string{`DELETE FROM workflow_watches WHERE workflow = ?`, `DELETE FROM workflow_featured WHERE workflow = ?`} {
-		if _, err := w.exec(gone, id); err != nil {
-			return err
-		}
+	if _, err := w.exec(`DELETE FROM workflow_watches WHERE workflow = ?`, id); err != nil {
+		return err
 	}
-	return nil
+	return w.forgetChannelWorkflows(id)
 }
 
 // Watching are the published workflows something starts.
@@ -469,103 +478,10 @@ func (w *Writer) TakeRun(id, waitingFor string) (run Run, waited int64, err erro
 	return run, waited, nil
 }
 
-// stepAnswersNamed keeps what each question an answer answers was called
-// then, so the answers of a question taken out later still have a name.
-const stepAnswersNamed = `
-ALTER TABLE workflow_answers ADD COLUMN labels TEXT NOT NULL DEFAULT '{}';
-`
-
-// Answered keeps what someone answered in a form, with what its questions
-// were called.
-func (w *Writer) Answered(run Run, step string, user int64, answers any, labels map[string]string, at time.Time) error {
-	kept, err := json.Marshal(answers)
-	if err != nil {
-		return err
-	}
-	named, err := json.Marshal(labels)
-	if err != nil {
-		return err
-	}
-	_, err = w.exec(`INSERT INTO workflow_answers (run, workflow, step, user, answers, labels, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		run.ID, run.Workflow, step, user, string(kept), string(named), at.Unix())
-	return err
-}
-
-// FormAnswer is what someone answered in a workflow's form.
-type FormAnswer struct {
-	// Row is its place among them, for reading on after it.
-	Row     int64
-	Step    string
-	User    int64
-	Answers string
-	// Labels are what its questions were called then, by their IDs.
-	Labels string
-	At     int64
-}
-
-// FormAnswerCount is how many answers a workflow's forms have, and the
-// steps they answered, in order.
-func (store *Store) FormAnswerCount(ctx context.Context, workflow string) (int, []string, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT step, count(*) FROM workflow_answers WHERE workflow = ? GROUP BY step ORDER BY step`, workflow)
-	if err != nil {
-		return 0, nil, err
-	}
-	defer rows.Close()
-	total, steps := 0, []string{}
-	for rows.Next() {
-		var step string
-		var count int
-		if err := rows.Scan(&step, &count); err != nil {
-			return 0, nil, err
-		}
-		total, steps = total+count, append(steps, step)
-	}
-	return total, steps, rows.Err()
-}
-
-// FormAnswersOf are a page of a step's answers, the oldest first, after one
-// (its time and row, 0s for the first).
-func (store *Store) FormAnswersOf(ctx context.Context, workflow, step string, afterAt, afterRow int64, limit int) ([]FormAnswer, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT rowid, step, user, answers, labels, answered_at FROM workflow_answers
-		WHERE workflow = ? AND step = ? AND (answered_at, rowid) > (?, ?) ORDER BY answered_at, rowid LIMIT ?`, workflow, step, afterAt, afterRow, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	page := []FormAnswer{}
-	for rows.Next() {
-		one := FormAnswer{}
-		if err := rows.Scan(&one.Row, &one.Step, &one.User, &one.Answers, &one.Labels, &one.At); err != nil {
-			return nil, err
-		}
-		page = append(page, one)
-	}
-	return page, rows.Err()
-}
-
 // ForgetRuns lets go of the runs that ended before a time, their answers
 // staying with their workflow.
 func (w *Writer) ForgetRuns(before time.Time) error {
 	_, err := w.exec(`DELETE FROM workflow_runs WHERE status IN ('completed', 'failed', 'canceled') AND updated_at < ?
 		AND id NOT IN (SELECT run FROM workflow_answers)`, before.Unix())
 	return err
-}
-
-// Featured are the workflows at a conversation's top, in their order.
-func (store *Store) Featured(ctx context.Context, conversation int64) ([]Workflow, error) {
-	return store.workflows(ctx, `JOIN workflow_featured AS f ON f.workflow = w.id
-		WHERE f.conversation = ? AND w.published IS NOT NULL AND w.deleted_at IS NULL ORDER BY f.position`, conversation)
-}
-
-// SetFeatured sets the workflows at a conversation's top.
-func (w *Writer) SetFeatured(conversation int64, workflows []string) error {
-	if _, err := w.exec(`DELETE FROM workflow_featured WHERE conversation = ?`, conversation); err != nil {
-		return err
-	}
-	for at, workflow := range workflows {
-		if _, err := w.exec(`INSERT INTO workflow_featured (conversation, workflow, position) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, conversation, workflow, at); err != nil {
-			return err
-		}
-	}
-	return nil
 }

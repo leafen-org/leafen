@@ -7,8 +7,9 @@ import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { serviceAnswers } from "@leafen/shared-web/serverServices";
 import type { DriveFile } from "../api";
+import type { EngineInfo } from "../engineWire.generated";
 import type { t } from "../i18n";
-import { forgetInstalledApps, knowInstalledApps } from "./apps";
+import { forgetInstalledApps, knowInstalledApps, onInstalledApps } from "./apps";
 import { forgetOutsideEditors, knowOutsideEditors } from "./outside";
 
 export type OfficeKind = "document" | "spreadsheets" | "presentation" | "hwp";
@@ -76,12 +77,11 @@ const ASK_AGAIN_MS = 5000;
 
 /** Where a package's files are for the person, or null without it: asked once a page, and again while the server couldn't say. */
 function packBase(pack: Pack): Promise<string | null> {
-  type Info = { available: boolean; base?: string };
   // A server with the office off has none of its editors, and nothing of its is asked for (serverServices.ts).
   const asked = (checked[pack] ??= serviceAnswers("office").then((office) => ((officeOff = !office) === false
     ? fetchSignedIn(`/office/engine/info?for=${pack}${linked && !loadSession() ? `&file=${encodeURIComponent(linked)}` : ""}`)
     : Promise.resolve(Response.json({ available: false }))))
-    .then((response) => (response.ok ? (response.json() as Promise<Info>) : Promise.reject(new Error(`engine info: ${response.status}`))))
+    .then((response) => (response.ok ? (response.json() as Promise<EngineInfo>) : Promise.reject(new Error(`engine info: ${response.status}`))))
     .then((info) => ((known[pack] = info.available && Boolean(info.base)) ? (info.base ?? null) : null))
     .catch(() => {
       window.setTimeout(() => checked[pack] === asked && delete checked[pack], ASK_AGAIN_MS);
@@ -95,6 +95,21 @@ export function editorsAvailable(): Promise<boolean[]> {
   void knowOutsideEditors();
   void knowInstalledApps();
   return Promise.all((["office", "hwp"] as Pack[]).map((pack) => packBase(pack).then(Boolean)));
+}
+
+/** Draws a screen that offers what opens a file again as it is known: the editors, those outside Leafen, the apps installed. */
+export function useOpeners(): void {
+  const [, told] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const again = () => live && told((times) => times + 1);
+    const stop = onInstalledApps(again);
+    void Promise.all([editorsAvailable(), knowOutsideEditors(), knowInstalledApps()]).then(again);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, []);
 }
 
 /** Whether a kind's editor is known to be there: false until the answer comes. */

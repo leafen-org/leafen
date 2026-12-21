@@ -10,6 +10,7 @@ package messenger
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 
@@ -72,19 +73,18 @@ func (w *web) conversationsHistory(ctx context.Context, call *slackapi.Call) (sl
 			next = forwardCursor + store.TS(page[0].TS)
 		}
 	}
-	cursor := conversationsCursorWire{NextCursor: next}
 	if flag(call, "brief") {
 		messages, err := w.messageObjects(ctx, me, channel, page, true)
 		if err != nil {
 			return nil, err
 		}
-		return slackapi.Result{"messages": messages, "has_more": more, "response_metadata": cursor}, nil
+		return slackapi.Result{"messages": messages, "has_more": more, "response_metadata": conversationsCursorWire{NextCursor: next}}, nil
 	}
 	read, err := w.messagesRead(ctx, me, channel, page)
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Answer(conversationsHistoryAnswer{Messages: read.records, HasMore: more, PinCount: read.pins, ResponseMetadata: cursor}), nil
+	return slackapi.Answer(conversationsHistoryAnswer{Messages: read.records, HasMore: more, PinCount: read.pins, ResponseMetadata: nextPage(next)}), nil
 }
 
 // messageRecords are a conversation's messages as Slack's methods answer
@@ -143,7 +143,22 @@ func (w *web) messagesRead(ctx context.Context, me caller, channel store.Channel
 	if err := w.threadsMarked(ctx, me, channel, records); err != nil {
 		return pageRead{}, err
 	}
-	return pageRead{records: records, people: people, pins: marked.pinned()}, writersTeams(ctx, me.data, people, records)
+	if err := w.rootsOn(ctx, me, channel, records); err != nil {
+		return pageRead{}, err
+	}
+	err = writersTeams(ctx, me.data, people, records)
+	for at := range records {
+		records[at].goesOut()
+	}
+	return pageRead{records: records, people: people, pins: marked.pinned()}, err
+}
+
+// nextPage is where an answer says its next page starts, nil after the last.
+func nextPage(cursor string) *conversationsCursorWire {
+	if cursor == "" {
+		return nil
+	}
+	return &conversationsCursorWire{NextCursor: cursor}
 }
 
 // forwardCursor begins a next_cursor that reads on toward the newest, after
@@ -155,6 +170,30 @@ const forwardCursor = "a"
 // with inclusive), a page read from oldest alone starts there and reads on,
 // and a cursor carries the way the last page read.
 func historyRange(call *slackapi.Call) (store.Range, error) {
+	bounds, err := timeBounds(call)
+	if err != nil {
+		return bounds, err
+	}
+	bounds.FromOldest = bounds.After > 0 && bounds.Before == 0
+	if cursor := arg(call, "cursor"); cursor != "" {
+		text, forward := strings.CutPrefix(cursor, forwardCursor)
+		ts, ok := store.ParseTS(text)
+		if !ok {
+			return bounds, slackapi.Refuse("invalid_cursor")
+		}
+		if forward {
+			bounds.After, bounds.AfterIn, bounds.FromOldest = ts, false, true
+		} else {
+			bounds.Before, bounds.BeforeIn, bounds.FromOldest = ts, false, false
+		}
+	}
+	return bounds, nil
+}
+
+// timeBounds are a call's latest and oldest, as Slack's history and replies
+// take them: each bounds what is read, taking a message at it only with
+// inclusive.
+func timeBounds(call *slackapi.Call) (store.Range, error) {
 	bounds := store.Range{}
 	inclusive := flag(call, "inclusive")
 	for _, bound := range []struct {
@@ -179,19 +218,6 @@ func historyRange(call *slackapi.Call) (store.Range, error) {
 			return bounds, slackapi.Refuse(bound.refusal)
 		}
 		*bound.at, *bound.in = ts, inclusive
-	}
-	bounds.FromOldest = bounds.After > 0 && bounds.Before == 0
-	if cursor := arg(call, "cursor"); cursor != "" {
-		text, forward := strings.CutPrefix(cursor, forwardCursor)
-		ts, ok := store.ParseTS(text)
-		if !ok {
-			return bounds, slackapi.Refuse("invalid_cursor")
-		}
-		if forward {
-			bounds.After, bounds.AfterIn, bounds.FromOldest = ts, false, true
-		} else {
-			bounds.Before, bounds.BeforeIn, bounds.FromOldest = ts, false, false
-		}
 	}
 	return bounds, nil
 }
@@ -316,11 +342,20 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 	if err != nil {
 		return nil, err
 	}
-	said := saying{text: text, blocks: blocks, attachments: attachments, client: arg(call, "client_msg_id"), broadcast: flag(call, "reply_broadcast")}
+	said := saying{text: text, blocks: blocks, attachments: attachments, client: arg(call, "client_msg_id"), broadcast: flag(call, "reply_broadcast"),
+		plain: call.Person.App.ID != "" || call.Args["unfurl_links"] != nil && !flag(call, "unfurl_links")}
 	if thread := arg(call, "thread_ts"); thread != "" {
 		var ok bool
 		if said.thread, ok = store.ParseTS(thread); !ok {
 			return nil, slackapi.Refuse("invalid_thread_ts")
+		}
+	}
+	// A person's own screen that lost the answer sends it again: it is
+	// answered with the message that stands, and nobody hears of it twice.
+	said.once = said.client != "" && me.app == "" && call.Person.App.ID == ""
+	if said.once {
+		if answer, err := w.saidAlready(ctx, me, channel, said.client, flag(call, "sent_already")); answer != nil || err != nil {
+			return answer, err
 		}
 	}
 	if said.metadata, err = saidByApp(ctx, me, call); err != nil {
@@ -334,7 +369,7 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 	var dropped string
 	said.written = func() {
 		if dropped != "" {
-			w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "draft_delete", "draft_id": dropped})
+			w.live.Send([]string{me.account.UserID}, draftDeleted(dropped))
 		}
 		if me.bot != "" {
 			w.statusOver(ctx, me, channel, said.thread)
@@ -351,6 +386,10 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 		}
 		return writer.ReadOwn(channel.PK, me.user.PK, ownThread(said.thread, said.broadcast), ts)
 	})
+	// The first was still being kept as this one came.
+	if errors.Is(err, store.ErrSentAlready) {
+		return w.saidAlready(ctx, me, channel, said.client, false)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -360,7 +399,7 @@ func (w *web) postAs(ctx context.Context, me caller, channel store.Channel, call
 		// whether or not its links unfold.
 		w.answerAutomatically(ctx, me, channel, posted)
 		// Nothing an installed app does has the server go out to an address.
-		if call.Person.App.ID == "" && (call.Args["unfurl_links"] == nil || flag(call, "unfurl_links")) {
+		if !said.plain {
 			w.unfurlLater(me, channel, posted.TS, posted.Text, posted.Blocks, false)
 		}
 	}

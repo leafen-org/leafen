@@ -4,17 +4,19 @@
 // its editors, in this browser. Off, nothing is watched or read. On, a region beside the page holds
 // what is there (the paragraph, the cell, the slide), and a live one says what changed once a key or a
 // press has been drawn; neither takes the keys, which stay the engine's.
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Kind } from "./engine";
 import { t } from "./i18n";
 import type { Control } from "./menus/context/place";
 import { nothingRead, reads, type Read } from "./screenReaderReads";
 
-const keptAt = (kind: Kind) => `leafen:office:screenReader:${kind}`;
+/** The kinds of file it is on or off for: the engines' three, and Hangul. */
+export type ReadKind = Kind | "hwp";
+const keptAt = (kind: ReadKind) => `leafen:office:screenReader:${kind}`;
 const watching = new Set<() => void>();
 
 /** Whether screen reader support is on for a kind of file: off till it is turned on, as the original starts. */
-export function screenReaderOn(kind: Kind): boolean {
+export function screenReaderOn(kind: ReadKind): boolean {
   try {
     return window.localStorage.getItem(keptAt(kind)) === "1";
   } catch {
@@ -22,7 +24,7 @@ export function screenReaderOn(kind: Kind): boolean {
   }
 }
 
-export function setScreenReader(kind: Kind, on: boolean): void {
+export function setScreenReader(kind: ReadKind, on: boolean): void {
   try {
     window.localStorage.setItem(keptAt(kind), on ? "1" : "0");
   } catch {
@@ -31,7 +33,7 @@ export function setScreenReader(kind: Kind, on: boolean): void {
   watching.forEach((told) => told());
 }
 
-const useOn = (kind: Kind) => useSyncExternalStore((told) => (watching.add(told), () => watching.delete(told)), () => screenReaderOn(kind));
+const useOn = (kind: ReadKind) => useSyncExternalStore((told) => (watching.add(told), () => watching.delete(told)), () => screenReaderOn(kind));
 
 /** How long after a key or a press the engine has taken and drawn it. */
 const settles = 150;
@@ -73,7 +75,16 @@ function watchReading(control: Control, kind: Kind, read: (now: Read) => void): 
 /** Out of sight and out of the keys' way, still read. */
 const unseen: CSSProperties = { position: "absolute", insetInlineStart: 0, insetBlockStart: 0, inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" };
 
+/** `watch` tells `read` where the person is as it changes, till what it answers is called. */
+export type Watch = (read: (now: Read) => void) => () => void;
+
+/** An engine's document, read through its own commands. */
 export function ScreenReader({ control, kind }: { control: Control; kind: Kind }) {
+  const watch = useCallback<Watch>((read) => watchReading(control, kind, read), [control, kind]);
+  return <Reading kind={kind} watch={watch} />;
+}
+
+export function Reading({ kind, watch }: { kind: ReadKind; watch: Watch }) {
   const on = useOn(kind);
   const [holds, setHolds] = useState("");
   // Two live regions taken in turn, so the same words said twice are said again.
@@ -81,14 +92,14 @@ export function ScreenReader({ control, kind }: { control: Control; kind: Kind }
   const turn = useRef(0);
   useEffect(() => {
     if (!on) return;
-    const stop = watchReading(control, kind, (now) => {
+    const stop = watch((now) => {
       setHolds(now.holds);
       if (!now.say) return;
       turn.current = 1 - turn.current;
       setSaid(turn.current ? ["", now.say] : [now.say, ""]);
     });
     return () => (stop(), setHolds(""), setSaid(["", ""]));
-  }, [control, kind, on]);
+  }, [watch, on]);
   if (!on) return null;
   return (
     <div style={unseen}>

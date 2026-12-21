@@ -4,7 +4,7 @@
 // each (the messenger's own first three), added and taken away.
 import { useEffect, useState } from "react";
 
-import { callMethod, list } from "../api";
+import { callMethod, list } from "./adminCalls";
 import { type Prefix } from "../channelPrefixes";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";

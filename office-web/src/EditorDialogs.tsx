@@ -1,10 +1,11 @@
 // The windows an editor's own work opens over it: what a save would lose, a
 // file left untouched with changes not yet in the drive, one let go of after
-// that, and what the editors are, told once.
+// that, and what the editors are, told once; and what its stage says in place
+// of the file.
 import { useEffect, useState } from "react";
 import { closeFirstTimeWindow, firstTimeWindowClosed } from "@leafen/shared-web/earlyAccess";
 import { idleRelease } from "./presence";
-import { t } from "./i18n";
+import { t, type MessageKey } from "./i18n";
 import type { LostCell } from "./engine";
 
 export type Keeping = "copy" | "original" | "cancel";
@@ -71,15 +72,14 @@ export function Released() {
 }
 
 // The introduction shows once an account, on whichever of its devices the person first opens an Office file: the account
-// keeps that it was read (shared-web earlyAccess.tsx), and this browser too, where it was kept alone before.
-const introSeen = "leafen:office:intro-seen";
+// keeps that it was read, and this browser by the account (shared-web earlyAccess.tsx), so that another person here has it too.
 
 /** Whether to introduce the editors, once the account has said, and the way to say they were introduced. */
 export function useIntroduction(): [boolean, (shown: boolean) => void] {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const asked = new AbortController();
-    void firstTimeWindowClosed("officeIntro", window.localStorage.getItem(introSeen) === "1", asked.signal)
+    void firstTimeWindowClosed("officeIntro", asked.signal)
       .then((closed) => !closed && !asked.signal.aborted && setShown(true), () => undefined);
     return () => asked.abort();
   }, []);
@@ -87,7 +87,7 @@ export function useIntroduction(): [boolean, (shown: boolean) => void] {
 }
 
 export function Introduction({ onClose }: { onClose: () => void }) {
-  const read = () => (window.localStorage.setItem(introSeen, "1"), closeFirstTimeWindow("officeIntro"), onClose());
+  const read = () => (closeFirstTimeWindow("officeIntro"), onClose());
   return (
     <div className="scrim">
       <div className="dialog" role="dialog" aria-modal="true" aria-label={t("intro.title")} onKeyDown={(event) => event.key === "Escape" && read()}>
@@ -99,4 +99,17 @@ export function Introduction({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
+}
+
+/** Why the file isn't opened, with the way to it in the drive where there is one; or, before anything of it is drawn, that it comes. */
+export function StageSaid({ fileId, said, loading }: { fileId: string; said: { key: MessageKey; values?: Record<string, string> } | null; loading: boolean }) {
+  if (said) {
+    return (
+      <div className="office-message">
+        <p>{t(said.key, said.values)}</p>
+        {said.key !== "home.off" && <a className="pill" href={`/drive/file/d/${encodeURIComponent(fileId)}/view`}>{t("editor.openInDrive")}</a>}
+      </div>
+    );
+  }
+  return loading ? <div className="office-message">{t("app.loading")}</div> : null;
 }

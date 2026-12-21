@@ -12,15 +12,16 @@ import (
 // The organization (Google's customers) and its organizational units
 // (orgunits).
 
-// organization is the organization a request's {customer} names: the
-// server's one, as my_customer or by its ID.
-func (api *API) organization(response http.ResponseWriter, request *http.Request) (directory.Organization, bool) {
+// organization is the organization a request's key names (its path's
+// {customerKey}, {customer} or {customerId}): the server's one, as
+// my_customer or by its ID.
+func (api *API) organization(response http.ResponseWriter, request *http.Request, key string) (directory.Organization, bool) {
 	organization, err := api.directory.Organization(request.Context())
 	if err != nil {
 		writeBackendError(response)
 		return organization, false
 	}
-	if key := request.PathValue("customer"); key != "my_customer" && key != organization.ID {
+	if key != "my_customer" && key != organization.ID {
 		writeError(response, http.StatusNotFound, "notFound", "Resource Not Found: customerKey")
 		return organization, false
 	}
@@ -36,26 +37,22 @@ func (api *API) customerResource(response http.ResponseWriter, request *http.Req
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "admin#directory#customer", "id": organization.ID,
-		"customerCreationTime": organization.Created, "postalAddress": map[string]any{"organizationName": name}})
+	writeJSON(response, http.StatusOK, customerWire{CustomerCreationTime: organization.Created, ID: organization.ID, Kind: "admin#directory#customer",
+		PostalAddress: customerPostalAddressWire{OrganizationName: name}})
 }
 
 func (api *API) getCustomer(response http.ResponseWriter, request *http.Request) {
-	if organization, ok := api.organization(response, request); ok {
+	if organization, ok := api.organization(response, request, request.PathValue("customerKey")); ok {
 		api.customerResource(response, request, organization)
 	}
 }
 
 func (api *API) patchCustomer(response http.ResponseWriter, request *http.Request) {
-	organization, ok := api.organization(response, request)
+	organization, ok := api.organization(response, request, request.PathValue("customerKey"))
 	if !ok {
 		return
 	}
-	var wanted struct {
-		PostalAddress *struct {
-			OrganizationName *string `json:"organizationName"`
-		} `json:"postalAddress"`
-	}
+	var wanted customerChangeWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}
@@ -79,7 +76,7 @@ func (api *API) patchCustomer(response http.ResponseWriter, request *http.Reques
 
 // units are the organization's units, for a request that names it.
 func (api *API) units(response http.ResponseWriter, request *http.Request) (directory.Units, bool) {
-	if _, ok := api.organization(response, request); !ok {
+	if _, ok := api.organization(response, request, request.PathValue("customerId")); !ok {
 		return directory.Units{}, false
 	}
 	units, err := api.directory.Units(request.Context())
@@ -90,14 +87,11 @@ func (api *API) units(response http.ResponseWriter, request *http.Request) (dire
 	return units, true
 }
 
-func unitResource(units directory.Units, unit directory.Unit) map[string]any {
-	resource := map[string]any{
-		"kind": "admin#directory#orgUnit", "etag": `"` + unit.ID + `"`, "name": unit.Name, "description": unit.Description,
-		"orgUnitPath": unit.Path, "orgUnitId": "id:" + unit.ID, "blockInheritance": false,
-	}
+func unitResource(units directory.Units, unit directory.Unit) orgUnitWire {
+	resource := orgUnitWire{Description: unit.Description, Etag: `"` + unit.ID + `"`, Kind: "admin#directory#orgUnit", Name: unit.Name,
+		OrgUnitID: "id:" + unit.ID, OrgUnitPath: unit.Path}
 	if parent, found := units.Get(unit.Parent); found {
-		resource["parentOrgUnitPath"] = parent.Path
-		resource["parentOrgUnitId"] = "id:" + parent.ID
+		resource.ParentOrgUnitID, resource.ParentOrgUnitPath = "id:"+parent.ID, parent.Path
 	}
 	return resource
 }
@@ -117,7 +111,7 @@ func (api *API) listUnits(response http.ResponseWriter, request *http.Request) {
 			return
 		}
 	}
-	listed := []map[string]any{}
+	listed := []orgUnitWire{}
 	kind := strings.ToLower(strings.ReplaceAll(request.URL.Query().Get("type"), "_", ""))
 	for _, unit := range units.All() {
 		var wanted bool
@@ -136,18 +130,11 @@ func (api *API) listUnits(response http.ResponseWriter, request *http.Request) {
 			listed = append(listed, unitResource(units, unit))
 		}
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "admin#directory#orgUnits", "organizationUnits": listed})
-}
-
-type unitInput struct {
-	Name              *string `json:"name"`
-	Description       *string `json:"description"`
-	ParentOrgUnitPath *string `json:"parentOrgUnitPath"`
-	ParentOrgUnitID   *string `json:"parentOrgUnitId"`
+	writeJSON(response, http.StatusOK, orgUnitsWire{Kind: "admin#directory#orgUnits", OrganizationUnits: listed})
 }
 
 // parent is the unit the request puts one under, nil when it names none.
-func (wanted unitInput) parent(units directory.Units) (*string, error) {
+func (wanted orgUnitChangeWire) parent(units directory.Units) (*string, error) {
 	var parent directory.Unit
 	found := false
 	switch {
@@ -169,7 +156,7 @@ func (api *API) insertUnit(response http.ResponseWriter, request *http.Request) 
 	if !ok {
 		return
 	}
-	var wanted unitInput
+	var wanted orgUnitChangeWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}
@@ -203,7 +190,7 @@ func (api *API) unitOf(response http.ResponseWriter, request *http.Request) (dir
 	if !ok {
 		return units, directory.Unit{}, false
 	}
-	unit, found := units.Find(request.PathValue("path"))
+	unit, found := units.Find(request.PathValue("orgUnitPath"))
 	if !found {
 		writeRefusal(response, directory.ErrNoUnit)
 		return units, unit, false
@@ -236,7 +223,7 @@ func (api *API) patchUnit(response http.ResponseWriter, request *http.Request) {
 	if !ok {
 		return
 	}
-	var wanted unitInput
+	var wanted orgUnitChangeWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}

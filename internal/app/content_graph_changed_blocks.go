@@ -1,6 +1,8 @@
 package app
 
 import (
+	"maps"
+	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -189,20 +191,91 @@ func pageDatabaseContainerBlocks(app core.App, owner, pageID string) (map[string
 	return blocks, nil
 }
 
+// serverBlocksNoted gathers the blocks a change the server makes to a page
+// writes, takes away or places again, for its receipt to name them as a
+// person's change names its own (graphChangedBlockIDs). Before, the server's
+// own changes said only that the page's blocks changed, or nothing: on a page
+// of 30,000 lines each window of a move or a copy, each sub-page made in it
+// and each line an automation added had every open copy of the page read all
+// its blocks again — 31 windows, about 1 MB, 5–6 seconds on a NAS-class
+// server (2026-12-17).
+type serverBlocksNoted struct {
+	ids map[string]struct{}
+	// reachesPastPage tells that one of them holds a database or another
+	// page's synced copies (graphBlockReachesPastPage): the change says
+	// nothing of what it changed.
+	reachesPastPage bool
+}
+
+func (noted *serverBlocksNoted) add(blockIDs ...string) {
+	if noted.ids == nil {
+		noted.ids = map[string]struct{}{}
+	}
+	for _, id := range blockIDs {
+		noted.ids[id] = struct{}{}
+	}
+}
+
+// parts is what the change says of itself: the page's blocks alone, named
+// while they are no more than a read of changes holds, or nothing.
+func (noted *serverBlocksNoted) parts() graphChangedParts {
+	if noted.reachesPastPage || len(noted.ids) == 0 {
+		return graphChangedParts{}
+	}
+	parts := graphChangedParts{PageBlocks: true}
+	if len(noted.ids) <= maxGraphChangedBlocks {
+		parts.OnlyBlocks = slices.Sorted(maps.Keys(noted.ids))
+	}
+	return parts
+}
+
+// changeServerBlocks makes a change of the server's to a page's blocks in
+// its batch and notes there the blocks it wrote, took away and placed again,
+// which the batch's save names (saveServerStructuralBatch). It answers them
+// as the page's history keeps them, none for a page whose history hasn't
+// begun.
+func changeServerBlocks(
+	app core.App, batch *structuralMutationBatch,
+	ownerID, workspaceID, pageID, actorID string,
+	operations []graphOperation, starts map[string]struct{},
+) (*pageHistoryGraphCapture, error) {
+	started, err := pageHistoryStarted(app, pageID)
+	if err != nil {
+		return nil, err
+	}
+	capture, err := beginPageHistoryGraphCapture(batch.doc, operations)
+	if err != nil {
+		return nil, err
+	}
+	placed := &structuralPlacesNoted{}
+	if _, err := applyStructuralGraphMutation(
+		app, batch.doc, ownerID, workspaceID, pageID, actorID, operations, false, starts, placed,
+	); err != nil {
+		return nil, err
+	}
+	batch.blocks.add(placed.ids...)
+	batch.blocks.add(slices.Collect(maps.Keys(capture.changedIDs))...)
+	batch.blocks.add(slices.Collect(maps.Keys(capture.deletedIDs))...)
+	batch.blocks.reachesPastPage = batch.blocks.reachesPastPage || capture.reachesPastPage
+	if !started {
+		return nil, nil
+	}
+	return capture, nil
+}
+
 // recordServerGraphBlocksChange records a change the server made to a page's
 // blocks alone (saveServerStructuralBatch) — a sub-page's block placed or
-// taken away, a wiki's link, a block moved to its page's end — saying so
-// when the blocks it noted (history) reach no database or other page, so a
-// page behind it reads its blocks and a page linking its databases nothing;
-// one whose blocks weren't noted says nothing.
+// taken away, a wiki's link, a block moved to its page's end — naming the
+// blocks its batch noted, so a page behind it reads those and a page linking
+// its databases nothing; one that noted none says nothing.
 func recordServerGraphBlocksChange(
 	app core.App,
 	ownerID, pageID, mutationID string,
 	update []byte,
-	history *pageHistoryGraphCapture,
+	blocks *serverBlocksNoted,
 ) error {
 	return recordServerGraphChangeReceipt(app, ownerID, pageID, mutationID, update, storedGraphMutationReceipt{
 		graphMutationCounts: graphMutationCounts{Blocks: 1},
-		graphChangedParts:   graphChangedParts{PageBlocks: history != nil && !history.reachesPastPage},
+		graphChangedParts:   blocks.parts(),
 	})
 }

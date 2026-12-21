@@ -131,6 +131,11 @@ type mcpAuthority struct {
 	// its workspaces (within), whose uploads the call still brings over
 	// (mcp_file_attach.go); nil when it wasn't held.
 	whole *mcpAuthority
+	// nativeCall marks the reader of a call of the native API that isn't an
+	// agent's (nativePageReader): the person in the app, or a key whose
+	// client, workspaces and scope authenticateUserKey judged already, so
+	// selectMCPWorkspace asks for no agent client's approval.
+	nativeCall bool
 }
 
 func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialCompletionRuntime) error {
@@ -374,7 +379,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	`).Bind(dbx.Params{"connectionId": connections[0].ID}).All(&workspaces); err != nil {
 		return mcpAuthority{}, false, err
 	}
-	if len(workspaces) == 0 {
+	if len(workspaces) == 0 && !agentReachesWithoutWorkspace(app, connections[0].Agent && connections[0].AllWorkspaces == 1, connections[0].OwnerID) {
 		return mcpAuthority{}, false, nil
 	}
 	workspaceIDs := make([]string, 0, len(workspaces))
@@ -385,7 +390,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 			ID: workspace.WorkspaceID, OrganizationID: workspace.OrganizationID, Name: workspace.Name,
 		})
 	}
-	if err := authorizeGuestConnectionWorkspaces(app, connections[0].OwnerID, workspaceIDs); err != nil {
+	if err := authorizeAgentWorkspacesWith(authorizeGuestConnectionWorkspaces, app, connections[0].OwnerID, workspaceIDs); err != nil {
 		if isPermissionDenied(err) {
 			return mcpAuthority{}, false, nil
 		}

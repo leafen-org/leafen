@@ -43,6 +43,8 @@
 }
 .activity-note { display: flex; align-items: flex-start; gap: 10px; }
 .activity-note .icon { flex: none; margin-top: 1px; color: var(--muted); }
+/* A shared drive's name before it was renamed, struck through under the drive, as the original's history shows it. */
+.activity-was { padding-inline-start: 30px; color: var(--muted); text-decoration: line-through; }
 /* A folder the person sees the name of alone, greyed in its list. */
 .file-row.named .name, .tile.named .tile-head { opacity: 0.55; }
 .file-row.named .name .file-name { font-weight: 400; color: var(--muted); }

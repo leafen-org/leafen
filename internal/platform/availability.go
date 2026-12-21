@@ -52,7 +52,7 @@ func (service *Service) availability(response http.ResponseWriter, request *http
 	}
 	state := "usable"
 	switch {
-	case app.paused == pausedRevoked:
+	case app.paused == pausedRevoked && service.revokedWhy(ctx, app) != "":
 		state = "revoked"
 	case !app.runs() || app.data == nil:
 		state = "stopped"

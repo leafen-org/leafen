@@ -6,7 +6,11 @@
 // Left without it, a move cut short stayed half done: a line made a page
 // where it stood, with its link, the page not where it went.
 
+import { losesTab } from "../../../shared-web/src/tabRest";
+
 let held = 0;
+// On its way to the server, a moment is enough.
+losesTab(() => held > 0 && "soon");
 
 function askBeforeLeaving(event: BeforeUnloadEvent) {
   event.preventDefault();

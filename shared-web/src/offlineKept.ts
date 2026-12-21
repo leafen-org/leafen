@@ -80,10 +80,10 @@ export async function register(): Promise<void> {
 
 /**
  * Removes everything kept here and the worker with it. What was changed here
- * and isn't in the drive yet stays, for the one who changed it, unless
- * `changes` says it goes too.
+ * and isn't in the drive yet stays, for the one who changed it; what the
+ * person `changesOf` names changed goes too, and no one else's.
  */
-export async function forget({ changes = false }: { changes?: boolean } = {}): Promise<void> {
+export async function forget({ changesOf = "" }: { changesOf?: string } = {}): Promise<void> {
   if (!canKeep()) return;
   // The list first: without it the worker, which answers this page until it goes, keeps nothing more.
   await (await caches.open(FILES)).delete(LIST);
@@ -92,7 +92,10 @@ export async function forget({ changes = false }: { changes?: boolean } = {}): P
   }
   await Promise.all([SCREENS, EDITORS, ANSWERS].map((name) => caches.delete(name)));
   const cache = await caches.open(FILES);
-  const keys = (await cache.keys()).filter((key) => changes || !new URL(key.url).pathname.startsWith(changesAt));
-  await Promise.all(keys.map((key) => cache.delete(key)));
+  // Two people's changes of one file are beside each other (drive-web/public/sw.js): each goes by whose it is.
+  for (const key of await cache.keys()) {
+    const change = new URL(key.url).pathname.startsWith(changesAt);
+    if (!change || (changesOf && (await cache.match(key))?.headers.get("X-Leafen-Owner") === changesOf)) await cache.delete(key);
+  }
   if (!(await cache.keys()).length) await caches.delete(FILES);
 }

@@ -6,27 +6,45 @@
   --leafen-early-access-muted: var(--m-text-dim);
   /* Under every menu, picker and window opened on the screen. */
   --leafen-early-access-layer: 8;
-  /* Over the box written in, at the window's bottom (earlyCard.ts). */
+  /* Over the box written in, at the window's bottom, at its column's end (earlyCard.ts). */
   --leafen-early-access-offset: var(--over-composer, 0px);
+  --leafen-early-access-end: var(--beside-composer, 0px);
 }
 
-/* On a phone's width the card stands across the screen, over the bottom of
-   the list under it: the lists that end where it stands leave its room below
-   their last line, so the last message — the line saying someone joined, the
-   newest of a list — scrolls clear of it. */
+/* A window opened from a part of the screen that stands over others (a
+   canvas's own buttons, its comments) is no higher than that part: while any
+   is open the card goes under them all. */
+:root:has(.m-modal-back) {
+  --leafen-early-access-layer: 0;
+}
+
+/* On a phone's width the card stands across the screen, above the tabs or
+   the box written in. A conversation's list leaves its room below its last
+   line, so the last message — the line saying someone joined — scrolls clear
+   of it; the lists of the tabs end where it starts, so no line of theirs is
+   under it, scrolled or not, and nothing is lost when it is closed. */
 @media (max-width: 767px) {
+  /* The tabs along the bottom (phone.css): 48 high, 4 above and under, their line. */
+  :root {
+    --phone-tabs-tall: calc(57px + env(safe-area-inset-bottom, 0px));
+    --leafen-early-access-end: 0px;
+  }
+  .m-client[data-inside],
+  :root[data-keys-up] .m-client {
+    --phone-tabs-tall: 0px;
+  }
   /* A conversation's list goes to its foot (useListPlace.ts), which holds the room. */
   .m-messages-foot {
     padding-block-end: var(--leafen-early-access-room, 0px);
   }
-  :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body, .m-all-files)::after {
-    content: "";
-    display: block;
-    flex: none;
-    block-size: var(--leafen-early-access-room, 0px);
+  /* From the card's top to the tabs: none while no card shows. */
+  :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body, .m-all-files) {
+    --under-early-card: max(0px, var(--leafen-early-access-room, -100vh) + var(--leafen-early-access-offset, 0px) - var(--phone-tabs-tall));
   }
-  /* At home it stands higher, over the round button for what is new too (phone.css). */
-  :root:has(.m-client[data-tab="home"]:not([data-inside]) > :not(.m-whole).m-panel) .m-sidebar-list::after {
-    block-size: calc(var(--leafen-early-access-room, -64px) + 64px);
+  :is(.m-sidebar-list, .m-dms-list, .m-activity-list, .m-unreads-list, .m-threads-list, .m-huddles-list, .m-directory-body) {
+    margin-block-end: var(--under-early-card);
+  }
+  .m-all-files {
+    block-size: calc(100% - var(--under-early-card));
   }
 }

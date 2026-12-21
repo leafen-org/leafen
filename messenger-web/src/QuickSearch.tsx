@@ -28,11 +28,11 @@ export type QuickPlace =
   | { kind: "person"; person: Person }
   | { kind: "group"; group: Group }
   | { kind: "todos"; count: number }
-  | { kind: "search"; text: string; here?: boolean }
+  | { kind: "search"; text: string }
   | { kind: "page"; page: PageName };
 
 /** A place opened lately, as kept between visits. */
-type PageName = "compose" | "outbox" | "directory" | "threads" | "huddles" | "unreads";
+type PageName = "compose" | "outbox" | "directory" | "threads" | "huddles" | "unreads" | "saved";
 export type Recent = { kind: "conversation"; id: string } | { kind: "page"; page: PageName };
 
 const RECENT = "recent";
@@ -116,6 +116,13 @@ export function QuickSearch(props: {
   const filters = useKept("search-filters") === "yes";
   const [past, setPast] = useState(false);
   const box = useRef<HTMLInputElement>(null);
+  // Where the focus was as it opened: Esc gives it back there, or, from nowhere, to the conversation's head (its first
+  // button, "채널 이동"), as Slack's does — never to the page.
+  const [cameFrom] = useState(() => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null));
+  const goBack = () => {
+    props.onClose();
+    requestAnimationFrame(() => (cameFrom?.isConnected ? cameFrom : document.querySelector<HTMLElement>(".m-header button"))?.focus());
+  };
   const before = useRef<HTMLSpanElement>(null);
   const [left, setLeft] = useState(0);
   // Over the top bar, wherever a band above it has put it.
@@ -192,8 +199,7 @@ export function QuickSearch(props: {
       .slice(0, 10)
       .map((one) => one.place);
   }, [wanted, props.channels, props.people, props.apps, props.groups]);
-  const here = props.here && !pieces(line).some((one) => one.modifier === "in") ? `${line} in:${props.here.value}` : "";
-  const searches: QuickPlace[] = line ? [{ kind: "search", text: line }, ...(here ? [{ kind: "search" as const, text: here, here: true }] : [])] : [];
+  const searches: QuickPlace[] = line ? [{ kind: "search", text: line }] : [];
   const searched: QuickPlace[] = past && !line ? readSearched().map((text) => ({ kind: "search", text })) : [];
   const rows: QuickPlace[] = line ? [...found, ...searches] : past ? searched : [...waiting, ...recent];
   const first = found[0];
@@ -217,7 +223,7 @@ export function QuickSearch(props: {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      props.onClose();
+      goBack();
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (rows.length) setChosen((now) => (now + (event.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length);
@@ -232,20 +238,20 @@ export function QuickSearch(props: {
     if (place.kind === "person") return <Avatar name={place.person.name} size={20} id={place.person.id} />;
     if (place.kind === "group") return <span className="m-quick-count">{place.group.people.length}</span>;
     if (place.kind === "todos") return <I.CheckCircle size={16} />;
-    if (place.kind === "search") return past && !line ? <I.Clock size={16} /> : place.here ? <I.Hash size={16} /> : <I.Search size={16} />;
+    if (place.kind === "search") return past && !line ? <I.Clock size={16} /> : <I.Search size={16} />;
     return { outbox: <I.Send size={16} />, directory: <I.Directory size={16} />, threads: <I.Thread size={16} />, huddles: <I.Headphones size={16} />,
-      unreads: <I.Unreads size={16} />, compose: <I.Compose size={16} /> }[place.page];
+      unreads: <I.Unreads size={16} />, saved: <I.Bookmark size={16} />, compose: <I.Compose size={16} /> }[place.page];
   };
   const label = (place: QuickPlace) => {
     if (place.kind === "todos") return t("todos");
     if (place.kind === "search" && !line) return <Line line={place.text} named={named} />;
     if (place.kind === "search") {
       // The words around what is searched, in the order the language says them.
-      const [lead, end] = t(place.here ? "showResultsHereFor" : "showResultsFor", { query: "\u0000" }).split("\u0000");
+      const [lead, end] = t("showResultsFor", { query: "\u0000" }).split("\u0000");
       return <span className="m-search-for">{lead}<Line line={line} named={named} />{end}</span>;
     }
     // Each page by its own name (threads and huddles once read as a new message's).
-    if (place.kind === "page") return t(({ outbox: "recentOutbox", directory: "directories", threads: "threads", huddles: "huddles", unreads: "unreads", compose: "newMessage" } as const)[place.page]);
+    if (place.kind === "page") return t(({ outbox: "recentOutbox", directory: "directories", threads: "threads", huddles: "huddles", unreads: "unreads", saved: "saved", compose: "newMessage" } as const)[place.page]);
     if (place.kind === "person" && place.person.me) return <>{marked(place.person.name, wanted)} ({t("meWord")})</>;
     if (place.kind === "person" && place.person.bot) return <>{marked(place.person.name, wanted)} <span className="m-suggest-dim">· {t("appWord")}</span></>;
     if (place.kind === "person" && wanted && otherName(place.person)) return <>{marked(place.person.name, wanted)} <span className="m-suggest-dim">{marked(otherName(place.person), wanted)}</span></>;

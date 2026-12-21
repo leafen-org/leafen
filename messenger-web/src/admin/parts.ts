@@ -3,13 +3,13 @@
 // open, without loading the pages.
 import type { Word } from "../words";
 
-export type AdminPart = "workspaces" | "members" | "invites" | "profiles" | "channels" | "apps" | "customize" | "holds" | "dlp" | "barriers" | "rules" | "about" | "slack" | "import" | "export" | "logs"
+export type AdminPart = "workspaces" | "members" | "groups" | "invites" | "profiles" | "channels" | "apps" | "customize" | "holds" | "dlp" | "barriers" | "rules" | "about" | "slack" | "import" | "export" | "logs"
   | "analytics" | "analyticsMembers" | "analyticsChannels" | "security" | "accessLogs" | "deleteWorkspace" | "connections" | "accountTypes";
 
 export const GROUPS: [Word, [AdminPart, Word][]][] = [
   // The organization's workspaces, as a Grid's organization pages list them first.
   ["adminWorkspaces", [["workspaces", "allWorkspacesPlain"]]],
-  ["adminPeople", [["members", "adminMembers"], ["invites", "adminInvites"], ["profiles", "adminProfiles"]]],
+  ["adminPeople", [["members", "adminMembers"], ["groups", "adminGroups"], ["invites", "adminInvites"], ["profiles", "adminProfiles"]]],
   ["adminSettings", [["rules", "adminRules"], ["about", "adminAbout"], ["customize", "adminCustomize"], ["channels", "adminChannels"], ["apps", "adminAppsTitle"]]],
   // Slack's group of the same place, named without its trademark.
   ["adminConnect", [["connections", "connNav"]]],
@@ -20,8 +20,9 @@ export const GROUPS: [Word, [AdminPart, Word][]][] = [
 ];
 
 /** The parts that are the organization's, as a Grid's organization pages
- * (not a workspace's admin) have them: its workspaces. */
-export const ORG_PARTS: AdminPart[] = ["workspaces"];
+ * (not a workspace's admin) have them: its workspaces and the company's
+ * groups. */
+export const ORG_PARTS: AdminPart[] = ["workspaces", "groups"];
 
 /** The word a part goes by; the pages' own for one listed nowhere. */
 export function partWord(part: AdminPart): Word {

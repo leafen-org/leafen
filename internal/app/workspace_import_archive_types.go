@@ -395,6 +395,10 @@ type archiveYgoValue struct {
 	FormatVersion      int    `json:"formatVersion"`
 	StateHex           string `json:"stateHex"`
 	StructuralStateHex string `json:"structuralStateHex"`
+	// Where a line read as it came left its states in the bundle, in place
+	// of their hexadecimal (workspace_import_archive_entity_lines.go).
+	StateAt           *workspaceImportArchiveYgoPlace `json:"stateAt,omitempty"`
+	StructuralStateAt *workspaceImportArchiveYgoPlace `json:"structuralStateAt,omitempty"`
 }
 
 type archiveCommentValue struct {

@@ -17,6 +17,8 @@ var userKeyWriteRules = []userKeyRule{
 	// The order of the person's workspaces in their menu, kept beside their
 	// display preferences (account_workspace_order.go).
 	userKeyRoute("PUT", accountWorkspaceOrderPath, userKeyScopeContent, userKeyPlacePerson, "").neverApps(),
+	// The order of their start screen's places and those they hide (account_start_screen.go).
+	userKeyRoute("PATCH", accountStartScreenPath, userKeyScopeContent, userKeyPlacePerson, "").neverApps(),
 	// An app's relay: the route takes only that app's own token.
 	userKeyRoute("POST", "/apps/{installId}/relay", userKeyScopeRead, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/apps/{installId}/oauth/{provider}/start", userKeyScopeRead, userKeyPlacePerson, ""),
@@ -227,9 +229,10 @@ var userKeyWriteRules = []userKeyRule{
 	// Image-provider requests use the operator's key, never the caller's.
 	userKeyRoute("GET", "/cover-images/unsplash", userKeyScopeRead, userKeyPlacePerson, "").neverApps(),
 	userKeyRoute("POST", "/cover-images/unsplash/{photoId}/selection", userKeyScopeContent, userKeyPlacePerson, "").neverApps(),
-	// Reading a link, and a picture on another site copied (outside_image_route.go).
+	// Reading a link, a picture on another site copied (outside_image_route.go), and where those shown are (outside_image_ask.go).
 	userKeyRoute("POST", "/url-metadata", userKeyScopeRead, userKeyPlacePerson, "").neverApps(),
 	userKeyRoute("GET", "/outside-image", userKeyScopeRead, userKeyPlacePerson, "").neverApps(),
+	userKeyRoute("POST", "/outside-image/addresses", userKeyScopeRead, userKeyPlacePerson, "").neverApps(),
 	userKeyRoute("DELETE", "/view-links/{viewLinkId}", userKeyScopeRead, userKeyPlacePerson, ""),
 	// Workspaces: their content, and their administration.
 	userKeyRoute("DELETE", "/workspaces/{workspaceId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").askedWhereItActs(),
@@ -334,6 +337,9 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/pages/{pageId}/places/search", userKeyScopeRead, userKeyPlacePageParam, "pageId").neverApps(),
 	userKeyRoute("POST", "/pages/{pageId}/places/reverse", userKeyScopeRead, userKeyPlacePageParam, "pageId").neverApps(),
 	userKeyRoute("POST", "/pages/{id}/text-stored", userKeyScopeRead, userKeyPlacePageParam, "id"),
+	// A draft a person's screen made, kept or left there; a key makes none (page_drafts.go).
+	userKeyRoute("POST", "/pages/{id}/draft/keep", userKeyScopeContent, userKeyPlacePageParam, "id").neverApps(),
+	userKeyRoute("POST", "/pages/{id}/draft/leave", userKeyScopeContent, userKeyPlacePageParam, "id").neverApps(),
 	userKeyRoute("POST", "/database-rows/{rowId}/apply-template", userKeyScopeContent, userKeyPlaceRowParam, "rowId").reaching("templateId"),
 	userKeyRoute("PUT", "/database-rows/{rowId}/reactions", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),
 	userKeyRoute("POST", "/database-rows/{rowId}/reactions/resolve", userKeyScopeContent, userKeyPlaceRowParam, "rowId"),

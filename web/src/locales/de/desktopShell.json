@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Datei",
+      "newTab": "Neuer Tab",
+      "reopenTab": "Geschlossenen Tab erneut öffnen",
+      "closeTab": "Tab schließen",
       "closeWindow": "Fenster schließen",
       "switchService": "Dienst wechseln",
       "openOnWeb": "Im Web öffnen",
@@ -53,6 +56,8 @@
       "title": "Fenster",
       "minimize": "Minimieren",
       "zoom": "Zoomen",
+      "nextTab": "Nächster Tab",
+      "previousTab": "Vorheriger Tab",
       "bringAllToFront": "Alle nach vorne bringen"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Fehlerbehebung",
       "showLogsInFinder": "Protokolle im Finder anzeigen",
       "showLogsInExplorer": "Protokolle im Explorer anzeigen",
+      "showLogsInFiles": "Protokolle im Dateimanager anzeigen",
       "openConsole": "Konsole öffnen",
       "documentation": "Hilfe und Dokumentation öffnen",
       "whatsNewMac": "Neuigkeiten in Leafen für macOS öffnen"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren. Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
     "insideZip": "Leafen kann sich nicht selbst aktualisieren, wenn es aus dem ZIP-Ordner heraus geöffnet wurde. Entpacke das ZIP und öffne Leafen aus dem entpackten Ordner.",
     "folderLocked": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade die neue Version herunter und ersetze damit Leafen in „Programme“.",
-    "folderLockedWindows": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade das neue ZIP herunter und lege seinen Ordner an die Stelle von Leafens Ordner."
+    "folderLockedWindows": "Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern, deshalb kann sich die App nicht selbst aktualisieren. Lade das neue ZIP herunter und lege seinen Ordner an die Stelle von Leafens Ordner.",
+    "byHand": "Ein neueres Leafen ist verfügbar. Lade es von der Downloadseite herunter und installiere es.",
+    "openDownload": "Downloadseite öffnen"
   },
   "tray": {
     "serving": "Workspace wird bereitgestellt",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Möchtest du diese Seite wirklich verlassen?",
     "leave": "Seite verlassen",
-    "stay": "Auf der Seite bleiben"
+    "stay": "Auf der Seite bleiben",
+    "useCamera": "Darf {{site}} deine Kamera verwenden?",
+    "useMicrophone": "Darf {{site}} dein Mikrofon verwenden?",
+    "useCameraAndMicrophone": "Darf {{site}} deine Kamera und dein Mikrofon verwenden?",
+    "shareScreen": "Darf {{site}} deinen Bildschirm freigeben?",
+    "allow": "Zulassen",
+    "dontAllow": "Nicht zulassen"
   },
   "fatal": {
     "windowFailed": "Leafen konnte sein Fenster nicht öffnen: {{error}}",
-    "webviewMissing": "Leafen benötigt die Microsoft Edge WebView2-Runtime, um sein Fenster zu öffnen. Wähle „OK“, um die Seite zu öffnen, auf der sie angeboten wird, installiere sie und öffne Leafen erneut."
+    "webviewMissing": "Leafen benötigt die Microsoft Edge WebView2-Runtime, um sein Fenster zu öffnen. Wähle „OK“, um die Seite zu öffnen, auf der sie angeboten wird, installiere sie und öffne Leafen erneut.",
+    "sandboxTitle": "Leafen kann hier sein Fenster nicht öffnen",
+    "sandboxWhy": "Das Fenster von Leafen zeigt Webseiten an, etwa Websites, die du einbettest, und Apps, die andere Personen erstellt haben. Es hält sie in einer Sandbox, getrennt von deinen Dateien. Dieser Computer lässt Leafen keine Sandbox erstellen, daher wurde Leafen nicht geöffnet.",
+    "sandboxDeb": "Installiere stattdessen das .deb von der Downloadseite. Es richtet die Sandbox ein. Deine Leafen-Daten bleiben unverändert.",
+    "sandboxGuide": "Die Installationsanleitung erklärt, was auf diesem System zu tun ist.",
+    "sandboxMissing": "Das Fenster von Leafen zeigt Webseiten an, etwa Websites, die du einbettest, und Apps, die andere Personen erstellt haben. Es hält sie in einer Sandbox, getrennt von deinen Dateien. Die Sandbox benötigt {{programs}}, aber dieser Computer hat sie nicht, deshalb wurde Leafen nicht geöffnet.",
+    "sandboxInstall": "Installiere {{programs}} mit dem Paketmanager dieses Systems und öffne Leafen danach erneut.",
+    "openInstallGuide": "Installationsanleitung öffnen"
   },
   "systemAsk": {
     "location": "Leafen verwendet deinen Standort nur, wenn du für einen Ort „Aktueller Standort“ auswählst.",

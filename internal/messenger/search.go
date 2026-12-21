@@ -15,9 +15,11 @@ import (
 // Search, as Slack's Web API answers it: search.messages, search.files and
 // search.all read what the person typed with Slack's modifiers — words,
 // "a phrase", -a word left out, in:#channel or in:@person (a direct
-// message), from:@person or from:me, with:@person (naming them, in their
-// direct messages or in threads they replied in), before:, after:, on: and during: a day
-// (YYYY-MM-DD, today, yesterday), a month (YYYY-MM) or a year, has:link,
+// message), from:@person or from:me, to:@person or to:me (said to them in a
+// direct message), with:@person (naming them, in their direct messages or in
+// threads they replied in), before:, after:, on: and during: a day
+// (YYYY-MM-DD, today, yesterday), a month (YYYY-MM, or by its name, the last
+// one of it) or a year, has:link,
 // has:reaction, has:pin, has:file, has::emoji: and hasmy::emoji:, is:thread,
 // is:dm, is:saved, is:todo, in:activity, type: a kind of file
 // (search_kept.go) — and answer a page (count,
@@ -43,7 +45,8 @@ type typed struct {
 	none bool
 }
 
-// dayOf reads a day, month or year as the times it spans, in loc.
+// dayOf reads a day, month or year as the times it spans, where the person
+// is: a month by its English name is the last one of it, this one among them.
 func dayOf(text string, now time.Time) (time.Time, time.Time, bool) {
 	loc := now.Location()
 	switch strings.ToLower(text) {
@@ -53,6 +56,17 @@ func dayOf(text string, now time.Time) (time.Time, time.Time, bool) {
 	case "yesterday":
 		day := time.Date(now.Year(), now.Month(), now.Day()-1, 0, 0, 0, 0, loc)
 		return day, day.AddDate(0, 0, 1), true
+	}
+	for month := time.January; month <= time.December; month++ {
+		if !strings.EqualFold(text, month.String()) {
+			continue
+		}
+		year := now.Year()
+		if month > now.Month() {
+			year--
+		}
+		start := time.Date(year, month, 1, 0, 0, 0, 0, loc)
+		return start, start.AddDate(0, 1, 0), true
 	}
 	for _, form := range []struct {
 		layout string
@@ -213,13 +227,17 @@ func (w *web) parseQuery(ctx context.Context, me caller, text string) (typed, er
 				read.query.In = append(read.query.In, channel)
 			}
 			read.none = read.none || !ok
-		case "from":
+		case "from", "to":
 			one, ok, err := person(value)
 			if err != nil {
 				return read, err
 			}
 			if !ok {
 				read.none = true
+				continue
+			}
+			if strings.EqualFold(modifier, "to") {
+				read.query.To = append(read.query.To, one.PK)
 				continue
 			}
 			read.query.From = append(read.query.From, one.PK)
@@ -329,7 +347,7 @@ func (w *web) messageMatches(ctx context.Context, me caller, call *slackapi.Call
 		object["channel"] = matchChannel(channel)
 		object["iid"], object["score"] = matchID(channel.ID, message.TS), matchScore(query.Offset+len(matches))
 		link := messageLink(channel.ID, message.TS)
-		if message.ThreadTS != 0 && message.ThreadTS != message.TS && message.Subtype != "thread_broadcast" {
+		if message.ThreadTS != 0 && message.ThreadTS != message.TS && message.Subtype != "thread_broadcast" && !message.Broadcast {
 			link += "?thread_ts=" + store.TS(message.ThreadTS) + "&cid=" + channel.ID
 		}
 		object["permalink"] = link
@@ -350,17 +368,12 @@ func (w *web) fileMatches(ctx context.Context, me caller, call *slackapi.Call, r
 	if err != nil {
 		return nil, err
 	}
-	asked := read.query
-	nothing := len(asked.Words) == 0 && len(asked.Phrases) == 0 && len(asked.Clauses) == 0 && len(asked.In) == 0 && len(asked.From) == 0 && asked.After == 0 && asked.Before == 0 &&
-		asked.Has&store.MarkFile == 0
-	nothing = nothing && len(asked.Kinds) == 0
-	if read.none || nothing || asked.Threads || asked.With != 0 || asked.Has&^store.MarkFile != 0 || asked.OfMessages() {
+	query, some := fileQuery(me, read)
+	if !some {
 		return searchGroup(nil, count, page, 0, false), nil
 	}
-	found, err := me.data.Files(ctx, store.FileQuery{Viewer: me.user.PK, Org: me.workspace.Org, In: asked.In, By: asked.From, Kinds: asked.Kinds,
-		Words: asked.Words, Phrases: asked.Phrases, Clauses: asked.Clauses, Without: asked.Without,
-		Kept: store.Kept{NoBots: asked.NoBots, Joined: asked.Joined, Live: asked.Live, Places: asked.Places}, After: asked.After / 1_000_000, Before: asked.Before / 1_000_000,
-		Limit: count, Offset: (page - 1) * count, Oldest: arg(call, "sort_dir") == "asc"})
+	query.Limit, query.Offset, query.Oldest = count, (page-1)*count, arg(call, "sort_dir") == "asc"
+	found, err := me.data.Files(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -383,6 +396,21 @@ func (w *web) fileMatches(ctx context.Context, me caller, call *slackapi.Call, r
 		matches = append(matches, object)
 	}
 	return searchGroup(matches, count, page, found.Total, found.More), nil
+}
+
+// fileQuery is what a search asks of files; some is false where what it
+// types can find none.
+func fileQuery(me caller, read typed) (query store.FileQuery, some bool) {
+	asked := read.query
+	nothing := len(asked.Words) == 0 && len(asked.Phrases) == 0 && len(asked.Clauses) == 0 && len(asked.In) == 0 && len(asked.From) == 0 && asked.After == 0 && asked.Before == 0 &&
+		asked.Has&store.MarkFile == 0
+	nothing = nothing && len(asked.Kinds) == 0
+	if read.none || nothing || asked.Threads || asked.With != 0 || len(asked.To) > 0 || asked.Has&^store.MarkFile != 0 || asked.OfMessages() {
+		return query, false
+	}
+	return store.FileQuery{Viewer: me.user.PK, Org: me.workspace.Org, In: asked.In, By: asked.From, Kinds: asked.Kinds,
+		Words: asked.Words, Phrases: asked.Phrases, Clauses: asked.Clauses, Without: asked.Without,
+		Kept: store.Kept{NoBots: asked.NoBots, Joined: asked.Joined, Live: asked.Live, Places: asked.Places}, After: asked.After / 1_000_000, Before: asked.Before / 1_000_000}, true
 }
 
 func (w *web) searchMessages(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -414,6 +442,9 @@ func (w *web) searchAll(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
+	if flag(call, "kinds") {
+		return w.searchKinds(ctx, me, call)
+	}
 	messages, err := w.messageMatches(ctx, me, call, read)
 	if err != nil {
 		return nil, err
@@ -436,11 +467,15 @@ func (w *web) searchCall(ctx context.Context, call *slackapi.Call) (caller, type
 		return me, typed{}, slackapi.Refuse("no_query")
 	}
 	read, err := w.parseQuery(ctx, me, text)
-	// What the results' own filters keep to, beside what is typed (ours: no
-	// method Slack publishes asks for them).
+	keptTo(call, &read)
+	return me, read, err
+}
+
+// keptTo is what the results' own filters keep a search to, beside what is
+// typed (ours: no method Slack publishes asks for them).
+func keptTo(call *slackapi.Call, read *typed) {
 	read.query.NoBots, read.query.Joined = flag(call, "exclude_bots"), flag(call, "only_my_channels")
 	if flag(call, "exact") {
 		read.query.Phrases, read.query.Words = append(read.query.Phrases, read.query.Words...), nil
 	}
-	return me, read, err
 }

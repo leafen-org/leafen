@@ -2497,6 +2497,13 @@
           "optional": true
         },
         {
+          "goName": "RelationsEmptied",
+          "jsonName": "relationsEmptied",
+          "goType": "map[string]int",
+          "tsType": "Record<string, number>",
+          "optional": true
+        },
+        {
           "goName": "MergedBlockContent",
           "jsonName": "mergedBlockContent",
           "goType": "bool",

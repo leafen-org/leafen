@@ -24,6 +24,7 @@
   "shortcutModifierMac": "شارٹ کٹ میں Option، Control یا Command ہونا ضروری ہے",
   "shortcutModifierWindows": "شارٹ کٹ میں Control یا Alt ہونا ضروری ہے",
   "shortcutTaken": "{{shortcut}} پہلے ہی استعمال میں ہے",
+  "shortcutRefusedLinux": "{{shortcut}} استعمال نہیں ہو سکتا: اسے کوئی دوسری ایپ استعمال کر رہی ہے، یا اس ڈیسک ٹاپ نے یہ Leafen کو نہیں دیا ہے۔ کوئی دوسرا شارٹ کٹ منتخب کریں، یا ٹرے میں Leafen کے آئیکن سے تلاش کھولیں۔",
   "failed": "سیٹنگ تبدیل نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
   "finishSkipped": "انسٹال کے دوران چھوڑے گئے کام مکمل کریں",
   "finishSkippedSection": "انسٹال",

@@ -192,6 +192,8 @@ func TestOnlyNamedRoutesAnswerWithNoSignIn(t *testing.T) {
 		"POST " + Root + "files/archive":                      http.StatusBadRequest,
 		"GET " + Root + "files/{fileId}/captions":             http.StatusOK,
 		"GET " + Root + "files/{fileId}/captions/{captionId}": http.StatusUnauthorized,
+		// A file's comments, which ask for the fields wanted of them.
+		"GET " + Root + "files/{fileId}/comments": http.StatusBadRequest,
 		// A presentation's audience asking where its session takes anyone's
 		// questions; there is no session x.
 		"GET " + Root + "audience/{code}":                              http.StatusNotFound,

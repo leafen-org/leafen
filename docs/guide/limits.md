@@ -48,6 +48,7 @@ A paste into a title, a database's text cell or a caption keeps its first
 | A file in a Files & media property | 5 GiB | [Properties](properties.md) |
 | A file to import | 50 MiB, its text too | [Moving from Notion](moving-from-notion.md#import-files) |
 | A ZIP to import | 5 GB | [Moving from Notion](moving-from-notion.md#import-files) |
+| Items in a ZIP file of a drive folder opened by its link, without signing in | 10,000 | [Leafen Drive](drive.md#sharing) |
 | Files in one form answer | 20, each up to 100 MB | [Forms](forms.md) |
 | A database template's body | 4 MiB | [Database templates](database-templates.md) |
 
@@ -59,6 +60,7 @@ A paste into a title, a database's text cell or a caption keeps its first
 | A page plugin action's input | JSON of up to 1 MB | [Building Leafen apps](../apps.md) |
 | A file an agent uploads with `notion-create-file-upload` | 20 MiB | [Leafen MCP](../../MCP.md) |
 | One page connection | 32 MiB a message, 100 messages and 8 MiB a second | [Self-hosting](../self-hosting.md#shared-limits) |
+| What waits for a person's page connections to read | 32 MiB one connection, 64 MiB all of one person's | [Self-hosting](../self-hosting.md#shared-limits) |
 
 ## Differences from Notion
 

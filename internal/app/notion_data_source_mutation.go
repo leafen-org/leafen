@@ -141,7 +141,7 @@ func serveNotionDataSourceChange(
 	}
 	// A property removed through the API goes to Deleted properties, as in Notion; its cells go too.
 	trashed := []string{}
-	err = applyNotionDataSourceMutation(
+	receipt, err := applyNotionDataSourceMutation(
 		withPropertiesTrashed(event.Request.Context(), &trashed), ygo, authorization,
 		"notion-public-data-source-update:"+newDiagnosticReference(),
 		func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error) {
@@ -210,7 +210,7 @@ func serveNotionDataSourceChange(
 	if err != nil && !errors.Is(err, errNotionDataSourceUnchanged) {
 		return notionDataSourceMutationError(event, err)
 	}
-	return serveNotionDataSourceUpdated(event, authorization)
+	return answerNotionWrittenDataSource(event, authorization.Identity, authorization.Container.DataSource, notionRelationsEmptied(event.App, authorization.Container.PageID, receipt.RelationsEmptied))
 }
 
 // notionDataSourceName reads a requested title as the name and formatting a

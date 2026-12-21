@@ -149,7 +149,7 @@
 
 /* A new field: "필드 유형" from a dropdown, then its name and settings. */
 .m-field-pop {
-  inline-size: 272px;
+  inline-size: 270px;
   padding-block: 16px 12px;
   padding-inline: 16px;
   border: 1px solid var(--m-line);

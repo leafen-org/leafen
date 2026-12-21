@@ -8,7 +8,7 @@ button.file-title:hover { border-color: var(--line); }
 .name-box { display: inline-grid; margin-inline-start: -7px; }
 .name-box::after { content: attr(data-name) " "; visibility: hidden; white-space: pre; overflow: hidden; padding: 1px 6px; border: 1px solid transparent; }
 .name-box > *, .name-box::after { grid-area: 1 / 1; }
-.name-box > input { width: 100%; min-width: 60px; padding: 1px 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--panel); color: inherit; font: inherit; }
+.name-box > input { width: 100%; min-width: 60px; padding: 1px 6px; border: 1px solid var(--name-edge); border-radius: 4px; background: transparent; color: inherit; font: inherit; outline: none; }
 .office-head:has(.menu-bar) { align-items: flex-start; gap: 8px; padding-block: 12px 7px; }
 /* As the original's at a 1440 window: the name's text at 61 over the menus at 34, the buttons on the right 42px from 9. */
 .office-head:has(.menu-bar) > .head-middle { gap: 0; margin-inline-start: 9px; }
@@ -110,4 +110,8 @@ body:has(.start-float) { --leafen-early-access-offset: 72px; }
 .fate-band { background: var(--accent-soft); color: var(--text); }
 .fate-band > span { flex: 1 1 auto; min-width: 0; }
 .fate-words { display: grid; gap: 12px; }
+/* As wide as the original's, its two buttons side by side; where a language's are wider, one under the other. */
+.dialog:has(> .fate-words) { width: min(448px, calc(100% - 32px)); }
+.dialog:has(> .fate-words) > .dialog-buttons { flex-wrap: wrap; }
+.dialog-buttons > a.pill { text-decoration: none; }
 .fate-words p { margin: 0; }

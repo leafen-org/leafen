@@ -20,8 +20,10 @@ import (
 var errDatabaseRowPageValueChanged = errors.New(errorCodeDatabaseRowPageValueChanged)
 
 // databaseRowValuesAsRead refuses with errDatabaseRowPageValueChanged when
-// the row no longer holds one of the values its writer read.
-func databaseRowValuesAsRead(app core.App, authority databaseRowPageAuthority, read map[string]graphRowValue) error {
+// the row no longer holds one of the values its writer read. A value with a
+// mention closed to them they read with marks for its words
+// (graphCellAsRead), so it is held to the stored one as they read that.
+func databaseRowValuesAsRead(app core.App, writerID string, authority databaseRowPageAuthority, read map[string]graphRowValue) error {
 	if len(read) == 0 {
 		return nil
 	}
@@ -32,16 +34,32 @@ func databaseRowValuesAsRead(app core.App, authority databaseRowPageAuthority, r
 	if err != nil {
 		return err
 	}
-	held := make(map[string]string, len(stored))
+	held := make(map[string]storedGraphRowValue, len(stored))
 	for _, value := range stored {
-		held[value.PropertyID] = value.Value
+		held[value.PropertyID] = value
 	}
+	closer := readerCloser(app, writerID)
 	for propertyID, value := range read {
-		if !sameRowValueWords(held[propertyID], value.Value) {
+		now := held[propertyID]
+		if !sameRowValueWords(now.Value, value.Value) && !sameRowValueWords(storedCellWordsAsRead(now, closer), value.Value) {
 			return errDatabaseRowPageValueChanged
 		}
 	}
 	return nil
+}
+
+// storedCellWordsAsRead is a stored value as its reader reads it: a text's
+// words with each mention closed to them in marks.
+func storedCellWordsAsRead(stored storedGraphRowValue, closer func() searchMentionCloser) string {
+	spans, marked := typedSpansAsRead(databaseStoredSpans(stored.Spans), closer)
+	if !marked {
+		return stored.Value
+	}
+	words, err := json.Marshal(spelledName(spans))
+	if err != nil {
+		return stored.Value
+	}
+	return string(words)
 }
 
 // sameRowValueWords is whether a stored value reads as a value read: an

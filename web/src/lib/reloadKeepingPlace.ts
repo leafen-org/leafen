@@ -74,6 +74,16 @@ export function putBackKeptPlace(kept: Record<string, unknown> | null | undefine
   }
 }
 
+/**
+ * What is open over the page and where it is read, by the session storage name it comes back by, for the app's window to
+ * keep as its tab rests (components/auth/useTabRests.ts); null for nothing.
+ */
+export function placeToComeBack(): Record<string, string> | null {
+  tellToKeep(accountHere());
+  const kept = window.sessionStorage.getItem(KEPT_KEY);
+  return kept === null ? null : { [KEPT_KEY]: kept };
+}
+
 /** Keeps a value under a name while the app reloads itself. */
 export function onReloadKeepingPlace(name: string, value: () => unknown): () => void {
   const keep = () => {

@@ -24,6 +24,7 @@
   "shortcutModifierMac": "快速鍵必須包含 Option、Control 或 Command",
   "shortcutModifierWindows": "快速鍵必須包含 Control 或 Alt",
   "shortcutTaken": "{{shortcut}} 已在使用中",
+  "shortcutRefusedLinux": "無法使用 {{shortcut}}：其他應用程式正在使用它，或此桌面環境未將它提供給 Leafen。請選擇其他快速鍵，或從系統匣的 Leafen 圖示開啟搜尋。",
   "failed": "無法變更設定，請重新嘗試。",
   "finishSkipped": "完成安裝時略過的項目",
   "finishSkippedSection": "安裝",

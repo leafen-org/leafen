@@ -127,14 +127,15 @@ func scanLabel(row interface{ Scan(...any) error }) (*label, error) {
 // labelRoutes are the Labels API's, whose custom methods Google writes after
 // a colon (labels/{id}:publish).
 func (api *API) labelRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+LabelsRoot+"labels", api.listLabels)
-	handle("POST "+LabelsRoot+"labels", api.admin(api.createLabel))
-	handle("GET "+LabelsRoot+"labels/{label}", api.getLabel)
-	handle("DELETE "+LabelsRoot+"labels/{label}", api.admin(api.deleteLabel))
-	handle("POST "+LabelsRoot+"labels/{label}", api.admin(api.changeLabel))
-	handle("GET "+LabelsRoot+"labels/{label}/permissions", api.admin(api.labelPermissions))
-	handle("POST "+LabelsRoot+"labels/{label}/permissions", api.admin(api.setLabelPermission))
-	handle("DELETE "+LabelsRoot+"labels/{label}/permissions/{permission}", api.admin(api.dropLabelPermission))
+	handle(labelsListHTTPMethod+" "+labelsListPath, api.listLabels)
+	handle(labelsCreateHTTPMethod+" "+labelsCreatePath, api.admin(api.createLabel))
+	handle(labelsGetHTTPMethod+" "+labelsGetPath, api.getLabel)
+	handle(labelsDeleteHTTPMethod+" "+labelsDeletePath, api.admin(api.deleteLabel))
+	// A custom method's segment is matched whole: …/{label}:delta is …/{label}.
+	handle(labelsDeltaHTTPMethod+" "+strings.TrimSuffix(labelsDeltaPath, ":delta"), api.admin(api.changeLabel))
+	handle(labelsPermissionsListHTTPMethod+" "+labelsPermissionsListPath, api.admin(api.labelPermissions))
+	handle(labelsPermissionsCreateHTTPMethod+" "+labelsPermissionsCreatePath, api.admin(api.setLabelPermission))
+	handle(labelsPermissionsDeleteHTTPMethod+" "+labelsPermissionsDeletePath, api.admin(api.dropLabelPermission))
 	handle(filesListLabelsHTTPMethod+" "+filesListLabelsPath, api.fileLabels)
 	handle(filesModifyLabelsHTTPMethod+" "+filesModifyLabelsPath, api.modifyLabels)
 }
@@ -225,7 +226,7 @@ func (api *API) getLabel(response http.ResponseWriter, request *http.Request, pe
 	if !answerLabel(response, err) {
 		return
 	}
-	writeJSON(response, http.StatusOK, one.resource(admin, request.URL.Query().Get("view")))
+	writeJSON(response, http.StatusOK, written(one.resource(admin, request.URL.Query().Get("view"))))
 }
 
 // answerLabel answers for a label that can't be read, and says whether it could.
@@ -292,50 +293,47 @@ func (api *API) listLabels(response http.ResponseWriter, request *http.Request, 
 		writeBackendError(response)
 		return
 	}
-	list := make([]any, 0, len(all))
+	list := make([]labelWire, 0, len(all))
 	for _, one := range all {
 		list = append(list, one.resource(admin, values.Get("view")))
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"labels": list})
+	writeJSON(response, http.StatusOK, written(listLabelsResponseWire{Labels: list}))
 }
 
 // resource is the label as the API answers it: its whole with
 // view=LABEL_VIEW_FULL, else its name and state alone.
-func (one *label) resource(admin bool, view string) map[string]any {
+func (one *label) resource(admin bool, view string) labelWire {
 	writes := admin
-	resource := map[string]any{
-		"name": "labels/" + one.ID + "@" + one.Revision, "id": one.ID, "revisionId": one.Revision, "labelType": "ADMIN",
-		"properties": map[string]any{"title": one.body.Title, "description": one.body.Description},
-		"lifecycle":  one.lifecycle(),
-		"displayHints": map[string]any{"disabled": one.State == "DISABLED", "hiddenInSearch": one.State == "DISABLED" && one.Hide,
-			"shownInApply": one.State != "DISABLED" || one.Show, "priority": strconv.Itoa(one.Rank)},
-		"appliedCapabilities": map[string]any{"canRead": one.role != "" || admin, "canApply": one.applies(), "canRemove": one.removes()},
-		"enabledAppSettings":  map[string]any{"enabledApps": one.apps()},
-		"lockStatus":          map[string]any{"locked": one.locked},
-		"schemaCapabilities": map[string]any{"canUpdate": writes && !one.locked, "canDelete": writes && one.State != "PUBLISHED" && !one.locked,
-			"canDisable": writes && one.State == "PUBLISHED" && !one.locked, "canEnable": writes && one.State == "DISABLED"},
-	}
-	if one.body.LearnMore != "" {
-		resource["learnMoreUri"] = one.body.LearnMore
+	resource := labelWire{
+		Name: "labels/" + one.ID + "@" + one.Revision, ID: one.ID, RevisionID: one.Revision, LabelType: "ADMIN",
+		Properties: labelPropertiesWire{Title: one.body.Title, Description: one.body.Description},
+		Lifecycle:  one.lifecycle(),
+		DisplayHints: labelDisplayHintsWire{Disabled: one.State == "DISABLED", HiddenInSearch: one.State == "DISABLED" && one.Hide,
+			ShownInApply: one.State != "DISABLED" || one.Show, Priority: strconv.Itoa(one.Rank)},
+		AppliedCapabilities: labelAppliedCapabilitiesWire{CanRead: one.role != "" || admin, CanApply: one.applies(), CanRemove: one.removes()},
+		EnabledAppSettings:  labelEnabledAppSettingsWire{EnabledApps: one.apps()},
+		LockStatus:          labelLockStatusWire{Locked: one.locked},
+		SchemaCapabilities: labelSchemaCapabilitiesWire{CanUpdate: writes && !one.locked, CanDelete: writes && one.State != "PUBLISHED" && !one.locked,
+			CanDisable: writes && one.State == "PUBLISHED" && !one.locked, CanEnable: writes && one.State == "DISABLED"},
+		LearnMoreURI: one.body.LearnMore,
 	}
 	if view != "LABEL_VIEW_FULL" {
 		return resource
 	}
-	person := func(id string) map[string]any { return map[string]any{"person": "people/" + id} }
-	resource["creator"], resource["createTime"] = person(one.Creator), one.Created
-	resource["revisionCreator"], resource["revisionCreateTime"] = person(one.RevisionBy), one.RevisionAt
-	resource["appliedLabelPolicy"] = map[string]any{"copyMode": one.CopyMode}
+	person := func(id string) *labelUserInfoWire { return &labelUserInfoWire{Person: "people/" + id} }
+	resource.Creator, resource.CreateTime = person(one.Creator), one.Created
+	resource.RevisionCreator, resource.RevisionCreateTime = person(one.RevisionBy), one.RevisionAt
+	resource.AppliedLabelPolicy = &labelAppliedPolicyWire{CopyMode: one.CopyMode}
 	if one.Publisher.Valid {
-		resource["publisher"], resource["publishTime"] = person(one.Publisher.String), one.PublishTime.String
+		resource.Publisher, resource.PublishTime = person(one.Publisher.String), one.PublishTime.String
 	}
 	if one.State == "DISABLED" {
-		resource["disabler"], resource["disableTime"] = person(one.Disabler.String), one.DisableTime.String
+		resource.Disabler, resource.DisableTime = person(one.Disabler.String), one.DisableTime.String
 	}
-	fields := make([]any, 0, len(one.body.Fields))
+	resource.Fields = make([]labelFieldWire, 0, len(one.body.Fields))
 	for at, field := range one.body.Fields {
-		fields = append(fields, one.fieldResource(field, at, writes))
+		resource.Fields = append(resource.Fields, one.fieldResource(field, at, writes))
 	}
-	resource["fields"] = fields
 	return resource
 }
 
@@ -351,83 +349,81 @@ func (one *label) removes() bool {
 }
 
 // apps are the apps the label can be used in, of which Leafen has the one.
-func (one *label) apps() []any {
+func (one *label) apps() []labelEnabledAppWire {
 	if !one.InDrive {
-		return []any{}
+		return []labelEnabledAppWire{}
 	}
-	return []any{map[string]any{"app": "DRIVE"}}
+	return []labelEnabledAppWire{{App: "DRIVE"}}
 }
 
-func (one *label) lifecycle() map[string]any {
-	lifecycle := map[string]any{"state": one.State, "hasUnpublishedChanges": one.Published.Valid && one.Draft != one.Published.String}
+func (one *label) lifecycle() labelLifecycleWire {
+	changed := one.Published.Valid && one.Draft != one.Published.String
+	lifecycle := labelLifecycleWire{State: one.State, HasUnpublishedChanges: &changed}
 	if one.State == "DISABLED" {
-		lifecycle["disabledPolicy"] = map[string]any{"hideInSearch": one.Hide, "showInApply": one.Show}
+		lifecycle.DisabledPolicy = &labelDisabledPolicyWire{HideInSearch: one.Hide, ShowInApply: one.Show}
 	}
 	return lifecycle
 }
 
 // lifecycleOf is a field's or an option's state, with what still shows of it.
-func lifecycleOf(state string, policy labelPolicy) map[string]any {
-	lifecycle := map[string]any{"state": state}
+func lifecycleOf(state string, policy labelPolicy) labelLifecycleWire {
+	lifecycle := labelLifecycleWire{State: state}
 	if state == "DISABLED" {
-		lifecycle["disabledPolicy"] = map[string]any{"hideInSearch": policy.HideInSearch, "showInApply": policy.ShowInApply}
+		lifecycle.DisabledPolicy = &labelDisabledPolicyWire{HideInSearch: policy.HideInSearch, ShowInApply: policy.ShowInApply}
 	}
 	return lifecycle
 }
 
-func (one *label) fieldResource(field labelField, at int, writes bool) map[string]any {
+func (one *label) fieldResource(field labelField, at int, writes bool) labelFieldWire {
 	disabled := field.State == "DISABLED"
-	resource := map[string]any{
-		"id": field.ID, "queryKey": "labels/" + one.ID + "." + field.ID,
-		"properties": map[string]any{"displayName": field.Name, "required": field.Required},
-		"lifecycle":  lifecycleOf(field.State, field.labelPolicy),
-		"displayHints": map[string]any{"required": field.Required, "disabled": disabled, "hiddenInSearch": disabled && field.HideInSearch,
-			"shownInApply": !disabled || field.ShowInApply},
-		"appliedCapabilities": map[string]any{"canRead": true, "canSearch": !disabled || !field.HideInSearch, "canWrite": one.applies() && (!disabled || field.ShowInApply)},
-		"schemaCapabilities": map[string]any{"canUpdate": writes, "canDelete": writes && field.State != "PUBLISHED",
-			"canDisable": writes && field.State == "PUBLISHED", "canEnable": writes && disabled},
+	resource := labelFieldWire{
+		ID: field.ID, QueryKey: "labels/" + one.ID + "." + field.ID,
+		Properties: labelFieldPropertiesWire{DisplayName: field.Name, Required: field.Required},
+		Lifecycle:  lifecycleOf(field.State, field.labelPolicy),
+		DisplayHints: labelFieldDisplayHintsWire{Required: field.Required, Disabled: disabled, HiddenInSearch: disabled && field.HideInSearch,
+			ShownInApply: !disabled || field.ShowInApply},
+		AppliedCapabilities: labelFieldAppliedCapabilitiesWire{CanRead: true, CanSearch: !disabled || !field.HideInSearch,
+			CanWrite: one.applies() && (!disabled || field.ShowInApply)},
+		SchemaCapabilities: labelSchemaCapabilitiesWire{CanUpdate: writes, CanDelete: writes && field.State != "PUBLISHED",
+			CanDisable: writes && field.State == "PUBLISHED", CanEnable: writes && disabled},
 	}
-	many := func() map[string]any {
-		if field.Most > 0 {
-			return map[string]any{"listOptions": map[string]any{"maxEntries": field.Most}}
-		}
-		return map[string]any{}
+	var many *labelListOptionsWire
+	if field.Most > 0 {
+		many = &labelListOptionsWire{MaxEntries: field.Most}
 	}
 	switch field.Kind {
 	case "text":
-		resource["textOptions"] = map[string]any{"minLength": 0, "maxLength": labelText}
+		resource.TextOptions = &labelTextOptionsWire{MinLength: 0, MaxLength: labelText}
 	case "integer":
-		resource["integerOptions"] = map[string]any{"minValue": strconv.Itoa(-1 << 53), "maxValue": strconv.Itoa(1 << 53)}
+		resource.IntegerOptions = &labelIntegerOptionsWire{MinValue: strconv.Itoa(-1 << 53), MaxValue: strconv.Itoa(1 << 53)}
 	case "date":
-		resource["dateOptions"] = map[string]any{"dateFormatType": field.Date}
+		resource.DateOptions = &labelDateOptionsWire{DateFormatType: field.Date}
 	case "user":
-		resource["userOptions"] = many()
+		resource.UserOptions = &labelUserOptionsWire{ListOptions: many}
 	case "selection":
-		options := many()
-		choices := make([]any, 0, len(field.Choices))
+		choices := make([]labelChoiceWire, 0, len(field.Choices))
 		for order, choice := range field.Choices {
 			choices = append(choices, choice.resource(order, writes))
 		}
-		options["choices"] = choices
-		resource["selectionOptions"] = options
+		resource.SelectionOptions = &labelSelectionOptionsWire{ListOptions: many, Choices: choices}
 	}
 	return resource
 }
 
-func (choice labelChoice) resource(order int, writes bool) map[string]any {
+func (choice labelChoice) resource(order int, writes bool) labelChoiceWire {
 	disabled := choice.State == "DISABLED"
-	properties := map[string]any{"displayName": choice.Name, "description": choice.Description}
-	hints := map[string]any{"disabled": disabled, "hiddenInSearch": disabled && choice.HideInSearch, "shownInApply": !disabled || choice.ShowInApply}
+	properties := labelChoicePropertiesWire{DisplayName: choice.Name, Description: choice.Description}
+	hints := labelChoiceDisplayHintsWire{Disabled: disabled, HiddenInSearch: disabled && choice.HideInSearch, ShownInApply: !disabled || choice.ShowInApply}
 	if choice.Badge != nil {
-		color := map[string]any{"red": choice.Badge.Red, "green": choice.Badge.Green, "blue": choice.Badge.Blue}
-		properties["badgeConfig"] = map[string]any{"color": color, "priorityOverride": strconv.FormatInt(choice.Badge.Priority, 10)}
-		hints["badgePriority"] = strconv.Itoa(order)
-		hints["badgeColors"] = map[string]any{"backgroundColor": color, "soloColor": color}
+		color := labelColorWire{Red: choice.Badge.Red, Green: choice.Badge.Green, Blue: choice.Badge.Blue}
+		properties.BadgeConfig = &labelBadgeConfigWire{Color: color, PriorityOverride: strconv.FormatInt(choice.Badge.Priority, 10)}
+		hints.BadgePriority = strconv.Itoa(order)
+		hints.BadgeColors = &labelBadgeColorsWire{BackgroundColor: color, SoloColor: color}
 	}
-	return map[string]any{
-		"id": choice.ID, "properties": properties, "lifecycle": lifecycleOf(choice.State, choice.labelPolicy), "displayHints": hints,
-		"appliedCapabilities": map[string]any{"canRead": true, "canSearch": !disabled || !choice.HideInSearch, "canSelect": !disabled || choice.ShowInApply},
-		"schemaCapabilities": map[string]any{"canUpdate": writes, "canDelete": writes && choice.State != "PUBLISHED",
-			"canDisable": writes && choice.State == "PUBLISHED", "canEnable": writes && disabled},
+	return labelChoiceWire{
+		ID: choice.ID, Properties: properties, Lifecycle: lifecycleOf(choice.State, choice.labelPolicy), DisplayHints: hints,
+		AppliedCapabilities: labelChoiceAppliedCapabilitiesWire{CanRead: true, CanSearch: !disabled || !choice.HideInSearch, CanSelect: !disabled || choice.ShowInApply},
+		SchemaCapabilities: labelSchemaCapabilitiesWire{CanUpdate: writes, CanDelete: writes && choice.State != "PUBLISHED",
+			CanDisable: writes && choice.State == "PUBLISHED", CanEnable: writes && disabled},
 	}
 }

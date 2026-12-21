@@ -124,7 +124,7 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 		}
 		open, err := idsOf(ctx, db, openFolders, person.UserID, groups, Now())
 		if err == nil {
-			open, err = looseOf(ctx, db, person, open)
+			open, err = api.looseOf(ctx, db, person, open)
 		}
 		failed = errors.Join(failed, err)
 		return open, err
@@ -208,6 +208,12 @@ func (api *API) listFiles(response http.ResponseWriter, request *http.Request, p
 	if err != nil {
 		writeBackendError(response)
 		return
+	}
+	if q.suggested && !q.incomplete {
+		if q.incomplete, err = api.suggestionsBehind(ctx, db, person, wanted); err != nil {
+			writeBackendError(response)
+			return
+		}
 	}
 	answer := fileListWire{Kind: "drive#fileList", IncompleteSearch: q.incomplete}
 	if len(ids) > size {

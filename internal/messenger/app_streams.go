@@ -32,6 +32,9 @@ type streamed struct {
 	// kept is when the message was last written down.
 	kept time.Time
 	size int
+	// told are the rules on what must not leak that told of it.
+	told map[string]bool
+	turn *streamTurn
 }
 
 const (
@@ -226,9 +229,6 @@ func (w *web) chatStartStream(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
-	if err := w.mayPost(ctx, me, channel, arg(call, "thread_ts") != "", false, ""); err != nil {
-		return nil, err
-	}
 	// A message is written piece by piece only where it is kept.
 	if _, elsewhere := w.hostElsewhere(ctx, me.data, channel); elsewhere {
 		return nil, slackapi.Refuse("channel_kept_elsewhere")
@@ -240,7 +240,7 @@ func (w *web) chatStartStream(ctx context.Context, call *slackapi.Call) (slackap
 	if channel.Kind != "im" && arg(call, "recipient_user_id") == "" {
 		return nil, slackapi.Refuse("missing_recipient_user_id")
 	}
-	one := &streamed{app: me.app, channel: channel, thread: thread, plan: arg(call, "task_display_mode") == "plan", kept: w.now()}
+	one := &streamed{app: me.app, channel: channel, thread: thread, plan: arg(call, "task_display_mode") == "plan", kept: w.now(), turn: &streamTurn{}}
 	chunks, err := chunksArg(call)
 	if err != nil {
 		return nil, err
@@ -257,10 +257,23 @@ func (w *web) chatStartStream(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
+	said := saying{text: text, blocks: string(drawn), metadata: streaming(metadata, "in_progress"), thread: thread}
+	seen, err := w.maySay(ctx, me, channel, &said)
+	if err != nil {
+		return nil, err
+	}
+	if seen.hidden {
+		return w.startHidden(ctx, me, channel, said, metadata)
+	}
+	one.heard(seen)
 	var ts int64
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		ts, err = writer.Post(store.Message{Conversation: channel.PK, User: me.user.PK, Bot: me.bot, Text: text, Blocks: string(drawn), Metadata: streaming(metadata, "in_progress"), ThreadTS: thread, At: w.now()})
-		if err != nil {
+		message := said.message(me, channel)
+		message.At = w.now()
+		if ts, err = writer.Post(message); err != nil {
+			return err
+		}
+		if err := seen.note(writer, ts); err != nil {
 			return err
 		}
 		return writer.OpenStream(channel.PK, ts, me.workspace.ID, w.now())
@@ -288,6 +301,7 @@ func (w *web) chatStartStream(ctx context.Context, call *slackapi.Call) (slackap
 		event["channel"], event["channel_type"], event["event_ts"] = channel.ID, channelType(channel.Kind), event["ts"]
 		w.live.Send(accounts, event)
 	}
+	w.tellCaught(ctx, me, seen)
 	return slackapi.Result{"channel": channel.ID, "ts": store.TS(ts)}, nil
 }
 
@@ -349,32 +363,47 @@ func (w *web) chatAppendStream(ctx context.Context, call *slackapi.Call) (slacka
 	if words == "" && len(chunks) == 0 {
 		return nil, slackapi.Refuse("no_text")
 	}
-	w.apps.mu.Lock()
-	more, after, err := one.add(words, chunks)
-	keep := err == nil && (!more || w.now().Sub(one.kept) >= keepStream)
-	if keep {
-		one.kept = w.now()
+	one.turn.Lock()
+	defer one.turn.Unlock()
+	if one.turn.over {
+		return nil, slackapi.Refuse("message_not_in_streaming_state")
 	}
-	blocks, text := one.blocks()
-	drawn, _ := json.Marshal(blocks)
-	w.apps.mu.Unlock()
+	next := one.with()
+	more, after, err := next.add(words, chunks)
 	if err != nil {
 		return nil, err
 	}
-	answer := slackapi.Result{"channel": one.channel.ID, "ts": store.TS(message.TS)}
-	if keep {
-		// Written down, it is said whole: whoever came to it in between
-		// reads on from there.
-		return answer, w.keepStreamed(ctx, me, one, message, text, string(drawn), message.Metadata, false)
-	}
-	// Between, the piece is kept as it came, before it is answered: a server
-	// started anew goes on from it.
-	piece, _ := json.Marshal(streamPiece{Markdown: words, Chunks: chunks})
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		return writer.AddStreamPiece(one.channel.PK, message.TS, string(piece), w.now())
-	}); err != nil {
+	blocks, text := next.blocks()
+	drawn, err := json.Marshal(blocks)
+	if err != nil {
 		return nil, err
 	}
+	seen, err := w.streamSays(ctx, me, next, text, string(drawn))
+	if err != nil {
+		return nil, err
+	}
+	next.heard(seen)
+	answer := slackapi.Result{"channel": one.channel.ID, "ts": store.TS(message.TS)}
+	if seen.hidden || !more || w.now().Sub(one.kept) >= keepStream {
+		// Written down, it is said whole: whoever came to it in between
+		// reads on from there.
+		next.kept = w.now()
+		if err := w.keepStreamed(ctx, me, next, message, text, string(drawn), message.Metadata, seen, false); err != nil {
+			return nil, err
+		}
+		w.streamStands(one, next)
+		if seen.hidden {
+			if _, err := w.streamDone(ctx, me, one, message.TS); err != nil {
+				return nil, err
+			}
+		}
+		return answer, nil
+	}
+	// Between, the piece alone is kept, and told.
+	if err := w.addPiece(ctx, me, next, message.TS, streamPiece{Markdown: words, Chunks: chunks}, seen); err != nil {
+		return nil, err
+	}
+	w.streamStands(one, next)
 	added := words
 	for _, chunk := range chunks {
 		word, _ := chunk["text"].(string)
@@ -386,27 +415,7 @@ func (w *web) chatAppendStream(ctx context.Context, call *slackapi.Call) (slacka
 	return answer, nil
 }
 
-// keepStreamed writes down a message being written, and says it whole to
-// its readers; done, it is no longer open.
-func (w *web) keepStreamed(ctx context.Context, me caller, one *streamed, before store.Stored, text, blocks, metadata string, done bool) error {
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.SetSaid(one.channel.PK, before.TS, text, blocks, metadata); err != nil {
-			return err
-		}
-		if done {
-			return writer.CloseStream(one.channel.PK, before.TS)
-		}
-		return writer.KeptStream(one.channel.PK, before.TS, w.now())
-	}); err != nil {
-		return err
-	}
-	after, err := me.data.Message(ctx, one.channel.PK, before.TS)
-	if err == nil {
-		w.announceChanged(ctx, me, one.channel, before, after)
-	}
-	return err
-}
-
+// chatStopStream ends a message being written, with the last of it.
 func (w *web) chatStopStream(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, one, message, err := w.stream(ctx, call)
 	if err != nil {
@@ -424,21 +433,21 @@ func (w *web) chatStopStream(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	w.apps.mu.Lock()
-	_, _, err = one.add(markdownArg(call), chunks)
-	if given && err == nil {
-		var blocks []map[string]any
-		_ = json.Unmarshal([]byte(last), &blocks)
-		one.parts = append(one.parts, blocks...)
+	one.turn.Lock()
+	defer one.turn.Unlock()
+	if one.turn.over {
+		return nil, slackapi.Refuse("message_not_in_streaming_state")
 	}
-	blocks, text := one.blocks()
-	if err == nil {
-		delete(w.apps.streams, streamKey(one.channel, message.TS))
-	}
-	w.apps.mu.Unlock()
-	if err != nil {
+	next := one.with()
+	if _, _, err := next.add(markdownArg(call), chunks); err != nil {
 		return nil, err
 	}
+	if given {
+		var blocks []map[string]any
+		_ = json.Unmarshal([]byte(last), &blocks)
+		next.parts = append(next.parts, blocks...)
+	}
+	blocks, text := next.blocks()
 	drawn, err := json.Marshal(append([]map[string]any{}, blocks...))
 	if err != nil {
 		return nil, err
@@ -458,19 +467,16 @@ func (w *web) chatStopStream(ctx context.Context, call *slackapi.Call) (slackapi
 		raw, _ := json.Marshal(kept)
 		metadata = string(raw)
 	}
-	if err := w.keepStreamed(ctx, me, one, message, text, string(drawn), streaming(metadata, "completed"), true); err != nil {
-		return nil, err
-	}
-	after, err := me.data.Message(ctx, one.channel.PK, message.TS)
+	seen, err := w.streamSays(ctx, me, next, text, string(drawn))
 	if err != nil {
 		return nil, err
 	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{me.user.PK})
+	if err := w.keepStreamed(ctx, me, next, message, text, string(drawn), streaming(metadata, "completed"), seen, true); err != nil {
+		return nil, err
+	}
+	object, err := w.streamDone(ctx, me, next, message.TS)
 	if err != nil {
 		return nil, err
 	}
-	object := messageObject(after, people, me.workspace.ID)
-	w.messagePosted(ctx, me, one.channel, object)
-	w.streamSession(ctx, me, one.channel, one.thread, "active")
 	return slackapi.Result{"channel": one.channel.ID, "ts": store.TS(message.TS), "message": object}, nil
 }

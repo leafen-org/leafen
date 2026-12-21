@@ -162,8 +162,7 @@
   /* One column: the list, or what was opened — in the row that takes the
      height, whether the search above it shows or not (inside a
      conversation it doesn't, and the box written in stays at the bottom). */
-  .m-panel,
-  .m-panel.m-with-thread {
+  .m-panel {
     grid-column: 1;
     grid-row: 2;
     grid-template-columns: minmax(0, 1fr) !important;
@@ -220,6 +219,12 @@
   .m-conversation-tabs {
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  /* A conversation's row gathers what has no room under "더 보기" in place of
+     scrolling, and its menus hang out of it. */
+  .m-tabs:has(> [data-tab-tail]) {
+    position: relative;
+    overflow: visible;
   }
   .m-tabs > *,
   .m-conversation-tabs > * {
@@ -394,14 +399,20 @@
     box-sizing: border-box;
     width: calc(100vw - 16px) !important;
     max-width: none;
-    max-height: calc(var(--seen-height, 100dvh) - 32px);
+  }
+  /* Their ground is what the keyboard leaves in sight: a window stands over
+     the keys, and one longer than that is scrolled to its end. */
+  .m-modal-back {
+    inset-block-end: auto;
+    height: var(--seen-height, 100dvh);
   }
   /* A status's span: the words as long as they are, the day the rest. */
   .m-status-span {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   /* "내 프로필 편집": the photo over the names, as the phone's room has it. */
-  .m-profile-edit-top {
+  .m-profile-edit-top,
+  .m-outside-photo {
     flex-direction: column-reverse;
     gap: 20px;
   }

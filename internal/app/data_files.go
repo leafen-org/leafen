@@ -57,7 +57,8 @@ func serviceRestoresFolder(dataDir string) string {
 
 // upgradeDataFiles brings the set up to this program as the server starts:
 // data.db by the product's migrations, whose failure stops the start, then,
-// in a process that serves, each service's file (datafiles.Upgrade). A
+// in a process that serves, each service's file (datafiles.Upgrade), both told
+// to whoever waits (schema_migration_answer.go, service_update_answer.go). A
 // command run beside a server — a backup, a restore — upgrades data.db as
 // it always has and leaves the services' files to the server that opens
 // them.
@@ -74,7 +75,14 @@ func upgradeDataFiles(pb *pocketbase.PocketBase) error {
 	if !processServes(pb) {
 		return documents()
 	}
-	return datafiles.Upgrade(context.Background(), pb.DataDir(), serviceUpgradesFolder(pb.DataDir()), documents, pb.Logger())
+	var server core.App = pb
+	sealingServer.Store(&server)
+	services := serviceUpdate{app: pb}
+	defer services.over()
+	return datafiles.Upgrade(context.Background(), pb.DataDir(), serviceUpgradesFolder(pb.DataDir()), documents,
+		// A clone opens and closes the file, which lets go of the locks SQLite
+		// holds on one this process has open: it has none of these open yet.
+		cloneMigrationRecoveryFile, services.tell, pb.Logger())
 }
 
 // serviceFilesCloseWait is how long a stop waits for the services' files to

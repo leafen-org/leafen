@@ -35,14 +35,21 @@ func guestInviteRefusal(policy storedOrganizationSharingSecurityPolicy) error {
 var errGuestRequestNeedsFullAccess = errors.New("guest request needs full access")
 
 // authorizeGuestInviteRequester is the page as someone asking for a guest on
-// it may share it; one they may open without sharing is
-// errGuestRequestNeedsFullAccess, and one they may not open stays unknown.
-func authorizeGuestInviteRequester(app core.App, requesterID, pageID string) (pageAuthorization, error) {
-	authorization, err := authorizeRequestedPageRole(app, requesterID, pageID, pageAccessRoleFullAccess)
+// it may share it, or its database alone (containerID); one they may open
+// without sharing is errGuestRequestNeedsFullAccess, and one they may not
+// open stays unknown.
+func authorizeGuestInviteRequester(app core.App, requesterID, pageID, containerID string) (pageAuthorization, error) {
+	roleOf := pageAccessRoleOf
+	if containerID != "" {
+		roleOf = func(app core.App, requesterID, pageID string) (pageAccessRole, error) {
+			return databaseRoleOf(app, requesterID, pageID, containerID)
+		}
+	}
+	authorization, err := authorizeRequestDecider(app, requesterID, storedAccessRequest{PageID: pageID, ContainerID: containerID})
 	if !isPermissionDenied(err) {
 		return authorization, err
 	}
-	if role, roleErr := pageAccessRoleOf(app, requesterID, pageID); roleErr != nil || role != pageAccessRoleNone {
+	if role, roleErr := roleOf(app, requesterID, pageID); roleErr != nil || role != pageAccessRoleNone {
 		return pageAuthorization{}, cmp.Or(roleErr, errGuestRequestNeedsFullAccess)
 	}
 	return pageAuthorization{}, err

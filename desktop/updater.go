@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -22,7 +22,8 @@ import (
 
 // The app reads the signed desktop update list when it starts and every six
 // hours. The Mac app and the Windows zip update themselves
-// (updater_switch.go): they fetch a newer version in the background, check it
+// (updater_switch.go); the Linux app only says one is out
+// (updater_linux.go): the first two fetch a newer version in the background, check it
 // and switch to it the next time they start, or now when the person
 // restarts. The Microsoft Store's app is the store's to update
 // (packaged_windows.go), as the Mac App Store's is; servers in Docker or on a
@@ -89,7 +90,8 @@ func writeJSON(path string, value any) error {
 
 // Enabled says whether the app looks for newer versions, and whether the
 // environment decides it (a company's deployment) or a store updates the app,
-// which leaves the window no switch to show.
+// which leaves the window no switch to show; and whether the app only says a
+// newer version is out, which the person installs (byHand).
 func (updater *Updater) Enabled() (map[string]bool, error) {
 	if packagedApp() {
 		return map[string]bool{"enabled": false, "managed": true, "store": true}, nil
@@ -103,7 +105,7 @@ func (updater *Updater) Enabled() (map[string]bool, error) {
 	}
 	settings := map[string]bool{"enabled": true}
 	readJSON(filepath.Join(dir, updateSettingsFile), &settings)
-	return map[string]bool{"enabled": settings["enabled"], "managed": false}, nil
+	return map[string]bool{"enabled": settings["enabled"], "managed": false, "byHand": updatesByHand}, nil
 }
 
 // UpdateNow is the app band's button while the app's own server has found a
@@ -126,7 +128,7 @@ func (updater *Updater) openURL(address string) error {
 	if desktop == nil {
 		return errors.New("the app's window isn't up yet")
 	}
-	return desktop.Browser.OpenURL(address)
+	return openInBrowser(address)
 }
 
 // Run looks for a newer version now and every six hours.
@@ -178,7 +180,7 @@ func (updater *Updater) newerRelease(ctx context.Context, client *http.Client, a
 	if enabled, err := updater.Enabled(); err != nil || !enabled["enabled"] && (!asked || enabled["managed"]) {
 		return nil, err
 	}
-	listURL := app.DesktopReleaseListURL()
+	listURL := updateListURL()
 	if listURL == "" {
 		return nil, nil
 	}
@@ -199,7 +201,7 @@ func (updater *Updater) newerRelease(ctx context.Context, client *http.Client, a
 		return nil, fmt.Errorf("the update list didn't answer (%d)", response.StatusCode)
 	}
 	// The list host's time stands in for a clock set back (app.ReleaseListNow).
-	release, err := app.ReadDesktopRelease(raw, app.ReleaseListNow(time.Now(), response))
+	release, err := readUpdateList(raw, app.ReleaseListNow(time.Now(), response))
 	if err != nil {
 		return nil, err
 	}

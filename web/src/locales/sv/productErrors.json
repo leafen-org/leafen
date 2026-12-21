@@ -672,6 +672,8 @@
     "currentPasswordNext": "Om du har glömt det kan du logga ut och återställa det från inloggningssidan.",
     "code": "Koden är fel eller har redan använts.",
     "codeNext": "Ange koden som autentiseringsappen visar nu.",
+    "twoStepUnreadable": "Den här servern kan inte kontrollera tvåstegskoder just nu: inställningsnyckeln saknas eller är inte den som koderna sparades med.",
+    "twoStepUnreadableNext": "Logga in med en återställningskod eller säg till serverns administratör – kommandot leafen lost-settings-key på servern visar vad du ska göra.",
     "recoveryCode": "Återställningskoden är fel eller har redan använts.",
     "recoveryCodeNext": "Ange en återställningskod som du inte har använt.",
     "accountDeactivated": "Det här kontot har inaktiverats av serverns administratör.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Använd ett annat namn eller välj alternativet som redan finns.",
     "optionsInUseLeftOut": "Den här ändringen utelämnar alternativ som sidor använder.",
     "keepOptionsOrDeleteOneByOne": "Behåll alternativen eller radera dem ett i taget från varje alternativs meny.",
-    "optionsRefusedUntilKeptOrDeleted": "Ett nytt försök utan ändringar nekas av samma orsak."
+    "optionsRefusedUntilKeptOrDeleted": "Ett nytt försök utan ändringar nekas av samma orsak.",
+    "providerEmailUnverified": "Inloggningsleverantören uppger inte att den här e-postadressen är verifierad.",
+    "providerEmailUnverifiedNext": "Be din administratör att se till att leverantören skickar den som verifierad, eller att lägga till dig via företagets katalog."
   }
 }

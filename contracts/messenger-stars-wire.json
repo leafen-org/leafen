@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-stars",
+  "methods": [
+    { "goName": "starsAdd", "tsName": "add", "name": "stars.add" },
+    { "goName": "starsRemove", "tsName": "remove", "name": "stars.remove" },
+    { "goName": "starsList", "tsName": "list", "name": "stars.list", "answer": "StarsListAnswer" }
+  ],
+  "events": [
+    { "goName": "starAdded", "type": "star_added", "record": "StarEvent" },
+    { "goName": "starRemoved", "type": "star_removed", "record": "StarEvent" }
+  ],
+  "records": [
+    {
+      "goName": "starsListAnswer",
+      "tsName": "StarsListAnswer",
+      "about": "What the person saved for later, the last saved first: messages and\nfiles, as Slack's stars.list, a page at a time.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]savedItemWire", "tsType": "SavedItem[]" },
+        { "goName": "Paging", "jsonName": "paging", "goType": "starsPagingWire", "tsType": "StarsPaging" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts, \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "savedItemWire",
+      "tsName": "SavedItem",
+      "about": "A message or a file saved for later, and when.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true, "about": "Where a message saved is." },
+        { "goName": "DateCreate", "jsonName": "date_create", "goType": "int64", "tsType": "number" },
+        { "goName": "File", "jsonName": "file", "goType": "map[string]any", "tsType": "unknown", "optional": true, "about": "A file saved, as files.info has it." },
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject", "optional": true, "about": "A message saved, gone out, as the method answers it." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\" | \"file\"" }
+      ]
+    },
+    {
+      "goName": "starsPagingWire",
+      "tsName": "StarsPaging",
+      "about": "Which page it is, of how many, as Slack's: per_page on each, total in all;\nspill is always 0.",
+      "fields": [
+        { "goName": "PerPage", "jsonName": "per_page", "goType": "int", "tsType": "number" },
+        { "goName": "Spill", "jsonName": "spill", "goType": "int", "tsType": "number" },
+        { "goName": "Page", "jsonName": "page", "goType": "int", "tsType": "number" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" },
+        { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "starEventWire",
+      "tsName": "StarEvent",
+      "about": "The live line's word, to the person alone, that they saved something for\nlater or took it out, as Slack's star_added and star_removed: a message,\na file, or a conversation starred in their sidebar.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"star_added\" | \"star_removed\"" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
+        { "goName": "Item", "jsonName": "item", "goType": "starEventItemWire", "tsType": "StarEventItem" },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "starEventItemWire",
+      "tsName": "StarEventItem",
+      "about": "What was saved: a message by its time, a file by its ID, or a\nconversation, by its kind.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\" | \"file\" | \"channel\" | \"group\" | \"im\" | \"mpim\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "*messageAtWire", "tsType": "MessageAt", "optional": true },
+        { "goName": "File", "jsonName": "file", "goType": "*fileAtWire", "tsType": "FileAt", "optional": true }
+      ]
+    },
+    {
+      "goName": "fileAtWire",
+      "tsName": "FileAt",
+      "about": "A file named by its ID alone.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

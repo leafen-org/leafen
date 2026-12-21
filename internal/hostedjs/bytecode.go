@@ -76,7 +76,7 @@ func (kept *compiled) put(key string, modules [][]byte) {
 // bytecode is a job's modules as the engine runs them, its own before them.
 func (runner *Runner) bytecode(ctx context.Context, modules []Module) ([][]byte, error) {
 	names := map[string]bool{}
-	parts, size := [][]byte{[]byte(own + "url"), urlModule, []byte(own + "web"), webModule}, 0
+	parts, size := [][]byte{[]byte(own + "url"), urlModule, []byte(own + "console"), consoleModule, []byte(own + "web"), webModule}, 0
 	for _, module := range modules {
 		switch {
 		case module.Name == "" || strings.HasPrefix(module.Name, own) || strings.ContainsRune(module.Name, 0):

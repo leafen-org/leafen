@@ -61,34 +61,24 @@ func (r *revisionRow) content(mimeType string) *content {
 	return &content{key: r.key, md5: r.md5.String, sha256: r.sha256.String, sha1: r.sha1.String, size: r.size, originalName: r.originalName.String, mimeType: mimeType}
 }
 
-func (r *revisionRow) resource(person member) map[string]any {
-	resource := map[string]any{"kind": "drive#revision", "id": r.id, "mimeType": r.mimeType,
-		"modifiedTime": r.modified, "keepForever": r.keepForever, "published": false,
-		"size": strconv.FormatInt(r.size, 10)}
-	if r.originalName.Valid {
-		resource["originalFilename"] = r.originalName.String
-	}
-	// Leafen's own field: how an editor made the version, which its history
-	// folds a stretch of work by.
-	if r.saveKind != "" {
-		resource["saveKind"] = r.saveKind
-	}
-	if r.label != "" {
-		resource["name"] = r.label
-	}
-	if r.md5.Valid {
-		resource["md5Checksum"] = r.md5.String
-	}
-	if r.sha256.Valid {
-		resource["sha256Checksum"] = r.sha256.String
-	}
-	if r.sha1.Valid {
-		resource["sha1Checksum"] = r.sha1.String
-	}
+func (r *revisionRow) resource(person member) revisionWire {
+	// saveKind is Leafen's own field: how an editor made the version, which
+	// its history folds a stretch of work by.
+	resource := revisionWire{Kind: "drive#revision", ID: r.id, MimeType: r.mimeType, ModifiedTime: r.modified, KeepForever: r.keepForever,
+		Size: strconv.FormatInt(r.size, 10), SaveKind: r.saveKind, Name: r.label,
+		OriginalFilename: nullable(r.originalName), MD5Checksum: nullable(r.md5), SHA256Checksum: nullable(r.sha256), SHA1Checksum: nullable(r.sha1)}
 	if r.modifier.Valid {
-		resource["lastModifyingUser"] = user(r.modifier.String, r.name.String, r.email.String, person)
+		resource.LastModifyingUser = userOf(r.modifier.String, r.name.String, r.email.String, person)
 	}
 	return resource
+}
+
+// nullable is a kept text where there is one.
+func nullable(text sql.NullString) *string {
+	if !text.Valid {
+		return nil
+	}
+	return &text.String
 }
 
 // revisionsOf finds the item whose versions a request names, for someone
@@ -132,7 +122,7 @@ func (api *API) listRevisions(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []revisionWire{}
 	for rows.Next() {
 		r, err := scanRevision(rows)
 		if err != nil {
@@ -140,15 +130,15 @@ func (api *API) listRevisions(response http.ResponseWriter, request *http.Reques
 			return
 		}
 		resource := r.resource(person)
-		sayPublished(resource, published, item, r.id, false, person)
+		api.sayPublished(&resource, published, item, r.id, false, person)
 		list = append(list, resource)
 	}
-	answer := map[string]any{"kind": "drive#revisionList"}
+	answer := revisionListWire{Kind: "drive#revisionList"}
 	if len(list) > size {
 		list = list[:size]
-		answer["nextPageToken"] = strconv.Itoa(offset + size)
+		answer.NextPageToken = strconv.Itoa(offset + size)
 	}
-	answer["revisions"] = list
+	answer.Revisions = list
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
 		fields = "kind,nextPageToken,revisions(kind,id,mimeType,modifiedTime)"
@@ -162,10 +152,7 @@ func (api *API) oneRevision(response http.ResponseWriter, request *http.Request,
 		return nil, "", nil, false
 	}
 	id := request.PathValue("revisionId")
-	if id == "head" && item.HeadRevision.Valid {
-		id = item.HeadRevision.String
-	}
-	r, err := scanRevision(q.QueryRowContext(request.Context(), revisionSelect+` WHERE r.file_id = ? AND r.id = ?`, item.ID, id))
+	r, err := versionOf(request.Context(), q, item, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(response, http.StatusNotFound, "notFound", "Revision not found: "+id+".")
 		return nil, "", nil, false
@@ -175,6 +162,15 @@ func (api *API) oneRevision(response http.ResponseWriter, request *http.Request,
 		return nil, "", nil, false
 	}
 	return item, role, r, true
+}
+
+// versionOf is an item's version of an ID, "head" for its current one;
+// sql.ErrNoRows where it has none of it.
+func versionOf(ctx context.Context, q querier, item *file, id string) (*revisionRow, error) {
+	if id == "head" && item.HeadRevision.Valid {
+		id = item.HeadRevision.String
+	}
+	return scanRevision(q.QueryRowContext(ctx, revisionSelect+` WHERE r.file_id = ? AND r.id = ?`, item.ID, id))
 }
 
 func (api *API) getRevision(response http.ResponseWriter, request *http.Request, person member) {
@@ -203,7 +199,10 @@ func (api *API) getRevision(response http.ResponseWriter, request *http.Request,
 		}
 		if content, ok := api.openKey(response, request, r.key); ok {
 			defer content.Close()
-			servedfiles.ServeSignedIn(response, request, servedFile(name, r.mimeType, r.modified), content)
+			served := servedFile(name, r.mimeType, r.modified)
+			// "head" is another version once the file is edited.
+			served.Version = r.id
+			servedfiles.ServeSignedIn(response, request, served, content)
 		}
 		return
 	}
@@ -217,11 +216,7 @@ func (api *API) getRevision(response http.ResponseWriter, request *http.Request,
 // updateRevision answers revisions.update: keepForever, how the version is
 // published to the web (publish.go), and Leafen's name, "" taking it away.
 func (api *API) updateRevision(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		KeepForever *bool   `json:"keepForever"`
-		Name        *string `json:"name"`
-		publishInput
-	}
+	var wanted revisionChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -234,7 +229,7 @@ func (api *API) updateRevision(response http.ResponseWriter, request *http.Reque
 	}
 	if wanted.given() {
 		if err := api.labelWrite(ctx, func(ctx context.Context, tx *sql.Tx) error {
-			return api.publishFile(ctx, tx, person, item, role, r.id, wanted.publishInput)
+			return api.publishFile(ctx, tx, person, item, role, r.id, wanted)
 		}); err != nil {
 			writeFailure(response, err)
 			return
@@ -286,7 +281,15 @@ func (api *API) answerRevision(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	resource := r.resource(person)
-	sayPublished(resource, published, item, r.id, request.PathValue("revisionId") == "head", person)
+	api.sayPublished(&resource, published, item, r.id, request.PathValue("revisionId") == "head", person)
+	if resource.Published {
+		blanks, uncropped, err := api.copySaid(request.Context(), item, published)
+		if err != nil {
+			writeBackendError(response)
+			return
+		}
+		resource.PublishedBlanks, resource.PublishedUncropped = &blanks, &uncropped
+	}
 	writeFields(response, fields, resource)
 }
 

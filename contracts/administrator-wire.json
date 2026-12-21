@@ -55,6 +55,7 @@
     { "goName": "errorCodeAdministratorOIDCIssuerInvalid", "tsName": "oidcIssuerInvalid", "value": "LEAFEN_ADMINISTRATOR_OIDC_ISSUER_INVALID" },
     { "goName": "errorCodeAdministratorOIDCClientIDRequired", "tsName": "oidcClientIdRequired", "value": "LEAFEN_ADMINISTRATOR_OIDC_CLIENT_ID_REQUIRED" },
     { "goName": "errorCodeAdministratorOIDCSecretRequired", "tsName": "oidcSecretRequired", "value": "LEAFEN_ADMINISTRATOR_OIDC_SECRET_REQUIRED" },
+    { "goName": "errorCodeAdministratorOIDCMoved", "tsName": "oidcMoved", "value": "LEAFEN_ADMINISTRATOR_OIDC_MOVED" },
     { "goName": "errorCodeAdministratorOIDCScopesInvalid", "tsName": "oidcScopesInvalid", "value": "LEAFEN_ADMINISTRATOR_OIDC_SCOPES_INVALID" },
     { "goName": "errorCodeAdministratorPlaceSearchProviderRequired", "tsName": "placeSearchProviderRequired", "value": "LEAFEN_ADMINISTRATOR_PLACE_SEARCH_PROVIDER_REQUIRED" },
     { "goName": "errorCodeAdministratorPlaceSearchEndpointInvalid", "tsName": "placeSearchEndpointInvalid", "value": "LEAFEN_ADMINISTRATOR_PLACE_SEARCH_ENDPOINT_INVALID" },
@@ -689,7 +690,8 @@
       "fields": [
         { "goName": "Items", "jsonName": "items", "goType": "[]administratorService", "tsType": "AdministratorService[]" },
         { "goName": "SetByEnvironment", "jsonName": "setByEnvironment", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Restart", "jsonName": "restart", "goType": "string", "tsType": "string" }
+        { "goName": "Restart", "jsonName": "restart", "goType": "string", "tsType": "string" },
+        { "goName": "Accounts", "jsonName": "accounts", "goType": "int64", "tsType": "number" }
       ]
     },
     {
@@ -975,7 +977,8 @@
         { "goName": "Scopes", "jsonName": "scopes", "goType": "[]string", "tsType": "string[]" },
         { "goName": "RedirectURI", "jsonName": "redirectUri", "goType": "string", "tsType": "string" },
         { "goName": "RegisteredRedirectURI", "jsonName": "registeredRedirectUri", "goType": "string", "tsType": "string" },
-        { "goName": "RedirectAdded", "jsonName": "redirectAdded", "goType": "bool", "tsType": "boolean" }
+        { "goName": "RedirectAdded", "jsonName": "redirectAdded", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -1168,7 +1171,7 @@
       "tsName": "AdministratorProvidersInput",
       "fields": [
         { "goName": "Google", "jsonName": "google", "goType": "administratorGoogleSettingsInput", "tsType": "AdministratorGoogleSettingsInput" },
-        { "goName": "OIDC", "jsonName": "oidc", "goType": "administratorOIDCSettingsInput", "tsType": "AdministratorOIDCSettingsInput" }
+        { "goName": "OIDC", "jsonName": "oidc", "goType": "*administratorOIDCSettingsInput", "tsType": "AdministratorOIDCSettingsInput", "optional": true }
       ]
     },
     {
@@ -1459,6 +1462,7 @@
         { "goName": "RestorePendingSnapshot", "jsonName": "restorePendingSnapshot", "goType": "string", "tsType": "string" },
         { "goName": "RestorePendingService", "jsonName": "restorePendingService", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Services", "jsonName": "services", "goType": "[]administratorDataService", "tsType": "AdministratorDataService[]", "optional": true },
+        { "goName": "DamagedFiles", "jsonName": "damagedFiles", "goType": "[]administratorDamagedFile", "tsType": "AdministratorDamagedFile[]", "optional": true },
         { "goName": "RestoreRestart", "jsonName": "restoreRestart", "goType": "string", "tsType": "string" },
         { "goName": "RestoredAt", "jsonName": "restoredAt", "goType": "string", "tsType": "string" },
         { "goName": "RestoredSnapshot", "jsonName": "restoredSnapshot", "goType": "string", "tsType": "string" },
@@ -1621,7 +1625,18 @@
         { "goName": "LastRestoreSnapshot", "jsonName": "lastRestoreSnapshot", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LastRestoreFailed", "jsonName": "lastRestoreFailed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "LastRestoreError", "jsonName": "lastRestoreError", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "LastRestoreCause", "jsonName": "lastRestoreCause", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "LastRestoreCause", "jsonName": "lastRestoreCause", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Damaged", "jsonName": "damaged", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "DamageFound", "jsonName": "damageFound", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorDamagedFile",
+      "tsName": "AdministratorDamagedFile",
+      "fields": [
+        { "goName": "File", "jsonName": "file", "goType": "string", "tsType": "string" },
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "Found", "jsonName": "found", "goType": "[]string", "tsType": "string[]" }
       ]
     },
     {

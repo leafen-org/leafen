@@ -42,10 +42,12 @@ func domainWorkspaceCreation(app core.App, user *core.Record) error {
 				WHERE [[membership]].[[organization]] = [[reaching]].[[organization_id]] AND [[membership]].[[user]] = {:userId}
 					AND [[membership]].[[status]] = {:active}
 					AND ([[membership]].[[role]] IN ({:owner}, {:admin}, {:securityAdmin}, {:billingAdmin})
-						OR ([[membership]].[[role]] = {:member} AND EXISTS (
+						OR ([[membership]].[[role]] = {:member} AND (EXISTS (
 							SELECT 1 FROM {{leafen_organization_admin_roles}} [[admin]]
 							WHERE [[admin]].[[organization_id]] = [[membership]].[[organization]]
-								AND [[admin]].[[user_id]] = [[membership]].[[user]]))))
+								AND [[admin]].[[user_id]] = [[membership]].[[user]])
+							OR EXISTS (` + groupAdminRolesSQL(`[[named]].[[organization_id]] = [[membership]].[[organization]]
+								AND [[seat]].[[user_id]] = [[membership]].[[user]]`) + `)))))
 	`).Bind(dbx.Params{
 		"userId": user.Id, "active": leafen.OrganizationMemberStatusActive,
 		"owner": leafen.OrganizationRoleOwner, "admin": leafen.OrganizationRoleAdmin,

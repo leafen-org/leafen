@@ -1,4 +1,4 @@
-//go:build darwin || windows
+//go:build darwin || windows || (linux && !android)
 
 package main
 
@@ -12,7 +12,7 @@ import (
 // its streams — through the window's runtime, under /wails/. The window
 // shows other sites too: a web page a page embeds, in its frame; on a
 // computer a server's own pages (a service beside the pages, an app the
-// server installed: service_visit.go); on an iPhone or an iPad the site an
+// server installed: window_tabs.go); on an iPhone or an iPad the site an
 // embedded page moves the whole window to when it is pressed. The web view
 // hands every request to the app as it hands its own pages', the window
 // named on it, and another site must not reach the app. The app's own pages

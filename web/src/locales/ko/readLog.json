@@ -27,6 +27,7 @@
     "appOpen": "앱에서 열기",
     "appList": "앱 목록에 표시",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "에이전트",
     "mcpClient": "에이전트 · {{client}}",
     "share": "공유 링크",

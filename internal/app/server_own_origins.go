@@ -140,14 +140,20 @@ func appPathHandedOut(app core.App, link string) string {
 // (notionAPITextLink), as one at the app's address does. An agent writing
 // back the address it read keeps the link it read, so it goes on naming the
 // page at whatever address the server has next; "" for any other address,
-// which a text keeps as written.
-func ownHandedOutLink(app core.App, workspaceID, link string) string {
+// which a text keeps as written. The MCP's tools (mcp) read such a link as
+// the app's own path, /pages/ID, but for one kept at the app's address
+// (notionAppAddressLink), so a whole address an agent writes there of
+// anything else is its own and stays as written: one of a database, which no
+// page's link reads as, became the app's, and read back as a path beside the
+// pages' whole addresses.
+func ownHandedOutLink(app core.App, workspaceID, link string, mcp bool) string {
 	parsed, err := url.Parse(link)
 	if err != nil || parsed.Host == "" || !strings.HasPrefix(parsed.Path, PagesEntrancePath+"/") {
 		return ""
 	}
 	kept := ownPageLinkPath(link, serverOwnAddresses(app))
-	if kept == "" || notionAPITextLink(app, workspaceID, "", kept, parsed.Scheme+"://"+parsed.Host) != link {
+	if kept == "" || mcp && !notionAppAddressLink(kept) ||
+		notionAPITextLink(app, workspaceID, "", kept, parsed.Scheme+"://"+parsed.Host) != link {
 		return ""
 	}
 	return kept

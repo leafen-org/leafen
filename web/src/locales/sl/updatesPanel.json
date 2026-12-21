@@ -191,6 +191,10 @@
     "acknowledge": "Potrdi",
     "deadlineAcknowledged": "Potrjeno",
     "acknowledgeFailed": "Ni bilo mogoče potrditi. Poskusite znova.",
+    "appCallsLost_one": "{{count}} klic se ni izvedel",
+    "appCallsLost_two": "{{count}} klica se nista izvedla",
+    "appCallsLost_few": "{{count}} klici se niso izvedli",
+    "appCallsLost_other": "{{count}} klicev se ni izvedlo",
     "addressFixes": "Ostanete prijavljeni. Posodobite na nov naslov: {{list}}",
     "quickAddressCut": "Prekinjeno: naprave in telefoni, prijavljeni na starem naslovu, povabila in povezave do strani, poslane z njim, ter zunanji agenti. Ljudem pošljite nov naslov, tistim brez gesla pa kodo naprave iz Strežnik → Uporabniki; agenti se znova povežejo. Fiksni naslov, izbran v Strežnik → Dostop od zunaj, ostane enak tudi po ponovnih zagonih.",
     "permissionRoles": {
@@ -309,6 +313,7 @@
       "signInReturn": "Prijava z <page>{{title}}</page> zahteva, da se pri ponudniku doda nov URI za preusmeritev strežnika; do takrat prijave potekajo prek starega naslova",
       "appRevoked": "Aplikacijo <page>{{title}}</page> je njen katalog preklical, zato je bila ustavljena",
       "appStopped": "Aplikacija <page>{{title}}</page> je vedno znova presegala svoj proračun, zato je bila ustavljena",
+      "appCallsLost": "Stran <page>{{title}}</page> je bila en teden ustavljena, zato se klici webhooka, ki jih je sprejela, niso izvedli in so bili izbrisani",
       "appNotice": "Aplikacija <page>{{title}}</page> vam je poslala obvestilo",
       "system": "<page>{{title}}</page>",
       "appRequest": "Nekdo je zahteval aplikacijo <page>{{title}}</page>",

@@ -1,7 +1,7 @@
 // Canvases and lists from anywhere in the messenger: one drawn where it is
-// asked for (a conversation's tab, a page of its own), its link copied, and
-// what is named in it opened; and every other file as pressing it opens it
-// (useFileOpening.tsx).
+// asked for (a conversation's tab, a page of its own, the split view beside
+// what was open — SplitPane.tsx), its link copied, and what is named in it
+// opened; and every other file as pressing it opens it (useFileOpening.tsx).
 import { copyText } from "@leafen/shared-web/copyText";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
@@ -20,6 +20,7 @@ export function useGivenFiles(o: {
   t: Words;
   language: string;
   team: string;
+  workspace: string;
   names: Record<string, string>;
   me: string;
   channels: { id: string; name: string }[];
@@ -34,7 +35,7 @@ export function useGivenFiles(o: {
   onFileOpen: () => void;
 }) {
   const { t } = o;
-  const file = useFileOpening({ t, language: o.language, me: o.me, names: o.names, channelName: o.channelName, openPerson: o.openPerson,
+  const file = useFileOpening({ t, language: o.language, workspace: o.workspace, me: o.me, names: o.names, channelName: o.channelName, openPerson: o.openPerson,
     openChannel: (id) => o.openChannel(id), onOpen: o.onFileOpen });
   useLive((event) => {
     if (event.type === "open_canvas") o.openCanvas(String(event.file ?? ""), typeof event.comment === "string" ? event.comment : undefined);
@@ -45,15 +46,19 @@ export function useGivenFiles(o: {
     void copyText(`${linkOrigin()}${path}`).then((copied) => copied && o.say(t("linkCopied")));
   });
   // Alone: on a page of its own, not a conversation's tab.
-  const pane = (view: GivenView, onGone: () => void, part?: string, alone?: boolean) => {
+  const pane = (view: GivenView, onGone: () => void, part?: string, alone?: boolean, onClose?: () => void) => {
     const id = view.slice(view.indexOf(":") + 1);
-    const shared = { t, language: o.language, id, names: o.names, channelName: o.channelName, openPerson: o.openPerson, openChannel: o.openChannel, onGone, alone };
+    const link = `${linkOrigin()}${(view.startsWith("list:") ? listPath : canvasPath)(o.team, id)}`;
+    const { language, workspace, say, names, channelName, openPerson, openChannel } = o;
+    const shared = { t, language, workspace, link, say, id, names, channelName, openPerson, openChannel, onGone, alone };
     if (view.startsWith("canvas:")) return <CanvasTab
       {...shared}
+      onClose={onClose}
       me={o.me}
       channels={o.channels}
       section={part?.startsWith("Fc") ? undefined : part}
       comment={part?.startsWith("Fc") ? part : undefined}
+      openWorkflow={(workflow) => o.go({ kind: "tools", open: workflow })}
       openCanvas={(other) => o.openCanvas(other)}
     />;
     // An address of this server opens here, as a message's does.
@@ -65,6 +70,7 @@ export function useGivenFiles(o: {
     };
     return <ListTab
       {...shared}
+      onClose={onClose}
       item={part}
       me={o.me}
       channels={o.channels}

@@ -5,12 +5,16 @@ import { LeafenApiError } from "@/apiTransport";
 import { enterpriseSAMLErrorCodes } from "@/enterpriseSAMLWire.generated";
 import { signInThroughApp } from "@/lib/appSignIn";
 import { completeAuthenticationOnce } from "@/lib/authCompletionService";
+import { authProviderService } from "@/lib/authProviderService";
 import { authWords, type AuthLine, type AuthText } from "@/lib/authLine";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { leaveForSignInProvider } from "@/lib/reauthReturnPath";
 import { signInThroughBrowserRound } from "./authGateRounds";
 import type { ProviderResult, ProviderReturn } from "./useProviderSignIn";
 import styles from "../AuthGate.module.css";
+
+/** A company's sign-in: its SSO connection, and its OIDC login's id when it signs in with OpenID Connect rather than SAML. */
+export type CompanyLogin = { connectionId: string; provider?: string };
 
 /**
  * An organization's SSO in the packaged app, on its own server as on another:
@@ -19,20 +23,23 @@ import styles from "../AuthGate.module.css";
  * screen usable meanwhile — a sign-in that left the app's window for the
  * server's left the app waiting on a sign-in it never got. It starts at the
  * connection an address found, or the organization a sign-in link names: the
- * server's SAML start takes either.
+ * server's SAML start takes either. A connection that signs in with OpenID
+ * Connect goes and comes back as the server's other sign-in providers do.
  */
-export function companySignInThroughApp(connectionId: string, round: {
+export function companySignInThroughApp({ connectionId, provider }: CompanyLogin, round: {
   setBusy(value: boolean): void;
   setNotice(value: AuthText): void;
   finish(result: ProviderResult, from: ProviderReturn): Promise<void>;
   fail(caught: unknown): void;
 }) {
   round.setNotice(authWords("authGate:finishInBrowser"));
-  let from: ProviderReturn = { saml: true, code: "" };
+  let from: ProviderReturn = { saml: !provider, code: "" };
   return signInThroughBrowserRound({
-    open: () => signInThroughApp(api.authSAMLStartURL(connectionId, "/"), "samlCompletion"),
+    open: () => (provider ? signInThroughApp(authProviderService.startURL(provider))
+      : signInThroughApp(api.authSAMLStartURL(connectionId, "/"), "samlCompletion")),
     exchange: (code, verifier) => {
-      from = { saml: true, code, verifier };
+      from = { saml: !provider, code, verifier };
+      if (provider) return completeAuthenticationOnce(`oauth:${code}`, () => authProviderService.exchange(code, verifier));
       return completeAuthenticationOnce(`saml:${code}`, () => api.exchangeSAMLCompletion(code, verifier) as Promise<ProviderResult>);
     },
     finish: (result) => { round.setNotice(""); return round.finish(result, from); },
@@ -43,7 +50,7 @@ export function companySignInThroughApp(connectionId: string, round: {
 /**
  * "회사 계정으로 로그인": a work email's
  * domain finds the
- * organization whose SAML sign-in it starts. An address with none gets one
+ * organization whose SAML or OIDC sign-in it starts. An address with none gets one
  * line, whatever domains the server has (organization/enterprise_saml_find.go).
  * The packaged app signs in in the system's browser, as with the server's
  * other sign-in providers (companySignInThroughApp).
@@ -83,9 +90,9 @@ export function useCompanySignIn(options: {
     }
     options.setError("");
     options.setBusy(true);
-    let connectionId = "";
+    let login: CompanyLogin;
     try {
-      connectionId = (await api.findCompanySignIn(email.trim())).connectionId;
+      login = await api.findCompanySignIn(email.trim());
     } catch (caught) {
       options.setBusy(false);
       // No company login for the address says so and whom to ask, as the sign-in page does (lib/productErrorSAMLClass.ts).
@@ -96,11 +103,12 @@ export function useCompanySignIn(options: {
       // Sign-in comes back to this page's server: the way back is a path
       // (organization/enterprise_saml_protocol.go validateSAMLRelayState),
       // and the place this screen shows is kept for it (reauthReturnPath.ts).
-      leaveForSignInProvider(api.authSAMLStartURL(connectionId, "/auth/saml/callback"), () => options.setBusy(false));
+      leaveForSignInProvider(login.provider ? authProviderService.startURL(login.provider)
+        : api.authSAMLStartURL(login.connectionId, "/auth/saml/callback"), () => options.setBusy(false));
       return;
     }
     options.setBusy(false);
-    await companySignInThroughApp(connectionId, {
+    await companySignInThroughApp(login, {
       setBusy: options.setBusy, setNotice: options.setNotice, finish: options.finish,
       fail: (caught) => options.setError(options.failure(caught)),
     });

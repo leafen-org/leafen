@@ -40,9 +40,12 @@ import { letGoOfEndedSignIns, unsentInServices } from "../../../shared-web/src/k
 // can what a service beside the pages keeps here unsent (a file changed
 // offline), which only that service's own screens send: it is said the same
 // way, and stays at this address, where what else the services keep goes.
+// Where it can't be read — this browser's store answering no opening of it —
+// it is unknown, never none: that is said the same way before anything moves.
 
 export type AddressCarryStage = "checking" | "sending" | "opening";
-export type AddressCarryFailure = "address" | "not-leafen" | "plain" | "other-server" | "unproven" | "locked" | "services" | "unsent" | "failed";
+export type AddressCarryFailure = "address" | "not-leafen" | "plain" | "other-server" | "unproven" | "locked" | "services" | "services-unknown"
+  | "unsent" | "failed";
 export type AddressCarryState = { stage: AddressCarryStage | null; failure: AddressCarryFailure | null; origin: string };
 
 // How long what the tab keeps may take to reach the new address, looked at this often.
@@ -108,13 +111,18 @@ export async function carryToAddress(session: Session, entered: string): Promise
   }
   // Told of what can't come along, one thing after the other, the person going on leaves it.
   const left = told.origin === origin ? told.failure : null;
-  if (left !== "locked" && left !== "services" && await changesLockedAway(session.user.id)) {
+  const servicesTold = left === "services" || left === "services-unknown";
+  if (left !== "locked" && !servicesTold && await changesLockedAway(session.user.id)) {
     tell({ stage: null, failure: "locked", origin });
     return;
   }
-  if (left !== "services" && await unsentInServices(session.user.id).catch(() => 0) > 0) {
-    tell({ stage: null, failure: "services", origin });
-    return;
+  if (!servicesTold) {
+    // What the services keep here that couldn't be read is unknown (keptByServices.ts unsentInServices), never none.
+    const unsent = await unsentInServices(session.user.id).catch(() => null);
+    if (unsent !== 0) {
+      tell({ stage: null, failure: unsent === null ? "services-unknown" : "services", origin });
+      return;
+    }
   }
   tell({ stage: "sending", failure: null, origin });
   noteServerMovedTo(origin);

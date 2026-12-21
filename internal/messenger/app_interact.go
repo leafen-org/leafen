@@ -95,7 +95,7 @@ func (w *web) used(ctx context.Context, me caller, app string) (heardBy, error) 
 		return heardBy{}, err
 	}
 	for _, one := range installed {
-		if one.app.ID == app && one.installation.Org == me.workspace.Org && (one.installation.Workspace == "" || one.installation.Workspace == me.workspace.ID) {
+		if one.app.ID == app && one.installation.Org == me.workspace.Org && one.installation.Covers(me.workspace.ID) {
 			// A person outside who its manager let use it finds it not there.
 			if me.app == "" && me.bot == "" && (!w.mayUse(ctx, me, app) || !w.adminLetsUse(ctx, me, app)) {
 				break
@@ -104,50 +104,6 @@ func (w *web) used(ctx context.Context, me caller, app string) (heardBy, error) 
 		}
 	}
 	return heardBy{}, slackapi.Refuse("app_not_installed")
-}
-
-// interaction begins what an app is told of something someone did, on which
-// of their screens the call says (screen), where a window it opens shows.
-func (w *web) interaction(me caller, one heardBy, kind, over string, call *slackapi.Call) map[string]any {
-	return map[string]any{"type": kind, "team": map[string]any{"id": me.workspace.ID, "domain": me.workspace.Domain}, "enterprise": map[string]any{"id": me.workspace.Org, "name": w.orgNamed(context.Background(), me)},
-		"user":       map[string]any{"id": me.user.ID, "username": strings.ToLower(me.account.Name), "name": me.account.Name, "team_id": me.workspace.ID},
-		"api_app_id": one.app.ID, "token": one.app.ClientID, "is_enterprise_install": one.installation.Workspace == "",
-		"trigger_id": w.apps.newTrigger(trigger{user: me.user.PK, account: me.account.UserID, installation: one.installation.ID, over: over, screen: arg(call, "screen")})}
-}
-
-// interact tells an app of something someone did and answers what it says
-// to it; it has three seconds, as Slack gives.
-func (w *web) interact(ctx context.Context, one heardBy, payload map[string]any, address string) (json.RawMessage, error) {
-	whole, err := slackapi.Whole(payload, w.origin(), Prefix)
-	if err != nil {
-		return nil, err
-	}
-	if one.app.Socket {
-		answer, err := w.apps.ask(ctx, one.app.ID, map[string]any{"type": "interactive", "payload": whole, "accepts_response_payload": true})
-		return answer, appRefusal(err)
-	}
-	if address == "" {
-		return nil, slackapi.Refuse("app_not_listening")
-	}
-	raw, err := json.Marshal(whole)
-	if err != nil {
-		return nil, err
-	}
-	answer, err := w.request(ctx, one.app, address, "application/x-www-form-urlencoded", []byte(url.Values{"payload": {string(raw)}}.Encode()), nil)
-	if err == nil && answer.status != http.StatusOK {
-		err = errNotAnswer
-	}
-	return answer.body, appRefusal(err)
-}
-
-func appRefusal(err error) error {
-	switch {
-	case err == nil:
-		return nil
-	case errors.Is(err, errNoSocket), errors.Is(err, errNotPublic):
-		return slackapi.Refuse("app_not_listening")
-	}
-	return slackapi.Refuse("app_did_not_answer")
 }
 
 // pressed is the message or window something was pressed in, as the app that
@@ -184,7 +140,14 @@ func (w *web) drawnBy(ctx context.Context, me caller, call *slackapi.Call) (draw
 		if err != nil {
 			return what, err
 		}
-		what.blocks, err = blockkit.Read(raw)
+		if what.blocks, err = blockkit.Read(raw); err != nil {
+			return what, err
+		}
+		// A window a step's function opened goes on being of that step.
+		step, err := me.data.StepOfView(ctx, view.ID, view.Root)
+		for name, value := range w.functionData(ctx, me.data, what.one, step) {
+			what.more[name] = value
+		}
 		return what, err
 	}
 	channel, message, err := w.message(ctx, me, call, "ts")
@@ -220,7 +183,7 @@ func (w *web) drawnBy(ctx context.Context, me caller, call *slackapi.Call) (draw
 		return what, err
 	}
 	what.container = map[string]any{"type": "message", "message_ts": store.TS(message.TS), "channel_id": channel.ID, "is_ephemeral": false}
-	what.more["message"], what.more["channel"] = messageObject(message, people, me.workspace.ID), map[string]any{"id": channel.ID, "name": channel.Name}
+	what.more["message"], what.more["channel"] = messageOut(message, people, me.workspace.ID), map[string]any{"id": channel.ID, "name": channel.Name}
 	what.response = responding{installation: what.one.installation.ID, user: me.user.PK, account: me.account.UserID, channel: channel.PK, ts: message.TS, thread: message.ThreadTS}
 	// A message a step of a workflow sent goes on being of that step.
 	said := map[string]string{}
@@ -444,7 +407,7 @@ func (w *web) commandsRun(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		"trigger_id": w.apps.newTrigger(trigger{user: me.user.PK, account: me.account.UserID, installation: one.installation.ID, screen: arg(call, "screen")})}
 	if !commands[at].Escapes {
 		// As it was written: names, not how they are kept.
-		fields["text"] = w.service.plain(ctx, me.data, me.workspace.Org, fields["text"])
+		fields["text"] = w.service.plain(ctx, me.data, me.workspace.Org, fields["text"], reader{user: me.user.PK, language: "en"})
 	}
 	var answer []byte
 	kind := "application/json"
@@ -511,7 +474,7 @@ func (w *web) shortcutsRun(ctx context.Context, call *slackapi.Call) (slackapi.R
 		if err != nil {
 			return nil, err
 		}
-		payload["message"], payload["message_ts"], payload["channel"] = messageObject(message, people, me.workspace.ID), store.TS(message.TS), map[string]any{"id": channel.ID, "name": channel.Name}
+		payload["message"], payload["message_ts"], payload["channel"] = messageOut(message, people, me.workspace.ID), store.TS(message.TS), map[string]any{"id": channel.ID, "name": channel.Name}
 		payload["response_url"] = w.origin() + w.apps.newResponse(responding{installation: one.installation.ID, user: me.user.PK, account: me.account.UserID, channel: channel.PK})
 	}
 	_, err = w.interact(ctx, one, payload, one.manifest.Settings.Interactivity.URL)

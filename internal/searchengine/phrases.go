@@ -29,7 +29,8 @@ const (
 	// phrase of one word of another paired script as that word, as Google
 	// Drive finds what a phrase's words spell side by side, reading Korean by
 	// its morphemes: "사과나무 심기" finds "사과나무 심기에", "나무 심기"
-	// finds it too, and neither finds "사과나무를 심기에".
+	// finds it too, and neither finds "사과나무를 심기에". Its words stand
+	// whole at both ends (phrase_ends.go): "사과나무 심" finds neither.
 	PhraseInRun
 )
 

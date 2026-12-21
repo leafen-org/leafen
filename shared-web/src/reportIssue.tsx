@@ -10,10 +10,13 @@
 // (internal/app/bug_report_form.json) and the pages' release, put in by each
 // service's build (shared-web/build/reportForm.mjs). A part of a service's
 // screen that couldn't be drawn says so with it (ScreenFault), as the pages'
-// error screen does; a service with its own such screen puts the link in it
+// error screen does — or, its code gone with a new build, that the new
+// version is there; a service with its own such screen puts the link in it
 // (ReportIssueLink).
 import { Component, type ReactNode } from "react";
 import { inAppWindow } from "./appWindow";
+import { anotherBuildServed, codeDidNotCome } from "./newVersion";
+import { newVersionWords } from "./newVersionWords";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
 import { languageRead, wordsFrom } from "./sharedWords";
 import "./reportIssue.css";
@@ -84,17 +87,39 @@ export function errorReferenceLine(reference: string, language?: string): string
  * went wrong, its reference, "Try again" — drawn anew, or the page loaded
  * again for a whole screen — and "Report issue".
  */
-export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; children: ReactNode }, { error: Error | null; reference: string }> {
-  state: { error: Error | null; reference: string } = { error: null, reference: "" };
+type Fault = { error: Error | null; reference: string; asking: boolean; newer: boolean };
+
+export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; children: ReactNode }, Fault> {
+  state: Fault = { error: null, reference: "", asking: false, newer: false };
 
   static getDerivedStateFromError(error: Error) {
-    return { error, reference: newErrorReference() };
+    return { error, reference: newErrorReference(), asking: codeDidNotCome(error), newer: false };
+  }
+
+  // Code that didn't come because the server went to a new build meanwhile is no fault: the new version is said.
+  componentDidCatch(error: Error) {
+    if (!codeDidNotCome(error)) return;
+    void anotherBuildServed().then((newer) => {
+      if (this.state.error === error) this.setState({ asking: false, newer });
+    });
   }
 
   render() {
     const { part, whole } = this.props;
-    const { error, reference } = this.state;
+    const { error, reference, asking, newer } = this.state;
     if (!error) return this.props.children;
+    if (asking) return null;
+    if (newer) {
+      const said = newVersionWords();
+      return (
+        <div className={whole ? "leafen-screen-fault leafen-screen-fault-whole" : "leafen-screen-fault"} role="status" data-screen-fault={part}>
+          <strong>{said.ready}</strong>
+          <div className="leafen-screen-fault-actions">
+            <button type="button" onClick={() => window.location.reload()}>{said.reload}</button>
+          </div>
+        </div>
+      );
+    }
     const words = wordsIn(languageRead());
     return (
       <div className={whole ? "leafen-screen-fault leafen-screen-fault-whole" : "leafen-screen-fault"} role="alert" data-screen-fault={part}>

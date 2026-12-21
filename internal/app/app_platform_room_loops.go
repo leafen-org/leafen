@@ -19,8 +19,9 @@ import (
 // loop's queue for leafen_room_next, which also serves as its clock, and
 // leafen_room_send goes to everyone in the room. A loop is a long-running
 // run (an hour at most, started again while the room is occupied); with no
-// room for another loop on the server, a room's messages to the server go
-// unanswered.
+// room for another loop on the server — 32, fewer on a server planned for
+// less memory (app_platform_worker_memory.go) — a room's messages to the
+// server go unanswered.
 
 const (
 	appRoomLoopsMax      = 32
@@ -44,13 +45,21 @@ var appRoomLoops = struct {
 }{loops: map[string]*appRoomLoop{}}
 
 // startAppRoomLoop begins a room's loop when its app has one and the
-// server has room for it.
+// server has room for it. Someone who comes back to a room whose loop was
+// told to stop as it emptied, before the loop ended, takes it back: it runs
+// again for them once the run told ends, rather than the room being left
+// with none until everyone leaves again.
 func (rooms *appRooms) startAppRoomLoop(app core.App, install storedAppInstall, manifest appManifest, name string, grant appRoomGrant) {
 	if manifest.Realtime == nil || !manifest.Realtime.Loop || appWorkerLimits.longRuns == 0 {
 		return
 	}
 	appRoomLoops.Lock()
-	if _, running := appRoomLoops.loops[name]; running || len(appRoomLoops.loops) >= appRoomLoopsMax {
+	if running := appRoomLoops.loops[name]; running != nil {
+		running.ended = false
+		appRoomLoops.Unlock()
+		return
+	}
+	if len(appRoomLoops.loops) >= appRoomLoopsAtOnce() {
 		appRoomLoops.Unlock()
 		return
 	}
@@ -62,17 +71,13 @@ func (rooms *appRooms) startAppRoomLoop(app core.App, install storedAppInstall, 
 
 // runAppRoomLoop runs the loop again while its room stays occupied.
 func (rooms *appRooms) runAppRoomLoop(app core.App, install storedAppInstall, manifest appManifest, loop *appRoomLoop) {
-	defer func() {
-		appRoomLoops.Lock()
-		delete(appRoomLoops.loops, loop.name)
-		appRoomLoops.Unlock()
-	}()
 	for {
 		ctx, cancel := context.WithTimeout(context.Background(), appLongRunLifetime)
 		run := &appLongRun{installID: install.ID, tenancy: loop.tenancy, worker: manifest.Realtime.Worker, function: manifest.Realtime.Function,
 			running: true, started: time.Now(), cancel: cancel, stopSignal: make(chan struct{})}
 		appRoomLoops.Lock()
 		if loop.ended {
+			delete(appRoomLoops.loops, loop.name)
 			appRoomLoops.Unlock()
 			cancel()
 			return
@@ -90,6 +95,11 @@ func (rooms *appRooms) runAppRoomLoop(app core.App, install storedAppInstall, ma
 		cancel()
 		appRoomLoops.Lock()
 		ended := loop.ended
+		if ended {
+			// Let go of under the lock someone coming back takes it back
+			// under: they find it running, or none and start one.
+			delete(appRoomLoops.loops, loop.name)
+		}
 		appRoomLoops.Unlock()
 		if ended {
 			return
@@ -101,12 +111,19 @@ func (rooms *appRooms) runAppRoomLoop(app core.App, install storedAppInstall, ma
 	}
 }
 
-// endAppRoomLoop tells a room's loop to stop once the room empties.
-func endAppRoomLoop(name string) {
+// endAppRoomLoop tells a room's loop to stop once the room empties —
+// unless someone came in meanwhile, whose coming the room heard first.
+func (rooms *appRooms) endAppRoomLoop(name string) {
 	appRoomLoops.Lock()
 	defer appRoomLoops.Unlock()
 	loop := appRoomLoops.loops[name]
 	if loop == nil || loop.ended {
+		return
+	}
+	rooms.mu.Lock()
+	back := rooms.peers[name] > 0
+	rooms.mu.Unlock()
+	if back {
 		return
 	}
 	loop.ended = true

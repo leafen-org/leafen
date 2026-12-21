@@ -14,7 +14,10 @@ import (
 // reaches a bound keeps the words read by then, as a file read in part, so
 // a crafted file costs about what a large real one does and no more.
 const (
-	maxDecodedBytes = 4 * MaxSourceBytes
+	maxDecodedBytes = MaxDecodedBytes
+	// MaxDecodedBytes is that bound, which the drive's other readers of a
+	// file someone sent keep to as well (sheetrows).
+	MaxDecodedBytes = 4 * MaxSourceBytes
 	readTimeLimit   = 60 * time.Second
 	// maxLineBytes is the most of a line kept before it is taken as a line
 	// of its own, so a line that never ends is read in pieces.
@@ -33,11 +36,21 @@ type textCollector struct {
 	deadline time.Time
 	checks   int
 	over     bool
+	// suggested says that the file holds suggested edits (suggestedEdits);
+	// seeking, that the file is looked at for them to its end, past the words
+	// kept, until one is seen; partStopped, that a part was read only up to
+	// its limit, so what follows in it wasn't looked at.
+	suggested, seeking, partStopped bool
 	// err is the first failure a reader met.
 	err error
 }
 
 func (collector *textCollector) add(text string) {
+	// With the words all kept, a file looked at for suggested edits to its end only notes there were more.
+	if collector.full() {
+		collector.cut = collector.cut || strings.TrimSpace(text) != ""
+		return
+	}
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.Join(strings.Fields(line), " ")
 		if line == "" {
@@ -67,10 +80,11 @@ func (collector *textCollector) String() string { return collector.builder.Strin
 // spend counts bytes a reader took in.
 func (collector *textCollector) spend(bytes int) { collector.decoded += int64(bytes) }
 
-// done says reading should end: the words are all the collector keeps, or
-// the file's budget ran out — which marks it as read in part.
+// done says reading should end: the words are all the collector keeps —
+// unless the file is still looked at for suggested edits —, or the file's
+// budget ran out, which marks it as read in part.
 func (collector *textCollector) done() bool {
-	if collector.full() || collector.over {
+	if collector.full() && !(collector.seeking && !collector.suggested) || collector.over {
 		return true
 	}
 	collector.checks++
@@ -125,7 +139,7 @@ func (part *partReader) Read(buffer []byte) (int, error) {
 			part.probed = true
 			var probe [1]byte
 			if read, _ := io.ReadFull(part.reader, probe[:]); read > 0 {
-				part.stopped, part.collected.cut = true, true
+				part.stopped, part.collected.cut, part.collected.partStopped = true, true, true
 			}
 		}
 		return 0, io.EOF

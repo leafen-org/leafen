@@ -4,12 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/realtime"
-	"leafen.org/leafen/internal/messenger/richtext"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -25,10 +23,12 @@ func (w *web) registerAgentChannels(api *slackapi.API) {
 	api.Handle("agents.conversations.archive", changing(w.agentChannelArchive))
 	api.Handle("agents.conversations.setProperties", changing(w.agentChannelProperties))
 	api.Handle("agents.conversations.setCommands", changing(w.agentChannelCommands))
-	// The messenger's own, for its screens: what a code channel shows, and a
-	// person's press of an action in its bar.
+	// The messenger's own, for its screens: what a code channel shows, a
+	// person's press of an action in its bar, and a person's own code
+	// channel from a message (agent_channel_made.go).
 	api.Handle("agents.conversations.info", reading(w.agentChannelInfo))
 	api.Handle("agents.conversations.act", changing(w.agentChannelAct))
+	api.Handle("agents.conversations.start", changing(w.agentChannelStart))
 }
 
 // codeAgent is the app a call comes from, when it works in code channels.
@@ -73,91 +73,25 @@ func (w *web) agentChannelCreate(ctx context.Context, call *slackapi.Call) (slac
 			}
 		}
 	}
-	name, private := arg(call, "name"), flag(call, "is_private")
-	// The session's title: what it was asked, else the name it was given.
-	title := name
-	var origin store.Channel
-	var asked store.Stored
-	from, at := arg(call, "origin_channel_id"), arg(call, "origin_message_ts")
-	if (from == "") != (at == "") {
-		return nil, slackapi.Refuse("invalid_origin_link")
-	}
-	if from != "" {
-		if origin, err = me.data.ConversationByID(ctx, me.user.PK, me.workspace, from); err != nil || !readable(me, origin) {
-			return nil, slackapi.Refuse("invalid_origin_link")
-		}
-		ts, ok := store.ParseTS(at)
-		if !ok {
-			return nil, slackapi.Refuse("invalid_origin_link")
-		}
-		if asked, err = me.data.Message(ctx, origin.PK, ts); err != nil {
-			return nil, slackapi.Refuse("invalid_origin_link")
-		}
-		if name == "" {
-			words := strings.Fields(richtext.Words(asked.Blocks))
-			if len(words) == 0 {
-				words = strings.Fields(asked.Text)
-			}
-			name = nameOfTitle(strings.Join(words[:min(len(words), 6)], " "))
-			title = strings.Join(words, " ")
-		}
-		if _, given := call.Args["is_private"]; !given {
-			private = origin.Kind != "public"
-		}
-	}
-	if name == "" {
-		return nil, slackapi.Refuse("name_or_origin_required")
-	}
-	name = nameOfTitle(name)
-	if runes := []rune(name); len(runes) > 72 {
-		name = string(runes[:72])
-	}
-	free := name
-	for at := 2; at < 100; at++ {
-		taken, err := me.data.NameTakenIn(ctx, me.workspace.Org, free, []string{me.workspace.ID}, 0)
-		if err != nil {
-			return nil, err
-		}
-		if !taken {
-			break
-		}
-		free = fmt.Sprintf("%s-%d", name, at)
-	}
-	made, err := w.conversationsCreate(ctx, with(call, map[string]any{"name": free, "is_private": private}))
-	if err != nil {
-		var refusal *slackapi.Error
-		if errors.As(err, &refusal) {
-			return nil, err
-		}
-		return nil, errors.Join(err, slackapi.Refuse("channel_creation_failed"))
-	}
-	id := made["channel"].(conversationWire).ID
-	channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, id)
+	_, given := call.Args["is_private"]
+	channel, asked, err := w.makeAgentChannel(ctx, call, me, codeChannelAsked{app: me.app, bot: me.user.PK, session: session, name: arg(call, "name"),
+		private: flag(call, "is_private"), privateGiven: given, from: arg(call, "origin_channel_id"), at: arg(call, "origin_message_ts")})
 	if err != nil {
 		return nil, err
 	}
-	agent := store.AgentChannel{Conversation: channel.PK, App: me.app, Bot: me.user.PK, SessionID: session, Origin: origin.PK, OriginTS: asked.TS}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.AddAgentChannel(agent); err != nil {
-			return err
-		}
-		if runes := []rune(title); len(runes) > 200 {
-			title = string(runes[:200])
-		}
-		_, err := writer.OpenAgentSession(channel.PK, 0, title, asked.User, w.now().Unix())
-		if err != nil {
-			return err
-		}
-		return writer.SetAgentState(channel.PK, 0, store.AgentState{App: me.app, Bot: me.user.PK, Status: "active", Looks: "{}"})
-	}); err != nil {
-		return nil, err
-	}
-	// The one who asked comes along.
+	// The one who asked comes along, and begins it with what they asked.
 	if asked.User != 0 && asked.User != me.user.PK {
 		if people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{asked.User}); err == nil {
 			if person, ok := people[asked.User]; ok && person.Here() {
 				if _, err := w.addPeople(ctx, me, channel, []store.Person{person}); err != nil {
 					return nil, errors.Join(err, slackapi.Refuse("invite_failed"))
+				}
+				origin, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, arg(call, "origin_channel_id"))
+				if err != nil {
+					return nil, err
+				}
+				if err := w.sayOrigin(ctx, me, origin, asked, channel, person); err != nil {
+					return nil, err
 				}
 			}
 		}

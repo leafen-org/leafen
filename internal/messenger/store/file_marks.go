@@ -1,7 +1,6 @@
 package store
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"time"
@@ -39,51 +38,6 @@ func (w *Writer) UnsaveFile(user int64, file string) error {
 	return nil
 }
 
-// SavedFile is a file someone saved, and when.
-type SavedFile struct {
-	File    File
-	SavedAt int64
-}
-
-// SavedFiles are the files a person saved and hasn't finished, not deleted,
-// the newest saved first.
-func (store *Store) SavedFiles(ctx context.Context, user int64) ([]SavedFile, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT s.file, s.saved_at FROM saved_items AS s JOIN files AS f ON f.id = s.file
-		WHERE s.user = ? AND s.state = 'in_progress' AND f.deleted_at IS NULL ORDER BY s.saved_at DESC, s.id DESC`, user)
-	if err != nil {
-		return nil, err
-	}
-	type kept struct {
-		id string
-		at int64
-	}
-	ids := []kept{}
-	for rows.Next() {
-		one := kept{}
-		if err := rows.Scan(&one.id, &one.at); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, one)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	saved := []SavedFile{}
-	for _, one := range ids {
-		file, err := store.FileByID(ctx, one.id)
-		if errors.Is(err, ErrNotFound) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		saved = append(saved, SavedFile{File: file, SavedAt: one.at})
-	}
-	return saved, nil
-}
-
 // stepTodoFiles keeps the file a to-do is of, as a message's to-do keeps
 // its message.
 const stepTodoFiles = `ALTER TABLE todos ADD COLUMN file TEXT;`
@@ -92,7 +46,7 @@ const stepTodoFiles = `ALTER TABLE todos ADD COLUMN file TEXT;`
 // have on it already is answered, open again.
 func (w *Writer) AddFileTodo(id string, user int64, title, file string, at time.Time) (string, error) {
 	var found string
-	err := w.row(`SELECT id FROM todos WHERE user = ? AND file = ?`, user, file).Scan(&found)
+	err := w.row(`SELECT id FROM todos WHERE user = ? AND file = ? AND record IS NULL`, user, file).Scan(&found)
 	if err == nil {
 		_, err = w.exec(`UPDATE todos SET status = 'open', completed_at = NULL, updated_at = ? WHERE id = ?`, at.Unix(), found)
 		return found, err

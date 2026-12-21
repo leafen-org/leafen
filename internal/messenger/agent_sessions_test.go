@@ -75,9 +75,9 @@ func TestAgentView(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin = "admin00000000001"
 	channel := channelOf(t, routes, admin, "planning")
-	bad := `{"display_information":{"name":"Synthetic Helper"},"features":{"bot_user":{"display_name":"helper"},"agent_view":{"agent_description":""}}}`
+	bad := `{"display_information":{"name":"Synthetic Helper"},"features":{"bot_user":{"display_name":"helper"},"agent_view":{"agent_description":"` + strings.Repeat("a", 301) + `"}}}`
 	if got := call(t, routes, admin, "apps.manifest.create", map[string]string{"manifest": bad}); got["error"] != "invalid_manifest" {
-		t.Fatalf("no description: %v", got)
+		t.Fatalf("too long a description: %v", got)
 	}
 	manifest := `{"display_information":{"name":"Synthetic Helper"},"features":{"bot_user":{"display_name":"helper"},"app_home":{"messages_tab_enabled":true},
 "agent_view":{"agent_description":"Answers questions about plans","suggested_prompts":[{"title":"Summarize","message":"Summarize this channel"}],"actions":[{"name":"Draft a plan"}]}},

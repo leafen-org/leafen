@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-restore",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["RestoreSpan"], "methods": ["users.restoreData", "sharedDrives.data.restore"] }
+  ],
+  "methods": [
+    { "goName": "usersRestoreData", "tsName": "user", "name": "users.restoreData", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/users/{userKey}:restoreData" }, "request": "RestoreSpan", "answer": "Restored" },
+    { "goName": "sharedDrivesRestoreData", "tsName": "sharedDrive", "name": "sharedDrives.data.restore", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/sharedDrives/{driveId}/data:restore" }, "request": "RestoreSpan", "answer": "Restored" }
+  ],
+  "records": [
+    {
+      "goName": "restoreSpan",
+      "tsName": "RestoreSpan",
+      "about": "When what is brought back was deleted for good, as Google's admin console\nrestores a person's or a shared drive's data: RFC 3339 times within the\nlast 25 days, from them for none.",
+      "fields": [
+        { "goName": "From", "jsonName": "from", "goType": "string", "tsType": "string" },
+        { "goName": "To", "jsonName": "to", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "restoredWire",
+      "tsName": "Restored",
+      "about": "Leafen's: how many items went back where they were.",
+      "fields": [
+        { "goName": "Restored", "jsonName": "restored", "goType": "int", "tsType": "number" }
+      ]
+    }
+  ]
+}

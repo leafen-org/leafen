@@ -52,7 +52,7 @@ func (w *web) groupOf(ctx context.Context, call *slackapi.Call) (caller, store.U
 	if err != nil {
 		return me, store.Usergroup{}, err
 	}
-	group, err := me.data.Usergroup(ctx, me.workspace.Org, arg(call, "id"))
+	group, err := w.administeredGroup(ctx, me, arg(call, "id"))
 	return me, group, found(err, "invalid_usergroup")
 }
 
@@ -60,6 +60,9 @@ func (w *web) adminGroupChanged(ctx context.Context, call *slackapi.Call) (slack
 	me, group, err := w.groupOf(ctx, call)
 	if err != nil {
 		return nil, err
+	}
+	if group.Company != "" {
+		return w.adminCompanyGroupChanged(ctx, me, group, call)
 	}
 	if err := readUsergroup(call, &group); err != nil {
 		return nil, err
@@ -72,7 +75,8 @@ func (w *web) adminGroupRead(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"subteam": usergroupObject(me.workspace, group, true)}, nil
+	object, err := w.administratorsGroup(ctx, me, group)
+	return slackapi.Result{"subteam": object}, err
 }
 
 // adminGroupUsers puts people in a group or takes them out; those who can't
@@ -82,6 +86,10 @@ func (w *web) adminGroupUsers(add bool) func(context.Context, *slackapi.Call) (s
 		me, group, err := w.groupOf(ctx, call)
 		if err != nil {
 			return nil, err
+		}
+		// Who is in a company group is the server's to say.
+		if group.Company != "" {
+			return nil, slackapi.Refuse("restricted_action")
 		}
 		named := listed(call, "users")
 		if len(named) == 0 || len(named) > 15000 {

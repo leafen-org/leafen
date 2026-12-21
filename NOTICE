@@ -32,7 +32,10 @@ apps serve it at /THIRD-PARTY-NOTICES.txt
 and the license for everyone, as "Open source notices", and so does the server
 console's version line), the
 container image keeps it in /usr/share/licenses/leafen/, and the packaged
-executables have it beside this file.
+executables have it beside this file. The Linux AppImage also carries
+libraries of Ubuntu 24.04, GTK and WebKitGTK among them, each under its own
+license: usr/share/doc/leafen/CARRIED-LIBRARIES.txt in it lists them, with
+where their sources are.
 
 The office's Word, Excel and PowerPoint editors (catalog-apps/office-editor;
 in every build, a leafen_noapps one too) open their files with the published

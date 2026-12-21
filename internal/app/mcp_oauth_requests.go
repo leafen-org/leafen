@@ -245,7 +245,7 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPOAuthRequestInvalid, refusalMessage("Check the MCP workspace selection.", bodyRefusalReason("selection of workspaces", err)))
 	}
 	workspaceIDs := uniqueNonemptyStrings(input.WorkspaceIDs)
-	if len(workspaceIDs) == 0 || len(workspaceIDs) != len(input.WorkspaceIDs) {
+	if (len(workspaceIDs) == 0 && !oauthAgentReachesServices(event.App, user.Id, client.ID, request.Resource)) || len(workspaceIDs) != len(input.WorkspaceIDs) {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPOAuthRequestInvalid, "Choose at least one workspace.")
 	}
 	code, err := deterministicMCPOAuthCode(event.App, request.ID)
@@ -259,7 +259,7 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 	connectionsFull := false
 	waitingFull := false
 	err = event.App.RunInTransaction(func(txApp core.App) error {
-		if err := authorizeGuestConnectionWorkspaces(txApp, user.Id, workspaceIDs); isPermissionDenied(err) {
+		if err := authorizeAgentWorkspacesWith(authorizeGuestConnectionWorkspaces, txApp, user.Id, workspaceIDs); isPermissionDenied(err) {
 			denied = true
 			return nil
 		} else if err != nil {
@@ -292,7 +292,7 @@ func approveMCPOAuthConsent(event *core.RequestEvent) error {
 				return err
 			}
 		}
-		workspaces, err := loadMCPGovernanceWorkspaces(txApp, workspaceIDs)
+		workspaces, err := loadAgentGovernanceWorkspaces(txApp, workspaceIDs)
 		if err != nil {
 			return err
 		}

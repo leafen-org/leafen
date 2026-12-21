@@ -47,6 +47,7 @@ type scimOperationRequestStateKey struct{}
 func serveEnterpriseSCIM(event *core.RequestEvent, operations *scimOperationRunner) error {
 	token, err := authenticateSCIMToken(event.App, leafen.BearerToken(event.Request))
 	if err != nil {
+		noteSCIMTokenRefused(event.App, leafen.BearerToken(event.Request), event.Request.Method)
 		return writeSCIMAuthenticationFailure(event, err)
 	}
 	reference := leafen.NewDiagnosticReference()
@@ -69,6 +70,7 @@ func serveEnterpriseSCIM(event *core.RequestEvent, operations *scimOperationRunn
 	}
 	recorder := httptest.NewRecorder()
 	server.ServeHTTP(recorder, request)
+	noteSCIMAnswered(event.App, token.ConnectionID, request, recorder, state)
 	err = copySCIMResponse(event, recorder, reference, state)
 	if state.present && state.turn.HasMore {
 		operations.notify()

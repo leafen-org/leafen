@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { CloseIcon, FolderIcon } from "@leafen/shared-web/icons";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { shownFileName } from "@leafen/shared-web/fileNames";
 import { answer } from "./api";
 import "./details.css";
 import { t, type MessageKey } from "./i18n";
@@ -35,7 +36,7 @@ export function Details({ fileId, home, session, language, onClose }: { fileId: 
       if (!named?.ok) return;
       const { id, name, parents } = (await named.json()) as Pick<FileResource, "id" | "name" | "parents">;
       // The person's own top folder, which the drive's API calls by its English name.
-      setFolder({ id, name: parents?.length || known.driveId ? name : t("home.myDrive") });
+      setFolder({ id, name: parents?.length || known.driveId ? shownFileName(name) : t("home.myDrive") });
     })().catch(() => live && onClose());
     return () => {
       live = false;

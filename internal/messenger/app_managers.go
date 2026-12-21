@@ -286,7 +286,7 @@ func (w *web) managedRevoke(ctx context.Context, call *slackapi.Call) (slackapi.
 		if person, err := me.data.PersonByID(ctx, place, me.user.ID); err != nil || !person.Here() || isGuest(person.Role) {
 			return nil, errors.Join(found(err, "restricted_action"), slackapi.Refuse("restricted_action"))
 		}
-		if err := w.uninstall(ctx, there, installation); err != nil {
+		if err := w.uninstall(ctx, there, installation, uninstalledByDeveloper); err != nil {
 			return nil, err
 		}
 	}
@@ -325,7 +325,7 @@ func (w *web) managedPermissions(ctx context.Context, call *slackapi.Call) (slac
 		}
 	}
 	for _, id := range access.Usergroups {
-		if _, err := me.data.Usergroup(ctx, me.workspace.Org, id); err != nil {
+		if _, err := w.administeredGroup(ctx, me, id); err != nil {
 			return nil, slackapi.Refuse("usergroup_not_found")
 		}
 	}

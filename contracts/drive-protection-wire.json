@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-protection",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["ProtectionRule", "ProtectionDetector"], "methods": ["protectionRules.list", "protectionRules.create", "protectionRules.update", "protectionRules.delete", "protectionDetectors.list", "protectionDetectors.create", "protectionDetectors.update", "protectionDetectors.delete", "alerts.list"] }
+  ],
+  "methods": [
+    { "goName": "protectionRulesList", "tsName": "rules", "name": "protectionRules.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/protection/rules" }, "answer": "ProtectionRuleList" },
+    { "goName": "protectionRulesCreate", "tsName": "createRule", "name": "protectionRules.create", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/protection/rules" }, "request": "ProtectionRule", "answer": "ProtectionRule" },
+    { "goName": "protectionRulesGet", "tsName": "rule", "name": "protectionRules.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/protection/rules/{id}" }, "answer": "ProtectionRule" },
+    { "goName": "protectionRulesUpdate", "tsName": "updateRule", "name": "protectionRules.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/protection/rules/{id}" }, "request": "ProtectionRule", "answer": "ProtectionRule" },
+    { "goName": "protectionRulesDelete", "tsName": "deleteRule", "name": "protectionRules.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/protection/rules/{id}" }},
+    { "goName": "protectionDetectorsList", "tsName": "detectors", "name": "protectionDetectors.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/protection/detectors" }, "answer": "ProtectionDetectorList" },
+    { "goName": "protectionDetectorsCreate", "tsName": "createDetector", "name": "protectionDetectors.create", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/protection/detectors" }, "request": "ProtectionDetector", "answer": "ProtectionDetector" },
+    { "goName": "protectionDetectorsUpdate", "tsName": "updateDetector", "name": "protectionDetectors.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/protection/detectors/{id}" }, "request": "ProtectionDetector", "answer": "ProtectionDetector" },
+    { "goName": "protectionDetectorsDelete", "tsName": "deleteDetector", "name": "protectionDetectors.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/protection/detectors/{id}" }},
+    { "goName": "protectionDetectorsTest", "tsName": "testDetector", "name": "protectionDetectors.test", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/protection/detectors:test" }, "request": "DetectorTest", "answer": "DetectorTestResult" },
+    { "goName": "alertsList", "tsName": "alerts", "name": "alerts.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/protection/alerts" }, "answer": "AlertList" },
+    { "goName": "alertsUpdate", "tsName": "updateAlert", "name": "alerts.update", "http": { "method": "PATCH", "path": "/drive/admin/leafen/v1/protection/alerts/{id}" }, "request": "AlertChange" },
+    { "goName": "alertsDelete", "tsName": "deleteAlert", "name": "alerts.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/protection/alerts/{id}" }},
+    { "goName": "alertsUndelete", "tsName": "undeleteAlert", "name": "alerts.undelete", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/protection/alerts/{id}:undelete" }, "answer": "Alert" }
+  ],
+  "records": [
+    {
+      "goName": "protectionRuleWire",
+      "tsName": "ProtectionRule",
+      "about": "A data protection rule, in the words of Google's Policy API\n(settings/rule.dlp): where it holds, what a file's content is tested for\n(contentCondition, the expression its condition tree is written as), what\nit does and who hears of it.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"ACTIVE\" | \"INACTIVE\"" },
+        { "goName": "Scope", "jsonName": "scope", "goType": "protectionScope", "tsType": "ProtectionScope" },
+        { "goName": "Condition", "jsonName": "contentCondition", "goType": "string", "tsType": "string" },
+        { "goName": "Action", "jsonName": "action", "goType": "protectionDoes", "tsType": "ProtectionAction" },
+        { "goName": "Severity", "jsonName": "severity", "goType": "string", "tsType": "\"LOW\" | \"MEDIUM\" | \"HIGH\"" },
+        { "goName": "Alerts", "jsonName": "alerts", "goType": "protectionAlerts", "tsType": "ProtectionAlerts" },
+        { "goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string" },
+        { "goName": "Updated", "jsonName": "updateTime", "goType": "string", "tsType": "string" },
+        { "goName": "Tree", "jsonName": "conditionTree", "goType": "*dlp.Expression", "tsType": "ProtectionCondition", "optional": true, "about": "The condition as its parts, which a screen puts together, in the shape of\nthe expression package (internal/drive/dlp); sent with a rule, the condition\nis written from it." },
+        { "goName": "Files", "jsonName": "matchedFiles", "goType": "int64", "tsType": "number", "about": "Answered: how many files it finds something in now; none for an inactive\nrule." },
+        { "goName": "Looking", "jsonName": "scanning", "goType": "bool", "tsType": "boolean", "about": "Answered: whether it still looks at the files there are." }
+      ]
+    },
+    {
+      "goName": "protectionCondition",
+      "tsName": "ProtectionCondition",
+      "goType": "dlp.Expression",
+      "about": "A condition as its parts: one test, or some joined (and, or) or denied (not).",
+      "fields": [
+        { "goName": "Op", "jsonName": "op", "goType": "string", "tsType": "\"and\" | \"or\" | \"not\"", "optional": true },
+        { "goName": "Of", "jsonName": "of", "goType": "[]dlp.Expression", "tsType": "ProtectionCondition[]", "optional": true },
+        { "goName": "Test", "jsonName": "test", "goType": "*dlp.Test", "tsType": "ProtectionTest", "optional": true }
+      ]
+    },
+    {
+      "goName": "protectionTest",
+      "tsName": "ProtectionTest",
+      "goType": "dlp.Test",
+      "about": "One thing looked for in a file: what is looked at (source) and how\n(function), with the function's words; how sure a data type's find must be,\nthe fewest finds and the fewest that differ; and an expression that must be\nmet beside a find, within so many characters, for it to count.",
+      "fields": [
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string" },
+        { "goName": "Function", "jsonName": "function", "goType": "string", "tsType": "string" },
+        { "goName": "Values", "jsonName": "values", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Likelihood", "jsonName": "likelihood", "goType": "dlp.Likelihood", "tsType": "string", "optional": true },
+        { "goName": "Matches", "jsonName": "minimumMatchCount", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Unique", "jsonName": "minimumUniqueMatchCount", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Near", "jsonName": "proximityDetector", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Before", "jsonName": "maximumCharactersBefore", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "After", "jsonName": "maximumCharactersAfter", "goType": "int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "protectionRuleListWire",
+      "tsName": "ProtectionRuleList",
+      "fields": [
+        { "goName": "DataTypes", "jsonName": "dataTypes", "goType": "[]string", "tsType": "string[]", "about": "The kinds of data the built-in detectors find, by Google's names." },
+        { "goName": "Rules", "jsonName": "rules", "goType": "[]protectionRuleWire", "tsType": "ProtectionRule[]" }
+      ]
+    },
+    {
+      "goName": "protectionScope",
+      "tsName": "ProtectionScope",
+      "about": "Where a rule holds: for the whole organization, or for some units — those\nbelow them too — and company groups, but for others.",
+      "fields": [
+        { "goName": "Everyone", "jsonName": "everyone", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Units", "jsonName": "orgUnitIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Groups", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "ExceptUnits", "jsonName": "exceptOrgUnitIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "ExceptGroups", "jsonName": "exceptGroupIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "protectionAlerts",
+      "tsName": "ProtectionAlerts",
+      "about": "Who hears of what a rule finds: the alert center's list, and by mail and\nnotice every administrator or some.",
+      "fields": [
+        { "goName": "Center", "jsonName": "alertCenter", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Administrators", "jsonName": "everyAdministrator", "goType": "bool", "tsType": "boolean" },
+        { "goName": "People", "jsonName": "userIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "protectionDoes",
+      "tsName": "ProtectionAction",
+      "about": "A rule's action: whom it keeps from copying, the labels it puts on and\nwhether people may change them after, and who the file may be shared with.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"auditOnly\" | \"blockAccess\" | \"warnUser\" | \"restrictCopyPrintDownload\" | \"applyLabels\"" },
+        { "goName": "Scope", "jsonName": "scope", "goType": "string", "tsType": "\"VIEWERS_AND_COMMENTERS\" | \"ALL_COLLABORATORS\"", "optional": true},
+        { "goName": "Labels", "jsonName": "labels", "goType": "[]protectionLabel", "tsType": "ProtectionLabel[]", "optional": true},
+        { "goName": "Free", "jsonName": "allowUserOverride", "goType": "bool", "tsType": "boolean", "optional": true},
+        { "goName": "Sharing", "jsonName": "sharing", "goType": "*protectionSharing", "tsType": "ProtectionSharing", "optional": true}
+      ]
+    },
+    {
+      "goName": "protectionLabel",
+      "tsName": "ProtectionLabel",
+      "about": "A label a rule puts on, by an option of one of its lists.",
+      "fields": [
+        { "goName": "Label", "jsonName": "labelId", "goType": "string", "tsType": "string" },
+        { "goName": "Field", "jsonName": "fieldId", "goType": "string", "tsType": "string", "optional": true},
+        { "goName": "Choice", "jsonName": "choiceId", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "protectionSharing",
+      "tsName": "ProtectionSharing",
+      "about": "A sharing condition: ALLOW, shared with no one but these units, groups and\ndomains, or DENY, not with these.",
+      "fields": [
+        { "goName": "Mode", "jsonName": "mode", "goType": "string", "tsType": "\"ALLOW\" | \"DENY\"" },
+        { "goName": "Units", "jsonName": "orgUnitIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Groups", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Domains", "jsonName": "domains", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "protectionDetector",
+      "tsName": "ProtectionDetector",
+      "about": "The organization's own detector, which a rule's condition names: a regular\nexpression, or a list of words.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Expression", "jsonName": "regularExpression", "goType": "string", "tsType": "string", "optional": true},
+        { "goName": "Words", "jsonName": "words", "goType": "[]string", "tsType": "string[]", "optional": true},
+        { "goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string" },
+        { "goName": "Updated", "jsonName": "updateTime", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "protectionDetectorListWire",
+      "tsName": "ProtectionDetectorList",
+      "fields": [
+        { "goName": "Detectors", "jsonName": "detectors", "goType": "[]protectionDetector", "tsType": "ProtectionDetector[]" }
+      ]
+    },
+    {
+      "goName": "detectorTestWire",
+      "tsName": "DetectorTest",
+      "about": "A regular expression tried on a text, as the original's dialog does. It\nonly reads, by POST: the text isn't to stand in an address.",
+      "fields": [
+        { "goName": "Expression", "jsonName": "regularExpression", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "detectorTestResultWire",
+      "tsName": "DetectorTestResult",
+      "about": "How often it is met, and by what: the first ten, null for none.",
+      "fields": [
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Found", "jsonName": "found", "goType": "[]string", "tsType": "string[] | null" }
+      ]
+    },
+    {
+      "goName": "alert",
+      "tsName": "Alert",
+      "about": "An alert of the alert center's list: what a rule found, and how far it is\nlooked into. One deleted can be brought back for thirty days.",
+      "fields": [
+        { "goName": "ID", "jsonName": "alertId", "goType": "string", "tsType": "string" },
+        { "goName": "Time", "jsonName": "createTime", "goType": "string", "tsType": "string" },
+        { "goName": "RuleID", "jsonName": "ruleId", "goType": "string", "tsType": "string" },
+        { "goName": "Rule", "jsonName": "ruleName", "goType": "string", "tsType": "string" },
+        { "goName": "Severity", "jsonName": "severity", "goType": "string", "tsType": "\"LOW\" | \"MEDIUM\" | \"HIGH\"" },
+        { "goName": "Event", "jsonName": "event", "goType": "string", "tsType": "string" },
+        { "goName": "File", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Owner", "jsonName": "owner", "goType": "string", "tsType": "string" },
+        { "goName": "Actor", "jsonName": "actor", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"NOT_STARTED\" | \"IN_PROGRESS\" | \"CLOSED\"" },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "true", "optional": true, "about": "Marked for deletion, and still to be brought back." },
+        { "goName": "DeletedTime", "jsonName": "deleteTime", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "alertListWire",
+      "tsName": "AlertList",
+      "about": "The alerts, the newest first: of a status, or every one; or those deleted\nthat can still be brought back.",
+      "fields": [
+        { "goName": "Alerts", "jsonName": "alerts", "goType": "[]alert", "tsType": "Alert[]" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "alertChangeWire",
+      "tsName": "AlertChange",
+      "fields": [
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"NOT_STARTED\" | \"IN_PROGRESS\" | \"CLOSED\"" }
+      ]
+    }
+  ]
+}

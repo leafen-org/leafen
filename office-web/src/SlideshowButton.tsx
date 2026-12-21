@@ -7,6 +7,7 @@
 // the show the presenter view follows, Presenter view is greyed.
 import { useEffect, useState } from "react";
 import { CaretDownIcon, PlayIcon } from "@leafen/shared-web/icons";
+import { inAppWindow } from "@leafen/shared-web/appWindow";
 import { PACKAGED_ORIGINS } from "@leafen/shared-web/packagedOrigins";
 import { t } from "./i18n";
 import { pressed, shownKeys } from "./menus/keys";
@@ -18,14 +19,14 @@ export type Started = "shown" | "start";
 
 /**
  * Opens the presenter view's window, the one this presentation has if it is open. In Leafen's app a window asked
- * for one of its pages opens that page in the browser, which comes forward and ends the show's full screen, and
- * whose presenter view hears nothing of the show; a window the page fills itself is the app's own, so there the
- * page opens an empty one and points it at the presenter view.
+ * for one of its pages opens that page in the browser or in a tab, either of which takes the place of the show and
+ * ends its full screen, and whose presenter view hears nothing of the show; a window the page fills itself is the
+ * app's own, so there the page opens an empty one and points it at the presenter view.
  */
 export function openPresenterView(fileId: string) {
   const path = `/office/presentation/d/${encodeURIComponent(fileId)}/present`;
   const name = `leafen-presenter-${fileId}`;
-  if (!PACKAGED_ORIGINS.includes(window.location.origin)) return window.open(path, name, "popup,width=1000,height=680");
+  if (!PACKAGED_ORIGINS.includes(window.location.origin) && !inAppWindow()) return window.open(path, name, "popup,width=1000,height=680");
   // No address: an open presenter view of this presentation is found as it is, a new window opens empty.
   const opened = window.open("", name, "popup,width=1000,height=680");
   if (opened && !opened.location.pathname.endsWith("/present")) opened.location.href = new URL(path, window.location.href).href;

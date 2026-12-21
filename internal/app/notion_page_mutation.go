@@ -171,10 +171,11 @@ func createNotionPage(
 			return notionPageCreateContentError(event, err)
 		}
 	} else {
-		err = event.App.RunInTransaction(func(txApp core.App) error {
+		requestID, presentationID := "notion-public-create:"+newDiagnosticReference(), "notion-public-presentation:"+newDiagnosticReference()
+		create := func(txApp core.App) error {
 			defer namePageHistoryConnection(txApp, event.Request.Context())()
 			created, status, err := admitPageCreationTransactionWithLock(txApp, workspace.Identity.PrincipalID, pageCreationAdmissionInput{
-				RequestID:   "notion-public-create:" + newDiagnosticReference(),
+				RequestID:   requestID,
 				WorkspaceID: workspace.Identity.WorkspaceID,
 				ParentID:    parentID, Title: title, TitleSpans: titleSpans, Content: contentPlan.AdmissionContent, ContentInBody: true,
 				BodyPlacement: contentPlan.BodyPlacement,
@@ -186,6 +187,13 @@ func createNotionPage(
 				return err
 			}
 			createdPageID = created.Page.ID
+			if created.Duplicate {
+				// Made whole already, its commit told as failed (onceMoreWhenUnsure).
+				return nil
+			}
+			if err := grantConnectionTopLevelPage(txApp, workspace.Identity, parentID, createdPageID); err != nil {
+				return err
+			}
 			if presentation.Icon == nil && presentation.Cover == nil && input.IsLocked == nil {
 				return contentPlan.checkDeferred(txApp, workspace.Identity, createdPageID)
 			}
@@ -198,7 +206,7 @@ func createNotionPage(
 				Title: title, TitleSpans: &titleSpans, ParentID: parentID, InTrash: false,
 				Icon: presentation.Icon, IconType: presentation.IconType, Cover: presentation.Cover,
 				IsLocked:   input.IsLocked,
-				MutationID: "notion-public-presentation:" + newDiagnosticReference(),
+				MutationID: presentationID,
 				BaseCursor: created.Page.Cursor,
 			}
 			_, metadataStatus, err := applyPageMetadataTransaction(
@@ -212,64 +220,15 @@ func createNotionPage(
 				err = contentPlan.checkDeferred(txApp, workspace.Identity, createdPageID)
 			}
 			return err
-		})
-	}
-	// A body that makes sub-pages or databases, checked as the page was made
-	// (checkDeferred), is written once it is there, as its Markdown update writes it.
-	if err == nil && createdPageID != "" && contentPlan.DeferredMarkdown != "" {
-		err = writeNotionCreatedPageMarkdown(
-			event, ygo, workspace.Identity, createdPageID, contentPlan.DeferredMarkdown, input.MarkdownVersion,
-		)
-	}
-	if err == nil && createdPageID != "" && templated && !source.Database {
-		err = applyNotionPageTemplate(event, workspace.Identity, source, createdPageID)
-	}
-	if err == nil {
-		// Made whole, a page made under a page of a wiki is the wiki's
-		// (notion_page_written.go).
-		err = settleNotionPageInWiki(event, ygo, workspace.Identity, createdPageID)
-	}
-	if errors.Is(err, errDatabaseRowPageConflict) {
-		return notionPageTemplateConflict(event)
-	}
-	if err != nil {
-		requestError := &graphRequestError{}
-		if errors.As(err, &requestError) && (requestError.status == http.StatusBadRequest || requestError.precondition) {
-			return notionPageValidationError(event, notionPageCreateRefusal(requestError.message))
 		}
-		return notionPageCreateContentError(event, err)
-	}
-	if createdPageID == "" {
-		return notionRequestNotCompleted(event, errInvalidNotionPageIdentity)
-	}
-	page, err := event.App.FindRecordById(pagesCollection, createdPageID)
-	if err == nil {
-		err = recordConnectionWrittenPage(event.App, workspace.Identity, page, true, "")
-	}
-	if err == nil {
-		err = grantConnectionTopLevelPage(event.App, workspace.Identity, parentID, createdPageID)
-	}
-	if err != nil {
-		return notionRequestNotCompleted(event, err)
-	}
-	response, err := notionWrittenPageObject(event, workspace.Identity, page)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	// A database named as the template makes the page a copy of it, which
-	// the answer, read before, names (notion_page_template_database.go).
-	if templated && source.Database {
-		databaseID, err := copyNotionPageTemplateDatabase(event, ygo, workspace.Identity, source, createdPageID, input.Icon)
-		if errors.Is(err, errDatabaseRowPageConflict) {
-			return notionPageTemplateConflict(event)
+		if err := onceMoreWhenUnsure(func() error { return event.App.RunInTransaction(create) }); err != nil {
+			return notionPageNotMade(event, err)
 		}
-		if err != nil {
-			return notionRequestNotCompleted(event, err)
-		}
-		response["id"], response["url"] = databaseID, notionDatabasePublicURL(origin, databaseID)
 	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return finishNotionCreatedPage(event, ygo, workspace.Identity, notionPageMaking{
+		PageID: createdPageID, ParentID: parentID, Input: input, Title: title, Body: contentPlan.DeferredMarkdown,
+		Source: source, Templated: templated,
+	})
 }
 
 func serveNotionPageUpdate(
@@ -355,12 +314,11 @@ func serveNotionPageUpdate(
 	// One taken out of the trash under a wiki's page is the wiki's once the
 	// update is kept (page_metadata_settle.go), and is answered so.
 	answer := func(updated *core.Record) error {
-		if changed {
-			if err := recordConnectionWrittenPage(event.App, authorization.Identity, updated, false, page.GetString("updated")); err != nil {
-				return notionRequestNotCompleted(event, err)
-			}
+		before := page.GetString("updated")
+		if !changed {
+			before = updated.GetString("updated")
 		}
-		return writeCurrentNotionPage(event, authorization.Identity, updated)
+		return answerNotionWrittenPage(event, authorization.Identity, updated.Id, before, notionWrittenPageFacts{Sent: input.Properties, InTrash: inTrash})
 	}
 	// A template applies to a page as to a database page: any page the
 	// connection reaches (notion_page_template_copy.go).
@@ -462,10 +420,14 @@ func serveNotionPageMove(
 	}
 	// The move names its connection, and what it leaves to do is done for it (page_metadata_settle.go).
 	named := userKeyApp{App: event.App, ctx: event.Request.Context()}
-	result, status, err := applyNotionPageMove(
-		named, authorization.Identity.PrincipalID, page.Id, metadata,
-		pageMetadataRequestHash(page.Id, metadata),
-	)
+	result, status := pageMetadataResponse{}, pageMetadataApplied
+	err = onceMoreWhenUnsure(func() (err error) {
+		result, status, err = applyNotionPageMove(
+			named, authorization.Identity.PrincipalID, page.Id, metadata,
+			pageMetadataRequestHash(page.Id, metadata),
+		)
+		return err
+	})
 	if status == pageMetadataPageMissing {
 		return notionPageNotFound(event)
 	}
@@ -476,21 +438,18 @@ func serveNotionPageMove(
 	// A page moved under a wiki's page, or a page of a wiki, is the wiki's
 	// once the move is kept (page_metadata_settle.go).
 	if failure := (*pageMetadataSettleFailure)(nil); errors.As(err, &failure) {
-		return notionPageCreateContentError(event, failure.err)
+		followNotionWrite(event, failure.step, func() error {
+			return settleNotionPageInWiki(event, ygo, authorization.Identity, page.Id)
+		})
+		err = nil
+	}
+	if storageFailure(err) || unsureTransaction(err) != nil {
+		return notionRequestNotCompleted(event, err)
 	}
 	if status != pageMetadataApplied || err != nil {
 		return notionCompatibilityErrorWithData(event, http.StatusConflict, "conflict_error", "The page could not be moved to that parent.", nil, err)
 	}
-	updated, err := event.App.FindRecordById(pagesCollection, result.Page.ID)
-	if err == nil {
-		err = recordConnectionWrittenPage(event.App, authorization.Identity, updated, false, page.GetString("updated"))
-	}
-	if err != nil {
-		return notionRequestNotCompleted(event, err)
-	}
-	response, err := notionWrittenPageObject(event, authorization.Identity, updated)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	return event.JSON(http.StatusOK, response)
+	return answerNotionWrittenPage(event, authorization.Identity, result.Page.ID, page.GetString("updated"), notionWrittenPageFacts{
+		Parent: map[string]any{"type": "page_id", "page_id": notionDashedUUID(strings.TrimSpace(input.Parent.PageID))},
+	})
 }

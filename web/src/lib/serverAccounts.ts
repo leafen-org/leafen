@@ -23,6 +23,7 @@ import { PAGES_PATH } from "./pagesEntrance";
 import { markSignOutHere } from "./remoteSignOut";
 import { keepPlaceThroughLeave, putBackKeptPlace } from "./reloadKeepingPlace";
 import { serverOrigin, serverScopedName, serverScopedNameFor } from "./serverOrigin";
+import { tabsWaitFor } from "./windowTab";
 import { inWorkspaceOrder } from "./workspaceOrder";
 import { requestWorkspaceCreate, requestWorkspaceOpen, workspaceOpenAsked } from "./startAsks";
 
@@ -316,36 +317,51 @@ export function signOutOfOtherAccount(userId: string): void {
 
 /**
  * Asks for each other account's list with its own sign-in. One the server no
- * longer takes leaves the menu, and is added again; one that can't be read
- * keeps what it showed, which is what it last knew as the active account.
+ * longer takes leaves the menu, and is added again: its tabs in the app's
+ * window wait for that, as the active account's do (tabsWaitFor); one that
+ * can't be read keeps what it showed, which is what it last knew as the
+ * active account.
  */
 export async function refreshOtherAccountLists(): Promise<void> {
-  await Promise.all(otherSessions().map(async (session) => {
-    try {
-      const response = await fetch(new URL("/api/leafen/v1/switcher/list", serverOrigin()), {
-        headers: { authorization: `Bearer ${session.token}` }, cache: "no-store",
-      });
-      const renewed = response.headers.get("x-leafen-session-token");
-      if (renewed) await renewOtherSession(session, renewed);
-      if (response.status === 401) {
-        await dropOtherSession(session.user.id);
-        forgetServerAccount(session.user.id);
-        return;
-      }
-      if (!response.ok) return;
-      const list = await response.json() as SwitcherList;
-      const accounts = stored();
-      const known = accounts.find((account) => account.userId === session.user.id) ?? blank(session, Date.now());
-      const next: ServerAccount = {
-        ...known,
-        email: list.account.email, name: list.account.name,
-        workspaces: list.workspaces.flatMap((item) => workspaceOf(item) ?? []),
-        apps: list.apps.flatMap((app) => appOf(app) ?? []),
-        unread: list.workspaces.filter((item) => item.unread).map((item) => item.id),
-      };
-      save([...accounts.filter((account) => account.userId !== session.user.id), next]);
-    } catch {
-      // It keeps what it showed.
+  await Promise.all(otherSessions().map(refreshOtherAccountList));
+}
+
+/**
+ * Reads another account's list again, as above: the app was refused the
+ * sign-in it keeps for that account as a tab of it signed in again
+ * (desktop/window_tab_goes.go), which this learns is over or not.
+ */
+export async function checkOtherAccount(userId: string): Promise<void> {
+  const session = otherSessions().find((other) => other.user.id === userId);
+  if (session) await refreshOtherAccountList(session);
+}
+
+async function refreshOtherAccountList(session: Session): Promise<void> {
+  try {
+    const response = await fetch(new URL("/api/leafen/v1/switcher/list", serverOrigin()), {
+      headers: { authorization: `Bearer ${session.token}` }, cache: "no-store",
+    });
+    const renewed = response.headers.get("x-leafen-session-token");
+    if (renewed) await renewOtherSession(session, renewed);
+    if (response.status === 401) {
+      await tabsWaitFor(session.user.id);
+      await dropOtherSession(session.user.id);
+      forgetServerAccount(session.user.id);
+      return;
     }
-  }));
+    if (!response.ok) return;
+    const list = await response.json() as SwitcherList;
+    const accounts = stored();
+    const known = accounts.find((account) => account.userId === session.user.id) ?? blank(session, Date.now());
+    const next: ServerAccount = {
+      ...known,
+      email: list.account.email, name: list.account.name,
+      workspaces: list.workspaces.flatMap((item) => workspaceOf(item) ?? []),
+      apps: list.apps.flatMap((app) => appOf(app) ?? []),
+      unread: list.workspaces.filter((item) => item.unread).map((item) => item.id),
+    };
+    save([...accounts.filter((account) => account.userId !== session.user.id), next]);
+  } catch {
+    // It keeps what it showed.
+  }
 }

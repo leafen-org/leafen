@@ -55,6 +55,17 @@ func (store *Store) Frontline(ctx context.Context, org string) (map[int64]Frontl
 	return found, rows.Err()
 }
 
+// IsFrontline says whether a person is one of an organization's frontline
+// members now: marked one while it manages frontline access (off, they are
+// as everyone is).
+func (store *Store) IsFrontline(ctx context.Context, org string, user int64) (bool, error) {
+	var marked bool
+	err := store.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_members AS om JOIN organizations AS o ON o.id = om.org
+		WHERE om.org = ? AND om.user = ? AND om.frontline = 1 AND json_extract(o.settings, '$.frontline_access') = 1)`,
+		org, user).Scan(&marked)
+	return marked, err
+}
+
 // AccessPaused says whether a person's access to an organization is paused
 // now.
 func (store *Store) AccessPaused(ctx context.Context, org string, user int64) (bool, error) {

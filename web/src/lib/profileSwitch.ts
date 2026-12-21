@@ -82,7 +82,7 @@ export async function signOutOfProfile(profileId: string): Promise<void> {
     await changeKeptSignIn(profileId, (now) => {
       kept = sessionFromStored(now);
       return null;
-    }).catch(() => undefined);
+    }, true).catch(() => undefined);
     const stored = kept ?? storedSessionOf(profileId);
     const address = profileAddress(profileId);
     await Promise.all([stored, ...otherSessionsIn(stored)].map((signIn) => signIn ? endSignIn(address, signIn) : undefined));

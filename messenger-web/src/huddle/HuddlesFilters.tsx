@@ -2,18 +2,22 @@
 // and at the right the conversations they were in (채널), the days they
 // began (날짜, Slack's choices up to its last three months), who was in them (대화 상대)
 // and what they hold (포함 항목 — a thread with replies). A filter in use is
-// marked on its button.
+// marked on its button. Too narrow for them on a line, those at the right fold
+// into one 필터 window.
 import { useState, type ReactNode } from "react";
 
 import type { Channel, Group, Person } from "../Frame";
 import * as I from "../icons";
 import { peopleNames } from "../sidebar";
 import { Avatar } from "../ui";
+import { DAYS_WORDS, DaysWindow, type DaysKind } from "../search/DaysWindow";
 import { Under } from "../Under";
+import { HuddlesFilterWindow } from "./HuddlesFilterWindow";
 import type { Word, Words } from "../words";
 
-export type HuddleWhen = "" | "today" | "yesterday" | "days7" | "days30" | "months3";
-export type HuddleFilters = { missed: boolean; channels: string[]; when: HuddleWhen; with: string[]; thread: boolean };
+export type HuddleWhen = "" | "today" | "yesterday" | "days7" | "days30" | "months3" | "picked";
+// picked: days put in by hand (날짜 · 이전… · 이후… · 기간…), as Unix seconds — from, and before (0 for no end).
+export type HuddleFilters = { missed: boolean; channels: string[]; when: HuddleWhen; with: string[]; thread: boolean; days?: { after: number; until: number } };
 export const noHuddleFilters: HuddleFilters = { missed: false, channels: [], when: "", with: [], thread: false };
 export const filtering = (filters: HuddleFilters) => filters.channels.length > 0 || filters.when !== "" || filters.with.length > 0 || filters.thread;
 
@@ -25,6 +29,17 @@ const WHEN_WORDS: [HuddleWhen, Word][] = [
   ["days30", "last30Days"],
   ["months3", "huddlesLast3Months"],
 ];
+
+/** The days a set of filters keeps to: those put in by hand, else its choice's. */
+export const daysOfFilters = (filters: HuddleFilters) => (filters.when === "picked" && filters.days) || daysOf(filters.when);
+
+/** The days put in by hand on the calendar: one day, those before or after it, or from one to another. */
+export function pickedDays(kind: DaysKind, first: Date, last: Date): { after: number; until: number } {
+  const at = (date: Date, by = 0) => Math.floor(new Date(date.getFullYear(), date.getMonth(), date.getDate() + by).getTime() / 1000);
+  if (kind === "before") return { after: 0, until: at(first) };
+  if (kind === "after") return { after: at(first, 1), until: 0 };
+  return { after: at(first), until: at(kind === "between" ? last : first, 1) };
+}
 
 /** The days a choice keeps to, Unix seconds: from, and before (0 for now on). */
 export function daysOf(when: HuddleWhen, now = new Date()): { after: number; until: number } {
@@ -46,7 +61,31 @@ export function daysOf(when: HuddleWhen, now = new Date()): { after: number; unt
   return { after: 0, until: 0 };
 }
 
-type Choice = { id: string; label: string; mark: ReactNode };
+export type Choice = { id: string; label: string; mark: ReactNode };
+
+/** The days to keep to, as Slack's 날짜 menu: its own choices, then days put in by hand. */
+export function WhenChoices(props: { t: Words; when: HuddleWhen; onWhen: (when: HuddleWhen) => void; onPicking: (kind: DaysKind) => void }) {
+  const { t } = props;
+  return (
+    <>
+      {WHEN_WORDS.map(([when, word]) => (
+        <button key={when || "any"} type="button" role="menuitemradio" aria-checked={props.when === when} onClick={() => props.onWhen(when)}>
+          <span>{t(word)}</span>
+          {props.when === when && <I.Check size={16} />}
+        </button>
+      ))}
+      <div className="m-menu-line" role="separator" />
+      {(["on", "before", "after", "between"] as const).map((kind) => (
+        <button key={kind} type="button" role="menuitem" onClick={() => props.onPicking(kind)}>
+          <span>{kind === "on" ? t("huddlesDate") : t(DAYS_WORDS[kind])}</span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** What the 날짜 field of the filters window says: the choice, or the days put in by hand. */
+export const whenWord = (t: Words, when: HuddleWhen) => (when === "picked" ? t("huddlesDate") : t(WHEN_WORDS.find(([one]) => one === when)?.[1] ?? "anyTime"));
 
 /** Choices to tick, found by name. */
 function Ticks(props: { hint: string; choices: Choice[]; on: string[]; onChange: (on: string[]) => void; empty: string }) {
@@ -79,6 +118,7 @@ function Ticks(props: { hint: string; choices: Choice[]; on: string[]; onChange:
 
 export function HuddlesFilters(props: {
   t: Words;
+  language: string;
   filters: HuddleFilters;
   sidebar: { channels: Channel[]; people: Person[]; groups: Group[] };
   me: string;
@@ -86,6 +126,10 @@ export function HuddlesFilters(props: {
 }) {
   const { t, filters, sidebar } = props;
   const [open, setOpen] = useState("");
+  // The calendar's window for days put in by hand, by its kind.
+  const [picking, setPicking] = useState<DaysKind | null>(null);
+  // The filters in one window, where the view is too narrow for them on a line.
+  const [folded, setFolded] = useState(false);
   const set = (change: Partial<HuddleFilters>) => props.onChange({ ...filters, ...change });
   const places: Choice[] = [
     ...sidebar.channels.map((one) => ({ id: one.id, label: one.name, mark: one.isPrivate ? <I.Lock size={14} /> : <I.Hash size={14} /> })),
@@ -117,20 +161,29 @@ export function HuddlesFilters(props: {
         {chip("channel", <I.Hash size={16} />, "huddlesChannel", filters.channels.length > 0,
           <Ticks hint={t("huddlesFindChannel")} choices={places} on={filters.channels} onChange={(channels) => set({ channels })} empty={t("searchNoOffer")} />)}
         {chip("when", <I.Calendar size={16} />, "huddlesDate", filters.when !== "",
-          WHEN_WORDS.map(([when, word]) => (
-            <button key={when || "any"} type="button" role="menuitemradio" aria-checked={filters.when === when} onClick={() => (setOpen(""), set({ when }))}>
-              <span>{t(word)}</span>
-              {filters.when === when && <I.Check size={16} />}
-            </button>
-          )))}
+          <>
+            <WhenChoices t={t} when={filters.when} onWhen={(when) => (setOpen(""), set({ when, days: undefined }))} onPicking={(kind) => (setOpen(""), setPicking(kind))} />
+          </>)}
         {chip("with", <I.Person size={16} />, "huddlesWithFilter", filters.with.length > 0,
           <Ticks hint={t("huddlesFindPerson")} choices={people} on={filters.with} onChange={(chosen) => set({ with: chosen })} empty={t("searchNoOffer")} />)}
+        {picking && (
+          <DaysWindow t={t} language={props.language} kind={picking} title={picking === "on" ? t("huddlesDate") : undefined} onClose={() => setPicking(null)}
+            onSave={(_, first, last) => (setPicking(null), set({ when: "picked", days: pickedDays(picking, first, last) }))} />
+        )}
         {chip("has", <I.Thread size={16} />, "huddlesHas", filters.thread,
           <label className="m-check-line">
             <input type="checkbox" checked={filters.thread} onChange={() => set({ thread: !filters.thread })} />
             <span>{t("huddlesHasThread")}</span>
           </label>)}
       </div>
+      <button type="button" className="m-huddles-fold" onClick={() => setFolded(true)}>
+        <I.Filter size={16} />
+        <span>{t("huddlesFilters")}</span>
+      </button>
+      {folded && (
+        <HuddlesFilterWindow t={t} language={props.language} filters={filters} places={places} people={people} onClose={() => setFolded(false)}
+          onApply={(next) => (setFolded(false), props.onChange(next))} />
+      )}
     </div>
   );
 }

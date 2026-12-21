@@ -268,13 +268,14 @@ func TestRoleGroups(t *testing.T) {
 	}
 }
 
-// A blocked website's previews stay off, its hosts under it too; the list is
-// kept as domains.
+// A blocked website's previews stay off, its hosts under it too, and those of
+// a link blocked alone, not its website's others; the list is kept as domains
+// and such links.
 func TestBlockedPreviews(t *testing.T) {
 	set := firstSettings()
-	set.BlockedPreviews = []string{"example.com"}
+	set.BlockedPreviews = []string{"example.com", "https://wiki.example.net/one"}
 	for link, blocked := range map[string]bool{"https://example.com/a": true, "https://www.example.com": true, "https://news.example.com/x": true,
-		"https://example.org": false, "https://notexample.com": false} {
+		"https://example.org": false, "https://notexample.com": false, "https://wiki.example.net/one": true, "https://wiki.example.net/two": false} {
 		if set.previewBlocked(link) != blocked {
 			t.Errorf("%s blocked %v", link, !blocked)
 		}
@@ -285,8 +286,8 @@ func TestBlockedPreviews(t *testing.T) {
 	if got := call(t, routes, admin, "admin.settings.set", map[string]string{"settings": `{"blocked_previews":["no domain"]}`}); got["error"] != "invalid_arguments" {
 		t.Fatalf("a blocked website not a domain: %v", got)
 	}
-	got := ok(t, call(t, routes, admin, "admin.settings.set", map[string]string{"settings": `{"blocked_previews":["Example.COM","example.com"]}`}), "settings")
-	if blocked := got["settings"].(map[string]any)["blocked_previews"].([]any); len(blocked) != 1 || blocked[0] != "example.com" {
+	got := ok(t, call(t, routes, admin, "admin.settings.set", map[string]string{"settings": `{"blocked_previews":["Example.COM","example.com","https://wiki.example.net/one"]}`}), "settings")
+	if blocked := got["settings"].(map[string]any)["blocked_previews"].([]any); len(blocked) != 2 || blocked[0] != "example.com" || blocked[1] != "https://wiki.example.net/one" {
 		t.Fatalf("blocked previews kept: %v", blocked)
 	}
 }
@@ -308,7 +309,7 @@ func TestBlockedPreviewsOfAnyHost(t *testing.T) {
 	me.user = store.User{PK: user.PK, ID: user.ID}
 	hosts := []string{"http://203.0.113.5/a", "https://한글도메인.한국/b", "http://nas/c", "http://[2001:db8::1]/d"}
 	for _, link := range hosts {
-		if err := service.web.blockPreviews(ctx, me, link); err != nil {
+		if err := service.web.blockPreviews(ctx, me, link, false); err != nil {
 			t.Fatalf("%s: %v", link, err)
 		}
 	}
@@ -337,7 +338,7 @@ func TestBlockedPreviewsOfAnyHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	ok(t, set(`{"files_keep_deleted":false}`), "another setting still")
-	if err := service.web.blockPreviews(ctx, me, "https://one-more.example/"); err == nil || !strings.Contains(err.Error(), "too_many_websites") {
+	if err := service.web.blockPreviews(ctx, me, "https://one-more.example/", false); err == nil || !strings.Contains(err.Error(), "too_many_websites") {
 		t.Fatalf("one too many: %v", err)
 	}
 	fewer, _ := json.Marshal(map[string]any{"blocked_previews": now.BlockedPreviews[1:]})

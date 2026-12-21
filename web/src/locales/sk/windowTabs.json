@@ -1,0 +1,49 @@
+{
+  "tabs": "Karty",
+  "home": "Domov",
+  "newTab": "Nová karta",
+  "allTabs": "Všetky karty",
+  "find": "Nájsť kartu",
+  "noneFound": "Nenašla sa karta",
+  "pin": "Pripnúť",
+  "unpin": "Odopnúť",
+  "duplicate": "Duplikovať",
+  "openOnWeb": "Otvoriť na webe",
+  "close": "Zavrieť",
+  "closeOthers": "Zavrieť ostatné karty",
+  "reopen": "Znova otvoriť kartu",
+  "closeName": "Zavrieť {{name}}",
+  "menuOf": "Ponuka karty {{name}}",
+  "pinnedName": "{{name}}, pripnutá",
+  "saving": "Ukladá sa",
+  "unread_one": "Neprečítané: {{count}}",
+  "unread_few": "Neprečítané: {{count}}",
+  "unread_many": "Neprečítané: {{count}}",
+  "unread_other": "Neprečítané: {{count}}",
+  "offline": "Offline · Čo ste napísali, je na tomto počítači",
+  "failed": "Nepodarilo sa pripojiť k serveru",
+  "again": "Skúsiť znova",
+  "asks": {
+    "keep": "Nechať otvorené",
+    "call": {
+      "title": "Ste v hovore",
+      "detail": "Zatvorením karty sa hovor ukončí.",
+      "close": "Ukončiť a zavrieť"
+    },
+    "upload": {
+      "title": "Súbory sa stále nahrávajú",
+      "detail": "Zvyšok sa nenahrá.",
+      "close": "Zastaviť a zavrieť"
+    },
+    "unsaved": {
+      "title": "Niečo tu nie je uložené",
+      "detail": "Ak kartu zatvoríte, stratí sa.",
+      "close": "Zahodiť a zavrieť"
+    },
+    "ending": {
+      "title": "Niečo tu nie je uložené",
+      "detail": "Ak aplikáciu ukončíte, stratí sa.",
+      "close": "Zahodiť a ukončiť"
+    }
+  }
+}

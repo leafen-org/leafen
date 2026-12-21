@@ -44,6 +44,8 @@ const (
 	// A link past its time is remembered a day more, as the limits on
 	// invitation mails count a day back (inviteMailTimes).
 	serviceInvitationKeptPast = 24 * time.Hour
+	// serviceInvitationSameEnd is how far apart two ends of a link are one.
+	serviceInvitationSameEnd = 2 * time.Second
 	// maxServiceInvitationsPruned is how many such links making one forgets.
 	maxServiceInvitationsPruned = 100
 )
@@ -62,6 +64,9 @@ type serviceInvitation struct {
 	Place     string `db:"place"`
 	Next      string `db:"next"`
 	ExpiresAt int64  `db:"expires_at"`
+	// Timed is the service's saying itself how long the link works
+	// (account.AddressInvitation.Lifetime), which the one it has then follows.
+	Timed bool `db:"-"`
 }
 
 const serviceInvitationColumns = `[[token_hash]], [[service]], [[source_id]], [[email]], [[inviter_id]], [[by_owner]], [[place]], [[next]], [[expires_at]]`
@@ -161,6 +166,7 @@ func inviteServiceAddress(ctx context.Context, app core.App, invitation account.
 		token, err = ensureServiceInvitation(ctx, txApp, serviceInvitation{
 			Service: service.Name, SourceID: invitation.ID, Email: email, InviterID: invitation.By, ByOwner: invitation.ByOwner,
 			Place: notificationEmailLine(invitation.To, maxServiceInvitationPlace), Next: next, ExpiresAt: now.Add(lifetime).UnixMilli(),
+			Timed: invitation.Lifetime != 0,
 		}, now)
 		return err
 	})
@@ -172,8 +178,11 @@ func inviteServiceAddress(ctx context.Context, app core.App, invitation account.
 
 // ensureServiceInvitation is the code of the invitation, made once: the one
 // it has goes on while it works, its sender — and whether they let people in
-// as its owner —, what it is to and its place as they are now; one past its
-// time stays so, and another takes its place.
+// as its owner —, what it is to and its place as they are now. How long it
+// works is as the service says now too, where it says (Timed), so a link
+// given more time works that long wherever it was handed, though its first
+// time passed; where the service says nothing, one past its time stays so,
+// and another takes its place.
 func ensureServiceInvitation(ctx context.Context, txApp core.App, invitation serviceInvitation, now time.Time) (string, error) {
 	kept := struct {
 		Email     string `db:"email"`
@@ -189,14 +198,19 @@ func ensureServiceInvitation(ctx context.Context, txApp core.App, invitation ser
 	if err == nil && kept.Email != invitation.Email {
 		return "", fmt.Errorf("the %s service's invitation names another address under the same ID", invitation.Service)
 	}
-	if err == nil && kept.ExpiresAt > now.UnixMilli() {
+	if err == nil && (invitation.Timed || kept.ExpiresAt > now.UnixMilli()) {
+		ends := kept.ExpiresAt
+		// Said as a time from now, the same end comes out a little off each time.
+		if invitation.Timed && max(ends-invitation.ExpiresAt, invitation.ExpiresAt-ends) > serviceInvitationSameEnd.Milliseconds() {
+			ends = invitation.ExpiresAt
+		}
 		if _, err := txApp.DB().NewQuery(`UPDATE {{` + serviceInvitationsTable + `}}
-			SET [[inviter_id]] = {:inviter}, [[by_owner]] = {:owner}, [[place]] = {:place}, [[next]] = {:next}
+			SET [[inviter_id]] = {:inviter}, [[by_owner]] = {:owner}, [[place]] = {:place}, [[next]] = {:next}, [[expires_at]] = {:ends}
 			WHERE [[service]] = {:service} AND [[source_id]] = {:source}
-				AND ([[inviter_id]] <> {:inviter} OR [[by_owner]] <> {:owner} OR [[place]] <> {:place} OR [[next]] <> {:next})`).
+				AND ([[inviter_id]] <> {:inviter} OR [[by_owner]] <> {:owner} OR [[place]] <> {:place} OR [[next]] <> {:next} OR [[expires_at]] <> {:ends})`).
 			WithContext(ctx).Bind(dbx.Params{
 			"service": invitation.Service, "source": invitation.SourceID, "inviter": invitation.InviterID,
-			"owner": invitation.ByOwner, "place": invitation.Place, "next": invitation.Next,
+			"owner": invitation.ByOwner, "place": invitation.Place, "next": invitation.Next, "ends": ends,
 		}).Execute(); err != nil {
 			return "", err
 		}

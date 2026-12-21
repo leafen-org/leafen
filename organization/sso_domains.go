@@ -230,12 +230,9 @@ func enforceConnectionSSOOnDomain(app core.App, connectionID string) error {
 	if connectionID == "" {
 		return nil
 	}
-	provider, err := loadStoredSAMLProviderByConnection(app, connectionID)
-	if errors.Is(err, errSAMLProviderNotFound) {
-		return nil
-	}
-	if err != nil || provider.Enabled != 1 || provider.Enforcement != leafen.SAMLEnforcementVerifiedDomains {
+	enforcement, err := connectionSSOEnforcement(app, connectionID)
+	if err != nil || enforcement != leafen.SAMLEnforcementVerifiedDomains {
 		return err
 	}
-	return endAccessForSAMLEnforcement(app, connectionID, provider.Enforcement)
+	return endAccessForSSOEnforcement(app, connectionID, enforcement)
 }

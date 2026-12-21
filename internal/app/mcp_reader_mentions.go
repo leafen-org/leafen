@@ -344,6 +344,9 @@ func mcpRelationsAsRead(app core.App, authority mcpAuthority, workspaceID string
 func mcpRowTitleAsRead(app core.App, closed searchMentionCloser, rowID, title string) string {
 	spans, mentions := pageNameSpans(app, rowID)
 	if !mentions {
+		if read, made := pageMadeNameAsRead(app, func() searchMentionCloser { return closed }, rowID, title, false); made {
+			return read
+		}
 		return title
 	}
 	if words, hid := spansAsRead(closed, spans); hid {

@@ -54,7 +54,7 @@ func (err *apiError) AnswerWOPI(response http.ResponseWriter) {
 // PutRelativeFile saves content as a copy beside the file. As PutFile, the
 // content is stored between a check and the change, outside a transaction.
 func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string, suggested, overwrite bool, body io.Reader, size int64,
-	request *http.Request) (map[string]any, error) {
+	request *http.Request) (wopi.RelativeFile, error) {
 	// A Hangul copy is of the form its bytes are, whatever its name says.
 	buffered := bufio.NewReader(body)
 	head, _ := buffered.Peek(formBytes)
@@ -63,16 +63,16 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 	}
 	check, err := api.store.DB().BeginTx(ctx, nil)
 	if err != nil {
-		return nil, err
+		return wopi.RelativeFile{}, err
 	}
 	first, err := aim(check)
 	_ = check.Rollback()
 	if err != nil {
-		return nil, err
+		return wopi.RelativeFile{}, err
 	}
 	stored, err := api.putContent(request, buffered, size, first.mimeType, first.name)
 	if err != nil {
-		return nil, err
+		return wopi.RelativeFile{}, err
 	}
 	var of tokenOf
 	var made besideCopy
@@ -91,7 +91,7 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 			stored.mimeType = made.mimeType
 			_, same, err = api.saveFromEditor(ctx, tx, made.person, made.over, made.role, stored, made.mimeType, savedKind)
 		} else {
-			newID, err = api.insertFile(ctx, tx, made.person, metadata{Name: &made.name, Parents: []string{made.item.Parent.String}}, stored)
+			newID, err = api.insertFile(ctx, tx, made.person, metadata{fileChangeWire: fileChangeWire{Name: &made.name, Parents: []string{made.item.Parent.String}}}, stored)
 			if errors.Is(err, errInsufficient) {
 				return "", "", false, cannotAddBeside
 			}
@@ -116,7 +116,7 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 		api.letGo(request, stored)
 	}
 	if err != nil {
-		return nil, err
+		return wopi.RelativeFile{}, err
 	}
 	// The editor's server goes on with the copy by Url, as it reached this
 	// file; its person by HostEditUrl.
@@ -124,11 +124,11 @@ func (api *API) PutRelativeFile(ctx context.Context, token, fileID, name string,
 	if of.outside != "" {
 		from, err := api.outsideSource(ctx, of)
 		if err != nil {
-			return nil, err
+			return wopi.RelativeFile{}, err
 		}
 		link, page = from+link, of.origin+outsideEditorPage(of.outside, newID)
 	}
-	return map[string]any{"Name": made.name, "Url": link, "HostEditUrl": page}, nil
+	return wopi.RelativeFile{HostEditURL: page, Name: made.name, URL: link}, nil
 }
 
 // aimCopy is where a copy of the token's file goes, in a transaction: the

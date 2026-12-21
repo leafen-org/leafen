@@ -12,6 +12,7 @@ import { ReadFailed } from "./FailedLine";
 import * as I from "./icons";
 import { NameRecordingField, saveNameRecording, type NameSound } from "./NameRecording";
 import { OwnFieldInputs, shownSection, useOwnFields, type Values } from "./OwnFields";
+import { OutsidePhotoField } from "./OutsidePhoto";
 import { useNameRules } from "./quick";
 import { SelectField } from "./SelectField";
 import { Avatar } from "./ui";
@@ -29,8 +30,8 @@ export function EditProfile(o: {
   user: User;
   onClose: () => void;
   onSaved: () => void;
-  onPhoto: () => void;
-  onRemovePhoto: () => void;
+  onPhoto: (outside?: boolean) => void;
+  onRemovePhoto: (outside?: boolean) => void;
 }) {
   const { t, user } = o;
   const hasPhoto = Boolean(useContext(PeopleContext).photos[user.id]);
@@ -40,6 +41,7 @@ export function EditProfile(o: {
   const [title, setTitle] = useState(profile.title ?? "");
   const [said, setSaid] = useState(profile.name_pronunciation ?? "");
   const [sound, setSound] = useState<NameSound | null>(profile.name_recording ?? null);
+  const [outside, setOutside] = useState(Boolean(profile.outside_image_512));
   const [pronouns, setPronouns] = useState(profile.pronouns ?? "");
   const rules = useNameRules();
   // The parts the workspace turned off (admin › 프로필).
@@ -65,13 +67,15 @@ export function EditProfile(o: {
     const answer: { ok: boolean; error?: string } = Object.keys(fields).length ? await callMethod("users.profile.set", { profile: JSON.stringify(fields) }) : { ok: true };
     const zoned = o.what === "profile" && zone !== user.tz ? await callMethod("users.prefs.set", { name: "tz", value: zone }) : { ok: true };
     const recorded = o.what !== "profile" || (await saveNameRecording(sound, !!profile.name_recording));
+    // Other organizations are shown the one photo again.
+    const one = o.what !== "profile" || outside || !profile.outside_image_512 || (await act("users.deletePhoto", { outside: "true" }));
     // A zone picked other than this device's stops it being set by itself.
     if (zoned.ok && o.what === "profile" && zone !== user.tz) {
       await act("users.prefs.set", { name: "tz_auto", value: zone === Intl.DateTimeFormat().resolvedOptions().timeZone ? "" : "false" });
     }
     setBusy(false);
     if (answer.error === "invalid_name_required") return setUnnamed(true);
-    if (!answer.ok || !zoned.ok || !recorded) return setRefusal(t("couldNotSave"));
+    if (!answer.ok || !zoned.ok || !recorded || !one) return setRefusal(t("couldNotSave"));
     o.onSaved();
     o.onClose();
   };
@@ -103,10 +107,11 @@ export function EditProfile(o: {
               <div className="m-profile-edit-photo">
                 <span className="m-field-label">{t("profilePhoto")}</span>
                 <Avatar name={nameOf(user)} size={192} id={user.id} />
-                <button type="button" className="m-outline" onClick={o.onPhoto}>{t("uploadPhoto")}</button>
-                {hasPhoto && <button type="button" className="m-link-button m-profile-remove-photo" onClick={o.onRemovePhoto}>{t("removePhoto")}</button>}
+                <button type="button" className="m-outline" onClick={() => o.onPhoto()}>{t("uploadPhoto")}</button>
+                {hasPhoto && <button type="button" className="m-link-button m-profile-remove-photo" onClick={() => o.onRemovePhoto()}>{t("removePhoto")}</button>}
               </div>
             </div>
+            <OutsidePhotoField t={t} photo={profile.outside_image_512} on={outside} onChange={setOutside} onPhoto={() => o.onPhoto(true)} />
             {!off.includes("name_recording") && <NameRecordingField t={t} value={sound} onChange={setSound} onFailed={setRefusal} />}
             {!off.includes("name_pronunciation") && field(t("namePronunciation"), said, setSaid, { hint: t("namePronunciationHint"), help: t("namePronunciationHelp") })}
             <div className="m-profile-field">

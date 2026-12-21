@@ -1,0 +1,233 @@
+/* The simplified layout (SimpleLayout.tsx), as Slack's: a bar of buttons with
+   the search between them, the way to where the reader is under it, and one
+   thing filling the rest — the workspace's page, a tab's list, or what was
+   opened from it. */
+.m-client[data-simple] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 40px auto minmax(0, 1fr) auto;
+}
+.m-client[data-simple] > :is(.m-server-band, .m-push-band) {
+  grid-column: 1;
+  grid-row: 4;
+  margin-inline: 4px;
+}
+.m-top.m-simple-top {
+  display: flex;
+  grid-column: 1;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 9px;
+}
+.m-simple-top > .m-search-holder {
+  flex: 1;
+  min-width: 0;
+}
+.m-simple-top .m-search {
+  width: 100%;
+}
+.m-simple-top > .m-icon-button,
+.m-simple-top > .m-menu-holder > :is(.m-icon-button, .m-rail-round) {
+  width: 32px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--m-rail-icon);
+}
+.m-simple-top > :is(.m-icon-button, .m-menu-holder > .m-icon-button):hover {
+  background: var(--m-hover-strong);
+}
+.m-simple-top .m-profile-status {
+  display: none;
+}
+/* The reader's menu opens under the bar, not beside a rail. */
+.m-simple-top .m-menu.m-profile-menu {
+  inset: calc(100% + 6px) 0 auto auto;
+}
+
+/* The way here: each step of it goes back to it, in the top bar's words
+   (white on a dark top bar in the light mode, as Slack's). */
+.m-crumbs {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding-inline: 12px;
+  overflow: hidden;
+  color: var(--m-search-text);
+  font: 15px/22.5px var(--m-font);
+}
+.m-crumbs > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.m-crumbs > button:last-child {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.m-crumbs, .m-landing-tile) .m-rail-badge {
+  position: static;
+}
+
+/* The workspace's page: its name, and its tabs a row each. */
+.m-landing {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  margin: 1px 4px 5px;
+  padding-inline: 20px;
+  border-radius: 6px;
+  overflow-y: auto;
+  background: var(--m-sidebar);
+  color: var(--m-text-bright);
+}
+.m-client[data-simple="landing"] > .m-panel {
+  display: none;
+}
+.m-landing-head .m-workspace-icon {
+  display: block;
+  margin: 0;
+}
+.m-landing-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 18px;
+}
+.m-landing-head h1 {
+  margin: 0;
+  font: 900 22px/33px var(--m-font);
+}
+.m-landing-tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 62px;
+  margin-block-end: 8px;
+  padding-inline: 16px;
+  border: 1px solid var(--m-setup-line);
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+  color: var(--m-text-bright);
+  font: 22px/33px var(--m-font);
+  text-align: start;
+}
+.m-landing-tab:hover {
+  border-color: var(--m-text-bright);
+}
+.m-landing-tab.m-unread {
+  font-weight: 900;
+}
+.m-landing-tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-hover-strong);
+}
+.m-landing-tile > .m-rail-badge {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -8px;
+}
+
+/* One thing at a time: the list, or what was opened from it, its thread or
+   another pane over it. */
+.m-client[data-simple] > .m-panel {
+  grid-column: 1;
+  grid-row: 3;
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin: 1px 4px 5px;
+}
+.m-client[data-simple]:not([data-inside]) :is(.m-view, .m-thread),
+.m-client[data-simple][data-inside] :is(.m-sidebar, .m-list-pane, .m-list-top),
+.m-client[data-simple][data-inside] > .m-panel:has(> .m-thread) > .m-view,
+.m-client[data-simple] .m-resizer {
+  display: none;
+}
+.m-client[data-simple] > .m-panel > :is(.m-sidebar, .m-list-pane, .m-view, .m-thread) {
+  grid-area: auto / 1;
+}
+.m-client[data-simple] .m-sidebar .m-row {
+  height: 44px;
+  margin-block-end: 12px;
+  border: 1px solid var(--m-setup-line);
+  line-height: 42px;
+}
+/* Each a box tinted in the sidebar's hover color, stronger (palettes.css), as Slack's. */
+.m-client[data-simple] .m-sidebar .m-row:not(:hover, [aria-current="true"]) {
+  background: var(--m-simple-row);
+}
+.m-client[data-simple] .m-sidebar .m-row:hover {
+  border-color: var(--m-text-bright);
+}
+
+/* A message's tools folded into its ⋮, there without the pointer. */
+.m-client[data-tools="folded"] .m-message .m-tools {
+  inset-block-start: 10px;
+  inset-inline-end: 12px;
+  display: flex;
+  padding: 0;
+  box-shadow: none;
+}
+.m-client[data-tools="folded"] .m-tools > .m-tool:not(:last-of-type) {
+  display: none;
+}
+.m-client[data-tools="folded"] .m-tools > .m-tool {
+  width: 26px;
+  height: 26px;
+}
+.m-client[data-tools="folded"] .m-message {
+  padding-inline-end: 52px;
+}
+
+/* Its welcome. */
+.m-modal.m-simple-welcome {
+  width: min(464px, calc(100% - 96px));
+}
+.m-simple-picture {
+  display: grid;
+  place-items: center;
+  height: 200px;
+  margin: -21px -28px 21px;
+  border-radius: 8px 8px 0 0;
+  background: var(--m-theme-glow);
+  color: var(--m-sidebar-text);
+}
+.m-simple-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.m-simple-tool {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-simple-tool.m-on {
+  border-color: var(--m-theme-picked);
+  box-shadow: 0 0 0 1px var(--m-theme-picked);
+}
+.m-simple-tool small {
+  display: block;
+  font: 13px/18px var(--m-font);
+}
+.m-simple-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-block-start: 28px;
+}

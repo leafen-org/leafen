@@ -258,7 +258,7 @@ func (w *web) remoteShared(ctx context.Context, call *slackapi.Call) (slackapi.R
 			err = slackapi.Refuse("not_in_channel")
 		}
 		if err == nil {
-			err = w.mayPost(ctx, me, channel, false, false, "")
+			err = w.mayPost(ctx, me, channel, false, false)
 		}
 		// A file that stays with its own service is known to this server's
 		// apps alone.

@@ -29,6 +29,7 @@ func (w *web) registerAppApprovals(api *slackapi.API) {
 	api.Handle("admin.apps.restrict", changing(w.appDecided("restricted")))
 	api.Handle("admin.apps.clearResolution", changing(w.appDecided("")))
 	api.Handle("admin.apps.uninstall", changing(w.adminUninstall))
+	w.registerOrgApps(api)
 }
 
 // mayInstall refuses whoever may not install an app that asks for scopes in
@@ -237,15 +238,28 @@ func (w *web) appAskCanceled(ctx context.Context, call *slackapi.Call) (slackapi
 	return slackapi.Result{}, nil
 }
 
-// adminUninstall takes an app out of the workspace.
+// adminUninstall takes an app out of the workspace — one installed over the
+// whole organization out of it alone, or, as its administrators name the
+// organization (enterprise_id), out of the whole of it, as Slack's.
 func (w *web) adminUninstall(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
 		return nil, err
 	}
-	installation, err := me.data.InstallationIn(ctx, arg(call, "app_id"), me.workspace)
+	installation, err := installationOf(ctx, me, arg(call, "app_id"))
 	if err != nil {
 		return nil, found(err, "app_not_installed")
 	}
-	return slackapi.Result{}, w.uninstall(ctx, me, installation)
+	if installation.Workspace == "" && arg(call, "enterprise_id") != me.workspace.Org {
+		if !installation.Covers(me.workspace.ID) {
+			return nil, slackapi.Refuse("app_not_installed")
+		}
+		return slackapi.Result{}, w.changeTeams(ctx, me, installation, []store.Workspace{me.workspace}, false)
+	}
+	if installation.Workspace == "" {
+		if me, err = w.orgAdmin(ctx, call); err != nil {
+			return nil, err
+		}
+	}
+	return slackapi.Result{}, w.uninstall(ctx, me, installation, uninstalledByUser)
 }

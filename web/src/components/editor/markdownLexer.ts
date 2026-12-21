@@ -1,6 +1,7 @@
 import type { MarkdownToken } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
 import markedCjkFriendly from "marked-cjk-friendly";
+import { withoutEndStops } from "./autoLinkRule";
 
 /**
  * Standard Markdown is read by Tiptap Markdown's lexer: MarkedJS, CommonMark
@@ -68,7 +69,7 @@ function pastedWords(backslash: string): InlineTokenizer {
   const equationAt = new RegExp(`^(\\\${1,2})(?!\\$)((?:${escaped}\\$|[^$])+?)(?<!${escaped})\\1(?!\\$)`, "u");
   return function (source, tokens) {
     const before = tokens.at(-1)?.raw?.slice(-1) ?? "";
-    const mail = MAIL_LINK.exec(source)?.[0].replace(/[.,;:!?]+$/u, "") ?? "";
+    const mail = withoutEndStops(MAIL_LINK.exec(source)?.[0] ?? "");
     if (mail.length > "mailto:".length && !/[\p{L}\p{N}]/u.test(before)) {
       return { type: "link", raw: mail, href: mail, text: mail, tokens: [{ type: "text", raw: mail, text: mail }] };
     }

@@ -24,7 +24,7 @@ import { MenuSearch } from "./MenuSearch";
 import { ToolBar } from "./ToolBar";
 import "./menubar.css";
 import { nowhere } from "./here";
-import { pressed } from "./keys";
+import { firstOfTwo, pressed, twoPresses } from "./keys";
 import { approvalsLine, findKeys, helpMenuOf, labelsLine, offlineLine, restrictionsLine } from "./common";
 import { epubOf, zippedPage } from "./bookFiles";
 import { slideJpeg, slidesText } from "./slideFiles";
@@ -44,13 +44,22 @@ import { useReadingDoc, type ReadingDoc } from "../ReadingDoc";
 import { ReadingSheetPanel, readingSheetLines, type SheetPanel } from "./readingSheet";
 import { countHangul } from "./hangulCount";
 import { onPhone } from "../wopi";
+import { toastFor } from "../motion";
+import { saidOf } from "../refusals";
 import { keepView, keptView, viewFromAccount } from "./viewKept";
+import { deckModeMenus, deckModeTools } from "./deckModes";
+import type { DeckMode } from "./deckModeLines";
 import { under, type Ask, type Do, type Doing, type Here, type Line, type Menu, type Page, type Tool } from "./types";
+import { sheetPagesOnItsOwn } from "./sheetPages";
 
 const blanks: Record<Read, MessageKey> = { docx: "kind.document", xlsx: "kind.spreadsheets", pptx: "kind.presentation", hwp: "kind.hwp" };
 const greyed = (label: MessageKey): Line => ({ label, do: () => undefined, off: () => true });
 /** A line with lines under it in the original's, greyed with its arrow as the original's viewer shows it. */
 const greyedUnder = (label: MessageKey): Line => ({ label, sub: [], off: () => true });
+
+/** View › Live pointers, as the original viewer's: the others' shown, one's own greyed. */
+const livePointers: Line = under("view.livePointers", [{ label: "view.othersPointers", keys: twoPresses("L", "C"), on: () => true, do: () => undefined },
+  { label: "view.myPointer", keys: twoPresses("L", "M"), do: () => undefined, off: () => true }]);
 
 /** Whether the sheet read shows its formula bar (the light view's top row), as the original's viewer may hide it. */
 const barShown = () => !document.querySelector(".office-stage > main.no-formula-bar");
@@ -86,10 +95,11 @@ const keyed = (lines: Line[]): { keys: string; do: Do; off?: (here: Here, page: 
 const sizes = [50, 75, 90, 100, 125, 150, 200];
 
 /** A sheet's or a deck's toolbar for one who reads, as the original's: the menus' search, print, the zoom and 'View only'. */
-const readingTools = (taken: boolean, editor: boolean): Tool[] => [
+const readingTools = (taken: boolean, editor: boolean, zooms: Line[] = zoomLines): Tool[] => [
   { icon: "search", label: "menu.searchMenus", keys: "Alt+/", do: (doing) => doing.search() },
   { icon: "print", label: "menu.print", keys: "Mod+P", do: ({ asPdf }) => asPdf("print"), off: () => !taken },
-  { shown: (here) => `${typeof here.view.zoom === "number" ? here.view.zoom : 100}%`, label: "view.zoom", width: 75, lines: zoomLines },
+  // A deck opens at Fit, as the original's (ReadingDeck.tsx); a sheet at 100%.
+  { shown: (here) => (here.view.fit ? t("view.fit") : `${typeof here.view.zoom === "number" ? here.view.zoom : 100}%`), label: "view.zoom", width: 75, lines: zooms },
   // One who may only read it asks for edit access by it; an editor reading it here is only told.
   { told: "editor.readOnly", ask: editor ? undefined : ({ page }) => page.askAccess?.() },
 ];
@@ -107,8 +117,10 @@ const formats = (kept: (what: Kept) => void): Record<Kind, Line[]> => ({
   ],
   xlsx: [
     { label: "format.xlsx", do: ({ page }) => page.download() },
+    { label: "format.ods", do: ({ page }) => page.download("ods") },
     { label: "format.pdf", do: ({ asPdf }) => asPdf("keep") },
-    ...(["html", "csv", "tsv"] as const).map((format): Line => ({ label: `format.${format}`, do: ({ keep }) => keep("file.saveBytes", { format }, format) })),
+    { label: "format.html", do: () => kept({ by: sheetPagesOnItsOwn }) },
+    ...(["csv", "tsv"] as const).map((format): Line => ({ label: `format.${format}`, do: ({ keep }) => keep("file.saveBytes", { format }, format) })),
   ],
   pptx: [
     { label: "format.pptx", do: ({ page }) => page.download() },
@@ -121,10 +133,10 @@ const formats = (kept: (what: Kept) => void): Record<Kind, Line[]> => ({
 });
 
 /** View's lines of a deck read that show it otherwise (ReadingDeck.tsx). */
-type DeckLines = Pick<ReadingDeck, "master" | "grid" | "notes" | "strip">;
+type DeckLines = Pick<ReadingDeck, "master" | "grid" | "notes" | "strip" | "zoom">;
 
 /** View's lines of a document read that show it otherwise (ReadingDoc.tsx). */
-type DocLines = Pick<ReadingDoc, "outline" | "layout" | "marks" | "zoom">;
+type DocLines = Pick<ReadingDoc, "outline" | "layout" | "marks" | "zoom" | "comments">;
 
 /**
  * What the menus of a file read do beyond its kind's own: a deck's and a document's View, a workbook's Data, a Hangul file's format and
@@ -161,8 +173,8 @@ function readingMenus(kind: Read, taken: boolean, editor: boolean, { deck, doc, 
       { label: "menu.makeCopy", do: ({ page }) => page.copy(), off: () => !taken },
       "line",
       under("menu.share", [
-        { label: "menu.shareWithOthers", do: ({ page }) => page.share() },
-        { label: "publish.title", do: ({ page }) => page.publish?.(), off: (_, page) => !page.publish },
+        { label: "menu.shareWithOthers", mark: "share", do: ({ page }) => page.share() },
+        { label: "publish.title", mark: "web", do: ({ page }) => page.publish?.(), off: (_, page) => !page.publish },
       ]),
       under("menu.download", downloads, { off: () => !taken }),
       ...(editor ? [approvalsLine] : []),
@@ -221,22 +233,26 @@ function readingMenus(kind: Read, taken: boolean, editor: boolean, { deck, doc, 
   const edit: Menu = { label: "menu.edit", lines: words ? [copyPicked, "line", selectAll] : [greyed("menu.undo"), greyed("menu.redo"), "line", greyed("menu.cut"), copyPicked,
     greyed("menu.paste"), greyed("menu.pastePlain"), "line", selectAll, greyed("menu.delete"), greyed("menu.duplicate"), "line", greyed("menu.findReplace")] };
   // A presentation's viewer has no Tools, as the original's; its View plays the slideshow and lays the deck out as the original's viewer.
+  // A deck's comments: hidden or shown beside its slides, none drawn by what reads it — greyed, Expand ticked —, all of them in the side
+  // pane. The others' pointers live, as the original's: shown — none come, as one person edits a file at a time —, one's own greyed.
   const slides: Line[] = [{ label: "editor.present", do: ({ page }) => page.present(), keys: "Mod+Enter" }, greyed("slides.motion"), deck.master,
-    under("menu.comments", [greyed("view.hideComments"), greyed("view.minimizeComments"), "line", { label: "view.allComments", do: ({ page }) => page.comment() }]),
-    "line", deck.grid, "line", deck.notes, deck.strip, "line", zoom, whole];
+    under("menu.comments", [greyed("view.hideComments"), { label: "menu.expandComments", on: () => true, off: () => true }, "line",
+      { label: "view.allComments", keys: "Mod+Alt+Shift+A", do: ({ page }) => page.comment() }]),
+    "line", deck.grid, livePointers, "line", deck.notes, deck.strip, "line", under("view.zoom", deck.zoom), whole];
   // As the original document's viewer: Mode and Text width greyed, the outline, the print layout and the non-printing characters
   // as the person keeps them (ReadingDoc.tsx), and its zoom. A Hangul file's pages are drawn whole by what draws them: those three greyed.
   const hangul = kind === "hwp";
-  // The original viewer's three ways of showing the comments beside the pages, Expand ticked: greyed here, as the page read draws none beside it.
-  const commentLines: Line[] = [greyed("view.hideComments"), greyed("view.minimizeComments"), { label: "menu.expandComments", on: () => true, off: () => true }, "line",
-    { label: "view.allComments", do: ({ page }) => page.comment() }];
+  // The original viewer's three ways of showing a document's suggestions and comments beside its pages (ReadingMargin.tsx), Expand
+  // ticked as it opens; a Hangul file's pages have none beside them: greyed. All of them, the drive's, in the side pane.
+  const commentLines: Line[] = [...(hangul ? [greyed("view.hideComments"), greyed("view.minimizeComments"), { label: "menu.expandComments", on: () => true, off: () => true } as Line]
+    : doc.comments), "line", { label: "view.allComments", keys: "Mod+Alt+Shift+A", do: ({ page }) => page.comment() }];
   const pages: Line[] = [greyedUnder("menu.mode"), under("menu.comments", commentLines),
     hangul ? greyed("menu.outline") : doc.outline, "line", greyedUnder("view.textWidth"), "line", ...(hangul ? [greyed("view.printLayout"), greyed("view.marks")] : [doc.layout, doc.marks]),
     "line", hangul ? zoom : under("view.zoom", doc.zoom, { fitted: true })];
   // As the original document's viewer, its Gemini left out (no assistant is built in): the suggested edits gone through, the document
   // compared with another into a new one of the person's own, as an editor does, where they may copy it, its citations and its variables
   // seen, read of the file itself; Linked objects greyed.
-  const docTools: Line[] = [{ label: "tools.wordCount", do: ({ ask }) => countWords(ask) }, { label: "tools.suggestions", do: () => docTool("review") },
+  const docTools: Line[] = [{ label: "tools.wordCount", do: ({ ask }) => countWords(ask) }, { label: "tools.suggestions", keys: twoPresses("O", "U"), do: () => docTool("review") },
     { label: "tools.compare", do: ({ page }) => page.compare?.(), off: (_, page) => !taken || !page.compare },
     { label: "tools.citations", do: () => docTool("citations") }, { label: "chips.variables", do: () => docTool("variables") }, greyed("tools.linkedObjects"),
     "line", notices, accessibilityLine("docx")];
@@ -291,8 +307,10 @@ async function countHangulRead(ask: (asked: Ask) => void, bytes: Uint8Array | nu
 }
 
 /** The reading menus and toolbar, or none where the file is edited; and how a deck read plays as a slideshow. */
-export function useReadingMenus({ kind, page: filePage, reading, taken, editor, prints, base, hwpx = false }: {
+export function useReadingMenus({ kind, page: filePage, reading, taken, editor, prints, base, hwpx = false, mode = "editing" }: {
   kind: Read | null;
+  /** A presentation its editor reads in Commenting or Viewing, which has those modes' menus (deckModes.ts). */
+  mode?: DeckMode;
   /** A Hangul file read is HWPX, the format it downloads in. */
   hwpx?: boolean;
   page: Page;
@@ -323,14 +341,21 @@ export function useReadingMenus({ kind, page: filePage, reading, taken, editor, 
   // A deck's matches are counted from its slides' words in the file.
   const findText = useCallback((text: string) => findInText(text, kind === "pptx" ? bytes() : null), [kind, bytes]);
   const [asked, setAsked] = useState<Ask | null>(null);
+  // What a window's work failed with, said at the foot of the page once the window is gone.
+  const [failed, setFailed] = useState("");
+  useEffect(() => {
+    if (!failed) return;
+    const timer = window.setTimeout(() => setFailed(""), toastFor);
+    return () => window.clearTimeout(timer);
+  }, [failed]);
   const [searching, setSearching] = useState(false);
   // A workbook's ⌘F box and its Find and replace window (readingFind.tsx); the times another sheet was shown, to find in it anew.
   const [finding, setFinding] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [sheetsShown, setSheetsShown] = useState(0);
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState<number | "fit">(100);
   useEffect(() => {
-    const told = (event: Event) => setZoom((event as CustomEvent<number>).detail);
+    const told = (event: Event) => setZoom((event as CustomEvent<number | "fit">).detail);
     window.addEventListener("leafen:reading-zoom", told);
     return () => window.removeEventListener("leafen:reading-zoom", told);
   }, []);
@@ -346,10 +371,10 @@ export function useReadingMenus({ kind, page: filePage, reading, taken, editor, 
   }, [page, print, keep]);
   // A deck read on a computer is laid out as the original's viewer; a phone's reads its slides one under another.
   const deck = useReadingDeck({ on: reading && kind === "pptx" && !onPhone(), base, bytes });
-  const { master, grid, notes, strip } = deck;
+  const { master, grid, notes, strip, zoom: deckZoom, zoomTools: deckZoomTools } = deck;
   // A document read on a computer is laid out as the original's viewer, its outline beside it; a phone's reads its pages as wide as the screen.
   const doc = useReadingDoc({ on: reading && kind === "docx" && !onPhone(), bytes });
-  const { outline, layout, marks, zoom: docZoom } = doc;
+  const { outline, layout, marks, zoom: docZoom, comments } = doc;
   // A workbook read shows its formula bar or not as the person keeps it.
   useEffect(() => {
     if (reading && kind === "xlsx") void viewFromAccount().then(() => document.querySelector(".office-stage > main")?.classList.toggle("no-formula-bar", keptView("xlsx").formulaBar === false));
@@ -360,11 +385,16 @@ export function useReadingMenus({ kind, page: filePage, reading, taken, editor, 
   // A document's suggested edits gone through, or its citations or variables beside it.
   const [docTool, setDocTool] = useState<DocTool | null>(null);
   const tools = useMemo(() => readTools(bytes), [bytes]);
-  const menus = useMemo(() => (kind ? readingMenus(kind, taken, editor,
-    { deck: { master, grid, notes, strip }, doc: { outline, layout, marks, zoom: docZoom }, sheet, hwpx, bytes, kept: keep, functions, docTool: setDocTool }) : []),
-  [kind, taken, editor, master, grid, notes, strip, outline, layout, marks, docZoom, sheet, hwpx, bytes, keep, functions]);
-  const toolBar = useMemo(() => readingTools(taken, editor), [taken, editor]);
-  const here: Here = useMemo(() => ({ ...nowhere, view: { ...nowhere.view, zoom } }), [zoom]);
+  const menus = useMemo(() => {
+    const read = kind ? readingMenus(kind, taken, editor,
+      { deck: { master, grid, notes, strip, zoom: deckZoom }, doc: { outline, layout, marks, zoom: docZoom, comments }, sheet, hwpx, bytes, kept: keep, functions, docTool: setDocTool }) : [];
+    return kind === "pptx" && mode !== "editing" ? deckModeMenus(mode, read) : read;
+  }, [kind, taken, editor, master, grid, notes, strip, deckZoom, outline, layout, marks, docZoom, comments, sheet, hwpx, bytes, keep, functions, mode]);
+  const toolBar = useMemo(() => {
+    const tools = readingTools(taken, editor, kind === "pptx" ? deckZoomTools : undefined);
+    return kind === "pptx" && mode !== "editing" ? deckModeTools(mode, tools) : tools;
+  }, [kind, mode, taken, editor, deckZoomTools]);
+  const here: Here = useMemo(() => ({ ...nowhere, view: { ...nowhere.view, zoom: zoom === "fit" ? undefined : zoom, fit: zoom === "fit" ? "window" : "" } }), [zoom]);
   // The keys beside the menus' lines, as the original's viewer answers them; not in a box written in.
   useEffect(() => {
     if (!reading) return;
@@ -379,6 +409,7 @@ export function useReadingMenus({ kind, page: filePage, reading, taken, editor, 
       }
       if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], .dialog")) return;
       const line = lines.find(({ keys }) => pressed(keys, event));
+      if (!line && lines.some(({ keys }) => firstOfTwo(keys, event))) return void (event.preventDefault(), event.stopImmediatePropagation());
       if (!line || ("off" in line && line.off?.(here, page))) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -401,7 +432,8 @@ export function useReadingMenus({ kind, page: filePage, reading, taken, editor, 
     bar: (
       <>
         <MenuBar menus={menus} here={here} page={page} onDo={act} />
-        {asked && <AskWindow ask={asked} onClose={() => setAsked(null)} />}
+        {asked && <AskWindow ask={asked} onClose={() => setAsked(null)} onFailed={(error) => setFailed(saidOf(error))} />}
+        {failed && <div className="toast" role="status">{failed}</div>}
         {searching && <MenuSearch kind={kind === "hwp" ? "docx" : kind} menus={menus} here={here} page={page} korean={false} engine={false} onDo={act} onRun={() => undefined} onClose={() => setSearching(false)} />}
         {finding && kind === "xlsx" && (
           <FindBox kind={kind} find={findInRead} again={sheetsShown} onMore={() => (stopFinding(), setFinding(false), setReplacing(true))} onClose={() => (stopFinding(), setFinding(false))} />

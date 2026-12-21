@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io"
 	"io/fs"
 	"slices"
 	"strings"
@@ -72,27 +71,100 @@ func replicaLeftContentName(key *scheduledBackupKey, path, digest string) string
 
 func replicaLeftContentStart(key *scheduledBackupKey, path string) string {
 	digest := sha256.Sum256([]byte("leafen left file\x00" + path))
-	return key.blobName(hex.EncodeToString(digest[:]))[:32] + "-"
+	return key.blobName(hex.EncodeToString(digest[:]))[:replicaLeftContentStartLength-1] + "-"
 }
 
-func readReplicaLeftList(store scheduledBackupStore, key *scheduledBackupKey, path string) (*replicaLeftList, error) {
+// replicaLeftContentStartLength is how long the start of a content's name is,
+// the part that says the path it is for.
+const replicaLeftContentStartLength = 33
+
+// replicaLeftWaitingMost is how many contents a server sends ahead to the
+// place, there at once waiting to be taken; the one taking them takes half
+// as many a turn, so the next are put while it takes. A place lists a folder
+// in one answer — a WebDAV server writes a few hundred bytes an entry, and a
+// listing is read up to webdavBackupListLimit — so a folder sent full while
+// the other server was off or slower, tens of thousands, could be listed by
+// neither of them again, and what was left would never come. One an earlier
+// version filled so its sender empties and fills again (replicaLeftSender.send).
+const (
+	replicaLeftWaitingMost = 2048
+	replicaLeftTakeMost    = replicaLeftWaitingMost / 2
+)
+
+// replicaLeftContents are the contents a place holds on their way, by the
+// start of their name, so that a file finds its own at once however many
+// wait — one turn's work goes with the files and contents, not with each
+// pair of them. Of two of one path, sent again with other bytes, the one
+// listed last. Only names a content goes by count: what a place writes
+// beside one on its way in (a WebDAV server's part file) begins the same.
+func replicaLeftContents(entries []scheduledBackupStoreEntry) map[string]string {
+	byStart := make(map[string]string, len(entries))
+	for _, entry := range entries {
+		if !entry.Dir && replicaLeftContentNamed(entry.Name) {
+			byStart[entry.Name[:replicaLeftContentStartLength]] = entry.Name
+		}
+	}
+	return byStart
+}
+
+// replicaLeftContentNamed is whether a name is one a content goes by: the
+// start that says its path, then its SHA-256 or its keyed name, all in hex.
+func replicaLeftContentNamed(name string) bool {
+	if len(name) != replicaLeftContentStartLength+sha256.Size*2 || name[replicaLeftContentStartLength-1] != '-' {
+		return false
+	}
+	for at, letter := range name {
+		if at != replicaLeftContentStartLength-1 && (letter < '0' || letter > '9') && (letter < 'a' || letter > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+var errReplicaLeftListInvalid = errors.New("the list of files left behind is not valid")
+
+// readReplicaLeftList reads a list at the place a file at a time, each
+// handed to each as it is read (replica_list_read.go), and whether there is
+// one. What a reader keeps is its own choice — the files its own records or
+// its own disk hold —, and it keeps nothing of a list that failed.
+func readReplicaLeftList(store scheduledBackupStore, key *scheduledBackupKey, path string, each func(replicaLeftFile) error) (bool, error) {
 	reader, err := key.reader(store, path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return false, nil
 	}
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 	defer reader.Close()
-	raw, err := io.ReadAll(io.LimitReader(reader, 1<<30))
-	if err != nil {
-		return nil, err
+	list := newReplicaListReader(reader, errReplicaLeftListInvalid)
+	format, version := "", 0
+	known := func() bool { return format == replicaLeftFormat && version == replicaLeftVersion }
+	err = list.object(func(name string) error {
+		switch name {
+		case "format":
+			return list.value(&format)
+		case "version":
+			return list.value(&version)
+		case "files":
+			// Written after what says the list's form, which is known
+			// before any file of it is handed on.
+			if !known() {
+				return errReplicaLeftListInvalid
+			}
+			return list.values(func() error {
+				file := replicaLeftFile{}
+				if err := list.value(&file); err != nil {
+					return err
+				}
+				return each(file)
+			})
+		}
+		return list.skip()
+	})
+	if err == nil && !known() {
+		err = errReplicaLeftListInvalid
 	}
-	list := &replicaLeftList{}
-	if err := json.Unmarshal(raw, list); err != nil || list.Format != replicaLeftFormat || list.Version != replicaLeftVersion {
-		return nil, errors.New("the list of files left behind is not valid")
-	}
-	return list, nil
+	return true, err
 }
 
 func writeReplicaLeftList(store scheduledBackupStore, key *scheduledBackupKey, path string, files []replicaLeftFile) error {

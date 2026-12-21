@@ -2,12 +2,15 @@ package messenger
 
 import (
 	"bytes"
-	"crypto/subtle"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
+	"strings"
 
 	"leafen.org/leafen/internal/messenger/guard"
+	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
@@ -35,7 +38,7 @@ func (w *web) serveTrigger(response http.ResponseWriter, request *http.Request) 
 	}
 	workflow, err := data.WorkflowByLink(request.Context(), request.PathValue("link"))
 	definition := workflowdoc.Definition{}
-	if err != nil || subtle.ConstantTimeCompare([]byte(workflow.Secret), []byte(request.PathValue("secret"))) != 1 || workflow.Published == "" ||
+	if err != nil || !isSecret(data, workflow.Secret, request.PathValue("secret")) || workflow.Published == "" ||
 		json.Unmarshal([]byte(workflow.Published), &definition) != nil || definition.Trigger.Type != workflowdoc.Webhook {
 		answer(http.StatusNotFound, map[string]any{"ok": false, "error": "trigger_not_found"})
 		return
@@ -66,12 +69,46 @@ func (w *web) serveTrigger(response http.ResponseWriter, request *http.Request) 
 		if _, text := is.(string); !text && variable.Type != "number" && variable.Type != "boolean" {
 			value.Is = value.Words()
 		}
+		if variable.Type == "email" {
+			vars[variable.Key] = hookPerson(request.Context(), data, workflow.Workspace, value.Words())
+			continue
+		}
 		vars[variable.Key] = value.Convert(variable.Type)
 	}
-	if _, err := w.workflows.start(request.Context(), data, workflow, happening{how: workflowdoc.Webhook, vars: vars}); err != nil {
+	if workflow.App != "" {
+		passes, err := hookPasses(workflow, given)
+		if err != nil {
+			answer(http.StatusBadRequest, map[string]any{"ok": false, "error": "parameter_validation_failed"})
+			return
+		} else if !passes {
+			answer(http.StatusOK, map[string]any{"ok": true})
+			return
+		}
+	}
+	if _, err := w.workflows.start(request.Context(), data, workflow, happening{how: workflowdoc.Webhook, vars: vars, data: given}); err != nil {
 		guard.Failed("workflow webhook", err)
 		answer(http.StatusInternalServerError, map[string]any{"ok": false, "error": "internal_error"})
 		return
 	}
 	answer(http.StatusOK, map[string]any{"ok": true})
+}
+
+// hookPerson is the member of a workspace a web request names by their email
+// ("사용자 이메일"): the person, for the steps after, or no one where none
+// of its members has it.
+func hookPerson(ctx context.Context, data *store.Store, workspaceID, email string) workflowdoc.Value {
+	email = strings.ToLower(strings.TrimSpace(email))
+	workspaces, err := data.Workspaces(ctx)
+	if err != nil || email == "" {
+		return workflowdoc.Value{Type: workflowdoc.User}
+	}
+	at := slices.IndexFunc(workspaces, func(workspace store.Workspace) bool { return workspace.ID == workspaceID })
+	if at < 0 {
+		return workflowdoc.Value{Type: workflowdoc.User}
+	}
+	people, err := data.PeopleByEmail(ctx, workspaces[at], email)
+	if err == nil && len(people) > 0 {
+		return workflowdoc.Value{Type: workflowdoc.User, Is: people[0].ID}
+	}
+	return workflowdoc.Value{Type: workflowdoc.User}
 }

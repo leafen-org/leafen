@@ -399,7 +399,7 @@ export function DatabaseRowPage({
     : mode === "full" && fullRect ? ({ left: fullRect.left, top: fullRect.top, width: fullRect.width, height: fullRect.height } as CSSProperties) : undefined;
   // A peek opens whole (⤢) with what it shows handed over (rowPageHandoff.ts); its menu's updates open it so too (RowPageMenuExtras.openWhole).
   const openWhole = mode !== "full" && onOpenMode ? () => { handRowPageOver(snapshot, valueRow, findRootRef.current); onOpenMode("full"); } : undefined;
-  const backLabel = t("databaseView:backToDatabase", { title: containerTitle?.trim() || t("databaseView:databaseFallbackTitle") });
+  const backLabel = t("databaseView:backToDatabase", { title: titleWithClosedMentions(containerTitle ?? "").trim() || t("databaseView:databaseFallbackTitle") });
   // A locked page's "Locked" follows its name in its path as a page's does (TopBar), or the open-as-page button in a peek.
   const lock = topBar?.lock;
   // A row page in the trash has its site's bar under the trash band (PageTopBands).
@@ -563,7 +563,7 @@ export function DatabaseRowPage({
                   <button type="button" className={styles.rowPeekBack} data-row-page-back
                     aria-label={backLabel} title={backLabel} onClick={onClose}>
                     <ArrowLeft size="regular" />
-                    <span>{containerTitle?.trim() || t("databaseView:databaseFallbackTitle")}</span>
+                    <span>{titleWithClosedMentions(containerTitle ?? "").trim() || t("databaseView:databaseFallbackTitle")}</span>
                   </button>
                 )} />
                 {phone ? <>{verifiedMark}{rowLock(styles.rowPeekTextAction)}</> : null}

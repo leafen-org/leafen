@@ -16,14 +16,15 @@ import (
 // Where the administrators keep the trust rules (trust.go) and turn them on:
 // the settings for sharing outside are made into rules then, and stand again
 // as they were when the rules are turned off, which deletes them.
+// The routes and what they carry are contracts/drive-trust-wire.json's.
 const TrustRoot = "/drive/admin/leafen/v1/trust/"
 
 func (api *API) trustRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+TrustRoot+"rules", api.admin(api.listTrust))
-	handle("POST "+TrustRoot+"rules", api.admin(api.saveTrust))
-	handle("PUT "+TrustRoot+"rules/{id}", api.admin(api.saveTrust))
-	handle("DELETE "+TrustRoot+"rules/{id}", api.admin(api.deleteTrust))
-	handle("PUT "+TrustRoot+"state", api.admin(api.turnTrust))
+	handle(trustRulesListHTTPMethod+" "+trustRulesListPath, api.admin(api.listTrust))
+	handle(trustRulesCreateHTTPMethod+" "+trustRulesCreatePath, api.admin(api.saveTrust))
+	handle(trustRulesUpdateHTTPMethod+" "+trustRulesUpdatePath, api.admin(api.saveTrust))
+	handle(trustRulesDeleteHTTPMethod+" "+trustRulesDeletePath, api.admin(api.deleteTrust))
+	handle(trustStateUpdateHTTPMethod+" "+trustStateUpdatePath, api.admin(api.turnTrust))
 }
 
 func (api *API) listTrust(response http.ResponseWriter, request *http.Request, _ member) {
@@ -32,7 +33,7 @@ func (api *API) listTrust(response http.ResponseWriter, request *http.Request, _
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"enabled": on, "rules": rules})
+	writeJSON(response, http.StatusOK, trustRulesWire{Enabled: on, Rules: rules})
 }
 
 // writeTrust changes the rules in one write and has them read again.
@@ -123,12 +124,8 @@ func (api *API) deleteTrust(response http.ResponseWriter, request *http.Request,
 // turnTrust turns the rules on, made of the settings for sharing outside as
 // they are, or off, which deletes them.
 func (api *API) turnTrust(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Enabled bool `json:"enabled"`
-		// Names are what the rules made of the settings are called, in the
-		// asker's language: by their kind (trustNames).
-		Names map[string]string `json:"names"`
-	}
+	// Names are what the rules made of the settings are called (trustNames).
+	var wanted trustTurnWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

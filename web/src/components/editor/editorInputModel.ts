@@ -1,5 +1,5 @@
 import { safeUrl } from "./richtext";
-import { bareNameLinks, writtenBare } from "./autoLinkRule";
+import { bareNameLinks, withoutEndStops, writtenBare } from "./autoLinkRule";
 import type { PastedBlock } from "./markdownPaste";
 import type { BlockType, TextSpan } from "@/lib/types";
 import { spansToPlainText } from "@/lib/types";
@@ -181,14 +181,30 @@ export function findInlineMarkdownLinkShortcut(textBeforeCaret: string) {
   };
 }
 
-export function findTypedAutoLinkShortcut(textBeforeCaret: string) {
-  const match = textBeforeCaret.match(/(\S+)(\s+)$/u);
-  if (!match) return null;
-  const token = match[1] ?? "";
-  const whitespace = match[2] ?? "";
-  if (!token || !whitespace) return null;
+/**
+ * The last word of a text that ends in white space, with that white space;
+ * null when it ends in a word, or holds none. Read from the end a character
+ * at a time: a pattern looked for from each character on read the rest of a
+ * long word again from every letter of it, and 250,000 characters put in as
+ * one word held the page for nearly three minutes before they showed.
+ */
+function lastWordEnded(text: string) {
+  let wordEnd = text.length;
+  while (wordEnd > 0 && WHITE_SPACE.test(text[wordEnd - 1]!)) wordEnd -= 1;
+  if (wordEnd === text.length || wordEnd === 0) return null;
+  let start = wordEnd;
+  while (start > 0 && !WHITE_SPACE.test(text[start - 1]!)) start -= 1;
+  return { token: text.slice(start, wordEnd), whitespace: text.slice(wordEnd) };
+}
 
-  const urlText = token.replace(/[.,;:!?]+$/u, "");
+const WHITE_SPACE = /\s/u;
+
+export function findTypedAutoLinkShortcut(textBeforeCaret: string) {
+  const last = lastWordEnded(textBeforeCaret);
+  if (!last) return null;
+  const { token, whitespace } = last;
+
+  const urlText = withoutEndStops(token);
   // Typed text links only a web address (a scheme or a domain); a pasted
   // "/path" or "#anchor" may link, but typed "/word " and "#tag " stay text,
   // and a bare name only by its top-level domain ("notes.txt " stays words —

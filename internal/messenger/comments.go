@@ -25,6 +25,7 @@ func (w *web) registerComments(api *slackapi.API) {
 	api.Handle("files.comments.edit", changing(w.commentsEdit))
 	api.Handle("files.comments.delete", changing(w.commentsDelete))
 	api.Handle("files.comments.resolve", changing(w.commentsResolve))
+	api.Handle("files.sharing.limit", changing(w.limitSharing))
 }
 
 // commented is the canvas or list a call names, opened by its caller.
@@ -47,6 +48,20 @@ func (w *web) commentedByID(ctx context.Context, me caller, id string) (caller, 
 	access, err := me.data.FileAccess(ctx, me.user.PK, file.PK)
 	if err == nil && access == "" {
 		err = slackapi.Refuse("file_not_found")
+	}
+	return me, file, err
+}
+
+// maySayOn is commented, refused to someone who may only look at the canvas
+// it names. A list is commented on by whoever opens it.
+func (w *web) maySayOn(ctx context.Context, call *slackapi.Call) (caller, store.File, error) {
+	me, file, err := w.commented(ctx, call)
+	if err != nil || file.Filetype != store.CanvasFiletype {
+		return me, file, err
+	}
+	may, err := me.data.MayComment(ctx, me.user.PK, file)
+	if err == nil && !may {
+		err = slackapi.Refuse("restricted_action")
 	}
 	return me, file, err
 }
@@ -141,7 +156,7 @@ func said(call *slackapi.Call) (text, blocks string, err error) {
 }
 
 func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, file, err := w.commented(ctx, call)
+	me, file, err := w.maySayOn(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +186,7 @@ func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		if err := writer.AddComment(comment); err != nil {
 			return err
 		}
-		hears := []int64{file.User}
+		hears, named := []int64{file.User}, []int64{}
 		if comment.Thread != "" {
 			before, err := writer.ThreadPeople(comment.Thread)
 			if err != nil {
@@ -183,14 +198,22 @@ func (w *web) commentsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Re
 				return err
 			}
 		}
-		for _, named := range mentionText.FindAllStringSubmatch(text, -1) {
-			user, err := writer.UserNumber(named[1])
+		for _, one := range mentionText.FindAllStringSubmatch(text, -1) {
+			user, err := writer.UserNumber(one[1])
 			if errors.Is(err, store.ErrNotFound) {
 				continue
 			} else if err != nil {
 				return err
 			}
-			hears = append(hears, user)
+			named = append(named, user)
+		}
+		hears = append(hears, named...)
+		// An item's comments are heard as its "알림 받기" says.
+		if file.Filetype == store.ListFiletype && comment.Anchor != "" {
+			var err error
+			if hears, err = itemHears(writer, file, comment, named); err != nil {
+				return err
+			}
 		}
 		slices.Sort(hears)
 		for _, user := range slices.Compact(hears) {
@@ -263,7 +286,7 @@ func (w *web) commentsDelete(ctx context.Context, call *slackapi.Call) (slackapi
 // commentsResolve settles a thread, or opens it again, as whoever opens the
 // file may.
 func (w *web) commentsResolve(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, file, err := w.commented(ctx, call)
+	me, file, err := w.maySayOn(ctx, call)
 	if err != nil {
 		return nil, err
 	}

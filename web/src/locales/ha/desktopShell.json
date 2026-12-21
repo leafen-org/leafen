@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fayil",
+      "newTab": "Sabon tab",
+      "reopenTab": "Sake buɗe tab ɗin da aka rufe",
+      "closeTab": "Rufe tab",
       "closeWindow": "Rufe Taga",
       "switchService": "Canza Sabis",
       "openOnWeb": "Buɗe a yanar gizo",
@@ -53,6 +56,8 @@
       "title": "Taga",
       "minimize": "Ƙarama",
       "zoom": "Zuƙa",
+      "nextTab": "Tab na gaba",
+      "previousTab": "Tab na baya",
       "bringAllToFront": "Kawo duka gaba"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Magance matsala",
       "showLogsInFinder": "Nuna logs a cikin Finder",
       "showLogsInExplorer": "Nuna logs a cikin Explorer",
+      "showLogsInFiles": "Nuna rajistan ayyuka a cikin mai sarrafa fayiloli",
       "openConsole": "Buɗe Console",
       "documentation": "Buɗe taimako da takardun bayani",
       "whatsNewMac": "Buɗe sabbin abubuwa a cikin Leafen don macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen da aka buɗe daga hoton diski ko inda aka zazzage shi ba zai iya sabunta kansa ba. Ku matsar da shi zuwa babban fayil ɗin Aikace-aikace sannan ku sake buɗe shi.",
     "insideZip": "Leafen da aka buɗe daga cikin zip ɗinsa ba zai iya sabunta kansa ba. Fitar da zip ɗin, sannan ka buɗe Leafen daga babban fayil ɗin da aka fitar.",
     "folderLocked": "Wannan mai amfani ba zai iya canza folder ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Sauke sabon siga, sannan a maye gurbin Leafen a cikin Applications da ita.",
-    "folderLockedWindows": "Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Zazzage sabon zip ɗin kuma ka saka babban fayil ɗinsa a madadin na Leafen."
+    "folderLockedWindows": "Wannan mai amfani ba zai iya canza babban fayil ɗin da Leafen yake ciki ba, don haka manhajar ba za ta iya sabunta kanta ba. Zazzage sabon zip ɗin kuma ka saka babban fayil ɗinsa a madadin na Leafen.",
+    "byHand": "Wani sabon Leafen ya fito. Samo shi daga shafin saukarwa kuma shigar da shi.",
+    "openDownload": "Buɗe shafin saukarwa"
   },
   "tray": {
     "serving": "Ana hidimar wannan wurin aiki",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Ka tabbata kana son barin wannan shafi?",
     "leave": "Bar shafi",
-    "stay": "Zauna a shafi"
+    "stay": "Zauna a shafi",
+    "useCamera": "A bar {{site}} ya yi amfani da kyamararka?",
+    "useMicrophone": "A bar {{site}} ya yi amfani da makirufarka?",
+    "useCameraAndMicrophone": "A bar {{site}} ya yi amfani da kyamara da makirufarka?",
+    "shareScreen": "A bar {{site}} ya raba allonka?",
+    "allow": "Bari",
+    "dontAllow": "Kada a bar"
   },
   "fatal": {
     "windowFailed": "Leafen ya kasa buɗe tagarsa: {{error}}",
-    "webviewMissing": "Leafen na buƙatar Microsoft Edge WebView2 Runtime domin buɗe tagarsa. Zaɓi OK domin buɗe shafin da ke bayar da shi, shigar da shi sannan ka sake buɗe Leafen."
+    "webviewMissing": "Leafen na buƙatar Microsoft Edge WebView2 Runtime domin buɗe tagarsa. Zaɓi OK domin buɗe shafin da ke bayar da shi, shigar da shi sannan ka sake buɗe Leafen.",
+    "sandboxTitle": "Leafen ba zai iya buɗe tagarta a nan ba",
+    "sandboxWhy": "Tagar Leafen tana nuna shafukan yanar gizo, kamar shafukan da kuke saka da kuma manhajojin da wasu suka yi. Tana tsare su a cikin sandbox, nesa da fayilolinku. Wannan kwamfutar ba ta barin Leafen ya ƙirƙiri waccan sandbox ɗin, don haka Leafen bai buɗe ba.",
+    "sandboxDeb": "A maimakon haka, shigar da .deb daga shafin saukarwa. Yana saita sandbox ɗin. Bayanan Leafen ɗinku za su kasance kamar yadda suke.",
+    "sandboxGuide": "Jagorar shigarwa ta faɗi abin da za a yi a wannan tsarin.",
+    "sandboxMissing": "Tagar Leafen tana nuna shafukan yanar gizo, kamar shafukan da kuke saka da kuma manhajojin da wasu suka yi. Tana tsare su a cikin sandbox, nesa da fayilolinku. Sandbox ɗin yana buƙatar {{programs}}, waɗanda wannan kwamfutar ba ta da su, don haka Leafen bai buɗe ba.",
+    "sandboxInstall": "Shigar da {{programs}} da mai sarrafa fakitin wannan tsarin, sannan sake buɗe Leafen.",
+    "openInstallGuide": "Buɗe jagorar shigarwa"
   },
   "systemAsk": {
     "location": "Leafen na amfani da wurin da kake ne kawai sa’ad da ka zaɓi “Wuri na yanzu” domin wani wuri.",

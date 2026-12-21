@@ -1,0 +1,92 @@
+/* The app offered the administrator (FeaturedApp.tsx): its icon faded in a
+   dashed square edged as "앱 더하기"'s, its picture's own ring off. */
+[data-start-icon] > :has(> .ghost) {
+  overflow: visible;
+  box-shadow: none;
+}
+
+.ghost {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 8%;
+  border: 2px dashed var(--start-add-edge, var(--button-outline));
+  border-radius: 24%;
+}
+
+.ghost > img,
+.letter {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 20%;
+  opacity: 0.62;
+  object-fit: cover;
+}
+
+.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* A small arrow at the icon's foot: it comes down here once installed. */
+.mark {
+  position: absolute;
+  inset-block-end: -5px;
+  inset-inline-end: -5px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--start-ground, var(--bg-app));
+  border-radius: 50%;
+  background: var(--c-green);
+  color: #fff;
+}
+
+.mark > svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.4;
+}
+
+/* "설치" under the name, over the room below it as a press's own line, so it moves no place. */
+.under {
+  position: absolute;
+  inset-block-start: calc(100% - var(--start-below));
+  inset-inline: 0;
+  color: var(--start-field-used, var(--c-green));
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  text-shadow: var(--start-name-shadow, none);
+}
+
+@container (max-width: 519px) {
+  .mark {
+    width: 22px;
+    height: 22px;
+    border-width: 2.5px;
+  }
+
+  .mark > svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .under {
+    font-size: 12px;
+  }
+}

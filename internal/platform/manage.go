@@ -158,6 +158,11 @@ func (service *Service) manageQuestion(request *http.Request, language string) (
 		question.Does = say(map[bool]string{true: "pause", false: "resume"}[asked.Paused]) + " · " + name
 	case strings.HasSuffix(request.URL.Path, "/remove") && held:
 		question.Does, question.Details = say("remove")+" · "+name, []string{say("stays")}
+		if app, found := service.app(slug); found {
+			if goes := app.manifest.endsSaid(language); goes != "" {
+				question.Details = append(question.Details, goes)
+			}
+		}
 	case strings.HasSuffix(request.URL.Path, "/empty") && !held:
 		question.Does, question.Details, question.Final = say("empty")+" · "+name, []string{say("gone")}, true
 	case strings.HasSuffix(request.URL.Path, "/empty"):
@@ -253,8 +258,9 @@ func (service *Service) manageTools() agenttools.Group {
 					"required":["app","paused"],"additionalProperties":false}`),
 				Description: "A paused app runs nothing, and its people see it's paused; its data and who may use it stay."},
 			{Name: Name + "-admin-remove-app", Title: "Remove an app", RouteAsks: true, Request: post("api/admin/remove"),
-				Input:       json.RawMessage(`{"type":"object","properties":{` + app + `},"required":["app"],"additionalProperties":false}`),
-				Description: "Removes an installed app with what people allowed it; its data stays until it's deleted, and installing it again goes on with it."},
+				Input: json.RawMessage(`{"type":"object","properties":{` + app + `},"required":["app"],"additionalProperties":false}`),
+				Description: "Removes an installed app for everyone, with what people allowed it, its outside logins, secrets, webhooks, set times and guest links; its data stays until it's deleted, and installing it again goes on with it. " +
+					"To take it off your person's own start screen alone, PATCH /account/start-screen with hide."},
 			{Name: Name + "-admin-delete-app-data", Title: "Delete a removed app's data", RouteAsks: true, Request: post("api/admin/empty"),
 				Input:       json.RawMessage(`{"type":"object","properties":{` + app + `},"required":["app"],"additionalProperties":false}`),
 				Description: "Deletes for good what a removed app kept."},

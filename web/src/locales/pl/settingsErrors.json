@@ -11,6 +11,7 @@
   "unreachableSave": "Nie udało się zapisać zmiany: nie można połączyć się z serwerem.",
   "backend": {
     "groupNameTaken": "Inna grupa ma już tę nazwę.",
+    "groupCompanyKept": "To jest grupa firmowa zarządzana przez katalog firmowy lub administratora serwera. Nie można jej zmienić w przestrzeni roboczej.",
     "workspaceAdminRequired": "Wymagane są uprawnienia administratora przestrzeni roboczej.",
     "workspaceOwnerRequired": "Wymagane są uprawnienia właściciela przestrzeni roboczej.",
     "onlyOwnersAssignAdmin": "Tylko właściciele przestrzeni roboczej mogą przypisywać rolę administratora.",

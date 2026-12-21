@@ -1,10 +1,14 @@
 // The drive's API as the office's screens call it: the files of a kind, a
 // new file from the editors' blank one, renaming and moving to the trash.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { shownFileName } from "@leafen/shared-web/fileNames";
 import { driveSettings, settingsChanged, STARTING } from "./driveSettings";
 import { t } from "./i18n";
-import type { FileCapabilities, FileList, FileResource } from "./filesWire.generated";
-import type { Permission as PermissionRecord, PermissionList } from "./permissionsWire.generated";
+import type { About } from "./aboutWire.generated";
+import type { CreateAccessProposalRequest } from "./accessProposalsWire.generated";
+import type { FileCapabilities, FileChange, FileList, FileResource } from "./filesWire.generated";
+import type { PermissionChange, Permission as PermissionRecord, PermissionList } from "./permissionsWire.generated";
+import type { OrganizationLets, Settings, SettingsChange } from "./settingsWire.generated";
 import type { Page } from "./listPages";
 import { answerOf, Unreached } from "./wopi";
 
@@ -54,36 +58,38 @@ export async function kindPage(mimeTypes: string[], owner: Owner, order: Order, 
 
 export async function rename(id: string, name: string): Promise<void> {
   await answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(id)}?supportsAllDrives=true`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }),
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name } satisfies FileChange),
   }));
 }
 
 export async function trash(id: string, trashed: boolean): Promise<void> {
   await answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(id)}?supportsAllDrives=true`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed }),
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed } satisfies FileChange),
   }));
 }
 
 /** Whether editors and owners see when the person opened their files, and whether the organization keeps such a record at all. */
 export async function viewHistory(): Promise<{ shown: boolean; kept: boolean }> {
-  const settings = await answer<{ viewHistory?: boolean; organization?: { viewHistory?: boolean } }>(await fetchSignedIn("/drive/v3/settings?fields=viewHistory,organization(viewHistory)"));
+  const settings = await answer<Partial<Pick<Settings, "viewHistory">> & { organization?: Pick<OrganizationLets, "viewHistory"> }>(
+    await fetchSignedIn("/drive/v3/settings?fields=viewHistory,organization(viewHistory)"),
+  );
   return { shown: settings.viewHistory !== false, kept: settings.organization?.viewHistory !== false };
 }
 export async function showViewHistory(shown: boolean): Promise<void> {
   settingsChanged();
-  await answer(await fetchSignedIn("/drive/v3/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ viewHistory: shown }) }));
+  await answer(await fetchSignedIn("/drive/v3/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ viewHistory: shown } satisfies SettingsChange) }));
 }
 
 /** Takes a file others shared out of what the person sees, or puts it back: it stays shared, and comes back when opened. */
 export async function removeFromView(id: string, removed: boolean): Promise<void> {
   await answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(id)}?supportsAllDrives=true`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ removedByMe: removed }),
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ removedByMe: removed } satisfies FileChange),
   }));
 }
 
 /** The person's root folder, where a new file goes from a kind's home. */
 async function rootFolder(): Promise<string> {
-  const about = await answer<{ rootFolderId?: string }>(await fetchSignedIn("/drive/v3/about?fields=*"));
+  const about = await answer<Partial<Pick<About, "rootFolderId">>>(await fetchSignedIn("/drive/v3/about?fields=*"));
   return about.rootFolderId ?? "root";
 }
 
@@ -93,7 +99,7 @@ export async function folderOf(parent: string | undefined): Promise<{ id: string
   if (parent && parent !== root) {
     const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(parent)}?supportsAllDrives=true&fields=id,name,capabilities(canAddChildren)`);
     const folder = response.ok ? ((await response.json()) as Pick<FileResource, "id" | "name"> & { capabilities?: Pick<FileCapabilities, "canAddChildren"> }) : null;
-    if (folder?.capabilities?.canAddChildren) return { id: folder.id, name: folder.name };
+    if (folder?.capabilities?.canAddChildren) return { id: folder.id, name: shownFileName(folder.name) };
   }
   return { id: root, name: t("home.myDrive") };
 }
@@ -104,7 +110,7 @@ export type Role = "reader" | "commenter" | "writer";
 /** Asks the file's owner for more access than the person has; the drive tells them. */
 export async function requestAccess(fileId: string, role: Role, message: string): Promise<void> {
   await answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/accessproposals`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, message }),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, message } satisfies CreateAccessProposalRequest),
   }));
 }
 
@@ -122,18 +128,28 @@ export async function copyVersion(fileId: string, version: string | null, name: 
   const file = `/drive/v3/files/${encodeURIComponent(fileId)}`;
   const query = new URLSearchParams({ ...(version ? { revisionId: version } : {}), ...(comments ? { copyComments: "true" } : {}), supportsAllDrives: "true", fields: "id,name,mimeType" });
   const made = await answer<OfficeFile>(await fetchSignedIn(`${file}/copy?${query}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, parents: [folder] }),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, parents: [folder] } satisfies FileChange),
   }));
   if (same) await shareLikeFile(fileId, made.id);
   return made;
 }
 
+/** Everyone a file is shared with, with the fields asked for of each: page after page to the list's end, as the drive gives it a page at a time. */
+async function everyPermission(fileId: string, fields: string): Promise<Permission[]> {
+  const all: Permission[] = [];
+  for (let token = ""; ;) {
+    const query = new URLSearchParams({ supportsAllDrives: "true", pageSize: "100", fields: `nextPageToken,permissions(${fields})`, ...(token ? { pageToken: token } : {}) });
+    const page = await answer<Permissions>(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/permissions?${query}`));
+    all.push(...page.permissions);
+    if (!page.nextPageToken || page.nextPageToken === token) return all;
+    token = page.nextPageToken;
+  }
+}
+
 /** Shares a file made of another with the people that one is shared with, as they have it, telling no one by mail. */
 export async function shareLikeFile(fileId: string, madeId: string): Promise<void> {
-  const { permissions } = await answer<Permissions>(
-    await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/permissions?supportsAllDrives=true&pageSize=100&fields=permissions(id,type,role,emailAddress,domain,allowFileDiscovery)`));
-  const { permissions: there } = await answer<Permissions>(
-    await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(madeId)}/permissions?supportsAllDrives=true&pageSize=100&fields=permissions(id,role)`));
+  const permissions = await everyPermission(fileId, "id,type,role,emailAddress,domain,allowFileDiscovery");
+  const there = await everyPermission(madeId, "id,role");
   const has = new Map(there.map(({ id, role }) => [id, role]));
   for (const { id, type, role, emailAddress, domain, allowFileDiscovery } of permissions) {
     // The file's owner edits the copy, whose owner is the person; whoever has it already through its folder isn't asked again.
@@ -141,7 +157,7 @@ export async function shareLikeFile(fileId: string, madeId: string): Promise<voi
     if (has.get(id) === as || has.get(id) === "owner") continue;
     await answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(madeId)}/permissions?supportsAllDrives=true&sendNotificationEmail=false`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, role: as, emailAddress, domain, allowFileDiscovery }),
+      body: JSON.stringify({ type, role: as, emailAddress, domain, allowFileDiscovery } satisfies PermissionChange),
     }));
   }
 }
@@ -149,7 +165,7 @@ export async function shareLikeFile(fileId: string, madeId: string): Promise<voi
 /** A new file of these bytes, named and of this type, in a folder. */
 export async function createFile(bytes: Uint8Array, name: string, mimeType: string, folder: string): Promise<OfficeFile> {
   const body = new FormData();
-  body.append("metadata", new Blob([JSON.stringify({ name, mimeType, parents: [folder] })], { type: "application/json" }));
+  body.append("metadata", new Blob([JSON.stringify({ name, mimeType, parents: [folder] } satisfies FileChange)], { type: "application/json" }));
   body.append("file", new Blob([bytes as BlobPart], { type: mimeType }));
   return answer<OfficeFile>(await fetchSignedIn("/drive/upload/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType", { method: "POST", body }));
 }
@@ -171,9 +187,9 @@ export async function newFrom(address: string, ext: string, mimeType: string, na
   const blank = await fetchSignedIn(address, { cache: "no-cache" });
   if (!blank.ok) throw new Error(`the blank file couldn't be read (${blank.status})`);
   const body = new FormData();
-  body.append("metadata", new Blob([JSON.stringify({ name: `${name}.${ext}`, mimeType, parents: [await folderForNew()] })], { type: "application/json" }));
+  body.append("metadata", new Blob([JSON.stringify({ name: `${name}.${ext}`, mimeType, parents: [await folderForNew()] } satisfies FileChange)], { type: "application/json" }));
   body.append("file", new Blob([await blank.arrayBuffer()], { type: mimeType }));
-  return answer<OfficeFile>(await fetchSignedIn("/drive/upload/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType", { method: "POST", body }));
+  return answer<OfficeFile>(await fetchSignedIn("/drive/upload/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,version", { method: "POST", body }));
 }
 
 /**
@@ -186,7 +202,7 @@ export async function hangulOffered(language: string): Promise<boolean> {
   const settings = await driveSettings(STARTING);
   if ((settings.hangulFiles ?? null) === null && language.toLowerCase().startsWith("ko")) {
     settingsChanged();
-    await fetchSignedIn("/drive/v3/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hangulFiles: true }) });
+    await fetchSignedIn("/drive/v3/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hangulFiles: true } satisfies SettingsChange) });
     return true;
   }
   return Boolean(settings.hangulFiles);
@@ -196,7 +212,7 @@ export async function hangulOffered(language: string): Promise<boolean> {
 export async function offerHangul(offered: boolean): Promise<void> {
   settingsChanged();
   await answer(await fetchSignedIn("/drive/v3/settings", {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hangulFiles: offered }),
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hangulFiles: offered } satisfies SettingsChange),
   }));
 }
 
@@ -210,7 +226,7 @@ export async function uploadFile(file: File, parent?: string): Promise<OfficeFil
   const start = await fetchSignedIn("/drive/upload/v3/files?uploadType=resumable", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Upload-Content-Type": file.type || "application/octet-stream", "X-Upload-Content-Length": String(file.size) },
-    body: JSON.stringify({ name: file.name, parents: [folder] }),
+    body: JSON.stringify({ name: file.name, parents: [folder] } satisfies FileChange),
   });
   if (!start.ok) await answer(start);
   const given = start.headers.get("Location");

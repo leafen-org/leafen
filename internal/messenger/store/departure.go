@@ -95,10 +95,13 @@ func (store *Store) Depart(ctx context.Context, accountID, name, photoKey string
 			`DELETE FROM keyword_alerts WHERE user = ?1`,
 			`DELETE FROM sidebar_sections WHERE user = ?1`,
 			`DELETE FROM usergroup_users WHERE user = ?1`,
+			`DELETE FROM idp_group_people WHERE account = (SELECT account_id FROM users WHERE pk = ?1)`,
+			`DELETE FROM idp_group_placed WHERE account = (SELECT account_id FROM users WHERE pk = ?1)`,
 			`DELETE FROM app_external_auths WHERE user = ?1`,
 			`DELETE FROM app_user_connections WHERE user = ?1`,
 			`DELETE FROM file_uploads WHERE user = ?1`,
 			`DELETE FROM file_access WHERE user = ?1`,
+			`DELETE FROM file_views WHERE user = ?1`,
 		} {
 			if _, err := w.exec(gone, user); err != nil {
 				return err

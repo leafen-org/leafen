@@ -11,28 +11,20 @@ import (
 )
 
 // The app window's title bar on Windows, the app's own: the window's client
-// takes the system's title bar and keeps its sizing edges, the page's
-// WebView2 sits under the bar, and the bar is drawn over the page's ground
-// (service_window_windows_paint.go) — on the start screen the app's icon
-// and name as Windows draws a title, while a service shows the way back to
-// the start screen, nine dots (service_bar_icon.go) and "시작 화면", at its start, the
-// service's name in its middle and "웹으로 열기" before the window's three
-// buttons, minimize, maximize or restore and close. The
-// maximize button is the system's, so Windows 11 offers its snap layouts
-// there; the rest of the bar moves the window, a double press maximizes it
-// and a right press opens the window's menu, as a title bar does. In full
-// screen there is no bar, and the page takes the whole screen.
-//
-// A press of the bar's buttons leaves the keys where they were: the
-// bar is the window's own, not the page's, and a window already in front
-// gives no keys away for a press. Text the page is still composing (Korean,
-// say) is the page's first: the keys go to the window and straight back to
-// the page, which lets the input method end what it composes as it stands
-// (commitComposing), before the page is asked to go anywhere.
+// takes the system's title bar and keeps its sizing edges, and in the bar's
+// place are the row of tabs, a web view (window_tabs_windows.go), and the
+// window's three buttons, minimize, maximize or restore and close, which
+// the window draws itself on the row's ground
+// (service_window_windows_paint.go). The maximize button is the system's, so
+// Windows 11 offers its snap layouts there. What of the row no tab or button
+// takes moves the window, a double press there maximizes it and a right
+// press opens the window's menu, as a title bar does: the row's page says
+// where (its app-region). In full screen there is no bar, and the page takes
+// the whole screen.
 
 // The bar's measures at 96 dpi.
 const (
-	barBaseHeight      = 32
+	barBaseHeight      = tabRowHeight
 	captionButtonWidth = 45
 	captionButtonGap   = 1
 	captionWidth       = 3*captionButtonWidth + 2*captionButtonGap
@@ -42,29 +34,16 @@ const (
 	barSizingCorner = 12
 )
 
-// The bar's parts a pointer can be over (barPart).
-const (
-	partNone = iota
-	partServices
-	partOnWeb
-)
-
 // titleBar is the app window's title bar: the window procedure it was given,
-// what it says and how it looks, and the part the pointer is over or pressed.
+// how it looks, and the button the pointer is over or pressed.
 type titleBar struct {
 	hwnd     w32.HWND
 	window   *application.WebviewWindow
 	previous uintptr
-	// words are what a service's bar says, nil for the plain one.
-	words *ServiceBarWords
-	dark  bool
-	// ground is the page's background, which the bar is drawn on.
-	ground rgb
-	// The window's buttons (their hit codes) and the bar's own (partNone…)
-	// under the pointer or pressed.
+	dark     bool
+	// The window's buttons (their hit codes) under the pointer or pressed.
 	captionHover, captionPressed uintptr
-	hover, pressed               int
-	ncTracking, tracking         bool
+	ncTracking                   bool
 	// placed is the WebView2 (its holder, Wails' own) last placed under the
 	// bar here (keepPageUnder).
 	placed unsafe.Pointer
@@ -73,9 +52,6 @@ type titleBar struct {
 	// access is the bar for UI Automation
 	// (service_window_windows_access.go).
 	access barAccess
-	// menuItems counts the bar's items put at the top of the window's menu
-	// (service_window_windows_menu.go).
-	menuItems int
 }
 
 var (
@@ -109,11 +85,10 @@ func takeTitleBarAtCreate(hwnd w32.HWND, message uint32, lparam uintptr) {
 	}
 	titleBarMade = true
 	ground := lastWindowBackground()
-	bar := &titleBar{hwnd: hwnd, window: titleBarWindow, ground: rgb{ground.Red, ground.Green, ground.Blue}}
+	bar := &titleBar{hwnd: hwnd, window: titleBarWindow}
 	bar.dark = int(ground.Red)*299+int(ground.Green)*587+int(ground.Blue)*114 < 128*1000
 	titleBars[hwnd] = bar
 	bar.previous = w32.SetWindowLongPtr(hwnd, w32.GWLP_WNDPROC, titleBarProc)
-	keepOwnWindowMenu(hwnd)
 }
 
 // titleBarOf is the window's title bar, nil for a window without one.
@@ -147,7 +122,10 @@ func resizeBorder(hwnd w32.HWND) int32 {
 	return int32(w32.GetSystemMetricsForDpi(w32.SM_CYSIZEFRAME, dpi) + w32.GetSystemMetricsForDpi(w32.SM_CXPADDEDBORDER, dpi))
 }
 
-var procGetClientRect = windows.NewLazySystemDLL("user32.dll").NewProc("GetClientRect")
+var (
+	procGetClientRect  = user32.NewProc("GetClientRect")
+	procEnableMenuItem = user32.NewProc("EnableMenuItem")
+)
 
 // clientRect is a window's client area, or nil once the window is gone:
 // Wails' w32.GetClientRect panics there instead, and a message coming late
@@ -205,13 +183,9 @@ func isButtonHit(hit uintptr) bool {
 	return hit == w32.HTMINBUTTON || hit == w32.HTMAXBUTTON || hit == w32.HTCLOSE
 }
 
-func inRect(rect w32.RECT, x, y int32) bool {
-	return x >= rect.Left && x < rect.Right && y >= rect.Top && y < rect.Bottom
-}
-
 // hitTest says what a point of the bar is (screen coordinates in lparam):
-// the top resizing edge, one of the window's buttons, the bar's own buttons
-// (the client's, HTCLIENT) or the rest of the bar (HTCAPTION); 0 below it.
+// the top resizing edge, one of the window's buttons or the rest of the bar
+// (HTCAPTION), where the row hasn't come yet; 0 below it.
 func (bar *titleBar) hitTest(lparam uintptr) uintptr {
 	hwnd := bar.hwnd
 	sx, sy := int(int16(lparam&0xffff)), int(int16((lparam>>16)&0xffff))
@@ -235,25 +209,7 @@ func (bar *titleBar) hitTest(lparam uintptr) uintptr {
 			return buttonHits[index]
 		}
 	}
-	if bar.partAt(int32(x), int32(y)) != partNone {
-		return w32.HTCLIENT
-	}
 	return w32.HTCAPTION
-}
-
-// partAt is the bar's own button at a point of the client, partNone for none.
-func (bar *titleBar) partAt(x, y int32) int {
-	if bar.words == nil {
-		return partNone
-	}
-	places := bar.buttonPlaces()
-	switch {
-	case inRect(places.services, x, y):
-		return partServices
-	case inRect(places.onWeb, x, y):
-		return partOnWeb
-	}
-	return partNone
 }
 
 // ncCalcSizeParams is NCCALCSIZE_PARAMS.
@@ -296,7 +252,6 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 		return result
 	case w32.WM_NCMOUSEMOVE:
 		bar.pointerOverCaption(wparam)
-		bar.pointerAt(-1, -1)
 		return next()
 	case w32.WM_NCMOUSELEAVE:
 		bar.pointerLeftCaption()
@@ -317,42 +272,6 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 			bar.redraw()
 			return 0
 		}
-	case w32.WM_MOUSEMOVE:
-		bar.pointerAt(int32(int16(lparam&0xffff)), int32(int16((lparam>>16)&0xffff)))
-		return next()
-	case w32.WM_MOUSELEAVE:
-		bar.tracking = false
-		bar.pointerAt(-1, -1)
-		return next()
-	case w32.WM_LBUTTONDOWN, w32.WM_LBUTTONDBLCLK:
-		if part := bar.partAt(int32(int16(lparam&0xffff)), int32(int16((lparam>>16)&0xffff))); part != partNone {
-			hideCaptionTip(hwnd)
-			bar.pressed = part
-			w32.SetCapture(hwnd)
-			bar.redraw()
-			return 0
-		}
-	case w32.WM_LBUTTONUP:
-		if bar.pressed != partNone {
-			pressed := bar.pressed
-			over := bar.partAt(int32(int16(lparam&0xffff)), int32(int16((lparam>>16)&0xffff)))
-			bar.pressed = partNone
-			w32.ReleaseCapture()
-			bar.redraw()
-			if over == pressed {
-				bar.press(pressed)
-			}
-			return 0
-		}
-	case w32.WM_INITMENUPOPUP:
-		// The window's menu (lparam's high word) holds the bar's buttons too.
-		if lparam>>16&0xffff != 0 {
-			bar.fillWindowMenu(w32.HMENU(wparam))
-		}
-	case w32.WM_SYSCOMMAND:
-		if bar.windowMenuChosen(wparam) {
-			return 0
-		}
 	case wmGetTitleBarInfoEx:
 		result := next()
 		bar.sayTitleBarParts(pointer)
@@ -364,11 +283,44 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 	case uiaPartPressed:
 		bar.pressPart(int(wparam))
 		return 0
-	case w32.WM_CAPTURECHANGED:
-		if bar.pressed != partNone {
-			bar.pressed = partNone
-			bar.redraw()
+	case w32.WM_SYSCOMMAND:
+		// Alt let go of with no key pressed since would open the window's
+		// menu to the keys, which then take what is typed next. Windows hears
+		// nothing of a key of the tabs' pressed with it (hearKeys), so it
+		// took Alt+B for Alt alone; and alone it does nothing here. Alt+Space
+		// opens the menu as ever.
+		if wparam&0xfff0 == w32.SC_KEYMENU && lparam == 0 {
+			return 0
 		}
+		// A window button pressed leaves the keys with the page, which goes out
+		// of sight with the window.
+		if wparam&0xfff0 == w32.SC_MINIMIZE {
+			endTabComposing(bar.window, "")
+		}
+	case w32.WM_ACTIVATE, w32.WM_SETFOCUS:
+		if tabShown == "" {
+			return next()
+		}
+		// The keys are the tab's shown, not the window's own page's under it.
+		result := withoutOwnPage(hwnd, next)
+		if message == w32.WM_SETFOCUS || wparam&0xffff != w32.WA_INACTIVE {
+			keysAfterPress(bar.window)
+		}
+		return result
+	case w32.WM_SHOWWINDOW:
+		// The row is there from the window's first; and Wails shows its own
+		// page's web view after the window.
+		result := next()
+		go onMain(func() {
+			dressForTabs(bar.window)
+			layTabs(bar.window, false)
+			restTabs(bar.window)
+		})
+		return result
+	case w32.WM_MOVE, w32.WM_MOVING:
+		result := next()
+		tabViewsMoved()
+		return result
 	case w32.WM_PAINT:
 		bar.paint()
 		bar.keepPageUnder(pageNewView)
@@ -377,12 +329,15 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 		// Wails sizes the page by this message, at the bar's height down.
 		bar.keepPageUnder(pageRoomOnly)
 		result := next()
+		layTabs(bar.window, false)
+		readyWindowMenu(hwnd)
 		bar.accessChanged()
 		bar.redraw()
 		return result
 	case w32.WM_DPICHANGED:
 		result := next()
 		bar.keepPageUnder(pageEveryView)
+		layTabs(bar.window, false)
 		bar.accessChanged()
 		bar.redraw()
 		return result
@@ -395,7 +350,6 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 		}
 	case w32.WM_SETTINGCHANGE, w32.WM_THEMECHANGED:
 		result := next()
-		forgetBarFonts()
 		bar.accessChanged()
 		bar.redraw()
 		return result
@@ -414,6 +368,35 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 	return next()
 }
 
+// withoutOwnPage has Wails take a message without giving the window's own page
+// the keys, which it does as the window comes in front or takes the focus
+// itself (v3.1.0: restoreWebviewFocus, focus) unless the window is disabled:
+// it reads so from the window's style, set for the while.
+func withoutOwnPage(hwnd w32.HWND, next func() uintptr) uintptr {
+	style := uint32(w32.GetWindowLong(hwnd, w32.GWL_STYLE))
+	w32.SetWindowLong(hwnd, w32.GWL_STYLE, style|w32.WS_DISABLED)
+	result := next()
+	w32.SetWindowLong(hwnd, w32.GWL_STYLE, uint32(w32.GetWindowLong(hwnd, w32.GWL_STYLE))&^w32.WS_DISABLED|style&w32.WS_DISABLED)
+	return result
+}
+
+// readyWindowMenu has the window's menu offer what the window can do as it
+// is sized now: WebView2 opens it for a press in the row, as it last was.
+func readyWindowMenu(hwnd w32.HWND) {
+	menu := w32.GetSystemMenu(hwnd, false)
+	if menu == 0 {
+		return
+	}
+	zoomed := w32.IsZoomed(hwnd)
+	for command, can := range map[uint32]bool{w32.SC_RESTORE: zoomed, w32.SC_MOVE: !zoomed, w32.SC_SIZE: !zoomed, w32.SC_MAXIMIZE: !zoomed} {
+		flag := uint32(w32.MF_BYCOMMAND | w32.MF_ENABLED)
+		if !can {
+			flag = w32.MF_BYCOMMAND | w32.MF_GRAYED
+		}
+		procEnableMenuItem.Call(uintptr(menu), uintptr(command), uintptr(flag))
+	}
+}
+
 // pressCaptionButton does what a window button pressed and let go over it asks.
 func pressCaptionButton(hwnd w32.HWND, hit uintptr) {
 	command := uintptr(w32.SC_CLOSE)
@@ -427,22 +410,4 @@ func pressCaptionButton(hwnd w32.HWND, hit uintptr) {
 		}
 	}
 	w32.PostMessage(hwnd, w32.WM_SYSCOMMAND, command, 0)
-}
-
-// pointerAt follows the pointer over the bar's own buttons (client
-// coordinates; -1 for off them).
-func (bar *titleBar) pointerAt(x, y int32) {
-	hover := partNone
-	if x >= 0 && y >= 0 {
-		hover = bar.partAt(x, y)
-		if !bar.tracking {
-			bar.tracking = w32.TrackMouseEvent(&w32.TRACKMOUSEEVENT{CbSize: uint32(unsafe.Sizeof(w32.TRACKMOUSEEVENT{})),
-				DwFlags: w32.TME_LEAVE, HwndTrack: bar.hwnd})
-		}
-	}
-	if hover != bar.hover {
-		bar.hover = hover
-		bar.tipOverPart(hover)
-		bar.redraw()
-	}
 }

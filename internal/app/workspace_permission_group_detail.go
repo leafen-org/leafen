@@ -73,6 +73,9 @@ func workspacePermissionGroupError(event *core.RequestEvent, err error, stage st
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceGroupNameTaken, "Another group of the workspace has this name.")
 	case errors.Is(err, errWorkspacePermissionGroupMember):
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, workspacePermissionGroupMemberRefusal("add", err))
+	case errors.Is(err, errWorkspaceGroupCompanyKept):
+		return apiError(event, http.StatusConflict, errorCodeWorkspaceGroupCompanyKept,
+			"This is a company group: the company's directory or a server administrator keeps its name and people. It isn't changed in a workspace.")
 	case errors.Is(err, errWorkspacePermissionGroupIcon):
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the group's icon.", workspaceGroupIconProblem))
 	}
@@ -107,11 +110,8 @@ func readWorkspacePermissionGroup(event *core.RequestEvent) error {
 func loadWorkspacePermissionGroupDetail(app core.App, workspaceID, groupID string) (workspacePermissionGroupDetail, error) {
 	detail := workspacePermissionGroupDetail{Members: []workspacePermissionGroupMember{}}
 	err := app.DB().NewQuery(`
-		SELECT [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]], [[group]].[[created_at]],
-			(SELECT COUNT(*) FROM {{leafen_workspace_permission_group_members}} [[member]]
-				WHERE [[member]].[[group_id]] = [[group]].[[id]]) AS [[member_count]]
-		FROM {{leafen_workspace_permission_groups}} [[group]]
-		WHERE [[group]].[[id]] = {:groupId} AND [[group]].[[workspace_id]] = {:workspaceId} AND [[group]].[[deleted_at]] IS NULL
+		SELECT [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]], [[group]].[[created_at]], [[group]].[[source]]
+		FROM (` + workspaceGroupRowsSQL("{:workspaceId}", workspaceGroupNamed("{:groupId}")) + `) [[group]]
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "groupId": groupID}).One(&detail.workspacePermissionGroupItem)
 	if errors.Is(err, sql.ErrNoRows) {
 		return detail, errWorkspacePermissionGroupMissing
@@ -120,9 +120,10 @@ func loadWorkspacePermissionGroupDetail(app core.App, workspaceID, groupID strin
 		return detail, err
 	}
 	err = app.DB().NewQuery(`
-		SELECT [[user_id]] FROM {{leafen_workspace_permission_group_members}}
-		WHERE [[group_id]] = {:groupId} ORDER BY [[created_at]], [[user_id]]
-	`).Bind(dbx.Params{"groupId": groupID}).All(&detail.Members)
+		SELECT [[user_id]] FROM (` + workspaceGroupPeopleSQL("{:workspaceId}", "{:groupId}") + `)
+		ORDER BY [[created_at]], [[user_id]]
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "groupId": groupID}).All(&detail.Members)
+	detail.MemberCount = len(detail.Members)
 	return detail, err
 }
 
@@ -213,6 +214,9 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
+		if before.Source == workspaceGroupSourceCompany {
+			return errWorkspaceGroupCompanyKept
+		}
 		now := time.Now().UTC().UnixMilli()
 		if input.Icon != nil && icon != before.Icon {
 			if !checkHeldIconFile(txApp, workspaceID, access.PrincipalID, icon) {
@@ -276,15 +280,8 @@ func changeWorkspacePermissionGroup(event *core.RequestEvent) error {
 }
 
 func renameWorkspacePermissionGroup(app core.App, workspaceID, groupID, actorID, name string, now int64) error {
-	var duplicate int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-		WHERE [[workspace_id]] = {:workspaceId} AND [[name]] = {:name} AND [[deleted_at]] IS NULL AND [[id]] != {:id}
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "name": name, "id": groupID}).Row(&duplicate); err != nil {
+	if err := refuseTakenWorkspaceGroupName(app, workspaceID, name, groupID); err != nil {
 		return err
-	}
-	if duplicate != 0 {
-		return errWorkspacePermissionGroupConflict
 	}
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_workspace_permission_groups}} SET [[name]] = {:name}, [[normalized_name]] = {:normalizedName},
@@ -335,14 +332,14 @@ func deleteWorkspacePermissionGroup(event *core.RequestEvent) error {
 	if err != nil {
 		return workspacePermissionGroupError(event, err, "authorize")
 	}
-	// A key's call asks its person only for a group there is (user_key_acting_ask.go).
+	// A company group isn't a workspace's to delete, and a key's call asks
+	// its person only for a group there is (user_key_acting_ask.go).
+	if held, err := loadWorkspacePermissionGroupDetail(event.App, workspaceID, groupID); err != nil {
+		return workspacePermissionGroupError(event, err, "delete")
+	} else if held.Source == workspaceGroupSourceCompany {
+		return workspacePermissionGroupError(event, errWorkspaceGroupCompanyKept, "delete")
+	}
 	if userKeyAsksWhereItActs(event) {
-		live := 0
-		if err := event.App.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-			WHERE [[id]] = {:id} AND [[workspace_id]] = {:workspaceId} AND [[deleted_at]] IS NULL`).
-			Bind(dbx.Params{"id": groupID, "workspaceId": workspaceID}).Row(&live); err != nil || live != 1 {
-			return workspacePermissionGroupError(event, errors.Join(errWorkspacePermissionGroupMissing, err), "delete")
-		}
 		if asked, err := askBeforeActing(event); asked {
 			return err
 		}

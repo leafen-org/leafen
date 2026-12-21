@@ -2,10 +2,14 @@ package messenger
 
 import (
 	"encoding/json"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"leafen.org/leafen/internal/messenger/richtext"
 )
 
 // What a rule looks for in messages: things of a known shape, whose digits
@@ -147,27 +151,90 @@ func newDLPFinder(kept string) (*dlpFinder, bool) {
 }
 
 // find is what a text holds of what the rule looks for, "" for nothing.
-func (finder *dlpFinder) find(text string) string {
+func (finder *dlpFinder) find(text string) string { return finder.findNew(text, "") }
+
+// findNew is what a text holds of what the rule looks for that isn't in
+// what was said before.
+func (finder *dlpFinder) findNew(text, before string) string {
 	for _, name := range finder.conditions.Kinds {
 		kind := dlpKinds[name]
 		for _, found := range kind.shape.FindAllString(text, -1) {
-			if kind.holds == nil || kind.holds(found) {
+			if (kind.holds == nil || kind.holds(found)) && !strings.Contains(before, found) {
 				return found
 			}
 		}
 	}
-	lower := strings.ToLower(text)
-	for _, word := range finder.conditions.Words {
-		if word = strings.ToLower(strings.TrimSpace(word)); word != "" && hasWord(lower, word) {
-			return word
+	if len(finder.conditions.Words) > 0 {
+		lower, lowerBefore := strings.ToLower(text), strings.ToLower(before)
+		for _, word := range finder.conditions.Words {
+			if word = strings.ToLower(strings.TrimSpace(word)); word != "" && hasWord(lower, word) && !hasWord(lowerBefore, word) {
+				return word
+			}
 		}
 	}
 	for _, pattern := range finder.patterns {
-		if found := pattern.FindString(text); found != "" {
-			return found
+		if before == "" {
+			if found := pattern.FindString(text); found != "" {
+				return found
+			}
+			continue
+		}
+		for _, found := range pattern.FindAllString(text, -1) {
+			if !strings.Contains(before, found) {
+				return found
+			}
 		}
 	}
 	return ""
+}
+
+// shownWords are where a block or a card keeps words it shows; a card's
+// fields show their values too, while a button's or a choice's value is its
+// app's alone.
+var shownWords = map[string]bool{"text": true, "title": true, "alt_text": true, "pretext": true, "author_name": true, "author_subname": true,
+	"provider_name": true, "footer": true, "fallback": true, "accessibility_label": true}
+
+// everyWord is all a message's blocks or its cards show in words, whatever
+// they are and however deep — a task's details, a table's cells, a card's
+// fields, the blocks of a message forwarded in one —, so what a rule looks
+// for is found wherever it stands.
+func everyWord(shown string) string {
+	var all []any
+	if json.Unmarshal([]byte(shown), &all) != nil {
+		return ""
+	}
+	lines := []string{}
+	var look func(node any, within string)
+	look = func(node any, within string) {
+		switch one := node.(type) {
+		case []any:
+			for _, inner := range one {
+				look(inner, within)
+			}
+		case map[string]any:
+			// A run of rich text is read whole, however its letters are dressed.
+			if one["type"] == "rich_text" {
+				raw, _ := json.Marshal([]any{one})
+				lines = append(lines, richtext.Words(string(raw)))
+				return
+			}
+			// A forwarded message's card names its writer, and its files, as
+			// the messenger knows them: nobody's words.
+			forwarded := one["is_share"] == true
+			for _, name := range slices.Sorted(maps.Keys(one)) {
+				words, ok := one[name].(string)
+				switch {
+				case forwarded && (name == "author_name" || name == "fallback" || name == "files"):
+				case !ok:
+					look(one[name], name)
+				case shownWords[name] || name == "value" && within == "fields":
+					lines = append(lines, words)
+				}
+			}
+		}
+	}
+	look(all, "")
+	return strings.Join(lines, "\n")
 }
 
 // hasWord finds a word that isn't inside a longer one; one with letters

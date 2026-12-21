@@ -33,15 +33,21 @@
 .pick-trail span { display: inline-flex; align-items: center; gap: 4px; }
 .pick-trail button { padding: 4px 6px; border-radius: 4px; white-space: nowrap; }
 .pick-trail button:hover { background: var(--hover); }
-.pick-list { min-height: 0; overflow: auto; padding: 4px 24px 24px; }
-.pick-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 12px; }
+/* Tiles, as the original's: 17 in, each 180 wide and 8 apart whatever the window's width, a page 139 high with the name in a line of 46
+   under it, a folder that line alone; a period's or a kind's name 22 in over them, 53 from the tiles above to those below. */
+.pick-list { min-height: 0; overflow: auto; padding: 4px 25px 24px 17px; }
+.pick-list:not(.listed) .period { margin: 0; padding: 0 22px; font-size: 14px; line-height: 53px; font-weight: 400; color: var(--muted); }
+.pick-cards { display: grid; grid-template-columns: repeat(auto-fill, 180px); gap: 8px; }
 .pick-card, .pick-folder, .pick-drive { border-radius: 12px; background: var(--panel); cursor: pointer; overflow: hidden; }
-.pick-folder, .pick-drive { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; text-align: start; }
+.pick-folder, .pick-drive { display: flex; align-items: center; gap: 19px; min-height: 46px; padding: 0 12px 0 18px; text-align: start; }
 .pick-drive { min-height: 72px; }
+/* A long name gives way, not the picture before it. */
+:is(.pick-folder, .pick-drive, .pick-name) > svg { flex: none; }
 .pick-folder span, .pick-name span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pick-page { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: 128px; margin: 8px 8px 0;
+.pick-page { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: 139px; margin: 8px 8px 0;
   border: 1px solid var(--line); border-radius: 4px; background: var(--paper); overflow: hidden; }
-.pick-name { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+.pick-name { display: flex; align-items: center; gap: 22px; box-sizing: border-box; height: 46px; padding: 0 12px 0 22px; }
+.pick-name > .kind-mark.tiny { width: 16px; height: 16px; margin: 0; }
 .pick-card:hover, .pick-folder:hover, .pick-drive:hover { background: var(--hover); }
 .pick [role="option"][aria-selected="true"] { background: var(--selected); }
 .pick [role="option"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

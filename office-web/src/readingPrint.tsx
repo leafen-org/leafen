@@ -7,7 +7,7 @@
 // what is shown is printed as it stands (print.css). File › Download's other
 // formats are made by that engine the same way, as the editors' are.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { download } from "./download";
+import { download, downloadedAs, madeToDownload } from "./download";
 import { megabytes, percentOf, type Kind } from "./engine";
 import { t } from "./i18n";
 import type { HomeKind } from "./kinds";
@@ -116,8 +116,9 @@ export function useReadingPrint({ kind, fileId, name, language, bytes }: {
     if (going.current || !kind || !file) return;
     if (onPhone()) return notHere();
     const mine = (going.current = new AbortController());
-    const stem = name.replace(new RegExp(`\\.${kind}$`, "iu"), "");
-    const titled = `${stem}.${kind}`;
+    // Named as the editors' downloads are (download.ts): the file's whole name, the format's ending after.
+    const stem = name;
+    const titled = name.toLowerCase().endsWith(`.${kind}`) ? name : `${name}.${kind}`;
     setSaid(t("print.making"));
     const coming = (part: "engine" | "fonts", come: number, there: number) => {
       if (!mine.signal.aborted) setSaid(come < there ? t(part === "engine" ? "editor.engineCome" : "editor.fontsCome", { come: megabytes(come), there: megabytes(there), percent: percentOf(come, there) }) : t("print.making"));
@@ -126,25 +127,24 @@ export function useReadingPrint({ kind, fileId, name, language, bytes }: {
     const saved = new Promise<[string, Uint8Array]>((done) => (handed = done));
     void (async (): Promise<[string, Uint8Array]> => {
       const printer = await openPrinter(homes[kind], fileId, { kind, name: titled, bytes: file, language }, coming, mine.signal, (named, made) => handed([named, made]));
-      if ("pdf" in what) return [`${stem}.pdf`, await printer.pdf("all")];
+      if ("pdf" in what) return [downloadedAs(stem, "pdf"), await printer.pdf("all")];
       if (kind === "pptx") await printer.control.execute("slide.go", { index: slideShown() }).catch(() => undefined);
       if ("by" in what) {
         // The editors' line, run on this engine: what it hands over is what is downloaded.
         let given: (made: [string, Uint8Array]) => void = () => undefined;
         const handed = new Promise<[string, Uint8Array]>((done) => (given = done));
         const run = (command: string, params?: object) => printer.control.execute(command, params);
-        await what.by({ run, stem, give: (bytes: Uint8Array, ending: string) => given([`${stem}.${ending}`, bytes]) } as unknown as Doing);
+        await what.by({ run, stem, give: (bytes: Uint8Array, ending: string) => given([downloadedAs(stem, ending), bytes]) } as unknown as Doing);
         return handed;
       }
       if (!("command" in what)) {
         await printer.control.execute("file.save", { path: `${stem}.${what.ending}` });
         const [named, made] = await saved;
-        return what.into ? [`${stem}.${what.into.ending}`, what.into.make(made, stem)] : [named, made];
+        return what.into ? [downloadedAs(stem, what.into.ending), what.into.make(made, stem)] : [named, made];
       }
-      const answer = (await printer.control.execute(what.command, what.params)) as { base64?: string; data?: string; png?: string } | undefined;
-      const coded = answer?.base64 ?? answer?.data ?? answer?.png;
-      if (!coded) throw new Error("nothing made");
-      return [`${stem}.${what.ending}`, Uint8Array.from(atob(coded), (letter) => letter.charCodeAt(0))];
+      const made = await madeToDownload((command, params) => printer.control.execute(command, params), stem, what.command, what.params, what.ending);
+      if (!made) throw new Error("nothing made");
+      return made;
     })().then(([named, made]) => {
       if (mine.signal.aborted) return;
       end();

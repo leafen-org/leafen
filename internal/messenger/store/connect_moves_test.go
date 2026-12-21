@@ -53,7 +53,7 @@ func TestAnInvitationCutOffMeanwhileStaysSo(t *testing.T) {
 			return err
 		}
 		return w.AddConnectInvite(ConnectInvite{ID: invite, Conversation: channel.PK, Server: server, Team: team, InvitedBy: inviter.PK,
-			Status: "accepted", CreatedAt: at.Unix(), Direction: "outgoing", Secret: "s"})
+			Status: "accepted", CreatedAt: at.Unix(), Direction: "outgoing", Secret: Secret{"s"}})
 	})
 	if err != nil {
 		t.Fatal(err)

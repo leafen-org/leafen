@@ -1,0 +1,116 @@
+/* A folder's tab: its name with + and ⋮ at the right, its links in a box. */
+.m-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 2px 0 14px;
+  padding-inline-start: 12px;
+}
+.m-folder-head > h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--m-text);
+  font: 900 22px/27.5px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-folder-add,
+.m-folder-more {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.m-green.m-folder-add {
+  display: grid;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+}
+.m-folder-more {
+  border: 1px solid var(--m-line);
+  color: var(--m-text);
+}
+.m-folder-line > a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.m-folder-line > .m-files-open {
+  gap: 12px;
+}
+.m-folder-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 400px;
+  margin: 120px auto 0;
+  color: var(--m-text-dim);
+  text-align: center;
+}
+.m-folder-empty > h3 {
+  margin: 16px 0 0;
+  color: var(--m-text);
+  font: 900 18px/22.5px var(--m-font);
+}
+.m-folder-empty > p {
+  margin: 0 0 8px;
+  color: var(--m-text);
+}
+/* A field of the link's window beside its address: its name, after its emoji
+   or the link's mark, and the folder it goes in. */
+.m-link-named {
+  margin-bottom: 20px;
+}
+.m-link-name {
+  margin-top: 4px;
+  padding-inline-start: 8px;
+}
+.m-link-name .m-icon-button {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  padding-inline: 4px;
+}
+/* A file's own tab: below its name its pages, without their small ones,
+   its picture or its lines. */
+.m-files-pane.m-file-tab {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.m-file-tab-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: auto;
+}
+.m-file-tab .m-pdf-stage {
+  flex: 1;
+  min-block-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 0;
+}
+.m-file-tab .m-pdf-small {
+  display: none;
+}
+.m-file-tab-picture {
+  align-self: center;
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+/* A PDF's details: its name alone, in the window's own 520 and 28s. */
+.m-file-name-details > .m-app-field {
+  margin: 0 0 16px;
+}

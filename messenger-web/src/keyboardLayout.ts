@@ -21,3 +21,27 @@ export function shortcutCode(event: { code: string; key: string }): string {
   if (MOVED.has(prefNow("keyboard_layout")) && /^[a-z]$/i.test(event.key) && event.code.startsWith("Key")) return `Key${event.key.toUpperCase()}`;
   return event.code;
 }
+
+/** What a key pressed on its own says, in lower case: its letter, the one standing there on a US keyboard where the
+ * keyboard writes others (P where Korean writes ㅔ); any other key's name. */
+export function letterKey(event: { code: string; key: string }): string {
+  const letter = /^Key([A-Z])$/.exec(shortcutCode(event))?.[1];
+  return letter && event.key.length === 1 && !/^[a-z]$/i.test(event.key) ? letter.toLowerCase() : event.key.toLowerCase();
+}
+
+// The key that opens and closes the shortcuts pane with ⌘ where "/" is not a
+// key of its own, as Slack's: German's ö, French's comma.
+const PANE: Record<string, string> = { de: "ö", fr: "," };
+
+/** That key as the reader's layout names it. */
+export const paneKey = () => PANE[prefNow("keyboard_layout")] ?? "/";
+
+/** Whether a key is that one. */
+export const isPaneKey = (event: { code: string; key: string }) => {
+  const key = paneKey();
+  return key === "/" ? event.code === "Slash" || event.key === "/" : event.key.toLowerCase() === key;
+};
+
+/** Whether the layout has "[" and "]" as keys of their own: back and forward
+ * are said by them too. */
+export const hasBrackets = () => !MOVED.has(prefNow("keyboard_layout"));

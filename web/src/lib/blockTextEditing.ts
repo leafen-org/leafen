@@ -72,8 +72,12 @@ export function textsAfterLeavingBlocks(draw: (types: ReadonlySet<unknown>) => v
   };
 }
 
-/** How close one typed change follows another to go back with it, one Undo. */
-export const TEXT_UNDO_CAPTURE_MS = 500;
+/**
+ * How long after the first key of a run what is typed still goes back with it, one Undo: typed on and on, words come
+ * off a few letters at a time, as the lines quick keys make do (KEY_LINES_JOIN_MS) and a name typed (nameRunSteps).
+ * Counted from the last key, a paragraph typed without a pause went whole at one ⌘Z.
+ */
+export const TEXT_UNDO_CAPTURE_MS = 700;
 
 /** The undo of this editor's own text changes in a page document. */
 export function blockTextUndoManager(document: Y.Doc) {
@@ -84,6 +88,20 @@ export function blockTextUndoManager(document: Y.Doc) {
       captureTransaction: transaction => transaction.changedParentTypes.size > 0,
     });
     undoManagers.set(document, manager);
+    // Yjs counts from the last change it took; a run is counted from its first.
+    const counted = manager;
+    let since = 0;
+    counted.on("stack-item-added", ({ type }: { type: "undo" | "redo" }) => { if (type === "undo") since = counted.lastChange; });
+    counted.on("stack-item-updated", ({ type }: { type: "undo" | "redo" }) => { if (type === "undo" && counted.lastChange) counted.lastChange = since; });
   }
   return manager;
+}
+
+/**
+ * The next typed change goes into the step of the last, however long ago its run began: one of the composition the last
+ * was of, a syllable still being put together, which half taken back would leave a letter no one typed.
+ */
+export function goOnWithTextRun(document: Y.Doc) {
+  const manager = undoManagers.get(document);
+  if (manager?.lastChange) manager.lastChange = Date.now();
 }

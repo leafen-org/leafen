@@ -1,19 +1,22 @@
 {
   "schemaVersion": 1,
   "name": "drive-files",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["FileChange", "ModifyLabelsRequest"], "methods": ["files.list", "files.get", "files.create", "files.update", "files.copy", "files.delete", "files.export", "files.listLabels", "files.modifyLabels"] }
+  ],
   "screens": ["drive", "office"],
   "methods": [
     { "goName": "filesList", "tsName": "list", "name": "files.list", "http": { "method": "GET", "path": "/drive/v3/files" }, "answer": "FileList" },
     { "goName": "filesGet", "tsName": "get", "name": "files.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}" }, "answer": "FileResource" },
-    { "goName": "filesCreate", "tsName": "create", "name": "files.create", "http": { "method": "POST", "path": "/drive/v3/files" }, "answer": "FileResource" },
-    { "goName": "filesUpdate", "tsName": "update", "name": "files.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}" }, "answer": "FileResource" },
-    { "goName": "filesCopy", "tsName": "copy", "name": "files.copy", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/copy" }, "answer": "FileResource" },
+    { "goName": "filesCreate", "tsName": "create", "name": "files.create", "http": { "method": "POST", "path": "/drive/v3/files" }, "request": "FileChange", "answer": "FileResource" },
+    { "goName": "filesUpdate", "tsName": "update", "name": "files.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}" }, "request": "FileChange", "answer": "FileResource" },
+    { "goName": "filesCopy", "tsName": "copy", "name": "files.copy", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/copy" }, "request": "FileChange", "answer": "FileResource" },
     { "goName": "filesDelete", "tsName": "delete", "name": "files.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}" } },
     { "goName": "filesEmptyTrash", "tsName": "emptyTrash", "name": "files.emptyTrash", "http": { "method": "DELETE", "path": "/drive/v3/files/trash" } },
     { "goName": "filesExport", "tsName": "export", "name": "files.export", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/export" } },
     { "goName": "filesGenerateIDs", "tsName": "generateIds", "name": "files.generateIds", "http": { "method": "GET", "path": "/drive/v3/files/generateIds" }, "answer": "GeneratedIds" },
     { "goName": "filesListLabels", "tsName": "listLabels", "name": "files.listLabels", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/listLabels" }, "answer": "LabelList" },
-    { "goName": "filesModifyLabels", "tsName": "modifyLabels", "name": "files.modifyLabels", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/modifyLabels" }, "answer": "ModifyLabelsResponse" }
+    { "goName": "filesModifyLabels", "tsName": "modifyLabels", "name": "files.modifyLabels", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/modifyLabels" }, "request": "ModifyLabelsRequest", "answer": "ModifyLabelsResponse" }
   ],
   "records": [
     {
@@ -421,6 +424,122 @@
       "fields": [
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#modifyLabelsResponse\"" },
         { "goName": "ModifiedLabels", "jsonName": "modifiedLabels", "goType": "[]*fileLabelWire", "tsType": "FileLabel[]" }
+      ]
+    },
+    {
+      "goName": "fileChangeWire",
+      "tsName": "FileChange",
+      "about": "A file resource as a client writes it, to make an item (files.create, an upload's metadata,\nfiles.copy) or change one (files.update): each field changes it where it is there.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "*string", "tsType": "string", "optional": true, "about": "An ID files.generateIds gave, for a new item."},
+        {"goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "MimeType", "jsonName": "mimeType", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "Description", "jsonName": "description", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "Parents", "jsonName": "parents", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "A new item's folder; a change moves by addParents and removeParents."},
+        {"goName": "Starred", "jsonName": "starred", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "RemovedByMe", "jsonName": "removedByMe", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "SpamByMe", "jsonName": "spamByMe", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "FolderColorRgb", "jsonName": "folderColorRgb", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "CreatedTime", "jsonName": "createdTime", "goType": "*string", "tsType": "string", "optional": true, "about": "A new item's alone."},
+        {"goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "ViewedByMeTime", "jsonName": "viewedByMeTime", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "Properties", "jsonName": "properties", "goType": "map[string]*string", "tsType": "Record<string, string | null>", "optional": true, "about": "Changed key by key: null takes one away."},
+        {"goName": "AppProperties", "jsonName": "appProperties", "goType": "map[string]*string", "tsType": "Record<string, string | null>", "optional": true},
+        {"goName": "ShortcutDetails", "jsonName": "shortcutDetails", "goType": "*fileShortcutChangeWire", "tsType": "FileShortcutChange", "optional": true},
+        {"goName": "OriginalFilename", "jsonName": "originalFilename", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "Trashed", "jsonName": "trashed", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "WritersCanShare", "jsonName": "writersCanShare", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "CopyRequiresWriterPermission", "jsonName": "copyRequiresWriterPermission", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "DownloadRestrictions", "jsonName": "downloadRestrictions", "goType": "*downloadRestrictionsChangeWire", "tsType": "DownloadRestrictionsChange", "optional": true},
+        {"goName": "InheritedPermissionsDisabled", "jsonName": "inheritedPermissionsDisabled", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "ContentRestrictions", "jsonName": "contentRestrictions", "goType": "*[]contentRestrictionChangeWire", "tsType": "ContentRestrictionChange[]", "optional": true},
+        {"goName": "ContentHints", "jsonName": "contentHints", "goType": "*contentHintsWire", "tsType": "ContentHints", "optional": true},
+        {"goName": "LeafenDescription", "jsonName": "leafenDescription", "goType": "*[]descriptionLineWire", "tsType": "DescriptionLine[]", "optional": true, "about": "The description with its formatting, Leafen's: the plain description is made of it."},
+        {"goName": "LeafenUnsuggested", "jsonName": "leafenUnsuggested", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether the person wants the item suggested to them no more, or again: Leafen's."}
+      ]
+    },
+    {
+      "goName": "fileShortcutChangeWire",
+      "tsName": "FileShortcutChange",
+      "about": "What a new shortcut points at.",
+      "fields": [
+        {"goName": "TargetID", "jsonName": "targetId", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "downloadRestrictionsChangeWire",
+      "tsName": "DownloadRestrictionsChange",
+      "about": "downloadRestrictions as a write gives it: the item's own restriction.",
+      "fields": [
+        {"goName": "ItemDownloadRestriction", "jsonName": "itemDownloadRestriction", "goType": "*downloadRestrictionChangeWire", "tsType": "DownloadRestrictionChange", "optional": true}
+      ]
+    },
+    {
+      "goName": "downloadRestrictionChangeWire",
+      "tsName": "DownloadRestrictionChange",
+      "about": "Whether readers, and writers too, are kept from downloading, copying and printing.",
+      "fields": [
+        {"goName": "RestrictedForReaders", "jsonName": "restrictedForReaders", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "RestrictedForWriters", "jsonName": "restrictedForWriters", "goType": "*bool", "tsType": "boolean", "optional": true}
+      ]
+    },
+    {
+      "goName": "contentRestrictionChangeWire",
+      "tsName": "ContentRestrictionChange",
+      "about": "A content restriction as a write gives it: the item locked, or let go.",
+      "fields": [
+        {"goName": "ReadOnly", "jsonName": "readOnly", "goType": "*bool", "tsType": "boolean", "optional": true},
+        {"goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "OwnerRestricted", "jsonName": "ownerRestricted", "goType": "bool", "tsType": "boolean", "optional": true}
+      ]
+    },
+    {
+      "goName": "contentHintsWire",
+      "tsName": "ContentHints",
+      "about": "What a client says of a file the drive can't read itself, as Google's contentHints:\nits picture, base64 in the URL's alphabet (the common one is taken too), and what a\nsearch finds it by.",
+      "fields": [
+        {"goName": "Thumbnail", "jsonName": "thumbnail", "goType": "*contentThumbnailWire", "tsType": "ContentThumbnail", "optional": true},
+        {"goName": "IndexableText", "jsonName": "indexableText", "goType": "*string", "tsType": "string", "optional": true, "about": "What a search finds the file by besides its own words."}
+      ]
+    },
+    {
+      "goName": "contentThumbnailWire",
+      "tsName": "ContentThumbnail",
+      "fields": [
+        {"goName": "Image", "jsonName": "image", "goType": "string", "tsType": "string"},
+        {"goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "modifyLabelsRequestWire",
+      "tsName": "ModifyLabelsRequest",
+      "about": "The changes files.modifyLabels makes to a file's labels: all of them, or none.",
+      "fields": [
+        {"goName": "Changes", "jsonName": "labelModifications", "goType": "[]labelModificationWire", "tsType": "LabelModification[]"}
+      ]
+    },
+    {
+      "goName": "labelModificationWire",
+      "tsName": "LabelModification",
+      "about": "A label put on a file, its fields changed, or taken off.",
+      "fields": [
+        {"goName": "ID", "jsonName": "labelId", "goType": "string", "tsType": "string"},
+        {"goName": "Remove", "jsonName": "removeLabel", "goType": "bool", "tsType": "boolean", "optional": true},
+        {"goName": "Fields", "jsonName": "fieldModifications", "goType": "[]labelFieldModificationWire", "tsType": "LabelFieldModification[]", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelFieldModificationWire",
+      "tsName": "LabelFieldModification",
+      "about": "A field's values replaced, by its type, or cleared.",
+      "fields": [
+        {"goName": "ID", "jsonName": "fieldId", "goType": "string", "tsType": "string"},
+        {"goName": "Text", "jsonName": "setTextValues", "goType": "[]string", "tsType": "string[]", "optional": true},
+        {"goName": "Integer", "jsonName": "setIntegerValues", "goType": "[]string", "tsType": "string[]", "optional": true},
+        {"goName": "Date", "jsonName": "setDateValues", "goType": "[]string", "tsType": "string[]", "optional": true},
+        {"goName": "Selection", "jsonName": "setSelectionValues", "goType": "[]string", "tsType": "string[]", "optional": true},
+        {"goName": "User", "jsonName": "setUserValues", "goType": "[]string", "tsType": "string[]", "optional": true},
+        {"goName": "Unset", "jsonName": "unsetValues", "goType": "bool", "tsType": "true", "optional": true}
       ]
     }
   ]

@@ -14,26 +14,29 @@
 // (hearServer): the socket says which services the page hears of as it opens,
 // and the server says only that, never what — the screen reads what by the
 // service's own API. One opened again, or the page shown again, is told so too,
-// for what changed while it wasn't open.
+// for what changed while it wasn't open. Its address, what it says and what
+// it is told, and the services a page may hear of, are its contract's
+// (contracts/open-screen-wire.json).
 import { loadSession } from "./authSessionStore";
+import type { openScreenSocket, OpenScreenChanged, OpenScreenHearing, OpenScreenHears } from "./openScreenWire.generated";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
 import { serverPath, serverWebSocketUrl } from "./serverOrigin";
 import { SOCKET_LOGGED_OUT, socketProtocols } from "./socketSignIn";
 
-const SOCKET_PATH = "/api/leafen/v1/account/open-socket";
+const SOCKET_PATH = "/api/leafen/v1/account/open-socket" satisfies `/api/leafen/v1${typeof openScreenSocket.path}`;
 const RETRY_FIRST_MS = 1_000;
 const RETRY_MOST_MS = 30_000;
 
 let holding: (() => void) | null = null;
 let live: WebSocket | null = null;
-const hearing = new Map<string, Set<() => void>>();
+const hearing = new Map<OpenScreenHears, Set<() => void>>();
 
 /** Says to an open socket which services' changes the page hears of. */
 function sayHearing(): void {
-  if (live?.readyState === WebSocket.OPEN) live.send(JSON.stringify({ hears: [...hearing.keys()] }));
+  if (live?.readyState === WebSocket.OPEN) live.send(JSON.stringify({ hears: [...hearing.keys()] } satisfies OpenScreenHearing));
 }
 
-function told(service?: string): void {
+function told(service?: OpenScreenHears): void {
   for (const [name, listeners] of hearing) if (!service || name === service) for (const listener of listeners) listener();
 }
 
@@ -42,7 +45,7 @@ function told(service?: string): void {
  * changed elsewhere — and as the socket opens again — while the page holds the
  * server open (holdOpenOnServer). Answers how to stop.
  */
-export function hearServer(service: string, listener: () => void): () => void {
+export function hearServer(service: OpenScreenHears, listener: () => void): () => void {
   const listeners = hearing.get(service) ?? new Set();
   const first = !hearing.has(service);
   hearing.set(service, listeners.add(listener));
@@ -84,7 +87,7 @@ export function holdOpenOnServer(): () => void {
     };
     opened.onmessage = (message) => {
       try {
-        const said = JSON.parse(String(message.data)) as { type?: string; service?: string };
+        const said = JSON.parse(String(message.data)) as Partial<OpenScreenChanged>;
         if (said.type === "changed" && said.service) told(said.service);
       } catch {
         // Not a message of the server's; nothing to do.

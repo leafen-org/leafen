@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AddressPicture } from "@/components/AddressPicture";
 import { i18next } from "@/i18n";
 import { DotsHorizontal, LinkIcon, RepeatIcon } from "@/icons/leafen";
 import { copyText } from "@/lib/copyText";
@@ -98,7 +99,7 @@ export function LinkMentionPreview() {
   if (turn) rows.push({ key: "preview", label: blockItemText("linkPreview.turnIntoPreview"), run: turn });
   return createPortal(<>
     <div ref={cardRef} className={styles.card} role="tooltip" data-link-mention-preview="" style={popoverPlacementStyle(place)}>
-      {data.imageUrl ? <img className={styles.picture} src={data.imageUrl} alt="" draggable={false} /> : null}
+      {data.imageUrl ? <AddressPicture className={styles.picture} src={data.imageUrl} alt="" draggable={false} /> : null}
       <button ref={moreRef} type="button" className={styles.more} aria-label={blockItemText("linkPreview.more")} aria-haspopup="menu"
         aria-expanded={Boolean(menu)} onClick={() => setMenu(menu ? null : popoverRectOf(moreRef.current))}>
         <DotsHorizontal size="small" aria-hidden="true" />
@@ -107,7 +108,7 @@ export function LinkMentionPreview() {
         <div className={styles.title}>{title}</div>
         {data.description ? <div className={styles.description}>{data.description}</div> : null}
         <div className={styles.site}>
-          {data.iconUrl ? <img className={styles.siteIcon} src={data.iconUrl} alt="" draggable={false} />
+          {data.iconUrl ? <AddressPicture className={styles.siteIcon} src={data.iconUrl} alt="" draggable={false} />
             : <LinkIcon size="small" className={styles.siteLink} aria-hidden="true" />}
           <span className={styles.host}>{shownHost(href)}</span>
         </div>

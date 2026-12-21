@@ -11,6 +11,7 @@
   "unreachableSave": "サーバーに接続できないため、変更を保存できませんでした。",
   "backend": {
     "groupNameTaken": "この名前は別のグループですでに使用されています。",
+    "groupCompanyKept": "これは会社のディレクトリまたはサーバー管理者が管理する会社グループです。ワークスペースでは変更できません。",
     "workspaceAdminRequired": "ワークスペース管理者の権限が必要です。",
     "workspaceOwnerRequired": "ワークスペースオーナーの権限が必要です。",
     "onlyOwnersAssignAdmin": "管理者ロールを割り当てられるのは、ワークスペースオーナーのみです。",

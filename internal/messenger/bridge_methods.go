@@ -102,11 +102,12 @@ func (w *web) bridgesConnect(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	link := store.SlackLink{Workspace: me.workspace.ID, BotToken: arg(call, "bot_token"), AppToken: arg(call, "app_token"), CreatedBy: me.user.PK, CreatedAt: w.now().Unix()}
-	if !strings.HasPrefix(link.BotToken, "xoxb-") {
+	link := store.SlackLink{Workspace: me.workspace.ID, CreatedBy: me.user.PK, CreatedAt: w.now().Unix()}
+	bot, app := arg(call, "bot_token"), arg(call, "app_token")
+	if !strings.HasPrefix(bot, "xoxb-") {
 		return nil, slackapi.Refuse("invalid_bot_token")
 	}
-	if !strings.HasPrefix(link.AppToken, "xapp-") {
+	if !strings.HasPrefix(app, "xapp-") {
 		return nil, slackapi.Refuse("invalid_app_token")
 	}
 	who := struct {
@@ -117,14 +118,20 @@ func (w *web) bridgesConnect(ctx context.Context, call *slackapi.Call) (slackapi
 		Bot    string `json:"bot_id"`
 		Failed string `json:"error"`
 	}{}
-	if err := w.bridges.client(link.BotToken).Call(ctx, "auth.test", nil, &who); err != nil {
+	if err := w.bridges.client(bot).Call(ctx, "auth.test", nil, &who); err != nil {
 		return nil, slackSays(err, "invalid_bot_token")
 	}
-	if err := w.bridges.client(link.AppToken).Call(ctx, "apps.connections.open", nil, nil); err != nil {
+	if err := w.bridges.client(app).Call(ctx, "apps.connections.open", nil, nil); err != nil {
 		return nil, slackSays(err, "invalid_app_token")
 	}
 	link.Team, link.TeamName, link.TeamURL, link.BotUser, link.BotID = who.Team, who.Name, who.URL, who.User, who.Bot
 	if link.ID, err = ids.Named("Sl", 10); err != nil {
+		return nil, err
+	}
+	if link.BotToken, err = me.data.Seal(bot); err != nil {
+		return nil, err
+	}
+	if link.AppToken, err = me.data.Seal(app); err != nil {
 		return nil, err
 	}
 	// Two workspaces here joined to one there would say everything twice.
@@ -208,6 +215,10 @@ func (w *web) bridgesChannels(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, err
 	}
+	bot, err := me.data.Unseal(link.BotToken)
+	if err != nil {
+		return nil, err
+	}
 	// Twenty thousand at a time, the rest from where it stopped (next_cursor).
 	list, next := []map[string]any{}, ""
 	for cursor := arg(call, "cursor"); ; {
@@ -217,7 +228,7 @@ func (w *web) bridgesChannels(ctx context.Context, call *slackapi.Call) (slackap
 				Cursor string `json:"next_cursor"`
 			} `json:"response_metadata"`
 		}{}
-		if err := w.bridges.client(link.BotToken).Call(ctx, "conversations.list", map[string]any{"types": "public_channel,private_channel", "exclude_archived": true, "limit": 1000, "cursor": cursor}, &page); err != nil {
+		if err := w.bridges.client(bot).Call(ctx, "conversations.list", map[string]any{"types": "public_channel,private_channel", "exclude_archived": true, "limit": 1000, "cursor": cursor}, &page); err != nil {
 			return nil, slackSays(err, "invalid_bot_token")
 		}
 		for _, one := range page.Channels {
@@ -244,7 +255,11 @@ func (w *web) bridgesAdd(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	slack := w.bridges.client(link.BotToken)
+	bot, err := me.data.Unseal(link.BotToken)
+	if err != nil {
+		return nil, err
+	}
+	slack := w.bridges.client(bot)
 	answer := struct {
 		Channel slackChannel `json:"channel"`
 	}{}

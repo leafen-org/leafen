@@ -19,7 +19,8 @@ import (
 // databaseRowDependencyClosureRows is how many related rows a row on its
 // own reads at once for its computed values, ten turns' worth of a query's
 // (databaseQueryDependencyRowsPerTurn); past it its computed values read as
-// unsupported.
+// unsupported. A row a query works out alone past it reads them all, this
+// many to a read (loadDatabaseRowWholeDependencyClosure).
 const databaseRowDependencyClosureRows = 10 * databaseQueryDependencyRowsPerTurn
 
 // databaseRowDependencyStep is a computed property worked out on a row.
@@ -36,6 +37,23 @@ func loadDatabaseRowDependencyClosure(
 	return loadDatabaseRowsDependencyClosure(app, owner, pageID, []storedDatabaseQueryRow{row}, context, seed)
 }
 
+// loadDatabaseRowWholeDependencyClosure loads every related row row's
+// computed values read, however many, databaseRowDependencyClosureRows to a
+// read: a query's row worked out on its own, its rollups reduced turn by
+// turn (seed), reads all its formulas read, as its page does
+// (giveDatabaseRowPageRelated). Cut at the bound, a formula summing a
+// relation of 3,000 pages read none of them and gave 0 to the query's
+// values, sorts and filters while the row's page showed 3,000.
+func loadDatabaseRowWholeDependencyClosure(
+	app core.App, owner, pageID string, row storedDatabaseQueryRow, context databaseQueryContext,
+	seed map[string]databaseComputedValue,
+) (map[string]storedDatabaseQueryRow, error) {
+	closure := newDatabaseRowsDependencyClosure(context, []storedDatabaseQueryRow{row}, seed)
+	closure.whole = true
+	rows, _, err := closure.load(app, owner, pageID)
+	return rows, err
+}
+
 // loadDatabaseRowsDependencyClosure loads the related rows the computed
 // values of rows read, together, as each row's own closure reaches them;
 // seed names the values already worked out on each. The rows themselves are
@@ -44,6 +62,14 @@ func loadDatabaseRowsDependencyClosure(
 	app core.App, owner, pageID string, rows []storedDatabaseQueryRow, context databaseQueryContext,
 	seed map[string]databaseComputedValue,
 ) (map[string]storedDatabaseQueryRow, bool, error) {
+	return newDatabaseRowsDependencyClosure(context, rows, seed).load(app, owner, pageID)
+}
+
+// newDatabaseRowsDependencyClosure is the closure of rows' computed values,
+// reaching out from each row's relations and computed properties.
+func newDatabaseRowsDependencyClosure(
+	context databaseQueryContext, rows []storedDatabaseQueryRow, seed map[string]databaseComputedValue,
+) *databaseRowDependencyClosure {
 	own := make(map[string]storedDatabaseQueryRow, len(rows))
 	for _, row := range rows {
 		own[row.ID] = row
@@ -72,7 +98,7 @@ func loadDatabaseRowsDependencyClosure(
 			closure.done[databaseRowDependencyStep{row.ID, propertyID}] = true
 		}
 	}
-	return closure.load(app, owner, pageID)
+	return closure
 }
 
 // loadDatabaseTargetDependencyClosure loads the related rows the computed
@@ -99,6 +125,9 @@ type databaseRowDependencyClosure struct {
 	pending []string
 	steps   []databaseRowDependencyStep
 	done    map[databaseRowDependencyStep]bool
+	// whole reads every row reached, databaseRowDependencyClosureRows to a
+	// read, where the closure otherwise gives up past that many.
+	whole bool
 }
 
 func newDatabaseRowDependencyClosure(
@@ -128,15 +157,18 @@ func (closure *databaseRowDependencyClosure) load(
 ) (map[string]storedDatabaseQueryRow, bool, error) {
 	for len(closure.steps) > 0 || len(closure.pending) > 0 {
 		if len(closure.pending) > 0 {
-			if len(closure.rows)+len(closure.pending) > databaseRowDependencyClosureRows {
+			if !closure.whole && len(closure.rows)+len(closure.pending) > databaseRowDependencyClosureRows {
 				return nil, false, nil
 			}
-			loaded, err := loadDatabaseQueryRowsByID(app, owner, closure.context.readablePages(pageID), closure.pending)
-			if err != nil {
-				return nil, false, err
-			}
-			for id, related := range loaded {
-				closure.rows[id] = related
+			for start := 0; start < len(closure.pending); start += databaseRowDependencyClosureRows {
+				piece := closure.pending[start:min(len(closure.pending), start+databaseRowDependencyClosureRows)]
+				loaded, err := loadDatabaseQueryRowsByID(app, owner, closure.context.readablePages(pageID), piece)
+				if err != nil {
+					return nil, false, err
+				}
+				for id, related := range loaded {
+					closure.rows[id] = related
+				}
 			}
 			closure.pending = closure.pending[:0]
 		}

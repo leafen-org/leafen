@@ -344,46 +344,6 @@ func databaseFormulaTrimmed(value rune) bool {
 	return value >= '\u2000' && value <= '\u200A'
 }
 
-// databaseFormulaBudget fails a value with more list items, deeper lists or
-// more text than a formula may hold.
-func databaseFormulaBudget(value any) error {
-	items, text := 0, 0
-	var visit func(any, int) error
-	visit = func(current any, depth int) error {
-		if depth > maxDatabaseFormulaListDepth {
-			return errDatabaseFormulaInvalid
-		}
-		switch typed := current.(type) {
-		case []any:
-			items += len(typed)
-			if items > maxDatabaseFormulaListItems {
-				return errDatabaseFormulaInvalid
-			}
-			for _, item := range typed {
-				if err := visit(item, depth+1); err != nil {
-					return err
-				}
-			}
-			return nil
-		case string:
-			text += databaseFormulaTextLength(typed)
-		case databaseFormulaDate:
-			text += databaseFormulaTextLength(typed.Text)
-		case databaseFormulaRichText:
-			for _, span := range typed {
-				text += databaseFormulaTextLength(span.Text) + databaseFormulaTextLength(span.Link)
-			}
-		case databaseFormulaReference:
-			text += databaseFormulaTextLength(typed.ID) + databaseFormulaTextLength(typed.Name)
-		}
-		if text > maxDatabaseFormulaValueText {
-			return errDatabaseFormulaInvalid
-		}
-		return nil
-	}
-	return visit(value, 0)
-}
-
 // databaseFormulaOutput is a value as the database stores and serves it: a
 // date is a date, in a list too, a reference names its page or person, and a
 // number that is not finite, which JSON has no number for, is empty alone

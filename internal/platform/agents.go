@@ -271,6 +271,8 @@ func actionRefusal(err error) (status int, code, message string) {
 	switch {
 	case errors.As(err, &paused):
 		return pausedRefusal(paused.app)
+	case errors.Is(err, errAppGone):
+		return http.StatusNotFound, "app_not_found", "No app is installed here."
 	case errors.Is(err, errAppBusy):
 		return http.StatusServiceUnavailable, "app_busy", "The app is busy; try again in a moment."
 	case errors.Is(err, errUnread):

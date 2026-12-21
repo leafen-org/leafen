@@ -1,6 +1,7 @@
 // The imports from other drives, at the page's foot beside the uploads: how
 // far each is, stopping it and letting it go on, and at its end what came and
 // what didn't, with why. It shows an import whichever window started it.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useRef, useState } from "react";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer } from "../api";
@@ -75,7 +76,7 @@ function progress(one: Import, sending: Sending | undefined): { line: string; pa
     const now = sending && one.archives.find((archive) => archive.name === sending.archive && !archive.done);
     const sent = one.archives.reduce((sum, archive) => sum + (archive === now && sending ? sending.sent : archive.done ? archive.size : archive.received ?? 0), 0);
     const line = !sending ? t("import.uploadCut") : sending.waiting ? t("import.uploadWaits")
-      : t("import.uploading", { name: sending.archive, sent: formatSize(sent), size: formatSize(all) });
+      : t("import.uploading", { name: fileNameInLine(sending.archive), sent: formatSize(sent), size: formatSize(all) });
     return { line, part: all ? sent / all : 0 };
   }
   if (one.state === "waiting") return { line: t("import.waiting"), part: null };

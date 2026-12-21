@@ -244,18 +244,6 @@ func (api *API) drawFirstPage(ctx context.Context, blob string, _ int64) (thumbs
 	return thumbs.Picture{JPEG: picture.JPEG}, err
 }
 
-// contentHints is what a client says of a file the drive can't read itself,
-// as Google's contentHints: its picture, base64 in the URL's alphabet (the
-// common one is taken too).
-type contentHints struct {
-	Thumbnail *struct {
-		Image    string `json:"image"`
-		MimeType string `json:"mimeType"`
-	} `json:"thumbnail"`
-	// IndexableText is what a search finds the file by besides its own words.
-	IndexableText *string `json:"indexableText"`
-}
-
 // takeThumbnail draws the small picture of the one a client gave with a
 // file and puts it in the stored files, before the write that keeps it: what
 // came is drawn anew, so nothing of the client's bytes is served. No hint is

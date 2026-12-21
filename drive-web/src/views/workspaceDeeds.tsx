@@ -1,31 +1,34 @@
 // What a person does with a workspace, from the workspaces' page and from the
 // window it is seen in over any other: naming it anew, hiding it, deleting it
 // once asked; and putting files in one from their menu, as the original's.
-import { useEffect, useState } from "react";
-import { api, type DriveFile, type Workspace } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { api, type DriveFile, type Workspace, type WorkspaceChange } from "../api";
 import { Dialog, PromptDialog } from "../dialogs/Dialog";
 import { eachItem, told } from "../files/each";
 import type { IntoWorkspaces } from "../files/workspaceLine";
 import { t } from "../i18n";
 import { useDrive } from "../state";
 import { WorkspaceWindow } from "./WorkspaceWindow";
+import { shownWorkspaces, useWorkspaceFilesDeeds, useWorkspaces } from "./workspacesShown";
 
 /** `then` is what follows once it is done: the window seen again, or the page. */
 export function useWorkspaceDeeds() {
-  const { openDialog, closeDialog, notify, refresh, fail } = useDrive();
+  const { openDialog, closeDialog, notify, refresh, refreshAside, fail } = useDrive();
+  // Shown as it is asked, before the server has it.
+  const change = (workspace: Workspace, now: Pick<WorkspaceChange, "name" | "hidden">) =>
+    void shownWorkspaces.change(workspace, now, () => api.updateWorkspace(workspace.id, now)).catch(fail).finally(refreshAside);
   const deeds = {
     rename(workspace: Workspace, then?: (renamed: Workspace) => void) {
       openDialog(
         <PromptDialog wide title={t("workspaces.rename")} initial={workspace.name} action={t("dialog.ok")}
           onSubmit={async (name) => {
-            const renamed = await api.updateWorkspace(workspace.id, { name });
-            refresh();
-            return then && (() => then(renamed));
+            if (name !== workspace.name) change(workspace, { name });
+            return then && (() => then({ ...workspace, name }));
           }} />,
       );
     },
-    hide(workspace: Workspace, then?: () => void) {
-      void api.updateWorkspace(workspace.id, { hidden: !workspace.hidden }).then(() => (refresh(), then?.()), fail);
+    hide(workspace: Workspace) {
+      change(workspace, { hidden: !workspace.hidden });
     },
     remove(workspace: Workspace, then?: () => void) {
       openDialog(
@@ -37,7 +40,14 @@ export function useWorkspaceDeeds() {
               <button className="text-button" onClick={closeDialog}>{t("dialog.cancel")}</button>
               <button
                 className="text-button primary"
-                onClick={() => void api.deleteWorkspace(workspace.id).then(() => (closeDialog(), then?.(), notify(t("workspaces.deleted")), refresh()), (error: unknown) => (closeDialog(), fail(error)))}
+                onClick={(event) => {
+                  // Deleted once the server says so: the button shows it was pressed meanwhile.
+                  event.currentTarget.disabled = true;
+                  void api.deleteWorkspace(workspace.id).then(
+                    () => (shownWorkspaces.gone(workspace.id), closeDialog(), then?.(), notify(t("workspaces.deleted")), refresh()),
+                    (error: unknown) => (closeDialog(), fail(error)),
+                  );
+                }}
               >
                 {t("workspaces.deleteButton")}
               </button>
@@ -57,49 +67,46 @@ export function useWorkspaceDeeds() {
 }
 
 function SeenWorkspace({ id, known }: { id: string; known?: Workspace }) {
-  const { closeDialog, tick, fail } = useDrive();
+  const { closeDialog } = useDrive();
   const deeds = useWorkspaceDeeds();
-  const [workspace, setWorkspace] = useState<Workspace | null>(known ?? null);
-  useEffect(() => {
-    let live = true;
-    api.workspaces(true).then(({ workspaces }) => {
-      if (!live) return;
-      const found = workspaces.find((one) => one.id === id);
-      if (found) setWorkspace(found);
-      else closeDialog();
-    }, (error: unknown) => live && (closeDialog(), fail(error)));
-    return () => {
-      live = false;
-    };
-  }, [id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useWorkspaces();
+  const found = all?.find((one) => one.id === id);
+  // One just made may not be among those read yet; one that was and is no more is gone.
+  const listed = useRef(false);
+  if (found) listed.current = true;
+  const workspace = found ?? (listed.current ? undefined : known);
+  const gone = !workspace && all !== null;
+  useEffect(() => void (gone && closeDialog()), [gone]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!workspace) return null;
   const again = (renamed: Workspace) => deeds.see(id, renamed);
   return <WorkspaceWindow workspace={workspace} onClose={closeDialog} onRename={() => deeds.rename(workspace, again)} onHide={() => deeds.hide(workspace)} onDelete={() => deeds.remove(workspace)} />;
 }
 
 // The person's workspaces as every list's menus name them, asked for once for what is on the page.
-let asked: { tick: number; answer: Promise<Workspace[]> } | null = null;
+let asked: { when: string; answer: Promise<Workspace[]> } | null = null;
 
 /** The workspaces files go into from their menu, where the person shows workspaces at all. */
 export function useIntoWorkspaces(): IntoWorkspaces | null {
-  const { settings, tick, openDialog, notify, refresh, fail } = useDrive();
+  const { settings, tick, aside, openDialog, notify, refresh, fail } = useDrive();
+  const when = `${tick} ${aside}`;
   const { see } = useWorkspaceDeeds();
+  const { put } = useWorkspaceFilesDeeds();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   useEffect(() => {
     if (!settings.showWorkspaces) return;
     let live = true;
-    if (asked?.tick !== tick) asked = { tick, answer: api.workspaces().then((answer) => answer.workspaces) };
+    if (asked?.when !== when) asked = { when, answer: api.workspaces().then((answer) => answer.workspaces) };
     asked.answer.then((found) => live && setWorkspaces(found), () => undefined);
     return () => {
       live = false;
     };
-  }, [settings.showWorkspaces, tick]);
+  }, [settings.showWorkspaces, when]);
+  useEffect(() => shownWorkspaces.edits.listen((edit) => setWorkspaces((now) => edit(now, "", false) ?? now)), []);
   if (!settings.showWorkspaces) return null;
   return {
-    workspaces,
+    workspaces: workspaces.filter((workspace) => !workspace.hidden),
     async add(files: DriveFile[], workspace: Workspace) {
-      const { done, failed } = await eachItem(files, (file) => api.addToWorkspace(workspace.id, file.id));
-      refresh();
+      const { done, failed } = await put(workspace.id, files);
       if (!done.length) return fail(failed[0].error);
       notify(told(t("workspaces.added"), failed));
     },

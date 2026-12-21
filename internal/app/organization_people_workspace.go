@@ -38,9 +38,13 @@ func workspacePickPeople(app core.App, readerID, organizationID, workspaceID str
 	} else if !guest {
 		return nil, permissionDenied()
 	}
-	narrowed := ""
-	if restricted {
-		narrowed = ` WHERE [[people]].[[user_id]] IN (` + restrictedVisiblePeopleSQL() + `)`
+	params := dbx.Params{"workspaceId": workspaceID, "readerId": readerID}
+	narrowed, err := restrictedPeopleKept(app, params, restricted, "[[people]].[[user_id]]")
+	if err != nil {
+		return nil, err
+	}
+	if narrowed != "" {
+		narrowed = ` WHERE ` + narrowed
 	}
 	ids := []string{}
 	err = app.DB().NewQuery(workspaceGuestSharesSQL + `
@@ -49,6 +53,6 @@ func workspacePickPeople(app core.App, readerID, organizationID, workspaceID str
 			UNION SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspaceId}
 			UNION SELECT [[account_id]] FROM [[guest_share]] WHERE [[account_id]] IS NOT NULL
 		) [[people]]` + narrowed).
-		Bind(dbx.Params{"workspaceId": workspaceID, "readerId": readerID}).Column(&ids)
+		Bind(params).Column(&ids)
 	return ids, err
 }

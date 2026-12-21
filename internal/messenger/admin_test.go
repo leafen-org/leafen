@@ -63,13 +63,13 @@ func TestAdmin(t *testing.T) {
 		t.Fatalf("a member sets the rules: %v", got)
 	}
 	ok(t, call(t, routes, admin, "admin.rules.set", map[string]string{"rules": `{"everyone":"admins","edits":0,"deletes":"admins","invites":"admins"}`}), "rules")
-	for method, args := range map[string]map[string]string{
-		"chat.postMessage": {"channel": plans, "text": "<!channel> look"},
-		"chat.delete":      {"channel": plans, "ts": ts},
-	} {
-		if got := call(t, routes, third, method, args); got["error"] != "restricted_action" {
-			t.Fatalf("%s against the rules: %v", method, got)
-		}
+	// @channel against the rules goes as its words, calling no one.
+	said := ok(t, call(t, routes, third, "chat.postMessage", map[string]string{"channel": plans, "text": "<!channel> look"}), "post")["message"].(map[string]any)
+	if said["text"] != "@channel look" {
+		t.Fatalf("@channel against the rules: %v", said["text"])
+	}
+	if got := call(t, routes, third, "chat.delete", map[string]string{"channel": plans, "ts": ts}); got["error"] != "restricted_action" {
+		t.Fatalf("chat.delete against the rules: %v", got)
 	}
 	// Where administrators alone invite, a member's is asked of them.
 	asked := ok(t, call(t, routes, third, "users.invites.send", map[string]string{"emails": "new@example.com", "message": "She knows the plans"}), "ask")["invites"].([]any)[0].(map[string]any)

@@ -15,12 +15,16 @@ import { EmailChips, splitAddresses } from "./EmailChips";
 import { whyWords } from "./FailedLine";
 import * as I from "./icons";
 import { useGuest } from "./guest";
+import { GuideLink } from "./guide";
 import { LinkSettings, LinkTab, type Link } from "./InviteLink";
 import { broadcast, useLive } from "./liveBus";
 import { PeoplePicker } from "./PeoplePicker";
 import { ReachLine } from "./ReachLine";
+import type { RawChannel } from "./raw";
 import { SelectField } from "./SelectField";
 import { FromServerLink, ServerAccounts } from "./ServerAccounts";
+import { picksIn } from "./sidebar";
+import type { TeamInfo } from "./teamWire.generated";
 import type { Word, Words } from "./words";
 
 // As Slack's window offers them: a member, or a guest of the channels picked —
@@ -42,8 +46,11 @@ export type Sent = { email: string; ok: boolean; error?: string; link?: string; 
 type Place = { id: string; name: string; isPrivate?: boolean; latest?: number };
 
 /** Opens as anything asks for it (open_invite) — for a guest, who invites
- * nobody (guest.ts), never. */
-export function Invites(props: { t: Words; workspace: string; channels: Place[]; admin: boolean; domain?: string; say: (text: string) => void }) {
+ * nobody (guest.ts), never. It invites into one workspace (place), so of the
+ * reader's channels it offers those in that one. */
+export function Invites(props: {
+  t: Words; workspace: string; place: string; picks: Place[]; every: RawChannel[]; admin: boolean; domain?: string; say: (text: string) => void;
+}) {
   // Open with nothing yet, or with the links of invitations sent again.
   const [open, setOpen] = useState<Sent[] | null>(null);
   const [emails, setEmails] = useState("");
@@ -52,7 +59,8 @@ export function Invites(props: { t: Words; workspace: string; channels: Place[];
     if (event.type === "open_invite" && !guest) (setEmails(typeof event.emails === "string" ? event.emails : ""), setOpen([]));
     if (event.type === "invite_links") setOpen(event.links as Sent[]);
   });
-  return open ? <InviteDialog {...props} given={open} emails={emails} onClose={() => setOpen(null)} /> : null;
+  if (!open) return null;
+  return <InviteDialog {...props} channels={picksIn(props.picks, props.every, props.place)} given={open} emails={emails} onClose={() => setOpen(null)} />;
 }
 
 // When a guest stops being one: the end (11:59 p.m., as Slack's window says)
@@ -95,7 +103,7 @@ function InviteDialog(props: {
   const [approval, setApproval] = useState(false);
   useEffect(() => {
     void callMethod("team.info").then((answer) => {
-      const team = answer.ok ? (answer.team as { newcomer_channels?: string[]; invites_need_approval?: boolean }) : {};
+      const team: Partial<TeamInfo> = answer.ok ? answer.team : {};
       setNewcomers(team.newcomer_channels ?? []);
       setApproval(Boolean(team.invites_need_approval));
     });
@@ -231,6 +239,7 @@ function InviteDialog(props: {
               </div>
             )}
             <div className="m-modal-buttons">
+              {guest && <GuideLink to="guests" marked>{t("guestLearn")}</GuideLink>}
               <button type="button" className="m-green" disabled={!ready || going} onClick={() => void send()}>{t(asking ? "inviteAskSend" : "sendWord")}</button>
             </div>
           </div>
@@ -255,7 +264,7 @@ export function HandOver(props: { t: Words; links: Sent[]; say: (text: string) =
       {props.links.map((one) => (
         <label key={one.email} className="m-wf-field">
           <span>{one.email}</span>
-          <span className="m-wf-row">
+          <span className="m-wf-row m-hand-over-row">
             <input readOnly value={whole(one)} onFocus={(event) => event.target.select()} />
             <button type="button" className="m-green" onClick={() => void copyText(whole(one)).then((copied) => copied && props.say(t("linkCopied")))}><I.Copy size={16} /> {t("copy")}</button>
           </span>

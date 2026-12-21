@@ -1,5 +1,6 @@
 "use client";
 
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { type MouseEvent, type ReactNode, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AppOpenedFile } from "@/components/apps/AppFileOpener";
@@ -113,7 +114,7 @@ export function AttachmentOpenLink({
       {previewOpen && (
         <ImagePreviewDialog
           src={href}
-          alt={file.name}
+          alt={shownFileName(file.name)}
           label={t("image.preview")}
           closeLabel={t("image.closePreview")}
           openLabel={t("file.openNamed", { fileName: file.name })}

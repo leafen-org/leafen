@@ -134,7 +134,7 @@
       "trashedManager": "This plugin is in the trash (deleted for good on {{date}}). You can restore it in Server admin → Apps → Installed.",
       "revoked": "An app catalog revoked this version, so the plugin stopped. Ask an administrator to update it to another version.",
       "platformRevoked": "An app catalog revoked this version, so the app stopped. Ask an administrator to update it to another version.",
-      "revokedManager": "An app catalog revoked this version, so the plugin stopped. Update it to another version in Server admin → Apps → Installed to use it again.",
+      "revokedManager": "An app catalog revoked this version, so the plugin stopped. Update it to another version in Server admin → Apps → Installed, then turn it on to use it again.",
       "notGranted": "You aren’t among the people who may use this plugin. Ask an administrator.",
       "platformNotGranted": "You aren’t among the people who may use this app. Ask an administrator.",
       "notGrantedManager": "You aren’t among the people who may use this plugin yet. An organization’s owner or IT admin turns it on in Settings → Organization → Page plugins; for workspaces outside an organization, it’s in Server admin → Apps → Installed.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "This app is turned off in this organization’s pages. The organization’s owner or an IT admin can turn it back on in Settings → Organization → Page plugins.",
       "openOrganizationApps": "Open the organization’s page plugins",
       "platformStoppedManager": "This app is stopped. You can turn it back on in Server admin → Apps → Installed.",
-      "platformRevokedManager": "An app catalog revoked this version, so the app stopped. Install another version in Server admin → Apps to use it again.",
+      "platformRevokedManager": "An app catalog revoked this version, so the app stopped. Install another version in Server admin → Apps, then turn it on to use it again.",
       "platformNotGrantedManager": "You aren’t among the people who may use this app yet. Who may use it is set in Server admin → Apps → Installed."
     },
     "unreachableTitle": "Couldn’t open the plugin",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Back to {{name}}",
     "loading": "Opening the plugin…",
     "serviceLoading": "Opening the editor…",
     "consent": "First agree to what this plugin may do, on its own screen.",

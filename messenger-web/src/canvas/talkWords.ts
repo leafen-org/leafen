@@ -1,12 +1,12 @@
-// The words comments are on, marked in a canvas as Slack's: those chosen, or
+// The words comments and reactions are on, marked in a canvas as Slack's: those chosen, or
 // the whole line. They are found by what was quoted in the block it was
 // quoted from, so nothing is written in the canvas for a comment.
 import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-/** Words commented on: the block's ID, what was quoted, and the thread ("" for one not started yet). */
-export type Said = { anchor: string; quote: string; talk: string };
+/** Words commented on: the block's ID, what was quoted, and the thread ("" for one not started yet); reacted on, only underlined. */
+export type Said = { anchor: string; quote: string; talk: string; reacted?: boolean };
 
 export const saidKey = new PluginKey<{ said: Said[]; marks: DecorationSet }>("canvas-said");
 
@@ -33,7 +33,7 @@ function marksOf(doc: Node, said: Said[]): DecorationSet {
     const id = node.attrs.id as string | undefined;
     if (id) for (const one of said) if (one.anchor === id) {
       const [from, to] = placeOf(node, at, one.quote);
-      if (to > from) marks.push(Decoration.inline(from, to, { class: "m-canvas-said", "data-talk": one.talk }));
+      if (to > from) marks.push(Decoration.inline(from, to, { class: one.reacted ? "m-canvas-reacted" : "m-canvas-said", "data-talk": one.talk }));
     }
     return true;
   });

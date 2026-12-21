@@ -11,8 +11,11 @@ import { SettingsChipIcon } from "./SettingsFilterChip";
 import styles from "./WorkspaceGroups.module.css";
 
 /** Who manages a group. */
-export type WorkspaceGroupType = "user_managed" | "admin_managed";
-export const workspaceGroupTypes: readonly WorkspaceGroupType[] = ["user_managed", "admin_managed"];
+export type WorkspaceGroupType = "user_managed" | "admin_managed" | "company";
+const workspaceGroupTypes: readonly WorkspaceGroupType[] = ["user_managed", "admin_managed"];
+export const workspaceGroupTypeLabels: Record<WorkspaceGroupType, string> = {
+  user_managed: "groupTypeUserManaged", admin_managed: "groupTypeAdminManaged", company: "groupTypeCompany",
+};
 
 /**
  * "그룹 유형 ⌄" over the group list: a 320px card under it, "그룹 유형" with "모두 선택" across its head,
@@ -21,10 +24,12 @@ export const workspaceGroupTypes: readonly WorkspaceGroupType[] = ["user_managed
  * group. The chip is blue while it filters. On a touch screen the card is
  * the sheet the other settings choices rise on there (SettingsTouchChoice):
  * its name with a blue "적용", the two kinds ticked as pressed, then "모두
- * 선택" and "지우기".
+ * 선택" and "지우기". A workspace with company groups has a third kind for them.
  */
-export function WorkspaceGroupTypeFilter({ value, onChange }: {
+export function WorkspaceGroupTypeFilter({ value, withCompany, onChange }: {
   value: readonly WorkspaceGroupType[];
+  /** Company groups are among the groups listed. */
+  withCompany: boolean;
   onChange(next: WorkspaceGroupType[]): void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -40,6 +45,7 @@ export function WorkspaceGroupTypeFilter({ value, onChange }: {
     kind: "menu", inside: () => [buttonRef.current], onEscape: close, onOutsidePress: close, initialFocus: "first",
   });
   const label = t("groupsTypeFilter");
+  const types: readonly WorkspaceGroupType[] = withCompany ? [...workspaceGroupTypes, "company"] : workspaceGroupTypes;
   return (
     <>
       <button ref={buttonRef} type="button" className={chipStyles.chip} data-active={value.length ? true : undefined}
@@ -54,14 +60,14 @@ export function WorkspaceGroupTypeFilter({ value, onChange }: {
           action={{ label: t("groupsTypeApply"), onPress: () => { onChange(ticked); close(); } }}>
           <div className={sheetStyles.stack}>
             <PhoneSheetGroup>
-              {workspaceGroupTypes.map((type) => (
-                <PhoneSheetRow key={type} label={t(type === "user_managed" ? "groupTypeUserManaged" : "groupTypeAdminManaged")} more={false}
+              {types.map((type) => (
+                <PhoneSheetRow key={type} label={t(workspaceGroupTypeLabels[type])} more={false}
                   value={ticked.includes(type) ? <CheckIcon size="regular" aria-hidden="true" /> : undefined}
                   onPress={() => setTicked((current) => current.includes(type) ? current.filter((item) => item !== type) : [...current, type])} />
               ))}
             </PhoneSheetGroup>
             <PhoneSheetGroup>
-              <PhoneSheetRow label={t("groupsTypeSelectAll")} more={false} onPress={() => setTicked([...workspaceGroupTypes])} />
+              <PhoneSheetRow label={t("groupsTypeSelectAll")} more={false} onPress={() => setTicked([...types])} />
               <PhoneSheetRow label={t("groupsTypeClear")} more={false} onPress={() => { setTicked([]); onChange([]); close(); }} />
             </PhoneSheetGroup>
           </div>
@@ -72,16 +78,16 @@ export function WorkspaceGroupTypeFilter({ value, onChange }: {
           style={{ position: "fixed", ...popoverPlacementStyle(place) }}>
           <div className={styles.typeHead}>
             <span>{label}</span>
-            <button type="button" onClick={() => setTicked([...workspaceGroupTypes])}>{t("groupsTypeSelectAll")}</button>
+            <button type="button" onClick={() => setTicked([...types])}>{t("groupsTypeSelectAll")}</button>
           </div>
-          {workspaceGroupTypes.map((type) => (
+          {types.map((type) => (
             <label key={type} className={styles.typeRow}>
               <input type="checkbox" checked={ticked.includes(type)}
                 onChange={(event) => {
                   const on = event.currentTarget.checked;
                   setTicked((current) => on ? [...current.filter((item) => item !== type), type] : current.filter((item) => item !== type));
                 }} />
-              <span>{t(type === "user_managed" ? "groupTypeUserManaged" : "groupTypeAdminManaged")}</span>
+              <span>{t(workspaceGroupTypeLabels[type])}</span>
             </label>
           ))}
           <div className={styles.typeFoot}>

@@ -9,10 +9,12 @@ import (
 )
 
 // App configuration tokens, as Slack's: a person makes one for a workspace
-// (the messenger's own apps.configTokens.create, as Slack's app settings'
-// Generate Token) and calls apps.manifest.* with it for twelve hours; its
-// refresh token, given to tooling.tokens.rotate, answers a new pair and
-// ends the old.
+// of theirs (the messenger's own apps.configTokens.create, as Slack's app
+// settings' Generate Token, which ends the one they made before there) and
+// calls apps.manifest.* with it for twelve hours; its refresh token, given
+// to tooling.tokens.rotate, answers a new pair and ends the old. The Slack
+// CLI is given pairs of its own as it logs in (hosted_login.go), each its
+// own set, which neither ends one made here nor is ended by it.
 
 const configLife = 12 * 60 * 60
 
@@ -21,18 +23,19 @@ func (w *web) registerConfigTokens(api *slackapi.API) {
 	api.Handle("tooling.tokens.rotate", slackapi.Method{Effect: slackapi.Changing, Run: w.toolingRotate})
 }
 
-// configPair makes a person's configuration token and its refresh token.
-func (w *web) configPair(ctx context.Context, data *store.Store, user int64, userID, workspace string) (slackapi.Result, error) {
+// configPair makes a person's configuration token and its refresh token, of
+// a set, in place of that set's.
+func (w *web) configPair(ctx context.Context, data *store.Store, user int64, userID, workspace, set string) (slackapi.Result, error) {
 	token, refresh := newSecret("xoxe.xoxp-1-", 32), newSecret("xoxe-1-", 32)
 	now := w.now()
 	if err := data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.RevokeConfigTokens(user, workspace, now); err != nil {
+		if err := writer.RevokeConfigTokens(user, workspace, set, now); err != nil {
 			return err
 		}
-		if err := writer.AddConfigToken(token, "config", user, workspace, now.Unix()+configLife, now); err != nil {
+		if err := writer.AddConfigToken(token, "config", user, workspace, set, now.Unix()+configLife, now); err != nil {
 			return err
 		}
-		return writer.AddConfigToken(refresh, "refresh", user, workspace, 0, now)
+		return writer.AddConfigToken(refresh, "refresh", user, workspace, set, 0, now)
 	}); err != nil {
 		return nil, err
 	}
@@ -47,7 +50,15 @@ func (w *web) configTokensCreate(ctx context.Context, call *slackapi.Call) (slac
 	if call.Token != nil {
 		return nil, slackapi.Refuse("not_allowed_token_type")
 	}
-	return w.configPair(ctx, me.data, me.user.PK, me.user.ID, me.workspace.ID)
+	// One of the person's workspaces named, its token is made for there.
+	place := me.workspace
+	if team := arg(call, "team_id"); team != "" {
+		var in bool
+		if place, in = me.in(team); !in {
+			return nil, slackapi.Refuse("team_access_not_granted")
+		}
+	}
+	return w.configPair(ctx, me.data, me.user.PK, me.user.ID, place.ID, "")
 }
 
 // toolingRotate trades a configuration token's refresh token for a new pair.
@@ -74,7 +85,7 @@ func (w *web) toolingRotate(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	return w.configPair(ctx, data, me.user.PK, me.user.ID, workspace)
+	return w.configPair(ctx, data, me.user.PK, me.user.ID, workspace, store.ConfigSet(kept.Scopes))
 }
 
 // configCaller is the person a configuration token calls as.

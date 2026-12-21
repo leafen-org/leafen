@@ -1,8 +1,8 @@
 // The download status at the page's foot, as the original's ("Preparing
 // download"): a folder, or several items, zipping before the browser takes
 // them, stopped from its line; once ready it says how many files it zipped,
-// marked done, and one that failed says so, until the panel is closed or the
-// line taken away. ⌥G then A brings the keyboard here.
+// marked done, and one that failed says so and why, until the panel is closed
+// or the line taken away. ⌥G then A brings the keyboard here.
 import { useState } from "react";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
@@ -42,7 +42,10 @@ function Line({ one }: { one: Download }) {
   return (
     <div className={`upload-row download-row ${one.state === "zipping" ? "running" : one.state}`} role="group" aria-label={said}>
       <KindIcon kind="archive" />
-      <span className="file-name" title={one.error}>{said}</span>
+      <span className="upload-said">
+        <span className="file-name">{said}</span>
+        {one.state === "failed" && one.error && <span className="upload-why">{one.error}</span>}
+      </span>
       <span className="grow" />
       {one.state === "zipping" ? (
         <button className="icon-button small upload-ring download-ring" aria-label={t("download.cancel")} title={t("download.cancel")} onClick={one.cancel}>

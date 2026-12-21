@@ -10,9 +10,10 @@ import (
 // Migration 994 walks a workspace's blocks that hold a file latest first:
 // the list of the files a person can read (workspace_documents_filter.go)
 // reads every kind of them, pictures, films and sounds too, one batch at a
-// time from where the last one ended. The documents' own index holds file and
-// PDF blocks alone; without this one a list of every kind read all the
-// workspace's blocks for each batch.
+// time from where the last one ended. The documents' own index holds the
+// blocks that list a document alone (workspace_document_holders_schema.go),
+// pictures, films and sounds left out; without this one a list of every
+// kind read all the workspace's blocks for each batch.
 
 // workspaceFileHolders are the blocks that hold a file, as the index keeps
 // them; the list's read names them in this same order, as SQLite uses a

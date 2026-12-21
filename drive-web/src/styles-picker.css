@@ -4,15 +4,19 @@
 .dialog-picker .picker-list { flex: 1; min-height: 0; max-height: none; }
 .dialog-picker .picker-row { padding: 4px 8px 4px 12px; line-height: 20px; }
 .dialog-picker .picker-row .icon-button.small { width: 24px; height: 24px; }
-.dialog-picker .tabs { gap: 0; margin: 0 -25px; padding: 0 0 0 8px; }
-.dialog-picker .tabs .tab { height: 47px; }
+.dialog-picker .tabs { gap: 0; margin: 0 -25px; padding-inline-start: 9px; }
+/* A tab's words stand in the middle of it, a line as wide as they are under the one chosen, as the original's. */
+.dialog-picker .tabs .tab { position: relative; height: 47px; padding-block: 0; border: 0; }
+.dialog-picker .tabs .tab.selected::after { content: ""; position: absolute; inset-inline: 16px; inset-block-end: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 .dialog-picker .picker-list { margin: 0 1px 0 -25px; overflow-x: hidden; }
 .dialog-picker .picker-row > button { visibility: hidden; }
 .dialog-picker .picker-row:is(:hover, :focus-within, .selected) > button { visibility: visible; }
+/* Where nothing can be pointed at, a row's menu and its way in always stand, large enough to press; its action comes once it is picked. */
+@media (hover: none), (pointer: coarse) { .dialog-picker .picker-row > .icon-button.small { visibility: visible; width: 32px; height: 32px; } }
 .picker-go { height: 28px; min-width: 64px; padding: 0 12px; border-radius: 14px; }
 /* On a row pointed at, as the original's: a white pill without a line. */
 .outline-button.picker-go { border-color: transparent; background: var(--panel); }
-.dialog-picker .tabs + .picker-list { margin-top: -5px; }
+.dialog-picker .tabs + .picker-list { margin-top: -3px; }
 /* The picker's search, as the original's: back, then a 36-high pill with its field 16/24, where the tabs were. */
 .picker-search { display: flex; align-items: center; gap: 10px; height: 47px; margin: 0 -4px 0 -19px; }
 /* A dialog's main button turned off is grey, as the original's, not a paler blue. */
@@ -32,19 +36,19 @@
 /* Under its picture, 14/20 in the text's own colour, as the original's. */
 .picker-search-empty { display: grid; justify-items: center; gap: 12px; padding-top: 48px; color: var(--text); }
 .picker-search-empty p { margin: 0; font-size: 14px; line-height: 20px; }
-.tabs > .picker-find { margin-right: 4px; align-self: center; }
+.tabs > .picker-find { align-self: center; margin: 7px 0 0; margin-inline-end: 13px; }
 /* Rows from the dialog's left edge, rounded at their right end; the one picked says its name in the accent, as the original's. */
-.dialog-picker .picker-row { min-height: 32px; padding: 2px 1px 2px 15px; gap: 6px; border-radius: 0 16px 16px 0; }
+.dialog-picker .picker-row { min-height: 32px; padding: 2px 1px 2px 15px; gap: 12px; border-radius: 0 16px 16px 0; }
 .dialog-picker .picker-row.selected > .grow { color: var(--accent); }
-.dialog-picker .picker-row > .icon-button { margin-left: -4px; }
+.dialog-picker .picker-row > .icon-button { margin-inline-start: -10px; }
 .picker-current { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 /* The foot's own line over the buttons, as the original's: 12/500, the hint with the mark, or the way with arrows, the folder picked darkest. */
 .dialog-picker .dialog-actions { flex-wrap: wrap; row-gap: 0; }
 .picker-path {
-  flex: 1 0 100%; display: flex; align-items: center; gap: 2px; min-width: 0; position: relative; top: -4px; height: 28px; margin-left: -2px;
+  flex: 1 0 100%; display: flex; align-items: center; gap: 2px; min-width: 0; height: 28px; margin-left: -2px;
   color: var(--muted); font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap;
 }
-.picker-path > img { flex: none; margin: 0 7px 0 3px; }
+.picker-path > img { flex: none; width: 26px; height: 17px; margin-inline-end: -2px; object-fit: contain; }
 .picker-path:has(> img), .picker-path > .here { color: var(--text); }
 .picker-path > span { overflow: hidden; text-overflow: ellipsis; }
 .picker-path > svg { flex: none; }
@@ -54,7 +58,7 @@
 .picker-walk { display: flex; align-items: center; gap: 10px; height: 47px; margin: 0 -13px 0 -15px; font-weight: 500; }
 /* The place one moves from, as the original's: a chip 32 high with its folder, the tabs or the way back 5 under it. */
 .dialog-picker .picker-current { margin-top: 4px; }
-.picker-here { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px 0 10px; border-color: var(--outline); color: var(--text); }
+.picker-here { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px 0 8px; border-color: var(--outline); color: var(--text); }
 .dialog-picker .picker-current + * { margin-top: -7px; }
 .picker-walk > .icon-button:first-child { width: 32px; height: 32px; }
 .picker-where { display: flex; align-items: center; min-height: 28px; margin: -4px -25px 0; padding: 0 18px; border-bottom: 1px solid var(--line); }
@@ -71,7 +75,7 @@
 .picker-cols > button + button { padding: 0 8px; }
 .dialog-picker .picker-list.walking { margin-right: -25px; margin-left: -24px; scrollbar-gutter: stable; }
 .dialog-picker .picker-list.walking .picker-row { margin-right: 9px; padding-left: 14px; border-radius: 0 16px 16px 0; }
-.picker-list.walking .picker-row:has(.picker-date) > .grow { flex: 0 0 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-list.walking .picker-row:has(.picker-date) > .grow { flex: 0 0 248px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-date { flex: 1; min-width: 0; }
 .picker-row.off { opacity: 0.38; cursor: default; }
 .picker-row.off .kind-icon { margin: 0 2px; }
@@ -93,3 +97,15 @@
 .pick-question p { margin: 0 0 24px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .pick-question .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .pick-question .text-button { min-width: 64px; height: 40px; padding: 0 12px; justify-content: center; color: var(--accent); }
+
+/* A move into a shared drive, asked as the original asks it: 448 across and rounded 8, its title two lines at most, a 44 picture
+   beside how many items, and what changes a line each under a 24 icon; Cancel and Move 40 high. */
+.dialog.dialog-toDrive { width: min(448px, calc(100vw - 32px)); padding: 25px 24px 23px; border-radius: 8px; gap: 0; }
+.dialog-toDrive .dialog-body { margin-block-start: 16px; }
+.to-drive { display: grid; grid-template-columns: 44px 1fr; column-gap: 8px; }
+.to-drive > .icon { color: var(--accent); }
+.to-drive-count { margin: 18px 0 0; font-weight: 500; }
+.to-drive-list { display: grid; gap: 18px; margin: 10px 0 0; padding: 0; padding-inline-end: 40px; list-style: none; }
+.to-drive-list li { display: grid; grid-template-columns: 24px 1fr; column-gap: 14px; align-items: start; color: var(--muted); }
+.to-drive-list .icon { color: var(--text); }
+.dialog-toDrive .dialog-actions { margin-block-start: 24px; gap: 8px; }

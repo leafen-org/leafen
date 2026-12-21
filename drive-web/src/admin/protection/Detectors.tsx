@@ -65,7 +65,8 @@ function DetectorDialog({ detector: given, close, done, notify }: { detector: De
   const kept = given.words ? { ...detector, words: listed } : detector;
   const whole = detector.displayName.trim() && (given.words ? listed.length > 0 : detector.regularExpression?.trim());
   const tryIt = () => void protectionApi.test(detector.regularExpression ?? "", sample).then(
-    ({ count, found }) => setTried(count ? t("dlp.tryFound", { count, found: found.join(", ") }) : t("dlp.tryNone")), failed(notify, { invalid: "dlp.badExpression" }));
+    // Found is null where nothing is: a count says which.
+    ({ count, found }) => setTried(count ? t("dlp.tryFound", { count, found: found!.join(", ") }) : t("dlp.tryNone")), failed(notify, { invalid: "dlp.badExpression" }));
   return (
     <Dialog title={t(given.id ? "dlp.editDetector" : given.words ? "dlp.addWordList" : "dlp.addExpression")} onClose={close} actions={
       <>

@@ -52,9 +52,9 @@ func serveNotionAnswer(event *core.RequestEvent, serve func() error) error {
 	event.Response = writer
 	notionRequestID(event)
 	err := serve()
-	if err != nil && !writer.decided && isSQLiteBusyError(err) {
-		// A write a route passed on unanswered is answered as any that
-		// waited out its time (notionCompatibilityErrorWithData).
+	if err != nil && !writer.decided && (isSQLiteBusyError(err) || storageFailure(err)) {
+		// A failure of the database a route passed on unanswered is
+		// answered as any other (notionCompatibilityErrorWithData).
 		err = notionRequestNotCompleted(event, err)
 	}
 	event.Response = original

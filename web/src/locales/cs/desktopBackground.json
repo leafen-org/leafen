@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Zkratka musí obsahovat Option, Control nebo Command",
   "shortcutModifierWindows": "Zkratka musí obsahovat Control nebo Alt",
   "shortcutTaken": "{{shortcut}} se již používá",
+  "shortcutRefusedLinux": "{{shortcut}} nelze použít: používá ho jiná aplikace nebo ho tento desktop nepřidělil aplikaci Leafen. Vyberte jinou zkratku nebo otevřete vyhledávání z ikony Leafen v oznamovací oblasti.",
   "failed": "Nastavení se nepodařilo změnit. Zkuste to znovu.",
   "finishSkipped": "Dokončete, co bylo při instalaci přeskočeno",
   "finishSkippedSection": "Instalace",

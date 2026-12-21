@@ -281,7 +281,11 @@ func requestPageAccess(app core.App, requesterID, pageID, roleName string) (acce
 	return accessRequestResponseFor(app, stored, requesterID)
 }
 
+// requestGuestInvite asks the workspace's owners to let someone onto a page,
+// or — asked from the share window of a database in it (DatabaseID), as that
+// window's own shares are — to its database alone.
 func requestGuestInvite(app core.App, requesterID, pageID string, input accessRequestGuestInput) (accessRequestResponse, error) {
+	input.DatabaseID = strings.TrimSpace(input.DatabaseID)
 	input.PrincipalType = strings.TrimSpace(input.PrincipalType)
 	input.PrincipalID = strings.TrimSpace(input.PrincipalID)
 	if input.PrincipalType == publicMutationPrincipalEmail {
@@ -306,7 +310,7 @@ func requestGuestInvite(app core.App, requesterID, pageID string, input accessRe
 	if !ok {
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "message is text of at most %d characters", accessRequestMessageRunes)
 	}
-	authorization, err := authorizeGuestInviteRequester(app, requesterID, pageID)
+	authorization, err := authorizeGuestInviteRequester(app, requesterID, pageID, input.DatabaseID)
 	if err != nil {
 		return accessRequestResponse{}, err
 	}
@@ -336,7 +340,8 @@ func requestGuestInvite(app core.App, requesterID, pageID string, input accessRe
 	}
 	stored, err := askGuestInvite(app, authorization.Page, storedAccessRequest{
 		WorkspaceID: authorization.Workspace.WorkspaceID, Kind: accessRequestKindGuest, RequesterID: requesterID,
-		PageID: pageID, PrincipalType: input.PrincipalType, PrincipalID: input.PrincipalID, Role: input.Role, Message: message,
+		PageID: pageID, ContainerID: input.DatabaseID,
+		PrincipalType: input.PrincipalType, PrincipalID: input.PrincipalID, Role: input.Role, Message: message,
 	})
 	if err != nil {
 		return accessRequestResponse{}, err

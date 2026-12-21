@@ -264,7 +264,7 @@ func appPackagePath(entry *zip.File) (string, string) {
 	}
 	// An app on the app platform's package is the platform's to install, not a page plugin.
 	if name == "leafen-service-app.json" {
-		return "", "this is an app for the app platform, not a page plugin: install it in Server admin › Apps › Add app › ⋯ › Install from file, " +
+		return "", "this is an app for the app platform, not a page plugin: install it in Server admin › Apps › Browse › ⋯ › Install from file, " +
 			"or have an agent connected to Leafen send it to platform-admin-install-app"
 	}
 	return "", fmt.Sprintf("%q isn't under ui/, workers/, data/, templates/ or site/", name)

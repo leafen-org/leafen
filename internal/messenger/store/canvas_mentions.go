@@ -1,6 +1,11 @@
 package store
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+)
 
 // stepCanvasMentions keeps who a canvas's sections name and were told of it,
 // so each is told once, when first named there (Slack's document_mention).
@@ -32,16 +37,37 @@ func (store *Store) CanvasMentionsTold(ctx context.Context, file int64) (map[[2]
 	return told, rows.Err()
 }
 
-// SetCanvasMentions keeps who a canvas names now: one named again after
-// being taken out is told again.
-func (w *Writer) SetCanvasMentions(file int64, now [][2]string) error {
-	if _, err := w.exec(`DELETE FROM canvas_mentions WHERE file = ?`, file); err != nil {
-		return err
+// ChangeCanvasMentions keeps who a canvas names as it changed: those newly
+// named, and those no longer — one named again after being taken out is
+// told again.
+func (w *Writer) ChangeCanvasMentions(file int64, added, gone [][2]string) error {
+	for _, one := range gone {
+		if _, err := w.exec(`DELETE FROM canvas_mentions WHERE file = ? AND user = ? AND section = ?`, file, one[0], one[1]); err != nil {
+			return err
+		}
 	}
-	for _, one := range now {
+	for _, one := range added {
 		if _, err := w.exec(`INSERT INTO canvas_mentions (file, user, section) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, file, one[0], one[1]); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// CanvasMention is what an activity item of someone named in a canvas keeps:
+// the canvas's ID, the section they are named in and its words then.
+type CanvasMention struct {
+	File    string `json:"file"`
+	Section string `json:"section"`
+	Line    string `json:"line"`
+}
+
+// NoteCanvasMention puts on someone's activity that a person named them in a
+// section of a canvas: one item a canvas, the latest section in it.
+func (w *Writer) NoteCanvasMention(user, file, editor int64, one CanvasMention, at time.Time) error {
+	detail, err := json.Marshal(one)
+	if err != nil {
+		return err
+	}
+	return w.putActivity(user, Activity{Key: fmt.Sprintf("v:%d", file), Kind: ActivityCanvas, Actor: editor, Detail: string(detail), At: at.UnixMicro()})
 }

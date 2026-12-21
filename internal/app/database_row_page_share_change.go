@@ -108,7 +108,7 @@ func databaseRowPageShareChange(
 	change := publicMutationInput{Role: input.Role, PermissionID: strings.TrimSpace(input.PermissionID)}
 	switch input.Action {
 	case "grant":
-		grantee, err := databaseRowPageGrantee(app, input.PrincipalID)
+		grantee, err := databaseRowPageGrantee(app, authority.WorkspaceID, input.PrincipalID)
 		if err != nil {
 			return change, err
 		}

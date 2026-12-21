@@ -405,7 +405,7 @@ func loadDatabaseToolbarTemplateRowResponse(
 	}
 	return databaseToolbarTemplateRowCreateResponse{
 		RequestID: requestID, RowID: rowID, DataSourceID: authority.DataSourceID,
-		Position: authority.Position, Values: values,
+		Position: authority.Position, Values: rowGraphValuesAsRead(app, principalID, values),
 		Icon: authority.Icon, IconType: authority.IconType, Duplicate: duplicate, CopyingDatabases: copying,
 	}, nil
 }

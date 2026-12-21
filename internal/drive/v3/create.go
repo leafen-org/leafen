@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"leafen.org/leafen/internal/drive/store"
+	"leafen.org/leafen/internal/filenames"
 )
 
 // createFile answers files.create without content: a folder, a shortcut,
@@ -43,8 +44,12 @@ func (api *API) createFile(response http.ResponseWriter, request *http.Request, 
 	api.answerFile(response, request, person, id, http.StatusOK)
 }
 
-// nameOr is a name, or what an item is called whose name says nothing.
+// nameOr is a name as an item keeps it — what shows of it, by the rule
+// every file name is kept by (filenames.Kept), so no direction mark or
+// override makes a program's name read as a document's —, or what an item is
+// called whose name says nothing.
 func nameOr(name, mimeType string) string {
+	name = filenames.Kept(name)
 	switch {
 	case !blankName(name):
 		return name
@@ -183,6 +188,17 @@ func (api *API) insertFile(ctx context.Context, q querier, person member, wanted
 	if err != nil {
 		return "", err
 	}
+	// A copy given the properties of the item it copies names nothing new (property_items.go).
+	keptProperties, keptAppProperties := sql.NullString{}, sql.NullString{}
+	if wanted.copyOf != nil {
+		keptProperties, keptAppProperties = wanted.copyOf.Properties, wanted.copyOf.AppProperties
+	}
+	if err := api.mayName(ctx, q, person, keptProperties, wanted.Properties); err != nil {
+		return "", err
+	}
+	if err := api.mayName(ctx, q, person, keptAppProperties, wanted.AppProperties); err != nil {
+		return "", err
+	}
 	var size, md5, sha, revision any
 	if body != nil {
 		size, md5, sha, revision = body.size, body.md5, body.sha256, NewID()
@@ -268,7 +284,9 @@ func ownerIn(parent *file, person member) any {
 	return person.UserID
 }
 
-// insertRevision keeps a version of an item's content.
+// insertRevision keeps a version of an item's content, with the name it came
+// under as every file name is kept (filenames.Kept): a version's download
+// goes by it.
 func insertRevision(ctx context.Context, q querier, id, fileID string, person member, mimeType string, body *content, modified string) error {
 	ref, err := recordContent(ctx, q, body)
 	if err != nil {
@@ -276,7 +294,7 @@ func insertRevision(ctx context.Context, q querier, id, fileID string, person me
 	}
 	_, err = q.ExecContext(ctx, `INSERT INTO revisions (id, file_id, modified_time, last_modifying_user_id,
 		mime_type, size, md5_checksum, sha256_checksum, sha1_checksum, original_filename, blob, received_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, fileID, modified, person.UserID, mimeType, body.size, body.md5, body.sha256, nullIfEmpty(body.sha1), nullIfEmpty(body.originalName), ref, Now())
+		id, fileID, modified, person.UserID, mimeType, body.size, body.md5, body.sha256, nullIfEmpty(body.sha1), nullIfEmpty(filenames.Kept(body.originalName)), ref, Now())
 	if err != nil {
 		return err
 	}

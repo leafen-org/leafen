@@ -43,17 +43,20 @@ import (
 const MorphemeMark = '\uE003'
 
 // KoreanSpan is a stretch of a word of Korean, in characters, and the
-// morphemes search finds it by.
+// morphemes search finds it by; Stem is one that is a verb's or an adjective's
+// stem, which takes an ending after it and stands for no word alone.
 type KoreanSpan struct {
 	Start, End int
 	Morphemes  []string
+	Stem       bool
 }
 
 type koreanReader struct {
 	tokenizer *tokenizer.Tokenizer
 	// kept is, for each of the dictionary's words, whether its first part
-	// of speech is one search keeps.
-	kept []uint64
+	// of speech is one search keeps; stems, whether it is a verb's or an
+	// adjective's stem.
+	kept, stems []uint64
 	// made are the words made of others — a compound, an inflected form, an
 	// analysed one — by their IDs in order, each with where its parts start
 	// in parts: each part its form and a byte, koreanPartKept or
@@ -132,11 +135,14 @@ func loadKoreanReader() *koreanReader {
 		log.Printf("leafen: search reads the whole Korean dictionary, its table of made words doesn't fit (%v); go run ./cmd/leafen-korean-table -write makes it again", err)
 		table.made, table.at, table.parts = koreanMadeOf(read.Contents)
 	}
-	reader := &koreanReader{kept: make([]uint64, (len(read.Morphs)+63)/64), made: table.made, at: table.at, parts: table.parts}
+	reader := &koreanReader{kept: make([]uint64, (len(read.Morphs)+63)/64), stems: make([]uint64, (len(read.Morphs)+63)/64), made: table.made, at: table.at, parts: table.parts}
 	names := read.POSTable.NameList
 	for id := range read.Morphs {
 		if tags := read.POSTable.POSs[id]; len(tags) > 0 && int(tags[0]) < len(names) && koreanTagKept(names[tags[0]]) {
 			reader.kept[id/64] |= 1 << (id % 64)
+			if koreanTagStem(names[tags[0]]) {
+				reader.stems[id/64] |= 1 << (id % 64)
+			}
 		}
 	}
 	// What the reading needs is kept above; the parts of speech of every
@@ -179,6 +185,12 @@ func koreanTagKept(tags string) bool {
 	return true
 }
 
+// koreanTagStem is whether a part of speech is a verb's or an adjective's stem
+// alone, no ending with it.
+func koreanTagStem(tags string) bool {
+	return tags == "VV" || tags == "VA" || tags == "VX"
+}
+
 // madeParts is a word's parts, its form and whether search keeps it each,
 // when it is made of others.
 func (reader *koreanReader) madeParts(id int) ([]string, []bool, bool) {
@@ -219,7 +231,8 @@ func (reader *koreanReader) read(word string) []KoreanSpan {
 			forms, kept, made := reader.madeParts(token.ID)
 			if !made {
 				if reader.kept[token.ID/64]&(1<<(token.ID%64)) != 0 && KoreanHolds(token.Surface) {
-					spans = append(spans, KoreanSpan{Start: token.Start, End: token.End, Morphemes: []string{token.Surface}})
+					spans = append(spans, KoreanSpan{Start: token.Start, End: token.End, Morphemes: []string{token.Surface},
+						Stem: reader.stems[token.ID/64]&(1<<(token.ID%64)) != 0})
 				}
 				continue
 			}
@@ -270,6 +283,19 @@ const (
 // dictionary reads as a word, with the morphemes search keeps of it; none
 // while the dictionary can't be read.
 func KoreanSpans(word string) []KoreanSpan {
+	// A longer one is its pieces', each kept as a word is: what is kept
+	// stays as small as a word, however long a run without a space.
+	if utf8.RuneCountInString(word) > koreanWordRunes {
+		var spans []KoreanSpan
+		runes := []rune(word)
+		for start := 0; start < len(runes); start += koreanWordRunes {
+			for _, span := range KoreanSpans(string(runes[start:min(start+koreanWordRunes, len(runes))])) {
+				span.Start, span.End = span.Start+start, span.End+start
+				spans = append(spans, span)
+			}
+		}
+		return spans
+	}
 	koreanRead.Lock()
 	spans, known := koreanRead.spans[word]
 	koreanRead.Unlock()
@@ -280,14 +306,7 @@ func KoreanSpans(word string) []KoreanSpan {
 	if reader == nil {
 		return nil
 	}
-	runes := []rune(word)
-	for start := 0; start < len(runes); start += koreanWordRunes {
-		piece := runes[start:min(start+koreanWordRunes, len(runes))]
-		for _, span := range reader.read(string(piece)) {
-			span.Start, span.End = span.Start+start, span.End+start
-			spans = append(spans, span)
-		}
-	}
+	spans = reader.read(word)
 	koreanRead.Lock()
 	if len(koreanRead.spans) >= koreanReadMost {
 		clear(koreanRead.spans)

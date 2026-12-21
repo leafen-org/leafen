@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -46,7 +47,7 @@ export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", m
   onRetry?: () => Promise<void>;
 }) {
   const { t } = useTranslation(["importDialog", "common"]);
-  const shown = missing.slice(0, MISSING_SHOWN).join(", ");
+  const shown = missing.slice(0, MISSING_SHOWN).map(fileNameInLine).join(", ");
   const files = missing.length
     ? t("importDialog:batch.filesMissing", {
       count: missing.length,

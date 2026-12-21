@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -54,9 +55,9 @@ export function MyTaskSourcesDialog({ candidates, picked: initial, onSave, onClo
   const max = databaseToolbarConfigBounds.myTaskMaxSources;
   const byId = useMemo(() => new Map(candidates.map((source) => [source.dataSourceId, source])), [candidates]);
   // A task database with no name is called as an untitled database is.
-  const name = (source: DatabaseMyTaskSource) => source.title || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
+  const name = (source: DatabaseMyTaskSource) => titleWithClosedMentions(source.title) || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
   // The pages above it hold a database in their bodies, so each is a page.
-  const path = (source: DatabaseMyTaskSource) => source.path.map((title) => title || untitledPageDisplayTitle("page")).join(" / ");
+  const path = (source: DatabaseMyTaskSource) => source.path.map((title) => titleWithClosedMentions(title) || untitledPageDisplayTitle("page")).join(" / ");
   const words = query.trim().toLowerCase();
   const choices = candidates.filter((source) => !picked.includes(source.dataSourceId)
     && (!words || `${name(source)} ${path(source)}`.toLowerCase().includes(words)));

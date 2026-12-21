@@ -97,7 +97,7 @@ func notionDatabasePageName(
 }
 
 // notionDatabaseBlockTitle is the title of a database's child_database block
-// by that rule, its sources' names said as read says them, for a database
+// by that rule, its name and its sources' said as read says them, for a database
 // of its own sources; found is false for any other, which its first source
 // names.
 func notionDatabaseBlockTitle(app core.App, containerID string, read func(databaseNameRead) string) (string, bool, error) {
@@ -110,7 +110,7 @@ func notionDatabaseBlockTitle(app core.App, containerID string, read func(databa
 	case len(name.Sources) > 0:
 		return notionDatabaseNamedBySources(name.Sources, read), true, nil
 	case name.Several:
-		return name.Title, true, nil
+		return read(databaseNameRead{Title: name.Title, Spans: name.Spans}), true, nil
 	}
-	return notionDatabaseShownTitle(name.Title), true, nil
+	return notionDatabaseShownTitle(read(databaseNameRead{Title: name.Title, Spans: name.Spans})), true, nil
 }

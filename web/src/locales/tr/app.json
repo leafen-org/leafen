@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} yayınlandı. Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez: uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
     "insideZip": "Leafen {{version}} yayınlandı. Zip’inin içinden açılan Leafen kendini güncelleyemez: zip’i çıkarın, ardından Leafen’i çıkarılan klasörden açın.",
     "folderLocked": "Leafen {{version}} yayınlandı. Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremez; bu yüzden yeni sürümü indirip onun yerine koyun.",
+    "byHand": "Leafen {{version}} çıktı. İndirme sayfasından indirip yükleyin.",
+    "byHandSecurity": "Güvenlik güncellemesi Leafen {{version}} çıktı. İndirme sayfasından indirip yükleyin.",
     "update": "Güncelle",
     "serverNewer": "Bu sunucu Leafen {{version}} sürümünü çalıştırıyor. Yeni özelliklerini ve bağlantılarını kullanabilmek için uygulamayı güncelleyin.",
     "serverNewerHere": "Bu sunucu, bu uygulamadan daha yeni olan Leafen {{version}} sürümünü çalıştırıyor. Uygulamayı güncellemek bu adresi açabilir.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} başka bir Leafen sunucusu. Bu sunucunun yeni adresini girin.",
         "unproven": "{{host}}'un bu sunucu olduğunu göstermedi, bu yüzden bu sekme oraya hiçbir şey göndermedi. Adresi bir yöneticiyle kontrol edin.",
         "locked": "Bu cihazda geçiş parolanızla kilitlenmiş değişiklikler {{host}} adresine birlikte gidemez. Onları da taşımak için önce kilidini açın ya da onlar olmadan devam etmek için tekrar basın.",
-        "services": "Bu tarayıcıda çevrimdışı değiştirilen dosyalar henüz sunucuda değil. Bu adreste kalırlar ve {{host}} adresine birlikte gidemezler. Onlar olmadan devam etmek için tekrar basın.",
+        "services": "Bu tarayıcıda Messenger, Drive veya Office'te bırakılan bir şey henüz sunucuda değil. Bu adreste kalır ve {{host}} adresine birlikte gelemez. Onsuz devam etmek için tekrar basın.",
+        "servicesUnknown": "Bu tarayıcının depolaması yanıt vermedi, bu yüzden Mesajlar, Drive veya Office’te burada kalan bir şeyin henüz sunucuda olup olmadığı kontrol edilemedi. Böyle bir şey varsa bu adreste kalır ve {{host}} adresine gelemez. Onsuz devam etmek için tekrar basın.",
         "unsent": "Bu sekmedeki değişikliklerin bir kısmı henüz {{host}} adresine ulaşmadı. Tekrar deneyin; o zamana kadar bu sekmede kalırlar.",
         "failed": "Bu sayfa {{host}} adresinde açılamadı. Tekrar deneyin."
       }

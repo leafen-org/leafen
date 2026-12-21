@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Hurtigtasten må inneholde Option, Control eller Command",
   "shortcutModifierWindows": "Hurtigtasten må inneholde Control eller Alt",
   "shortcutTaken": "{{shortcut}} er allerede i bruk",
+  "shortcutRefusedLinux": "{{shortcut}} kan ikke brukes: en annen app har den, eller dette skrivebordet har ikke gitt den til Leafen. Velg en annen hurtigtast, eller åpne søket fra Leafen-ikonet i systemkurven.",
   "failed": "Kunne ikke endre innstillingen. Prøv på nytt.",
   "finishSkipped": "Fullfør det som ble hoppet over under installasjonen",
   "finishSkippedSection": "Installer",

@@ -5,6 +5,7 @@ import { blockItemText } from "./blockItemLabels";
 import { blockCaptionSpans, captionLabelKey } from "./blockCaptionModel";
 import { useCaretInsideNode } from "./nativeTiptapCaretInside";
 import { nodeViewPlace, useNativeTiptapNode } from "./nativeTiptapReactContext";
+import { tableRowsIn, type NativeTiptapTableRows } from "./nativeTiptapGraphIndex";
 import styles from "./editorStyles.generated.module.css";
 import engineStyles from "./NativeTiptap.module.css";
 import { simpleTableCellColor, simpleTableColumnFloor } from "./simpleTableColumns";
@@ -60,6 +61,8 @@ export function NativeTiptapTableCellsView() {
   return <NodeViewWrapper><NodeViewContent data-native-table-cells="true" /></NodeViewWrapper>;
 }
 
+const NO_ROWS: NativeTiptapTableRows = { rows: [], ids: [], place: new Map() };
+
 // A table's merged cells, read once for all its cells while its rows stay the same.
 const tableMerges = new WeakMap<object, Map<string, SimpleTableMergeSpan[] | null>>();
 
@@ -84,8 +87,9 @@ export function NativeTiptapTableCellView(props: NodeViewProps) {
   const wrapper = useRef<HTMLDivElement>(null);
   const index = useTableCellPlace(wrapper, nodeViewPlace(props)?.index() ?? 0);
   const table = block?.parentId ? graphIndex.byId.get(block.parentId) : undefined;
-  const rows = table ? graphIndex.children.get(table.id)?.filter(candidate => candidate.type === "table_row") ?? [] : [];
-  const row = rows.findIndex(candidate => candidate.id === block?.id);
+  // Its table's rows, read once for all its cells (tableRowsIn).
+  const { rows, ids, place: rowPlace } = table ? tableRowsIn(graphIndex, table.id) : NO_ROWS;
+  const row = block ? rowPlace.get(block.id) ?? -1 : -1;
   const columnHeader = table?.content.hasColumnHeader === true && row === 0;
   const rowHeader = table?.content.hasRowHeader === true && index === 0;
   const color = simpleTableCellColor(table, block ?? undefined, index);
@@ -94,7 +98,7 @@ export function NativeTiptapTableCellView(props: NodeViewProps) {
     merges = tableHasMergedCells(rows) ? simpleTableMergeSpans(rows, Math.max(1, Number(table.content.tableWidth) || 1)) : null;
     tableMerges.set(graphIndex, (tableMerges.get(graphIndex) ?? new Map()).set(table.id, merges));
   }
-  const place = mergedCellPlace(merges ?? null, rows.map(candidate => candidate.id), row, index);
+  const place = mergedCellPlace(merges ?? null, ids, row, index);
   if (place && "covered" in place) return <NodeViewWrapper ref={wrapper} className={engineStyles.cell} data-native-table-cell="true"
     data-table-cell={`${block?.id}:${index}`} data-table-covered={place.covered} aria-hidden="true">
     <NodeViewContent className={`${styles.simpleTableCell} ${styles.richMarks}`} data-rt-editable="true" {...ownWords()} />

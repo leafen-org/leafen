@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Leafen
+Comment=Pages, messenger, drive and office on your own computer
+Comment[ko]=내 컴퓨터에서 쓰는 페이지, 메신저, 드라이브, 오피스
+Exec=leafen-desktop %u
+Icon=org.leafen.app
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=notes;wiki;documents;database;messenger;drive;
+MimeType=x-scheme-handler/leafen;
+StartupNotify=true
+StartupWMClass=org.leafen.app

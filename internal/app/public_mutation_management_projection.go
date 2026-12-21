@@ -97,11 +97,22 @@ func populatePublicMutationPrincipalDirectory(
 	if err != nil {
 		return err
 	}
+	groupIDs := []string{}
+	for _, option := range options {
+		if option.PrincipalType == publicMutationPrincipalGroup {
+			groupIDs = append(groupIDs, option.PrincipalID)
+		}
+	}
+	groups, err := showWorkspaceGroups(ctx, app, state.WorkspaceID, groupIDs)
+	if err != nil {
+		return err
+	}
 	for _, option := range options {
 		state.PrincipalOptions = append(state.PrincipalOptions, publicMutationPrincipalOption{
 			PrincipalType: option.PrincipalType, PrincipalID: option.PrincipalID, Label: option.Label,
 			Email: option.Email, Guest: option.Guest, WorkspaceOwner: option.WorkspaceOwner, Colleague: option.Colleague,
 			Restricted: option.PrincipalType == publicMutationPrincipalUser && restricted[option.PrincipalID],
+			Members:    groups[option.PrincipalID].Members, Company: groups[option.PrincipalID].Source == workspaceGroupSourceCompany,
 		})
 	}
 	if !hasMore {

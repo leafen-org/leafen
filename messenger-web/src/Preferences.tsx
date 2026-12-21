@@ -6,16 +6,17 @@
 // Slack's Salesforce and Slack AI are left out. On a phone, as Slack's app,
 // one at a time: the list of parts, and a part pressed in it, whole, with the
 // way back to the list.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { act } from "./act";
 import { Over } from "./Confirm";
 import { ReadFailed } from "./FailedLine";
+import { SelectField } from "./SelectField";
+import { ThemeSaveBand } from "./ThemeSaveBand";
+import { dropPendingTheme, savePendingTheme, usePendingTheme } from "./themePreview";
 import { broadcast } from "./liveBus";
 import * as I from "./icons";
 import { colorMode, focusDark, setColorMode, setFocusDark } from "./palette";
-import { usePrefs } from "./usePrefs";
-import { ColorModes, pickTheme, ThemeCards, useTheme } from "./Themes";
+import { ColorModes, ThemeTabs } from "./Themes";
 import { VipPreferences } from "./VipPreferences";
 import { NavPreferences } from "./NavPreferences";
 import { HomePreferences } from "./HomePreferences";
@@ -29,7 +30,7 @@ import { NotifyPreferences } from "./NotifyPreferences";
 import { AccessibilityPreferences } from "./AccessibilityPreferences";
 import { ConnectedPreferences } from "./ConnectedPreferences";
 import type { Words } from "./words";
-import { clockShape } from "./myPrefs";
+import { clockShape, readMyPrefs, setMyPref, useMyPrefs, useMyPrefsRead, useMyPrefsWhy } from "./myPrefs";
 import { narrow, useNarrow } from "./phone";
 
 export type PreferencesSection =
@@ -60,7 +61,6 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i /
 function Appearance({ t }: { t: Words }) {
   const [mode, setMode] = useState(colorMode);
   const [dark, setDark] = useState(focusDark);
-  const theme = useTheme();
   return (
     <section>
       <h3>{t("colorMode")}</h3>
@@ -79,8 +79,7 @@ function Appearance({ t }: { t: Words }) {
           <span>{t("focusAlwaysDark")}</span>
         </label>
       )}
-      <h3 className="m-theme-head">{t("theme")}</h3>
-      {theme.read ? <ThemeCards t={t} theme={theme.theme} pick={pickTheme} /> : <div className="m-older" aria-busy="true" />}
+      <ThemeTabs t={t} light={document.documentElement.dataset.mode === "light"} />
     </section>
   );
 }
@@ -99,37 +98,40 @@ export function Preferences(props: {
   const phone = useNarrow();
   const [listing, setListing] = useState(() => narrow() && Boolean(props.listFirst));
   const shownPart = PARTS.find(([one]) => one === props.section);
-  const read = usePrefs();
-  const prefs = read.prefs ?? {};
+  const prefs = useMyPrefs();
+  const known = useMyPrefsRead();
+  const why = useMyPrefsWhy();
   // The keywords being typed, null while they are as the server has them.
   const [typed, setTyped] = useState<string | null>(null);
   const keywords = typed ?? prefs.highlight_words ?? "";
-  const set = (name: string, value: string) => {
-    const before = prefs[name] ?? "";
-    read.put(name, value);
-    return act("users.prefs.set", { name, value }, () => read.put(name, before));
-  };
+  const set = setMyPref;
   const clock = (value: string) => new Intl.DateTimeFormat(props.language, clockShape()).format(new Date(`2000-01-01T${value}`));
-  const timeSelect = (name: string, fallback: string) => (
-    <select value={prefs[name] || fallback} onChange={(event) => set(name, event.target.value)}>
-      {HALF_HOURS.map((one) => <option key={one} value={one}>{clock(one)}</option>)}
-    </select>
+  // A theme looked at and not saved is asked about as one leaves 모양 or the window (ThemeSaveBand.tsx).
+  const pending = usePendingTheme();
+  const [asking, setAsking] = useState<(() => void) | null>(null);
+  const guard = (go: () => void) => (pending ? setAsking(() => go) : go());
+  const close = () => guard(props.onClose);
+  useEffect(() => () => dropPendingTheme(), []);
+  const timeSelect = (name: string, fallback: string, label: string) => (
+    <div className="m-pref-time">
+      <SelectField label={label} value={prefs[name] || fallback} options={HALF_HOURS.map((one) => ({ value: one, label: clock(one) }))} onChange={(value) => set(name, value)} />
+    </div>
   );
   return (
-    <Over onClose={props.onClose}>
+    <Over onClose={close}>
       <div className={`m-modal m-preferences${phone ? (listing ? " m-listing" : " m-showing") : ""}`} role="dialog" aria-label={t("preferences")}
         onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           {phone && !listing && (
-            <button type="button" className="m-icon-button m-phone-back" aria-label={t("back")} onClick={() => setListing(true)}><I.ArrowLeft size={20} /></button>
+            <button type="button" className="m-icon-button m-phone-back" aria-label={t("back")} onClick={() => guard(() => setListing(true))}><I.ArrowLeft size={20} /></button>
           )}
           <h2>{phone && !listing && shownPart ? t(shownPart[1]) : t("preferences")}</h2>
-          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
+          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={close}><I.Close size={18} /></button>
         </div>
         <div className="m-preferences-body">
           <nav className="m-preferences-nav" role="tablist" aria-orientation="vertical">
             {PARTS.map(([one, word, Icon]) => (
-              <button key={one} type="button" role="tab" aria-selected={props.section === one} onClick={() => (props.onSection(one), setListing(false))}>
+              <button key={one} type="button" role="tab" aria-selected={props.section === one} onClick={() => (one === props.section ? setListing(false) : guard(() => (props.onSection(one), setListing(false))))}>
                 <Icon size={16} />
                 <span>{t(word)}</span>
               </button>
@@ -156,26 +158,26 @@ export function Preferences(props: {
               <ConnectedPreferences t={t} onClose={props.onClose} />
             ) : props.section === "privacy" ? (
               <PrivacyPreferences t={t} me={props.me} onFind={() => (props.onClose(), broadcast({ type: "open_workspace_add" }))} />
-            ) : read.prefs === null ? (
+            ) : !known ? (
               // Nothing is shown as the reader's choice before it is read.
-              read.why ? <ReadFailed t={t} why={read.why} words={t("preferencesFailed")} onRetry={() => void read.load()} /> : <div className="m-older" aria-busy="true" />
+              why ? <ReadFailed t={t} why={why} words={t("preferencesFailed")} onRetry={() => void readMyPrefs()} /> : <div className="m-older" aria-busy="true" />
             ) : props.section === "vip" ? (
               <VipPreferences t={t} me={props.me} prefs={prefs} set={set} />
             ) : props.section === "accessibility" ? (
-              <AccessibilityPreferences t={t} onClose={props.onClose} onNotifications={() => props.onSection("notifications")} />
+              <AccessibilityPreferences t={t} language={props.language} onClose={props.onClose} onNotifications={() => props.onSection("notifications")} />
             ) : props.section === "availability" ? (
               <section>
                 <h3>{t("workingHours")}</h3>
                 <p>{t("workingHoursHint")}</p>
-                <div className="m-preferences-row">
-                  <span>{t("allowNotifications")}</span>
-                  <select value={prefs.dnd_days || "weekdays"} onChange={(event) => set("dnd_days", event.target.value)}>
-                    <option value="weekdays">{t("weekdays")}</option>
-                    <option value="every_day">{t("everyDay")}</option>
-                  </select>
-                  {timeSelect("dnd_end_hour", "09:00")}
+                <p className="m-pref-label">{t("allowNotifications")}</p>
+                <div className="m-preferences-row m-pref-hours">
+                  <div className="m-pref-days">
+                    <SelectField label={t("allowNotifications")} value={prefs.dnd_days || "weekdays"}
+                      options={[{ value: "weekdays", label: t("weekdays") }, { value: "every_day", label: t("everyDay") }]} onChange={(value) => set("dnd_days", value)} />
+                  </div>
+                  {timeSelect("dnd_end_hour", "09:00", t("startTime"))}
                   <span>~</span>
-                  {timeSelect("dnd_start_hour", "17:00")}
+                  {timeSelect("dnd_start_hour", "17:00", t("endTime"))}
                 </div>
                 {(prefs.dnd_days || "weekdays") === "weekdays" && <p className="m-preferences-note">{t("noWeekendNotifications")}</p>}
                 <hr className="m-preferences-line" />
@@ -217,6 +219,10 @@ export function Preferences(props: {
             )}
           </div>
         </div>
+        {asking && (
+          <ThemeSaveBand t={t} onKeepEditing={() => setAsking(null)} onDiscard={() => (dropPendingTheme(), setAsking(null))}
+            onSave={() => (savePendingTheme(), setAsking(null), asking())} />
+        )}
       </div>
     </Over>
   );

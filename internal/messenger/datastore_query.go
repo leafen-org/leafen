@@ -13,6 +13,15 @@ import (
 // by AND, OR and NOT and grouped by parentheses; #names stand for attributes
 // (expression_attributes) and :names for values (expression_values). Each
 // item a page reads is kept or not by it, as Slack filters after reading.
+// It holds as much as DynamoDB's: so long a text, so many operators and so
+// many choices in an IN, so reading it and looking an item over by it take
+// no more than a little, however it is nested.
+
+const (
+	mostExpression = 4 << 10
+	mostOperators  = 300
+	mostChoices    = 100
+)
 
 // filter is a parsed expression: whether an item is kept.
 type filter func(item map[string]any) bool
@@ -22,12 +31,26 @@ type filterParser struct {
 	at     int
 	names  map[string]any
 	values map[string]any
+	// operators counts what DynamoDB counts as one: a comparison, a function,
+	// AND, OR, NOT, BETWEEN and IN.
+	operators int
+}
+
+// counted counts one more operator, refused past the most an expression has.
+func (p *filterParser) counted() error {
+	if p.operators++; p.operators > mostOperators {
+		return fmt.Errorf("the expression has more than %d operators", mostOperators)
+	}
+	return nil
 }
 
 // parseFilter reads an expression; "" keeps every item.
 func parseFilter(expression string, names, values map[string]any) (filter, error) {
 	if strings.TrimSpace(expression) == "" {
 		return func(map[string]any) bool { return true }, nil
+	}
+	if len(expression) > mostExpression {
+		return nil, fmt.Errorf("the expression is longer than %d bytes", mostExpression)
 	}
 	tokens, err := filterTokens(expression)
 	if err != nil {
@@ -98,6 +121,9 @@ func (p *filterParser) need(want string) error {
 func (p *filterParser) or() (filter, error) {
 	left, err := p.and()
 	for err == nil && p.word("OR") {
+		if err = p.counted(); err != nil {
+			break
+		}
 		var right filter
 		if right, err = p.and(); err == nil {
 			l, r := left, right
@@ -110,6 +136,9 @@ func (p *filterParser) or() (filter, error) {
 func (p *filterParser) and() (filter, error) {
 	left, err := p.not()
 	for err == nil && p.word("AND") {
+		if err = p.counted(); err != nil {
+			break
+		}
 		var right filter
 		if right, err = p.not(); err == nil {
 			l, r := left, right
@@ -121,6 +150,9 @@ func (p *filterParser) and() (filter, error) {
 
 func (p *filterParser) not() (filter, error) {
 	if p.word("NOT") {
+		if err := p.counted(); err != nil {
+			return nil, err
+		}
 		inner, err := p.not()
 		if err != nil {
 			return nil, err
@@ -180,7 +212,11 @@ func (p *filterParser) operand() (operand, error) {
 	}, nil
 }
 
+// condition is one operator and what it is of.
 func (p *filterParser) condition() (filter, error) {
+	if err := p.counted(); err != nil {
+		return nil, err
+	}
 	switch name := strings.ToLower(p.peek()); name {
 	case "begins_with", "contains", "attribute_exists", "attribute_not_exists":
 		p.at++
@@ -267,7 +303,9 @@ func (p *filterParser) condition() (filter, error) {
 			if err != nil {
 				return nil, err
 			}
-			choices = append(choices, one)
+			if choices = append(choices, one); len(choices) > mostChoices {
+				return nil, fmt.Errorf("IN has more than %d values", mostChoices)
+			}
 			if !p.word(",") {
 				break
 			}

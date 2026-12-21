@@ -115,12 +115,8 @@ func loadAppUsage(app core.App, install storedAppInstall, manifest appManifest, 
 			return usage, err
 		}
 		for _, workspace := range workspaces {
-			space := appKV.space(install.ID, workspace.TenancyKey)
-			space.mu.Lock()
-			size := space.size
-			space.mu.Unlock()
 			usage.Stores = append(usage.Stores, appUsageStoreWire{TenancyKey: workspace.TenancyKey, Name: names[workspace.TenancyKey],
-				Bytes: size, MaxBytes: manifest.KV.MaxBytes})
+				Bytes: appKV.For(install.ID, workspace.TenancyKey).Bytes(), MaxBytes: manifest.KV.MaxBytes})
 		}
 	}
 	if rooms := appRoomRegistry; rooms != nil {

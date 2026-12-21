@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Phím tắt cần có Option, Control hoặc Command.",
   "shortcutModifierWindows": "Phím tắt cần có Control hoặc Alt.",
   "shortcutTaken": "{{shortcut}} đang được sử dụng",
+  "shortcutRefusedLinux": "Không thể dùng {{shortcut}}: ứng dụng khác đang dùng phím tắt này hoặc máy tính để bàn này chưa cấp phím tắt đó cho Leafen. Hãy chọn phím tắt khác hoặc mở tìm kiếm từ biểu tượng Leafen trên khay hệ thống.",
   "failed": "Không thể thay đổi cài đặt. Hãy thử lại.",
   "finishSkipped": "Hoàn tất những bước đã bỏ qua khi cài đặt",
   "finishSkippedSection": "Cài đặt",

@@ -11,6 +11,8 @@
 import { connect } from "./leafen-app-sdk.js";
 import { nameScreen, shapedWords, sharedWords } from "./screen-words.js";
 import { closeByEscape } from "./closing-key.js";
+import { hasKeys, whenGivenKeys } from "./frame-keys.js";
+import { filesByPage, handFilesTo, pageHandsFiles } from "./page-files.js";
 import { showUnopened } from "./unopened.js";
 
 const VERSION = "0.9.2";
@@ -19,6 +21,8 @@ const STUDIO_WAIT_MS = 30_000;
 const vendor = new URL("./vendor/", import.meta.url);
 const studioUrl = new URL(`rhwp-studio-${VERSION}/index.html`, vendor).href;
 const wasmUrl = new URL(`rhwp-studio-${VERSION}/assets/rhwp_bg.wasm`, vendor).href;
+// The way to read the package's files by the page around, where it hands them over (page-files.js).
+let byPage = null, handsFiles = false;
 const root = document.getElementById("document");
 const state = document.getElementById("state");
 const bar = document.getElementById("bar");
@@ -43,7 +47,7 @@ let escape = null;
 const focusEditor = () => {
   const away = document.activeElement === document.body || bar.contains(document.activeElement);
   const frame = document.querySelector("#editor iframe");
-  if (!document.hasFocus() || !away || !frame) return;
+  if (!hasKeys() || !away || !frame) return;
   frame.focus();
   frame.contentWindow?.postMessage({ leafenStudio: "focus" }, "*");
 };
@@ -55,6 +59,8 @@ const focusEditor = () => {
 let touchPress = false;
 saveButton.addEventListener("pointerdown", (event) => { touchPress = event.pointerType !== "mouse"; });
 saveButton.addEventListener("mousedown", (event) => { if (touchPress) event.preventDefault(); });
+// Given the keys once the editor is there: else it takes them as it opens (edit, below).
+whenGivenKeys(() => { if (!saveButton.hidden) focusEditor(); });
 // Leafen gives the app's frame the focus back once its question about a newer version is
 // answered (2026-11-19: the next key went to the window's close button). The focus that comes to
 // the frame as a whole — nothing of the app's own has it, Save is busy saving, or the studio's
@@ -72,6 +78,8 @@ addEventListener("focus", (event) => {
 
 try {
   const leafen = await connect();
+  byPage = filesByPage(leafen.context);
+  handsFiles = pageHandsFiles(leafen.context);
   say = shapedWords(leafen.context, { functions: { page: ["at", "of"] }, lists: [], keys: {} });
   unopened = sharedWords(leafen.context, "unopened");
   nameScreen(leafen.context);
@@ -137,7 +145,7 @@ async function view(bytes, why, editLater) {
     if (context.font !== font) context.font = font;
     return context.measureText(text).width;
   };
-  await rhwp.default({ module_or_path: wasmUrl });
+  await rhwp.default({ module_or_path: byPage ? byPage(wasmUrl) : wasmUrl });
   let doc;
   try {
     doc = new rhwp.HwpDocument(bytes);
@@ -218,6 +226,34 @@ function svgOf(markup) {
 
 // --- Editing -------------------------------------------------------------
 
+// Opens the studio in its frame from files the page around Leafen's frame
+// reads (page-files.js), whose browser keeps them: the studio's engine came
+// again at every opening otherwise. hangul-frame.js, the frame's one script at
+// first, opens it from them, as in the office's own Hangul editor.
+async function openByPage(frame, address) {
+  const script = await (await fetch(new URL("./hangul-frame.js", import.meta.url))).text();
+  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  frame.srcdoc = `<!doctype html><html><head><script>${script}</script></head><body></body></html>`;
+  await loaded;
+  const opened = new Promise((resolve, reject) => {
+    const hear = (event) => {
+      const said = event.data?.leafenStudioFiles;
+      if (event.source !== frame.contentWindow || (said !== "opened" && said !== "failed")) return;
+      removeEventListener("message", hear);
+      if (said === "opened") resolve();
+      else reject(new Error("the editor's files didn't come"));
+    };
+    addEventListener("message", hear);
+  });
+  const { port1, port2 } = new MessageChannel();
+  const folder = new URL("./", address).href;
+  handFilesTo(port1, folder.slice(new URL("./", import.meta.url).href.length));
+  // Light or dark as the page is, which the studio would take from the device.
+  const theme = document.documentElement.dataset.theme;
+  frame.contentWindow.postMessage({ leafenStudioFiles: { at: folder, search: address.search, theme } }, "*", [port2]);
+  await opened;
+}
+
 // openStudio is @rhwp/editor's createEditor, but for a frame with no origin:
 // the studio's frame has none either, so the handshake goes to it without
 // naming an origin (its bridge takes it), and the rest travels on the
@@ -234,11 +270,13 @@ async function openStudio(host) {
   // through the app).
   address.searchParams.set("chrome", "embed");
   const frame = document.createElement("iframe");
-  frame.src = address.href;
+  if (!handsFiles) frame.src = address.href;
   frame.style.cssText = "width: 100%; height: 100%; border: none;";
   frame.allow = "clipboard-read; clipboard-write";
   host.append(frame);
-  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  // A page that says nothing more of the files it hands over gives way to reading too.
+  if (handsFiles) await Promise.race([openByPage(frame, address), new Promise((_, reject) => setTimeout(() => reject(new Error("the editor's files didn't come in time")), STUDIO_WAIT_MS))]);
+  else await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
   const transport = new EditorTransport(frame, address.href, {});
   transport._targetOrigin = "*";
   let timer = 0, fail = null;

@@ -46,7 +46,7 @@ export function AppUsageDialog({ session, installId, name, slug, onClose }: {
     let live = true;
     getAppUsage(session, installId).then(
       (read) => { if (live) setUsage(read); },
-      (failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed"))); },
+      (failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" }))); },
     );
     return () => { live = false; };
   }, [readTurn, installId, session, t]);

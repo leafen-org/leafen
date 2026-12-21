@@ -36,7 +36,7 @@ export function Header({ session, initialSearch, alone = false, onPlaces }: {
   onPlaces?: () => void;
 }) {
   const { about, openDialog, settings } = useDrive();
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; end: number; y: number } | null>(null);
   const [helpAt, setHelpAt] = useState<{ x: number; y: number } | null>(null);
   const setup = useSetupLine();
   // The help menu, as the original's: the setup guide's line while it has cards, the drive's chapter, the license, feedback.
@@ -101,14 +101,14 @@ export function Header({ session, initialSearch, alone = false, onPlaces }: {
           onClick={(event) => {
             // Under the button from its start, as the original's, or ending where it ends where the window has no room for it.
             const box = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: box.left + 320 > window.innerWidth - 8 ? box.right - 320 : box.left, y: box.bottom });
+            setMenu({ x: box.left, end: box.right, y: box.bottom });
           }}
         >
           <Icon name="settings" />
         </button>
         <AccountMenu session={session} />
       </div>
-      {menu && <Menu items={gear} x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="gear-menu" />}
+      {menu && <Menu items={gear} x={menu.x} end={menu.end} y={menu.y} onClose={() => setMenu(null)} className="gear-menu" />}
       {helpAt && <Menu items={help} x={helpAt.x} y={helpAt.y} onClose={() => setHelpAt(null)} label={t("header.help")} className="help-menu" />}
     </header>
   );

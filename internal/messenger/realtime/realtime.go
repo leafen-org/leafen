@@ -54,7 +54,10 @@ type Event map[string]any
 type Hub struct {
 	mu          sync.Mutex
 	connections map[string]map[*connection]struct{}
-	tickets     map[string]ticket
+	// held are how many connections each person holds, opening or open,
+	// by their account ID (admit.go).
+	held    map[string]int
+	tickets map[string]ticket
 	// MayAct says whether a person may still act: asked as a connection
 	// opens and again every CheckEvery while it is open, an account
 	// switched off, suspended or deleted loses its connections, as its Web
@@ -83,6 +86,12 @@ type Hub struct {
 	// checkEvery is how often an open connection's person is asked about
 	// again (CheckEvery, shorter in a test).
 	checkEvery time.Duration
+	// lately is when each person was last sent each kind of event, and began
+	// when the hub was made (lately.go).
+	lately map[string]map[string]time.Time
+	began  time.Time
+	// asked are what wakes a person's connections to ask again at once (asked.go).
+	asked map[string]map[chan struct{}]struct{}
 }
 
 type ticket struct {
@@ -112,10 +121,13 @@ type connection struct {
 func New() *Hub {
 	return &Hub{
 		connections: map[string]map[*connection]struct{}{},
+		held:        map[string]int{},
 		tickets:     map[string]ticket{},
 		upgrader:    websocket.Upgrader{ReadBufferSize: 4096, WriteBufferSize: 4096},
 		now:         time.Now,
 		checkEvery:  CheckEvery,
+		lately:      map[string]map[string]time.Time{},
+		began:       time.Now(),
 		Presence:    newPresence(),
 	}
 }
@@ -162,6 +174,7 @@ func (hub *Hub) Send(accountIDs []string, event Event) {
 	own := hub.shown(accountIDs, event)
 	hub.mu.Lock()
 	defer hub.mu.Unlock()
+	hub.keepLately(accountIDs, event, own)
 	var to []*connection
 	for _, id := range accountIDs {
 		if theirs, ok := own[id]; ok {
@@ -287,6 +300,11 @@ func (hub *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		http.Error(response, "invalid_auth", http.StatusUnauthorized)
 		return
 	}
+	leave := hub.admit(response, person.UserID)
+	if leave == nil {
+		return
+	}
+	defer leave()
 	socket, err := hub.upgrader.Upgrade(response, request, nil)
 	if err != nil {
 		return
@@ -297,6 +315,9 @@ func (hub *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		hub.connections[person.UserID] = map[*connection]struct{}{}
 	}
 	hub.connections[person.UserID][conn] = struct{}{}
+	// Said as the connection begins to hear, so nothing falls between the two.
+	hello, _ := json.Marshal(hub.hello(conn))
+	conn.queue <- hello
 	hub.mu.Unlock()
 	defer func() {
 		hub.mu.Lock()
@@ -310,8 +331,6 @@ func (hub *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		_ = socket.Close()
 	}()
 
-	hello, _ := json.Marshal(Event{"type": "hello"})
-	conn.queue <- hello
 	hub.arrive(person, conn)
 	guard.Go("live connection written", func() { hub.write(socket, conn) })
 	hub.read(socket, conn)
@@ -379,6 +398,13 @@ func (hub *Hub) write(socket *websocket.Conn, conn *connection) {
 	defer ticker.Stop()
 	check := time.NewTicker(hub.checkEvery)
 	defer check.Stop()
+	asked, leave := hub.Asked(conn.person.UserID)
+	defer leave()
+	stay := func() {
+		if !hub.MayStay(conn.person) {
+			conn.endInactive()
+		}
+	}
 	for {
 		select {
 		case <-conn.closed:
@@ -390,9 +416,9 @@ func (hub *Hub) write(socket *websocket.Conn, conn *connection) {
 			_ = socket.Close()
 			return
 		case <-check.C:
-			if !hub.MayStay(conn.person) {
-				conn.endInactive()
-			}
+			stay()
+		case <-asked:
+			stay()
 		case data := <-conn.queue:
 			_ = socket.SetWriteDeadline(time.Now().Add(writeWait))
 			if socket.WriteMessage(websocket.TextMessage, data) != nil {

@@ -1,15 +1,17 @@
 // What "/" in the box lists and does here: the workspace's workflows one may
-// start, read as they change, and the commands, run on the open conversation.
-import { useEffect, useRef, useState } from "react";
+// start, read as they change, and the commands, run on the open conversation
+// — or, through in, on another (the split view's pane).
+import { useEffect, useState } from "react";
 
-import { whyWords } from "./FailedLine";
+import { sayWhy } from "./act";
+import type { Conversation } from "./Frame";
 import { runShortcut } from "./kit/useOffers";
 import { setPresence } from "./useProfile";
 import { broadcast, useLive } from "./liveBus";
 import type { LiveEvent } from "./live";
 import { showAloneWith } from "./remind";
 import { codeCommands } from "./CodeChannel";
-import { runSlash, slashes, type Slash, type SlashBox, type SlashWhere } from "./slash";
+import { noteSlash, runSlash, slashes, type Slash, type SlashBox, type SlashWhere } from "./slash";
 import { slashActions } from "./slashActions";
 import { readWorkflows } from "./workflow/WorkflowsTab";
 
@@ -29,14 +31,18 @@ export function useSlash(o: { ready: boolean; alone: (event: LiveEvent) => void 
   useLive((event) => {
     if (o.ready && (event.type === "workflows_changed" || event.type === "hello")) void load();
   });
-  const at = useRef<SlashWhere | null>(null);
-  // A code channel's agents' commands come first there.
-  const offers = () => ({ ...o.offers, commands: [...codeCommands(o.current?.id), ...o.offers.commands] });
-  at.current = { ...o, offers: offers(), away: (away) => void setPresence(away) };
-  return {
-    list: (typed, language) => slashes(o.t, workflows, offers(), typed, slashActions(o.t, o.current, (command) => void runSlash(command, at.current!)), language),
-    start: (workflow) => broadcast({ type: "start_workflow", workflow }),
-    shortcut: (shortcut) => void runShortcut(shortcut, o.current ? { channel: o.current.id } : {}).then((why) => why && o.say(whyWords(o.t, why))),
-    run: (text) => runSlash(text, at.current!),
+  // The box of a conversation: its commands run there — the split view's
+  // pane hands its own way out, star and details (own).
+  const boxIn = (current: Conversation | null, own: Partial<Pick<SlashWhere, "left" | "star" | "details">> = {}): SlashBox => {
+    // A code channel's agents' commands come first there.
+    const offers = () => ({ ...o.offers, commands: [...codeCommands(current?.id), ...o.offers.commands] });
+    const where = (): SlashWhere => ({ ...o, ...own, current, offers: offers(), away: (away) => void setPresence(away) });
+    return {
+      list: (typed, language) => slashes(o.t, workflows, offers(), typed, slashActions(o.t, current, (command) => void runSlash(command, where()), own.details ?? o.details), language),
+      start: (workflow) => (noteSlash(workflow), broadcast({ type: "start_workflow", workflow, title: workflows.find((one) => one.workflow === workflow)?.name ?? "" })),
+      shortcut: (shortcut) => void (noteSlash(`${shortcut.app_id} ${shortcut.callback_id}`), runShortcut(shortcut, current ? { channel: current.id } : {}).then((why) => why && sayWhy(why))),
+      run: (text) => runSlash(text, where()),
+    };
   };
+  return { ...boxIn(o.current), in: boxIn };
 }

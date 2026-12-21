@@ -21,8 +21,9 @@ import (
 // with its address (audienceAnyone) — as the original's "anyone" — who need
 // no sign-in here: such a one is told apart by a key their page makes and
 // keeps (audienceKeyHeader), which says which questions are theirs and which
-// votes. What anyone may leave is bounded: a question's length, a session's
-// number of them.
+// votes. What anyone may leave is bounded: a question's length, and a
+// session's number of questions and of votes, taken only while it takes
+// questions (audience_leave.go).
 
 // Who may ask in a session.
 const (
@@ -43,9 +44,9 @@ const audienceSessionLimit = 1000
 const audienceCodeLetters = "abcdefghjkmnpqrstuvwxyz23456789"
 
 func (api *API) audienceRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("POST "+Root+"files/{fileId}/audienceSessions", api.startAudience)
-	handle("GET "+Root+"files/{fileId}/audienceSessions", api.listAudience)
-	handle("PATCH "+Root+"files/{fileId}/audienceSessions/{sessionId}", api.updateAudience)
+	handle(audienceSessionsCreateHTTPMethod+" "+audienceSessionsCreatePath, api.startAudience)
+	handle(audienceSessionsListHTTPMethod+" "+audienceSessionsListPath, api.listAudience)
+	handle(audienceSessionsUpdateHTTPMethod+" "+audienceSessionsUpdatePath, api.updateAudience)
 }
 
 // audienceCode is a new session's code: eight of audienceCodeLetters.
@@ -87,17 +88,16 @@ func asker(request *http.Request, person member) string {
 
 // audienceQuestions are a session's questions, the most liked first, each
 // with its votes and whether it is the asker's own and how they voted.
-func (api *API) audienceQuestions(ctx context.Context, person member, session audienceSession, who string) ([]any, error) {
+func (api *API) audienceQuestions(ctx context.Context, person member, session audienceSession, who string) ([]audienceQuestionWire, error) {
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT q.id, q.text, q.asker_key, q.named, q.created_time, COALESCE(m.display_name, ''),
-		COALESCE(SUM(CASE WHEN v.value > 0 THEN 1 ELSE 0 END), 0) AS likes, COALESCE(SUM(CASE WHEN v.value < 0 THEN 1 ELSE 0 END), 0) AS dislikes,
-		COALESCE(MAX(CASE WHEN v.voter = ? THEN v.value END), 0)
-		FROM audience_questions q LEFT JOIN members m ON m.user_id = q.asker_id LEFT JOIN audience_votes v ON v.question_id = q.id
-		WHERE q.session_id = ? GROUP BY q.id ORDER BY likes - dislikes DESC, q.created_time, q.id`, who, session.id)
+		q.likes, q.dislikes, COALESCE((SELECT v.value FROM audience_votes v WHERE v.question_id = q.id AND v.voter = ?), 0)
+		FROM audience_questions q LEFT JOIN members m ON m.user_id = q.asker_id
+		WHERE q.session_id = ? ORDER BY q.likes - q.dislikes DESC, q.created_time, q.id`, who, session.id)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []audienceQuestionWire{}
 	for rows.Next() {
 		var id, text, key, created, name string
 		var named bool
@@ -108,30 +108,30 @@ func (api *API) audienceQuestions(ctx context.Context, person member, session au
 		if !named {
 			name = ""
 		}
-		list = append(list, map[string]any{"id": id, "text": text, "askedBy": name, "createdTime": created, "likes": likes, "dislikes": dislikes,
-			"myVote": vote, "mine": who != "" && key == who, "presented": id == session.presented})
+		list = append(list, audienceQuestionWire{ID: id, Text: text, AskedBy: name, CreatedTime: created, Likes: likes, Dislikes: dislikes,
+			MyVote: vote, Mine: who != "" && key == who, Presented: id == session.presented})
 	}
 	return list, rows.Err()
 }
 
 // audienceResource is a session as its presenter, its audience and its history see it.
-func (api *API) audienceResource(ctx context.Context, person member, session audienceSession, who string) (map[string]any, error) {
+func (api *API) audienceResource(ctx context.Context, person member, session audienceSession, who string) (audienceSessionWire, error) {
 	questions, err := api.audienceQuestions(ctx, person, session, who)
 	if err != nil {
-		return nil, err
+		return audienceSessionWire{}, err
 	}
 	var title, presenter string
 	if err := api.store.DB().QueryRowContext(ctx, `SELECT f.name, COALESCE(m.display_name, '') FROM files f LEFT JOIN members m ON m.user_id = ?
 		WHERE f.id = ?`, session.presenter, session.fileID).Scan(&title, &presenter); err != nil {
-		return nil, err
+		return audienceSessionWire{}, err
 	}
 	link := "/office/qa/" + session.code
 	if person.origin != "" {
 		link = person.origin + link
 	}
-	return map[string]any{"kind": "drive#audienceSession", "id": session.id, "code": session.code, "link": link, "audience": session.audience,
-		"accepting": session.accepting && session.ended == "", "ended": session.ended != "", "startedTime": session.started, "endedTime": session.ended,
-		"title": title, "presenter": presenter, "mine": session.presenter == person.UserID, "questions": questions}, nil
+	return audienceSessionWire{Kind: "drive#audienceSession", ID: session.id, Code: session.code, Link: link, Audience: session.audience,
+		Accepting: session.accepting && session.ended == "", Ended: session.ended != "", StartedTime: session.started, EndedTime: session.ended,
+		Title: title, Presenter: presenter, Mine: session.presenter == person.UserID, Questions: questions}, nil
 }
 
 // startAudience opens a session for whoever may present the presentation —
@@ -142,9 +142,7 @@ func (api *API) startAudience(response http.ResponseWriter, request *http.Reques
 	if !ok {
 		return
 	}
-	var wanted struct {
-		Audience string `json:"audience"`
-	}
+	var wanted audienceSessionStartWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -211,7 +209,7 @@ func (api *API) listAudience(response http.ResponseWriter, request *http.Request
 		sessions = append(sessions, session)
 	}
 	rows.Close()
-	list := []any{}
+	list := []audienceSessionWire{}
 	for _, session := range sessions {
 		resource, err := api.audienceResource(ctx, person, session, person.UserID)
 		if err != nil {
@@ -220,7 +218,7 @@ func (api *API) listAudience(response http.ResponseWriter, request *http.Request
 		}
 		list = append(list, resource)
 	}
-	writeFields(response, fieldsOr(request, "*"), map[string]any{"kind": "drive#audienceSessionList", "sessions": list})
+	writeFields(response, fieldsOr(request, "*"), audienceSessionListWire{Kind: "drive#audienceSessionList", Sessions: list})
 }
 
 // updateAudience is the presenter's: taking questions or not, a question
@@ -240,11 +238,7 @@ func (api *API) updateAudience(response http.ResponseWriter, request *http.Reque
 		writeBackendError(response)
 		return
 	}
-	var wanted struct {
-		Accepting *bool   `json:"accepting"`
-		Presented *string `json:"presented"`
-		Ended     bool    `json:"ended"`
-	}
+	var wanted audienceSessionChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -306,10 +300,7 @@ func (api *API) askAudience(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	who := asker(request, person)
-	var wanted struct {
-		Text      string `json:"text"`
-		Anonymous bool   `json:"anonymous"`
-	}
+	var wanted audienceQuestionAskedWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -319,45 +310,28 @@ func (api *API) askAudience(response http.ResponseWriter, request *http.Request,
 	case who == "":
 		writeInvalid(response, "A question needs who asks it.")
 		return
-	case !session.accepting || session.ended != "":
-		writeForbidden(response, "sessionClosed", "The session no longer takes questions.")
-		return
 	case text == "" || utf8.RuneCountInString(text) > audienceTextLimit:
 		writeInvalid(response, "A question is 1 to 300 characters.")
-		return
-	}
-	ctx := request.Context()
-	var count int
-	if err := api.store.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM audience_questions WHERE session_id = ?`, session.id).Scan(&count); err != nil {
-		writeBackendError(response)
-		return
-	}
-	if count >= audienceSessionLimit {
-		writeForbidden(response, "sessionFull", "The session has as many questions as it keeps.")
 		return
 	}
 	askerID := ""
 	if !person.anonymous() {
 		askerID = person.UserID
 	}
-	if _, err := api.store.DB().ExecContext(ctx, `INSERT INTO audience_questions (id, session_id, text, asker_id, asker_key, named, created_time) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		NewID(), session.id, text, askerID, who, askerID != "" && !wanted.Anonymous, Now()); err != nil {
-		writeBackendError(response)
-		return
-	}
-	api.answerAudience(response, request, person, session)
+	api.leaveInAudience(response, request, person, session, func(ctx context.Context, tx querier) error {
+		return keepQuestion(ctx, tx, session, text, askerID, who, askerID != "" && !wanted.Anonymous)
+	})
 }
 
-// voteAudience likes a question, dislikes it, or takes the vote back (0).
+// voteAudience likes a question, dislikes it, or takes the vote back (0),
+// while the session takes questions.
 func (api *API) voteAudience(response http.ResponseWriter, request *http.Request, person member) {
 	session, ok := api.audienceFor(response, request, person)
 	if !ok {
 		return
 	}
 	who := asker(request, person)
-	var wanted struct {
-		Value int `json:"value"`
-	}
+	var wanted audienceVoteWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -366,21 +340,7 @@ func (api *API) voteAudience(response http.ResponseWriter, request *http.Request
 		writeInvalid(response, "A vote is 1, -1 or 0, by who gives it.")
 		return
 	}
-	ctx := request.Context()
-	var found int
-	if err := api.store.DB().QueryRowContext(ctx, `SELECT 1 FROM audience_questions WHERE id = ? AND session_id = ?`, request.PathValue("questionId"),
-		session.id).Scan(&found); err != nil {
-		writeError(response, http.StatusNotFound, "notFound", "Question not found.")
-		return
-	}
-	statement, values := `INSERT INTO audience_votes (question_id, voter, value) VALUES (?, ?, ?)
-		ON CONFLICT (question_id, voter) DO UPDATE SET value = excluded.value`, []any{request.PathValue("questionId"), who, wanted.Value}
-	if wanted.Value == 0 {
-		statement, values = `DELETE FROM audience_votes WHERE question_id = ? AND voter = ?`, values[:2]
-	}
-	if _, err := api.store.DB().ExecContext(ctx, statement, values...); err != nil {
-		writeBackendError(response)
-		return
-	}
-	api.answerAudience(response, request, person, session)
+	api.leaveInAudience(response, request, person, session, func(ctx context.Context, tx querier) error {
+		return keepVote(ctx, tx, session, request.PathValue("questionId"), who, wanted.Value)
+	})
 }

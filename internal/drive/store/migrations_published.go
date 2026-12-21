@@ -2,9 +2,9 @@ package store
 
 // publishedFiles keeps what is published to the web (v3/publish.go): a file's
 // address, by a token that stays the file's when publishing stops and starts
-// again; the version published, ” for whichever is the file's now; whether
-// people outside the organization may read it; whether it is published now;
-// and who published it and when.
+// again; the version published, an empty string for whichever is the file's
+// now; whether people outside the organization may read it; whether it is
+// published now; and who published it and when.
 const publishedFiles = `
 CREATE TABLE published_files (
 	file_id        TEXT PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,

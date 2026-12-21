@@ -258,7 +258,7 @@ func changeAllowedWhileStopped(path string) bool {
 		path == apiRoot+"/account/device-codes" || strings.HasPrefix(path, apiRoot+"/account/device-codes/") ||
 		path == apiRoot+"/admin/reports" ||
 		strings.HasPrefix(path, apiRoot+"/mcp/") || strings.HasPrefix(path, "/oauth/") ||
-		path == apiRoot+"/account/display-preferences" || path == apiRoot+"/account/language"
+		path == apiRoot+"/account/display-preferences" || path == apiRoot+accountStartScreenPath || path == apiRoot+"/account/language"
 }
 
 // mcpReadOnlyBySurface keeps each MCP surface's tools marked read-only, for

@@ -107,11 +107,12 @@ func TestUnit_UpdateV1_MultipleTypes(t *testing.T) {
 func TestUnit_UpdateV2_SmallerThanV1(t *testing.T) {
 	doc := newTestDoc(1)
 	txt := doc.GetText("content")
-	// Insert many individual characters so the column-oriented V2 format can
-	// compress repeated client IDs and info bytes via RLE.
+	// Insert many individual characters at the start, so each stays its own
+	// item, and the column-oriented V2 format can compress repeated client IDs
+	// and info bytes via RLE.
 	for i := 0; i < 100; i++ {
 		doc.Transact(func(txn *Transaction) {
-			txt.Insert(txn, txt.Len(), "a", nil)
+			txt.Insert(txn, 0, "a", nil)
 		})
 	}
 
@@ -604,11 +605,8 @@ func TestUnit_WithGUID(t *testing.T) {
 	assert.Len(t, doc2.GUID(), 36) // UUID v4 format is 36 chars
 }
 
-func TestUnit_MergeUpdatesV1_YMapWithGCdOrigins(t *testing.T) {
-	// Reproduce: repeated YMap.Set on same key → delete+insert cycles.
-	// After merge (which creates a fresh gc=true doc), deleted items become
-	// GC structs. The encoder must fall back to explicit parent info when
-	// the origin item is a GC placeholder.
+func TestUnit_MergeUpdatesV1_FoldedYMapSetsKeepLastValue(t *testing.T) {
+	// Folding MergeUpdatesV1 over repeated Set calls on one key keeps the last value.
 	doc := New(WithClientID(1))
 	m := doc.GetMap("meta")
 

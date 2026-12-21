@@ -1,6 +1,7 @@
 // General access: whom an item's link opens it to, and with what role —
 // changed at once. With several items open, one row changes it on all of
 // them, and each has its own under it.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type DriveFile, type Permission } from "../api";
 import { eachItem } from "../files/each";
@@ -102,7 +103,7 @@ export function GeneralAccess({ files, access, busy, onNow, onAsk }: {
           const folder = target.scope === "restricted" && perm && !isOwn(perm) ? fromAbove(perm) : undefined;
           if (folder && perm) {
             return void api.get(folder).then(
-              (parent) => onAsk({ title: t("share.removeParentTitle"), body: t("share.removeParentGeneral", { folder: parent.name }), yes: t("share.removeParent"), run: () => api.unshare(folder, perm.id) }),
+              (parent) => onAsk({ title: t("share.removeParentTitle"), body: t("share.removeParentGeneral", { folder: fileNameInLine(parent.name) }), yes: t("share.removeParent"), run: () => api.unshare(folder, perm.id) }),
               fail,
             );
           }

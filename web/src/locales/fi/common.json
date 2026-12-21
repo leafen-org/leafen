@@ -134,7 +134,7 @@
       "trashedManager": "Tämä lisäosa on roskakorissa (poistetaan pysyvästi {{date}}). Voit palauttaa sen kohdassa Palvelimen hallinta → Sovellukset → Asennetut.",
       "revoked": "Sovellusluettelo perui tämän version, joten lisäosa pysäytettiin. Pyydä ylläpitäjää päivittämään se toiseen versioon.",
       "platformRevoked": "Sovellusluettelo perui tämän version, joten sovellus pysäytettiin. Pyydä ylläpitäjää päivittämään se toiseen versioon.",
-      "revokedManager": "Sovellusluettelo perui tämän version, joten lisäosa pysäytettiin. Päivitä se toiseen versioon kohdassa Palvelimen hallinta → Sovellukset → Asennetut, jotta voit käyttää sitä taas.",
+      "revokedManager": "Sovellusluettelo perui tämän version, joten liitännäinen pysähtyi. Päivitä se toiseen versioon kohdassa Palvelimen hallinta → Sovellukset → Asennetut ja ota se sitten käyttöön.",
       "notGranted": "Et kuulu niihin, jotka voivat käyttää tätä lisäosaa. Kysy ylläpitäjältä.",
       "platformNotGranted": "Et kuulu niihin, jotka voivat käyttää tätä sovellusta. Kysy ylläpitäjältä.",
       "notGrantedManager": "Et kuulu vielä niihin, jotka voivat käyttää tätä lisäosaa. Organisaation omistaja tai IT-ylläpitäjä ottaa sen käyttöön kohdassa Asetukset → Organisaatio → Sivun lisäosat; organisaatioon kuulumattomissa työtiloissa se on kohdassa Palvelimen hallinta → Sovellukset → Asennetut.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Tämä sovellus on poistettu käytöstä tämän organisaation sivuilla. Organisaation omistaja tai IT-yläpitäjä voi ottaa sen uudelleen käyttöön kohdassa Asetukset → Organisaatio → Sivuliitännäiset.",
       "openOrganizationApps": "Avaa organisaation sivuliitännäiset",
       "platformStoppedManager": "Tämä sovellus on pysäytetty. Voit ottaa sen uudelleen käyttöön kohdassa Palvelimen hallinta → Sovellukset → Asennetut.",
-      "platformRevokedManager": "Sovellusluettelo peruutti tämän version, joten sovellus pysähtyi. Asenna toinen versio kohdassa Palvelimen hallinta → Sovellukset, niin voit käyttää sitä taas.",
+      "platformRevokedManager": "Sovellusluettelo perui tämän version, joten sovellus pysähtyi. Asenna toinen versio kohdassa Palvelimen hallinta → Sovellukset ja ota se sitten käyttöön.",
       "platformNotGrantedManager": "Et ole vielä niiden joukossa, jotka voivat käyttää tätä sovellusta. Se, ketkä voivat käyttää sitä, määritetään kohdassa Palvelimen hallinta → Sovellukset → Asennetut."
     },
     "unreachableTitle": "Lisäosaa ei voitu avata",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Takaisin kohteeseen {{name}}",
     "loading": "Avataan sovellusta…",
     "serviceLoading": "Avataan editoria…",
     "consent": "Hyväksy ensin tämän sovelluksen sallitut toimet sen omalla näytöllä.",

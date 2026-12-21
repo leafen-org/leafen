@@ -26,6 +26,7 @@ import { useAddressNotLeafen } from "@/lib/addressNotLeafen";
 import { dlpHeldNoticeWords, type DLPHeldPage } from "@/lib/dlpHeldText";
 import { useToastMessageShown } from "@/lib/productToast";
 import { useUnsavedStage } from "@/lib/useUnsavedStage";
+import { tellTab } from "../../../shared-web/src/tabState";
 
 // Connection trouble shows only once it has lasted this long; a blip that
 // heals sooner shows nothing. Once shown it stays a moment, so it doesn't
@@ -300,6 +301,10 @@ export default function SyncStatusBadge({
   const stage = useUnsavedStage(waiting > 0, kept.taken), unsaved = keptFresh ? stage : "";
   const [unsavedClosed, setUnsavedClosed] = useState(false);
   useEffect(() => { if (!stage) setUnsavedClosed(false); }, [stage]);
+  // The tab it is in, in the app's window, says so too once they have waited a moment, not at each letter.
+  const unsavedYet = unsaved !== "";
+  useEffect(() => tellTab({ saving: unsavedYet }), [unsavedYet]);
+  useEffect(() => () => tellTab({ saving: false }), []);
 
   // The band says what stopped; here only what that means for changes waiting. Each change it refuses has the server
   // found away for the moment it takes to ask it: that is no connection lost till it lasts.

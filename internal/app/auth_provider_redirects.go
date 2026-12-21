@@ -22,9 +22,9 @@ import (
 
 // authProviderRedirect is a provider's last return address a sign-in came
 // back to (or the one it had when the address changed), and the current one
-// the administrator says they added. Provider is the server's own sign-in
-// ("google", "oidc"); the table takes any outside client registered with a
-// return address here.
+// the administrator says they added. Provider is the server's Google login or
+// an SSO connection's OIDC login, by its id; the table takes any outside
+// client registered with a return address here.
 type authProviderRedirect struct {
 	Provider    string `db:"provider"`
 	ClientID    string `db:"client_id"`
@@ -101,30 +101,20 @@ func keepAuthProviderReturnsBefore(app core.App, previous, address string) {
 		app.Logger().Warn("leafen sign-in return addresses not kept", "error", err)
 		return
 	}
-	needed := []string{}
-	for _, provider := range []struct{ id, client, name string }{
-		{authProviderGoogle, settings.GoogleClientID, "Google"},
-		{authProviderOIDC, settings.OIDCClientID, settings.OIDCName},
-	} {
-		if provider.client == "" || (provider.id == authProviderGoogle && !settings.GoogleEnabled) ||
-			(provider.id == authProviderOIDC && !settings.OIDCEnabled) {
-			continue
-		}
-		if keepEarlierReturn(app, provider.id, provider.client, authProviderRedirectURI(previous, provider.id),
-			authProviderRedirectURI(address, provider.id)) {
-			name := provider.name
-			if name == "" {
-				name = "OIDC"
-			}
-			needed = append(needed, name)
-		}
+	// The note opens the sign-in settings, the SSO connections when only
+	// theirs need it, or the apps' when only apps do.
+	needed, target := []string{}, appNoticeAdministratorTarget
+	if settings.GoogleEnabled && settings.GoogleClientID != "" && keepEarlierReturn(app, authProviderGoogle, settings.GoogleClientID,
+		authProviderRedirectURI(previous, authProviderGoogle), authProviderRedirectURI(address, authProviderGoogle)) {
+		needed, target = append(needed, "Google"), "/server/providers"
 	}
-	// And the apps' outside sign-ins (app_platform_address_change.go); the
-	// note opens the sign-in settings, or the apps' when only apps need it.
-	target := "/server/providers"
-	if len(needed) == 0 {
-		target = appNoticeAdministratorTarget
+	if connections := keepOIDCReturnsBefore(app, previous, address); len(connections) > 0 {
+		if len(needed) == 0 {
+			target = "/server/sso"
+		}
+		needed = append(needed, connections...)
 	}
+	// And the apps' outside sign-ins (app_platform_address_change.go).
 	needed = append(needed, keepAppOAuthReturnsBefore(app, previous, address)...)
 	if len(needed) > 0 {
 		notifySignInReturnChange(app, address, strings.Join(needed, ", "), target)
@@ -137,6 +127,35 @@ func keepAuthProviderReturnsBefore(app core.App, previous, address string) {
 	}
 }
 
+// keepOIDCReturnsBefore is keepAuthProviderReturnsBefore for the SSO
+// connections' OIDC logins: it names those that need the new address, and
+// tells each connection's own administrators.
+func keepOIDCReturnsBefore(app core.App, previous, address string) []string {
+	needed := []string{}
+	providers, err := oidcProvidersSigningIn(app)
+	if err != nil {
+		app.Logger().Warn("leafen sign-in return addresses not kept", "error", err)
+		return needed
+	}
+	for _, provider := range providers {
+		if !keepEarlierReturn(app, provider.ID, provider.ClientID, authProviderRedirectURI(previous, provider.ID),
+			authProviderRedirectURI(address, provider.ID)) {
+			continue
+		}
+		name := firstNonEmpty(provider.Name, "OIDC")
+		needed = append(needed, name)
+		people := []string{}
+		if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_sso_connection_administrators}}
+			WHERE [[connection_id]] = {:connection} AND [[user_id]] NOT IN (SELECT [[user_id]] FROM {{leafen_administrators}})`).
+			Bind(dbx.Params{"connection": provider.ConnectionID}).Column(&people); err != nil {
+			app.Logger().Warn("leafen sign-in return notice failed", "error", err)
+			continue
+		}
+		NotifyReturnChange(app, people, provider.ID, address, name, "/server/sso")
+	}
+	return needed
+}
+
 // notifySignInReturnChange tells the administrators in their inbox that the
 // named providers need the new return address.
 func notifySignInReturnChange(app core.App, address, providers, target string) {
@@ -145,24 +164,26 @@ func notifySignInReturnChange(app core.App, address, providers, target string) {
 		app.Logger().Warn("leafen sign-in return notice failed", "error", err)
 		return
 	}
-	NotifyReturnChange(app, administrators, "", address, providers, target)
+	NotifyReturnChange(app, administrators, "server", address, providers, target)
 }
 
 // NotifyReturnChange tells people in their inbox that what title names needs
-// the server's new return address; an organization's people see it in one
-// of its workspaces.
-func NotifyReturnChange(app core.App, people []string, organizationID, address, title, target string) {
+// the server's new return address. One change of address tells a person of
+// each thing of theirs that does — the server's sign-ins, a connection's, the
+// services they signed in to — by a note of its own: client says which, so
+// none takes another's place.
+func NotifyReturnChange(app core.App, people []string, client, address, title, target string) {
 	now := time.Now().UnixMilli()
-	key := "sign-in-return:" + appNoticeID("sign-in-return", address, organizationID)
+	key := "sign-in-return:" + appNoticeID("sign-in-return", address, client)
 	projections := []productNotificationProjection{}
 	for _, person := range people {
-		workspaceID, err := personNoticeWorkspace(app, person, organizationID)
+		workspaceID, err := personNoticeWorkspace(app, person, "")
 		// dropped read: a notice only; unread, that person's notice is left out
 		if err != nil || workspaceID == "" {
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
-			ID: appNoticeID("sign-in-return", address, organizationID, person), EventID: appNoticeID("sign-in-return-event", address, organizationID),
+			ID: appNoticeID("sign-in-return", address, client, person), EventID: appNoticeID("sign-in-return-event", address, client),
 			WorkspaceID: workspaceID, UserID: person, ActivityKey: key, Kind: "system",
 			PageID: agentNoticePagePrefix + "sign-in-return", Title: title,
 			Target: target, OccurredAt: now,
@@ -202,7 +223,9 @@ func setAuthProviderReturnAdded(event *core.RequestEvent) error {
 		return nil
 	}
 	provider := event.Request.PathValue("provider")
-	if provider != authProviderGoogle && provider != authProviderOIDC {
+	// An SSO connection's OIDC login says it on its own route; the moved
+	// generic one is taken here too, as an earlier release's screen asks.
+	if provider != authProviderGoogle && provider != movedOIDCProviderID {
 		return apiError(event, http.StatusNotFound, errorCodeAuthProviderNotFound, "Login provider not found.")
 	}
 	input := authProviderReturnInput{}

@@ -24,6 +24,7 @@
   "shortcutModifierMac": "快捷键中必须包含 Option、Control 或 Command",
   "shortcutModifierWindows": "快捷键中必须包含 Control 或 Alt",
   "shortcutTaken": "{{shortcut}} 已被使用",
+  "shortcutRefusedLinux": "无法使用 {{shortcut}}：其他应用占用了该快捷键，或此桌面未将其授予 Leafen。请选择其他快捷键，或通过托盘中的 Leafen 图标打开搜索。",
   "failed": "无法更改此设置。请再试一次。",
   "finishSkipped": "完成安装时跳过的内容",
   "finishSkippedSection": "安装",

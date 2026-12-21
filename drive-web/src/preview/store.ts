@@ -1,8 +1,9 @@
 // The preview over the page: which item is shown, and the items the list
 // behind it showed, in their order, which its arrows go through. The page and
 // its address stay as they are under it, as the original's.
-import { useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { FOLDER, SHORTCUT, type DriveFile } from "../api";
+import { edited, fileEdits } from "../files/shown";
 
 /** `approval` is the approval of the item it was opened at (the details pane's card), "" for none. */
 type Open = { id: string; among: string[]; approval: string };
@@ -45,7 +46,8 @@ const hadFile = (id: string): DriveFile | null => had.get(id) ?? null;
 /**
  * The item a preview shows: from its first frame as the page has it, where it has it, its content asked for then
  * beside the item read again — one round trip, not two in a row. Another item gone to with the arrows starts the same
- * way; one the page hasn't (opened at its own address, a shortcut's target) is read first.
+ * way; one the page hasn't (opened at its own address, a shortcut's target) is read first. What is done to it shows
+ * here as in the lists.
  */
 export function useHadFile(id: string): [DriveFile | null, Dispatch<SetStateAction<DriveFile | null>>] {
   const [file, setFile] = useState<DriveFile | null>(() => hadFile(id));
@@ -55,6 +57,7 @@ export function useHadFile(id: string): [DriveFile | null, Dispatch<SetStateActi
     const now = hadFile(id);
     if (now) setFile(now);
   }
+  useEffect(() => fileEdits.listen((edit) => setFile((now) => now && edited(now, edit))), []);
   return [file, setFile];
 }
 

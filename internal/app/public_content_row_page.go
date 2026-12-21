@@ -21,7 +21,7 @@ func loadPublicDatabasePageItems(app core.App, owner, pageID string) ([]graphRea
 	if err := app.DB().NewQuery(`
 		SELECT 'dataSource' AS [[kind]], '0' AS [[sort_key]],
 			json_object('id', [[source]].[[id]], 'pageId', [[source]].[[page_id]], 'title', [[source]].[[title]],
-				'icon', [[source]].[[icon]], 'iconType', [[source]].[[icon_type]]) AS [[payload]]
+				'titleSpans', json(COALESCE(NULLIF([[source]].[[title_spans]], ''), '[]')), 'icon', [[source]].[[icon]], 'iconType', [[source]].[[icon_type]]) AS [[payload]]
 		FROM {{leafen_database_rows}} [[row]]
 		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[row]].[[data_source_id]]
 		WHERE [[row]].[[id]] = {:pageId} AND [[row]].[[owner]] = {:owner}

@@ -145,6 +145,19 @@
 .m-select > :is(button, input):disabled {
   opacity: 0.5;
 }
+/* Slack's smaller select, among a screen's own fields: 36 high, 15px words. */
+.m-select-small > :is(button, input) {
+  height: 36px;
+  padding-inline: 12px 32px;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-select-small > .m-select-caret {
+  inset-inline-end: 10px;
+}
 .m-select-caret {
   position: absolute;
   inset-block-start: 50%;
@@ -154,11 +167,12 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
+/* As Slack's: 12 above and under its rows. */
 .m-select-list {
   position: fixed;
   z-index: 30;
   overflow-y: auto;
-  padding: 8px 0;
+  padding: 12px 0;
   border: 1px solid var(--m-line);
   border-radius: 8px;
   background: var(--m-raised);
@@ -174,6 +188,14 @@
   text-overflow: ellipsis;
   cursor: pointer;
 }
+/* A row with a number at its end, as a member filter's. */
+.m-select-list > [role="option"]:has(> .m-select-count) {
+  display: flex;
+  gap: 16px;
+}
+.m-select-count {
+  margin-inline-start: auto;
+}
 .m-select-list > [role="option"] > small {
   display: block;
   margin-top: -6px;
@@ -181,8 +203,34 @@
   font-size: 13px;
   line-height: 18px;
 }
-.m-select-list > .m-select-at {
-  background: var(--m-hover);
+/* As Slack's: the one chosen in the link's blue with a check in the space
+   before it; the one the arrows or the pointer are at in the chosen blue,
+   its words white. */
+.m-select-list > [aria-selected="true"] {
+  position: relative;
+  color: var(--m-action-link);
+}
+.m-select-tick {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 7px;
+  display: flex;
+}
+.m-select-list > .m-select-at,
+.m-select-list > .m-select-at > small {
+  background: var(--m-theme-picked);
+  color: var(--m-on-accent);
+}
+/* The heading a part of the list stands under, a line between two parts. */
+.m-select-part {
+  padding: 4px 24px;
+  color: var(--m-text-dim);
+  font: 400 13px/20px var(--m-font);
+}
+[role="option"] + .m-select-part {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--m-line);
 }
 /* A list's last row that is no choice but leads elsewhere, its line a link
    and the mark of going out at its end. */
@@ -279,4 +327,12 @@
 }
 .m-workspace-way:last-child {
   margin-bottom: 5px;
+}
+
+/* The one chosen of a menu's choices is in the link's color, as Slack's. */
+.m-menu [role="menuitemradio"][aria-checked="true"] {
+  color: var(--m-link);
+}
+.m-menu .m-danger-link {
+  color: var(--m-danger-words);
 }

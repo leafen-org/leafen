@@ -35,19 +35,21 @@ func (background *Background) showMenu(language string) {
 		return
 	}
 	background.menuKey = key
-	background.updateItem, background.pageItems = nil, nil
+	background.updateItem, background.pageItems, background.pagesItems = nil, nil, nil
 	menu, settings := applicationMenu(background, words, update, percent)
 	background.app.Menu.Set(menu)
 	// macOS renames an app-menu item titled as its own "Preferences…" to
 	// "Settings…" ("설정…") when the menu bar is set; Leafen keeps
 	// "환경설정…", so the title is given again after.
 	settings.SetLabel(settings.Label())
+	background.serviceShown(shownInWindow())
+	alsoOpensTab()
 }
 
 // The menu bar: the app's items, editing, what acts on the page the window
 // shows (app_menu_page_darwin.go), its window and 트러블슈팅 holding Leafen's
-// own tools only. The window holds no tabs, so nothing here opens or closes
-// one.
+// own tools only. The window's tabs are opened and closed in 파일 and stepped
+// through in 창, by the keys window_tab_keys_darwin.go gives them.
 func applicationMenu(background *Background, words shellWords, update string, percent int) (*application.Menu, *application.MenuItem) {
 	role := func(menu *application.Menu, kind application.Role, key string) *application.MenuItem {
 		menu.AddRole(kind)
@@ -93,16 +95,22 @@ func applicationMenu(background *Background, words shellWords, update string, pe
 	role(app, application.Quit, "menu.app.quit")
 
 	file := menu.AddSubmenu(words.say("menu.file.title"))
-	role(file, application.CloseWindow, "menu.file.closeWindow")
+	tabItem := func(menu *application.Menu, key, does string) {
+		menu.Add(words.say(key)).SetAccelerator(tabKeyFor(does)).OnClick(func(*application.Context) { tabItemPressed(does) })
+	}
+	tabItem(file, "menu.file.newTab", "new")
+	tabItem(file, "menu.file.reopenTab", "reopen")
 	file.AddSeparator()
-	// The title bar's buttons (service_window.go), which the keys reach
-	// here: the bar's buttons take none.
-	background.pageItem(file, words.say("menu.file.switchService"), func(*application.Context) { go pressBar(barToServices) })
-	background.pageItem(file, words.say("menu.file.openOnWeb"), func(*application.Context) { go pressBar(barOpenOnWeb) })
+	tabItem(file, "menu.file.closeTab", "close")
+	if item := role(file, application.CloseWindow, "menu.file.closeWindow"); item != nil {
+		item.SetAccelerator("CmdOrCtrl+Shift+w")
+	}
+	file.AddSeparator()
+	background.pageItem(file, words.say("menu.file.openOnWeb"), func(*application.Context) { go openShownOnWeb() })
 	file.AddSeparator()
 	// The page's export window, whose PDF is printed or saved from there. No
 	// shortcut: ⌘P is the page's search.
-	background.pageItem(file, words.say("menu.file.print"), asks(exportPageEvent))
+	background.pagesItem(file, words.say("menu.file.print"), exportPageEvent)
 
 	edit := menu.AddSubmenu(words.say("menu.edit.title"))
 	// Undo, Redo and Select All are the page's own, as ⌘Z, ⇧⌘Z and ⌘A are
@@ -133,6 +141,9 @@ func applicationMenu(background *Background, words shellWords, update string, pe
 		items.Clear()
 		role(items, application.Minimise, "menu.window.minimize")
 		role(items, application.Zoom, "menu.window.zoom")
+		items.AddSeparator()
+		tabItem(items, "menu.window.nextTab", "next")
+		tabItem(items, "menu.window.previousTab", "previous")
 		items.AddSeparator()
 		role(items, application.Front, "menu.window.bringAllToFront")
 	}

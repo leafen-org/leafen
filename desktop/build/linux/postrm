@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+# The profile goes with the app.
+case "$1" in
+  remove | purge)
+    if [ -e /etc/apparmor.d/leafen ]; then
+      apparmor_parser --remove /etc/apparmor.d/leafen 2>/dev/null || true
+      rm -f /etc/apparmor.d/leafen
+    fi
+    ;;
+esac
+exit 0

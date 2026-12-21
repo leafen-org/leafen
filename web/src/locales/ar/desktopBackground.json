@@ -24,6 +24,7 @@
   "shortcutModifierMac": "يجب أن يتضمن الاختصار Option أو Control أو Command",
   "shortcutModifierWindows": "يجب أن يتضمن الاختصار Control أو Alt",
   "shortcutTaken": "{{shortcut}} مستخدم بالفعل",
+  "shortcutRefusedLinux": "لا يمكن استخدام {{shortcut}}: تطبيق آخر يستخدمه، أو أن سطح المكتب هذا لم يمنحه لـ Leafen. اختر اختصاراً آخر، أو افتح البحث من أيقونة Leafen في شريط النظام.",
   "failed": "تعذّر تغيير الإعداد. حاول مرة أخرى.",
   "finishSkipped": "إكمال ما تم تخطيه عند التثبيت",
   "finishSkippedSection": "تثبيت",

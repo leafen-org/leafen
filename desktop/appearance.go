@@ -42,10 +42,11 @@ func (*Appearance) Set(background string, dark bool) error {
 			window.SetBackgroundColour(colour)
 		}
 	}
-	setSystemBars(colour, dark)
+	// Kept first: a Linux window's title bar draws itself on it.
 	if dir, err := localDataDir(); err == nil {
 		_ = os.WriteFile(filepath.Join(dir, windowBackgroundFile), []byte(fmt.Sprintf("#%02x%02x%02x", colour.Red, colour.Green, colour.Blue)), 0o600)
 	}
+	setSystemBars(colour, dark)
 	return nil
 }
 

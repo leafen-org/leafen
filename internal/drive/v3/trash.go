@@ -16,7 +16,8 @@ import (
 // The trash, as Google keeps it: an item put in it takes what it holds
 // along, comes back with it to where it was (to its owner's My Drive, or its
 // shared drive's top, when that place is in the trash too), and goes for
-// good when the trash is emptied or thirty days after it went in.
+// good when the trash is emptied or thirty days after it went in. What others
+// own in it is in their My Drives meanwhile (trash_back.go).
 
 const trashKept = 30 * 24 * time.Hour
 
@@ -113,6 +114,10 @@ func (api *API) untrash(ctx context.Context, q querier, person member, item *fil
 		if _, err := q.ExecContext(ctx, `UPDATE files SET parent_id = ? WHERE id = ?`, home, item.ID); err != nil {
 			return err
 		}
+	}
+	// What others own in it, which went to their My Drives as it went in, goes back.
+	if err := api.putBackIn(ctx, q, ids); err != nil {
+		return err
 	}
 	return api.record(ctx, q, person, item, "restore", map[string]any{"type": "UNTRASH"})
 }

@@ -12,8 +12,9 @@ export function ChartPicture({ chart }: { chart: SheetChart }) {
   const values = chart.series.flatMap(({ values: all }) => all.map((value) => value ?? 0));
   const stacked = chart.kind === "columnStacked" || chart.kind === "barStacked";
   const sums = chart.categories.map((_, at) => chart.series.reduce((sum, { values: all }) => sum + Math.max(0, all[at] ?? 0), 0));
-  const top = Math.max(1, ...(stacked ? sums : values));
-  const least = Math.min(0, ...values);
+  // Counted a value at a time: a chart over a long column has more values than a call takes arguments.
+  const top = (stacked ? sums : values).reduce((most, value) => Math.max(most, value), 1);
+  const least = values.reduce((low, value) => Math.min(low, value), 0);
   const across = plot.right - plot.left, down = plot.bottom - plot.top;
   const y = (value: number) => plot.bottom - ((value - least) / (top - least)) * down;
   const x = (value: number) => plot.left + ((value - least) / (top - least)) * across;

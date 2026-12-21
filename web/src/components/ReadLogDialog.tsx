@@ -39,6 +39,8 @@ function EventLine({ event }: { event: ReadLogEvent }) {
   const how = event.kind !== "read" ? ""
     : event.via === "app" ? t(event.how === "list" ? "via.appList" : "via.appOpen")
       : event.via === "mcp" ? (client ? t("via.mcpClient", { client }) : t("via.mcp"))
+        // An app's connection, or a Notion-compatible one's, by its name.
+        : event.via === "api" && client ? t("via.apiClient", { client })
         : t(`via.${event.via || "app"}`);
   return (
     <li className={styles.event} data-read-log-event={event.kind} data-via={event.via}>

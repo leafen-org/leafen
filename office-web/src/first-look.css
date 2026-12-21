@@ -1,8 +1,13 @@
 /* While the file is drawn to read first (firstLook.ts), the engine starts on its canvas unseen and out of the way, as
    large as it will be: the light view keeps its place, and the canvas takes it in one frame once the file is open in it. */
-.office-stage canvas.behind { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
-.office-stage canvas.crop.behind { inset-block-start: calc(-1 * var(--cut)); height: calc(100% + var(--cut) + var(--cut-end)); margin-top: 0; }
+.office-stage canvas:is(.behind, .under) { position: absolute; inset: 0; pointer-events: none; }
+.office-stage canvas.behind { visibility: hidden; }
+.office-stage canvas.crop:is(.behind, .under) { inset-block-start: calc(-1 * var(--cut)); height: calc(100% + var(--cut) + var(--cut-end)); margin-top: 0; }
 .office-stage .studio-stage.behind { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+/* An editor with the file in it is drawn under the pages read till then (pictured.ts). */
+.office-stage .studio-stage.under { position: absolute; inset: 0; pointer-events: none; }
+.office-stage > .under ~ :is(.hwp-pages, .light, .sheets) { position: relative; }
+.office-stage > .under ~ .light { background: var(--bg); }
 /* The editor still opens the file over what was drawn first, which the person reads and scrolls meanwhile: nothing covers it. */
 .office-stage > .office-opening.looked { background: none; pointer-events: none; }
 
@@ -25,4 +30,20 @@
   --room-h: calc(100cqh - 75px);
   --wide: round(nearest, min(var(--room-w) - 60px, (var(--room-h) - 60px) * 16 / 9), 12px);
   padding: calc((var(--room-h) - var(--wide) * 9 / 16) / 2) calc((var(--room-w) - var(--wide)) / 2) 0 calc(236px + (var(--room-w) - var(--wide)) / 2);
+}
+
+/* A Hangul file's pages, where its studio will show them (hangulPlace.ts): right of the ruler down its side (20) and
+   under the one along its top (20), a gap under it and between them, in the middle, side by side where there is room. */
+@media screen {
+  .office-stage > .hwp-pages[data-fit="down"]:not([hidden]) { display: grid; grid-template-columns: repeat(var(--columns, 1), var(--widest, 794px)); grid-auto-rows: max-content; gap: var(--gap, 10px);
+    place-content: start safe center; justify-items: center; padding-block: calc(20px + var(--gap, 10px)) var(--gap, 10px); padding-inline: 20px 0; }
+  .office-stage > .hwp-pages[data-fit="down"] .hwp-page { width: var(--wide, 794px); margin: 0; }
+  /* Not drawn yet, as tall as a sheet of A4: what is under it stays where it is once it is. */
+  .office-stage > .hwp-pages[data-fit="down"] .hwp-page:not([data-drawn]) { min-height: calc(var(--wide, 794px) * 1.4142); }
+}
+
+/* What takes the keys while the editor comes (keptKeys.ts): never seen, but there, as an input method writes only in a field that is. */
+.typed-ahead {
+  position: absolute; inset-block-start: 40%; inset-inline-start: 40%; z-index: -1; width: 1px; height: 1px;
+  padding: 0; border: 0; outline: 0; resize: none; opacity: 0; pointer-events: none;
 }

@@ -67,6 +67,7 @@ func fileTools() []agenttools.Tool {
 				"lists the trash, each item with its trashedTime. Besides Google's terms: `'FOLDER_ID' in ancestors` is everything in a " +
 				"folder at any depth, `awaitingMyApproval = true` and `approvalRequestedByMe = true` the approvals still open, " +
 				"`assignedToMe = true` the comments given to the person as tasks, `sharedOutside = true` what people outside the organization open, " +
+				"`suggestions = true` the files with suggested edits (tracked changes) the person may take or turn down, " +
 				"`unorganized = true` what went to its owner's My Drive as someone else took it out of their folder or deleted the folder, " +
 				"and what the person owns in a folder they no longer see. Shared " +
 				"drives' items come with sharedDrives true. Pass " +
@@ -104,7 +105,7 @@ func fileTools() []agenttools.Tool {
 					query.Set("includeItemsFromAllDrives", "true")
 					query.Set("supportsAllDrives", "true")
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files", query, nil, "")
+				return toolRequest(ctx, filesListHTTPMethod, filesListPath, query, nil, "")
 			},
 		},
 		{
@@ -117,19 +118,19 @@ func fileTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(id), url.Values{"fields": {"*"}, "supportsAllDrives": {"true"}}, nil, "")
+				return toolRequest(ctx, filesGetHTTPMethod, routed(filesGetPath, id), url.Values{"fields": {"*"}, "supportsAllDrives": {"true"}}, nil, "")
 			},
 		},
 		{
 			Name: "drive-read-file", Title: "Read a file's content", Top: true, Reads: true,
 			Description: "Reads a file's content in Leafen Drive. asText true gives its words as text: a Word, Excel, PowerPoint, " +
 				"Hangul or PDF file's as the drive reads them for search, a text file's as they are. Otherwise its bytes as they " +
-				"are (a large file as an address to download it from), or an earlier version's with revisionId " +
-				"(drive-list-versions). A folder has no content: list it with drive-list-files.",
+				"are (a large file as an address to download it from). With revisionId (drive-list-versions) an earlier version's, " +
+				"as text or as bytes, for the file's editors. A folder has no content: list it with drive-list-files.",
 			Input: schema(map[string]any{
 				"fileId":     text("The file's id."),
 				"asText":     boolean("Give the file's words as text."),
-				"revisionId": text("An earlier version's id, for its bytes."),
+				"revisionId": text("An earlier version's id, to read it in place of the file as it is now."),
 			}, "fileId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 				var in struct {
@@ -142,16 +143,16 @@ func fileTools() []agenttools.Tool {
 				switch {
 				case in.FileID == "":
 					return nil, errors.New("give fileId, the file's id")
-				case in.AsText && in.RevisionID != "":
-					return nil, errors.New("asText reads the file as it is now: give it without revisionId")
 				case in.AsText:
-					return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(in.FileID)+"/export", url.Values{"mimeType": {"text/plain"}, "leafenCutNote": {"true"}}, nil, "")
+					query := url.Values{"mimeType": {"text/plain"}, "leafenCutNote": {"true"}}
+					set(query, "leafenRevisionId", in.RevisionID)
+					return toolRequest(ctx, filesExportHTTPMethod, routed(filesExportPath, in.FileID), query, nil, "")
 				}
-				path := v3.Root + "files/" + url.PathEscape(in.FileID)
+				method, path := filesGetHTTPMethod, routed(filesGetPath, in.FileID)
 				if in.RevisionID != "" {
-					path += "/revisions/" + url.PathEscape(in.RevisionID)
+					method, path = revisionsGetHTTPMethod, routed(revisionsGetPath, in.FileID, in.RevisionID)
 				}
-				return toolRequest(ctx, http.MethodGet, path, url.Values{"alt": {"media"}, "supportsAllDrives": {"true"}}, nil, "")
+				return toolRequest(ctx, method, path, url.Values{"alt": {"media"}, "supportsAllDrives": {"true"}}, nil, "")
 			},
 		},
 		{
@@ -168,11 +169,12 @@ func fileTools() []agenttools.Tool {
 				if strings.TrimSpace(in.Name) == "" {
 					return nil, errors.New("give the folder a name")
 				}
-				body := map[string]any{"name": in.Name, "mimeType": v3.FolderType}
+				folder := v3.FolderType
+				body := fileChangeWire{Name: &in.Name, MimeType: &folder}
 				if in.ParentID != "" {
-					body["parents"] = []string{in.ParentID}
+					body.Parents = []string{in.ParentID}
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files", url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}}, body, "")
+				return toolRequest(ctx, filesCreateHTTPMethod, filesCreatePath, url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}}, inOrder{body}, "")
 			},
 		},
 		{
@@ -193,11 +195,11 @@ func fileTools() []agenttools.Tool {
 				if strings.TrimSpace(in.Name) == "" {
 					return nil, errors.New("give the file a name")
 				}
-				metadata := map[string]any{"name": in.Name}
+				metadata := fileChangeWire{Name: &in.Name}
 				if in.ParentID != "" {
-					metadata["parents"] = []string{in.ParentID}
+					metadata.Parents = []string{in.ParentID}
 				}
-				body, kind, err := multipartBody(metadata, contentType(in.MimeType), in.Content)
+				body, kind, err := multipartBody(inOrder{metadata}, contentType(in.MimeType), in.Content)
 				if err != nil {
 					return nil, err
 				}
@@ -269,24 +271,17 @@ func fileTools() []agenttools.Tool {
 				if in.FileID == "" {
 					return nil, errors.New("give fileId, the file's or folder's id")
 				}
-				body := map[string]any{}
+				body := fileChangeWire{Description: in.Description, Starred: in.Starred, RemovedByMe: in.RemoveFromView}
 				if in.Name != "" {
-					body["name"] = in.Name
-				}
-				if in.Description != nil {
-					body["description"] = *in.Description
+					body.Name = &in.Name
 				}
 				if len(in.FormattedDescription) > 0 {
-					body["leafenDescription"] = in.FormattedDescription
-				}
-				if in.Starred != nil {
-					body["starred"] = *in.Starred
+					if err := json.Unmarshal(in.FormattedDescription, &body.LeafenDescription); err != nil {
+						return nil, errors.New("give formattedDescription as its lines, each {listed, runs: [{text, bold, italic, underline, link}]}")
+					}
 				}
 				if in.FolderColor != "" {
-					body["folderColorRgb"] = in.FolderColor
-				}
-				if in.RemoveFromView != nil {
-					body["removedByMe"] = *in.RemoveFromView
+					body.FolderColorRgb = &in.FolderColor
 				}
 				query := url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}}
 				if in.MoveTo != "" && in.MoveFrom == "" {
@@ -296,7 +291,7 @@ func fileTools() []agenttools.Tool {
 				// in one folder.
 				set(query, "addParents", in.MoveTo)
 				set(query, "removeParents", in.MoveFrom)
-				return toolRequest(ctx, http.MethodPatch, v3.Root+"files/"+url.PathEscape(in.FileID), query, body, "")
+				return toolRequest(ctx, filesUpdateHTTPMethod, routed(filesUpdatePath, in.FileID), query, inOrder{body}, "")
 			},
 		},
 		{
@@ -312,14 +307,14 @@ func fileTools() []agenttools.Tool {
 				if in.FileID == "" {
 					return nil, errors.New("give fileId, the file's id")
 				}
-				body := map[string]any{}
+				body := fileChangeWire{}
 				if in.Name != "" {
-					body["name"] = in.Name
+					body.Name = &in.Name
 				}
 				if in.ParentID != "" {
-					body["parents"] = []string{in.ParentID}
+					body.Parents = []string{in.ParentID}
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/copy", url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}}, body, "")
+				return toolRequest(ctx, filesCopyHTTPMethod, routed(filesCopyPath, in.FileID), url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}}, inOrder{body}, "")
 			},
 		},
 		trashTool("drive-trash-file", "Move a file to the trash", true,
@@ -340,7 +335,7 @@ func fileTools() []agenttools.Tool {
 				}
 				query := url.Values{"fields": {"*"}, "pageSize": {"200"}}
 				set(query, "pageToken", token)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(id)+"/revisions", query, nil, "")
+				return toolRequest(ctx, revisionsListHTTPMethod, routed(revisionsListPath, id), query, nil, "")
 			},
 		},
 		{
@@ -369,17 +364,11 @@ func fileTools() []agenttools.Tool {
 				if in.FileID == "" || in.RevisionID == "" {
 					return nil, errors.New("give fileId and revisionId, the version's id from drive-list-versions")
 				}
-				body := map[string]any{}
-				if in.Name != nil {
-					body["name"] = *in.Name
-				}
-				if in.KeepForever != nil {
-					body["keepForever"] = *in.KeepForever
-				}
-				if len(body) == 0 {
+				if in.Name == nil && in.KeepForever == nil {
 					return nil, errors.New("give name or keepForever")
 				}
-				return toolRequest(ctx, http.MethodPatch, v3.Root+"files/"+url.PathEscape(in.FileID)+"/revisions/"+url.PathEscape(in.RevisionID), url.Values{"fields": {"*"}}, body, "")
+				return toolRequest(ctx, revisionsUpdateHTTPMethod, routed(revisionsUpdatePath, in.FileID, in.RevisionID), url.Values{"fields": {"*"}},
+					inOrder{revisionChangeWire{Name: in.Name, KeepForever: in.KeepForever}}, "")
 			},
 		},
 		{
@@ -395,7 +384,7 @@ func fileTools() []agenttools.Tool {
 				if in.FileID == "" || in.RevisionID == "" {
 					return nil, errors.New("give fileId and revisionId, the version's id from drive-list-versions")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/revisions/"+url.PathEscape(in.RevisionID)+"/restore",
+				return toolRequest(ctx, revisionsRestoreHTTPMethod, routed(revisionsRestorePath, in.FileID, in.RevisionID),
 					url.Values{"fields": {toolFileFields}}, nil, "")
 			},
 		},
@@ -409,7 +398,7 @@ func fileTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodDelete, v3.Root+"files/"+url.PathEscape(id), url.Values{"supportsAllDrives": {"true"}}, nil, "")
+				return toolRequest(ctx, filesDeleteHTTPMethod, routed(filesDeletePath, id), url.Values{"supportsAllDrives": {"true"}}, nil, "")
 			},
 		},
 		{
@@ -424,7 +413,7 @@ func fileTools() []agenttools.Tool {
 				}
 				query := url.Values{}
 				set(query, "driveId", in.DriveID)
-				return toolRequest(ctx, http.MethodDelete, v3.Root+"files/trash", query, nil, "")
+				return toolRequest(ctx, filesDeleteHTTPMethod, routed(filesDeletePath, "trash"), query, nil, "")
 			},
 		},
 	}
@@ -440,8 +429,8 @@ func trashTool(name, title string, trashed bool, description string) agenttools.
 			if err != nil {
 				return nil, err
 			}
-			return toolRequest(ctx, http.MethodPatch, v3.Root+"files/"+url.PathEscape(id), url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}},
-				map[string]any{"trashed": trashed}, "")
+			return toolRequest(ctx, filesUpdateHTTPMethod, routed(filesUpdatePath, id), url.Values{"fields": {toolFileFields}, "supportsAllDrives": {"true"}},
+				inOrder{fileChangeWire{Trashed: &trashed}}, "")
 		},
 	}
 }

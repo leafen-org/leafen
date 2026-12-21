@@ -167,7 +167,7 @@ func (api *API) answerExports(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	defer rows.Close()
-	exports := []map[string]any{}
+	exports := []exportWire{}
 	for rows.Next() {
 		var id, name, query, created, by string
 		var files, bytes int64
@@ -181,19 +181,19 @@ func (api *API) answerExports(response http.ResponseWriter, request *http.Reques
 			state = "EXPIRED"
 		}
 		made, _ := time.Parse(timeLayout, created)
-		exports = append(exports, map[string]any{"id": id, "matterId": matter, "name": name, "query": json.RawMessage(query), "createTime": created, "requester": map[string]any{"email": by},
-			"status": state, "stats": map[string]any{"exportedArtifactCount": strconv.FormatInt(files, 10), "sizeInBytes": strconv.FormatInt(bytes, 10)},
-			"expireTime": made.Add(exportKept).UTC().Format(timeLayout)})
+		exports = append(exports, exportWire{ID: id, MatterID: matter, Name: name, Query: json.RawMessage(query), Created: created, Requester: exportRequesterWire{Email: by},
+			Status: state, Stats: exportStatsWire{Files: strconv.FormatInt(files, 10), Bytes: strconv.FormatInt(bytes, 10)},
+			Expires: made.Add(exportKept).UTC().Format(timeLayout)})
 	}
 	if rows.Err() != nil {
 		writeBackendError(response)
 		return
 	}
 	if only != "" && len(exports) == 1 {
-		writeJSON(response, http.StatusOK, exports[0])
+		writeJSON(response, http.StatusOK, written(exports[0]))
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"exports": exports})
+	writeJSON(response, http.StatusOK, written(exportListWire{Exports: exports}))
 }
 
 func (api *API) deleteExport(response http.ResponseWriter, request *http.Request, _ member) {
@@ -217,8 +217,8 @@ func (api *API) prepareExport(response http.ResponseWriter, request *http.Reques
 	}
 	until := time.Now().Add(takeoutLife).Unix()
 	api.tellLog(ctx, "DOWNLOAD_EXPORT", "EXPORT_NAME", name)
-	writeJSON(response, http.StatusOK, map[string]any{"expiresTime": time.Unix(until, 0).UTC().Format(timeLayout),
-		"downloadUrl": VaultExportPath + id + "." + person.UserID + "." + strconv.FormatInt(until, 10) + "." + exportSignature(id, person.UserID, until)})
+	writeJSON(response, http.StatusOK, written(downloadLinkWire{Expires: time.Unix(until, 0).UTC().Format(timeLayout),
+		URL: VaultExportPath + id + "." + person.UserID + "." + strconv.FormatInt(until, 10) + "." + exportSignature(id, person.UserID, until)}))
 }
 
 // exportByKey answers an export's signed address: its files, named by their

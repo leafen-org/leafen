@@ -1,0 +1,46 @@
+{
+  "tabs": "Tab",
+  "home": "Utama",
+  "newTab": "Tab baharu",
+  "allTabs": "Semua tab",
+  "find": "Cari tab",
+  "noneFound": "Tiada tab sepadan",
+  "pin": "Sematkan",
+  "unpin": "Nyahsemat",
+  "duplicate": "Pendua",
+  "openOnWeb": "Buka di web",
+  "close": "Tutup",
+  "closeOthers": "Tutup semua tab lain",
+  "reopen": "Buka semula tab yang ditutup",
+  "closeName": "Tutup {{name}}",
+  "menuOf": "Menu tab {{name}}",
+  "pinnedName": "{{name}}, disematkan",
+  "saving": "Menyimpan",
+  "unread_other": "{{count}} belum dibaca",
+  "offline": "Luar talian · Apa yang anda tulis ada pada komputer ini",
+  "failed": "Tidak dapat menyambung ke pelayan",
+  "again": "Cuba lagi",
+  "asks": {
+    "keep": "Biarkan terbuka",
+    "call": {
+      "title": "Anda sedang dalam panggilan",
+      "detail": "Menutup tab akan menamatkan panggilan.",
+      "close": "Akhiri dan tutup"
+    },
+    "upload": {
+      "title": "Fail masih dimuat naik",
+      "detail": "Selebihnya tidak akan dimuat naik.",
+      "close": "Hentikan dan tutup"
+    },
+    "unsaved": {
+      "title": "Ada sesuatu di sini yang belum disimpan",
+      "detail": "Ia akan hilang jika anda menutup tab.",
+      "close": "Buang dan tutup"
+    },
+    "ending": {
+      "title": "Ada sesuatu di sini yang belum disimpan",
+      "detail": "Ia akan hilang jika anda keluar dari apl.",
+      "close": "Buang dan keluar"
+    }
+  }
+}

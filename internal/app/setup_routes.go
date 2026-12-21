@@ -31,6 +31,10 @@ type setupStepsResponse struct {
 	Owner  bool       `json:"owner,omitzero"`
 	Follow bool       `json:"follow,omitzero"`
 	Open   *setupOpen `json:"open,omitempty"`
+	// For the setup person: the start settings' address while it is the
+	// server's (standingStartAddress), so the address step opens saying so
+	// rather than asking first.
+	StartAddress string `json:"startAddress,omitzero"`
 }
 
 type setupStepInput struct {
@@ -91,6 +95,7 @@ func setupStepsFor(event *core.RequestEvent, state setupState) error {
 	}
 	if setupOwner(event.App, state) == user.Id {
 		response.Owner = true
+		response.StartAddress = standingStartAddress()
 		response.Follow = state.following()
 		if state.Open != nil && time.Since(time.UnixMilli(state.Open.At)) < setupRequestLasting {
 			response.Open = state.Open

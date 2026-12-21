@@ -142,6 +142,9 @@ func readWorkspaceCSVMergeTarget(event *core.RequestEvent) error {
 	if err != nil {
 		return workspaceImportAPIError(event, err, "csv-merge-target")
 	}
+	names := newListedNames()
+	names.source(destination.DataSourceID, &destination.Title)
+	names.asRead(event.App, user.Id)
 	target := workspaceCSVMergeTarget{
 		DataSourceID: destination.DataSourceID, PageID: destination.PageID, Title: destination.Title,
 		Properties: []workspaceCSVMergeTargetProperty{},

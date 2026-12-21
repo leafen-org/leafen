@@ -6,15 +6,16 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/account"
 )
 
 // The narrow counts of their own — an agent's sign-in asked for, a program's
 // connection asked for, an account made with an invitation, a guest link
-// opened, an app's public endpoint — count a request as the server's limits
-// count any (requestLimitHolders): by where it comes from, and behind a
-// hidden place by its browser there, all of the place's together at
-// requestLimitHiddenShare times as many. The counts of tries at a code —
-// wrong tokens, device codes and numbers — stay by the bare address
+// opened, an endpoint open to anyone (requestPublicCaller) — count a request
+// as the server's limits count any (requestLimitHolders): by where it comes
+// from, and behind a hidden place by its browser there, all of the place's
+// together at requestLimitHiddenShare times as many. The counts of tries at
+// a code — wrong tokens, device codes and numbers — stay by the bare address
 // (requestLimitAddress): a browser made up for each try must buy no more.
 
 // requestLimitShare is the address all of one place's requests are counted
@@ -76,11 +77,28 @@ type requestHolders struct {
 // browser there (requestLimitClient), and its place's shared count
 // (requestLimitShare).
 func requestAddressHolders(event *core.RequestEvent) requestHolders {
-	holders := requestHolders{own: requestLimitClient(event)}
-	if share := requestLimitShare(event.Request); share != "" {
+	return requestAddressHoldersOf(event.Request)
+}
+
+// requestAddressHoldersOf is requestAddressHolders for code that holds the
+// request rather than its event.
+func requestAddressHoldersOf(request *http.Request) requestHolders {
+	holders := requestHolders{own: requestLimitClientOf(request)}
+	if share := requestLimitShare(request); share != "" {
 		holders.shared = "address:" + share
 	}
 	return holders
+}
+
+// requestPublicCaller is whom a request to an endpoint open to anyone counts
+// as — a page plugin's public endpoint, an app's on the app platform, and
+// whatever a service opens to anyone, which hears it as
+// account.Checks.PublicCaller, so that each counts its callers one way: by
+// their holders (requestAddressHoldersOf), the place's at
+// requestLimitHiddenShare times the endpoint's limit.
+func requestPublicCaller(request *http.Request) account.Caller {
+	holders := requestAddressHoldersOf(request)
+	return account.Caller{Own: holders.own, Place: holders.shared, PlaceTimes: requestLimitHiddenShare}
 }
 
 // requestHolderLimiter counts one kind of request by its holders: limit in

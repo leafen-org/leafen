@@ -6,13 +6,14 @@ import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer } from "./api";
 import { t } from "./i18n";
 import { Said } from "./refusals";
-import type { FileResource } from "./filesWire.generated";
+import type { FileChange, FileResource } from "./filesWire.generated";
+import type { Signature } from "./signaturesWire.generated";
 
 const files = "/drive/v3/files";
 
 /** Whether the person's organization lets them ask for signatures. */
 export async function signaturesAllowed(fileId: string): Promise<boolean> {
-  const about = await answer<{ capabilities: { allowed?: boolean } }>(await fetchSignedIn(`${files}/${encodeURIComponent(fileId)}/signature`));
+  const about = await answer<Pick<Signature, "capabilities">>(await fetchSignedIn(`${files}/${encodeURIComponent(fileId)}/signature`));
   return about.capabilities.allowed === true;
 }
 
@@ -25,7 +26,7 @@ export async function askForSignatures(fileId: string, settle: () => Promise<boo
   const name = `${document.name.replace(/\.[^.]+$/u, "")}.pdf`;
   const form = new FormData();
   const put = (parents?: string[]) => {
-    form.set("metadata", new Blob([JSON.stringify({ name, mimeType: "application/pdf", ...(parents ? { parents } : {}) })], { type: "application/json" }));
+    form.set("metadata", new Blob([JSON.stringify({ name, mimeType: "application/pdf", ...(parents ? { parents } : {}) } satisfies FileChange)], { type: "application/json" }));
     form.set("file", new Blob([bytes as BlobPart], { type: "application/pdf" }));
     return fetchSignedIn("/drive/upload/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id", { method: "POST", body: form });
   };

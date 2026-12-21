@@ -24,6 +24,24 @@ const roleGroupsKey = "role_groups"
 // roleGroupRoles are who a role group holds.
 var roleGroupRoles = map[string][]string{"admins": {"admin", "owner", "primary_owner"}, "owners": {"owner", "primary_owner"}}
 
+// leftPlaces keeps the role groups of the workspaces someone left — on
+// their own, taken out with their company group, or their account deleted —
+// to those still their admins and owners, as a change of role does (placed).
+func (w *web) leftPlaces(ctx context.Context, me caller, places ...string) error {
+	all, err := me.data.Workspaces(ctx)
+	if err != nil {
+		return err
+	}
+	for _, place := range all {
+		if slices.Contains(places, place.ID) {
+			there := me
+			there.workspace = place
+			err = errors.Join(err, w.syncRoleGroups(ctx, there))
+		}
+	}
+	return err
+}
+
 // syncRoleGroups makes a workspace's role groups hold its admins and owners
 // now, or turns them off.
 func (w *web) syncRoleGroups(ctx context.Context, me caller) error {
@@ -82,11 +100,15 @@ func (w *web) syncRoleGroups(ctx context.Context, me caller) error {
 				return err
 			}
 		}
-		holds := []store.Person{}
+		holds, ids := []store.Person{}, []string{}
 		for _, person := range people {
 			if !person.Deactivated && person.Kind != "bot" && slices.Contains(roleGroupRoles[kind], person.Role) {
-				holds = append(holds, person)
+				holds, ids = append(holds, person), append(ids, person.ID)
 			}
+		}
+		// One that holds them already is left as it is.
+		if event == "subteam_updated" && group.DisabledAt == 0 && len(without(group.Users, ids)) == 0 && len(without(ids, group.Users)) == 0 {
+			continue
 		}
 		if _, err := w.keepUsergroup(ctx, me, group, holds, nil, event); err != nil {
 			return err

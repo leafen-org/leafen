@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { type ReactNode, useEffect, useState } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { formatFileSize } from "../database/files";
@@ -54,7 +55,7 @@ export function UploadingMedia({ kind, file, progress }: {
       <div className={emptyStyles.uploadingRow} role="status">
         <span className={emptyStyles.rowIcon} aria-hidden="true">{emptyRowMark(kind)}</span>
         <span className={emptyStyles.uploadingText}>
-          <span className={emptyStyles.uploadingName} {...ownWords()}>{progress.fileName}</span>
+          <span className={emptyStyles.uploadingName} {...ownWords()}>{shownFileName(progress.fileName)}</span>
           <span className={emptyStyles.uploadingMeta}>{file ? `${formatFileSize(file.size)} – ` : null}<UploadSpinner />{status}</span>
         </span>
       </div>
@@ -85,7 +86,7 @@ export function UploadingMedia({ kind, file, progress }: {
 export function missingFileRow(block: GraphBlock) {
   const name = typeof block.content.name === "string" ? block.content.name.trim() : "";
   if (!name || String(block.content.fileId ?? "").trim() || String(block.content.url ?? "").trim()) return undefined;
-  return blockItemText("blockEmpty.missing", { name });
+  return blockItemText("blockEmpty.missing", { name: fileNameInLine(name) });
 }
 
 // The words for each block's row, window and link.

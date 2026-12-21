@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-transfers",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["DataTransferInsert"], "methods": ["transfers.insert"] }
+  ],
+  "methods": [
+    { "goName": "transfersInsert", "tsName": "insert", "name": "transfers.insert", "http": { "method": "POST", "path": "/drive/admin/datatransfer/v1/transfers" }, "request": "DataTransferInsert", "answer": "DataTransfer" }
+  ],
+  "records": [
+    {
+      "goName": "dataTransferWire",
+      "tsName": "DataTransfer",
+      "about": "A person's files moved to another, as Google's Admin SDK Data Transfer\nAPI answers one: the drive's, done at once.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#datatransfer#DataTransfer\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "OldOwnerUserID", "jsonName": "oldOwnerUserId", "goType": "string", "tsType": "string" },
+        { "goName": "NewOwnerUserID", "jsonName": "newOwnerUserId", "goType": "string", "tsType": "string" },
+        { "goName": "RequestTime", "jsonName": "requestTime", "goType": "string", "tsType": "string" },
+        { "goName": "OverallTransferStatusCode", "jsonName": "overallTransferStatusCode", "goType": "string", "tsType": "string" },
+        { "goName": "ApplicationDataTransfers", "jsonName": "applicationDataTransfers", "goType": "[]applicationDataTransferWire", "tsType": "ApplicationDataTransfer[]" },
+        { "goName": "LeafenFilesTransferred", "jsonName": "leafenFilesTransferred", "goType": "int", "tsType": "number", "about": "How many files moved: Leafen's." }
+      ]
+    },
+    {
+      "goName": "applicationDataTransferWire",
+      "tsName": "ApplicationDataTransfer",
+      "about": "What of one app moves: the drive's, whatever its privacy.",
+      "fields": [
+        { "goName": "ApplicationID", "jsonName": "applicationId", "goType": "string", "tsType": "string" },
+        { "goName": "ApplicationTransferStatus", "jsonName": "applicationTransferStatus", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ApplicationTransferParams", "jsonName": "applicationTransferParams", "goType": "[]applicationTransferParamWire", "tsType": "ApplicationTransferParam[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "applicationTransferParamWire",
+      "tsName": "ApplicationTransferParam",
+      "fields": [
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "dataTransferInsertWire",
+      "tsName": "DataTransferInsert",
+      "about": "Whose files go to whom.",
+      "fields": [
+        { "goName": "OldOwnerUserID", "jsonName": "oldOwnerUserId", "goType": "string", "tsType": "string" },
+        { "goName": "NewOwnerUserID", "jsonName": "newOwnerUserId", "goType": "string", "tsType": "string" },
+        { "goName": "ApplicationDataTransfers", "jsonName": "applicationDataTransfers", "goType": "[]applicationDataTransferWire", "tsType": "ApplicationDataTransfer[]", "optional": true }
+      ]
+    }
+  ]
+}

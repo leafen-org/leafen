@@ -352,7 +352,7 @@ func (run *importRun) follow(ctx context.Context, q querier, from, to string) er
 		return err
 	}
 	at := strings.TrimSuffix(to, "/")
-	wanted := metadata{ModifiedTime: &item.Modified}
+	wanted := metadata{fileChangeWire: fileChangeWire{ModifiedTime: &item.Modified}}
 	wantedName := path.Base(at)
 	if item.Name == name && name != wantedName {
 		wanted.Name = &wantedName

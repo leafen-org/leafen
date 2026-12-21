@@ -343,7 +343,7 @@ func (run *importRun) folder(ctx context.Context, q querier, at string, one *inc
 		return "", err
 	}
 	name, kind := path.Base(at), FolderType
-	id, err := run.api.insertFile(ctx, q, run.person, metadata{Name: &name, MimeType: &kind, Parents: []string{above}, unseen: true}, nil)
+	id, err := run.api.insertFile(ctx, q, run.person, metadata{fileChangeWire: fileChangeWire{Name: &name, MimeType: &kind, Parents: []string{above}}, unseen: true}, nil)
 	if err != nil {
 		return "", err
 	}
@@ -384,7 +384,7 @@ func (run *importRun) make(ctx context.Context, q querier, one *incoming) error 
 		return err
 	}
 	name := path.Base(one.path)
-	wanted := metadata{Name: &name, Parents: []string{parent}, unseen: true}
+	wanted := metadata{fileChangeWire: fileChangeWire{Name: &name, Parents: []string{parent}}, unseen: true}
 	if one.modified != "" {
 		wanted.ModifiedTime = &one.modified
 	}

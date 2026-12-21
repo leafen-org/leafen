@@ -28,6 +28,7 @@
     "appOpen": "ਐਪ ਵਿੱਚ ਖੋਲ੍ਹਿਆ",
     "appList": "ਐਪ ਵਿੱਚ ਸੂਚੀ ਵਿੱਚ ਦਿਖਾਇਆ",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "ਏਜੰਟ",
     "mcpClient": "ਏਜੰਟ · {{client}}",
     "share": "ਸਾਂਝਾ ਲਿੰਕ",

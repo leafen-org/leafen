@@ -67,14 +67,17 @@ func (w *web) shared(ctx context.Context, me caller, call *slackapi.Call) ([]sto
 	return grants, nil
 }
 
-// accessSet lets people or channels open a canvas or a list (read), edit it
-// (write), or makes one person its owner — as its owner alone may. With
+// accessSet lets people or channels open a canvas or a list (read), comment
+// on a canvas too (comment), edit it (write), or makes one person its owner — as its owner alone may. With
 // everyone, it is what anybody of the organization with its link may do.
 func (w *web) accessSet(ctx context.Context, me caller, file store.File, access string, call *slackapi.Call) (slackapi.Result, error) {
 	if err := w.shareAllowed(ctx, me, file); err != nil {
 		return nil, err
 	}
-	level := arg(call, "access_level")
+	level, comments := arg(call, "access_level"), false
+	if level == store.AccessComment && file.Filetype == store.CanvasFiletype {
+		level, comments = "read", true
+	}
 	if level != "read" && level != "write" && level != "owner" {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
@@ -82,10 +85,11 @@ func (w *web) accessSet(ctx context.Context, me caller, file store.File, access 
 		if level == "owner" {
 			return nil, slackapi.Refuse("invalid_arguments")
 		}
-		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileEveryone(file.PK, level) })
+		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileEveryone(file.PK, level, comments) })
 	}
-	if file.Home != 0 && level != "owner" {
-		// A channel's own canvas is its members', as Slack answers.
+	if file.Home != 0 && level != "owner" && me.app != "" {
+		// To an app a channel's own canvas is its members' alone, as Slack
+		// answers; a person gives it to others from its window, as there.
 		return nil, slackapi.Refuse("canvas_not_found")
 	}
 	grants, err := w.shared(ctx, me, call)
@@ -106,7 +110,7 @@ func (w *web) accessSet(ctx context.Context, me caller, file store.File, access 
 			if grant.User == file.User && grant.User != 0 {
 				continue
 			}
-			grant.Access = level
+			grant.Access, grant.Comments = level, comments
 			if err := writer.GrantFile(file.PK, grant); err != nil {
 				return err
 			}
@@ -122,7 +126,7 @@ func (w *web) accessDelete(ctx context.Context, me caller, file store.File, call
 		return nil, err
 	}
 	if flag(call, "everyone") {
-		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileEveryone(file.PK, "") })
+		return w.givenAccess(ctx, me, file, func(writer *store.Writer) error { return writer.SetFileEveryone(file.PK, "", false) })
 	}
 	grants, err := w.shared(ctx, me, call)
 	if err != nil {
@@ -151,18 +155,48 @@ func (w *web) givenAccess(ctx context.Context, me caller, file store.File, chang
 	return slackapi.Result{}, nil
 }
 
+// limitSharing keeps sharing a canvas or a list to its owner, or lets those
+// who edit it share it too ("소유자만 공유할 수 있음"), as its owner says.
+func (w *web) limitSharing(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	me, file, err := w.commented(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	if file.User != me.user.PK {
+		return nil, slackapi.Refuse("restricted_action")
+	}
+	return w.givenAccess(ctx, me, file, func(writer *store.Writer) error {
+		return writer.SetOwnerShares(file.PK, flag(call, "owner_only"))
+	})
+}
+
+// limited names a canvas or a list, and who may share it from then on.
+func (asked *question) limited() error {
+	file, _, err := asked.web.givenByID(asked.ctx, asked.me, arg(asked.call, "file"))
+	if err != nil {
+		return err
+	}
+	asked.to = quoted(file.Title)
+	if flag(asked.call, "owner_only") {
+		asked.add("공유할 수 있는 사람: 소유자만", "Who can share it: only its owner")
+	} else {
+		asked.add("공유할 수 있는 사람: 편집할 수 있는 모두", "Who can share it: everyone who can edit it")
+	}
+	return nil
+}
+
 // sharing is whom a canvas or a list is given to, as its windows show it.
 func (w *web) sharing(ctx context.Context, me caller, grants []store.FileGrant, people map[int64]store.Person) (users, channels []map[string]any) {
 	users, channels = []map[string]any{}, []map[string]any{}
 	for _, grant := range grants {
 		if person, ok := people[grant.User]; ok {
-			users = append(users, map[string]any{"id": person.ID, "access": grant.Access})
+			users = append(users, map[string]any{"id": person.ID, "access": grant.Level()})
 		}
 		if grant.Conversation == 0 {
 			continue
 		}
 		// A channel the caller doesn't read is only counted.
-		shown := map[string]any{"access": grant.Access}
+		shown := map[string]any{"access": grant.Level()}
 		if channel, err := me.data.ChannelByPK(ctx, me.user.PK, grant.Conversation); err == nil && (channel.IsMember || channel.Kind == "public") {
 			shown["id"] = channel.ID
 		}
@@ -178,6 +212,7 @@ func (w *web) announceGiven(ctx context.Context, me caller, file store.File) {
 		changed := realtime.Event{"type": "file_change", "file_id": file.ID, "file": map[string]any{"id": file.ID}, "event_ts": store.TS(w.now().UnixMicro())}
 		w.placeFileEvent(ctx, me.data, file, me.workspace.ID, nil, changed)
 		w.live.Send(accounts, changed)
+		w.tellServers(ctx, me.data, file.ID, changed)
 	}
 }
 

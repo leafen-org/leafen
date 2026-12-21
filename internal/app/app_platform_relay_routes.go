@@ -40,6 +40,7 @@ func registerAppRelayRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+appPlatformRelayPath, relayAppRequestRoute).Bind(requestBodyLimit(appRelayMaxRequestBytes*4/3 + appPlatformInputMaxBytes))
 	event.Router.POST(apiRoot+appPlatformOAuthStartPath, startAppOAuthRoute)
 	event.Router.GET(apiRoot+appPlatformOAuthCallbackPath, appOAuthCallbackRoute)
+	event.Router.POST(apiRoot+appPlatformOAuthCallbackPath, appOAuthCallbackRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.POST(apiRoot+appPlatformOAuthReturnPath, setAppOAuthReturnRoute)
 	event.Router.GET(apiRoot+appPlatformOAuthAccountsPath, listAppOAuthRoute)
 	event.Router.DELETE(apiRoot+appPlatformOAuthDisconnectPath, disconnectAppOAuthRoute)
@@ -283,6 +284,7 @@ func startAppOAuthRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	markSignInStart(event, address)
 	return event.JSON(http.StatusOK, appOAuthStartResponse{AuthorizeURL: address})
 }
 
@@ -307,34 +309,6 @@ func disconnectAppOAuthRoute(event *core.RequestEvent) error {
 		return appPlatformFailure(event, err)
 	}
 	return listAppOAuthRoute(event)
-}
-
-// appOAuthCallbackCallWords are what a call to the address an app's
-// sign-in comes back to hears.
-const appOAuthCallbackCallWords = "Check state: no login for an app Leafen started is waiting with it. " +
-	"This is where the provider sends the person's browser back after they log in; the app starts one " +
-	"(POST /apps/{installId}/oauth/{provider}/start, with its own token) and gives the authorizeUrl they open."
-
-// appOAuthCallbackRoute is where a provider sends the person back: the
-// sign-in completes and the page says so (signInCallbackPage).
-func appOAuthCallbackRoute(event *core.RequestEvent) error {
-	query := event.Request.URL.Query()
-	// The provider trades the code in its own time; kept after it is the one connection.
-	giveTurnsBack(event.Request)
-	install, provider, err := completeAppOAuth(event.Request.Context(), event.App, query.Get("state"), query.Get("code"))
-	if err != nil {
-		// The person reads a plain sentence; the administrator finds the cause in the log.
-		event.App.Logger().Warn("leafen app sign-in failed", "install", install.ID, "provider", provider, "error", err)
-	}
-	return signInCallbackPage{
-		Done: [2]string{"Connected.", "연결했습니다."},
-		Failed: [2]string{"Couldn’t connect: the login expired, was refused or failed. Try again from the app.",
-			"연결하지 못했습니다. 로그인이 만료됐거나 거부됐거나 실패했습니다. 앱에서 다시 시도하세요."},
-		Result:    map[string]any{"type": "leafen:oauth", "install": install.ID, "provider": provider, "ok": err == nil},
-		AnyOrigin: true,
-		Back:      "/",
-		Code:      errorCodeAppOAuthFailed, Call: appOAuthCallbackCallWords,
-	}.write(event, err == nil)
 }
 
 func listAppHooksRoute(event *core.RequestEvent) error {

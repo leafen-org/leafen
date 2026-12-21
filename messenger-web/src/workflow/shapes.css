@@ -1,0 +1,67 @@
+/* A value's chip in a message's box, as Slack's builder draws it: as large
+   as the words around it, and where it has shapes (shapes.tsx) a ⌄ at its
+   end that opens them. */
+.m-wf-message .m-var {
+  padding: 0 2px 1px;
+  border-radius: 3px;
+  font-size: inherit;
+  line-height: inherit;
+}
+.m-wf-message .m-var[data-kind]::after {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  background: currentColor;
+  cursor: pointer;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 8l4 4 4-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 8l4 4 4-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Its menu, "변수 표시 옵션 선택": at the chip's end, 4 under it; as wide as
+   its longest line, 200 the least; a line 28 high from 24 in, its example
+   dim at its end and the shape picked checked 4 from the edge. */
+.m-shape-at {
+  position: fixed;
+  width: 0;
+}
+.m-menu.m-under.m-shape-menu {
+  width: auto;
+  min-width: 200px;
+  padding: 12px 0;
+}
+.m-shape-head {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 24px;
+  color: var(--m-text-dim);
+  font: 400 13px/16.25px var(--m-font);
+}
+.m-shape-head strong {
+  font-weight: 400;
+}
+.m-shape-time strong {
+  font-weight: 700;
+}
+.m-shape-menu [role="menu"] > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  inline-size: 100%;
+  height: 28px;
+  padding: 0 24px;
+  border-radius: 0;
+  font: 400 15px/28px var(--m-font);
+  white-space: nowrap;
+}
+.m-shape-menu [role="menu"] > button > small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-shape-menu [role="menu"] > button > svg {
+  position: absolute;
+  inset-inline-start: 4px;
+}

@@ -136,7 +136,7 @@
       "trashedManager": "Este complemento está en la Papelera (se eliminará definitivamente el {{date}}). Puedes restaurarlo en Administración del servidor → Apps → Instaladas.",
       "revoked": "Un catálogo de apps revocó esta versión, por lo que el complemento se detuvo. Pide a un administrador que lo actualice a otra versión.",
       "platformRevoked": "Un catálogo de apps revocó esta versión, así que la app se detuvo. Pide a un administrador que la actualice a otra versión.",
-      "revokedManager": "Un catálogo de apps revocó esta versión, así que el plugin se detuvo. Actualízalo a otra versión en Administración del servidor → Apps → Instaladas para volver a usarlo.",
+      "revokedManager": "Un catálogo de apps revocó esta versión, así que el plugin se detuvo. Actualízalo a otra versión en Administración del servidor → Apps → Instaladas y luego actívalo para volver a usarlo.",
       "notGranted": "No estás entre las personas que pueden usar este plugin. Pide a un administrador.",
       "platformNotGranted": "No formas parte de las personas que pueden usar esta app. Consulta con un administrador.",
       "notGrantedManager": "Todavía no estás entre las personas que pueden usar este plugin. El propietario de la organización o un administrador de TI lo activa en Configuración → Organización → Plugins de página; para los espacios de trabajo fuera de una organización, está en Administración del servidor → Apps → Instaladas.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Esta app está desactivada en las páginas de esta organización. El propietario de la organización o un administrador de TI puede volver a activarla en Configuración → Organización → Complementos de página.",
       "openOrganizationApps": "Abrir los plugins de página de la organización",
       "platformStoppedManager": "Esta app está detenida. Puedes volver a activarla en Administración del servidor → Apps → Instaladas.",
-      "platformRevokedManager": "Un catálogo de apps revocó esta versión, así que la app se detuvo. Instala otra versión en Administración del servidor → Apps para volver a usarla.",
+      "platformRevokedManager": "Un catálogo de apps revocó esta versión, así que la app se detuvo. Instala otra versión en Administración del servidor → Apps y luego actívala para volver a usarla.",
       "platformNotGrantedManager": "Todavía no estás entre las personas que pueden usar esta app. Quiénes pueden usarla se define en Administración del servidor → Apps → Instaladas."
     },
     "unreachableTitle": "No se pudo abrir el plugin",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Volver a {{name}}",
     "loading": "Abriendo la app…",
     "serviceLoading": "Abriendo el editor…",
     "consent": "Primero acepta lo que este complemento puede hacer en su propia pantalla.",

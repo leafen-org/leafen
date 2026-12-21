@@ -2,6 +2,8 @@ package messenger
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"slices"
 	"sync"
@@ -16,16 +18,50 @@ import (
 // mayWait refuses what couldn't be said were its time now, as it is
 // scheduled: by the same rules that look it over when its time comes.
 func (w *web) mayWait(ctx context.Context, me caller, channel store.Channel, said saying) error {
-	_, err := w.maySay(ctx, me, channel, said)
+	_, err := w.maySay(ctx, me, channel, &said)
 	return err
 }
 
-// underway are the scheduled messages on their way to another server, and
-// when one it couldn't reach is tried again: an unreachable server keeps
-// the others of the schedule waiting no moment.
+// underway are the scheduled messages on their way, and those that couldn't
+// go — a channel's host out of reach — with when each is tried again and
+// since when it couldn't go: one that can't go keeps none of the schedule
+// behind it waiting, and goes back to its person after a while (triedFor).
+// A host out of reach is tried again with one of its messages, the rest
+// waiting on how that goes rather than each tried in vain.
 type underway struct {
 	mu    sync.Mutex
 	going map[string]time.Time
+	since map[string]time.Time
+	away  map[string]time.Time
+}
+
+// reach says whether one of a host's may go now: any, but for a host out
+// of reach, which one is tried at a time to see whether it is back.
+func (way *underway) reach(host string, now time.Time) bool {
+	way.mu.Lock()
+	defer way.mu.Unlock()
+	until, away := way.away[host]
+	if away && now.Before(until) {
+		return false
+	}
+	if away {
+		way.away[host] = now.Add(time.Hour)
+	}
+	return true
+}
+
+// reached notes whether a host took one of its messages.
+func (way *underway) reached(host string, took bool, now time.Time) {
+	way.mu.Lock()
+	defer way.mu.Unlock()
+	if way.away == nil {
+		way.away = map[string]time.Time{}
+	}
+	if took {
+		delete(way.away, host)
+		return
+	}
+	way.away[host] = now.Add(againIn)
 }
 
 // begin says one may go now, and keeps it from going twice.
@@ -36,26 +72,57 @@ func (way *underway) begin(id string, now time.Time) bool {
 		return false
 	}
 	if way.going == nil {
-		way.going = map[string]time.Time{}
+		way.going, way.since = map[string]time.Time{}, map[string]time.Time{}
 	}
 	way.going[id] = now.Add(time.Hour)
 	return true
 }
 
-// end lets one go, or has it wait until it is tried again.
-func (way *underway) end(id string, again time.Time) {
+// later are those not to be tried now: on their way, or waiting to be
+// tried again.
+func (way *underway) later(now time.Time) []string {
 	way.mu.Lock()
 	defer way.mu.Unlock()
-	if again.IsZero() {
-		delete(way.going, id)
-		return
+	ids := []string{}
+	for id, until := range way.going {
+		switch {
+		case now.Before(until):
+			ids = append(ids, id)
+		case now.Sub(until) > triedFor:
+			// Not due again for that long: deleted, or sent from elsewhere.
+			delete(way.going, id)
+			delete(way.since, id)
+		}
 	}
-	way.going[id] = again
+	return ids
 }
 
-// againIn is how long a message its channel's host couldn't take waits to be
-// sent again.
-const againIn = time.Minute
+// end lets one go that went; one that couldn't waits to be tried again, and
+// it says true once that has gone on for as long as one is tried.
+func (way *underway) end(id string, went bool, now time.Time) (givenUp bool) {
+	way.mu.Lock()
+	defer way.mu.Unlock()
+	if went {
+		delete(way.going, id)
+		delete(way.since, id)
+		return false
+	}
+	since, before := way.since[id]
+	if !before {
+		since, way.since[id] = now, now
+	}
+	way.going[id] = now.Add(againIn)
+	return now.Sub(since) >= triedFor
+}
+
+// againIn is how long a scheduled message that couldn't go — its channel's
+// host out of reach — waits to be tried again, and triedFor how long it is
+// tried before its words go back to its person as a draft where it was to
+// go, as one refused does.
+const (
+	againIn  = time.Minute
+	triedFor = time.Hour
+)
 
 // sendDue says the scheduled messages whose time has come, each once, as
 // whoever scheduled it.
@@ -64,36 +131,53 @@ func (w *web) sendDue(ctx context.Context) {
 	if data == nil {
 		return
 	}
-	due, err := data.Due(ctx, w.now())
+	due, err := data.Due(ctx, w.now(), w.sending.later(w.now()))
 	if err != nil {
 		return
 	}
 	for _, item := range due {
+		if !w.sending.begin(item.ID, w.now()) {
+			continue
+		}
 		channel, err := data.ChannelByPK(ctx, item.User, item.Conversation)
 		if err != nil {
+			w.scheduledTried(ctx, data, item, false)
 			continue
 		}
-		if _, elsewhere := w.hostElsewhere(ctx, data, channel); !elsewhere {
-			w.sendScheduled(ctx, data, channel, item)
+		host, elsewhere := w.hostElsewhere(ctx, data, channel)
+		if !elsewhere {
+			w.scheduledTried(ctx, data, item, w.sendScheduled(ctx, data, channel, item, false))
 			continue
 		}
-		if w.sending.begin(item.ID, w.now()) {
-			guard.Go("scheduled message to another server", func() {
-				again := time.Time{}
-				if !w.sendScheduled(context.Background(), data, channel, item) {
-					again = w.now().Add(againIn)
-				}
-				w.sending.end(item.ID, again)
-			})
+		if !w.sending.reach(host.ID, w.now()) {
+			w.scheduledTried(ctx, data, item, false)
+			continue
 		}
+		// What another server keeps goes on its own, its waits all with an
+		// end, so a server out of reach keeps none of the rest waiting.
+		guard.Go("scheduled message to another server", func() {
+			went := w.sendScheduled(ctx, data, channel, item, true)
+			w.sending.reached(host.ID, went, w.now())
+			w.scheduledTried(ctx, data, item, went)
+		})
+	}
+}
+
+// scheduledTried notes how a scheduled message's try went: one tried for
+// long enough goes back to its person as a draft.
+func (w *web) scheduledTried(ctx context.Context, data *store.Store, item store.Scheduled, went bool) {
+	if w.sending.end(item.ID, went, w.now()) && w.backToDraft(ctx, data, item, "remote_unreachable") {
+		w.sending.end(item.ID, true, w.now())
 	}
 }
 
 var errNotWaiting = errors.New("messenger: a scheduled message that waits no more")
 
 // sendScheduled says one, by the rules as they are now: refused, its words
-// go back to its person's draft. It is false for one to try again.
-func (w *web) sendScheduled(ctx context.Context, data *store.Store, channel store.Channel, item store.Scheduled) bool {
+// go back to its person's draft. It is false for one to try again. One for
+// another server goes under an ID of its own, the same however often it is
+// tried, so the host says it once even when its answer was lost.
+func (w *web) sendScheduled(ctx context.Context, data *store.Store, channel store.Channel, item store.Scheduled, elsewhere bool) bool {
 	gone := func() bool {
 		return data.Write(ctx, func(writer *store.Writer) error { return writer.Sent(item.ID, 0) }) == nil
 	}
@@ -113,6 +197,9 @@ func (w *web) sendScheduled(ctx context.Context, data *store.Store, channel stor
 		return gone()
 	}
 	said := saying{text: item.Text, blocks: item.Blocks, attachments: item.Attachments, thread: item.ThreadTS, broadcast: item.Broadcast}
+	if elsewhere {
+		said.client, said.once = scheduledClient(item.ID), true
+	}
 	_, _, err = w.say(ctx, me, channel, said, func(writer *store.Writer, ts int64) error {
 		if waiting, err := writer.Waiting(item.ID); err != nil || !waiting {
 			return errors.Join(err, errNotWaiting)
@@ -126,10 +213,21 @@ func (w *web) sendScheduled(ctx context.Context, data *store.Store, channel stor
 	switch {
 	case err == nil || errors.Is(err, errNotWaiting):
 		return true
+	case asRefusal(err, &refusal) && refusal.Code == "message_deleted":
+		// Said before, its answer lost, and deleted there since.
+		return gone()
 	case asRefusal(err, &refusal) && refusal.Code != "remote_unreachable":
 		return w.backToDraft(ctx, data, item, refusal.Code)
 	}
 	return false
+}
+
+// scheduledClient is the ID a scheduled message goes to another server
+// under, as a person's screen gives one, the same every time it is tried.
+func scheduledClient(id string) string {
+	sum := sha256.Sum256([]byte("scheduled:" + id))
+	hexed := hex.EncodeToString(sum[:16])
+	return hexed[:8] + "-" + hexed[8:12] + "-" + hexed[12:16] + "-" + hexed[16:20] + "-" + hexed[20:]
 }
 
 // asScheduled is whoever scheduled a message, as they would say it
@@ -183,7 +281,7 @@ func (w *web) backToDraft(ctx context.Context, data *store.Store, item store.Sch
 	}
 	// Their screens read their drafts again.
 	if accounts, err := data.AccountsOf(ctx, []int64{item.User}); err == nil {
-		w.live.Send([]string{accounts[item.User]}, realtime.Event{"type": "drafts_changed"})
+		w.live.Send([]string{accounts[item.User]}, realtime.Event(slackapi.Fields(draftsChangedEventWire{Type: draftsChangedEvent})))
 	}
 	return true
 }

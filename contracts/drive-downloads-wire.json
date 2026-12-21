@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-downloads",
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "filesDownload", "tsName": "download", "name": "files.download", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/download" }, "answer": "Operation" },
+    { "goName": "operationsGet", "tsName": "operation", "name": "operations.get", "http": { "method": "GET", "path": "/drive/v3/operations/{name...}" }, "answer": "Operation" },
+    { "goName": "filesArchive", "tsName": "archive", "name": "files.archive", "http": { "method": "POST", "path": "/drive/v3/files/archive" }, "request": "ArchiveRequest", "answer": "Archive" },
+    { "goName": "filesContentLink", "tsName": "contentLink", "name": "files.contentLink", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/contentLink" }, "answer": "ContentLink" }
+  ],
+  "records": [
+    {
+      "goName": "operationWire",
+      "tsName": "Operation",
+      "about": "files.download's answer, as Google's Operation: done when it is given, as\nthe drive keeps files as they are. Its name holds what it is of — the\nfile, the version, the type and when it ends —, and asking for it again\n(operations.get) looks again whether the asker may take the content.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Done", "jsonName": "done", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Metadata", "jsonName": "metadata", "goType": "operationTypeWire", "tsType": "OperationType" },
+        { "goName": "Response", "jsonName": "response", "goType": "downloadFileResponseWire", "tsType": "DownloadFileResponse" }
+      ]
+    },
+    {
+      "goName": "operationTypeWire",
+      "tsName": "OperationType",
+      "about": "What an operation's metadata is, by its type's name.",
+      "fields": [
+        { "goName": "Type", "jsonName": "@type", "goType": "string", "tsType": "\"type.googleapis.com/google.apps.drive.v3.DownloadFileMetadata\"" }
+      ]
+    },
+    {
+      "goName": "downloadFileResponseWire",
+      "tsName": "DownloadFileResponse",
+      "about": "Where the content downloads from: as it is, or its text.",
+      "fields": [
+        { "goName": "Type", "jsonName": "@type", "goType": "string", "tsType": "\"type.googleapis.com/google.apps.drive.v3.DownloadFileResponse\"" },
+        { "goName": "DownloadURI", "jsonName": "downloadUri", "goType": "string", "tsType": "string" },
+        { "goName": "PartialDownloadAllowed", "jsonName": "partialDownloadAllowed", "goType": "bool", "tsType": "boolean", "about": "Whether the address answers a part of the content asked for (a Range)." }
+      ]
+    },
+    {
+      "goName": "archiveRequestWire",
+      "tsName": "ArchiveRequest",
+      "about": "The items to download as one zip, Leafen's beside Google's.",
+      "fields": [
+        { "goName": "FileIDs", "jsonName": "fileIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "archiveWire",
+      "tsName": "Archive",
+      "about": "An address to download the items named from as one zip, for ten minutes:\nhow many files it holds, and how many it leaves out because the person\nmay not download them.",
+      "fields": [
+        { "goName": "DownloadURL", "jsonName": "downloadUrl", "goType": "string", "tsType": "string" },
+        { "goName": "Files", "jsonName": "files", "goType": "int", "tsType": "number" },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "int", "tsType": "number" },
+        { "goName": "ExpiresTime", "jsonName": "expiresTime", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "contentLinkWire",
+      "tsName": "ContentLink",
+      "about": "A file's content address — of a version, where one is named —, Leafen's\nbeside Google's, which a browser saves straight to the person's disk.",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "ExpiresTime", "jsonName": "expiresTime", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

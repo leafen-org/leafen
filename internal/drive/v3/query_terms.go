@@ -115,9 +115,11 @@ func (parser *queryParser) term() (string, error) {
 	// removedByMe: what the person took out of their views; spamByMe, what
 	// they reported, which no list without it shows; leafenUnsuggested, what
 	// they said is no helpful suggestion; sharedOutside, what is open to
-	// someone outside the organization; and unorganized, what went to its
-	// owner's My Drive by someone else's doing, as Google's is:unorganized.
-	case "trashed", "starred", "sharedWithMe", "explicitlyTrashed", "removedByMe", "spamByMe", "sharedOutside", "leafenUnsuggested", "unorganized":
+	// someone outside the organization; unorganized, what went to its
+	// owner's My Drive by someone else's doing, as Google's is:unorganized; and
+	// suggestions, what holds suggested edits and the person may edit, as its
+	// followup:suggestions.
+	case "trashed", "starred", "sharedWithMe", "explicitlyTrashed", "removedByMe", "spamByMe", "sharedOutside", "leafenUnsuggested", "unorganized", "suggestions":
 		if value.quoted || (op != "=" && op != "!=") {
 			return "", errQuery
 		}
@@ -153,6 +155,12 @@ func (parser *queryParser) term() (string, error) {
 			return fmt.Sprintf("f.explicitly_trashed = %d", boolInt(want)), nil
 		case "unorganized":
 			return parser.unorganized(want)
+		case "suggestions":
+			condition, err := parser.suggestions()
+			if !want {
+				condition = "NOT " + condition
+			}
+			return condition, err
 		case "sharedOutside":
 			condition, err := parser.sharedOutside()
 			if !want {

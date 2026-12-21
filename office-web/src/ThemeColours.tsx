@@ -23,7 +23,13 @@ const slots: [slot: string, label: MessageKey, n?: number][] = [
 const order = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"];
 const nameOf = ([, label, n]: (typeof slots)[number]) => t(label, { n: n ?? "" });
 
-export function ThemeColours({ engine, ran, onClose }: { engine: Engine; ran: () => void; onClose: () => void }) {
+export function ThemeColours({ engine, ran, onRefused, onClose }: {
+  engine: Engine;
+  ran: () => void;
+  /** Says why the engine wouldn't do what was pressed for. */
+  onRefused: (error: unknown) => void;
+  onClose: () => void;
+}) {
   const [theme, setTheme] = useState("");
   const [colours, setColours] = useState<Record<string, string>>({});
   // None chosen at first, as the original's: it asks for one above.
@@ -45,7 +51,7 @@ export function ThemeColours({ engine, ran, onClose }: { engine: Engine; ran: ()
   const put = async (colour: string | null) => {
     if (!slot || !colour || !/^[0-9A-Fa-f]{6}$/u.test(colour)) return;
     setColours((before) => ({ ...before, [slot]: colour.toUpperCase() }));
-    await engine("design.colors", { colors: { [slot]: `#${colour.toUpperCase()}` } }).catch(() => undefined);
+    await engine("design.colors", { colors: { [slot]: `#${colour.toUpperCase()}` } }).catch(onRefused);
     ran();
     await read();
   };

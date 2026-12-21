@@ -5,11 +5,13 @@
 // the same: a person, a file or a space a link with its name, a dropdown or
 // a date a content control, a variable a document property its fields show
 // (variables.ts).
+import type { Call } from "../engineCalls";
 import { t } from "../i18n";
 import type { Chip, ChipKind } from "./chipSources";
 import { setColumn, type ColumnKind } from "./chipColumns";
+import { answered, eachOnce, linksNow, linksPicked } from "./chipCells";
 import { placeholderChips } from "./placeholderChips";
-import { under, type Do, type Doing, type Line } from "./types";
+import { quietly, under, type Do, type Doing, type Line } from "./types";
 
 /** Puts a chip in where the person is: a document's caret, a sheet's cell. */
 export const putChip = (doing: Doing, chip: Chip, sheet: boolean) =>
@@ -70,20 +72,6 @@ export function shownAs(person: Chip, look: Look): string {
 /** The look a chip's words have. */
 export const lookOf = (person: Chip, words: string): Look | null => looks.find((look) => shownAs(person, look) === words) ?? null;
 
-type Cell = { hyperlink?: { target?: string } | null; text?: string };
-/** The cells picked (the first thousand of them), as A1 names. */
-async function cellsPicked(doing: Doing): Promise<string[]> {
-  const { selection = "A1" } = ((await doing.run("document.inspect")) ?? {}) as { selection?: string };
-  const cells: string[] = [];
-  for (const range of selection.split(",")) {
-    const [from, to = from] = range.trim().split(":");
-    const [c1, r1] = place(from);
-    const [c2, r2] = place(to);
-    for (let row = Math.min(r1, r2); row <= Math.max(r1, r2) && cells.length < 1000; row++)
-      for (let col = Math.min(c1, c2); col <= Math.max(c1, c2) && cells.length < 1000; col++) cells.push(`${letters(col)}${row}`);
-  }
-  return cells;
-}
 /** A cell's column and row by its name. */
 export function place(name: string): [number, number] {
   const [, column = "A", row = "1"] = /^\$?([A-Z]+)\$?(\d+)$/u.exec(name.trim().toUpperCase()) ?? [];
@@ -95,14 +83,26 @@ export function letters(column: number): string {
   return made;
 }
 
-/** Shows the people chips picked in a look: their words are their person's name, "Last, First" or address. */
+/** Shows the people chips picked in a look, every one of them: their words are their person's name, "Last, First" or address. */
 const restyle = (look: Look): Do => async (doing) => {
-  for (const cell of await cellsPicked(doing)) {
-    const { hyperlink } = ((await doing.run("cell.get", { cell })) ?? {}) as Cell;
-    const email = /^mailto:(.+)$/iu.exec(hyperlink?.target ?? "")?.[1];
-    const person = email ? await doing.chips?.person(decodeURIComponent(email)) : null;
-    if (person) await doing.run("insert.link", { cell, target: person.url, text: shownAs(person, look) });
-  }
+  // Asked quietly, and what the engine still refuses at the end asked so that the person is told why.
+  const [engine, asking] = [quietly(doing), { told: doing.run }];
+  const picked = await linksPicked(engine, asking);
+  const chips = (picked?.links ?? []).flatMap((link) => {
+    const email = /^mailto:(.+)$/iu.exec(link.target)?.[1];
+    return email ? [{ ...link, email }] : [];
+  });
+  // None picked: nothing changes, nor the look ticked.
+  if (!picked || !chips.length) return;
+  // Each person asked of the drive once, however many chips name them.
+  const people = await eachOnce(chips.map(({ email }) => email), async (email) => (await doing.chips?.person(decodeURIComponent(email))) ?? null);
+  // The drive has been asked who they are meanwhile: only those still there are written again, and only where their words change.
+  const still = (await linksNow(engine, picked.sheet, chips.map(({ cell }) => cell), asking)) ?? [];
+  await answered(engine, chips.flatMap((chip, n): Call[] => {
+    const person = still[n] === chip.target ? people.get(chip.email) : null;
+    const words = person ? shownAs(person, look) : chip.text;
+    return person && words !== chip.text ? [["insert.link", { sheet: picked.sheet, cell: chip.cell, target: person.url, text: words }]] : [];
+  }), asking);
   if (chosenPerson) chosenPerson = { ...chosenPerson, look };
 };
 const lookLabels: Record<Look, "chips.lookName" | "chips.lookLastFirst" | "chips.lookEmail"> = { name: "chips.lookName", lastFirst: "chips.lookLastFirst", email: "chips.lookEmail" };

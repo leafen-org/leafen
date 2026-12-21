@@ -15,8 +15,11 @@
 //                                          answered with its facts and the id it has on this device, local-…
 //   PUT    /drive/offline/v1/files/<id>    keeps bytes changed here, made over the version X-Leafen-Over
 //   DELETE /drive/offline/v1/changes/<id>  the change is in the drive: forgotten, or kept as version X-Leafen-Version;
-//                                          one saved since the time X-Leafen-Saved stays, changed over that version
+//                                          one saved since the time X-Leafen-Saved stays, changed over that version,
+//                                          and with X-Leafen-Owner, whose it is, it is never another person's
 //   GET    /drive/offline/v1/changes       what was changed here and isn't in the drive yet
+// What is changed here is its person's, who is the list's: two people of one browser who change the same file each
+// have their own, neither read, written over nor let go of as the other's.
 const FILES = "leafen-drive-offline-files";
 const SCREENS = "leafen-drive-offline-screens";
 const EDITORS = "leafen-drive-offline-editors";
@@ -138,13 +141,22 @@ const fileKey = (id) => `${DEVICE}files/${encodeURIComponent(id)}`;
 const changeKey = (id) => `${DEVICE}changes/${encodeURIComponent(id)}`;
 const said = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "X-Leafen-Device": "1" } });
 
+/** Everyone's changes of a file waiting here: each one's place, whose it is, and when it was made. */
+async function changesAt(cache, id) {
+  const found = [];
+  for (const key of await cache.keys(changeKey(id), { ...ANYWAY, ignoreSearch: true })) {
+    const change = await cache.match(key, ANYWAY);
+    if (change) found.push({ key, change, owner: change.headers.get("X-Leafen-Owner"), saved: change.headers.get("X-Leafen-Saved") });
+  }
+  return found;
+}
+
 /** A kept file, with what was changed in it here, or null. */
 async function fileHere(id) {
   const held = await list();
   if (!held) return null;
   const cache = await caches.open(FILES);
-  const changed = await cache.match(changeKey(id), ANYWAY);
-  const mine = changed && changed.headers.get("X-Leafen-Owner") === held.owner ? changed : null;
+  const mine = (await changesAt(cache, id)).find(({ owner }) => owner === held.owner)?.change ?? null;
   const bytes = mine ?? (await cache.match(fileKey(id), ANYWAY));
   if (!bytes) return null;
   const facts = held.files.find((file) => file.id === id)?.facts ?? JSON.parse(decodeURIComponent(bytes.headers.get("X-Leafen-Facts") ?? "%7B%7D"));
@@ -157,12 +169,17 @@ async function fileHere(id) {
   });
 }
 
-const keepChange = (cache, id, bytes, over, owner, facts) => cache.put(changeKey(id), new Response(bytes, {
-  headers: {
-    "Content-Type": facts.mimeType ?? "application/octet-stream", "X-Leafen-Over": over, "X-Leafen-Owner": owner,
-    "X-Leafen-Facts": encodeURIComponent(JSON.stringify(facts)), "X-Leafen-Saved": new Date().toISOString(),
-  },
-}));
+/** Keeps a person's change of a file: at the file's place, or at one of their own beside it where someone else's waits there. */
+async function keepChange(cache, id, bytes, over, owner, facts) {
+  const there = await changesAt(cache, id);
+  const key = there.find((one) => one.owner === owner)?.key ?? (there.length ? `${changeKey(id)}?of=${encodeURIComponent(owner)}` : changeKey(id));
+  await cache.put(key, new Response(bytes, {
+    headers: {
+      "Content-Type": facts.mimeType ?? "application/octet-stream", "X-Leafen-Over": over, "X-Leafen-Owner": owner,
+      "X-Leafen-Facts": encodeURIComponent(JSON.stringify(facts)), "X-Leafen-Saved": new Date().toISOString(),
+    },
+  }));
+}
 
 /** What one person changed or made here and the drive doesn't have yet. */
 async function changesOf(owner) {
@@ -211,20 +228,26 @@ async function onDevice(request, path) {
   if (what === "changes" && id && request.method === "DELETE") {
     const version = request.headers.get("X-Leafen-Version");
     const sent = request.headers.get("X-Leafen-Saved");
-    const change = version || sent ? await cache.match(changeKey(id), ANYWAY) : null;
-    if (change && sent && change.headers.get("X-Leafen-Saved") !== sent) {
+    // The person's who is named, whoever the list is by now. A page from before that names none: the one named by its time,
+    // or the list's person's; with no list any more, as someone else signed in while it was sent, the only one.
+    const named = request.headers.get("X-Leafen-Owner");
+    const there = (await changesAt(cache, id)).filter(({ owner }) => !named || owner === named);
+    const one = there.find(({ saved }) => sent && saved === sent) ?? (held && !named ? there.find(({ owner }) => owner === held.owner) : there.length === 1 ? there[0] : undefined);
+    if (!one) return said(204);
+    const { key, change } = one;
+    if (sent && one.saved !== sent) {
       const headers = new Headers(change.headers);
       if (version) headers.set("X-Leafen-Over", version);
-      await cache.put(changeKey(id), new Response(change.body, { headers }));
+      await cache.put(key, new Response(change.body, { headers }));
       return said(409, {});
     }
     // Sent: what was changed is the drive's version now, kept as it is.
-    if (change && version && held?.files.some((file) => file.id === id)) {
+    if (version && one.owner === held?.owner && held.files.some((file) => file.id === id)) {
       const headers = new Headers(change.headers);
       headers.set("X-Leafen-Over", version);
       await cache.put(fileKey(id), new Response(change.body, { headers }));
     }
-    await cache.delete(changeKey(id), ANYWAY);
+    await cache.delete(key, ANYWAY);
     return said(204);
   }
   return said(405, {});

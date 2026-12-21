@@ -64,7 +64,7 @@ func (r *durableJobRunner) prepareWorkspaceArchiveImportChunk(
 	case workspaceImportArchivePreparePhaseEntityInventory:
 		return r.inventoryWorkspaceArchiveEntitiesTurn(job, payload, db, state, source)
 	case workspaceImportArchivePreparePhaseTextMaterialize:
-		return r.materializeWorkspaceArchiveTextsTurn(job, payload, db, state)
+		return r.materializeWorkspaceArchiveTextsTurn(job, payload, db, state, source)
 	case workspaceImportArchivePreparePhaseTransform:
 		return r.transformWorkspaceArchiveTurn(job, payload, db, state)
 	case workspaceImportArchivePreparePhaseTransformFinish:

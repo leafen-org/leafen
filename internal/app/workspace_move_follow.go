@@ -69,7 +69,7 @@ func (in *workspaceMoveIn) public(event *core.RequestEvent) error {
 	if slot == nil {
 		return workspaceMoveRefused(event)
 	}
-	if status := in.project(event.App, workspaceID, slot); status.JobStatus != durableJobStatusCompleted {
+	if status := in.project(event.App, slot.ownerID, workspaceID, slot); status.JobStatus != durableJobStatusCompleted {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceMoveFailed, "The workspace isn't in yet.")
 	}
 	input := workspaceMovePublicInput{}

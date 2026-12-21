@@ -52,6 +52,7 @@ func endSignInWaits(app core.App, ownerIDs ...string) {
 			watch.(*workspacePageListWatch).endUsers(owners)
 			return true
 		})
+		tellSignInsEnded(app, owners)
 	}
 	if transaction := app.TxInfo(); transaction != nil {
 		transaction.OnComplete(func(err error) error {

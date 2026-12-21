@@ -672,6 +672,8 @@
     "currentPasswordNext": "Hvis du har glemt den, skal du logge ud og nulstille den på login-siden.",
     "code": "Koden er forkert, eller også er den allerede blevet brugt.",
     "codeNext": "Angiv den kode, som din godkendelsesapp viser nu.",
+    "twoStepUnreadable": "Denne server kan ikke kontrollere 2-trins-koder nu: dens indstillingsnøgle mangler, eller den er ikke den, koderne blev gemt med.",
+    "twoStepUnreadableNext": "Log ind med en gendannelseskode, eller sig det til serverens administrator – leafen lost-settings-key på serveren viser, hvad du skal gøre.",
     "recoveryCode": "Gendannelseskoden er forkert, eller også er den allerede blevet brugt.",
     "recoveryCodeNext": "Angiv en gendannelseskode, som du ikke har brugt endnu.",
     "accountDeactivated": "Denne konto er blevet deaktiveret af serverens administrator.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Brug et andet navn, eller vælg den valgmulighed, der allerede findes.",
     "optionsInUseLeftOut": "Denne ændring udelader valgmuligheder, som sider bruger.",
     "keepOptionsOrDeleteOneByOne": "Behold disse valgmuligheder, eller slet dem én ad gangen fra hver valgmuligheds menu.",
-    "optionsRefusedUntilKeptOrDeleted": "Hvis du prøver igen på samme måde, afvises det af samme årsag."
+    "optionsRefusedUntilKeptOrDeleted": "Hvis du prøver igen på samme måde, afvises det af samme årsag.",
+    "providerEmailUnverified": "Loginudbyderen angiver ikke denne e-mailadresse som bekræftet.",
+    "providerEmailUnverifiedNext": "Bed din administrator om at få udbyderen til at sende den som bekræftet eller om at tilføje dig via virksomhedens mappe."
   }
 }

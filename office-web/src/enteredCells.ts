@@ -13,11 +13,16 @@
 // sheet's print settings, taken back or kept as it closes — is no such change, and is not judged as one.
 import { changeWritten, readWritten } from "@leafen/shared-web/writtenHere";
 import type { EngineControl } from "./engine";
+import { letters, place } from "./menus/smartChips";
 import type { Content } from "./wopi";
 
-type Cell = { sheet: string; cell: string; input: string };
+// `region`: the one `input` was typed in (a cell kept as its edit is entered), read there as it is entered again; without
+// it `input` is the engine's own, canonical. A formula that doesn't parse is entered again as it was kept, showing #ERROR!
+// (the engine's `invalid: "keep"`), as the editor entered it.
+type Cell = { sheet: string; cell: string; input: string; region?: string };
 type Kept = { over: string; cells: Cell[] };
-type Open = { cell: string; sheet: Promise<string> };
+// `enters`: the keys that enter a cell heard by when it was seen open.
+type Open = { cell: string; sheet: Promise<string>; enters: number };
 
 /** What `keepSaves` tells as it hands a save over, and once the drive has it. */
 export type Along = { handed: () => number; saved: (mark: number) => void };
@@ -54,8 +59,25 @@ export function doneSince(before: string[], now: string[]): string[] | null {
   return null;
 }
 
+/**
+ * The cells passed over between one seen being typed in and where the keys went on to, when keys came faster than the
+ * engine is looked at: of what is typed down a column, Enter by Enter, or along a row, Tab by Tab, the cells between, no
+ * more than the keys that enter a cell heard meanwhile; none where the keys went elsewhere.
+ */
+export function passedOver(from: string, to: string | null, enters: number): string[] {
+  if (!to || !/^[A-Z]+\d+$/u.test(from) || !/^[A-Z]+\d+$/u.test(to)) return [];
+  const [c1, r1] = place(from), [c2, r2] = place(to);
+  const between = c1 === c2 ? r2 - r1 - 1 : r1 === r2 ? c2 - c1 - 1 : -1;
+  if (between < 1 || between >= enters) return [];
+  return Array.from({ length: between }, (_, n) => (c1 === c2 ? `${letters(c1)}${r1 + n + 1}` : `${letters(c1 + n + 1)}${r1}`));
+}
+
 /** Lets go of the cells kept of a file the person can no longer reach: what they were is in a copy of their own (fileFate.tsx). */
 export const forgetEntered = (user: string, fileId: string) => changeWritten<Kept>(NAME, user, (all) => void delete all[fileId]);
+
+/** What was left of the file here over a version is in the drive, as a newer one: the cells entered after it are over that. */
+export const enteredOver = (user: string, fileId: string, was: string, over: string) =>
+  changeWritten<Kept>(NAME, user, (all) => void (all[fileId]?.over === was && (all[fileId].over = over)));
 
 /**
  * `latest` is what the drive has of the file that the editor's content stands on, which a save that goes through changes;
@@ -81,7 +103,7 @@ export function keepEntered(user: string, file: () => string, latest: { current:
         const place = file();
         const others = [...places].filter((other) => other !== place);
         places.clear();
-        const kept: Kept | null = cells.size ? { over: version(), cells: [...cells.values()].map(({ sheet, cell, input }) => ({ sheet, cell, input })) } : null;
+        const kept: Kept | null = cells.size ? { over: version(), cells: [...cells.values()].map(({ sheet, cell, input, region }) => ({ sheet, cell, input, region })) } : null;
         if (kept) places.add(place);
         // A device with no room keeps none: the cells are saved as before, once the open one is finished.
         await changeWritten<Kept>(NAME, user, (all) => {
@@ -132,9 +154,13 @@ export function keepEntered(user: string, file: () => string, latest: { current:
       const seen = (await control.execute("document.inspect").catch(() => null)) as { activeSheet?: number; sheets?: { name?: string }[] } | null;
       return seen?.sheets?.[seen.activeSheet ?? 0]?.name ?? "";
     };
-    // The cell being typed in, as the engine says before it takes each key and press (it answers as it was then), and
-    // once it has taken one that may end it: a cell finished is on the disk at once, not a moment after the last key —
-    // the page may go before, as it does when it is closed right after a window that saves (File › Print) ended it.
+    // The cell the keys are at, where none is being typed in: the one a cell asked for with none named is.
+    const activeNow = async () => ((await control.request("cell.get", {}).catch(() => null)) as { cell?: string } | null)?.cell ?? null;
+    // The cell being typed in, as the engine says before it takes each key and press (it answers as it was as its next
+    // frame began, before it took the keys come since), and once it has taken one that may end it: a cell finished is on
+    // the disk at once, not a moment after the last key — the page may go before, as it does when it is closed right
+    // after a window that saves (File › Print) ended it. Keys typed faster than a frame — a scanner's, a program's — enter
+    // cells the engine is never seen typing in: down a column or along a row, those passed over are finished too.
     let open: Open | null = null;
     let line = Promise.resolve();
     // Keys that enter a cell, counted; and of each cell finished, the count as it was: what was kept as such a key was
@@ -149,17 +175,23 @@ export function keepEntered(user: string, file: () => string, latest: { current:
       if (now) entered({ sheet: where, cell, input: asText(now.input) });
     };
     let later = 0;
-    const look = (last: boolean, enters = false) => {
-      const shown = (control.uiInspect() as Promise<{ editor?: { cell?: string; text?: string } | null } | null>).then((one) => one?.editor ?? null, () => undefined);
+    const look = (last: boolean, enters = false, starts = false) => {
+      const before = enterKeys;
+      // Where a letter that begins a cell goes, asked with what the engine shows: answered as the same frame began.
+      const at = starts && !open ? activeNow() : null;
+      const shown = (control.uiInspect() as Promise<{ editor?: { cell?: string } | null } | null>).then((one) => one?.editor ?? null, () => undefined);
       const seen = shown.then((editor) => (editor === undefined ? undefined : editor?.cell ?? null));
-      // A key that enters the cell typed in has what it shows kept on the disk at once, as the engine is yet to take it:
-      // the page may go the moment after, as a browser killed right after the last Enter took that cell with it.
+      // A key that enters the cell typed in has the cell kept on the disk as soon as the engine has taken it, the frame
+      // after: the page may go the moment after, as a browser killed right after the last Enter took that cell with it.
+      // Not what the cell showed as the key was pressed: the engine answers as it was before the keys of its frame, and
+      // to keys faster than a frame that is the cell half typed ("=" of a formula).
       if (enters) {
         const mine = (enterKeys += 1);
         void shown.then(async (editor) => {
-          if (!editor?.cell || typeof editor.text !== "string") return;
-          const cell = { sheet: open?.cell === editor.cell ? await open.sheet : await sheetNow(), cell: editor.cell, input: editor.text };
-          if ((finishedAt.get(named(cell)) ?? 0) < mine) entered(cell);
+          if (!editor?.cell) return;
+          const sheet = open?.cell === editor.cell ? await open.sheet : await sheetNow();
+          const now = (await control.request("cell.get", { cell: editor.cell, sheet }).catch(() => null)) as { input?: unknown } | null;
+          if (now && (finishedAt.get(named({ sheet, cell: editor.cell, input: "" })) ?? 0) < mine) entered({ sheet, cell: editor.cell, input: asText(now.input) });
         }).catch(() => undefined);
       }
       line = line.then(async () => {
@@ -168,9 +200,16 @@ export function keepEntered(user: string, file: () => string, latest: { current:
         if (open && open.cell !== cell) {
           const was = open;
           open = null;
+          for (const passed of passedOver(was.cell, cell ?? (await activeNow()), enterKeys - was.enters)) await finished({ ...was, cell: passed });
           await finished(was);
         }
-        if (cell && !open) open = { cell, sheet: sheetNow() };
+        if (cell && !open) open = { cell, sheet: sheetNow(), enters: enterKeys };
+        // A letter typed in the sheet with no cell being typed in begins one, at the cell the keys are at: the engine,
+        // its frame yet to come, isn't seen typing in it, and with keys faster than that never is.
+        else if (cell === null && !open && at) {
+          const begun = await at;
+          if (begun) open = { cell: begun, sheet: sheetNow(), enters: before };
+        }
         if (last) await done();
       }).catch(() => undefined);
       return line;
@@ -181,8 +220,11 @@ export function keepEntered(user: string, file: () => string, latest: { current:
     // Enter and Tab, and with Shift, enter the cell typed in as the engine takes them; Alt+Enter breaks its line.
     const enters = (event: Event) =>
       event instanceof KeyboardEvent && (event.key === "Enter" || event.key === "Tab") && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
+    // A letter, or one put together, typed in the sheet: what begins a cell where none is being typed in.
+    const begins = (event: Event) => event.target instanceof Element && event.target.matches(".office-stage canvas, .office-stage > input") &&
+      (event.type === "compositionend" || (event instanceof KeyboardEvent && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey));
     const heard = (event: Event) => {
-      look(false, enters(event));
+      look(false, enters(event), begins(event));
       if (mayEnd(event)) requestAnimationFrame(() => window.setTimeout(() => look(false)));
       // Asked again a moment after the last key or press, what was done since judged.
       window.clearTimeout(later);
@@ -215,7 +257,9 @@ export function keepEntered(user: string, file: () => string, latest: { current:
       // Not the version's, made over theirs here: the save the cells bring about is refused, and kept apart.
       latest.current = { ...latest.current, version: kept.over, changed: true };
     }
-    for (const cell of differ) await control.request("cell.set", { cell: cell.cell, sheet: cell.sheet, input: cell.input }).catch(() => undefined);
+    for (const { cell, sheet, input, region } of differ) {
+      await control.request("cell.set", { cell, sheet, input, invalid: "keep", ...(typeof region === "string" ? { region } : {}) }).catch(() => undefined);
+    }
     for (const cell of there) entered(cell);
     if (!there.length) write();
   };

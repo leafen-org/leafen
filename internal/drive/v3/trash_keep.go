@@ -96,6 +96,12 @@ func (api *API) rehomeOthers(ctx context.Context, q querier, person member, item
 				return err
 			}
 		}
+		// It goes back there as the folder comes out (trash_back.go).
+		if !child.Drive.Valid {
+			if err := keepPlace(ctx, q, child, home); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

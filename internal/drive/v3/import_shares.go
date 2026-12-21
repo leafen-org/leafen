@@ -18,18 +18,6 @@ import (
 // them with those the person says, each address with whom it is here, and no
 // notice of it. An address that is no one's here is told and left.
 
-// sourcePerson is someone items were shared with at the source.
-type sourcePerson struct {
-	Type  string `json:"type"`
-	At    string `json:"address,omitempty"`
-	Name  string `json:"name,omitempty"`
-	Items int64  `json:"items"`
-	// Roles is how many items they had in each role.
-	Roles map[string]int64 `json:"roles"`
-	// Match is the member of the drive here who has the address.
-	Match map[string]any `json:"match,omitempty"`
-}
-
 // eachShared reads the items of a place that are here and were shared at the
 // source, folders before what they hold, a page at a time.
 func (run *importRun) eachShared(ctx context.Context, q querier, after string, most int, each func(target, id string, facts *itemFacts) error) (string, int, error) {
@@ -80,13 +68,13 @@ func (api *API) importShares(response http.ResponseWriter, request *http.Request
 		return
 	}
 	run := &importRun{api: api, id: one.id, userID: one.userID, person: person, source: one.source, place: one.folderID}
-	found := map[string]*sourcePerson{}
+	found := map[string]*importSourcePersonWire{}
 	for after, count := "", 1; count > 0; {
 		after, count, err = run.eachShared(ctx, api.store.DB(), after, 1000, func(_, _ string, facts *itemFacts) error {
 			for _, share := range facts.Shares {
 				key := share.Type + " " + share.Address + " " + share.Domain
 				if found[key] == nil {
-					found[key] = &sourcePerson{Type: share.Type, At: share.Address, Name: share.Name, Roles: map[string]int64{}}
+					found[key] = &importSourcePersonWire{Type: share.Type, At: share.Address, Name: share.Name, Roles: map[string]int64{}}
 					if share.Type == "domain" {
 						found[key].At = share.Domain
 					}
@@ -101,7 +89,7 @@ func (api *API) importShares(response http.ResponseWriter, request *http.Request
 			return
 		}
 	}
-	list := make([]*sourcePerson, 0, len(found))
+	list := make([]*importSourcePersonWire, 0, len(found))
 	for _, each := range found {
 		if each.Type == "user" {
 			if each.Match, err = api.hereBy(ctx, person, each.At); err != nil {
@@ -111,13 +99,14 @@ func (api *API) importShares(response http.ResponseWriter, request *http.Request
 		}
 		list = append(list, each)
 	}
-	slices.SortFunc(list, func(a, b *sourcePerson) int {
+	slices.SortFunc(list, func(a, b *importSourcePersonWire) int {
 		if a.Items != b.Items {
 			return int(b.Items - a.Items)
 		}
 		return strings.Compare(a.Type+a.At, b.Type+b.At)
 	})
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#importShareList", "importId": one.id, "people": list, "shared": one.shared})
+	// Written field by field in the records' order, as it always was.
+	writeJSON(response, http.StatusOK, importShareListWire{Kind: "drive#importShareList", ImportID: one.id, People: list, Shared: one.shared})
 }
 
 // hereBy is the person of the organization who has an address, as the share
@@ -125,7 +114,7 @@ func (api *API) importShares(response http.ResponseWriter, request *http.Request
 // with proven false, one who only gave it — on a server that sends no mail
 // nobody's is proven —, for the person to say whether it is them. Whether a
 // guest has an account with the address isn't said.
-func (api *API) hereBy(ctx context.Context, person member, address string) (map[string]any, error) {
+func (api *API) hereBy(ctx context.Context, person member, address string) (*importMatchWire, error) {
 	if address == "" {
 		return nil, nil
 	}
@@ -162,14 +151,14 @@ func (api *API) hereBy(ctx context.Context, person member, address string) (map[
 	if match.ID == "" {
 		return nil, nil
 	}
-	return map[string]any{"permissionId": match.ID, "displayName": match.Name, "emailAddress": match.Email, "me": match.ID == person.UserID, "proven": proven}, nil
+	return &importMatchWire{PermissionID: match.ID, DisplayName: match.Name, EmailAddress: match.Email, Me: match.ID == person.UserID, Proven: proven}, nil
 }
 
 // whoHere is a share with whom a person names here for someone at the
 // source: by an address, or by the ID of an account or of one of the
 // company's groups they find.
 func (api *API) whoHere(ctx context.Context, person member, here string) (permissionInput, error) {
-	given := permissionInput{Type: "user", EmailAddress: here}
+	given := permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", EmailAddress: here}}
 	if strings.Contains(here, "@") {
 		return given, nil
 	}
@@ -184,7 +173,7 @@ func (api *API) whoHere(ctx context.Context, person member, here string) (permis
 	if err != nil || group.ID != here {
 		return given, invalid("Not an address, nor the ID of an account or a group: " + here + ".")
 	}
-	return permissionInput{Type: "group", GroupID: here}, nil
+	return permissionInput{permissionChangeWire: permissionChangeWire{Type: "group", GroupID: here}}, nil
 }
 
 // notRefused is an error that is the drive's own failure, nil for a refusal.
@@ -196,21 +185,10 @@ func notRefused(err error) error {
 	return err
 }
 
-// sharesWanted is the sharing a person asked an import to make again.
-type sharesWanted struct {
-	// People are the addresses at the source to share with, each with whom
-	// it is here: an address, or the ID of an account or a group (whoHere).
-	People map[string]string `json:"people"`
-	// Links shares by link what was, Organization with the organization what
-	// was shared with a domain.
-	Links        bool `json:"links"`
-	Organization bool `json:"organization"`
-}
-
 // makeShares has an import share its items again as asked, on the server's
 // own: the answer is the import, which goes on until it is done.
 func (api *API) makeShares(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted sharesWanted
+	var wanted importSharesWantedWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -260,7 +238,7 @@ func (run *importRun) share(ctx context.Context) error {
 	if asked == "" {
 		return nil
 	}
-	var wanted sharesWanted
+	var wanted importSharesWantedWire
 	if err := json.Unmarshal([]byte(asked), &wanted); err != nil {
 		return err
 	}
@@ -298,10 +276,10 @@ func (run *importRun) share(ctx context.Context) error {
 
 // shareItem shares one item as it was at the source, with those asked for;
 // what can't be is told.
-func (run *importRun) shareItem(ctx context.Context, q querier, at, id string, facts *itemFacts, people map[string]permissionInput, wanted sharesWanted,
+func (run *importRun) shareItem(ctx context.Context, q querier, at, id string, facts *itemFacts, people map[string]permissionInput, wanted importSharesWantedWire,
 	tally *importTally) error {
 	for _, share := range facts.Shares {
-		input := permissionInput{Type: share.Type, Role: share.Role, unlisted: true}
+		input := permissionInput{permissionChangeWire: permissionChangeWire{Type: share.Type, Role: share.Role}, unlisted: true}
 		switch share.Type {
 		case "user", "group":
 			here, asked := people[share.Address]

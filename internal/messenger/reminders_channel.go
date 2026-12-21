@@ -42,7 +42,7 @@ func (w *web) channelReminderAdd(ctx context.Context, call *slackapi.Call, me ca
 		return nil, slackapi.Refuse("no_text")
 	}
 	// Said twice in the channel, as it is set and as it comes.
-	if seen, err := w.maySay(ctx, me, channel, saying{text: text}); err != nil {
+	if seen, err := w.maySay(ctx, me, channel, &saying{text: text}); err != nil {
 		return nil, err
 	} else if seen.hidden {
 		return nil, w.refuseCaught(ctx, me, seen)

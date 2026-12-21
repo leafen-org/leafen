@@ -57,12 +57,6 @@ type storedDatabaseSQLQuerySource struct {
 	Complete          bool   `db:"complete"`
 }
 
-type databaseSQLStoredRequest struct {
-	Query          string   `json:"query"`
-	Params         []any    `json:"params"`
-	DataSourceURLs []string `json:"dataSourceUrls"`
-}
-
 const databaseSQLQueryJobSelect = `
 	SELECT [[id]], [[principal_id]], [[content_owner_id]], [[workspace_id]], [[query_hash]],
 		[[request_json]], [[state]], [[source_ordinal]], [[scanned]], [[staged_bytes]],
@@ -292,12 +286,6 @@ func advanceDatabaseSQLSourceCapture(
 			return job, err
 		}
 	}
-	// An agent's SQL query reads every item it takes in (read_log.go).
-	staged := make([]contentRead, 0, len(rows))
-	for _, row := range rows {
-		staged = append(staged, contentRead{Kind: "row", ID: row.ID, How: contentReadList})
-	}
-	recordContentReads(app, job.WorkspaceID, contentReader{UserID: job.PrincipalID, Via: contentReadViaMCP}, staged)
 	nextCursor := ""
 	complete := !turn.Response.HasMore
 	if turn.Response.HasMore {

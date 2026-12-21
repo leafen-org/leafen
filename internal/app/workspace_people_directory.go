@@ -260,15 +260,20 @@ func readWorkspacePeopleDirectory(event *core.RequestEvent) error {
 	// The people to pick from leave out apps' accounts.
 	// A restricted member picks among the people they share a place with
 	// (restricted_member_people.go).
-	if err := event.App.DB().NewQuery(workspacePeopleSQL() + restrictedPeopleFilterSQL(authorization.Restricted) + `
+	params := dbx.Params{
+		"workspaceId": workspaceID, "readerId": user.Id, "limit": workspacePeopleDirectoryLimit + 1,
+		"afterName": after.Name, "afterId": after.ID,
+	}
+	visible, err := restrictedPeopleFilter(event.App, params, authorization.Restricted)
+	if err == nil {
+		err = event.App.DB().NewQuery(workspacePeopleSQL() + visible + `
 		AND NOT ` + integrationAccountSQL("[[user]].[[id]]") + `
 		AND ({:afterId} = '' OR lower([[user]].[[name]]) > {:afterName}
 			OR (lower([[user]].[[name]]) = {:afterName} AND [[user]].[[id]] > {:afterId}))
 		ORDER BY lower([[user]].[[name]]), [[user]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"workspaceId": workspaceID, "readerId": user.Id, "limit": workspacePeopleDirectoryLimit + 1,
-		"afterName": after.Name, "afterId": after.ID,
-	}).All(&people); err != nil {
+	`).Bind(params).All(&people)
+	}
+	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceNotFound,
 			"Couldn't read the workspace's people.", "workspace_people", "read", errorCodeWorkspaceNotFound, err)
 	}

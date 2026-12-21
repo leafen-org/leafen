@@ -24,8 +24,8 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 	if err != nil {
 		return nil, err
 	}
-	if w.outsideOff() {
-		return nil, slackapi.Refuse("outside_access_off")
+	if err := w.outsideRefused(); err != nil {
+		return nil, err
 	}
 	var host, invite, secret string
 	// When it came, where it was sent here by name; a link's is its host's
@@ -42,8 +42,11 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 		if err != nil {
 			return nil, slackapi.Refuse("invite_not_found")
 		}
+		if secret, err = me.data.Unseal(got.Secret); err != nil {
+			return nil, err
+		}
 		raw, _ := base64.StdEncoding.DecodeString(known.PublicKey)
-		host, invite, secret, key, made = got.Host, got.ID, got.Secret, ed25519.PublicKey(raw), got.MadeMs
+		host, invite, key, made = got.Host, got.ID, ed25519.PublicKey(raw), got.MadeMs
 	} else {
 		link, err := url.Parse(arg(call, "link"))
 		if err != nil || link.Scheme == "" {
@@ -69,7 +72,7 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 				return nil, slackapi.Refuse("ratelimited")
 			}
 			if key, err = w.fetchIdentity(ctx, host); err != nil {
-				return nil, slackapi.Refuse("remote_unreachable")
+				return nil, plainOr(err, "remote_unreachable")
 			}
 			if fingerprint(key) != link.Query().Get("fp") {
 				return nil, slackapi.Refuse("invalid_link")
@@ -84,6 +87,8 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 			return nil, err
 		}
 	}
+	// Its answers are its key's, the one the link names.
+	ctx = expectingAnswer(ctx, key, false)
 	asked := accepted{Invite: invite, Secret: secret, KeepsAnswered: true}
 	asked.Team.ID, asked.Team.Name, asked.Team.Domain = me.workspace.ID, me.workspace.Name, me.workspace.Domain
 	asked.User.ID, asked.User.Name, asked.User.Email = me.user.ID, w.callerName(ctx, me), me.account.Email
@@ -134,16 +139,21 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 	// Kept by the ID of the invitation its host made of it — a share link's
 	// own for each who takes it; a host that names none, the link's.
 	taken := cmpOr(told.Invite, invite)
+	aside := ""
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		// Its host answered in between: an organization cut off here
-		// meanwhile is not connected again by it.
-		if err := writer.MadeBeforeCut(server, made); err != nil {
-			return err
-		}
-		if err := writer.KnowServer(store.RemoteServer{ID: server, Name: told.Team.Name, Address: host, PublicKey: base64.StdEncoding.EncodeToString(key), Trust: "trusted", CreatedAt: w.now().Unix()}); err != nil {
+		// Its key was fetched at its address, or known there: it takes the
+		// place of another known there before.
+		var err error
+		if aside, err = writer.KnowServerInPlace(store.RemoteServer{ID: server, Name: told.Team.Name, Address: host, PublicKey: base64.StdEncoding.EncodeToString(key),
+			Trust: "trusted", CreatedAt: w.now().Unix()}, w.now()); err != nil {
 			return err
 		}
 		if err := writer.KnowTeam(told.Team.ID, server, told.Team.Name, w.now()); err != nil {
+			return err
+		}
+		// Its host answered in between: an organization cut off here
+		// meanwhile, though another server's then, is not connected again by it.
+		if err := writer.MadeBeforeCut(server, made); err != nil {
 			return err
 		}
 		if !there {
@@ -182,6 +192,7 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 	}); err != nil {
 		return nil, wordsRefused(err)
 	}
+	w.letGoSetAside(ctx, me.data, aside)
 	if told.Implicit {
 		// Its newest messages come before it opens; the rest after.
 		if more, err := w.federation.fillPage(ctx, copied); err != nil || more {
@@ -202,16 +213,16 @@ func (w *web) acceptSharedInvite(ctx context.Context, call *slackapi.Call) (slac
 // lookOrTake asks an invitation's host what it is to, or takes it.
 func (w *web) lookOrTake(ctx context.Context, me caller, host, op string, asked accepted) (sharedChannel, error) {
 	told := sharedChannel{}
-	answer, err := w.federate(ctx, me.data, host, op, asked)
-	if err != nil {
-		var refusal *slackapi.Error
-		if asRefusal(err, &refusal) {
-			return told, refusal
-		}
-		return told, slackapi.Refuse("remote_unreachable")
-	}
-	raw, _ := json.Marshal(answer)
-	if err := json.Unmarshal(raw, &told); err != nil || !told.DM && !store.RemoteIDOK(told.Channel.ID) {
+	err := w.federateInto(ctx, me.data, host, op, asked, &told)
+	var refusal *slackapi.Error
+	switch {
+	case errors.Is(err, errAnswerShape):
+		return sharedChannel{}, slackapi.Refuse("invalid_link")
+	case asRefusal(err, &refusal):
+		return sharedChannel{}, refusal
+	case err != nil:
+		return sharedChannel{}, slackapi.Refuse("remote_unreachable")
+	case !told.DM && !store.RemoteIDOK(told.Channel.ID):
 		return told, slackapi.Refuse("invalid_link")
 	}
 	return told, nil

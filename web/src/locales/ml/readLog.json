@@ -28,6 +28,7 @@
     "appOpen": "ആപ്പിൽ തുറന്നു",
     "appList": "ആപ്പിലെ ലിസ്റ്റിൽ പ്രദർശിപ്പിച്ചു",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "ഏജന്റ്",
     "mcpClient": "ഏജന്റ് · {{client}}",
     "share": "പങ്കിടൽ ലിങ്ക്",

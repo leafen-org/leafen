@@ -42,15 +42,16 @@ Open the workspace name in the sidebar → **Settings** → **Organization**
   `rename`), and your role.
 - **Members**: everyone in the organization's workspaces, with their role.
 - **Groups**: **Add group** makes a group of people across the organization.
-  The server's company groups — sent by an identity provider over SCIM or made
-  on **Server admin** — show here too, with the organization's members on
+  The server's company groups — sent by an identity provider over SCIM, filled
+  by logins or made on **Server admin** — show here too, with the organization's members on
   them, and are changed there. No two of them share a name: a name another group has, either kind,
   is refused under the field. A name is compared as written, so **Design** and
-  **design** are two names. Pages are shared with a workspace's own groups
-  (Settings › **People** › **Groups**), not with these.
-- **Admin roles**: give a member one area of the organization's settings.
-  They see only the settings their role covers; their access to pages doesn't
-  change.
+  **design** are two names. Pages are shared with a workspace's groups
+  (Settings › **People** › **Groups**): the company groups of its people are
+  there by themselves, a group made here isn't.
+- **Admin roles**: give a member, or a company group, one area of the
+  organization's settings. They see only the settings their role covers;
+  their access to pages doesn't change.
 - **Data retention**: how long the updates feed and page analytics are kept.
 - **Audit log**: the organization's record, below.
 
@@ -73,6 +74,21 @@ workspace's own lines of the audit log under Settings → **Organization**.
 | Analytics viewer | View members, content and search analytics in the organization's workspaces. |
 | Billing admin | Manage the organization's storage and file usage. |
 
+The owner gives a role with **Add member**, or with **Add company group**
+where the organization has company groups. A company group's people, those who
+are members of the organization, hold the role while they are in the group:
+the directory adds someone to the group and they are an admin, takes them out
+and they aren't. In a group filled by logins, they hold it until a login
+leaves the group out or the time one login keeps them there runs out. A role given to a person themselves stays theirs whatever
+groups they are in. Only company groups take a role, not groups made in the
+organization's settings, as a people admin decides who is in those. No group
+makes anyone the owner: the organization always has the one owner, who takes
+a role back from a group with its **×**, and deleting the group or its SSO
+connection takes the role away with it. The audit log keeps each change
+(**Admin role assigned to company group**, **Admin role removed from company
+group**), and an agent makes them with the settings changes `admin_group_add`
+and `admin_group_remove`.
+
 ## Identity: domains, single sign-on and SCIM
 
 Sign-in is one for the whole server, so single sign-on is the server's:
@@ -83,7 +99,7 @@ first comes in through it gets an account on the server, and each app lets
 them in its own way.
 
 1. **SSO connections** → **Add a connection**, one for each company. A
-   connection has its SAML sign-in, its domains and its SCIM directory; a
+   connection has its login (SAML or OpenID Connect), its domains and its SCIM directory; a
    domain signs in through one connection only. **Choose connection
    administrators** lets other people keep one connection's settings,
    company groups and managed people, and nothing else of the server.
@@ -95,27 +111,49 @@ them in its own way.
    domain and put the TXT record the screen gives in its DNS; Leafen checks
    it, and DNS changes can take minutes to hours. Each domain shows the
    connection it signs in through.
-3. **SAML SSO** (**Learn about SAML SSO** opens it) → **Enable SAML SSO**.
+3. **Login type**: a connection logs its people in with SAML or with OpenID
+   Connect, one at a time. Turning one on turns the other off and keeps its
+   settings. For OpenID Connect, give your provider the **Redirect URI** and
+   enter its issuer URL, client ID and client secret; **Try logging in** checks
+   them without logging anyone in (see
+   [OpenID Connect login](../self-hosting.md#openid-connect-login)).
+   For SAML (**Learn about SAML SSO** opens it), **Enable SAML SSO**.
    Give your identity provider the **SAML metadata URL**, or the **Assertion
    Consumer Service (ACS) URL** and the **SAML SSO Entity ID** the page shows.
    The ACS URL and the entity ID hold from before anything is saved, so the
    provider's side can be set up first and its values entered under **Edit
-   SAML SSO configuration** after. You choose whether people must use SSO or
+   SAML SSO configuration** after. With either, you choose whether people must use SSO or
    may use any method; the server's administrators and the connection's
    administrators can always log in with a password. **Automatic account
    creation** makes a Leafen account for a new person who logs in through SSO.
 4. **SCIM provisioning** → **Use SCIM provisioning**: your identity provider
    creates and deactivates the connection's users and company groups at the
    **Base URL** shown, with a token from **SCIM tokens** → **Create token**. A
-   token shows only once. Only people on the connection's verified domains
-   are provisioned. A person the directory turns off can't sign in to the
-   server until it turns them on again. The directory leaves alone the
+   token shows only once. **Setup steps** shows what to press and which value
+   goes where in authentik, Okta and Microsoft Entra ID
+   ([below](#setting-up-scim-in-your-identity-provider)). Only people on the
+   connection's verified domains are provisioned: by the user's `userName`
+   where it is such an address, else by the primary of the user's `emails`.
+   **Connection check** says when the directory last asked, how many people
+   and groups it sent, and what it sent in the last seven days that was
+   refused, with why. Turning a person off, or deleting them, in the directory
+   suspends their account at once: every login on every browser, computer and
+   phone ends with what is open there, and so do their agents' connections,
+   personal access tokens and app passwords. Turned on again, or made again in
+   the directory with the same address, they are on the same account: they sign
+   in and connect again; none of those comes back. The directory leaves alone the
    server's administrators, the connection's administrators and the owner
    of an organization that takes its people. A person's name is the user's display
    name, else its formatted name, else its given and family names, else the
    part of the address before the @.
-5. **Company groups**: the groups the directory sent and the ones made here
-   are lists of people, not permissions; each app uses them its own way.
+5. **Company groups**: the groups the directory sent, the ones logins fill
+   and the ones made here are lists of people, not permissions; each app uses
+   them its own way. The messenger connects them to its workspaces and channels
+   ([Messenger](messenger.md#company-groups)). Each says what fills it and when that last matched it, and
+   its menu's **Changes** shows who joined, who left, when and by what. The
+   server's **Audit log** keeps a line for each change too, with how many joined
+   and left. **Fill groups from logins** is for a company without SCIM
+   ([below](#groups-from-logins)).
 6. **Managed people** are the accounts on a connection's verified domains:
    **Managed accounts** (`/server/managed`) lists them and does what is done
    to an account itself — logging it out, suspending, deleting, its name,
@@ -127,6 +165,73 @@ them in its own way.
    whether they may edit their profiles or join workspaces outside their
    own, **Allowed secondary emails** and **Session duration** (180 days by
    default).
+
+### Setting up SCIM in your identity provider
+
+Turn on **Use SCIM provisioning** and make a token first; copy the **Base URL**
+and the token.
+
+- **authentik**: **Applications** → **Applications** → **New Application**, name
+  it, and pick **SCIM Provider** under **Choose a Provider**. Under **Configure
+  Provider**, **URL** takes the base URL and **Token**, which **Modify**
+  unlocks, the token; leave the rest and finish with **Create Application**.
+  Then edit the application people log in to Leafen with, press **+** at its
+  **Backchannel Providers**, tick the new provider, **Confirm**, and **Save
+  Changes**. It sends the people who may open that application, and the groups,
+  within seconds of a change, and matches everything every hour. Someone who may
+  no longer open the application is suspended in Leafen, and lifted again when
+  they may. With nothing in the provider's **Group Filter** every group is sent,
+  authentik's own (**authentik Admins**) too; pick groups there to send only
+  those.
+- **Okta**: in the app people log in to Leafen with, **General** → **App
+  Settings** → **Edit** → **Provisioning**: **SCIM**. Under **Provisioning** →
+  **Integration** → **Edit**, **SCIM connector base URL** takes the base URL,
+  **Unique identifier field for users** is `userName`, **Supported provisioning
+  actions** are **Push New Users**, **Push Profile Updates** and **Push Groups**,
+  and **Authentication Mode** is **HTTP Header** with the token in
+  **Authorization**. Under **To App**, turn on **Create Users**, **Update User
+  Attributes** and **Deactivate Users**, and choose groups under **Push Groups**.
+- **Microsoft Entra ID**: **Enterprise apps** → the app → **Provisioning** →
+  **New configuration**. **Tenant URL** takes the base URL and **Secret Token**
+  the token. Press **Test Connection**, then **Create**, assign people and groups
+  under **Users and groups**, and press **Start provisioning** under
+  **Overview**. It matches about every 40 minutes.
+
+### Groups from logins
+
+Without SCIM, a connection whose people log in with OpenID Connect can fill its
+company groups from their logins: **Company groups** → **Fill groups from
+logins**, off until you turn it on. Each time someone logs in, they are put on
+the groups the login's groups claim names, by name or ID, and taken off the
+others it filled. Nobody else moves, and a group made here is never changed, even
+one of the same name; the screen says so when a login names it.
+
+**Groups claim settings** names the claim (`groups`), takes only groups starting
+with a prefix if you give one, and says how long one login keeps someone on a
+group: 180 days unless you change it, after which someone who hasn't logged in
+again leaves it. SCIM is the better way where you can have it: it sends a change
+as it happens, where a login says only what is true when its person logs in.
+
+Groups are read from the login's **ID token**. Where it has no such claim and the
+provider has a userinfo endpoint, Leafen asks there once as the person logs in:
+
+- **authentik** gives the names of all the person's groups as `groups` with its
+  default `profile` scope, whether **Include claims in id_token** is on in the
+  OAuth2 provider or not. There is nothing to set.
+- **Okta**: the app's **Sign On** → **OpenID Connect ID Token** → **Edit**:
+  **Group claim type** **Filter**, **Group claims filter** `groups`, **Matches
+  regex**, `.*`. Then add `groups` to the scopes of the connection's OIDC login.
+- **Microsoft Entra ID**: **App registrations** → the app → **Token
+  configuration** → **Add groups claim** → **Groups assigned to the
+  application**. Groups come by ID: rename them on the screen after the first
+  login, and later logins go on finding them.
+
+**Try logging in** on the connection shows the groups a login names. A login
+that carries no such claim — Microsoft Entra ID leaves it out for a person in
+more than 200 groups — changes nothing, and the screen says why, as it does when
+the userinfo endpoint doesn't answer. While SCIM provisioning is on, only SCIM
+counts: a group both name goes on as the same group, so what is shared with it
+stays shared, and people on the rest leave as their time runs out.
 
 Settings → **Identity** (under **Admin**) keeps the places of these for an
 organization. The server's administrators and a connection's administrators
@@ -213,7 +318,7 @@ affected. How the read log and the request log are stored is in
 [Read log](../self-hosting.md#read-log).
 
 Server administrators see the server's services and what each stores
-(**Server admin** → **Services**), not what a workspace holds. A workspace's
+(**Server admin** → **Apps**), not what a workspace holds. A workspace's
 owners see its pages and files in Settings → **Usage** → **Pages and files**,
 and an organization's owner and admins list its workspaces in Settings →
 **Organization** → **Workspaces** and choose its page plugins, and which
@@ -231,12 +336,17 @@ apps on the app platform show in its pages (**Apps in pages**), in Settings →
 | Audit record retention | Kept | Unless you set a period. |
 | Request log | 5 days, one in a hundred successful requests | At most 300,000 entries. |
 | SCIM token | Shown once | |
+| Time one login keeps someone on a group | 180 days | 1 to 365; **Groups claim settings**. |
+| What a directory sent that was refused | Shown for 7 days | The newest 20 of each connection. |
 
 ## For agents and the API
 
 An agent connected as an organization's admin can read and change these
 settings through the API, as the screens do: `leafen_operations` finds the
-operations and `leafen_call` runs them. An identity provider's SCIM
+operations and `leafen_call` runs them. A server administrator's agent, or a
+connection administrator's, sets a connection's SCIM and groups claim and reads
+what changed a company group the same way, asking its person before either
+setting changes. An identity provider's SCIM
 requests go under the **Base URL** of its SSO connection, such as
 `/api/leafen/v1/scim/v2/Users`, and Notion-compatible Admin API calls go to the
 address on **Enterprise controls**. An agent works only within its person's

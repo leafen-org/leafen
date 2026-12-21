@@ -3,13 +3,15 @@
 // room below), kept whole on the screen whatever scrolls; one that
 // searches is typed into, its list keeping to the items with the words.
 // Arrows move through the list, Enter takes, Esc and a press beside close it.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import * as I from "./icons";
 import { Catch } from "./Under";
 
-// about is a line under a choice's name in the list, as Slack's role list has.
-export type Choice = { value: string; label: string; about?: string };
+// about is a line under a choice's name in the list, as Slack's role list has;
+// part is the heading its part of the list stands under; count is a number at
+// the row's end, as a channel's member filter says how many each holds.
+export type Choice = { value: string; label: string; about?: string; part?: string; count?: number };
 
 // foot is a row at the list's end that is no choice but goes somewhere, as
 // the role list's "다른 회사와 함께 일하고 있습니까?".
@@ -23,7 +25,17 @@ export function SelectField(props: {
   onChange: (value: string) => void;
   search?: boolean;
   disabled?: boolean;
+  // What the field says while nothing is chosen.
+  placeholder?: string;
   foot?: Foot;
+  // A field among a screen's own (a list's filter, a pane's order) rather
+  // than a window's: Slack's smaller one, 36 high in 15px words.
+  small?: boolean;
+  // The list's width where wider than the field, as a member filter's: 8
+  // under the field, its end 20 inside the field's, as Slack's stands. A
+  // window's field's list is the field's, 12 out to its left and 10 to its
+  // right — its choices' words under the field's — over the field's last 4.
+  listWidth?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -46,12 +58,18 @@ export function SelectField(props: {
   };
   useLayoutEffect(() => {
     const box = list.current;
-    const at = field.current?.getBoundingClientRect();
+    // The field as it shows: its control, not the line it stands on.
+    const at = (field.current?.firstElementChild ?? field.current)?.getBoundingClientRect();
     if (!open || !box || !at) return;
     const below = window.innerHeight - at.bottom - 8;
     const up = below < Math.min(box.scrollHeight, 240) && at.top > below;
     const most = Math.max(120, Math.min(300, (up ? at.top : window.innerHeight - at.bottom) - 12));
-    setPlace({ left: at.left, width: at.width, maxHeight: most, ...(up ? { bottom: window.innerHeight - at.top + 4 } : { top: at.bottom + 4 }) });
+    const wide = props.listWidth !== undefined && props.listWidth > at.width;
+    const over = !wide && !props.small;
+    const width = wide ? props.listWidth! : at.width + (over ? 22 : 0);
+    const left = Math.max(8, Math.min(at.right - (wide ? 20 : 0) + (over ? 10 : 0) - width, window.innerWidth - width - 8));
+    const gap = wide ? 8 : over ? -4 : 4;
+    setPlace({ left, width, maxHeight: most, ...(up ? { bottom: window.innerHeight - at.top + Math.abs(gap) } : { top: at.bottom + gap }) });
   }, [open]);
   useEffect(() => {
     if (open) list.current?.querySelector(`[data-at="${at}"]`)?.scrollIntoView({ block: "nearest" });
@@ -72,13 +90,13 @@ export function SelectField(props: {
   };
   const expanded = { role: "combobox", "aria-expanded": open, "aria-haspopup": "listbox" as const, "aria-label": props.label, disabled: props.disabled };
   return (
-    <div ref={field} className={`m-select${open ? " m-select-open" : ""}`}>
+    <div ref={field} className={`m-select${props.small ? " m-select-small" : ""}${open ? " m-select-open" : ""}`}>
       {props.search ? (
         <input
           id={props.id}
           {...expanded}
           value={open ? typed : (chosen?.label ?? "")}
-          placeholder={chosen?.label}
+          placeholder={chosen?.label ?? props.placeholder}
           onClick={() => !open && openList()}
           onChange={(event) => {
             if (!open) openList();
@@ -89,7 +107,7 @@ export function SelectField(props: {
         />
       ) : (
         <button id={props.id} type="button" {...expanded} onClick={() => (open ? setOpen(false) : openList())} onKeyDown={keys}>
-          {chosen?.label ?? ""}
+          {chosen?.label ?? props.placeholder ?? ""}
         </button>
       )}
       <span className="m-select-caret" aria-hidden="true"><I.Caret size={16} /></span>
@@ -97,19 +115,22 @@ export function SelectField(props: {
       {open && (
         <div ref={list} className="m-select-list" role="listbox" aria-label={props.label} style={place}>
           {shown.map((one, index) => (
-            <div
-              key={one.value}
-              role="option"
-              aria-selected={one.value === props.value}
-              data-at={index}
-              className={index === at ? "m-select-at" : undefined}
-              onMouseEnter={() => setAt(index)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => pick(one)}
-            >
-              {one.label}
-              {one.about && <small>{one.about}</small>}
-            </div>
+            <Fragment key={one.value}>
+              {one.part && one.part !== shown[index - 1]?.part && <div className="m-select-part" role="presentation">{one.part}</div>}
+              <div
+                role="option"
+                aria-selected={one.value === props.value}
+                data-at={index}
+                className={index === at ? "m-select-at" : undefined}
+                onMouseEnter={() => setAt(index)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(one)}
+              >
+                {one.value === props.value && <span className="m-select-tick" aria-hidden="true"><I.Check size={12} /></span>}
+                {one.count === undefined ? one.label : <><span>{one.label}</span><span className="m-select-count">{one.count}</span></>}
+                {one.about && <small>{one.about}</small>}
+              </div>
+            </Fragment>
           ))}
           {props.foot && (
             <div role="option" aria-selected={false} className="m-select-foot" onMouseDown={(event) => event.preventDefault()} onClick={() => (setOpen(false), props.foot?.onPick())}>

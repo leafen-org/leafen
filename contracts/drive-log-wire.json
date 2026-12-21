@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-log",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["activities.list"] },
+    { "goDir": "internal/directory/v1", "goPackage": "v1", "records": ["LogActivities"], "answers": true, "methods": ["activities.list"] }
+  ],
+  "methods": [
+    { "goName": "activitiesList", "tsName": "list", "name": "activities.list", "http": { "method": "GET", "path": "/drive/admin/reports/v1/activity/users/{userKey}/applications/{applicationName}" }, "answer": "LogActivities" }
+  ],
+  "records": [
+    {
+      "goName": "logActivitiesWire",
+      "tsName": "LogActivities",
+      "about": "A page of the drive's log, as Google's Admin SDK Reports API answers\nactivities.list: the newest first. applicationName is drive, what people did\nwith files, or rules, what the data protection rules found and did; the\ndirectory the drive mounts answers its own, admin, what administrators changed,\nin the same records. Their fields are in the order the directory writes them,\nby name, but for an event's and a parameter's, which it writes as it keeps\nthem.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]logActivityWire", "tsType": "LogActivity[]" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#reports#activities\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "logActivityWire",
+      "tsName": "LogActivity",
+      "fields": [
+        { "goName": "Actor", "jsonName": "actor", "goType": "logActorWire", "tsType": "LogActor" },
+        { "goName": "Events", "jsonName": "events", "goType": "[]logEventWire", "tsType": "LogEvent[]" },
+        { "goName": "ID", "jsonName": "id", "goType": "logActivityIDWire", "tsType": "LogActivityId" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#reports#activity\"" }
+      ]
+    },
+    {
+      "goName": "logActivityIDWire",
+      "tsName": "LogActivityId",
+      "fields": [
+        { "goName": "ApplicationName", "jsonName": "applicationName", "goType": "string", "tsType": "string", "about": "drive or rules, or admin, the directory's." },
+        { "goName": "CustomerID", "jsonName": "customerId", "goType": "string", "tsType": "string" },
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" },
+        { "goName": "UniqueQualifier", "jsonName": "uniqueQualifier", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "logActorWire",
+      "tsName": "LogActor",
+      "fields": [
+        { "goName": "CallerType", "jsonName": "callerType", "goType": "string", "tsType": "string", "about": "USER, themselves; KEY, by a key of theirs; or the ID of the app that did it." },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string", "about": "Leafen's: the person's name in the drive, where they are a member." },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "ProfileID", "jsonName": "profileId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "logEventWire",
+      "tsName": "LogEvent",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "about": "access or acl_change of the drive's, the group of Google's admin events\n(ORG_SETTINGS…) of the directory's." },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Parameters", "jsonName": "parameters", "goType": "[]logParameterWire", "tsType": "LogParameter[]" }
+      ]
+    },
+    {
+      "goName": "logParameterWire",
+      "tsName": "LogParameter",
+      "about": "One of what the event was done to and with, by the Reports API's names\n(doc_id, doc_title, owner, old_value…): only those it has.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

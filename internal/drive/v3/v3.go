@@ -20,7 +20,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -110,18 +109,19 @@ type API struct {
 // the server's checks about a person and the drive's area of the server's
 // stored files, where the content of files is kept (nil refuses content).
 func New(data *store.Store, shared *directory.Directory, checks account.Checks, files *storedfiles.Area) *API {
-	api := &API{store: data, directory: shared, checks: checks, files: files, mux: &routes{}, paper: pdfPaper{}, watched: watching{lately: map[string]time.Time{}}}
+	api := &API{store: data, directory: shared, checks: checks, files: files, mux: &routes{}, paper: pdfPaper{}, watched: watching{lately: map[string]time.Time{}},
+		archives: archiving{walks: make(chan struct{}, anonymousWalks)}}
 	handle := func(pattern string, method func(http.ResponseWriter, *http.Request, member)) {
 		api.mux.HandleFunc(pattern, api.person(method))
 	}
-	handle("GET "+Root+"about", api.about)
+	handle(aboutGetHTTPMethod+" "+aboutGetPath, api.about)
 	api.adminRoutes(handle)
 	api.adminDriveRoutes(handle)
 	api.adminStorageRoutes(handle)
 	api.restoreRoutes(handle)
-	handle("GET "+ConsolePath, api.admin(api.console))
-	handle("GET "+LogPath, api.admin(api.listLog(logOfFiles)))
-	handle("GET "+RulesLogPath, api.admin(api.listLog(logOfRules)))
+	handle(consoleOpenHTTPMethod+" "+ConsolePath, api.admin(api.console))
+	handle(activitiesListHTTPMethod+" "+LogPath, api.admin(api.listLog(logOfFiles)))
+	handle(activitiesListHTTPMethod+" "+RulesLogPath, api.admin(api.listLog(logOfRules)))
 	api.protectionRoutes(handle)
 	api.trustRoutes(handle)
 	api.retentionRoutes(handle)
@@ -150,55 +150,56 @@ func New(data *store.Store, shared *directory.Directory, checks account.Checks, 
 	handle(filesUpdateHTTPMethod+" "+filesUpdatePath, api.updateFile)
 	handle(filesDeleteHTTPMethod+" "+filesDeletePath, api.deleteFile)
 	handle(filesEmptyTrashHTTPMethod+" "+filesEmptyTrashPath, api.emptyTrash)
-	handle("GET "+Root+"files/{fileId}/revisions", api.listRevisions)
-	handle("GET "+Root+"files/{fileId}/revisions/{revisionId}", api.getRevision)
-	handle("PATCH "+Root+"files/{fileId}/revisions/{revisionId}", api.updateRevision)
-	handle("DELETE "+Root+"files/{fileId}/revisions/{revisionId}", api.deleteRevision)
-	handle("POST "+Root+"files/{fileId}/revisions/{revisionId}/restore", api.restoreRevision)
-	handle("POST "+ActivityRoot+"activity:query", api.queryActivity)
-	handle("POST "+Root+"files/{fileId}/approvals:start", api.startApproval)
-	handle("GET "+Root+"files/{fileId}/approvals", api.listApprovals)
-	handle("GET "+Root+"files/{fileId}/approvals/{approval}", api.approvalAction)
-	handle("POST "+Root+"files/{fileId}/approvals/{approval}", api.approvalAction)
+	handle(revisionsListHTTPMethod+" "+revisionsListPath, api.listRevisions)
+	handle(revisionsGetHTTPMethod+" "+revisionsGetPath, api.getRevision)
+	handle(revisionsUpdateHTTPMethod+" "+revisionsUpdatePath, api.updateRevision)
+	handle(revisionsDeleteHTTPMethod+" "+revisionsDeletePath, api.deleteRevision)
+	handle(revisionsRestoreHTTPMethod+" "+revisionsRestorePath, api.restoreRevision)
+	handle(activityQueryHTTPMethod+" "+activityQueryPath, api.queryActivity)
+	handle(approvalsStartHTTPMethod+" "+approvalsStartPath, api.startApproval)
+	handle(approvalsListHTTPMethod+" "+approvalsListPath, api.listApprovals)
+	handle(approvalsGetHTTPMethod+" "+approvalsGetPath, api.approvalAction)
+	// A step's segment is matched whole: …/{approvalId}:approve is …/{approvalId}.
+	handle(approvalsApproveHTTPMethod+" "+strings.TrimSuffix(approvalsApprovePath, ":approve"), api.approvalAction)
 	handle(filesCopyHTTPMethod+" "+filesCopyPath, api.copyFile)
 	handle(filesExportHTTPMethod+" "+filesExportPath, api.exportFile)
-	handle("POST "+Root+"files/{fileId}/download", api.downloadFile)
-	handle("POST "+Root+"files/{fileId}/watch", api.watchFile)
-	handle("POST "+Root+"changes/watch", api.watchChanges)
-	handle("POST "+Root+"channels/stop", api.stopChannel)
-	handle("GET "+Root+"apps", api.listApps)
-	handle("GET "+Root+"apps/{appId}", api.getApp)
-	handle("GET "+InstalledAppsPath, api.admin(api.listInstalledForAdmin))
-	handle("GET "+Root+"operations/{name...}", api.getOperation)
+	handle(filesDownloadHTTPMethod+" "+filesDownloadPath, api.downloadFile)
+	handle(filesWatchHTTPMethod+" "+filesWatchPath, api.watchFile)
+	handle(changesWatchHTTPMethod+" "+changesWatchPath, api.watchChanges)
+	handle(channelsStopHTTPMethod+" "+channelsStopPath, api.stopChannel)
+	handle(appsListHTTPMethod+" "+appsListPath, api.listApps)
+	handle(appsGetHTTPMethod+" "+appsGetPath, api.getApp)
+	handle(appsInstalledHTTPMethod+" "+appsInstalledPath, api.admin(api.listInstalledForAdmin))
+	handle(operationsGetHTTPMethod+" "+operationsGetPath, api.getOperation)
 	api.mux.HandleFunc("POST "+BatchPath, api.batch)
 	api.mux.HandleFunc("POST "+BatchAlias, api.batch)
-	handle("GET "+Root+"files/{fileId}/archive", api.listArchive)
+	handle(archiveListHTTPMethod+" "+archiveListPath, api.listArchive)
 	api.seenRoutes(handle)
 	handle(permissionsListHTTPMethod+" "+permissionsListPath, api.listPermissions)
 	handle(permissionsCreateHTTPMethod+" "+permissionsCreatePath, api.createPermission)
 	handle(permissionsGetHTTPMethod+" "+permissionsGetPath, api.getPermission)
 	handle(permissionsUpdateHTTPMethod+" "+permissionsUpdatePath, api.updatePermission)
 	handle(permissionsDeleteHTTPMethod+" "+permissionsDeletePath, api.deletePermission)
-	handle("GET "+Root+"files/{fileId}/withoutAccess", api.listWithoutAccess)
-	handle("GET "+ViewHistoryPath, api.getViewHistory)
-	handle("PUT "+ViewHistoryPath, api.setViewHistory)
+	handle(permissionsWithoutAccessHTTPMethod+" "+permissionsWithoutAccessPath, api.listWithoutAccess)
+	handle(viewHistoryGetHTTPMethod+" "+viewHistoryGetPath, api.getViewHistory)
+	handle(viewHistorySetHTTPMethod+" "+viewHistorySetPath, api.setViewHistory)
 	handle(accessProposalsListHTTPMethod+" "+accessProposalsListPath, api.listProposals)
 	handle(accessProposalsGetHTTPMethod+" "+accessProposalsGetPath, api.getProposal)
 	handle(accessProposalsCreateHTTPMethod+" "+accessProposalsCreatePath, api.requestAccess)
 	handle(accessProposalsResolveHTTPMethod+" "+strings.TrimSuffix(accessProposalsResolvePath, ":resolve"), api.resolveProposal)
-	handle("POST "+Root+"files/{fileId}/permissions/{permissionId}/invitation", api.shareInvitation)
-	handle("POST "+Root+"files/{fileId}/letters", api.sendLetter)
-	handle("POST "+Root+"files/{fileId}/report", api.reportFile)
-	handle("DELETE "+Root+"spam", api.deleteSpam)
-	handle("DELETE "+Root+"spam/{fileId}", api.deleteSpam)
-	handle("GET "+Root+"blocked", api.listBlocked)
-	handle("POST "+Root+"blocked", api.blockPerson)
-	handle("DELETE "+Root+"blocked/{personId}", api.unblockPerson)
+	handle(permissionsInvitationHTTPMethod+" "+permissionsInvitationPath, api.shareInvitation)
+	handle(lettersSendHTTPMethod+" "+lettersSendPath, api.sendLetter)
+	handle(filesReportHTTPMethod+" "+filesReportPath, api.reportFile)
+	handle(spamDeleteAllHTTPMethod+" "+spamDeleteAllPath, api.deleteSpam)
+	handle(spamDeleteHTTPMethod+" "+spamDeletePath, api.deleteSpam)
+	handle(blockedListHTTPMethod+" "+blockedListPath, api.listBlocked)
+	handle(blockedCreateHTTPMethod+" "+blockedCreatePath, api.blockPerson)
+	handle(blockedDeleteHTTPMethod+" "+blockedDeletePath, api.unblockPerson)
 	api.mux.HandleFunc("GET "+Root+"pictures/{mark}", api.servePicture)
-	handle("GET "+Root+"people", api.people)
-	handle("GET "+Root+"inbox", api.inbox)
-	handle("POST "+Root+"files/{fileId}/editor", api.openEditor)
-	handle("GET "+Root+"files/{fileId}/editor", api.editorState)
+	handle(peopleListHTTPMethod+" "+peopleListPath, api.people)
+	handle(inboxListHTTPMethod+" "+inboxListPath, api.inbox)
+	handle(editorOpenHTTPMethod+" "+editorOpenPath, api.openEditor)
+	handle(editorGetHTTPMethod+" "+editorGetPath, api.editorState)
 	handle(drivesListHTTPMethod+" "+drivesListPath, api.listDrives)
 	handle(drivesCreateHTTPMethod+" "+drivesCreatePath, api.createDrive)
 	handle(drivesGetHTTPMethod+" "+drivesGetPath, api.getDrive)
@@ -207,32 +208,32 @@ func New(data *store.Store, shared *directory.Directory, checks account.Checks, 
 	handle(drivesHideHTTPMethod+" "+drivesHidePath, api.hideDrive(true))
 	handle(drivesUnhideHTTPMethod+" "+drivesUnhidePath, api.hideDrive(false))
 	api.teamDriveRoutes(handle)
-	handle("GET "+Root+"changes/startPageToken", api.startPageToken)
-	handle("GET "+Root+"changes", api.listChanges)
-	handle("GET "+Root+"settings", api.getSettings)
-	handle("PATCH "+Root+"settings", api.updateSettings)
-	handle("GET "+Root+"templates", api.listTemplates)
-	handle("POST "+Root+"templates", api.submitTemplate)
-	handle("PATCH "+Root+"templates/{fileId}", api.updateTemplate)
-	handle("DELETE "+Root+"templates/{fileId}", api.removeTemplate)
-	handle("POST "+Root+"templateCategories", api.admin(api.createCategory))
-	handle("PATCH "+Root+"templateCategories/{categoryId}", api.admin(api.renameCategory))
-	handle("DELETE "+Root+"templateCategories/{categoryId}", api.admin(api.deleteCategory))
-	handle("GET "+Root+"defaultTemplates", api.admin(api.listDefaultTemplates))
-	handle("POST "+Root+"defaultTemplates", api.admin(api.publishDefaultTemplate))
-	handle("POST "+Root+"defaultTemplates/{templateId}/sync", api.admin(api.syncDefaultTemplate))
-	handle("GET "+Root+"defaultTemplates/mine", api.myDefaultTemplates)
-	handle("GET "+Root+"outsideEditors", api.listOutsideEditors)
-	handle("POST "+Root+"outsideEditors", api.admin(api.createOutsideEditor))
-	handle("PATCH "+Root+"outsideEditors/{editorId}", api.admin(api.updateOutsideEditor))
-	handle("DELETE "+Root+"outsideEditors/{editorId}", api.admin(api.deleteOutsideEditor))
-	handle("GET "+Root+"workspaces", api.listWorkspaces)
-	handle("POST "+Root+"workspaces", api.createWorkspace)
-	handle("PATCH "+Root+"workspaces/{workspaceId}", api.updateWorkspace)
-	handle("DELETE "+Root+"workspaces/{workspaceId}", api.deleteWorkspace)
-	handle("GET "+Root+"workspaces/{workspaceId}/files", api.listWorkspaceFiles)
-	handle("POST "+Root+"workspaces/{workspaceId}/files", api.addWorkspaceFile)
-	handle("DELETE "+Root+"workspaces/{workspaceId}/files/{fileId}", api.removeWorkspaceFile)
+	handle(changesGetStartPageTokenHTTPMethod+" "+changesGetStartPageTokenPath, api.startPageToken)
+	handle(changesListHTTPMethod+" "+changesListPath, api.listChanges)
+	handle(settingsGetHTTPMethod+" "+settingsGetPath, api.getSettings)
+	handle(settingsUpdateHTTPMethod+" "+settingsUpdatePath, api.updateSettings)
+	handle(templatesListHTTPMethod+" "+templatesListPath, api.listTemplates)
+	handle(templatesSubmitHTTPMethod+" "+templatesSubmitPath, api.submitTemplate)
+	handle(templatesUpdateHTTPMethod+" "+templatesUpdatePath, api.updateTemplate)
+	handle(templatesRemoveHTTPMethod+" "+templatesRemovePath, api.removeTemplate)
+	handle(templateCategoriesCreateHTTPMethod+" "+templateCategoriesCreatePath, api.admin(api.createCategory))
+	handle(templateCategoriesRenameHTTPMethod+" "+templateCategoriesRenamePath, api.admin(api.renameCategory))
+	handle(templateCategoriesDeleteHTTPMethod+" "+templateCategoriesDeletePath, api.admin(api.deleteCategory))
+	handle(defaultTemplatesListHTTPMethod+" "+defaultTemplatesListPath, api.admin(api.listDefaultTemplates))
+	handle(defaultTemplatesPublishHTTPMethod+" "+defaultTemplatesPublishPath, api.admin(api.publishDefaultTemplate))
+	handle(defaultTemplatesSyncHTTPMethod+" "+defaultTemplatesSyncPath, api.admin(api.syncDefaultTemplate))
+	handle(defaultTemplatesMineHTTPMethod+" "+defaultTemplatesMinePath, api.myDefaultTemplates)
+	handle(outsideEditorsListHTTPMethod+" "+outsideEditorsListPath, api.listOutsideEditors)
+	handle(outsideEditorsCreateHTTPMethod+" "+outsideEditorsCreatePath, api.admin(api.createOutsideEditor))
+	handle(outsideEditorsUpdateHTTPMethod+" "+outsideEditorsUpdatePath, api.admin(api.updateOutsideEditor))
+	handle(outsideEditorsDeleteHTTPMethod+" "+outsideEditorsDeletePath, api.admin(api.deleteOutsideEditor))
+	handle(workspacesListHTTPMethod+" "+workspacesListPath, api.listWorkspaces)
+	handle(workspacesCreateHTTPMethod+" "+workspacesCreatePath, api.createWorkspace)
+	handle(workspacesUpdateHTTPMethod+" "+workspacesUpdatePath, api.updateWorkspace)
+	handle(workspacesDeleteHTTPMethod+" "+workspacesDeletePath, api.deleteWorkspace)
+	handle(workspacesListFilesHTTPMethod+" "+workspacesListFilesPath, api.listWorkspaceFiles)
+	handle(workspacesAddFileHTTPMethod+" "+workspacesAddFilePath, api.addWorkspaceFile)
+	handle(workspacesRemoveFileHTTPMethod+" "+workspacesRemoveFilePath, api.removeWorkspaceFile)
 	for _, root := range []string{UploadRoot, UploadAlias} {
 		for _, route := range UploadRoutes(root) {
 			handle(route, api.upload)
@@ -344,6 +345,9 @@ type member struct {
 	groups  *inGroups
 	domains *inDomains
 	blocks  *blocks
+	// published is whose files may be open to anyone with the link, read once
+	// of each for a request with no sign-in (publishedOnce).
+	published *published
 	// domainAdmin is the server's administrator asking with
 	// useDomainAdminAccess, who manages every shared drive of the
 	// organization as Google's administrators do.
@@ -436,10 +440,7 @@ const timeLayout = "2006-01-02T15:04:05.000Z"
 
 // writeError answers an error as Google's APIs shape one.
 func writeError(response http.ResponseWriter, status int, reason, message string) {
-	writeJSON(response, status, map[string]any{"error": map[string]any{
-		"code": status, "message": message,
-		"errors": []any{map[string]any{"domain": "global", "reason": reason, "message": message}},
-	}})
+	writeJSON(response, status, errorBody(status, reason, message))
 }
 
 func writeBackendError(response http.ResponseWriter) {
@@ -478,36 +479,4 @@ func writeJSON(response http.ResponseWriter, status int, value any) {
 	encoder := json.NewEncoder(response)
 	encoder.SetIndent("", "  ")
 	_ = encoder.Encode(value)
-}
-
-// bodyMost is the most a request's JSON may hold: a resource and the picture
-// given with a file (contentHints), 2 MB of it in base64.
-const bodyMost = 3 << 20
-
-// readJSON reads a request's JSON body into value; an empty body is an
-// empty object, as Google takes one.
-func readJSON(body io.Reader, value any) error {
-	limited := &io.LimitedReader{R: body, N: bodyMost + 1}
-	err := json.NewDecoder(limited).Decode(value)
-	if limited.N <= 0 {
-		return errBodyTooLarge
-	}
-	if err != nil && !errors.Is(err, io.EOF) {
-		return err
-	}
-	return nil
-}
-
-// errBodyTooLarge is a JSON body longer than the drive reads (bodyMost).
-var errBodyTooLarge = errors.New("drive: the request's body is too large")
-
-// writeUnreadJSON answers a JSON body that couldn't be read: one too long
-// with how much a body may hold, as the server says it of every route
-// (413), any other as Google does.
-func writeUnreadJSON(response http.ResponseWriter, err error) {
-	if errors.Is(err, errBodyTooLarge) {
-		writeError(response, http.StatusRequestEntityTooLarge, "requestTooLarge", "The request is too large: its body may hold 3 MiB at most.")
-		return
-	}
-	writeInvalid(response, "Invalid JSON payload received.")
 }

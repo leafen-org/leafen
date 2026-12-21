@@ -142,12 +142,14 @@ const pageInTrashMessage = "A page in Trash can be edited after it's restored."
 
 // placePageMetadataInputAgainstTrash keeps a page in the trash read-only and
 // places a restored page where it can be seen. A page trashed on its own may
-// only be restored; a restore whose parent is gone or still in the trash
-// lands at the top of its section, as the page it lived under cannot show
-// it. A sub-page of a trashed page leaves the trash only by moving out of it.
-// Nothing moves into a page in the trash.
+// only be restored, but for its maker's changes in its place while it is a
+// draft (pageTrashHoldsOff); a restore whose parent is gone or still in the
+// trash lands at the top of its section, as the page it lived under cannot
+// show it. A sub-page of a trashed page leaves the trash only by moving out
+// of it. Nothing moves into a page in the trash.
 func placePageMetadataInputAgainstTrash(
 	app core.App,
+	actorID string,
 	page *core.Record,
 	input pageMetadataInput,
 ) (pageMetadataInput, error) {
@@ -158,7 +160,16 @@ func placePageMetadataInputAgainstTrash(
 	parentID := page.GetString("parent_id")
 	switch {
 	case trashed && effect.RootID == page.Id && input.InTrash:
-		return input, pageInTrashError()
+		if input.ParentID != parentID {
+			return input, pageInTrashError()
+		}
+		heldOff, err := pageTrashHoldsOff(app, page.Id, actorID)
+		if err != nil {
+			return input, err
+		}
+		if heldOff {
+			return input, pageInTrashError()
+		}
 	case trashed && effect.RootID == page.Id:
 		if input.ParentID == parentID && parentID != "" {
 			hidden, err := pageParentHidesRestore(app, page, parentID)

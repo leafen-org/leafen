@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} est disponible. Ouvert depuis son image disque ou depuis son emplacement de téléchargement, Leafen ne peut pas se mettre à jour : déplacez-le dans le dossier Applications et ouvrez-le à nouveau.",
     "insideZip": "Leafen {{version}} est disponible. Un Leafen ouvert depuis son fichier zip ne peut pas se mettre à jour : extrayez le zip, puis ouvrez Leafen depuis le dossier extrait.",
     "folderLocked": "Leafen {{version}} est disponible. Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen : téléchargez la nouvelle version et remplacez l’application par celle-ci.",
+    "byHand": "Leafen {{version}} est disponible. Téléchargez-le depuis la page de téléchargement et installez-le.",
+    "byHandSecurity": "Une mise à jour de sécurité, Leafen {{version}}, est disponible. Téléchargez-la depuis la page de téléchargement et installez-la.",
     "update": "Mettre à jour",
     "serverNewer": "Ce serveur exécute Leafen {{version}}. Mettez à jour l’application pour profiter de ses nouvelles fonctionnalités et liens.",
     "serverNewerHere": "Ce serveur exécute Leafen {{version}}, une version plus récente que cette application. La mise à jour de l’application peut ouvrir cette adresse.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} est un autre serveur Leafen. Saisissez la nouvelle adresse de celui-ci.",
         "unproven": "{{host}} n’a pas prouvé qu’il s’agit de ce serveur : cet onglet n’y a donc rien envoyé. Vérifiez l’adresse avec un administrateur.",
         "locked": "Les modifications verrouillées avec votre phrase secrète sur cet appareil ne peuvent pas être transférées vers {{host}}. Déverrouillez-les d’abord pour les transférer, ou appuyez à nouveau pour continuer sans elles.",
-        "services": "Les fichiers modifiés hors ligne dans ce navigateur ne sont pas encore sur le serveur. Ils restent à cette adresse et ne peuvent pas être transférés vers {{host}}. Appuyez à nouveau pour continuer sans eux.",
+        "services": "Un élément laissé dans Messenger, Drive ou Office dans ce navigateur n’est pas encore sur le serveur. Il reste à cette adresse et ne peut pas suivre vers {{host}}. Appuyez à nouveau pour continuer sans lui.",
+        "servicesUnknown": "Le stockage de ce navigateur n’a pas répondu, il n’a donc pas été possible de vérifier si des éléments laissés ici dans Messenger, Drive ou Office ne sont pas encore sur le serveur. Tout élément de ce type reste à cette adresse et ne peut pas être transféré vers {{host}}. Appuyez de nouveau pour continuer sans cet élément.",
         "unsent": "Certaines modifications de cet onglet ne sont pas encore arrivées à {{host}}. Réessayez ; d’ici là, elles restent dans cet onglet.",
         "failed": "Impossible d’ouvrir cette page sur {{host}}. Réessayez."
       }

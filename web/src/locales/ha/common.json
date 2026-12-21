@@ -134,7 +134,7 @@
       "trashedManager": "Wannan fa'idar tana cikin kwandon shara (za a share ta har abada a ranar {{date}}). Kuna iya dawo da ita a Gudanarwar sabar → Manhajoji → Shigar.",
       "revoked": "Kundin manhajoji ya soke wannan sigar, don haka fa'idar ta dakata. Ku tambayi mai gudanarwa don a sabunta ta zuwa wata siga.",
       "platformRevoked": "Wani katalogin manhaja ya soke wannan sigar, don haka manhajar ta tsaya. Ku nemi mai gudanarwa ya sabunta ta zuwa wata siga.",
-      "revokedManager": "Kundin manhajoji ya soke wannan sigar, don haka fa'idar ta dakata. Ku sabunta ta zuwa wata siga a Gudanarwar sabar → Manhajoji → Shigar don sake amfani da ita.",
+      "revokedManager": "Wani katalogin manhajoji ya soke wannan sigar, don haka plugin ɗin ya tsaya. Sabunta shi zuwa wata siga a Gudanar da sabar → Manhajoji → An girka, sannan ka kunna shi don sake amfani da shi.",
       "notGranted": "Ba ku cikin mutanen da za su iya amfani da wannan fa'idar. Ku tambayi mai gudanarwa.",
       "platformNotGranted": "Ba ku cikin mutanen da za su iya amfani da wannan manhaja. Ku tambayi mai gudanarwa.",
       "notGrantedManager": "Ba ku cikin mutanen da za su iya amfani da wannan fa'idar tukuna. Mai ƙungiyar ko mai gudanarwar IT na kunna ta a Saituna → Ƙungiya → Fa'idodin shafi; ga wuraren aiki da ke wajen ƙungiya, tana cikin Gudanarwar sabar → Manhajoji → Shigar.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "An kashe wannan manhaja a shafukan wannan ƙungiya. Mai ƙungiyar ko admin na IT na iya sake kunna ta a Saituna → Ƙungiya → Plugins na shafi.",
       "openOrganizationApps": "Buɗe filogin shafukan ƙungiyar",
       "platformStoppedManager": "An tsayar da wannan manhaja. Za a iya sake kunna ta a Sarrafa uwar garken → Manhajoji → An shigar.",
-      "platformRevokedManager": "Katalojin manhaja ya soke wannan sigar, saboda haka manhajar ta tsaya. Shigar da wata siga a Admin na uwar garken → Manhaja don sake amfani da ita.",
+      "platformRevokedManager": "Wani katalogin manhajoji ya soke wannan sigar, don haka manhajar ta tsaya. Girka wata siga a Gudanar da sabar → Manhajoji, sannan ka kunna ta don sake amfani da ita.",
       "platformNotGrantedManager": "Ba ku cikin mutanen da za su iya amfani da wannan manhaja ba tukuna. Ana saita wanda zai iya amfani da ita a Admin na uwar garken → Manhaja → An shigar."
     },
     "unreachableTitle": "An kasa buɗe fa'idar",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Koma zuwa {{name}}",
     "loading": "Ana buɗe plugin ɗin…",
     "serviceLoading": "Ana buɗe edita…",
     "consent": "Da farko ku yarda da abin da wannan plugin zai iya yi, a kan nasa shafin.",

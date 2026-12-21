@@ -4,12 +4,15 @@
 import { useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "./i18n";
+import type { SaveFailure } from "./saveFailure";
 import { outsideAddress } from "./kinds";
 import { holderNote, type Holder } from "./presence";
 import { closable } from "./reopen";
 
-export function Band({ fileId, free, banner, holder, keptApart, failure, onHere, onClose }: {
+export function Band({ fileId, failing, free, banner, holder, keptApart, failure, onHere, onClose }: {
   fileId: string;
+  /** Why what was changed isn't saved: said over anything else, till it is. */
+  failing?: SaveFailure | null;
   /** Whoever held the file let it go. */
   free: boolean;
   banner: MessageKey | null;
@@ -29,6 +32,14 @@ export function Band({ fileId, free, banner, holder, keptApart, failure, onHere,
       <div className="office-banner" role="alert">
         {t("presence.free")}{" "}
         <button className="pill primary" onClick={() => window.location.reload()}>{t("presence.editNow")}</button>
+      </div>
+    );
+  }
+  if (failing) {
+    return (
+      <div className="office-banner" role="alert">
+        {t(failing.why)}{" "}
+        {failing.go && <a className="pill" href={failing.go.at} target="_blank" rel="noopener">{t(failing.go.label)}</a>}
       </div>
     );
   }

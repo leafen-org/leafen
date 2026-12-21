@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRightIcon, DownloadCircleIcon, Pencil, Trash } from "@/icons/leafen";
@@ -24,7 +25,7 @@ export function PropertyFileTileMenu({ file, button, close, downloadOne, openOri
 }) {
   const { t } = useTranslation(["propertyCell", "common"]);
   const { touch } = useSidebarLayout(true);
-  const label = t("propertyCell:fileActions", { name: file.name });
+  const label = t("propertyCell:fileActions", { name: fileNameInLine(file.name) });
   const rows = [
     { key: "open", label: t("propertyCell:viewOriginal"), icon: <ArrowUpRightIcon size="regular" aria-hidden="true" />, choose: () => void openOriginal(file) },
     { key: "download", label: t("propertyCell:download"), icon: <DownloadCircleIcon size="regular" aria-hidden="true" />, choose: () => void downloadOne(file) },

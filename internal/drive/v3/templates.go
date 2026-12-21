@@ -50,8 +50,8 @@ func (api *API) listTemplates(response http.ResponseWriter, request *http.Reques
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "drive#templateList", "enabled": enabled, "submission": submission, "organizationName": organizationName,
-		"canSubmit": enabled && (submission != "RESTRICTED" || administrator), "canManage": administrator, "categories": []any{}, "templates": []any{}}
+	answer := templateListWire{Kind: "drive#templateList", Enabled: enabled, Submission: submission, OrganizationName: organizationName,
+		CanSubmit: enabled && (submission != "RESTRICTED" || administrator), CanManage: administrator, Categories: []templateCategoryWire{}, Templates: []templateWire{}}
 	if enabled {
 		db := api.store.DB()
 		categories, err := templateCategories(ctx, db)
@@ -59,7 +59,7 @@ func (api *API) listTemplates(response http.ResponseWriter, request *http.Reques
 			writeBackendError(response)
 			return
 		}
-		answer["categories"] = categories
+		answer.Categories = categories
 		var types []string
 		if given := request.URL.Query().Get("mimeTypes"); given != "" {
 			types = strings.Split(given, ",")
@@ -69,7 +69,7 @@ func (api *API) listTemplates(response http.ResponseWriter, request *http.Reques
 			writeBackendError(response)
 			return
 		}
-		answer["templates"] = templates
+		answer.Templates = templates
 	}
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
@@ -85,7 +85,7 @@ type template struct {
 	fileID, category, submitter, status, when, name, email string
 }
 
-func (api *API) templatesSeen(ctx context.Context, q querier, person member, administrator bool, types []string) ([]any, error) {
+func (api *API) templatesSeen(ctx context.Context, q querier, person member, administrator bool, types []string) ([]templateWire, error) {
 	rows, err := q.QueryContext(ctx, templateSelect+` WHERE f.organization_id = ? AND f.trashed = 0 ORDER BY t.submitted_time DESC`, person.organizationID)
 	if err != nil {
 		return nil, err
@@ -104,7 +104,7 @@ func (api *API) templatesSeen(ctx context.Context, q querier, person member, adm
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return nil, err
 	}
-	list, held := []any{}, api.rolesOf(q, person)
+	list, held := []templateWire{}, api.rolesOf(q, person)
 	for _, one := range found {
 		item, role, err := api.find(ctx, q, person, one.fileID, "reader")
 		if errors.Is(err, errNotFound) {
@@ -126,29 +126,18 @@ func (api *API) templatesSeen(ctx context.Context, q querier, person member, adm
 	return list, nil
 }
 
-func (one template) resource(file *fileWire, person member, manages bool) map[string]any {
+func (one template) resource(file *fileWire, person member, manages bool) templateWire {
 	mine := one.submitter == person.UserID
-	answer := map[string]any{"kind": "drive#template", "fileId": one.fileID, "file": file, "status": one.status, "submittedTime": one.when,
-		"submitter":    map[string]any{"displayName": one.name, "emailAddress": one.email, "me": mine},
-		"capabilities": map[string]any{"canChangeCategory": mine || manages, "canRemove": mine || manages}}
-	if one.category != "" {
-		answer["categoryId"] = one.category
-	}
-	return answer
-}
-
-type templateInput struct {
-	FileID     string  `json:"fileId"`
-	CategoryID *string `json:"categoryId"`
-	Copy       bool    `json:"copy"`
-	Status     string  `json:"status"`
+	return templateWire{Kind: "drive#template", FileID: one.fileID, File: file, CategoryID: one.category, Status: one.status, SubmittedTime: one.when,
+		Submitter:    templateSubmitterWire{DisplayName: one.name, EmailAddress: one.email, Me: mine},
+		Capabilities: templateCapabilitiesWire{CanChangeCategory: mine || manages, CanRemove: mine || manages}}
 }
 
 // submitTemplate puts a file — or, as asked, a copy of it, kept in the
 // person's My Drive — in the gallery. Everyone in the organization may read
 // it from then on, whether or not an administrator looks at it first.
 func (api *API) submitTemplate(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted templateInput
+	var wanted templateChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -184,7 +173,7 @@ func (api *API) submitTemplate(response http.ResponseWriter, request *http.Reque
 	api.answerTemplate(response, request, person, id, administrator)
 }
 
-func (api *API) putInGallery(ctx context.Context, tx *sql.Tx, person member, wanted templateInput, status string) (string, error) {
+func (api *API) putInGallery(ctx context.Context, tx *sql.Tx, person member, wanted templateChangeWire, status string) (string, error) {
 	item, role, err := api.find(ctx, tx, person, wanted.FileID, "reader")
 	if err != nil {
 		return "", err
@@ -209,7 +198,7 @@ func (api *API) putInGallery(ctx context.Context, tx *sql.Tx, person member, wan
 		return "", err
 	}
 	if !shared {
-		if _, err := api.grant(ctx, tx, person, item, role, permissionInput{Type: "domain", Role: "reader", gallery: true}, false, false); err != nil {
+		if _, err := api.grant(ctx, tx, person, item, role, permissionInput{permissionChangeWire: permissionChangeWire{Type: "domain", Role: "reader"}, gallery: true}, false, false); err != nil {
 			return "", err
 		}
 	}
@@ -241,7 +230,7 @@ func (api *API) copyForGallery(ctx context.Context, tx *sql.Tx, person member, s
 		}
 		body = revision.content(source.MimeType)
 	}
-	wanted := metadata{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{person.rootFolderID}}
+	wanted := metadata{fileChangeWire: fileChangeWire{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{person.rootFolderID}}}
 	wanted.Description, wanted.LeafenDescription = source.describes()
 	id, err := api.insertFile(ctx, tx, person, wanted, body)
 	if err != nil {
@@ -344,7 +333,7 @@ func (api *API) templateFor(ctx context.Context, q querier, person member, id st
 // updateTemplate moves a template to another category, or, for an
 // administrator, approves one that waits or turns it down.
 func (api *API) updateTemplate(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted templateInput
+	var wanted templateChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -371,7 +360,7 @@ func (api *API) updateTemplate(response http.ResponseWriter, request *http.Reque
 	api.answerTemplate(response, request, person, id, administrator)
 }
 
-func (api *API) changeTemplate(ctx context.Context, tx *sql.Tx, person member, one template, administrator bool, wanted templateInput) error {
+func (api *API) changeTemplate(ctx context.Context, tx *sql.Tx, person member, one template, administrator bool, wanted templateChangeWire) error {
 	if wanted.CategoryID != nil {
 		category := wanted.CategoryID
 		if *category == "" {

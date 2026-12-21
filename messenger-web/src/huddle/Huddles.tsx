@@ -1,18 +1,25 @@
 // Huddles over the whole screen: which go on in the reader's conversations,
 // the one they are in, the window before joining, the ring of one they are
 // wanted in. What shows a huddle anywhere reads it from here, and the keys
-// that begin, leave and mute one (⌘⌥⇧H, ⇧⌘Space) work from anywhere.
+// that begin, leave and mute one (⌘⌥⇧H, ⇧⌘Space) work from anywhere. One may
+// begin in a thread (a thread's ⋮, a past huddle's ⋮ — 스레드에서 허들 시작):
+// where one goes on in its conversation already, that one is joined; the
+// reader's first in a channel's thread is begun from its own window (ThreadIntro.tsx).
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+
+import { tellTab } from "@leafen/shared-web/tabState";
 
 import { callMethod, list } from "../api";
 import { whyWords } from "../FailedLine";
 import { Confirm } from "../Confirm";
 import { useLive } from "../liveBus";
 import { prefNow } from "../myPrefs";
+import { ScreenBoundary } from "../ScreenBoundary";
 import type { Words } from "../words";
 import type { Call, Room } from "./call";
 import type { ThreadTools } from "./HuddleThread";
 import { isHuddleKey, isMuteKey, type HuddlePlace } from "./place";
+import { firstInThread, ThreadIntro } from "./ThreadIntro";
 import type { Place } from "./relayed";
 
 // How many in a channel make starting a huddle there asked first.
@@ -26,8 +33,8 @@ export type Huddles = {
   rooms: Record<string, Room>;
   // The one the reader is in, and its conversation.
   call: Call | null;
-  // Opens the window before joining (or beginning) one.
-  open: (channel: string) => void;
+  // Opens the window before joining (or beginning) one — beginning, in a thread if one is named.
+  open: (channel: string, thread?: string) => void;
   leave: () => void;
   // Whether the huddle's own window stands over the screen.
   shown: boolean;
@@ -59,6 +66,8 @@ export function HuddlesHere(props: {
   const [rooms, setRooms] = useState<Record<string, Room>>({});
   const [call, setCall] = useState<Call | null>(null);
   const [lobby, setLobby] = useState("");
+  // The thread one begun from the window before it begins in.
+  const lobbyThread = useRef("");
   const [shown, setShown] = useState(true);
   const [ring, setRing] = useState<{ channel: string; room: Room; by: string } | null>(null);
   const callRef = useRef<Call | null>(null);
@@ -73,7 +82,7 @@ export function HuddlesHere(props: {
   useEffect(() => void (me && load()), [me, load]);
   useLive((event) => {
     if (event.type === "hello") void load();
-    if (event.type === "open_huddle") open(String(event.channel));
+    if (event.type === "open_huddle") open(String(event.channel), event.thread ? String(event.thread) : undefined);
     if (event.type === "huddle_changed") {
       const room = event.room as Room;
       const channel = String(event.channel);
@@ -87,25 +96,32 @@ export function HuddlesHere(props: {
     if (event.type === "huddle_invite" && callRef.current?.channel !== event.channel) setRing({ channel: String(event.channel), room: event.room as Room, by: String(event.user) });
   });
   // Asked first where 150 or more are (환경설정 › 오디오 및 비디오).
-  const [crowd, setCrowd] = useState<{ channel: string; count: number } | null>(null);
+  const [crowd, setCrowd] = useState<{ channel: string; count: number; thread: string } | null>(null);
   // Straight in when the reader turned the preview off.
-  const enter = (channel: string) => {
+  const enter = (channel: string, thread = "") => {
+    lobbyThread.current = thread;
     if (prefNow("huddle_preview") === "false") void join(channel, { muted: prefNow("huddle_join_muted") === "true", video: false });
     else setLobby(channel);
   };
-  const open = (channel: string) => {
+  // The reader's first huddle in a channel's thread: its own window first, how many may join in it.
+  const [intro, setIntro] = useState<{ channel: string; thread: string; count: number } | null>(null);
+  const open = (channel: string, thread = "") => {
     if (callRef.current?.channel === channel) return setShown(true);
     setRing(null);
-    if (rooms[channel] || prefNow("huddle_large_warn") === "false" || !channel.startsWith("C")) return enter(channel);
+    const first = Boolean(thread) && !rooms[channel] && channel.startsWith("C") && firstInThread();
+    if (!first && (rooms[channel] || prefNow("huddle_large_warn") === "false" || !channel.startsWith("C"))) return enter(channel, rooms[channel] ? "" : thread);
     void callMethod("conversations.info", { channel, include_num_members: "true" }).then((answer) => {
       const count = (answer.ok && answer.channel.num_members) || 0;
-      if (count >= LARGE_HUDDLE) setCrowd({ channel, count });
-      else enter(channel);
+      if (first) setIntro({ channel, thread, count });
+      else if (count >= LARGE_HUDDLE) setCrowd({ channel, count, thread });
+      else enter(channel, thread);
     });
   };
   const join = async (channel: string, as: { muted: boolean; video: boolean }) => {
     callRef.current?.leave();
-    const [answer, { Call }] = await Promise.all([callMethod("huddles.join", { channel }), import("./call")]);
+    const thread = lobbyThread.current;
+    lobbyThread.current = "";
+    const [answer, { Call }] = await Promise.all([callMethod("huddles.join", { channel, ...(thread ? { thread_ts: thread } : {}) }), import("./call")]);
     setLobby("");
     if (!answer.ok) return props.failed(answer.error);
     const made = new Call(me, channel, answer.room as Room, String(answer.ticket), answer.media as Place | undefined, () => setCall((now) => (now === made ? null : now)));
@@ -115,12 +131,16 @@ export function HuddlesHere(props: {
     if (!as.muted) await made.mute(false);
     if (as.video) await made.video(true);
   };
-  // A page going away takes its person out at once.
+  // A page going away takes its person out at once; the tab it is in says how long they have been in it.
   useEffect(() => {
     if (!call) return;
     const bye = () => call.leave();
     window.addEventListener("pagehide", bye);
-    return () => window.removeEventListener("pagehide", bye);
+    tellTab({ callSince: Date.now() });
+    return () => {
+      window.removeEventListener("pagehide", bye);
+      tellTab({ callSince: 0 });
+    };
   }, [call]);
   const { placeOf } = props;
   // ⌘⌥⇧H: out of the huddle the reader is in, else the window before one
@@ -152,16 +172,29 @@ export function HuddlesHere(props: {
       <Suspense fallback={null}>
         {crowd && (
           <Confirm t={t} title={t("huddleCrowdTitle", { count: crowd.count })} help={t("huddleCrowdBody")} yes={t("huddleCrowdGo")}
-            onClose={() => setCrowd(null)} onYes={() => (enter(crowd.channel), setCrowd(null))} />
+            onClose={() => setCrowd(null)} onYes={() => (enter(crowd.channel, crowd.thread), setCrowd(null))} />
         )}
-        {lobby && <Lobby t={t} me={me} names={names} place={placeOf(lobby)} room={rooms[lobby]} onClose={() => setLobby("")} onJoin={(as) => join(lobby, as)} />}
+        {intro && (
+          <ThreadIntro t={t} channel={props.placeOf(intro.channel)?.name ?? ""} count={intro.count} onClose={() => setIntro(null)}
+            onStart={() => ((lobbyThread.current = intro.thread), setIntro(null), void join(intro.channel, { muted: prefNow("huddle_join_muted") === "true", video: false }))} />
+        )}
+        {/* Each its own: one that can't be drawn says so over the screen, the conversation as it was. */}
+        {lobby && (
+          <ScreenBoundary key={`lobby ${lobby}`} t={t} over onClose={() => (setLobby(""), (lobbyThread.current = ""))}>
+            <Lobby t={t} me={me} names={names} place={placeOf(lobby)} room={rooms[lobby]} onClose={() => (setLobby(""), (lobbyThread.current = ""))} onJoin={(as) => join(lobby, as)} />
+          </ScreenBoundary>
+        )}
         {call && (
-          <HuddleWindow key={call.room.id} t={t} language={props.language} call={call} names={names} place={placeOf(call.channel)} thread={props.thread} shown={shown}
-            onHide={() => setShown(false)} failed={(why) => props.failed(whyWords(t, why))} />
+          <ScreenBoundary key={call.room.id} t={t} over shut={!shown} onClose={() => setShown(false)}>
+            <HuddleWindow t={t} language={props.language} call={call} names={names} place={placeOf(call.channel)} thread={props.thread} shown={shown}
+              onHide={() => setShown(false)} failed={(why) => props.failed(whyWords(t, why))} />
+          </ScreenBoundary>
         )}
         {ring && !lobby && (
-          <Ring t={t} who={names[ring.by] ?? ""} place={placeOf(ring.channel)?.channel ? placeOf(ring.channel)!.name : ""} user={ring.by}
-            onClose={() => setRing(null)} onJoin={() => open(ring.channel)} />
+          <ScreenBoundary key={`ring ${ring.room.id}`} t={t} over onClose={() => setRing(null)}>
+            <Ring t={t} who={names[ring.by] ?? ""} place={placeOf(ring.channel)?.channel ? placeOf(ring.channel)!.name : ""} user={ring.by}
+              onClose={() => setRing(null)} onJoin={() => open(ring.channel)} />
+          </ScreenBoundary>
         )}
       </Suspense>
     </HuddleContext.Provider>

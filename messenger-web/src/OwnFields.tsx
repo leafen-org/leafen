@@ -7,6 +7,7 @@ import { fieldName, sectionID, type Field, type Section } from "./profileLayout"
 import * as I from "./icons";
 import { PeopleContext } from "./usePeople";
 import { ReadFailed } from "./FailedLine";
+import { SelectField } from "./SelectField";
 import { useLive } from "./liveBus";
 import { linkTarget } from "./mrkdwn";
 import type { Words } from "./words";
@@ -84,10 +85,8 @@ export function OwnFieldInputs({ fields, values, onChange }: { fields: Field[]; 
       <label key={field.id} className="m-profile-field">
         <span className="m-field-label">{field.label || field.standard}</span>
         {field.type === "options_list" ? (
-          <select value={value} onChange={(event) => set(event.target.value)}>
-            <option value="" />
-            {(field.possible_values ?? []).map((one) => <option key={one} value={one}>{one}</option>)}
-          </select>
+          <SelectField label={field.label || field.standard || ""} value={value} onChange={set}
+            options={[{ value: "", label: "" }, ...(field.possible_values ?? []).map((one) => ({ value: one, label: one }))]} />
         ) : field.type === "long_text" ? (
           <textarea rows={4} maxLength={2000} value={value} onChange={(event) => set(event.target.value)} />
         ) : (

@@ -106,6 +106,13 @@ func createDatabaseToolbarTemplate(
 	if operation.Title != nil {
 		title = *operation.Title
 	}
+	// What its writer read elsewhere and gives it names what it named there
+	// (database_template_reader_mentions.go).
+	given, err := databaseTemplateWriteAsStored(app, state.ActorID, storedDatabaseToolbarTemplate{}, operation)
+	if err != nil {
+		return err
+	}
+	operation = given
 	properties := "{}"
 	if len(operation.Properties) > 0 {
 		properties = string(operation.Properties)
@@ -202,6 +209,10 @@ func updateDatabaseToolbarTemplate(
 	}
 	if operation.Position != nil {
 		position = *operation.Position
+	}
+	// Its values come together, those its writer left as they read them too.
+	if operation, err = databaseTemplateWriteAsStored(app, state.ActorID, template, operation); err != nil {
+		return err
 	}
 	if len(operation.Properties) > 0 {
 		properties = string(operation.Properties)

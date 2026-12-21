@@ -130,10 +130,12 @@ func readPagePreview(event *core.RequestEvent) error {
 	}
 	if isFullPageDatabase(page) {
 		response.Title = pageTitleAsReadBy(event.App, named, pageID, page.GetString("title"))
+	} else if !isDatabaseRowPageRecord(page) {
+		response.Title = pageTitleAsReadBy(event.App, named, pageID, response.Title)
 	}
 	// Its kind, which names it while untitled where the reader's list doesn't
 	// hold it (page_name_kind.go).
-	kinds, err := loadPageNameKinds(event.App, []string{pageID})
+	kinds, err := loadPageNameKinds(event.App, named, []string{pageID})
 	if err != nil {
 		return workspaceSearchInternalError(
 			event, err, persistentReadWorkspaceSearch, "preview-kind",

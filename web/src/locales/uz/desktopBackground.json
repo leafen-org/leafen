@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Tezkor tugmada Option, Control yoki Command bo‘lishi kerak.",
   "shortcutModifierWindows": "Tezkor tugmada Control yoki Alt bo‘lishi kerak.",
   "shortcutTaken": "{{shortcut}} allaqachon ishlatilmoqda.",
+  "shortcutRefusedLinux": "{{shortcut}} tezkor tugmasidan foydalanib bo‘lmaydi: uni boshqa ilova band qilgan yoki bu ish stoli uni Leafen’ga bermagan. Boshqa tezkor tugmani tanlang yoki Leafen’ning tizim tepsisidagi belgisidan qidiruvni oching.",
   "failed": "Sozlamani o‘zgartirib bo‘lmadi. Qayta urinib ko‘ring.",
   "finishSkipped": "O‘rnatish paytida o‘tkazib yuborilganlarni yakunlang",
   "finishSkippedSection": "O‘rnatish",

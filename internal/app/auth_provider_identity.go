@@ -13,14 +13,22 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// completeAuthProviderSignIn finds or makes the account a provider's login
+// is, links it to the login, and answers the code its browser or app trades
+// for a session. connection is the SSO connection whose login it is, nil for
+// the server's Google login.
 func completeAuthProviderSignIn(
 	app core.App,
 	state storedAuthProviderState,
+	connection *storedOIDCProvider,
 	claims authProviderClaims,
 ) (string, error) {
 	code, err := newAuthProviderToken("lao_", 32)
 	if err != nil {
 		return "", err
+	}
+	if state.AppReturn == "" {
+		code = LoginCodeFor(code, state.RedirectURI, state.ID)
 	}
 	exchangeHash := hashAuthProviderToken(code)
 	now := time.Now().UTC()
@@ -30,9 +38,9 @@ func completeAuthProviderSignIn(
 	// Whether a service's invitation to the address waits is asked before it
 	// too (service_invitations_asked.go).
 	asked := serviceInvitationsAsked{}
-	if _, identityExists, err := findAuthProviderUser(app, state.Provider, claims.Issuer, claims.Subject); err != nil {
+	if _, way, err := authProviderPerson(app, state.Provider, connection, claims); err != nil {
 		return "", err
-	} else if !identityExists {
+	} else if way == "" && claims.Email != "" {
 		asked = askServiceInvitations(context.Background(), app, "", claims.Email)
 		if _, err := findAccountByEmail(app, claims.Email); errors.Is(err, sql.ErrNoRows) {
 			prepared, err := unknownPassword(app, "lap_")
@@ -43,30 +51,39 @@ func completeAuthProviderSignIn(
 		}
 	}
 	err = app.RunInTransaction(func(txApp core.App) error {
-		user, identityExists, err := findAuthProviderUser(
-			txApp, state.Provider, claims.Issuer, claims.Subject,
-		)
+		user, way, err := authProviderPerson(txApp, state.Provider, connection, claims)
 		if err != nil {
 			return err
 		}
 		expiresAt := now.Add(authProviderExchangeTTLSeconds * time.Second).UnixMilli()
 		var choice *authProviderChoice
-		if !identityExists {
-			user, err = findOrCreateAuthProviderUser(txApp, claims, newPassword, asked)
+		switch way {
+		case oidcTrialDirectory:
+			if err := createAuthProviderExternalIdentity(txApp, state.Provider, claims, user, true); err != nil {
+				return err
+			}
+		case "":
+			user, err = findOrCreateAuthProviderUser(txApp, connection, claims, newPassword, asked)
 			if errors.Is(err, errAddressHeldUnproven) {
 				// Its person chooses first (auth_provider_choice.go), on a
 				// code that waits longer for them to log in to that account.
 				expiresAt = now.Add(authProviderChoiceTTLSeconds * time.Second).UnixMilli()
-				choice, err = authProviderChoiceFor(txApp, exchangeHash, state.Provider, claims, user.Id, expiresAt, asked)
+				choice, err = authProviderChoiceFor(txApp, exchangeHash, state.Provider, connection, claims, user.Id, expiresAt, asked)
 			} else if err == nil {
-				err = createAuthProviderExternalIdentity(txApp, state.Provider, claims, user)
+				err = createAuthProviderExternalIdentity(txApp, state.Provider, claims, user, true)
 			}
 			if err != nil {
 				return err
 			}
 		}
+		if connection != nil && choice == nil {
+			if err := followConnectionLogin(txApp, connection, user, claims, now); err != nil {
+				return err
+			}
+		}
 		if _, err := txApp.DB().Insert(authProviderExchangesTable, dbx.Params{
 			"id": "lao_" + exchangeHash[:20], "code_hash": exchangeHash, "user_id": user.Id,
+			"provider":               state.Provider,
 			"app_challenge":          state.AppChallenge,
 			"provider_second_factor": authProviderSecondFactorFlag(claims.SecondFactor),
 			"status":                 authProviderExchangePending,
@@ -128,19 +145,21 @@ func findAuthProviderUser(app core.App, provider, issuer, subject string) (*core
 }
 
 // createAuthProviderExternalIdentity links the person to the identity the
-// provider signed in. A person holds one link per provider kind (the
-// server's Google or its OIDC): one already there under another issuer or
-// subject — the administrator moved the OIDC sign-in to a new issuer
-// address, or the provider made the person again — moves to this one, as
-// the provider the administrator set proved the account's own address
-// (findOrCreateAuthProviderUser), so the person carries on with no step of
-// their own. Only an address the provider vouched for moves it; a link of
-// another provider kind is never touched.
+// provider signed in. A person holds one link per provider (the server's
+// Google or one connection's OIDC): one already there under another issuer or
+// subject — the administrator moved the login to a new issuer address, or
+// the provider made the person again — moves to this one, as the provider
+// the administrator set proved the account's own address
+// (findOrCreateAuthProviderUser) or the connection's directory named the
+// person by this subject, so the person carries on with no step of their
+// own. Only such a proof moves it (proven); a link of another provider is
+// never touched.
 func createAuthProviderExternalIdentity(
 	app core.App,
 	provider string,
 	claims authProviderClaims,
 	user *core.Record,
+	proven bool,
 ) error {
 	external, err := app.FindFirstExternalAuthByExpr(dbx.HashExp{
 		"collectionRef": user.Collection().Id,
@@ -155,14 +174,20 @@ func createAuthProviderExternalIdentity(
 		external.SetProvider(provider)
 	case err != nil:
 		return err
-	case !claims.EmailVerified:
+	case !proven:
 		return errors.New(errorCodeAuthProviderAccountFailed)
 	}
 	external.SetProviderId(authProviderExternalIdentityID(claims.Issuer, claims.Subject))
-	return app.Save(external)
+	// Unvalidated: PocketBase takes only the names of its own list as a
+	// provider, which a connection's login isn't on; the rest is read above.
+	return app.SaveNoValidate(external)
 }
 
-func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPassword preparedPassword, asked serviceInvitationsAsked) (*core.Record, error) {
+func findOrCreateAuthProviderUser(app core.App, connection *storedOIDCProvider, claims authProviderClaims, newPassword preparedPassword, asked serviceInvitationsAsked) (*core.Record, error) {
+	onDomain, err := requireProvenLoginEmail(app, connection, claims)
+	if err != nil {
+		return nil, err
+	}
 	user, err := findAccountByEmail(app, claims.Email)
 	if err == nil {
 		// The sign-in provider proved the address: a sign-up that never
@@ -177,14 +202,7 @@ func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPa
 	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	// Where sign-up is closed the provider makes an account only for an
-	// address it proved that an invitation or a workspace's allowed domain
-	// admits (signup_invitations.go).
-	admitted, err := signupAddressAdmitted(app, claims.Email, asked)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := authorizeSelfServiceAccountCreation(app, providerSignupAdmission(claims, admitted, asked)); err != nil {
+	if err := authorizeProviderNewcomer(app, connection, claims, onDomain, asked); err != nil {
 		return nil, err
 	}
 	users, err := app.FindCollectionByNameOrId("users")
@@ -216,17 +234,14 @@ func findOrCreateAuthProviderUser(app core.App, claims authProviderClaims, newPa
 	if err := admitVerifiedEmailInvitations(app, user); err != nil {
 		return nil, err
 	}
-	return user, nil
-}
-
-// providerSignupAdmission is what lets a sign-in provider's person make an
-// account where sign-up is closed: an address it proved, admitted — or, for
-// now, held back by a service that doesn't say whether its invitation waits.
-func providerSignupAdmission(claims authProviderClaims, admitted bool, asked serviceInvitationsAsked) signupAdmission {
-	if !claims.EmailVerified {
-		return signupAdmission{}
+	// A newcomer of a connection's domains lands where their organization
+	// names, as by any of its single sign-on's ways in (sso_arrivals.go).
+	if onDomain {
+		if err := joinSSOArrivalWorkspaces(app, user.Id, claims.Email); err != nil {
+			return nil, err
+		}
 	}
-	return signupAdmission{Invited: admitted, Away: asked.err}
+	return user, nil
 }
 
 func consumeAuthProviderExchange(
@@ -242,7 +257,7 @@ func consumeAuthProviderExchange(
 	err := app.RunInTransaction(func(txApp core.App) error {
 		exchange := storedAuthProviderExchange{}
 		err := txApp.DB().NewQuery(`
-			SELECT [[id]], [[user_id]], [[app_challenge]], [[status]], [[expires_at]], [[provider_second_factor]]
+			SELECT [[id]], [[user_id]], [[provider]], [[app_challenge]], [[status]], [[expires_at]], [[provider_second_factor]]
 			FROM {{leafen_auth_provider_exchanges}} WHERE [[code_hash]] = {:codeHash}
 		`).Bind(dbx.Params{"codeHash": codeHash}).One(&exchange)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -298,7 +313,7 @@ func consumeAuthProviderExchange(
 		mfaRequired := false
 		outcome.Session, outcome.Challenge, mfaRequired, err = beginMFAChallengeForSignInInTransaction(
 			txApp, user, metadata, false, authSessionReplayIdentity{}, samlAuthenticationMethodOAuth,
-			authProviderSecondFactor(exchange.ProviderSecondFactor),
+			exchange.Provider, authProviderSecondFactor(exchange.ProviderSecondFactor),
 		)
 		if err != nil {
 			return err

@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { filePreviewWidth, useWorkspaceFile, useWorkspaceFileUrl } from "@/lib/fileUrls";
@@ -41,7 +42,7 @@ export function ReadonlyFileChip({
     <span className={styles.fileChip}>
       <ReadonlyFileLink file={file} href={url} place={place}>
         <ReadonlyFileThumb file={file} url={thumb.url} refused={thumb.failedStatus} />
-        <span className={styles.fileName} {...ownWords()}>{file.name}</span>
+        <span className={styles.fileName} {...ownWords()}>{shownFileName(file.name)}</span>
       </ReadonlyFileLink>
     </span>
   );
@@ -65,7 +66,7 @@ function ReadonlyFileLink({
       file={file}
       href={href}
       className={styles.fileChipLink}
-      ariaLabel={t("propValue:openOrDownloadFile", { name: file.name })}
+      ariaLabel={t("propValue:openOrDownloadFile", { name: fileNameInLine(file.name) })}
       place={place}
     >
       {children}

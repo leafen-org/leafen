@@ -260,6 +260,8 @@ export function InboxRow({
     : sentence === "addressCut" ? t("rows.addressCut")
     : sentence === "startAddressUnreached" ? t(notification.preview === "railway" ? "rows.startAddressUnreachedRailway" : "rows.startAddressUnreached")
     : sentence === "wikiExpired" || sentence === "pageEdit" || sentence === "propertyEdit" ? ""
+    // How many webhook calls a stopped app never ran.
+    : sentence === "appCallsLost" ? t("rows.appCallsLost", { count: Number(notification.preview) })
     // A stopped automation's line says why, as its list does.
     : sentence === "automationPaused" ? t(`databaseView:automationPausedReason.${notification.preview}`, { defaultValue: t("databaseView:automationPausedReason.unknown") })
     : lineAsItStands(notification) || lineWithClosedMentions(notification.preview);

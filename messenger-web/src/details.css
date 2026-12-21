@@ -103,11 +103,47 @@
 .m-card-row + .m-card-row {
   border-top: 1px solid var(--m-line);
 }
+.m-card-row > .m-link-button {
+  flex: none;
+}
 .m-card-row strong {
   color: var(--m-text-bright);
 }
 .m-card-row p {
   margin: 2px 0 0;
+}
+.m-card-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-card-state > svg {
+  flex: none;
+}
+.m-state-on {
+  color: var(--m-present);
+}
+.m-state-off {
+  color: var(--m-danger);
+}
+.m-card-select {
+  width: 225px;
+  max-width: 100%;
+  margin: 14px 0 2px;
+}
+.m-card-select .m-select > button {
+  height: 36px;
+  font: 400 15px/22px var(--m-font);
+}
+.m-card-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 2px;
+}
+.m-card-check input {
+  flex: none;
+  margin-top: 4px;
 }
 .m-dim {
   color: var(--m-text-dim);
@@ -138,14 +174,10 @@
   gap: 8px;
   margin-bottom: 12px;
 }
-.m-members-find select {
+/* Its filter 200 wide beside the search, as Slack's (SelectField). */
+.m-members-find > .m-select {
+  flex: none;
   width: 200px;
-  padding: 0 10px;
-  border: 1px solid var(--m-composer-border);
-  border-radius: 8px;
-  background: var(--m-view);
-  color: var(--m-text-bright);
-  font: 15px var(--m-font);
 }
 .m-member-row {
   display: flex;
@@ -308,13 +340,6 @@
 }
 /* The time zone, picked from Slack's list. */
 .m-preferences-zone {
-  max-width: 420px;
-  margin: 4px 0 8px;
-}
-/* A preference picked from a list (the language). */
-.m-preferences-select {
-  min-width: 280px;
-  height: 36px;
   margin: 4px 0 8px;
 }
 
@@ -341,6 +366,12 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
+}
+/* In place of a hidden person's face (among a thread's repliers, a DMs tab
+   row): a plain tile with the mark of one hidden. */
+.m-hidden-face {
+  background: var(--m-line);
+  color: var(--m-icon);
 }
 
 /* A VIP's direct messages: the VIP mark beside their name, as Slack's. */

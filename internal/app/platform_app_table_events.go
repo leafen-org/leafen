@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -12,7 +13,9 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/appturns"
 )
 
 // A platform app hears of the changes in its places that its rules ask for
@@ -20,16 +23,21 @@ import (
 // call its worker (app_platform_events.go): a change matched in the
 // transaction that makes it waits in leafen_platform_app_events, one event
 // however often its page changes meanwhile, and is handed to the app once
-// saved, five times at most, longer apart each time. The app's own changes
+// saved, in the order their turns come, five times at most, longer apart
+// each time, not counting those it was too busy for. The app's own changes
 // don't call it back.
 
 const (
-	// platformAppEventsAtOnce bounds the events handed to apps at once.
-	platformAppEventsAtOnce = 4
+	// platformAppEventsAtOnce bounds the events handed to one app at once;
+	// the platform runs them within its own places for them all.
+	platformAppEventsAtOnce = 2
 	// An event is handed five times at most, the first wait half a minute
 	// and each next twice the last, as a page plugin's call is tried.
 	platformAppEventTries     = 5
 	platformAppEventRetryBase = 30 * time.Second
+	// platformAppEventRest is how long an event waits again after its app
+	// couldn't run for it, as the platform's webhooks wait.
+	platformAppEventRest = time.Minute
 )
 
 // platformAppWatch is what an app asked to hear of and how it is handed.
@@ -119,9 +127,11 @@ func queuePlatformAppEvent(app core.App, installID string, input eventWebhookEve
 		}
 		change, _ := json.Marshal(map[string]any{"type": input.Type, "entityId": input.EntityID, "entityType": input.EntityType,
 			"pageId": input.PageID, "actor": input.ActorID, "workspaceId": input.WorkspaceID, "data": input.Data})
+		// Its turn comes as it comes; a try that failed sets it later.
+		received := time.Now().UnixMilli()
 		if _, err := app.DB().Insert(platformAppEventsTable, dbx.Params{
 			"id": security.RandomString(20), "app_id": appID, "rule": rule.Key, "topic": topic, "organization_id": appTenancyOrganization(tenancy),
-			"change": string(change), "status": "waiting", "received_at": time.Now().UnixMilli(),
+			"change": string(change), "status": "waiting", "next_attempt_at": received, "received_at": received,
 		}).Execute(); err != nil {
 			app.Logger().Warn("leafen platform app event not queued", "app", appID, "error", err)
 			continue
@@ -146,70 +156,94 @@ type platformAppEventRow struct {
 }
 
 // deliverWaitingPlatformAppEvents hands the events whose turn has come to
-// the apps watching for them, a few at once; an app that doesn't watch now
-// finds its events waiting when it does again.
-func deliverWaitingPlatformAppEvents(ctx context.Context, app core.App, now time.Time) error {
+// the apps watching for them, each app its own a few at once (turns), and
+// returns while they run: one app's slow or many events hold back no other's.
+// An app that doesn't watch now finds its events waiting when it does again.
+func deliverWaitingPlatformAppEvents(ctx context.Context, app core.App, now time.Time, turns *appturns.Turns) error {
+	platformAppWatches.RLock()
+	watching := slices.Sorted(maps.Keys(platformAppWatches.byApp))
+	platformAppWatches.RUnlock()
+	for _, appID := range watching {
+		if ctx.Err() != nil {
+			return nil
+		}
+		if err := deliverPlatformAppEventsTo(ctx, app, appID, now, turns); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// deliverPlatformAppEventsTo hands one app its events whose turn has come,
+// the earliest turn first, up to its free turns: read along the
+// app's own index of turns (idx_leafen_platform_app_events_app_turn), so a
+// look reads as many events as it hands, however many wait.
+func deliverPlatformAppEventsTo(ctx context.Context, app core.App, appID string, now time.Time, turns *appturns.Turns) error {
+	free, watch := turns.Free(appID), platformAppWatchOf(appID)
+	if free <= 0 || watch == nil {
+		return nil
+	}
 	rows := []platformAppEventRow{}
 	if err := app.DB().NewQuery(`SELECT [[id]], [[app_id]], [[rule]], [[organization_id]], [[change]], [[attempts]], [[received_at]]
-		FROM {{leafen_platform_app_events}} WHERE [[status]] = 'waiting' AND [[next_attempt_at]] <= {:now}
-		ORDER BY [[received_at]] LIMIT {:limit}`).Bind(dbx.Params{"now": now.UnixMilli(), "limit": platformAppEventsAtOnce * 4}).All(&rows); err != nil {
+		FROM {{leafen_platform_app_events}} WHERE [[app_id]] = {:app} AND [[status]] = 'waiting' AND [[next_attempt_at]] <= {:now}
+		ORDER BY [[next_attempt_at]], [[received_at]] LIMIT {:limit}`).Bind(dbx.Params{"app": appID, "now": now.UnixMilli(), "limit": free}).All(&rows); err != nil {
 		return err
 	}
-	turns := make(chan struct{}, platformAppEventsAtOnce)
-	var group sync.WaitGroup
-	defer group.Wait()
 	for _, row := range rows {
-		watch := platformAppWatchOf(row.AppID)
-		if ctx.Err() != nil {
-			break
-		}
-		if watch == nil {
-			continue
-		}
 		if !slices.ContainsFunc(watch.rules, func(rule appManifestEvent) bool { return rule.Key == row.Rule }) {
 			// The rule is no longer the app's: nothing hears it.
 			if _, err := app.DB().Delete(platformAppEventsTable, dbx.HashExp{"id": row.ID, "status": "waiting"}).Execute(); err != nil {
 				return err
 			}
+			// One less than it had turns for: the rest are looked for again.
+			wakePlatformAppEvents()
 			continue
+		}
+		end, begun := turns.Begin(appID)
+		if !begun {
+			return nil
 		}
 		claimed, err := app.DB().NewQuery(`UPDATE {{leafen_platform_app_events}} SET [[status]] = 'running'
 			WHERE [[id]] = {:id} AND [[status]] = 'waiting'`).Bind(dbx.Params{"id": row.ID}).Execute()
 		if err != nil {
+			end()
 			return err
 		}
 		if count, _ := claimed.RowsAffected(); count != 1 {
+			end()
 			continue
 		}
-		turns <- struct{}{}
-		group.Add(1)
 		go func() {
-			defer group.Done()
-			defer func() { <-turns }()
 			handed := guardedError(app, "platform app event "+row.Rule, func() error {
 				return watch.deliver(ctx, account.AppEvent{Rule: row.Rule, OrganizationID: row.Organization,
-					Change: json.RawMessage(row.Change), At: time.UnixMilli(row.ReceivedAt)})
+					Change: json.RawMessage(row.Change), At: time.UnixMilli(row.ReceivedAt), Last: row.Attempts+1 >= platformAppEventTries})
 			})
 			notePlatformAppEventHanded(ctx, app, row, handed)
+			end()
+			// The app's next waits for this turn.
+			wakePlatformAppEvents()
 		}()
 	}
 	return nil
 }
 
 // notePlatformAppEventHanded takes away an event its app took, and has one
-// it failed wait longer each time, five tries in all; the server stopping
-// is no try.
+// it failed wait longer each time, five tries in all; the server stopping,
+// or the app not run for it at all, is no try.
 func notePlatformAppEventHanded(ctx context.Context, app core.App, row platformAppEventRow, handed error) {
 	attempts := row.Attempts + 1
 	var err error
 	switch {
-	case handed == nil || attempts >= platformAppEventTries && ctx.Err() == nil:
-		if handed != nil {
-			app.Logger().Warn("leafen platform app event dropped after its last try", "app", row.AppID, "rule", row.Rule, "error", handed)
-		}
+	case handed == nil:
 		_, err = app.DB().Delete(platformAppEventsTable, dbx.HashExp{"id": row.ID}).Execute()
 	case ctx.Err() != nil:
 		_, err = app.DB().Update(platformAppEventsTable, dbx.Params{"status": "waiting"}, dbx.HashExp{"id": row.ID}).Execute()
+	case errors.Is(handed, account.ErrAppNotRun):
+		_, err = app.DB().Update(platformAppEventsTable, dbx.Params{"status": "waiting",
+			"next_attempt_at": time.Now().Add(platformAppEventRest).UnixMilli()}, dbx.HashExp{"id": row.ID}).Execute()
+	case attempts >= platformAppEventTries:
+		app.Logger().Warn("leafen platform app event dropped after its last try", "app", row.AppID, "rule", row.Rule, "error", handed)
+		_, err = app.DB().Delete(platformAppEventsTable, dbx.HashExp{"id": row.ID}).Execute()
 	default:
 		_, err = app.DB().Update(platformAppEventsTable, dbx.Params{"status": "waiting", "attempts": attempts,
 			"next_attempt_at": time.Now().Add(platformAppEventRetryBase << (attempts - 1)).UnixMilli()}, dbx.HashExp{"id": row.ID}).Execute()

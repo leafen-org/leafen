@@ -12,7 +12,7 @@ export type SectionSort = "alphabetical" | "recent" | "priority";
 export type SectionFilter = "active" | "unread" | "mentions" | "all";
 export type Section = {
   id: string;
-  type: "standard" | "channels" | "direct_messages" | "stars";
+  type: "standard" | "channels" | "direct_messages" | "stars" | "recent_apps";
   name: string;
   emoji: string;
   sort: SectionSort;
@@ -21,13 +21,14 @@ export type Section = {
   // Its conversations' IDs, in their order.
   ids: string[];
 };
-export type SectionNotice = { text: string; undo?: () => void };
+// What the notice says: a bold first line (title) when it has one.
+export type SectionNotice = { text: string; title?: string; undo?: () => void };
 export type SectionChange = Partial<{ name: string; emoji: string; sort: SectionSort; filter: SectionFilter; collapsed: boolean }>;
 // The window open over the sidebar: making a section (from the star's menu,
 // with the conversation it moves), renaming one, its conversations,
 // deleting it.
 export type SectionDialog =
-  | { kind: "new"; moving?: string | string[]; name?: string; emoji?: string }
+  | { kind: "new"; moving?: string | string[]; name?: string; emoji?: string; sort?: SectionSort }
   | { kind: "rename"; section: Section }
   | { kind: "pick"; section: Section; step: boolean; chosen?: string[] }
   | { kind: "delete"; section: Section };
@@ -50,6 +51,7 @@ export function useSections() {
   const timer = useRef(0);
   const load = useCallback(async () => {
     const answer = await callMethod("users.channelSections.list", {});
+    // quiet: the sections there were stay, read again as the live line catches up.
     if (!answer.ok) return;
     setSections(
       ((answer.channel_sections as RawSection[]) ?? []).map((raw) => ({
@@ -78,8 +80,13 @@ export function useSections() {
     sections.find((one) => (one.type === "standard" || one.type === "stars") && one.ids.includes(id))?.id ??
     sections.find((one) => one.type === (direct ? "direct_messages" : "channels"))?.id ??
     (direct ? "direct_messages" : "channels");
-  const moveRaw = (section: string, ids: string[]) =>
-    acted("users.channelSections.channels.bulkUpdate", { insert: JSON.stringify([{ channel_section_id: section, channel_ids: ids }]) });
+  // The server's ID of each section drawn before it had one, "" where it was refused.
+  const made = useRef(new Map<string, Promise<string>>());
+  const moveRaw = async (drawn: string, ids: string[]): Promise<{ ok: boolean }> => {
+    const section = (await made.current.get(drawn)) ?? drawn;
+    if (!section) return { ok: false };
+    return acted("users.channelSections.channels.bulkUpdate", { insert: JSON.stringify([{ channel_section_id: section, channel_ids: ids }]) });
+  };
 
   return {
     sections,
@@ -88,16 +95,33 @@ export function useSections() {
     notice,
     say,
     load,
-    async create(name: string, emoji: string, sort: SectionSort): Promise<string | null> {
-      const answer = await acted("users.channelSections.create", { name, emoji, sort });
-      await load();
-      return answer.ok ? String(answer.channel_section_id) : null;
+    // Makes a section, there at once; refused (said), it goes again and `refused` is told.
+    create(name: string, emoji: string, sort: SectionSort, refused: () => void): Section {
+      const section: Section = { id: `drawn-${crypto.randomUUID()}`, type: "standard", name, emoji, sort, filter: "active", collapsed: false, ids: [] };
+      setSections((now) => [section, ...now]);
+      const asked = acted("users.channelSections.create", { name, emoji, sort }).then((answer) => (answer.ok ? String(answer.channel_section_id) : ""));
+      made.current.set(section.id, asked);
+      void asked.then(async (id) => {
+        if (id) return load();
+        setSections((now) => now.filter((one) => one.id !== section.id));
+        refused();
+      });
+      return section;
     },
     // Moves conversations into a section, saying so with an undo that puts
     // each back where it was. said is the notice's words.
     async move(section: string, ids: string[], direct: (id: string) => boolean, said?: string) {
       const before = new Map(ids.map((id) => [id, sectionOf(id, direct(id))]));
+      // There at once; refused, each section holds what it held.
+      const held = new Map(sections.map((one) => [one.id, one.ids]));
+      setSections((now) =>
+        now.map((one) => {
+          const left = one.ids.filter((id) => !ids.includes(id));
+          return { ...one, ids: one.id === section ? [...left, ...ids] : left };
+        }),
+      );
       const answer = await moveRaw(section, ids);
+      if (!answer.ok) setSections((now) => now.map((one) => ({ ...one, ids: held.get(one.id) ?? one.ids })));
       await load();
       if (!answer.ok || !said) return;
       say({
@@ -117,12 +141,15 @@ export function useSections() {
       const args: Record<string, string> = { channel_section_id: section.id, ...rest };
       if (collapsed !== undefined) args.is_collapsed = String(collapsed);
       const went = await act("users.channelSections.update", args);
-      if (!went || section.id === "channels" || section.id === "direct_messages" || change.name !== undefined) await load();
+      if (!went || section.id === section.type || change.name !== undefined) await load();
     },
     // Deletes the reader's own section, saying so with an undo that makes it
     // again with its conversations.
     async remove(section: Section, said: string) {
-      const answer = await acted("users.channelSections.delete", { channel_section_id: section.id });
+      // Gone at once, its conversations back in their own; refused, as it was.
+      const held = sections;
+      setSections((now) => now.filter((one) => one.id !== section.id));
+      const answer = await acted("users.channelSections.delete", { channel_section_id: section.id }, () => setSections(held));
       await load();
       if (!answer.ok) return;
       say({

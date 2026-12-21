@@ -57,23 +57,39 @@ func mcpComputedTypeChanges(
 
 // mcpComputedTypeChangeWarnings say, once the changes applied, what each
 // took away and the call that undoes it.
-func mcpComputedTypeChangeWarnings(app core.App, location mcpDataSourceLocation, changes []mcpComputedTypeChange) []string {
+func mcpComputedTypeChangeWarnings(app core.App, authority mcpAuthority, location mcpDataSourceLocation, changes []mcpComputedTypeChange) []string {
 	warnings := make([]string, 0, len(changes))
 	for _, change := range changes {
 		property, made := change.property, "formula"
 		if property.Type == graphValueTypeRollup {
 			made = "calculation"
 		}
-		path := "/pages/" + location.PageID + "/database-properties/" + property.ID + "/conversion"
-		undo := "leafen_call GET " + path + " gives its conversionId for POST " + path + "/restore"
-		// dropped read: unread, the warning names the call that reads its ID
-		if conversion, _, _, err := latestDatabasePropertyConversion(app, location.PageID, property.ID); err == nil && conversion.ID != "" {
-			undo = fmt.Sprintf("leafen_call POST %s/restore with {\"conversionId\": %q}", path, conversion.ID)
-		}
 		warnings = append(warnings, fmt.Sprintf("%q was a %s and is a %s now: its %s went, and its cells start empty. "+
 			"To bring it back as it was, with its values, call %s, as the screen's undo of the change does; "+
 			"ALTER COLUMN %q SET NUMBER FORMAT '…' sets a %s's number format alone.",
-			property.Name, property.Type, change.to, made, undo, property.Name, property.Type))
+			property.Name, property.Type, change.to, made, mcpTypeChangeUndo(app, authority, location.PageID, property.ID), property.Name, property.Type))
 	}
 	return warnings
+}
+
+// mcpTypeChangeUndo is the call that undoes a property's latest change of
+// type, as the screen's undo does, and where leafen_call is: the
+// Notion-compatible address has Notion's tools alone (mcp_strict_entrance.go).
+func mcpTypeChangeUndo(app core.App, authority mcpAuthority, pageID, propertyID string) string {
+	at := " (leafen_call is at " + mcpNativeAddress(authority) + ", under the same key)"
+	path := "/pages/" + pageID + "/database-properties/" + propertyID + "/conversion"
+	// dropped read: unread, the answer names the call that reads its ID
+	if conversion, _, _, err := latestDatabasePropertyConversion(app, pageID, propertyID); err == nil && conversion.ID != "" {
+		return fmt.Sprintf("leafen_call POST %s/restore with {\"conversionId\": %q}", path, conversion.ID) + at
+	}
+	return "leafen_call GET " + path + " gives its conversionId for POST " + path + "/restore" + at
+}
+
+// mcpRelationsEmptiedWarnings say what each relation made another type lost
+// and the call that gives it back: no statement makes a column a relation.
+func mcpRelationsEmptiedWarnings(app core.App, authority mcpAuthority, pageID string, emptied map[string]int) []string {
+	return databaseRelationsEmptiedSaid(app, pageID, emptied, func(propertyID string) string {
+		return "To have them back by then, call " + mcpTypeChangeUndo(app, authority, pageID, propertyID) +
+			", as the screen's undo of the change does, or have it made a relation to the same database again on the screen."
+	})
 }

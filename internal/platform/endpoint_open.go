@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -18,11 +19,13 @@ import (
 // anyone with no login. The request's Authorization goes to the action,
 // which signs its callers in itself (a password manager's clients, a
 // calendar shared by link), and the run is the app's own, with no person:
-// it reaches no one's data as theirs. Each address may ask so many times a
-// minute.
+// it reaches no one's data as theirs. Its callers are counted as the
+// server counts anyone's at an endpoint open to anyone
+// (account.Checks.PublicCaller): each up to so many requests a minute, and
+// all of one place's together up to the times as many that rule names.
 
 const (
-	// A public endpoint answers whoever comes, each address up to so many
+	// A public endpoint answers whoever comes, each caller up to so many
 	// requests a minute (a page plugin's public endpoint's number).
 	endpointPublicPerMinute = 600
 	// A person's programs ask far more than a person does — Finder sends
@@ -47,38 +50,45 @@ func (service *Service) endpointOpened(ctx context.Context, appID, key string) (
 	return opened > 0, err
 }
 
-// caller is who a request counts as at the gate: the person, or the address
-// a public endpoint's request comes from.
-func (service *Service) gateCaller(request *http.Request, person string) string {
+// gateCaller is who a request counts as at the gate: the person, or for a
+// public endpoint's request with no person, its caller (publicCaller).
+func (service *Service) gateCaller(request *http.Request, person string) account.Caller {
 	if person != "" {
-		return person
+		return account.Caller{Own: person}
 	}
-	if service.checks.ClientAddress != nil {
-		return "address:" + service.checks.ClientAddress(request)
+	return service.publicCaller(request)
+}
+
+// publicCaller is whom a request no person makes counts as, by the server's
+// one rule for anyone (account.Checks.PublicCaller) — or, with none handed
+// in, by its connection's address alone.
+func (service *Service) publicCaller(request *http.Request) account.Caller {
+	if service.checks.PublicCaller != nil {
+		return service.checks.PublicCaller(request)
 	}
 	host, _, err := net.SplitHostPort(request.RemoteAddr)
 	if err != nil {
 		host = request.RemoteAddr
 	}
-	return "address:" + host
+	return account.Caller{Own: "address:" + host}
 }
 
 // enterEndpoint waits a moment for the request's turn at the gate: release
 // once it is done, or the status and words refusing it.
-func enterEndpoint(request *http.Request, appID, caller string, public bool) (release func(), ticket *uint64, status int, said string) {
+func enterEndpoint(request *http.Request, appID string, caller account.Caller, public bool) (release func(), ticket *uint64, status int, said string) {
 	limits := outbound.GateLimits{PerMinute: endpointPersonPerMinute, Concurrent: endpointConcurrent}
 	if public {
-		limits.PerMinute = endpointPublicPerMinute
+		limits.PerMinute, limits.PlacePerMinute = endpointPublicPerMinute, endpointPublicPerMinute*caller.PlaceTimes
 	}
 	ticket = new(uint64)
-	release, status = endpointGate.Admit(appID, caller, limits, time.Now(), ticket)
+	release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, time.Now(), ticket)
 	for deadline := time.Now().Add(endpointGateWait); status == http.StatusServiceUnavailable && time.Now().Before(deadline); {
 		select {
 		case <-request.Context().Done():
 			return nil, ticket, http.StatusServiceUnavailable, "The request ended."
 		case <-time.After(20 * time.Millisecond):
 		}
-		release, status = endpointGate.Admit(appID, caller, limits, time.Now(), ticket)
+		release, status = endpointGate.AdmitPlaced(appID, caller.Own, caller.Place, limits, time.Now(), ticket)
 	}
 	switch status {
 	case http.StatusTooManyRequests:

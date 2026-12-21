@@ -17,8 +17,8 @@ import (
 )
 
 // The server's SSO connections (internal/app/sso_connections_schema.go):
-// each signs in the people of its domains through its SAML provider and
-// takes its directory's people and groups over SCIM. The server's
+// each signs in its people through its SAML or OIDC provider and takes its
+// directory's people and groups over SCIM. The server's
 // administrator makes, names and takes away connections and chooses the
 // people who administer one; they and its administrators keep its settings.
 // A connection points at no app's organization. The server's audit log
@@ -41,6 +41,7 @@ func registerSSOConnectionRoutes(event *core.ServeEvent) {
 	event.Router.POST(leafen.APIRoot+"/admin/sso/notices/{noticeId}/dismiss", dismissSSONoticeRoute)
 	registerServerDomainRoutes(event)
 	registerCompanyGroupRoutes(event)
+	registerConnectionGroupsClaimRoutes(event)
 }
 
 // authorizeSSOConnection is the access a call has to the connection its path
@@ -92,7 +93,12 @@ func getSSOManagementSnapshot(event *core.RequestEvent) error {
 		return ssoAPIError(event, err, "snapshot-read")
 	}
 	for index := range response.Connections {
-		fillSAMLServiceOrigins(event.App, event.Request, response.Connections[index].Provider)
+		connection := &response.Connections[index]
+		fillSAMLServiceOrigins(event.App, event.Request, connection.Provider)
+		connection.OIDCRedirectURI = oidcReturnAddress(event, connection.ID, connection.OIDC)
+		if connection.OIDC != nil {
+			fillOIDCReturn(event, connection.OIDC.ID, connection.OIDC)
+		}
 	}
 	return event.JSON(http.StatusOK, response)
 }
@@ -129,7 +135,16 @@ func loadSSOManagementSnapshot(app core.App, authority leafen.SSOAuthority) (lea
 			} else if !errors.Is(err, errSAMLProviderNotFound) {
 				return err
 			}
+			if oidc, err := leafen.OIDCProviderOfConnection(txApp, row.ID); err == nil {
+				public := publicOIDCProviderResponse(oidc)
+				connection.OIDC = &public
+			} else if !errors.Is(err, leafen.ErrAuthProviderNotFound) {
+				return err
+			}
 			if connection.SCIM, err = loadSCIMConfigurationResponse(txApp, row.ID); err != nil {
+				return err
+			}
+			if connection.GroupsClaim, err = leafen.SSOGroupsClaimOf(txApp, row.ID); err != nil {
 				return err
 			}
 			if err := txApp.DB().NewQuery(`SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]], [[user]].[[email]]
@@ -205,6 +220,7 @@ func createSSOConnectionRoute(event *core.RequestEvent) error {
 	}
 	for _, connection := range snapshot.Connections {
 		if connection.ID == id {
+			connection.OIDCRedirectURI = oidcReturnAddress(event, id, nil)
 			return event.JSON(http.StatusCreated, connection)
 		}
 	}
@@ -241,7 +257,7 @@ func renameSSOConnectionRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, map[string]string{"id": connectionID, "name": name})
 }
 
-// deleteSSOConnectionRoute takes a connection away with its SAML and SCIM
+// deleteSSOConnectionRoute takes a connection away with its login and SCIM
 // settings, its directory's people and groups and its rules for managed
 // people; its domains stay on the server's list, verified, with no
 // connection, and the people it signed in keep their accounts and what each
@@ -254,6 +270,15 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 	user, _ := leafen.AuthenticatedUser(event)
 	connectionID := strings.TrimSpace(event.Request.PathValue("connectionId"))
 	err := event.App.RunInTransaction(func(txApp core.App) error {
+		people, err := companyGroupsPeople(txApp, "[[group]].[[connection_id]]", connectionID)
+		if err != nil {
+			return err
+		}
+		groups := []string{}
+		if err := txApp.DB().NewQuery(`SELECT [[id]] FROM {{leafen_company_groups}} WHERE [[connection_id]] = {:id} AND [[deleted_at]] = 0`).
+			Bind(dbx.Params{"id": connectionID}).Column(&groups); err != nil {
+			return err
+		}
 		if _, err := txApp.DB().NewQuery(`INSERT INTO {{leafen_managed_user_suspensions}}
 				([[connection_id]], [[user_id]], [[suspended_by]], [[suspended_at]])
 			SELECT [[turned_off]].[[connection_id]], [[turned_off]].[[user_id]], {:actorId}, {:now}
@@ -272,7 +297,8 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 		if changed, _ := result.RowsAffected(); changed != 1 {
 			return leafen.ErrSSOConnectionNotHeld
 		}
-		return nil
+		// Its groups went with it.
+		return leafen.CompanyPeopleChanged(txApp, people, groups, time.Now().UTC().UnixMilli())
 	})
 	if err != nil {
 		return ssoAPIError(event, err, "delete-write")
@@ -391,7 +417,7 @@ func ssoAPIError(event *core.RequestEvent, err error, stage string) error {
 		status, code, message = http.StatusConflict, leafen.ErrorCodeCompanyGroupNameTaken, "Another group of this connection has this name."
 	case errors.Is(err, errCompanyGroupDirectoryOwned):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeCompanyGroupDirectoryOwned,
-			"The connection's directory keeps this group; change it in the identity provider."
+			"The identity provider keeps this group and its people; change them there."
 	case strings.Contains(err.Error(), leafen.ErrorCodeSSODomainVerificationFailed):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeSSODomainVerificationFailed, "Domain verification record not found."
 	}

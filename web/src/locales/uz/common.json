@@ -134,7 +134,7 @@
       "trashedManager": "Bu plagin savatda ({{date}} kuni butunlay o‘chiriladi). Uni Server boshqaruvi → Ilovalar → O‘rnatilganlar bo‘limida tiklab olishingiz mumkin.",
       "revoked": "Ilovalar katalogi bu versiyani bekor qildi, shuning uchun plagin to‘xtadi. Administratordan uni boshqa versiyaga yangilashni so‘rang.",
       "platformRevoked": "Ilovalar katalogi bu versiyani bekor qildi, shuning uchun ilova to‘xtadi. Administratorga uni boshqa versiyaga yangilashni so‘rang.",
-      "revokedManager": "Ilovalar katalogi bu versiyani bekor qildi, shuning uchun plagin to‘xtadi. Uni qayta ishlatish uchun Server boshqaruvi → Ilovalar → O‘rnatilganlar bo‘limida boshqa versiyaga yangilang.",
+      "revokedManager": "Ilovalar katalogi bu versiyani qaytarib oldi, shuning uchun plagin to‘xtadi. Uni Server boshqaruvi → Ilovalar → O‘rnatilganlar bo‘limida boshqa versiyaga yangilang, so‘ng undan yana foydalanish uchun yoqing.",
       "notGranted": "Siz bu plagindan foydalanishi mumkin bo‘lganlar qatorida emassiz. Administratordan so‘rang.",
       "platformNotGranted": "Siz bu ilovadan foydalanishi mumkin bo‘lganlar qatorida emassiz. Administratorga murojaat qiling.",
       "notGrantedManager": "Siz hali bu plagindan foydalanishi mumkin bo‘lganlar qatorida emassiz. Tashkilot egasi yoki IT administratori uni Sozlamalar → Tashkilot → Sahifa plaginlari bo‘limida yoqadi; tashkilotdan tashqaridagi ish maydonlari uchun esa u Server boshqaruvi → Ilovalar → O‘rnatilganlar bo‘limida.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Bu ilova ushbu tashkilotning sahifalarida o‘chirilgan. Tashkilot egasi yoki IT administratori uni Sozlamalar → Tashkilot → Sahifa plaginlari bo‘limida qayta yoqishi mumkin.",
       "openOrganizationApps": "Tashkilotning sahifa plaginlarini ochish",
       "platformStoppedManager": "Bu ilova to‘xtatilgan. Uni Server boshqaruvi → Ilovalar → O‘rnatilganlar bo‘limida qayta yoqishingiz mumkin.",
-      "platformRevokedManager": "Ilovalar katalogi ushbu versiyani bekor qildi, shuning uchun ilova to‘xtadi. Undan qayta foydalanish uchun Server boshqaruvi → Ilovalar bo‘limida boshqa versiyani o‘rnating.",
+      "platformRevokedManager": "Ilovalar katalogi bu versiyani qaytarib oldi, shuning uchun ilova to‘xtadi. Server boshqaruvi → Ilovalar bo‘limida boshqa versiyani o‘rnating, so‘ng undan yana foydalanish uchun yoqing.",
       "platformNotGrantedManager": "Siz hali bu ilovadan foydalanishi mumkin bo‘lganlar qatorida emassiz. Undan kim foydalanishi mumkinligi Server boshqaruvi → Ilovalar → O‘rnatilganlar bo‘limida belgilanadi."
     },
     "unreachableTitle": "Plaginni ochib bo‘lmadi",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "{{name}} ga qaytish",
     "loading": "Plagin ochilmoqda…",
     "serviceLoading": "Muharrir ochilmoqda…",
     "consent": "Avval uning o‘z ekranida bu plagin nima qilishi mumkinligiga rozilik bering.",

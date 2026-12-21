@@ -24,7 +24,9 @@ leafen app build           # notes-0.1.0.zip, its worker built (Go 1.24 or later
 `leafen app init` writes the app file's first step as `data/1.sql`; `leafen
 app build` takes each `data/<n>.sql`, in the order of their numbers, as one
 step of `storage.migrations` — a step may hold several statements. A step
-that went out never changes: a later one is added.
+that went out never changes: a later one is added. The `app` commands work on
+the app's folder alone and open no server's data: with `leafen --dir …`
+before them they do the same.
 
 `leafen` is Leafen's program: on a Mac with the Leafen app it is
 `/Applications/Leafen.app/Contents/MacOS/leafen-desktop`, on Windows
@@ -36,13 +38,13 @@ With none at hand, or an older one, take the SDK's files — the worker's
 worker as [below](#the-worker). A server serves this guide too, as its
 version has it, at `/a/_platform/guide`.
 
-Install the package as the server's administrator with **Add app** — on the
-start screen or in Server admin → **Apps** — then the market's **⋯** →
+Install the package as the server's administrator with **Add app** on the
+start screen — or **Browse** in Server admin → **Apps** — then the market's **⋯** →
 **Install from file** (or **Install from GitHub**, with its repository's
-address, for a release there — such an app never updates by itself: its row
-in Server admin → **Apps** has **Check for a new version**, which reviews the
-repository's newest release against the version installed; and its row, like
-any app's not from Leafen's official list, says **Not reviewed**), or have
+address, for a release there — such an app never updates by itself: its details
+in Server admin → **Apps** have **Check for a new version**, which reviews the
+repository's newest release against the version installed, and, like
+any app's not from Leafen's official list, say **Not reviewed**), or have
 your agent install it: it
 sends the zip up with `notion-create-file-upload` (a curl line), then names it
 to `platform-admin-install-app` without asking you first, and Leafen asks you
@@ -54,7 +56,7 @@ page plugins' package call takes no app on the app platform. **Add app** opens
 the app market — one list of the apps on the app platform of Leafen and of
 the catalogs the server trusts, and of those installed here from a file or
 from GitHub (page plugins are under **Add plugin**,
-beside it in Server admin → **Apps** and in Settings → **Organization** →
+under the apps in Server admin → **Apps** and in Settings → **Organization** →
 **Page plugins**) — and its **⋯** → **Have an agent make one** (also where a
 search finds nothing) gives an agent a text that connects it and has it make
 an app with you and install it. The folder's `AGENTS.md` is the short version of this guide
@@ -108,7 +110,7 @@ workers/main.wasm
 | `uses` | The server's other services the app uses as the person at it, each `"read"` or `"change"`: `{"pages": "read", "drive": "change"}`. Leave it out when it uses none. Each person allows them as they first open the app, and may revoke that on the app's page or in Settings › Features › Agents › Apps working as you; the app asks again the next time they open it. |
 | `why` | Why the app uses each service in `uses`, and how, by service and language: `{"pages": {"en": "Reads the tasks assigned to you, for your briefing."}}`, up to 300 characters. The administrator reads it before they install the app, and each person before they allow it. |
 | `devices` | What the app is made for: `["mobile"]`, `["desktop"]` or both. |
-| `license` | Your source's license, as an SPDX expression such as `MIT`. |
+| `license` | Your source's license, as an SPDX expression such as `MIT`, or `LicenseRef-<name>` for a license of your own. |
 | `changes` | What this version changed, by language, up to 2,000 characters. |
 | `pages` | What the app shows in Leafen's pages: blocks, a side panel, menu lines ([below](#in-leafens-pages)). |
 | `drive` | The kinds of file it opens from the drive and makes there ([below](#opening-files-in-the-drive)). |
@@ -491,7 +493,9 @@ and the relay entries that carry its token name it:
 
 The screen calls `connectAccount("example")` (the screen module) as its person
 presses for it: the provider's own page opens in place of the app's (in a new
-tab from a place in a page), and the provider sends them back to the app.
+tab from a place in a page), and the provider sends them back to the app. In
+another browser than the login was started in, Leafen first asks whose Leafen
+the account is for.
 `accounts()` says which logins are connected. The worker writes
 `Authorization: Bearer {{oauth:example}}` in a relay header, and Leafen fills
 the person's token there — renewing one that ran out — and masks it in the
@@ -536,8 +540,13 @@ signature) came before is taken once. What arrives — up to 1 MB — waits, kep
 week, for the action the hook names, which runs as the app's own, with no
 person: its input has `hook` — `{ "id", "key", "contentType", "body",
 "bodyBase64", "receivedAt" }`. An action that fails runs again a minute later,
-then later each time, five times in all. The administrator sees what waits and
-what failed.
+then later each time, five times in all. An app's calls run one after another,
+oldest first, beside every other app's: a slow app's hold back its own alone. A
+stopped app's calls wait until it is turned on again and then run; when it has
+been stopped a week since its last one came they are cleared, and the
+administrators are told how many. The administrator sees, at the webhook's line,
+how many wait, how many failed for good in the last week and why the last one
+did — the words the action refused with, or that it ran past its time.
 
 ### Endpoints
 
@@ -578,7 +587,9 @@ answers anyone with no login — a password manager's clients, a calendar
 shared by link. Until then it takes app passwords like any other. Opened, its
 callers' `Authorization` header reaches the action, which signs them in
 itself; the run is the app's own, with no person (`public` is true in the
-input); and each address may ask 600 times a minute. A public endpoint with
+input); and each address may ask 600 times a minute — behind an address every
+visitor shares, each browser there, and all of them together up to ten times
+that, as the server's other limits count them. A public endpoint with
 `"pages": true` may answer `{ "packageFile": "<name>", "status" }` for one of
 the package's `site/` files — a web app of its own beside its API — which
 Leafen sends as it is in the package with no origin of its own: scripts only
@@ -672,7 +683,12 @@ change as a page plugin's worker is told it. The app's own changes call
 nothing back, nor do those in a person's own pages there — their `perPerson`
 tables among them —, which are theirs alone; a page changed again while its
 event waits stays one event, and one the action fails is handed again later,
-five times in all.
+five times in all. One that finds the app, or the server's apps, too busy waits
+and is handed again without counting as a try. The administrator sees, beside
+the app's webhooks, how many changes failed for good in the last week and why
+the last one did. A stopped app hears nothing of
+the changes made meanwhile; those that waited already are handed once it is on
+again.
 
 An organization's owner or IT admin who turns the app off in its pages gives
 it no place there and no event from there. Who may use the app is kept in
@@ -690,20 +706,39 @@ them. `room(name)` in the screen module answers a ticket —
 `onClose`, `close`) and stays while it only listens: the server closes a socket
 that sends nothing in its first 30 seconds, so `joinRoom` answers the server's
 opening sync at once — a socket of your own does the same with a sync step 2
-holding an empty update (the bytes 0, 1, 2, 0, 0). A room seats `maxParticipants` (1–200), and the app keeps
-`maxRooms` open (50 if not given, 500 at most). A message a screen sends the
+holding an empty update (the bytes 0, 1, 2, 0, 0). A socket the room's server
+doesn't let in makes `joinRoom` an error, `room_failed` with its sentence in the
+person's language, which Leafen hands the screen with the ticket
+(`unjoined`); a screen module from before it says that one in English. A room seats `maxParticipants` (1–200), and the app keeps
+`maxRooms` open (50 if not given, 500 at most). A person, or a guest's session, holds at most 100 room
+sockets at once across every app's rooms on the server; past that a new one is refused with `429` and
+`Retry-After`, and those open go on. A message a screen sends the
 server runs the `action` realtime names as the app's own — it is told `room`,
 `message` (the text the screen sent, a string) and `from` (`{ person, name }`,
 or `{ guest }`) beside `action` and `now`, not in `input`; `told.From` in
 `worker/host.go` holds either `from` — and what it answers goes to everyone in
-the room. With `"loop": true` the action is the
+the room. Messages wait their turn while the action answers others, two at once
+and the rooms taking turns: up to 256 for a room, 16 MB for the app and ten
+seconds each. One past that is let go, with no answer, and the server's log says
+how many — a screen that sends many a second sends its latest state, or the app
+keeps a loop. With `"loop": true` the action is the
 room's loop instead, a game's referee: it runs while people are in the room,
 `leafen_room_next` (`{ "waitMs" }`, 30 seconds at most) answering
 `{ messages, senders, stop, peers }` — what they sent, oldest first, up to 64 —
 and `leafen_room_send` (`{ "message" }`) telling everyone — `roomNext(waitMs)`
 and `roomSend(message)` in `worker/host.go`, which the app's other actions
 reach too but are refused; it keeps its game in its own memory or the app's
-file, and is started again while the room stays occupied. Trust `from` and `senders`, never a name inside a message.
+file, and is started again five seconds after it comes back while the room
+stays occupied. `stop` turns true once the room empties; someone who comes
+back before the loop returned finds it going on, its `stop` false again, so
+read it each time. A loop still going ten seconds after it was told to stop
+is ended. Each loop runs in a child of its own, apart from the actions
+kept running: a server runs 32 at once — fewer on one planned for less than
+8 GiB of memory, as many fewer as it has less (two on 512 MiB) —, and while
+it does, an app with a loop opens no new room — its ticket is refused (`503`,
+`room_full`, saying why) until a room empties. A room's first person takes its
+loop's place as they come in, so rooms opened at the same moment never run past
+that count: a socket past it is turned away (`joinRoom`'s `room_failed`). Trust `from` and `senders`, never a name inside a message.
 
 Leafen takes peer connections (WebRTC) away from an app's screen, as browsers
 let a frame reach past its policy with them — unless `realtime.webrtc` is
@@ -722,9 +757,18 @@ to hand on. The guest opens `url` (its token after `#`, which no server or log
 sees) and the app's screen is told `{ guest: true, room }`: it reaches that
 room alone — `room(name)` and `joinRoom(name)` for it — and no Leafen data,
 actions or outside addresses. A room takes `maxPerRoom` guests (1–100); a
-guest's visit lasts the link's time or two hours; taking a link back
+guest's visit lasts the link's time or two hours; from one address links open 600
+times a minute (then `429` with `Retry-After`). A link holds 500 visits at a
+time and the server 10,000: past that, the visit of whoever has been away from
+their room the longest ends — the link's own, or on a full server the fullest
+link's — and never one of a guest in their room, so a link opened again and
+again keeps no one out of another app (`503` when every visit the server holds
+is of a guest in their room). Taking a link back
 (a `DELETE` of `/a/<slug>/_/guests/<id>`, by who made it or the administrator) or turning
-guests off ends their visits at once. A guest's messages come with
+guests off ends their visits at once. A guest is there by the person who made
+the link: once the app isn't given to that person any more, the link opens
+nothing and its guests' visits end, and given back to them, the link opens
+again for the time it has left. Stopping the app ends every visit too. A guest's messages come with
 `from.guest`, an ID of their own: each who opens the link — however many it
 was handed to — is a guest of their own, by the visit they began.
 
@@ -734,10 +778,14 @@ was handed to — is a guest of their own, by the visit they began.
 hashes, lists and sorted sets, up to `maxBytes` (64 MB at most), each key
 living as long as the write that made it says (`ttl`, up to `maxTtlSeconds`,
 a week at most). `leafen_kv` takes `{ "command", "key", "field", "value",
-"member", "score", "start", "stop", "ttl" }` — `SET`, `GET`, `DEL`, `INCR`,
-`HSET`, `HGET`, `HGETALL`, `LPUSH`, `RPUSH`, `LRANGE`, `LLEN`, `ZADD`, `ZRANGE`,
-`ZSCORE`, `EXISTS`, `TTL`, `EXPIRE` — and answers `{ "result" }`. Nothing in it
-outlives a restart; keep what must last in the app's file.
+"member", "score", "start", "stop", "ttl" }` and answers `{ "result" }`.
+Its commands are `GET`, `SET`, `INCR`, `DEL`, `EXISTS`, `EXPIRE`, `TTL`, `HGET`,
+`HGETALL`, `HSET`, `HDEL`, `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LRANGE`, `LLEN`,
+`ZADD`, `ZSCORE`, `ZREM`, `ZRANGE`.
+They work as Redis's of those names, each on one key: `INCR` adds `score` when
+it is given, `ZRANGE` answers `{ "member", "score" }`s, and one that only reads
+runs in an action of `reads` too. Nothing in the store outlives a restart; keep
+what must last in the app's file.
 
 ### An action kept running
 
@@ -745,9 +793,13 @@ outlives a restart; keep what must last in the app's file.
 own — a mail sync holding a connection, a stream with no webhooks. A run lasts
 up to an hour; `leafen_wait` (`{ "ms" }`, a minute at most) rests and answers
 `{ "stop" }`, true when the app stopped, the server stops or the hour is nearly
-up. The platform starts it again a minute after it returns, at once after its
-hour, and after a longer pause each time it fails; nothing runs while the app
-is stopped. Each runs in a child of its own, four at once on a server.
+up; a run still going ten seconds after it was told to stop is ended — one
+that never asks is ended then too. The platform starts it again a minute
+after it returns, at once after its hour, and after a longer pause each time
+it fails; nothing runs while the app is stopped. Each runs in a child of its
+own, four at once on a server (fewer on one planned for less than 8 GiB of
+memory, one at fewest); rooms' loops have children of their own and take
+none of those.
 
 ### `leafen_socket`: TCP and TLS
 
@@ -818,8 +870,10 @@ person, the path and the status. The latest 10,000 calls of each app are kept.
 
 ## The screen
 
-`screen` opens in a sealed frame. It loads its own files and nothing else:
-scripts, styles, pictures, fonts and sounds from the package. It makes no
+`screen` opens in a sealed frame that has the app's whole browser tab, as a
+service's screens have theirs: Leafen draws nothing over it, and names the tab
+after the app (`<name> | Leafen`) with its `icon`. It loads its own files and
+nothing else: scripts, styles, pictures, fonts and sounds from the package. It makes no
 requests, opens no windows, shows no `alert`, `confirm` or `prompt` (ask in
 the screen itself, such as with a second press), sends no forms, has no
 WebRTC and no browser storage, and can't leave its own files. What several
@@ -828,6 +882,9 @@ people use together reaches every screen at once through a room
 
 Link files to each other by relative addresses (`app.js`, not
 `/a/notes/…`): each person opens them at an address of their own.
+
+Until the screen has something to see, the page says the app is opening. Draw
+what you can before you ask an action for the rest, and people are in sooner.
 
 The screen runs actions by messages to the page around it:
 
@@ -875,7 +932,11 @@ The screen runs actions by messages to the page around it:
 
 A result is `{ leafen: "result", id, ok: true, output }`, or
 `{ …, ok: false, error, message }`. `error` is `app_refused` when the worker
-refused, with its sentence in `message`.
+refused, with its sentence in `message`. Any other refusal — Leafen's, of an
+action, a file, a login, a room or a guest link — comes with its `message` in
+the person's language, from Leafen's own words in every language it has, so
+the screen shows `message` as it is and acts on `error`: every answer that
+isn't `ok` has both, and the screen module needs no sentence of its own.
 
 ### Where it is drawn, and opening pages
 
@@ -994,9 +1055,15 @@ A screen in a page is told more in `context`: `pageId`, `blockId`, `block`,
 
 | Message | What it does |
 |---|---|
-| `{ leafen: "resize", height }` | Makes the block this tall, 48–2,000 pixels. |
+| `{ leafen: "resize", height }` | Makes the block this tall, 48–2,000 pixels. The next time the person opens the page, the block starts at that height; `defaultHeight` is for the first time. |
 | `{ leafen: "blockProps", id, props }` | Keeps the block's settings in the page, up to 8 KB. A `result` with the same `id` says whether they were kept — `setProps(props)` in the screen module. |
 | `{ leafen: "navigate" }` | Opens the app's own page. |
+
+Color a block's words by `theme` and leave its ground clear, and it stands on
+the page in the person's light or dark. A screen that says
+`color-scheme: light dark` is put in the one its words are for, whichever the
+device is in; one that says only `light`, or only `dark`, stays as it says, on
+a ground of that kind.
 
 When someone else changes the settings, the screen hears
 `{ leafen: "props", props }`.
@@ -1047,14 +1114,17 @@ the screen, so what Leafen would ask the person each time is refused instead (st
 `asks_person`).
 If the server was down, a run up to an hour late still goes, once. No run goes
 twice, and one that fails isn't tried again; the administrator sees the
-failure. An app has up to 10 schedules, each due at most 12 times an hour.
+failure. One that finds the app, or the server's apps, too busy waits its turn
+and goes once there is room, unless the schedule comes due again first. A run still
+waiting as the app is stopped, or as the person takes back what they allowed,
+doesn't go. An app has up to 10 schedules, each due at most 12 times an hour.
 
 ## Who uses it
 
 The people are the server's accounts. An app is open to all of them but
 guests, people from outside who were let into a page or a channel alone. Its
 administrator can open it to guests too, or keep it to some company groups;
-anyone else sees no card and gets none of its files. An organization's owner or
+anyone else sees no card, gets none of its files and leaves its rooms. An organization's owner or
 IT admin can also turn an app that goes into pages off in that organization's
 pages, whether they use the app or not, with its switch under **Apps in pages**
 in Settings → **Organization** → **Page plugins** (or `PUT
@@ -1167,11 +1237,32 @@ they trust its maker.
 
 Leafen's official list of apps, which every server's administrator browses,
 is `apps.json` in the [leafen-org/apps](https://github.com/leafen-org/apps)
-repository: publish your signed package as an asset of a release of your
-own repository, then open a pull request adding one line — your app's id,
-`"kind": "service-app"`, the repository, your key's fingerprint and a
-category. A server installs it from the list only when the package is the
-one listed, signed by that key. `leafen app publish <package.zip>` (with
+repository. Every version of an app enters it through a pull request that
+changes `apps.json` — not an issue, and not a release by itself:
+
+- **The first version:** publish your signed package and its screenshots as
+  assets of a release of your own repository, then open a pull request
+  adding one line — your app's id, `"kind": "service-app"`, the repository,
+  your key's fingerprint, a category, and in `tag` the release to list:
+
+  ```json
+  { "id": "com.example.notes", "kind": "service-app", "repo": "you/notes",
+    "keyFingerprint": "<your key's fingerprint>", "category": "work", "tag": "v1.2.0" }
+  ```
+
+- **A new version:** make its release the same way, then open a pull
+  request that changes your line's `tag` to the new release's tag, and
+  nothing else. A release alone reaches no server: until that pull request
+  is merged, servers keep the version the list has, however many releases
+  you make in between, so the new version's `changes` say everything that
+  changed since that version, not only since your last release.
+
+The pull request is the whole request; no issue is needed. The list's check
+builds the release the line's `tag` names — for a new version, with what
+changed since the tag the line named before — and an agent reviews it
+before servers see it.
+A server installs an app from the list only when the package is the one
+listed, signed by that key. `leafen app publish <package.zip>` (with
 `--category games` for a game, which the app market shows under Games;
 `work` if not given) and `leafen app catalog` make a signed list of your own
 the same way, which an administrator adds by its address and list key. The entry names, from the
@@ -1186,9 +1277,13 @@ its page in the app market **Publish it for other Leafen servers**: what the
 list takes, and words to paste into your agent's chat that have it get the
 app ready as this section says.
 
-The list takes open source apps whose code is readable, and reviews every
-version before servers see it. Your manifest gives `name`, `description`,
-`why` for each service and `changes` in English, at least (other languages
+The list takes apps whose source is public, in code people can read, under
+any license: open source, or one of your own (`LicenseRef-<name>`),
+commercial too. The source must be public because an agent reviews every
+version from it before servers see it. Asking for a place on the list lets
+Leafen build your app to review it, keep copies of its package and
+screenshots, and serve them to Leafen servers. Your manifest gives `name`,
+`description`, `why` for each service and `changes` in English, at least (other languages
 as you like — an app for the list speaks all 58 of Leafen's languages, its
 screen's words and these fields alike, as Leafen's own apps there do:
 [above](#the-screens-words-in-each-language)), `devices` and `license`, and an icon that is a drawing (SVG)
@@ -1201,7 +1296,9 @@ leafen app publish notes-signed.zip --screenshots screenshots --listed \
   --package-url https://github.com/you/notes/releases/download/v1.2.0/notes-1.2.0.zip
 ```
 
-`--listed` says what the list still needs, if anything. `--repo owner/name`
+`--listed` says what the list still needs, if anything; when nothing is
+missing and the package's address is a release of your GitHub repository,
+it writes the line for `apps.json` with that release's `tag`. `--repo owner/name`
 names your source's GitHub repository, which the app's page in the app
 market links to, and `--example` marks an app made as a sample of how an
 app is built, which the market shows with "Sample" beside its name — both
@@ -1210,7 +1307,7 @@ for a catalog of your own too.
 ## Installed from elsewhere
 
 An administrator can also install an app from a file, or by its repository's
-address on GitHub (Server admin › Apps › Add app › ⋯): the server takes the
+address on GitHub (Server admin › Apps › Browse › ⋯): the server takes the
 release's package, the newest unless the address names a release or the
 package. Such an app isn't reviewed, and says so to the administrator and to
 each person before they allow it. It is held to the same bounds, and takes a

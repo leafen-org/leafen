@@ -160,6 +160,7 @@
     "access": "A cikin wuraren aikin da aka zaɓa, zai iya yin duk abin da za ku iya yi, a matsayinku: karantawa, gyara, kuma idan kuna mai gudanarwa, gudanarwa. Wuraren da ba ku zaɓa ba za su kasance a ɓoye.",
     "agentAccess": "Yana aiki a matsayinka, da duk abin da za ka iya yi a Leafen, a duk wuraren aikinka — karatu, gyara, kuma idan kai mai gudanarwa ne, sarrafawa — sunanka kan abin da ya canza. Za ka iya cire haɗin a kowane lokaci a saitunan Leafen.",
     "agentAccessGuest": "Yana aiki a matsayinku, baƙo a nan: a shafukan da aka raba ku da su kawai, yana karantawa da gyara gwargwadon abin da kuke iya, sunanku yana kan abin da ya canza. Kuna iya cire haɗinsa a kowane lokaci a cikin saitunan Leafen.",
+    "agentAccessNoWorkspace": "Yana aiki a matsayinka, da abin da za ka iya yi a Leafen. Ba ka da wurin aiki tukuna, don haka ba ya kaiwa wani shafi: a faifan ajiya da manzanni yana karantawa da gyara abin da kake iya gani kawai, sunanka yana kan abin da ya canza. Kana iya cire haɗinsa a kowane lokaci a cikin saitunan Leafen.",
     "agentMessenger": "A cikin Messenger wakili yana rubutu da sunanku, har da tashoshin da ke da baƙi ko waɗanda aka haɗa da Slack.",
     "agentRefusedGuest": "Kai baƙo ne a nan, kuma ƙungiyar da ta raba shafuka da kai ta kashe agents na baƙi, don haka agent ɗinka ba zai iya haɗawa ba. Mai kula da ita zai iya sake kunna su.",
     "workspacesLegend": "Wuraren aiki don haɗawa",
@@ -175,7 +176,7 @@
     "waitingFull": "Haɗin da aka amince da su da yawa har yanzu suna jiran wakilansu. Sake gwadawa cikin ƴan mintuna.",
     "appTitle": "Amince da manhaja",
     "appAccess": {
-      "read": "Zai iya karanta shafuka, database da sharhi a cikin wuraren aikin da aka zaɓa, a matsayinku.",
+      "read": "Yana iya karanta shafuka, rumbunan bayanai, sharhi da fayiloli a cikin wuraren aiki da aka zaɓa, a matsayinku.",
       "content": "Zai iya karantawa da gyara shafuka, tubalai, sharhi, fayiloli da layukan database a cikin wuraren aikin da aka zaɓa, a matsayinku.",
       "structure": "Hakanan zai iya canza database, ra'ayoyi, ayyukan atomatik, gefen gefe da rabawa a cikin wuraren aikin da aka zaɓa, a matsayinku.",
       "admin": "Hakanan zai iya gudanar da membobi da saitunan wuraren aikin da aka zaɓa, a matsayinku."
@@ -307,6 +308,8 @@
   "invitationWorking": "Ana shiga…",
   "invitationHaveAccount": "Na riga na buɗe asusu a nan",
   "invitationSignIn": "Imel ɗin wannan gayyata yana da asusu a nan. Shiga, kuma gayyatar naka ce.",
+  "invitationAddressUsed": "Wani asusu a nan yana amfani da wannan imel ɗin tuni. Idan naka ne, shiga.",
+  "invitationJoinAsNew": "Ba asusuna ba — shiga a sabo",
   "deviceOwnerButton": "Shiga a matsayin mai wannan na'ura",
   "deviceOwnerHelp": "Touch ID, Face ID ko kalmar sirrin na'urar suna tabbatar da cewa kai ne mai wannan na'urar.",
   "deviceOwnerHelpWindows": "Windows Hello ko kalmar sirrin Windows suna tabbatar da cewa kai ne mai wannan na'urar.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Wannan link ɗin yana shigar da na'ura",
     "deviceBody": "Link ɗin amfani sau ɗaya ne da ke shigar da na'ura ɗaya cikin asusu. Wannan burauza tuni tana shiga a matsayin {{account}}, don haka ba a yi amfani da shi a nan ba. Buɗe shi a na'urar da ya kamata ta shiga, ko a wata burauza ko a taga mai zaman kansa.",
     "deviceBodyApp": "Link ɗin amfani sau ɗaya ne da ke shigar da na'ura ɗaya cikin asusu. Wannan manhaja tuni tana shiga a matsayin {{account}}, don haka ba a yi amfani da shi a nan ba. Buɗe shi a na'urar da ya kamata ta shiga, ko a taga mai zaman kansa na burauza.",
+    "addressUsedTitle": "Wani asusu yana amfani da imel ɗin wannan gayyatar",
+    "addressUsedBody": "Idan wannan asusun naka ne, shiga cikinsa don karɓar gayyatar. Idan ba haka ba, za ka iya karɓa da {{account}}, wanda aka shiga da shi a nan yanzu.",
+    "takeHere": "Karɓa da wannan asusu",
     "copy": "Kwafi hanyar haɗi",
     "close": "Rufe",
     "copied": "An kwafi hanyar haɗi"

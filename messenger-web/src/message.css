@@ -6,7 +6,7 @@
 /* Composer */
 .m-composer {
   position: relative;
-  margin: 0 20px 20px;
+  margin: 0 20px 24px;
   border: 1px solid var(--m-composer-border);
   border-radius: 8px;
   background: var(--m-raised);
@@ -31,7 +31,12 @@
   margin: 0 4px;
   background: var(--m-line);
 }
+/* Its layout is its own (contain): as it lays out the words typed in it, what
+   stands around it isn't laid out anew with every letter. On Windows the
+   Korean input method loses the first key typed soon after a space where it
+   is. What opens from the box stands beside it, not in it. */
 .m-editor {
+  contain: layout;
   min-height: 22.5px;
   max-height: 40vh;
   overflow-y: auto;
@@ -175,10 +180,6 @@
   color: var(--m-warning);
 }
 
-/* With a thread open, its pane takes the right of the panel. */
-.m-panel.m-with-thread {
-  grid-template-columns: var(--sidebar-width, 318px) minmax(0, 1fr) 400px;
-}
 .m-thread {
   display: flex;
   flex-direction: column;
@@ -201,6 +202,10 @@
 .m-thread-head strong {
   color: var(--m-text);
   font: 900 15px/22.5px var(--m-font);
+}
+.m-thread-head-tools {
+  flex: none;
+  gap: 4px;
 }
 .m-thread-where {
   margin-left: 8px;
@@ -302,6 +307,47 @@
 }
 .m-menu {
   min-width: 240px;
+}
+/* A menu of items, as Slack's c-menu: 12 above and under its items, each a
+   line 28 high from 24 in, lit edge to edge; 8 about a line between parts. */
+.m-menu:has(> [role^="menuitem"], > .m-submenu-holder) {
+  padding: 12px 0;
+}
+.m-menu > [role^="menuitem"],
+.m-menu > .m-submenu-holder > [role^="menuitem"] {
+  min-height: 28px;
+  padding: 0 24px;
+  border-radius: 0;
+  line-height: 28px;
+}
+.m-menu:has(> [role^="menuitem"]) > .m-menu-line {
+  margin: 8px 0;
+}
+/* A message's own menu (⋮): wide enough for its words and their keys, its
+   icons in one column and its words in another. */
+@media (min-width: 768px) {
+  .m-tools > .m-menu {
+    box-sizing: border-box;
+    width: 300px;
+    padding: 11px 0;
+  }
+  .m-tools > .m-menu > .m-menu-line {
+    margin: 8px 0;
+  }
+  .m-tools > .m-menu > button,
+  .m-tools > .m-menu > .m-submenu-holder > button {
+    align-items: center;
+    height: 28px;
+    padding: 0 23px;
+    border-radius: 0;
+  }
+  .m-tools > .m-menu button:has(> svg:first-child),
+  .m-tools > .m-menu button:has(> .m-bell-off:first-child) {
+    gap: 10px;
+  }
+  .m-tools > .m-menu .m-bell-off {
+    flex: none;
+  }
 }
 .m-menu button {
   display: flex;
@@ -422,12 +468,15 @@
 
 /* One row as high as the screen, so a window's most height (100%) is the
    screen's however much it holds. */
+/* A window longer than the screen, its own body not scrolling, is scrolled on
+   its ground from its top: centered, it was cut, its buttons out of reach. */
 .m-modal-back {
   position: fixed;
   inset: 0;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
+  place-items: safe center center;
+  overflow-y: auto;
   background: var(--m-backdrop);
   z-index: 10;
 }
@@ -440,6 +489,7 @@
 .m-modal {
   position: relative;
   width: min(464px, calc(100% - 96px));
+  margin-block: 16px;
   padding: 21px 28px 24px;
   border-radius: 8px;
   background: var(--m-view);
@@ -465,18 +515,38 @@
 /* A window's buttons, one size whichever they are: Slack's medium button,
    its green the window's own. */
 .m-modal-buttons > button,
-.m-modal .m-dialog-foot :is(.m-green, .m-outline, .m-plain, .m-red) {
+.m-modal .m-dialog-foot :is(.m-green, .m-outline, .m-plain, .m-red),
+.m-modal .m-hand-over-row > button {
   min-width: 80px;
   height: 36px;
   padding: 0 12px 1px;
   border-radius: 8px;
   font: 700 15px var(--m-font);
 }
+/* A line's link into the guide; marked, it stands at the start of a
+   window's buttons. */
+.m-guide-link {
+  color: var(--m-link);
+  text-decoration: none;
+}
+.m-guide-link:hover {
+  text-decoration: underline;
+}
+.m-guide-marked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: auto;
+  font-size: 15px;
+}
+.m-guide-marked > svg {
+  flex: none;
+}
 .m-red {
   height: 36px;
   padding: 0 16px;
   border-radius: 4px;
-  background: var(--m-danger);
+  background: var(--m-danger-ground);
   color: var(--m-on-accent);
   font-weight: 700;
 }

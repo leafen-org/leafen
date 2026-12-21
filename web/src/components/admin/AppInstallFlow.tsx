@@ -86,7 +86,7 @@ export function AppInstallFlow({ session, catalogId, appId, file, github, name, 
         onInstalled(name);
       }
     } catch (failure) {
-      setError(appPackageRefusal(failure, t, t("apps.changeFailed")));
+      setError(appPackageRefusal(failure, t, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }

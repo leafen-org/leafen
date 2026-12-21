@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} is uit. Leafen wat van sy skyfbeeld of van die aflaai-plek oopgemaak is, kan homself nie bywerk nie: skuif dit na Applications en maak dit weer oop.",
     "insideZip": "Leafen {{version}} is uit. Leafen wat van binne sy zip oopgemaak is, kan homself nie bywerk nie: pak die zip uit en maak Leafen dan uit die uitgepakte gids oop.",
     "folderLocked": "Leafen {{version}} is uit. Hierdie gebruiker kan nie die gids verander waarin Leafen is nie, so laai die nuwe weergawe af en vervang dit.",
+    "byHand": "Leafen {{version}} is beskikbaar. Kry dit van die aflaaibladsy en installeer dit.",
+    "byHandSecurity": "'n Sekuriteitsopdatering, Leafen {{version}}, is beskikbaar. Kry dit van die aflaaibladsy en installeer dit.",
     "update": "Opdateer",
     "serverNewer": "Hierdie bediener gebruik Leafen {{version}}. Dateer die app op om tred te hou met sy nuwe funksies en skakels.",
     "serverNewerHere": "Hierdie bediener gebruik Leafen {{version}}, nuwer as hierdie app. As jy die app opdateer, kan dit hierdie adres open.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} is ’n ander Leafen-bediener. Voer die nuwe adres van hierdie een in.",
         "unproven": "{{host}} het nie gewys dat dit hierdie bediener is nie, so hierdie oortjie het niks daarheen gestuur nie. Kontroleer die adres by ’n administrateur.",
         "locked": "Veranderinge wat op hierdie toestel met jou wagfrase gesluit is, kan nie saam na {{host}} gaan nie. Ontsluit dit eers om dit saam te neem, of druk weer om sonder hulle voort te gaan.",
-        "services": "Lêers wat vanlyn in hierdie blaaier verander is, is nog nie op die bediener nie. Hulle bly by hierdie adres en kan nie saam na {{host}} gaan nie. Druk weer om sonder hulle voort te gaan.",
+        "services": "Iets wat in Messenger, Drive of Office in hierdie blaaier gelaat is, is nog nie op die bediener nie. Dit bly by hierdie adres en kan nie saam na {{host}} toe gaan nie. Druk weer om sonder dit voort te gaan.",
+        "servicesUnknown": "Hierdie blaaier se berging het nie geantwoord nie, so dit kon nie nagegaan word of iets wat hier in Boodskapper, Skyf of Office gelaat is, nog nie op die bediener is nie. Enigiets soos dit bly by hierdie adres en kan nie saam na {{host}} gaan nie. Druk weer om sonder dit voort te gaan.",
         "unsent": "Sommige van hierdie oortjie se veranderinge het nog nie {{host}} bereik nie. Probeer weer; tot dan bly hulle in hierdie oortjie.",
         "failed": "Kon nie hierdie bladsy by {{host}} oopmaak nie. Probeer weer."
       }

@@ -71,3 +71,17 @@ const BARE_NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/iu;
 export function writtenBare(address: string) {
   return BARE_NAME.test(address);
 }
+
+// The stops an address written as words leaves as words at its end ("see example.com.").
+const END_STOPS = ".,;:!?";
+
+/**
+ * Words with the stops at their end (END_STOPS) left off. Read from the end
+ * a character at a time, so a long run of stops costs no more than its
+ * length, whatever comes after it.
+ */
+export function withoutEndStops(words: string) {
+  let end = words.length;
+  while (end > 0 && END_STOPS.includes(words[end - 1]!)) end -= 1;
+  return words.slice(0, end);
+}

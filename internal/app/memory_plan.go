@@ -10,10 +10,10 @@ import (
 // machine grew to 5.2 GB in caches sized for any machine — a 32 MB page
 // cache for each of about fifty connections and a 2 GB memory map), in one
 // place: what its container allows, else LEAFEN_MEMORY_LIMIT, else half of
-// this machine's memory (at least 2 GiB, as the Docker hint gives), else
-// 1.5 GiB. SQLite's page cache, memory map and lookaside, the data
-// connections, the Go runtime's soft limit and photo previews are sized
-// from it: a large machine keeps what it had, a small NAS takes less.
+// this machine's memory (at least 2 GiB, as the Docker hint gives, at most
+// all of it), else 1.5 GiB. SQLite's page cache, memory map and lookaside,
+// the data connections, the Go runtime's soft limit and photo previews are
+// sized from it: a large machine keeps what it had, a small NAS takes less.
 //
 // Each connection to the data database holds the whole schema in memory
 // once it has run a statement — over three thousand tables, indexes and
@@ -64,7 +64,12 @@ var serverMemoryLimit = sync.OnceValues(func() (int64, string) {
 		}
 	}
 	if total, ok := hostMemoryBytes(); ok && total > 0 {
-		return max(memoryDefaultLimitFloorMiB*memoryMiB, total/2), "half of this machine's memory"
+		// Never more than the machine has: a 1 GiB machine planned for its
+		// caches and connections as for 2 GiB.
+		if planned := max(memoryDefaultLimitFloorMiB*memoryMiB, total/2); planned < total {
+			return planned, "half of this machine's memory"
+		}
+		return total, "this machine's memory"
 	}
 	return serverMemoryDefaultLimit, "the default"
 })

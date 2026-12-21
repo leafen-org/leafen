@@ -279,7 +279,9 @@ func readPublicContentSnapshotTransaction(
 			response.LinkRole = role
 		}
 	}
-	return response, nil
+	// The pictures other sites keep that it draws (public_content_pictures.go).
+	response.Pictures, err = publicPictureSignatures(app, response)
+	return response, err
 }
 
 func searchPublicSiteContent(
@@ -366,6 +368,9 @@ func searchPublicSiteContentTransaction(
 	response := publicContentSearchResponse{
 		SearchResults: results, HasMore: hasMore,
 		SourceRevision: authorization.SourceRevision, CustomEmoji: customEmoji, Hits: hits,
+	}
+	if response.Pictures, err = publicPictureSignatures(app, results); err != nil {
+		return publicContentSearchResponse{}, err
 	}
 	if hasMore {
 		next, err := encodePublicContentCursor(publicContentCursor{

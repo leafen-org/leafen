@@ -10,7 +10,7 @@ import { ReadFailed, whyWords } from "./FailedLine";
 import { sendFiles } from "./sendFiles";
 import * as I from "./icons";
 import { dayLabel } from "./Message";
-import { Faces, lineText } from "./mrkdwn";
+import { Faces, lineText, useNamesInLines } from "./mrkdwn";
 import { scheduleChoices } from "./schedule";
 import { Catch } from "./Under";
 import type { Draft } from "./useDrafts";
@@ -38,6 +38,8 @@ export function Outbox(props: {
   placeName: (channel: string) => { name: string; isChannel: boolean };
   onOpen: (channel: string) => void;
   removeDraft: (id: string) => Promise<void>;
+  // A message left here that wasn't sent, sent again (leftSends.ts).
+  onSendAgain: (id: string) => void;
   saveDraft: (channel: string, thread: string, text: string, blocks: string) => Promise<boolean>;
   reloadScheduled: () => Promise<void>;
   // A scheduled message opened to edit, as Slack's "new message" view.
@@ -80,7 +82,7 @@ export function Outbox(props: {
       draft.id,
       async () => {
         if (draft.files.length === 0) return posted(draft.channel, draft.text, blocksOf(draft), draft.thread || undefined);
-        const files = draft.files.map(({ id, name, media, thumb }) => ({ id, title: name, ...(media && { media }), ...(thumb && { thumb }) }));
+        const files = draft.files.map(({ id, name, size, media, thumb }) => ({ id, name, size, title: name, ...(media && { media }), ...(thumb && { thumb }) }));
         const why = await sendFiles(draft.channel, draft.thread || undefined, draft.text, blocksOf(draft), files);
         return why ? { ok: false, error: why } : { ok: true };
       },
@@ -162,6 +164,7 @@ export function Outbox(props: {
   const sendsAt = (at: Date) =>
     t("sendAtLabel", { when: at.toDateString() === new Date().toDateString() ? t("todayAt", { time: clock.format(at) }) : `${dayLabel(t, language, at)} ${clock.format(at)}` });
 
+  useNamesInLines();
   const firstLine = (text: string) => lineText(text, props.names);
   // A row's place (its icon and name, a thread's as its channel's) and the
   // first line of its words under it.
@@ -261,8 +264,13 @@ export function Outbox(props: {
               <div role="listitem" className="m-channel-item" onClick={() => (picking ? pickOne(draft.id) : props.onOpen(draft.channel))}>
                 {place(draft.channel, draft.text.trim() ? draft.text : t("filesInDraft", { count: draft.files.length }), draft.thread)}
                 {failedRow?.id === draft.id && <span className="m-outbox-failed" role="alert">{whyWords(t, failedRow.why)}</span>}
+                {draft.left && <span className={draft.left === "not" ? "m-outbox-failed" : "m-outbox-waits"}>{t(draft.left === "not" ? "leftNotSent" : "leftSending")}</span>}
                 <span className="m-outbox-when">{when(new Date(draft.updated * 1000))}</span>
-                {!picking && <span className="m-outbox-tools m-pick">
+                {!picking && draft.left === "not" && <span className="m-outbox-tools m-pick">
+                  {tool(t("delete"), <I.Trash size={16} />, () => void props.removeDraft(draft.id))}
+                  {tool(t("leftSendAgain"), <I.Send size={16} />, () => props.onSendAgain(draft.id))}
+                </span>}
+                {!picking && !draft.left && <span className="m-outbox-tools m-pick">
                   {tool(t("deleteDraft"), <I.Trash size={16} />, () => void props.removeDraft(draft.id))}
                   {tool(t("editDraft"), <I.Compose size={16} />, () => props.onOpen(draft.channel))}
                   {tool(t("scheduleMessage"), <I.Clock size={16} />, () => setMenu(menu === draft.id ? "" : draft.id))}

@@ -14,7 +14,10 @@ import (
 // (account.AppRevocations, read with the catalogs every six hours). A revoked
 // package isn't installed, and an installed one stops at once, as paused,
 // with a notice to the administrators; it doesn't run again while it stays
-// revoked. Its data and who may use it stay, as for a pause.
+// revoked. Its data and who may use it stay, as for a pause, and so does the
+// pause once it is revoked no more — another version installed, or the
+// revocation taken back —, until the administrator turns it on, as with any
+// other pause.
 
 const (
 	pausedRevoked = "revoked"
@@ -39,6 +42,19 @@ func (service *Service) revokedWhy(ctx context.Context, app *installed) string {
 	return service.revocations(ctx).Revoked(app.signedBy, app.digest)
 }
 
+// stillRevoked is revokedWhy for an app stopped as revoked, which isn't taken
+// for one revoked no more where what the catalogs revoke can't be read.
+func (service *Service) stillRevoked(ctx context.Context, app *installed) (string, error) {
+	if app.paused != pausedRevoked || service.checks.Revocations == nil {
+		return service.revokedWhy(ctx, app), nil
+	}
+	revoked, err := service.checks.Revocations(ctx)
+	if err != nil {
+		return "", err
+	}
+	return revoked.Revoked(app.signedBy, app.digest), nil
+}
+
 // applyRevocations stops each installed app the trusted catalogs revoke,
 // and says whether it could read what they revoke.
 func (service *Service) applyRevocations(ctx context.Context) bool {
@@ -49,17 +65,20 @@ func (service *Service) applyRevocations(ctx context.Context) bool {
 	if err != nil {
 		return false
 	}
+	due := func(app *installed) bool {
+		return app.paused != pausedRevoked && revoked.Revoked(app.signedBy, app.digest) != ""
+	}
 	for _, app := range service.installedApps() {
-		if app.paused == pausedRevoked || revoked.Revoked(app.signedBy, app.digest) == "" {
+		if !due(app) {
 			continue
 		}
-		stopped, err := service.pause(ctx, app.manifest.Slug, pausedRevoked)
+		stopped, err := service.pause(ctx, app.manifest.Slug, pausedRevoked, due)
 		if err != nil || service.checks.TellAdministrators == nil {
 			continue
 		}
 		// dropped write: the app is stopped all the same, and its line in the list of apps says why to the administrator
 		_ = service.checks.TellAdministrators(ctx, account.AppAdministratorNotice{Kind: account.AppRevoked,
-			Key: actorID(app.manifest.ID) + ":" + app.digest, Names: stopped.manifest.Name, Target: adminPage(stopped.manifest.Slug)})
+			Key: actorID(stopped.manifest.ID) + ":" + stopped.digest, Names: stopped.manifest.Name, Target: adminPage(stopped.manifest.Slug)})
 	}
 	return true
 }

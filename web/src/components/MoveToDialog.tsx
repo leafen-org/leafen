@@ -255,7 +255,7 @@ export function MoveToDialog({
     const placeChanged = !before || alsoPageIds.length > 0 || before.parentId !== movedPage.parentId
       || (before.teamspaceId ?? "") !== (movedPage.teamspaceId ?? "");
     if (before && alsoPageIds.length === 0 && placeChanged) {
-      noteChangeStep(movedPage.id, sending, (forward) => moveTo(forward ? movedPage : before).then(() => true, () => false), { notice: "move" });
+      noteChangeStep(movedPage.id, sending, (forward) => moveTo(forward ? movedPage : before).then(() => true, () => false), { notice: "move", shown: true });
     }
     // Databases chosen with the pages follow them onto the page they went under (MovedAlong).
     const blocks = along && !place.top ? along.move(place.pageId) : null;
@@ -533,8 +533,8 @@ export function MoveToDialog({
     />
   ) : null;
   const copyNotice = copying ? <p className={styles.copyNotice}><WarningFillIcon size="small" aria-hidden="true" />{t(row ? "moveToDialog:copy.notice" : "moveToDialog:move.notice")}</p> : null;
-  // A search that finds nothing says so and offers nothing else, once it has answered.
-  const nothingFound = options.length === 0 && databases.length === 0 && (!query.trim() || titleSearchComplete);
+  // A search that finds nothing says so and offers nothing else, once it has answered; before one, nothing was asked (MoveListRows).
+  const nothingFound = options.length === 0 && databases.length === 0 && Boolean(query.trim()) && titleSearchComplete;
   if (phone) {
     return <MoveToPhoneSheet query={query} onQuery={setQuery} notice={copyNotice} foot={workspacePicker} onClose={() => close()} nothingFound={nothingFound}
       owner={{ id: session.user.id, name: session.user.name.trim() || session.user.email }}
@@ -561,7 +561,7 @@ export function MoveToDialog({
           onPointerLeave={() => { if (!query.trim() && !asking) picker.state.selectionManager.setFocusedKey(null); }}>
           {/* The databases found stand under "페이지" among the pages, each saying where it is as a page does. */}
           <MoveListRows rows={listed} state={picker.state} owner={{ id: session.user.id, name: session.user.name.trim() || session.user.email }}
-            heading={(group) => t(`moveToDialog:results.${group}`)}
+            heading={(group) => t(`moveToDialog:results.${group}`)} searching={Boolean(query.trim())}
             onToggle={query.trim() ? undefined : (key) => setExpanded((current) => toggledMoveRow(current, key))}
             database={(row) => <MoveDatabaseOption key={row.key} itemKey={row.key} state={picker.state} database={row.database}
               location={query.trim() ? databaseLocation(row.database) : []} />} />

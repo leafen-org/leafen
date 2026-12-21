@@ -56,6 +56,18 @@ function idIndex(graph: Pick<ContentGraph, "blocks">): IdIndex {
   return index;
 }
 
+/**
+ * A graph's blocks by ID — the last of one that stands twice — and by
+ * parent, in order, with each one's place among its siblings: not to be
+ * changed.
+ */
+export function editorBlockLookups(blocks: readonly GraphBlock[]) {
+  const graph = { blocks } as ContentGraph, { byParent: children, place } = childIndex(graph), { byId, repeated } = idIndex(graph);
+  return { byId: repeated ? new Map(blocks.map((block) => [block.id, block])) : byId, children, place } as {
+    byId: ReadonlyMap<string, GraphBlock>; children: ReadonlyMap<string | null, readonly GraphBlock[]>; place: ReadonlyMap<string, number>;
+  };
+}
+
 /** The graph's block of this ID: the first of it, as a search through its blocks finds. */
 export function editorBlockById(graph: Pick<ContentGraph, "blocks">, id: string): GraphBlock | undefined {
   return idIndex(graph).byId.get(id);

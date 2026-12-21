@@ -98,14 +98,17 @@ func resolveNotionMarkdownWorkspaceTargets(
 	if err := resolveNotionMarkdownCalloutIcons(app, workspaceID, operations); err != nil {
 		return err
 	}
-	return notionWriteTargetsHere(app, workspaceID, updates, operations)
+	return newMCPAddressLinksHere(app, workspaceID).write(updates, operations)
 }
 
 // notionWriteTargetsHere points the links and the page, database and data
 // source mentions a write holds here, in its text (updates) and its blocks'
 // table cells and captions (notionAddressLinksHere).
 func notionWriteTargetsHere(app core.App, workspaceID string, updates []graphTextUpdate, operations []graphOperation) error {
-	here := newNotionAddressLinksHere(app, workspaceID)
+	return newNotionAddressLinksHere(app, workspaceID).write(updates, operations)
+}
+
+func (here *notionAddressLinksHere) write(updates []graphTextUpdate, operations []graphOperation) error {
 	for index := range updates {
 		if _, err := here.spans(updates[index].Spans); err != nil {
 			return err
@@ -121,9 +124,12 @@ func notionWriteTargetsHere(app core.App, workspaceID string, updates []graphTex
 type notionAddressLinksHere struct {
 	app         core.App
 	workspaceID string
-	links       map[string]string
-	mentioned   map[string]notionMentionedHere
-	sources     map[string]string
+	// mcp is whether the MCP's tools write them, which read a link back in a
+	// form of their own (ownHandedOutLink).
+	mcp       bool
+	links     map[string]string
+	mentioned map[string]notionMentionedHere
+	sources   map[string]string
 }
 
 func newNotionAddressLinksHere(app core.App, workspaceID string) *notionAddressLinksHere {
@@ -131,6 +137,14 @@ func newNotionAddressLinksHere(app core.App, workspaceID string) *notionAddressL
 		app: app, workspaceID: workspaceID, links: map[string]string{}, mentioned: map[string]notionMentionedHere{},
 		sources: map[string]string{},
 	}
+}
+
+// newMCPAddressLinksHere is newNotionAddressLinksHere for what the MCP's
+// tools write.
+func newMCPAddressLinksHere(app core.App, workspaceID string) *notionAddressLinksHere {
+	here := newNotionAddressLinksHere(app, workspaceID)
+	here.mcp = true
+	return here
 }
 
 // spans points the spans' links and mentions here, in place, and tells
@@ -166,7 +180,7 @@ func (here *notionAddressLinksHere) address(link string) (string, error) {
 	if pointed, found := here.links[link]; found {
 		return pointed, nil
 	}
-	pointed, err := notionAddressHere(here.app, here.workspaceID, link)
+	pointed, err := notionAddressHere(here.app, here.workspaceID, link, here.mcp)
 	if err == nil {
 		here.links[link] = pointed
 	}
@@ -240,10 +254,10 @@ func (here *notionAddressLinksHere) operations(operations []graphOperation) erro
 // of what answers to its ID in the workspace, or of what a Notion move made
 // from it there (notionMovedAddress), or else the address itself; for the
 // address this server handed out of a link to a page, that link
-// (ownHandedOutLink); for a path in the app, notionAppPathHere; any other as
-// it is.
-func notionAddressHere(app core.App, workspaceID, address string) (string, error) {
-	if kept := ownHandedOutLink(app, workspaceID, address); kept != "" {
+// (ownHandedOutLink, mcp the MCP's tools writing it); for a path in the app,
+// notionAppPathHere; any other as it is.
+func notionAddressHere(app core.App, workspaceID, address string, mcp bool) (string, error) {
+	if kept := ownHandedOutLink(app, workspaceID, address, mcp); kept != "" {
 		return kept, nil
 	}
 	if notionMarkdownNotionWebAddress(address) == "" {

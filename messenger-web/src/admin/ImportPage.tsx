@@ -3,7 +3,8 @@
 // come and where to —, then brought in while everyone goes on working.
 import { useEffect, useRef, useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { Confirm } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -15,7 +16,12 @@ import { AdminHead, type AdminShared } from "./AdminPage";
 
 type Person = { id: string; name: string; email?: string; bot?: boolean; gone?: boolean; as?: string };
 type Channel = { id: string; name: string; kind: "public" | "private" | "im" | "mpim"; archived?: boolean; members: number; days: number; into: string; done?: boolean; messages: number };
-type Plan = { people?: Person[]; channels?: Channel[]; files: boolean; messages: number; files_brought: number; files_left: number; error?: string };
+// traced: what it brings can be taken back (Reverse Import); removing: it
+// is being; removed: when it was.
+type Plan = {
+  people?: Person[]; channels?: Channel[]; files: boolean; messages: number; files_brought: number; files_left: number; error?: string;
+  traced?: boolean; removing?: number; removed?: number;
+};
 // resumable: its export is still kept, to start or go on with; one refused,
 // or thrown away, stays among them canceled, as Slack's do, with none.
 type Import = { id: string; status: "queued" | "running" | "completed" | "failed" | "canceled"; date_created: number; date_finished?: number; plan: Plan; resumable?: boolean };
@@ -86,6 +92,7 @@ function OneImport(props: AdminShared & { one: Import; targets: Target[]; onBack
   const [files, setFiles] = useState(plan.files);
   const [why, setWhy] = useState("");
   const [dropping, setDropping] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const choosing = (one.status === "queued" || one.status === "failed" || one.status === "canceled") && one.resumable !== false;
   const call = async (method: string, args: Record<string, string> = {}) => {
     setWhy("");
@@ -109,6 +116,9 @@ function OneImport(props: AdminShared & { one: Import; targets: Target[]; onBack
           <button type="button" className="m-plain" onClick={props.onBack}>{t("kitBack")}</button>
           {one.status === "queued" && <button type="button" className="m-plain" onClick={() => setDropping(true)}>{t("importDrop")}</button>}
           {one.status === "running" && <button type="button" className="m-plain" onClick={() => void call("imports.cancel")}>{t("importStop")}</button>}
+          {plan.traced && one.status !== "running" && one.status !== "queued" && !plan.removed && (
+            <button type="button" className="m-plain" disabled={!!plan.removing} aria-busy={!!plan.removing || undefined} onClick={() => setRemoving(true)}>{t("importRemove")}</button>
+          )}
           {choosing && <button type="button" className="m-green" onClick={() => void start()}>{t(one.status === "queued" ? "importStart" : "importGoOn")}</button>}
         </span>
       </AdminHead>
@@ -120,7 +130,7 @@ function OneImport(props: AdminShared & { one: Import; targets: Target[]; onBack
         </div>
       )}
       {one.status === "completed" && (plan.files_brought > 0 || plan.files_left > 0) && <p>{t("importFiles", { count: plan.files_brought })}{plan.files_left > 0 && ` ${t("importFilesLeft", { count: plan.files_left })}`}</p>}
-      {one.status === "completed" && (
+      {one.status === "completed" && !plan.removed && (
         <section className="m-admin-chosen">
           <h2>{t("importChannels", { count: coming.length })}</h2>
           {coming.map((channel) => (
@@ -171,8 +181,12 @@ function OneImport(props: AdminShared & { one: Import; targets: Target[]; onBack
           <label className="m-admin-check"><input type="checkbox" checked={files} onChange={(event) => setFiles(event.target.checked)} /> <span>{t("importBringFiles")}<br /><small className="m-dim">{t("importBringFilesHelp")}</small></span></label>
         </>
       )}
-      {dropping && <Confirm t={t} danger title={t("importDrop")} help={t("importDropHelp")} yes={t("importDrop")} onClose={() => setDropping(false)} onYes={() => (setDropping(false),
-        void call("imports.cancel").then((went) => went && props.onBack()))} />}
+      {dropping && <Confirm t={t} danger title={t("importDropTitle")} help={t("importDropHelp")} yes={t("importDropTitle")} no={t("importDropNo")} onClose={() => setDropping(false)}
+        onYes={() => (setDropping(false), void call("imports.cancel").then((went) => went && props.onBack()))} />}
+      {removing && (
+        <Confirm t={t} danger title={t("importRemoveAsk")} yes={t("importRemove")} onClose={() => setRemoving(false)} onYes={() => (setRemoving(false), void call("imports.remove"))}
+          help={t("importRemoveHelp", { date: new Intl.DateTimeFormat(props.language, { dateStyle: "long", timeStyle: "short" }).format(new Date((one.date_finished || one.date_created) * 1000)) })} />
+      )}
     </>
   );
 }
@@ -188,7 +202,7 @@ function Unclaimed(props: AdminShared) {
   const load = async () => {
     const answer = await callMethod("imports.people.list");
     if (answer.ok) setLeft(list<Left>(answer, "people") ?? []);
-    else say(whyWords(t, answer.error));
+    else sayWhy(answer.error);
   };
   useEffect(() => void load(), []);
   useLive((event) => {
@@ -197,7 +211,8 @@ function Unclaimed(props: AdminShared) {
   if (left.length === 0) return null;
   const claim = async (from: Left, to: string) => {
     const answer = await callMethod("imports.people.claim", { imported: from.id, user: to });
-    say(answer.ok ? t("importClaimed", { name: from.name }) : whyWords(t, answer.error));
+    if (answer.ok) say(t("importClaimed", { name: from.name }));
+    else sayWhy(answer.error);
     void load();
   };
   return (

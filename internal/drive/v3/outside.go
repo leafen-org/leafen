@@ -37,7 +37,7 @@ func (api *API) shutFrom(ctx context.Context, q querier, person member, owner st
 		return false, nil
 	}
 	if person.anonymous() {
-		published, err := api.publishedBy(ctx, owner)
+		published, err := person.publishedOnce(owner, func() (bool, error) { return api.publishedBy(ctx, owner) })
 		return !published, err
 	}
 	if blocked, err := api.blockedBetween(ctx, q, person, owner); err != nil || blocked {

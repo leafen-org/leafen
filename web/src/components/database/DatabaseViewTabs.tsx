@@ -236,7 +236,7 @@ export function DatabaseViewTabs({
   const tabsState = useTabListState({ items: visible, selectedKey: snapshot.activeView.id,
     onSelectionChange: key => { const view = snapshot.views.find(view => view.id === key); if (view) selectView(view); },
     children: view => <Item key={view.id} textValue={viewDisplayName(view)}>{viewDisplayName(view)}</Item> });
-  const { tabListProps } = useTabList({ "aria-label": labels.viewsFor(snapshot.displayTitle), keyboardActivation: "automatic" }, tabsState, rootRef);
+  const { tabListProps } = useTabList({ "aria-label": labels.viewsFor(surfaceDataSourceName(null, { id: "", title: snapshot.displayTitle })), keyboardActivation: "automatic" }, tabsState, rootRef);
 
   async function run<Result>(
     requestKey: string,
@@ -569,7 +569,7 @@ export function DatabaseViewTabs({
           readOnly={viewsReadOnly} actionsOpen={listActions?.viewId} onReorder={wiki?.reorder ?? ((source, target, side) => void dropView(source, target, side))}
           onActions={(view, element) => setListActions(current => current?.anchor === element ? null : { viewId: view.id, anchor: element })}
           onAddSource={addSource} addRefusal={atViewLimit}
-          label={projected.collapsed ? labels.viewsFor(snapshot.displayTitle) : labels.moreViews(overflow.length)}
+          label={projected.collapsed ? labels.viewsFor(surfaceDataSourceName(null, { id: "", title: snapshot.displayTitle })) : labels.moreViews(overflow.length)}
           open={Boolean(menuPlace)} onSelect={selectView}
           onAddView={!viewsReadOnly ? setAddRow : undefined} />}
         {menu.kind === "overflow" && addRow && <DatabaseViewAddBeside row={addRow} types={addTypes} wide={addWide}

@@ -322,8 +322,9 @@ func (api *API) followUp() bool {
 	}
 	// The reading keeps its own time, file by file.
 	texts, err := api.readTexts(context.Background())
+	suggestions, _ := turn(api.readSuggestions)
 	// The data protection rules ask what was read.
 	protects, _ := turn(api.protectTurn)
 	media, _ := turn(api.readMedia)
-	return notices || changes || texts && err == nil || media || protects || api.protection.raised.Swap(false)
+	return notices || changes || texts && err == nil || suggestions || media || protects || api.protection.raised.Swap(false)
 }

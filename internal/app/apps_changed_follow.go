@@ -5,8 +5,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The server's apps follow a change into everyone's open screens: an app
-// installed, updated, stopped, started, revoked, given to other people or
+// The server's apps follow a change into everyone's open screens: an app —
+// a page's, or one the platform installs (platform's change) — installed,
+// updated, stopped, started, revoked, given to other people or
 // taken from them — by its grants, or as people join or leave the
 // organization, the group or the workspaces it is given to
 // (appsChangedWithPeople) — put in the trash, restored or removed, by an
@@ -60,13 +61,23 @@ func appsChangedWithPeople(app core.App, organizationID string) {
 	if transaction := app.TxInfo(); transaction != nil {
 		transaction.OnComplete(func(err error) error {
 			if err == nil {
-				appsChanged()
+				appPeopleChanged()
 			}
 			return nil
 		})
 		return
 	}
+	appPeopleChanged()
+}
+
+// appPeopleChanged tells as appsChanged does, and ends, behind the change,
+// what someone who left still has open in the apps given to the others: a
+// place in an app's room, and the guests they let in (appGrantCleanups).
+func appPeopleChanged() {
 	appsChanged()
+	for _, cleanup := range appGrantCleanups {
+		go cleanup("")
+	}
 }
 
 // appsChangedWithWorkspacePeople is appsChangedWithPeople for the

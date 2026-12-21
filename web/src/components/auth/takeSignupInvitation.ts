@@ -27,14 +27,15 @@ export type TakenInvitation = { pageId?: string; workspaceId?: string; place?: s
  * into otherwise, which the app then opens on (openTakenInvitation) — or
  * null where the invitation isn't the account's, which is then said as before
  * (SignedInLinkNotice.tsx); refused hears why the take was refused, for a
- * link whose page is held a while.
+ * link whose page is held a while. withoutEmail is the person's word, given
+ * there, that the account using the invitation's address isn't theirs.
  */
 export async function takeSignupInvitation(
-  session: Session, token: string, refused?: (caught: unknown) => void,
+  session: Session, token: string, refused?: (caught: unknown) => void, withoutEmail = false,
 ): Promise<TakenInvitation | null> {
   if (!personalInvitation(token)) return null;
   try {
-    const taken = await api.takeSignupInvitation(session, token);
+    const taken = await api.takeSignupInvitation(session, token, withoutEmail);
     dropSignupInvitationFromAddress();
     return taken;
   } catch (caught) {

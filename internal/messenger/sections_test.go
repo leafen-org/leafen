@@ -62,7 +62,15 @@ func TestSidebarSections(t *testing.T) {
 			t.Fatalf("the section stayed: %v", raw)
 		}
 	}
-	if len(sections(member)) != 2 {
+	// The sidebar's own four, kept as each person leaves them: the apps' too.
+	ok(t, call(t, routes, member, "users.channelSections.update", map[string]string{"channel_section_id": "recent_apps", "filter": "all", "is_collapsed": "true"}), "update apps")
+	apps := map[string]any{}
+	for _, raw := range sections(member) {
+		if section := raw.(map[string]any); section["type"] == "recent_apps" {
+			apps = section
+		}
+	}
+	if len(sections(member)) != 4 || apps["filter"] != "all" || apps["is_collapsed"] != true {
 		t.Fatalf("another person's sections: %v", sections(member))
 	}
 }

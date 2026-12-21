@@ -8,8 +8,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { callMethod, list } from "./api";
 import type { ConversationObject } from "./conversationsWire.generated";
 import { useLive } from "./liveBus";
+import { keepBots } from "./botPeople";
 import { keepOutsiders } from "./outsiders";
 import { keepMentionNames, shownName } from "./quick";
+import { readPeople, readPeopleByID } from "./readPeople";
 
 export type Profile = {
   real_name?: string;
@@ -20,6 +22,8 @@ export type Profile = {
   email?: string;
   name_pronunciation?: string;
   // How they say their name in their own voice (users.setNameRecording).
+  // The photo people of other organizations are shown, where it is another.
+  outside_image_512?: string;
   name_recording?: { url: string; duration: number; samples: number[] };
   start_date?: string;
   status_text?: string;
@@ -27,8 +31,9 @@ export type Profile = {
   status_emoji?: string;
   status_expiration?: number;
   image_512?: string;
-  // The app a bot is of.
+  // The app a bot is of, and its ID as a bot.
   api_app_id?: string;
+  bot_id?: string;
 };
 export type User = {
   id: string;
@@ -45,6 +50,8 @@ export type User = {
   is_ultra_restricted?: boolean;
   // Someone of another server's organization, met in a shared channel.
   is_external?: boolean;
+  // The organization they are of.
+  team_id?: string;
   // Invited by address and not come yet, as Slack's invited members.
   is_invited_user?: boolean;
   tz?: string;
@@ -94,13 +101,14 @@ export function statusOf(user: User): { emoji: string; text: string; canonical: 
   return { emoji: profile.status_emoji ?? "", text: profile.status_text ?? "", canonical: profile.status_text_canonical ?? "", expires };
 }
 
+// How long those a failed read left out wait to be asked again.
+const ASK_AGAIN = 30_000;
+
 export function usePeople(o: { ready: boolean; rename: (user: User, name: string) => void }) {
   const [users, setUsers] = useState<Record<string, User>>({});
   const load = useCallback(async () => {
-    // Those of other organizations met in shared channels too (users.list leaves them out for others, as Slack's).
-    const answer = await callMethod("users.list", { include_external: "true" });
-    const members = list<User>(answer, "members");
-    if (members) setUsers(Object.fromEntries(members.map((user) => [user.id, user])));
+    const read = await readPeople<User>();
+    if (read.ok) setUsers(Object.fromEntries(read.items.map((user) => [user.id, user])));
   }, []);
   useEffect(() => {
     if (o.ready) void load();
@@ -109,27 +117,47 @@ export function usePeople(o: { ready: boolean; rename: (user: User, name: string
     setUsers((now) => ({ ...now, [user.id]: user }));
     keepMentionNames([user]);
     keepOutsiders([user]);
+    keepBots([user]);
     o.rename(user, shownName(user));
   };
   // Someone not known yet — of another organization, met as a shared
   // channel is joined, as they come into one, or as they write — is read at
   // once, never drawn by their ID, nor without saying they are outside,
-  // until the page is read again.
+  // until the page is read again: those met together in one call
+  // (users.infos, a hundred to a call), never one call each. One that isn't
+  // there for the reader (Slackbot, someone gone) is asked once; those a
+  // read that failed left out are asked again a while later.
   const asked = useRef(new Set<string>());
+  const waiting = useRef(new Set<string>());
+  const soon = useRef(0);
   const known = useRef(users);
   known.current = users;
+  const ask = async () => {
+    soon.current = 0;
+    const ids = [...waiting.current];
+    waiting.current.clear();
+    const { read, failed } = await readPeopleByID<User>(ids);
+    read.forEach(put);
+    if (failed.length === 0) return;
+    failed.forEach((id) => asked.current.delete(id));
+    window.setTimeout(() => meet(failed), ASK_AGAIN);
+  };
   const meet = (ids: unknown[]) => {
     if (Object.keys(known.current).length === 0) return;
     for (const id of ids) {
       if (typeof id !== "string" || !id.startsWith("U") || known.current[id] || asked.current.has(id)) continue;
       asked.current.add(id);
-      void callMethod("users.info", { user: id }).then((answer) => {
-        const user = answer.ok ? (answer.user as User | undefined) : undefined;
-        // One that can't be read (Slackbot, someone gone) is asked once.
-        if (user?.id) put(user);
-      });
+      waiting.current.add(id);
     }
+    if (waiting.current.size > 0 && !soon.current) soon.current = window.setTimeout(() => void ask(), 0);
   };
+  // A shared channel's members, met as it is joined; asked again a while later where they couldn't be read.
+  const meetIn = (channel: string) =>
+    void callMethod("conversations.members", { channel }).then((answer) => {
+      const members = list(answer, "members");
+      if (members) meet(members);
+      else window.setTimeout(() => meetIn(channel), ASK_AGAIN);
+    });
   useLive((event) => {
     if (event.type === "user_change" && event.user && typeof event.user === "object") put(event.user as User);
     // A change of one's own drawn before the server has it (and drawn back
@@ -141,9 +169,7 @@ export function usePeople(o: { ready: boolean; rename: (user: User, name: string
     else if (event.type === "member_joined_channel" || event.type === "message") meet([event.user, event.inviter]);
     else if (event.type === "channel_joined") {
       const joined = event.channel as ConversationObject | undefined;
-      if (joined?.id && joined.is_ext_shared) {
-        void callMethod("conversations.members", { channel: joined.id }).then((answer) => meet(list(answer, "members") ?? []));
-      }
+      if (joined?.id && joined.is_ext_shared) meetIn(joined.id);
     }
   });
   // A status goes as its time ends, with nothing said of it: drawn then.

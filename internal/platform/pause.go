@@ -38,7 +38,8 @@ func (app *installed) runs() bool { return app.paused == "" }
 // pausedRefusal is how a paused app's run is answered.
 func pausedRefusal(app *installed) (status int, code, message string) {
 	if app.paused == pausedRevoked {
-		return http.StatusServiceUnavailable, "app_paused", "A catalog this server trusts revoked this app, so it doesn't run."
+		return http.StatusServiceUnavailable, "app_paused",
+			"This app is stopped: a catalog this server trusts revoked it, or a version of it before this one. The server's administrator can turn on a version that isn't revoked."
 	}
 	if app.paused == pausedForRefusals {
 		return http.StatusServiceUnavailable, "app_paused",
@@ -48,25 +49,38 @@ func pausedRefusal(app *installed) (status int, code, message string) {
 }
 
 // pause pauses an installed app, or runs it again with why "", keeping it
-// through a restart.
-func (service *Service) pause(ctx context.Context, slug, why string) (*installed, error) {
-	if _, err := service.db.ExecContext(ctx, `UPDATE apps SET paused = ? WHERE slug = ?`, why, slug); err != nil {
+// through a restart. due says whether it still is to, by how the app stands
+// as it is done: another pause, or another version, may have come first
+// (errOtherwise).
+func (service *Service) pause(ctx context.Context, slug, why string, due func(app *installed) bool) (*installed, error) {
+	app, err := service.change(slug, func(now *installed) (*installed, error) {
+		if now == nil {
+			return nil, errAppGone
+		}
+		if !due(now) {
+			return nil, errOtherwise
+		}
+		if _, err := service.db.ExecContext(ctx, `UPDATE apps SET paused = ? WHERE slug = ?`, why, slug); err != nil {
+			return nil, err
+		}
+		next := *now
+		next.paused = why
+		return &next, nil
+	})
+	if err != nil {
 		return nil, err
 	}
-	service.mu.Lock()
-	defer service.mu.Unlock()
-	app, held := service.apps[slug]
-	if !held {
-		return nil, errors.New("no such installed app")
-	}
-	changed := *app
-	changed.paused = why
-	service.apps[slug] = &changed
-	// A stopped app's rooms close, guests and all (rooms.go).
+	// It hears the changes in its places only while it runs (tables.go).
+	service.watchTables(slug)
+	// A stopped app's rooms close, guests and all, and its guests' sessions end (rooms.go).
 	if why != "" {
-		go service.closeRooms(app.manifest.ID)
+		go func() {
+			service.closeRooms(app.manifest.ID)
+			// dropped write: a session left is refused while the app is stopped (guestLinkStands)
+			_ = service.endGuestSessions(context.WithoutCancel(ctx), app.manifest.ID, "")
+		}()
 	}
-	return &changed, nil
+	return app, nil
 }
 
 // adminPause pauses an installed app, or turns it on again:
@@ -83,23 +97,32 @@ func (service *Service) adminPause(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusBadRequest, "pause_invalid", `Pausing an app takes {"app": "app:<slug>", "paused": true}, or false to turn it on again.`)
 		return
 	}
-	service.installing.Lock()
-	defer service.installing.Unlock()
 	slug, ok := appSlug(asked.App)
-	app, held := service.app(slug)
-	if !ok || !held {
+	if !ok {
 		refuse(response, http.StatusNotFound, "app_not_found", "No such installed app.")
 		return
 	}
-	if why := service.revokedWhy(request.Context(), app); why != "" && !asked.Paused {
-		refuse(response, http.StatusConflict, "app_revoked", "A catalog this server trusts revoked this app, so it can't run: "+why)
-		return
-	}
-	why := ""
+	why, revoked, unread := "", "", error(nil)
 	if asked.Paused {
 		why = pausedByAdministrator
 	}
-	if _, err := service.pause(request.Context(), slug, why); err != nil {
+	_, err := service.pause(request.Context(), slug, why, func(app *installed) bool {
+		if !asked.Paused {
+			revoked, unread = service.stillRevoked(request.Context(), app)
+		}
+		return revoked == "" && unread == nil
+	})
+	switch {
+	case errors.Is(err, errAppGone):
+		refuse(response, http.StatusNotFound, "app_not_found", "No such installed app.")
+		return
+	case unread != nil:
+		refuse(response, http.StatusServiceUnavailable, "revocations_unread", "Whether a catalog this server trusts still revokes this app couldn't be read, so it stays stopped. Try again.")
+		return
+	case revoked != "":
+		refuse(response, http.StatusConflict, "app_revoked", "A catalog this server trusts revoked this app, so it can't run: "+revoked)
+		return
+	case err != nil:
 		refuse(response, http.StatusInternalServerError, "pause_failed", "The app's state wasn't kept.")
 		return
 	}
@@ -172,7 +195,10 @@ func (service *Service) counted(ctx context.Context, appID string, status int) {
 	if !held || !app.runs() || !service.refusals.refused(app.manifest.Slug, time.Now()) {
 		return
 	}
-	stopped, err := service.pause(ctx, app.manifest.Slug, pausedForRefusals)
+	// One stopped meanwhile, for whatever reason, stays stopped for that.
+	stopped, err := service.pause(ctx, app.manifest.Slug, pausedForRefusals, func(now *installed) bool {
+		return now.manifest.ID == app.manifest.ID && now.runs()
+	})
 	if err != nil || service.checks.TellAdministrators == nil {
 		return
 	}

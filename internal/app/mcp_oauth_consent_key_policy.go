@@ -22,8 +22,12 @@ import (
 // the key policy of one organization at least of those it reaches.
 func admitMCPOAuthGrant(app core.App, workspaces []mcpGovernanceWorkspace, ownerID, resource string,
 	governance mcpGovernanceContext) error {
-	if err := assertMCPClientApprovedForWorkspaces(app, workspaces, governance); err != nil {
-		return err
+	// An agent's program granted for a person in no workspace reaches no
+	// organization's, to approve it there (agentReachesWithoutWorkspace).
+	if len(workspaces) > 0 || !oauthAgentReachesServices(app, ownerID, governance.ClientID, resource) {
+		if err := assertMCPClientApprovedForWorkspaces(app, workspaces, governance); err != nil {
+			return err
+		}
 	}
 	reached := make([]string, 0, len(workspaces))
 	for _, workspace := range workspaces {

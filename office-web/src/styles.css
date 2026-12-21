@@ -1,235 +1,5 @@
-/* Colours are named once, here, in two sets: the original's, which the
-   office draws with, light and dark, and Leafen's light one, kept for a
-   browser that asks for it (the root's data-palette picks, appearance.ts).
-   Everywhere else a colour is named only by its token:
-   scripts/check-colors.mjs refuses one written outside these blocks, so a
-   set can change without touching a screen. */
-/* palette:start */
-:root, :root[data-palette="leafen"] {
-  --kind-folder: #8f8f8f;
-  --kind-shortcut: #5f6368;
-  --kind-word: #2b579a;
-  --kind-excel: #1e7145;
-  --kind-powerpoint: #c43e1c;
-  --kind-hangul: #1a73c8;
-  --kind-pdf: #d93025;
-  --kind-image: #d97706;
-  --kind-video: #c026d3;
-  --kind-audio: #7c3aed;
-  --kind-archive: #6b7280;
-  --kind-text: #4b5563;
-  --kind-file: #6b7280;
-  --home: #ffffff;
-  --rule: #d9d6d0;
-  --home-strip: #f3f2ef;
-  --bg: #f9f8f7;
-  --panel: #ffffff;
-  --text: #2c2c2b;
-  --muted: #6f6c67;
-  --line: #e6e5e3;
-  --hover: rgba(33, 27, 23, 0.05);
-  --selected: rgba(35, 131, 226, 0.14);
-  --accent: #1f6fc5;
-  --accent-soft: rgba(35, 131, 226, 0.14);
-  --nav-current: rgba(33, 27, 23, 0.08);
-  --chip-on: rgba(35, 131, 226, 0.14);
-  --danger: #c4423a;
-  --on-accent: #ffffff;
-  --on-color: #ffffff;
-  --paper: #ffffff;
-  --shade-20: rgba(0, 0, 0, 0.2);
-  --shade-8: rgba(0, 0, 0, 0.08);
-  --shade-25: rgba(0, 0, 0, 0.25);
-  --scrim: rgba(0, 0, 0, 0.32);
-  --shade-28: rgba(0, 0, 0, 0.28);
-  --shade-15: rgba(0, 0, 0, 0.15);
-  --shade-30: rgba(0, 0, 0, 0.3);
-  --avatar: #7d7a75;
-  --ok: #188038;
-  --amber-soft: #ffefc2;
-  --amber-ink: #9a6700;
-  --peach-soft: #fde3d6;
-  --good-soft: #d8f0dd;
-  --good-ink: #146c2e;
-  --bad-soft: #fbe0dd;
-  --bad-ink: #8c1d18;
-  --open-soft: #ceead6;
-  --open-ink: #137333;
-  --art-1: #f8d6c3;
-  --art-2: #c9dcf7;
-  --art-3: #cbe8d0;
-  --toast-bg: #2c2c2b;
-  --toast-ink: #f0efed;
-  --toast-action: #7db7f0;
-  --preview-bg: rgba(32, 33, 36, 0.92);
-  --preview-ink: #e8eaed;
-  --preview-line: rgba(255, 255, 255, 0.3);
-  --paper-ink: #1f1f1f;
-  --preview-panel: rgba(255, 255, 255, 0.06);
-  --print-ground: #d9d9d9;
-  --print-band: #474747;
-  --print-band-over: #5c5c5c;
-  --print-band-ink: #ffffff;
-  --print-line: #1a63d8;
-  --preview-hover: rgba(255, 255, 255, 0.12);
-  --on-color-hover: rgb(255 255 255 / 0.16);
-  --on-color-panel: rgb(255 255 255 / 0.92);
-  --sheen: rgb(255 255 255 / 0.18);
-  --theme-sky: #4f8ad8;
-  --theme-meadow: #3f9a6a;
-  --theme-dune: #c9883a;
-  --theme-rose: #c2577a;
-  --theme-slate: #5b6578;
-  --theme-violet: #7b5cc4;
-  --theme-teal: #2f8f94;
-  --theme-sunset: #d4643b;
-  /* The theme builder's band over the slide, dark in light and dark alike, as the original's. */
-  --builder-band: #303030;
-  --builder-ink: #f2f2f2;
-  --builder-muted: #c4c7c5;
-  --builder-button: #444746;
-  --builder-button-ink: #e1e3e1;
-  --builder-button-line: #747775;
-  /* A slide's frame in a deck's filmstrip read, as the original's. */
-  --deck-frame: #747775;
-  /* A colour picker's square, from no colour to the hue and from it to dark, in light and dark alike. */
-  --picker-white: #ffffff;
-  --picker-black: #000000;
-  --hue-0: #ff0000;
-  --hue-60: #ffff00;
-  --hue-120: #00ff00;
-  --hue-180: #00ffff;
-  --hue-240: #0000ff;
-  --hue-300: #ff00ff;
-  /* A file published to the web's page, light whatever the reader's theme, as the original's. */
-  --publish-band: #e8f0fe;
-  --publish-band-ink: #202124;
-  --publish-link: #1967d2;
-  --publish-rule: #cccccc;
-}
-:root[data-palette="original"], :root[data-theme="dark"] {
-  --kind-folder: #8f8f8f;
-  --kind-shortcut: #5f6368;
-  --kind-word: #2b579a;
-  --kind-excel: #1e7145;
-  --kind-powerpoint: #c43e1c;
-  --kind-hangul: #1a73c8;
-  --kind-pdf: #d93025;
-  --kind-image: #d97706;
-  --kind-video: #c026d3;
-  --kind-audio: #7c3aed;
-  --kind-archive: #6b7280;
-  --kind-text: #4b5563;
-  --kind-file: #6b7280;
-  --home: #ffffff;
-  --rule: #c4c7c5;
-  --home-strip: #f0f4f9;
-  --bg: #f8fafd;
-  --panel: #ffffff;
-  --text: #1f1f1f;
-  --muted: #444746;
-  --line: #e1e3e1;
-  --hover: rgb(31 31 31 / 0.08);
-  --selected: #dbe8fd;
-  --accent: #0b57d0;
-  --accent-soft: #d3e3fd;
-  --nav-current: #c2e7ff;
-  --chip-on: #d3e3fd;
-  --danger: #b3261e;
-  --on-accent: #ffffff;
-  --on-color: #ffffff;
-  --paper: #ffffff;
-  --shade-20: rgba(0, 0, 0, 0.2);
-  --shade-8: rgba(0, 0, 0, 0.08);
-  --shade-25: rgba(0, 0, 0, 0.25);
-  --scrim: rgba(0, 0, 0, 0.32);
-  --shade-28: rgba(0, 0, 0, 0.28);
-  --shade-15: rgba(0, 0, 0, 0.15);
-  --shade-30: rgba(0, 0, 0, 0.3);
-  --avatar: #5c6bc0;
-  --ok: #188038;
-  --amber-soft: #ffefc2;
-  --amber-ink: #9a6700;
-  --peach-soft: #fde3d6;
-  --good-soft: #d8f0dd;
-  --good-ink: #146c2e;
-  --bad-soft: #fbe0dd;
-  --bad-ink: #8c1d18;
-  --open-soft: #ceead6;
-  --open-ink: #137333;
-  --art-1: #f8d6c3;
-  --art-2: #c9dcf7;
-  --art-3: #cbe8d0;
-  --toast-bg: #303030;
-  --toast-ink: #f2f2f2;
-  --toast-action: #a8c7fa;
-  --preview-bg: rgba(32, 33, 36, 0.92);
-  --preview-ink: #e8eaed;
-  --preview-line: rgba(255, 255, 255, 0.3);
-  --paper-ink: #1f1f1f;
-  --preview-panel: rgba(255, 255, 255, 0.06);
-  --print-ground: #d9d9d9;
-  --print-band: #474747;
-  --print-band-over: #5c5c5c;
-  --print-band-ink: #ffffff;
-  --print-line: #1a63d8;
-  --preview-hover: rgba(255, 255, 255, 0.12);
-  --on-color-hover: rgb(255 255 255 / 0.16);
-  --on-color-panel: rgb(255 255 255 / 0.92);
-  --sheen: rgb(255 255 255 / 0.18);
-  --theme-sky: #4f8ad8;
-  --theme-meadow: #3f9a6a;
-  --theme-dune: #c9883a;
-  --theme-rose: #c2577a;
-  --theme-slate: #5b6578;
-  --theme-violet: #7b5cc4;
-  --theme-teal: #2f8f94;
-  --theme-sunset: #d4643b;
-  /* The theme builder's band over the slide, dark in light and dark alike, as the original's. */
-  --builder-band: #303030;
-  --builder-ink: #f2f2f2;
-  --builder-muted: #c4c7c5;
-  --builder-button: #444746;
-  --builder-button-ink: #e1e3e1;
-  --builder-button-line: #747775;
-  /* A slide's frame in a deck's filmstrip read, as the original's. */
-  --deck-frame: #747775;
-  /* A colour picker's square, from no colour to the hue and from it to dark, in light and dark alike. */
-  --picker-white: #ffffff;
-  --picker-black: #000000;
-  --hue-0: #ff0000;
-  --hue-60: #ffff00;
-  --hue-120: #00ff00;
-  --hue-180: #00ffff;
-  --hue-240: #0000ff;
-  --hue-300: #ff00ff;
-  /* A file published to the web's page, light whatever the reader's theme, as the original's. */
-  --publish-band: #e8f0fe;
-  --publish-band-ink: #202124;
-  --publish-link: #1967d2;
-  --publish-rule: #cccccc;
-}
-:root[data-theme="dark"] {
-  --home: #1b1b1f;
-  --rule: #444746;
-  --home-strip: #232329;
-  --bg: #1b1b1f;
-  --panel: #232329;
-  --text: #e3e3e6;
-  --muted: #a6a8ad;
-  --line: #3a3b40;
-  --hover: #2d2e34;
-  --selected: #24395c;
-  --accent: #a8c7fa;
-  --accent-soft: #2c3f63;
-  --nav-current: #244a6b;
-  --chip-on: #2c3f63;
-  --on-accent: #062e6f;
-  --print-ground: #2b2c2e;
-  --print-band: #202124;
-  --print-band-over: #3c4043;
-}
-/* palette:end */
+/* The office's screens' styles. Their colours are named by token only, each
+   set once in styles-palette.css, which comes before this sheet. */
 :root {
   color-scheme: light;
   font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -260,13 +30,13 @@ a { color: var(--accent); }
 .kind-mark.small { width: 20px; height: 20px; border-radius: 4px; font-size: 12px; }
 .kind-mark.tiny { width: 16px; height: 16px; border-radius: 3px; font-size: 10px; flex: none; }
 .kind-mark.large { width: 56px; height: 56px; border-radius: 10px; font-size: 28px; }
-.file-title { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.file-title { min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
 .save-state { color: var(--muted); font-size: 13px; }
 .save-state, .pill, .kind-mark, .file-status { flex: none; white-space: nowrap; }
-.file-title { min-width: 0; }
 .head-gap { flex: 1; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--line); }
 .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.pill.text { border-color: transparent; background: transparent; color: var(--accent); }
 .office-banner { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--amber-soft); color: var(--amber-ink); }
 .office-stage { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; --ink: var(--text); }
 .office-stage canvas { display: block; flex: 1; width: 100%; min-height: 0; }
@@ -480,11 +250,13 @@ button.avatar { cursor: pointer; }
 /* An editor's notices at the top in the middle, over its head, 48 high, as the original's. */
 .office .toast { inset-inline: 0; inset-block: 23px auto; width: max-content; margin-inline: auto; padding-block: 15px; line-height: 18px; }
 .toast button { color: var(--toast-action); font-weight: 500; }
+/* A presentation's mode as it is taken, at the window's foot on the left, as the original's (deckModes.tsx). */
+.office .toast.mode-toast { inset-block: auto 8px; inset-inline: 8px auto; width: 344px; min-height: 48px; box-sizing: border-box; margin: 0; padding: 0 16px; }
 .studio-stage { flex: 1; min-height: 0; display: flex; }
 .studio-stage[hidden] { display: none; }
 .outside-frame { flex: 1; width: 100%; height: 100%; border: 0; }
 .studio-stage .studio { flex: 1; width: 100%; height: 100%; border: 0; }
-.hwp-pages { flex: 1; min-height: 0; overflow: auto; padding: 24px 16px 48px; background: var(--preview-bg); }
+.hwp-pages { flex: 1; min-height: 0; overflow: auto; padding: 24px 16px 48px; background: var(--studio-ground); }
 .hwp-pages[hidden] { display: none; }
 .hwp-page { width: min(820px, 100%); min-height: 200px; margin: 0 auto 16px; background: var(--paper); }
 .home.dropping { outline: 2px dashed var(--accent); outline-offset: -8px; }
@@ -521,9 +293,13 @@ button.avatar { cursor: pointer; }
 .comment { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .comment.resolved { opacity: .7; }
 .comment header { display: flex; align-items: center; gap: 8px; }
+/* As the original's card: the name over the time, each on one line and cut short before the buttons give way. */
+.comment-who { display: grid; flex: 1; min-width: 0; }
+.comment-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comment-who > strong { font-weight: 500; }
 .comment-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-reply { padding-inline-start: 12px; border-inline-start: 2px solid var(--line); }
-.text-button { color: var(--accent); font-size: 13px; }
+.text-button { flex: none; color: var(--accent); font-size: 13px; white-space: nowrap; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
 /* The editor's version history over its page (VersionHistory.tsx): the version read on the left, the list on the right. */
@@ -533,10 +309,6 @@ button.avatar { cursor: pointer; }
 .versions-when { font-size: 16px; line-height: 24px; font-weight: 500; }
 .versions-reading { position: relative; display: flex; flex-direction: column; min-height: 0; margin-top: 12px; --ink: var(--text); }
 .versions-stage { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-/* A document's pages are drawn larger; a deck's slides and a Hangul file's pages are as wide as they are given. */
-.versions-stage > .docx > * { zoom: var(--reading-zoom, 1); }
-.versions-stage > .pptx > * { width: calc(100% * var(--reading-zoom, 1)); }
-.versions-stage .hwp-page { width: calc(min(820px, 100%) * var(--reading-zoom, 1)); }
 /* As the original's: print 30 at 11, the zoom 75 by 28 after it, a rule and the input tools 4 either side. */
 .versions-tools { display: flex; align-items: center; gap: 2px; min-height: 40px; margin: 6px 16px 0; padding: 0 8px 0 11px; border-radius: 20px; background: var(--bg); }
 .versions-tools > .round.small { min-width: 30px; height: 30px; border-radius: 4px; }
@@ -583,8 +355,6 @@ button.avatar { cursor: pointer; }
   .recent-bar:not(.list) h2 { flex-basis: 100%; }
   .recent-bar:not(.list) .chip { margin-inline-end: 0; }
   .recent-bar:not(.list) .recent-tools { margin-inline-start: auto; }
-  .versions-page { grid-template: minmax(0, 1fr) minmax(0, 40vh) / minmax(0, 1fr); }
-  .versions-list { border-inline-start: 0; border-top: 1px solid var(--line); }
   .office-body.with-comments { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 45vh); }
   .office-body.with-comments .comments { border-inline-start: 0; border-top: 1px solid var(--line); }
 }

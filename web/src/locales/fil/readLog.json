@@ -28,6 +28,7 @@
     "appOpen": "Binuksan sa app",
     "appList": "Ipinakita sa listahan sa app",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Ibahagi ang link",

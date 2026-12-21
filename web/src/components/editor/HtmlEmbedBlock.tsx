@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useRef } from "react";
 import { DocumentEmbedHead } from "./DocumentEmbedHead";
 import { useEmbedInteract } from "./EmbedInteractOverlay";
@@ -52,7 +53,7 @@ export function HtmlEmbedEmpty({ adapter, block }: { adapter: NativeEditorGraphA
       width={540} tabs={[{ id: "upload", label: blockItemText("htmlEmbed.tab") }]} phoneTitle={blockItemText("htmlEmbed.phoneTitle")} phoneHalf
       rowHint={<>
         {progress ? <div className={styles.status} role="status" aria-live="polite">
-          {blockUploadProgressLabel(progress)} · {progress.fileName}</div> : null}
+          {blockUploadProgressLabel(progress)} · {fileNameInLine(progress.fileName)}</div> : null}
         {error ? <div className={styles.error} role="alert">{error}</div> : null}
       </>}>
       {() => (
@@ -66,7 +67,7 @@ export function HtmlEmbedEmpty({ adapter, block }: { adapter: NativeEditorGraphA
 
 export function HtmlEmbedFrame({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
   const fileId = String(block.content.fileId ?? "");
-  const name = String(block.content.name ?? "HTML");
+  const name = shownFileName(String(block.content.name ?? "")) || "HTML";
   const publicFileUrl = usePublicFileUrl();
   const form = usePhoneEmbedForm(name, sandboxedHtmlContentType);
   // A phone's card asks for no frame until it is opened.

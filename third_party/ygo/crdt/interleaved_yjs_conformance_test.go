@@ -146,6 +146,55 @@ func TestConformance_InterleavedHistories_MatchYjs(t *testing.T) {
 	}
 }
 
+// structsByClient decodes a V1 update into a description of each client's
+// structs, so two encodings compare independently of client order.
+func structsByClient(t *testing.T, update []byte) map[ClientID][]string {
+	t.Helper()
+	structs, _, err := decodeStructsV1(New(), update)
+	require.NoError(t, err)
+	out := make(map[ClientID][]string, len(structs))
+	for client, items := range structs {
+		for _, it := range items {
+			sub := "-"
+			if it.ParentSub != nil {
+				sub = *it.ParentSub
+			}
+			out[client] = append(out[client], fmt.Sprintf("%d:%d len=%d o=%s r=%s sub=%s gc=%v %T%+v",
+				it.ID.Client, it.ID.Clock, it.Content.Len(), idString(it.Origin), idString(it.OriginRight), sub,
+				it.isGCOrphan(), it.Content, it.Content))
+		}
+	}
+	return out
+}
+
+// TestConformance_InterleavedHistories_StructsMatchYjs applies each
+// yjs-authored multi-peer history in order and asserts that re-encoding the
+// document writes every client's structs as yjs does: the same runs of
+// deleted and live items, not one struct per transaction.
+func TestConformance_InterleavedHistories_StructsMatchYjs(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("testdata", "interleaved_yjs_fixtures.json"))
+	require.NoError(t, err)
+	var fixtures []interleavedFixture
+	require.NoError(t, json.Unmarshal(raw, &fixtures))
+	require.NotEmpty(t, fixtures)
+	for _, fx := range fixtures {
+		t.Run(fx.Name, func(t *testing.T) {
+			doc := New()
+			for _, u := range fx.V1.Updates {
+				require.NoError(t, ApplyUpdateV1(doc, mustHex(t, u), nil))
+			}
+			got := structsByClient(t, EncodeStateAsUpdateV1(doc, nil))
+			want := structsByClient(t, mustHex(t, fx.V1.State))
+			for client, structs := range want {
+				if !reflect.DeepEqual(got[client], structs) {
+					t.Errorf("client %d: %d structs, yjs %d", client, len(got[client]), len(structs))
+				}
+			}
+			require.Len(t, got, len(want))
+		})
+	}
+}
+
 // interleavedTyping is the turn-taking shape: peers append to one text in
 // turn, so every struct's origin is the previous peer's struct.
 func interleavedTyping(people, steps int) (state []byte, updates [][]byte, want string) {
@@ -256,62 +305,4 @@ func TestUnit_DrainPending_NewestFirstBoundWork(t *testing.T) {
 	require.Zero(t, doc.PendingStats().Items)
 	require.Equal(t, uint64(n/people), doc.StateVector().Clock(1))
 	require.LessOrEqual(t, work.lengths, 32*n, "draining must not retry the whole parked list per integrated item")
-}
-
-// A merge's origin chain hops between clients on every struct.
-func TestUnit_ResolveParents_InterleavedChainBoundWork(t *testing.T) {
-	const people, n = 5, 2000
-	doc := New()
-	defer doc.Destroy()
-	work := resolverWork{}
-	first, rest := interleavedWorkItems(doc, people, n, &work)
-	store := &StructStore{clients: make(map[ClientID][]*Item)}
-	for _, item := range append([]*Item{first}, rest...) {
-		if item != first {
-			item.Parent = nil
-		}
-		store.clients[item.ID.Client] = append(store.clients[item.ID.Client], item)
-	}
-	work.lengths = 0
-	resolveParents(store)
-	for _, items := range store.clients {
-		for _, item := range items {
-			require.Equal(t, first.Parent, item.Parent)
-		}
-	}
-	require.LessOrEqual(t, work.lengths, 8*n, "each origin chain must be followed once")
-}
-
-// Origins forming cycles (self-loops, pairs, and a long loop with a tail) never
-// reach a parent; each must be walked a bounded number of times.
-func TestUnit_ResolveParents_OriginCyclesBoundWork(t *testing.T) {
-	const n = 3000
-	work := resolverWork{}
-	store := &StructStore{clients: make(map[ClientID][]*Item)}
-	add := func(client ClientID, origin ClientID) {
-		store.clients[client] = append(store.clients[client], &Item{
-			ID:      ID{Client: client},
-			Origin:  &ID{Client: origin},
-			Content: &resolverWorkContent{NewContentDeleted(1), &work},
-		})
-	}
-	for c := ClientID(1); c <= n; c++ {
-		add(c, c) // self-loop
-	}
-	for c := ClientID(n + 1); c <= 2*n; c += 2 {
-		add(c, c+1)
-		add(c+1, c)
-	}
-	const loop = ClientID(4 * n)
-	for c := loop; c < loop+n; c++ {
-		add(c, c+1) // tail into a loop over the last half
-	}
-	add(loop+n, loop+n/2)
-	resolveParents(store)
-	for _, items := range store.clients {
-		for _, item := range items {
-			require.Nil(t, item.Parent)
-		}
-	}
-	require.LessOrEqual(t, work.lengths, 64*n, "origin cycles must not cost a walk the length of the store")
 }

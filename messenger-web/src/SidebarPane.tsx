@@ -8,35 +8,42 @@ import { Fragment, useCallback, useContext, useMemo, useRef, useState, type Reac
 import { EmojiFace } from "./EmojiFace";
 import type { Channel, Conversation, FrameProps, Group, Person } from "./Frame";
 import { isDirect, SectionDialogs } from "./SectionDialogs";
-import { arrange, folded, SectionHead, SectionMenu, SectionNoticeBar, type Pickable, type SectionItem } from "./Sections";
+import { SectionHead, type SectionDoes, type SectionLine } from "./SectionHead";
+import { arrange, folded, SectionNoticeBar, type Pickable, type SectionItem } from "./Sections";
 import { SidebarGear } from "./SidebarGear";
 import { BulkBar } from "./BulkManage";
-import { broadcast } from "./liveBus";
+import { broadcast, useLive } from "./liveBus";
+import { useNamed } from "./hidePeople";
 import { nameOrder } from "./nameOrder";
 import { useNameRules } from "./quick";
-import { peopleNames } from "./sidebar";
 import { HuddleFaces } from "./huddle/HuddleBits";
 import * as I from "./icons";
 import { Catch } from "./Under";
 import { useVips } from "./vips";
-import type { Section } from "./useSections";
+import type { Section, SectionFilter, SectionSort } from "./useSections";
 import { ChannelRow, GroupRow, PersonRow } from "./SidebarRows";
 import { useRowMenu } from "./SidebarMenu";
 import { SidebarResizer } from "./Resizer";
 import { SetupCard } from "./SetupCard";
 import { IconButton } from "./ui";
 import { PeopleContext } from "./usePeople";
-import { useChannelMaking, useGuest } from "./guest";
+import { useChannelMaking, useFrontline, useGuest } from "./guest";
+import { leaveConversation } from "./channelDrawn";
 import { PlaceBanner, WorkspaceMenu } from "./WorkspaceMenu";
-import { useMyPref } from "./myPrefs";
+import { setMyPref, useMyPref } from "./myPrefs";
 import { useSavedFileCount } from "./SavedFiles";
 import { useActiveIds } from "./usePresence";
+
+// What a section's window lists first, as Slack's: groups, then channels, then apps and people.
+const PICKED_AFTER = { group: 0, channel: 1, person: 2 } as const;
 
 export function Sidebar(props: FrameProps) {
   const { users } = useContext(PeopleContext);
   // A guest browses and joins no channel and invites nobody, and makes a
-  // private one at most (guest.ts).
+  // private one at most; a frontline member makes, browses and joins none
+  // and adds no app (guest.ts).
   const guest = useGuest();
+  const frontline = useFrontline();
   const making = useChannelMaking();
   const rules = useNameRules();
   const { t, workspace, channels, people, current } = props;
@@ -48,10 +55,8 @@ export function Sidebar(props: FrameProps) {
   // A row's own menu (a right-click on it).
   const rowMenu = useRowMenu(props);
   const onMenu = rowMenu.onMenu;
-  const [starredOpen, setStarredOpen] = useState(true);
   const [temporaryOpen, setTemporaryOpen] = useState(true);
   const [externalOpen, setExternalOpen] = useState(true);
-  const [appsOpen, setAppsOpen] = useState(true);
   // "대화 찾기...": while it holds words, only the rows whose names hold them.
   const [find, setFind] = useState("");
   const wanted = find.trim().toLowerCase();
@@ -62,6 +67,8 @@ export function Sidebar(props: FrameProps) {
   // The gear's "대화 일괄 관리": the rows ticked while it lasts (null: not on).
   const [bulk, setBulk] = useState<string[] | null>(null);
   const onPick = useCallback((id: string) => setBulk((now) => now && (now.includes(id) ? now.filter((one) => one !== id) : [...now, id])), []);
+  // "모든 섹션 편집", in a row's own menu: the same managing.
+  useLive((event) => void (event.type === "manage_sidebar" && setBulk([])));
   const pick = (id: string | undefined) => (bulk && id ? { picked: bulk.includes(id), onPick } : {});
   // A row of each kind, the same in the Starred section and in its own.
   const movable = Boolean(props.sections);
@@ -70,7 +77,7 @@ export function Sidebar(props: FrameProps) {
       muted={Boolean(props.muted?.has(channel.id))} movable={movable} onOpen={onOpen} onMenu={onMenu} {...pick(channel.temporary ? undefined : channel.id)} />
   );
   const groupRow = (group: Group) => (
-    <GroupRow key={group.id} group={group} open={!props.pageRow && current?.id === group.id} movable={movable} onOpen={onOpen} onMenu={onMenu} {...pick(group.id)} />
+    <GroupRow key={group.id} t={t} language={props.language} group={group} open={!props.pageRow && current?.id === group.id} movable={movable} onOpen={onOpen} onMenu={onMenu} {...pick(group.id)} />
   );
   const personRow = (person: Person) => (
     <PersonRow key={person.id} t={t} language={props.language} person={person} open={!props.pageRow && current?.kind === "dm" && current.person.id === person.id}
@@ -80,10 +87,12 @@ export function Sidebar(props: FrameProps) {
   // channels apart, people online first in the direct messages.
   const hidden = new Set(useMyPref("sidebar_hide").split(",").filter(Boolean));
   // Saved messages and files, as Slack's 저장됨 counts them.
-  const saved = props.saved.length + useSavedFileCount();
+  const saved = props.savedCount + useSavedFileCount();
   const hideMuted = useMyPref("sidebar_hide_muted") === "true";
   const externalApart = useMyPref("sidebar_external_section") !== "false";
   const hiddenPeople = new Set(useMyPref("hidden_users").split(",").filter(Boolean));
+  // A group's names, as its row says them: one the reader hid unnamed (hidePeople.tsx).
+  const named = useNamed(t, props.language);
   const groups = props.groups.filter((one) => !one.hidden);
   // Slack's Unreads row is off until the reader shows it (Preferences › Home),
   // and there, picked, while its page is open (⇧⌘A opens it either way).
@@ -106,20 +115,21 @@ export function Sidebar(props: FrameProps) {
   const sx = props.sections;
   const list = sx?.sections ?? [];
   const own = list.filter((one) => one.type === "standard");
-  const builtIn = (type: "channels" | "direct_messages"): Section =>
+  const builtIn = (type: "channels" | "direct_messages" | "stars" | "recent_apps"): Section =>
     list.find((one) => one.type === type) ?? { id: type, type, name: "", emoji: "", sort: type === "direct_messages" ? "recent" : "alphabetical", filter: "active", collapsed: false, ids: [] };
   const inOwn = new Set(own.flatMap((one) => one.ids));
   const isOpen = (id: string) => !props.pageRow && current?.id === id;
+  const openWith = (person: string) => !props.pageRow && current?.kind === "dm" && current.person.id === person;
   const channelItem = (channel: Channel): SectionItem => ({
     key: channel.id, name: channel.name, unread: channel.unread ?? 0, mentions: channel.mentions ?? 0, latest: channel.latest ?? 0,
     open: isOpen(channel.id), draft: Boolean(channel.draft), direct: false, muted: Boolean(props.muted?.has(channel.id)), isPrivate: channel.isPrivate, node: channelRow(channel),
   });
   const groupItem = (group: Group): SectionItem => ({
-    key: group.id, name: group.name || peopleNames(group.people), unread: group.unread ?? 0, mentions: 0, latest: group.latest ?? 0,
+    key: group.id, name: group.name || named.group(group.people), unread: group.unread ?? 0, mentions: 0, latest: group.latest ?? 0,
     open: isOpen(group.id), draft: Boolean(group.draft), direct: true, node: groupRow(group),
   });
   const personItem = (person: Person): SectionItem => ({
-    key: person.conversation ?? person.id, name: person.name, unread: person.unread ?? 0, mentions: 0, latest: person.latest ?? 0,
+    key: person.conversation ?? person.id, name: named.name(person), unread: person.unread ?? 0, mentions: 0, latest: person.latest ?? 0,
     open: !props.pageRow && current?.kind === "dm" && current.person.id === person.id, draft: Boolean(person.draft), direct: true, online: active.has(person.id), node: personRow(person),
   });
   // The rows of the reader's own sections, by conversation.
@@ -130,12 +140,12 @@ export function Sidebar(props: FrameProps) {
   const pickables = useMemo(
     (): Pickable[] => [
       ...channels.filter((one) => !one.temporary).map((one) => ({ id: one.id, kind: "channel" as const, name: one.name, isPrivate: one.isPrivate })),
-      ...props.groups.filter((one) => !one.hidden).map((one) => ({ id: one.id, kind: "group" as const, name: one.name || peopleNames(one.people), count: one.people.length })),
+      ...props.groups.filter((one) => !one.hidden).map((one) => ({ id: one.id, kind: "group" as const, name: one.name || named.group(one.people), count: one.people.length })),
       // Every person and app the sidebar shows, a direct message or not yet.
       ...people.filter((one) => !one.hidden && !hiddenPeople.has(one.id))
         .map((one) => ({ id: one.conversation ?? one.id, kind: "person" as const, name: one.me ? `${one.name} (${t("you")})` : one.name })),
-    ].sort((a, b) => nameOrder(props.language)(a.name, b.name)),
-    [channels, props.groups, people, props.language, hiddenPeople.size],
+    ].sort((a, b) => PICKED_AFTER[a.kind] - PICKED_AFTER[b.kind] || nameOrder(props.language)(a.name, b.name)),
+    [channels, props.groups, people, props.language, [...hiddenPeople].join()],
   );
   const channelsSection = builtIn("channels");
   const directSection = builtIn("direct_messages");
@@ -154,10 +164,16 @@ export function Sidebar(props: FrameProps) {
   // list of people has its own rule — and the reader always last.
   const directItems = [
     ...groups.filter((one) => !one.starred && !inOwn.has(one.id)).map(groupItem),
-    ...people.filter((one) => !one.bot && !one.starred && !one.hidden && !hiddenPeople.has(one.id) && !inOwn.has(one.conversation ?? "")).map(personItem),
+    // One the reader hid stays only while their conversation is open, as Slack's.
+    ...people.filter((one) => !one.bot && !one.starred && !one.hidden && (!hiddenPeople.has(one.id) || openWith(one.id)) && !inOwn.has(one.conversation ?? ""))
+      .map(personItem),
   ];
   // The bots' conversations ("앱"), by name.
-  const apps = people.filter((one) => one.bot && !one.starred && !inOwn.has(one.conversation ?? "") && shows(one.name)).map(personItem);
+  // Both show every row of theirs until the reader filters them, as the direct messages do.
+  const starsSection = builtIn("stars");
+  const appsSection = builtIn("recent_apps");
+  const kept = (items: SectionItem[], one: Section) => arrange(items, one.sort, one.filter === "active" ? "all" : one.filter, props.language);
+  const apps = kept(people.filter((one) => one.bot && !one.starred && !inOwn.has(one.conversation ?? "") && shows(one.name)).map(personItem), appsSection);
   const self = people.find((one) => one.me);
   const selfKey = self?.conversation ?? self?.id;
   const directRows = found(
@@ -170,14 +186,16 @@ export function Sidebar(props: FrameProps) {
     const rows = found(arrange(ownItems.filter((item) => section.ids.includes(item.key)), section.sort, section.filter, props.language));
     return firsts(splitDirect ? [...rows].sort((a, b) => Number(a.direct) - Number(b.direct)) : rows);
   };
-  const temporaryOnes = channels.filter((one) => one.temporary && shows(one.name)).map(channelItem);
+  // The temporary channels, arranged as the reader set their section (kept with their preferences).
+  const temporary = { sort: (useMyPref("temporary_section_sort") || "alphabetical") as SectionSort, filter: (useMyPref("temporary_section_filter") || "active") as SectionFilter };
+  const temporaryOnes = arrange(channels.filter((one) => one.temporary && shows(one.name)).map(channelItem), temporary.sort, temporary.filter, props.language);
   // 환경설정 › 홈 "외부 대화를 외부 연결 섹션으로 구성하세요.": those shared with other organizations, apart.
   const externalOnes = externalApart ? channels.filter((one) => one.shared && !one.starred && !one.temporary && !inOwn.has(one.id) && shows(one.name)).map(channelItem) : [];
-  const starredItems = [
+  const starredItems = kept([
     ...channels.filter((one) => one.starred && shows(one.name)).map(channelItem),
-    ...groups.filter((one) => one.starred && shows(one.name || peopleNames(one.people))).map(groupItem),
+    ...groups.filter((one) => one.starred && shows(one.name || named.group(one.people))).map(groupItem),
     ...people.filter((one) => one.starred && shows(one.name)).map(personItem),
-  ];
+  ], starsSection);
   const nothing = wanted !== "" && starredItems.length + temporaryOnes.length + channelRows.length + directRows.length + apps.length === 0 && own.every((one) => ownRows(one).length === 0);
   // A folded section shows only the conversation open in it, as Slack's;
   // what it hides is said on its head.
@@ -185,16 +203,39 @@ export function Sidebar(props: FrameProps) {
   const waitingIn = (rows: SectionItem[], collapsed: boolean) => folded(collapsed && !wanted ? rows.filter((item) => !item.open) : []);
   // ⌥ and a head pressed: every section folded, or every one unfolded, as that one goes.
   const foldAll = (collapsed: boolean) => {
-    for (const one of [...own, channelsSection, directSection]) if (one.collapsed !== collapsed) void sx?.update(one, { collapsed });
-    for (const set of [setStarredOpen, setExternalOpen, setTemporaryOpen, setAppsOpen]) set(!collapsed);
+    for (const one of [...own, starsSection, channelsSection, directSection, appsSection]) if (one.collapsed !== collapsed) void sx?.update(one, { collapsed });
+    for (const set of [setExternalOpen, setTemporaryOpen]) set(!collapsed);
   };
   const fold = (all: boolean, collapsed: boolean, one: () => void) => (all ? foldAll(!collapsed) : one());
-  // One of the sidebar's own sections (starred, apps…), folded here.
-  const plainHead = (label: string, mark: ReactNode, open: boolean, set: (open: boolean) => void, rows: SectionItem[]) => (
-    <SectionHead t={t} collapsed={!open} label={label} mark={mark} waiting={waitingIn(rows, !open)} onFold={(all) => fold(all, !open, () => set(!open))} />
+  // One of the sidebar's own sections (external, temporary), folded here.
+  const plainHead = (label: string, mark: ReactNode, open: boolean, set: (open: boolean) => void, rows: SectionItem[], does?: SectionDoes) => (
+    <SectionHead t={t} collapsed={!open} label={label} mark={mark} waiting={waitingIn(rows, !open)} onFold={(all) => fold(all, !open, () => set(!open))} does={does} />
   );
-  const head = (section: Section, label: string, mark: ReactNode, top: (close: () => void) => ReactNode, rows: SectionItem[]) =>
-    sx && (
+  // The temporary channels' menu, as Slack's: a new section, how it is
+  // arranged, all of them muted, or all of them left.
+  const temporaryIds = channels.filter((one) => one.temporary).map((one) => one.id);
+  const temporaryMuted = temporaryIds.length > 0 && temporaryIds.every((id) => props.muted?.has(id));
+  const temporaryDoes: SectionDoes | undefined = sx && {
+    section: temporary,
+    lines: [],
+    onNewSection: () => sx.setDialog({ kind: "new" }),
+    muted: temporaryMuted,
+    onMute: props.notify && (() => temporaryIds.forEach((id) => props.notify?.set(id, "muted", String(!temporaryMuted)))),
+    onChange: (change) => {
+      if (change.sort) void setMyPref("temporary_section_sort", change.sort === "alphabetical" ? "" : change.sort);
+      if (change.filter) void setMyPref("temporary_section_filter", change.filter === "active" ? "" : change.filter);
+    },
+    // At once, as Slack's, saying so in its notice.
+    onLeaveAll: () => {
+      temporaryIds.forEach((id) => (isOpen(id) ? props.onLeave?.() : void leaveConversation(id)));
+      const count = temporaryIds.length;
+      sx.say({ title: t("leftTemporaryTitle"), text: count === 1 ? t("leftTemporaryOne") : t("leftTemporary", { count }) });
+    },
+  };
+  const head = (section: Section, label: string, mark: ReactNode, lines: SectionLine[], rows: SectionItem[]) => {
+    const mine = section.type === "standard";
+    const muted = section.ids.length > 0 && section.ids.every((id) => props.muted?.has(id));
+    return sx && (
       <SectionHead
         t={t}
         collapsed={section.collapsed}
@@ -202,30 +243,30 @@ export function Sidebar(props: FrameProps) {
         mark={mark}
         waiting={waitingIn(rows, section.collapsed)}
         onFold={(all) => fold(all, section.collapsed, () => void sx.update(section, { collapsed: !section.collapsed }))}
-        onDrop={(id) => {
+        onDrop={section.type === "recent_apps" ? undefined : (id) => {
           if (section.ids.includes(id)) return;
           const name = pickables.find((one) => one.id === id);
-          const said = section.type === "standard" ? t("sectionMovedOne", { name: name ? (name.kind === "channel" ? `# ${name.name}` : name.name) : id, section: section.name }) : undefined;
+          const said = mine ? t("sectionMovedOne", { name: name ? (name.kind === "channel" ? `# ${name.name}` : name.name) : id, section: section.name }) : undefined;
           void sx.move(section.id, [id], isDirect, said);
         }}
-        menu={(close) => (
-          <SectionMenu
-            t={t}
-            section={section}
-            label={label}
-            close={close}
-            top={top(close)}
-            onNewSection={() => sx.setDialog({ kind: "new" })}
-            onRename={section.type === "standard" ? () => sx.setDialog({ kind: "rename", section }) : undefined}
-            onManage={section.type === "standard" ? () => sx.setDialog({ kind: "pick", section, step: false }) : undefined}
-            onChange={(change) => void sx.update(section, change)}
-            // One holding nothing goes at once, as Slack's, its notice with the undo.
-            onDelete={section.type === "standard" ? () => (section.ids.length === 0 ? void sx.remove(section, t("sectionDeleted", { name: section.name }))
-              : sx.setDialog({ kind: "delete", section })) : undefined}
-          />
-        )}
+        does={{
+          section,
+          lines,
+          onNewSection: () => sx.setDialog({ kind: "new" }),
+          onRename: mine ? () => sx.setDialog({ kind: "rename", section }) : undefined,
+          onManage: mine ? () => sx.setDialog({ kind: "pick", section, step: false }) : undefined,
+          muted,
+          onMute: mine && props.notify ? () => section.ids.forEach((id) => props.notify?.set(id, "muted", String(!muted))) : undefined,
+          onChange: (change) => void sx.update(section, change),
+          // One holding nothing goes at once, as Slack's, its notice with the undo.
+          onDelete: !mine ? undefined : () => (section.ids.length === 0 ? void sx.remove(section, t("sectionDeleted", { name: section.name }))
+            : sx.setDialog({ kind: "delete", section })),
+        }}
       />
     );
+  };
+  const newChannel: SectionLine[] = making ? [{ word: "createChannel", icon: I.Hash, run: props.onNewChannel }] : [];
+  const appsUnread = people.filter((one) => one.bot && one.conversation && (one.unread ?? 0) > 0).map((one) => one.conversation!);
   const menuItem = (label: string, close: () => void, run?: () => void) => (
     <button type="button" role="menuitem" onClick={() => (close(), run?.())}>
       <span>{label}</span>
@@ -254,7 +295,7 @@ export function Sidebar(props: FrameProps) {
       </div>
       {props.placeView && <PlaceBanner t={t} onAll={() => props.onPlaceView?.("")} />}
       <label className="m-sidebar-find">
-        <I.Search size={14} />
+        <I.Search size={16} />
         <input value={find} placeholder={t("findConversations")} onChange={(event) => setFind(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setFind("")} />
         {find && (
           <button type="button" aria-label={t("clearFind")} onClick={() => setFind("")}>
@@ -295,7 +336,7 @@ export function Sidebar(props: FrameProps) {
           )}
         </button>}
         {saved > 0 && !hidden.has("saved") && (
-          <button type="button" className="m-row" data-leads aria-current={props.view === "saved"} onClick={() => props.onView?.("saved")}>
+          <button type="button" className="m-row" data-leads aria-current={props.pageRow === "saved"} onClick={props.onSaved}>
             <span className="m-row-icon"><I.Bookmark size={16} /></span>
             <span className="m-row-name">{t("saved")}</span>
             <span className="m-row-count">{saved}</span>
@@ -319,8 +360,8 @@ export function Sidebar(props: FrameProps) {
         )}
         {starredItems.length > 0 && (
           <>
-            {plainHead(t("starredSection"), <I.Star size={14} />, starredOpen, setStarredOpen, starredItems)}
-            {shown(starredItems, !starredOpen).map((item) => item.node)}
+            {head(starsSection, t("starredSection"), <I.Star size={14} />, newChannel, starredItems)}
+            {shown(starredItems, starsSection.collapsed).map((item) => item.node)}
           </>
         )}
         {externalOnes.length > 0 && (
@@ -331,7 +372,7 @@ export function Sidebar(props: FrameProps) {
         )}
         {temporaryOnes.length > 0 && (
           <>
-            {plainHead(t("temporarySection"), <I.Hourglass size={14} />, temporaryOpen, setTemporaryOpen, temporaryOnes)}
+            {plainHead(t("temporarySection"), <I.Hourglass size={14} />, temporaryOpen, setTemporaryOpen, temporaryOnes, temporaryDoes)}
             {shown(temporaryOnes, !temporaryOpen).map((item) => item.node)}
           </>
         )}
@@ -339,21 +380,13 @@ export function Sidebar(props: FrameProps) {
           .filter((section) => !wanted || ownRows(section).length > 0)
           .map((section) => (
             <Fragment key={section.id}>
-              {head(section, section.name, section.emoji ? <EmojiFace name={section.emoji} /> : <I.BulletList size={14} />, (close) =>
-                making ? <>{menuItem(t("createChannel"), close, props.onNewChannel)}</> : null, ownRows(section),
-              )}
+              {head(section, section.name, section.emoji ? <EmojiFace name={section.emoji} /> : <I.BulletList size={14} />, newChannel, ownRows(section))}
               {shown(ownRows(section), section.collapsed).map((item) => item.node)}
             </Fragment>
           ))}
         {(!wanted || channelRows.length > 0) &&
-          head(channelsSection, t("channels"), <I.Hash size={14} />, (close) =>
-            !making ? null : (
-              <>
-                {menuItem(t("createChannel"), close, props.onNewChannel)}
-                {!guest && menuItem(t("browseChannels"), close, () => props.onDirectory?.("channels"))}
-              </>
-            ), channelRows,
-          )}
+          head(channelsSection, t("channels"), <I.Hash size={14} />,
+            [...newChannel, ...(making && !guest ? [{ word: "browseChannels", icon: I.Search, run: () => props.onDirectory?.("channels") } as const] : [])], channelRows)}
         {shown(channelRows, channelsSection.collapsed).map((item) => item.node)}
         {!channelsSection.collapsed && !wanted && making && !bulk && (
           <div className="m-row-menu-holder">
@@ -378,12 +411,10 @@ export function Sidebar(props: FrameProps) {
           </div>
         )}
         {(!wanted || directRows.length > 0) &&
-          head(directSection, t("directMessages"), <I.Bubbles size={14} />, (close) => (
-            <>
-              {menuItem(t("startDirectMessage"), close, props.onCompose)}
-              {menuItem(t("recentDms"), close, () => broadcast({ type: "open_rail", tab: "dms" }))}
-            </>
-          ), directRows)}
+          head(directSection, t("directMessages"), <I.Bubbles size={14} />, [
+            { word: "startDirectMessage", icon: I.Bubbles, run: props.onCompose },
+            { word: "recentDms", icon: I.Clock, run: () => broadcast({ type: "open_rail", tab: "dms" }), dots: true },
+          ], directRows)}
         {shown(directRows, directSection.collapsed).map((item) => item.node)}
         {!directSection.collapsed && !wanted && !guest && !bulk && (
           <button type="button" className="m-row" onClick={() => broadcast({ type: "open_invite" })}>
@@ -393,8 +424,17 @@ export function Sidebar(props: FrameProps) {
         )}
         {apps.length > 0 && (
           <>
-            {plainHead(t("appsWord"), <I.Apps size={14} />, appsOpen, setAppsOpen, apps)}
-            {shown(apps, !appsOpen).map((item) => item.node)}
+            {head(appsSection, t("appsWord"), <I.Apps size={14} />, [
+              ...(appsUnread.length > 0 ? [{ word: "sectionMarkRead", icon: I.CheckBox, run: () => appsUnread.forEach((id) => props.onReadTo?.(id)) } as const] : []),
+              { word: "slashBrowseApps", icon: I.Apps, run: () => broadcast({ type: "open_tools", open: "apps" }) },
+            ], apps)}
+            {shown(apps, appsSection.collapsed).map((item) => item.node)}
+            {!appsSection.collapsed && !wanted && !guest && !frontline && !bulk && (
+              <button type="button" className="m-row" onClick={() => broadcast({ type: "open_tools", open: "apps" })}>
+                <span className="m-row-icon"><I.Plus size={15} /></span>
+                <span className="m-row-name">{t("sectionAddApps")}</span>
+              </button>
+            )}
           </>
         )}
         <SetupCard t={t} me={props.me?.id} workspace={workspace} />

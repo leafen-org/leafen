@@ -136,7 +136,7 @@
       "trashedManager": "Ce plugin est dans la corbeille (suppression définitive le {{date}}). Vous pouvez le restaurer dans Administration du serveur → Applications → Installées.",
       "revoked": "Un catalogue d’applications a révoqué cette version, le plugin s’est donc arrêté. Demandez à un·e administrateur·rice de le mettre à jour vers une autre version.",
       "platformRevoked": "Un catalogue d’applications a révoqué cette version, ce qui a arrêté l’application. Demandez à un administrateur de la mettre à jour vers une autre version.",
-      "revokedManager": "Un catalogue d’applications a révoqué cette version, le plugin s’est donc arrêté. Mettez-le à jour vers une autre version dans Administration du serveur → Applications → Installées pour l’utiliser à nouveau.",
+      "revokedManager": "Un catalogue d’applications a révoqué cette version ; le plugin s’est donc arrêté. Mettez-le à jour vers une autre version dans Administration du serveur → Applications → Installées, puis activez-le pour l’utiliser à nouveau.",
       "notGranted": "Vous ne faites pas partie des personnes autorisées à utiliser ce plugin. Adressez-vous à un·e administrateur·rice.",
       "platformNotGranted": "Vous ne faites pas partie des personnes qui peuvent utiliser cette application. Demandez à un administrateur.",
       "notGrantedManager": "Vous ne faites pas encore partie des personnes autorisées à utiliser ce plugin. Le propriétaire ou l’administrateur·rice informatique d’une organisation l’active dans Paramètres → Organisation → Applications ; pour les espaces de travail en dehors d’une organisation, il se trouve dans Administration du serveur → Applications → Installées.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Cette application est désactivée dans les pages de cette organisation. Le propriétaire de l’organisation ou un·e administrateur·rice IT peut la réactiver dans Paramètres → Organisation → Plugins de page.",
       "openOrganizationApps": "Ouvrir les plugins de page de l’organisation",
       "platformStoppedManager": "Cette application est arrêtée. Vous pouvez la réactiver dans Administration du serveur → Applications → Installées.",
-      "platformRevokedManager": "Un catalogue d’applications a révoqué cette version, ce qui a arrêté l’application. Installez une autre version dans Administration du serveur → Applications pour l’utiliser à nouveau.",
+      "platformRevokedManager": "Un catalogue d’applications a révoqué cette version ; l’application s’est donc arrêtée. Installez une autre version dans Administration du serveur → Applications, puis activez-la pour l’utiliser à nouveau.",
       "platformNotGrantedManager": "Vous ne faites pas encore partie des personnes autorisées à utiliser cette application. Les personnes qui peuvent l’utiliser sont définies dans Administration du serveur → Applications → Installées."
     },
     "unreachableTitle": "Impossible d’ouvrir le plugin",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Retour à {{name}}",
     "loading": "Ouverture du plugin…",
     "serviceLoading": "Ouverture de l’éditeur…",
     "consent": "Acceptez d’abord ce que ce plugin peut faire, sur son propre écran.",

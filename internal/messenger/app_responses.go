@@ -111,7 +111,9 @@ func (w *web) replace(ctx context.Context, bot caller, channel store.Channel, to
 	if call == nil {
 		return w.deleteMessage(ctx, bot, channel, message)
 	}
-	_, err = w.editMessage(ctx, bot, channel, message, call)
+	// The whole of it, as Slack's: what isn't given goes, where chat.update
+	// keeps it.
+	_, err = w.editMessage(ctx, bot, channel, message, call, true)
 	return err
 }
 
@@ -131,7 +133,7 @@ func (w *web) showAlone(ctx context.Context, bot caller, channel store.Channel, 
 		return err
 	}
 	message := map[string]any{"type": "message", "subtype": "bot_message", "is_ephemeral": true, "channel": channel.ID, "channel_type": channelType(channel.Kind), "ts": at, "event_ts": at,
-		"user": bot.user.ID, "bot_id": bot.bot, "text": text, "bot_profile": botProfile(bot.bot, people[bot.user.PK])}
+		"user": bot.user.ID, "bot_id": bot.bot, "text": text, "bot_profile": botProfile(bot.bot, people[bot.user.PK], bot.workspace.ID)}
 	if blocks != "" {
 		message["blocks"] = json.RawMessage(blocks)
 	}

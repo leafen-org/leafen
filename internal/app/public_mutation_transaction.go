@@ -74,7 +74,7 @@ func executePublicMutationTransactionAt(
 		if stored.Revision != expectedRevision {
 			return errPublicMutationRevisionConflict
 		}
-		auditShare, err := publicMutationAuditShareBefore(txApp, pageID, input)
+		auditShare, err := publicMutationAuditShareBefore(txApp, currentAuthorization.Workspace.WorkspaceID, pageID, input)
 		if err != nil {
 			return err
 		}
@@ -87,7 +87,7 @@ func executePublicMutationTransactionAt(
 		if err := storePublicMutationState(txApp, stored.Revision, applied.State); err != nil {
 			return err
 		}
-		if auditShare, err = publicMutationAuditShareAfter(txApp, pageID, input, auditShare); err != nil {
+		if auditShare, err = publicMutationAuditShareAfter(txApp, currentAuthorization.Workspace.WorkspaceID, pageID, input, auditShare); err != nil {
 			return err
 		}
 		if err := notePublicMutationPageEdited(ctx, txApp, actorID, pageID, input.Action, auditShare); err != nil {

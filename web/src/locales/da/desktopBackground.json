@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Genvejen skal indeholde Option, Control eller Command",
   "shortcutModifierWindows": "Genvejen skal indeholde Control eller Alt",
   "shortcutTaken": "{{shortcut}} er allerede brugt",
+  "shortcutRefusedLinux": "{{shortcut}} kan ikke bruges: en anden app har den, eller dette skrivebord har ikke givet den til Leafen. Vælg en anden genvej, eller åbn søgningen fra Leafens ikon i systembakken.",
   "failed": "Indstillingen kunne ikke ændres. Prøv igen.",
   "finishSkipped": "Færdiggør det, der blev sprunget over under installationen",
   "finishSkippedSection": "Installer",

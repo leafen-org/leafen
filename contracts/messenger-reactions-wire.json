@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-reactions",
+  "methods": [
+    { "goName": "reactionsAdd", "tsName": "add", "name": "reactions.add" },
+    { "goName": "reactionsRemove", "tsName": "remove", "name": "reactions.remove" },
+    { "goName": "reactionsGet", "tsName": "get", "name": "reactions.get", "answer": "ReactionsGetAnswer" },
+    { "goName": "reactionsList", "tsName": "list", "name": "reactions.list", "answer": "ReactionsListAnswer" }
+  ],
+  "events": [
+    { "goName": "reactionAdded", "type": "reaction_added", "record": "ReactionEvent" },
+    { "goName": "reactionRemoved", "type": "reaction_removed", "record": "ReactionEvent" }
+  ],
+  "records": [
+    {
+      "goName": "reactionsGetAnswer",
+      "tsName": "ReactionsGetAnswer",
+      "about": "A message with its reactions, as Slack's reactions.get: where it is, and\nthe message as it stands.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" }
+      ]
+    },
+    {
+      "goName": "reactionsListAnswer",
+      "tsName": "ReactionsListAnswer",
+      "about": "The messages someone reacted to, the latest first, a page at a time.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]reactedItemWire", "tsType": "ReactedItem[]" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "Where the next page starts; \"\" after the last." }
+      ]
+    },
+    {
+      "goName": "reactedItemWire",
+      "tsName": "ReactedItem",
+      "about": "A message reacted to, where it is.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" }
+      ]
+    },
+    {
+      "goName": "reactionEventWire",
+      "tsName": "ReactionEvent",
+      "about": "The live line's word, to a conversation's people, that someone reacted\nto a message or took their reaction off, as Slack's reaction_added and\nreaction_removed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"reaction_added\" | \"reaction_removed\"" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
+        { "goName": "Reaction", "jsonName": "reaction", "goType": "string", "tsType": "string" },
+        { "goName": "ItemUser", "jsonName": "item_user", "goType": "string", "tsType": "string", "optional": true, "about": "Whose message it is, where the workspace still knows them." },
+        { "goName": "Item", "jsonName": "item", "goType": "reactionEventItemWire", "tsType": "ReactionEventItem" },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "reactionEventItemWire",
+      "tsName": "ReactionEventItem",
+      "about": "The message a reaction is on.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

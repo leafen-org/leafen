@@ -40,8 +40,11 @@ export function HuddlesNew(props: { t: Words; onStart: () => void }) {
   );
 }
 
+/** The conversations a huddle may begin in. */
+export type HuddlePlaces = { channels: Channel[]; people: Person[]; groups: Group[] };
+
 /** Where a huddle begins, found by name: a channel, a group, someone. */
-export function HuddleStartPicker(props: { t: Words; sidebar: { channels: Channel[]; people: Person[]; groups: Group[] }; me: string; onClose: () => void }) {
+export function HuddleStartPicker(props: { t: Words; sidebar: HuddlePlaces; me: string; onClose: () => void }) {
   const { t, sidebar } = props;
   const { open } = useHuddles();
   const [typed, setTyped] = useState("");

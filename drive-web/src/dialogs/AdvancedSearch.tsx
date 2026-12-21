@@ -11,7 +11,7 @@ import { dayFromToday, kindName, parseSearch, searchAddress, searchKinds, writeS
 import { t, type MessageKey } from "../i18n";
 import { Icon, KindIcon } from "../icons";
 import { LabelSearch } from "../labels/LabelFilter";
-import { hasLabels } from "../labels/labelsApi";
+import { useLabels } from "../labels/labelsApi";
 import { go } from "../router";
 import { guideUrl } from "../shell/guide";
 import { useDrive } from "../state";
@@ -48,6 +48,8 @@ function chosenDates(search: Search): DateChoice {
 }
 
 export function AdvancedSearch({ initial, from }: { initial: string; from?: Search & { rest?: string[] } }) {
+  // The labels line is there as they are read, and goes once they are read as none (labels/labelsApi.ts).
+  const labels = useLabels();
   const { about, closeDialog, openDialog } = useDrive();
   const root = about.rootFolderId;
   const [search, setSearch] = useState<Search & { rest?: string[] }>(() => from ?? parseSearch(initial, root));
@@ -209,7 +211,7 @@ export function AdvancedSearch({ initial, from }: { initial: string; from?: Sear
             )}
           </span>,
         )}
-        {hasLabels() && field("labels.title", <LabelSearch asked={search.labels ?? []} onChange={(labels) => change({ labels: labels.length ? labels : undefined })} />)}
+        {(labels === null || labels.length > 0) && field("labels.title", <LabelSearch asked={search.labels ?? []} onChange={(labels) => change({ labels: labels.length ? labels : undefined })} />)}
         {field(
           "advanced.approvals",
           <span className="advanced-checks">

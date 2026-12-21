@@ -9,7 +9,7 @@ import (
 
 // repliesTo are a comment's replies as Google's resources, the first first;
 // one deleted keeps its place without its words, for who asks for those.
-func repliesTo(ctx context.Context, q querier, person member, commentID string, withDeleted bool) ([]any, error) {
+func repliesTo(ctx context.Context, q querier, person member, commentID string, withDeleted bool) ([]replyWire, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, author_id, content, action, deleted, created_time, modified_time, assignee_id FROM comment_replies
 		WHERE comment_id = ? ORDER BY created_time, id`, commentID)
 	if err != nil {
@@ -34,18 +34,18 @@ func repliesTo(ctx context.Context, q querier, person member, commentID string, 
 	if err := rows.Close(); err != nil {
 		return nil, err
 	}
-	replies := []any{}
+	replies := []replyWire{}
 	for _, row := range found {
 		if row.deleted && !withDeleted {
 			continue
 		}
 		content, htmlContent := commentText(row.text, row.deleted)
-		reply := map[string]any{"kind": "drive#reply", "id": row.id, "createdTime": row.created, "modifiedTime": row.modified,
-			"author": authorOf(ctx, q, person, row.author), "content": content, "htmlContent": htmlContent, "deleted": row.deleted}
+		reply := replyWire{Kind: "drive#reply", ID: row.id, CreatedTime: row.created, ModifiedTime: row.modified,
+			Author: authorOf(ctx, q, person, row.author), Content: content, HTMLContent: &htmlContent, Deleted: row.deleted}
 		if row.action != "" {
-			reply["action"] = row.action
+			reply.Action = &row.action
 		}
-		addTask(ctx, q, reply, content, row.assignee)
+		reply.MentionedEmailAddresses, reply.AssigneeEmailAddress = task(ctx, q, content, row.assignee)
 		replies = append(replies, reply)
 	}
 	return replies, nil
@@ -53,7 +53,7 @@ func repliesTo(ctx context.Context, q querier, person member, commentID string, 
 
 // repliesAsked are the replies of the comment a request names, as far as it
 // asks for those deleted too.
-func (api *API) repliesAsked(response http.ResponseWriter, request *http.Request, person member) (replies []any, fields string, ok bool) {
+func (api *API) repliesAsked(response http.ResponseWriter, request *http.Request, person member) (replies []replyWire, fields string, ok bool) {
 	if fields, ok = commentFields(response, request); !ok {
 		return nil, "", false
 	}
@@ -89,11 +89,7 @@ func (api *API) listReplies(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	page, next := pageFrom(replies, size, offset)
-	answer := map[string]any{"kind": "drive#replyList", "replies": page}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
-	writeFields(response, fields, answer)
+	writeFields(response, fields, replyListWire{Kind: "drive#replyList", NextPageToken: next, Replies: page})
 }
 
 // getReply answers replies.get.
@@ -103,7 +99,7 @@ func (api *API) getReply(response http.ResponseWriter, request *http.Request, pe
 		return
 	}
 	for _, reply := range replies {
-		if reply, _ := reply.(map[string]any); reply["id"] == request.PathValue("replyId") {
+		if reply.ID == request.PathValue("replyId") {
 			writeFields(response, fields, reply)
 			return
 		}

@@ -7,6 +7,7 @@
 // Sharing closes the window, but where those invited at an address got no
 // mail (serverReach.tsx): then it shows who has access, their rows holding
 // the links to hand on, as the documents' share window stays open on them.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 import { api, type AccessProposal, type DriveFile, type Permission } from "../api";
@@ -118,7 +119,7 @@ export function ShareDialog({ files: given, request: first }: { files: DriveFile
     setBusy(false);
   };
   const copyLinks = () => void copyText(linksOf(files)).then((copied) => copied && notify(t("toast.linkCopied")));
-  const title = single ? t("share.title", { name: single.name }) : t(files.every(isFolder) ? "share.titleFolders" : files.some(isFolder) ? "share.titleItems" : "share.titleFiles", { count: files.length });
+  const title = single ? t("share.title", { name: fileNameInLine(single.name) }) : t(files.every(isFolder) ? "share.titleFolders" : files.some(isFolder) ? "share.titleItems" : "share.titleFiles", { count: files.length });
   const back = () => setPage({ kind: "main" });
   const mayChange = files.some((file) => file.ownedByMe || file.capabilities?.canChangeItemDownloadRestriction || (isFolder(file) && file.driveId));
 
@@ -208,10 +209,10 @@ export function ShareDialog({ files: given, request: first }: { files: DriveFile
   );
 }
 
-/** What a request asks for, in a line. */
+/** What a request asks for, in a line, as the window that answers it says it: the role by its name. */
 export function requestLine(request: AccessProposal): string {
   const name = request.requesterDisplayName || request.requesterEmailAddress;
-  const role = roleName(request.rolesAndViews[0]?.role ?? "reader");
-  if (request.recipientDisplayName) return t("share.requestForLine", { name, whom: request.recipientDisplayName, role });
-  return t("share.requestLine", { name, role });
+  const asked = request.rolesAndViews[0]?.role ?? "reader";
+  if (request.recipientDisplayName) return t("share.requestForLine", { name, whom: request.recipientDisplayName, role: roleName(asked) });
+  return t("share.requestRoleLine", { name, role: roleName(asked) });
 }

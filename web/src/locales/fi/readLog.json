@@ -28,6 +28,7 @@
     "appOpen": "Avattu sovelluksessa",
     "appList": "Näytetty sovelluksen luettelossa",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Palvelija",
     "mcpClient": "Palvelija · {{client}}",
     "share": "Jakolinkki",

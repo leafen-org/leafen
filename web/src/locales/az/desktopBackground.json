@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Qısayolda Option, Control və ya Command olmalıdır",
   "shortcutModifierWindows": "Qısayolda Control və ya Alt olmalıdır",
   "shortcutTaken": "{{shortcut}} artıq istifadə olunur",
+  "shortcutRefusedLinux": "{{shortcut}} istifadə edilə bilməz: başqa proqram onu tutub və ya bu iş masası onu Leafen-ə verməyib. Başqa qısayol seçin və ya sistem nişanı sahəsindəki Leafen nişanından axtarışı açın.",
   "failed": "Ayarı dəyişmək alınmadı. Yenidən cəhd edin.",
   "finishSkipped": "Quraşdırma zamanı buraxılanları tamamla",
   "finishSkippedSection": "Quraşdırma",

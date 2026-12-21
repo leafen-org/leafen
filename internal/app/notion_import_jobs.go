@@ -311,7 +311,7 @@ func notionImportResponseFor(ctx context.Context, app core.App, id, owner, works
 	// Once it ended, each item names the first pages it was on, as its finish
 	// screen and row say them (notion_import_issue_places.go).
 	if job.Status != durableJobStatusQueued {
-		if err := notionImportNotWholeWithPages(app, job.ID, payload.MigrationID, notWhole); err != nil {
+		if err := notionImportNotWholeWithPages(app, owner, job.ID, payload.MigrationID, notWhole); err != nil {
 			return notionImportJob{}, err
 		}
 	}

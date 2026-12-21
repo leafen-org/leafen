@@ -4,12 +4,15 @@
 // the suggestions marked, or as if all were accepted, or all rejected. Only
 // an editor accepts or rejects one: Accept all and Reject all stand greyed.
 // What is read is the light view's drawing of the file's tracked changes (an
-// <ins> for what was put in, a <del> for what was taken out — read.ts); the
+// <ins> for what was put in, a <del> for what was taken out — read.ts), one
+// gone to chosen with its card beside the page (ReadingMargin.tsx); the
 // file is not changed, and the document shows its suggestions again as the
 // box closes.
 import { useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, CaretUpIcon, CloseIcon } from "@leafen/shared-web/icons";
+import { changeGroups } from "./docxMarks";
 import { t, type MessageKey } from "./i18n";
+import { chooseChange } from "./ReadingMargin";
 import "./reading-review.css";
 
 type Shown = "shown" | "accepted" | "rejected";
@@ -18,31 +21,12 @@ const ways: [Shown, MessageKey][] = [["shown", "review.shown"], ["accepted", "re
 /** The document read, as the light view draws it. */
 const place = () => document.querySelector<HTMLElement>(".office-stage > main.light.docx");
 
-/** What stands right before a node, empty text passed over. */
-function before(node: Node): Node | null {
-  let at = node.previousSibling;
-  while (at && at.nodeType === Node.TEXT_NODE && !at.textContent?.trim()) at = at.previousSibling;
-  return at;
-}
-
-/** The suggestions in the document's order, as the original counts them: changes one right after another are one (a word replaced). */
-function suggestions(root: HTMLElement): HTMLElement[][] {
-  const found: HTMLElement[][] = [];
-  for (const change of root.querySelectorAll<HTMLElement>("section.docx > article :is(ins, del)")) {
-    if (change.parentElement?.closest("ins, del")) continue;
-    const last = found.at(-1);
-    if (last && before(change) === last.at(-1)) last.push(change);
-    else found.push([change]);
-  }
-  return found;
-}
-
 export function ReadingReview({ onClose }: { onClose: () => void }) {
   const [shown, setShown] = useState<Shown>("shown");
   const [at, setAt] = useState(-1);
   const all = useMemo(() => {
     const root = place();
-    return root ? suggestions(root) : [];
+    return root ? changeGroups(root) : [];
   }, []);
   // How the document shows its suggestions, while the box is open.
   useEffect(() => {
@@ -55,9 +39,9 @@ export function ReadingReview({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const now = all[at];
     if (!now) return;
-    for (const part of now) part.classList.add("change-now");
+    // Its card beside the page chosen with it, as the original's (ReadingMargin.tsx).
+    chooseChange(now[0]);
     now[0].scrollIntoView({ block: "center" });
-    return () => now.forEach((part) => part.classList.remove("change-now"));
   }, [all, at]);
   const go = (by: 1 | -1) => all.length && setAt((now) => (now < 0 ? (by > 0 ? 0 : all.length - 1) : (now + by + all.length) % all.length));
   return (

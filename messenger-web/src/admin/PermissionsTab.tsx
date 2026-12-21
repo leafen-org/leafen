@@ -5,29 +5,37 @@
 // messages, custom emoji, links for anyone, the gateways Slack no longer
 // has, who publishes workflows and what they may do, and the apps.
 
-import { callMethod } from "../api";
-import { whyWords } from "../FailedLine";
+import { sayWhy } from "./adminCalls";
+import * as I from "../icons";
+import { callMethod } from "./adminCalls";
 import { PeoplePicker, type Choice } from "../PeoplePicker";
 import type { Word } from "../words";
 import type { AdminShared } from "./AdminPage";
+import { InvitesRow } from "./InvitesRow";
 import { Choices, SettingLink, SettingRow, Tick } from "./SettingRow";
 import { useFrontline } from "./useFrontline";
+import { isOutsider } from "../outsiders";
 import { ReadFailed } from "../FailedLine";
-import { useEvery } from "../useEvery";
+import { useEvery } from "./adminCalls";
+import { SelectField } from "../SelectField";
+import { ConnectWorkflowsRow, type WorkflowUsage } from "./ConnectWorkflowsRow";
 
-export type Permits = {
+export type Permits = WorkflowUsage & {
   slackbot_responses_enabled: boolean;
+  invite_requests_channel: string;
   slack_connect_approval_required: boolean;
   slack_connect_invite_requests: boolean;
   slack_connect_canvases: boolean;
   slack_connect_lists: boolean;
   slack_connect_file_upload: boolean;
   slack_connect_dms: boolean;
-  slack_connect_dms_who: "" | "admins" | "owners";
+  slack_connect_dms_who: "" | "admins" | "admins_and" | "owners";
+  slack_connect_dms_chosen?: string[] | null;
   slack_connect_discoverable: boolean;
   slack_connect_auto_accept: boolean;
   slack_connect_enabled: boolean;
   slack_connect_auto_accept_private: boolean;
+  slack_connect_mpim_to_private: "" | "on" | "off";
   stats_only_admins: boolean;
   member_analytics: boolean;
   change_team_profile: string;
@@ -85,17 +93,17 @@ export function PermissionsTab(o: AdminShared & {
     </SettingRow>
   );
   const { choices: groups, ...read } = useGroupChoices();
+  // The workspace's own, picked for what they may do: none of another organization's.
+  const members = o.people.filter((one) => !isOutsider(one.id));
   // The organization's own, for its administrators alone.
-  const [frontline, setFrontline] = useFrontline();
+  const [frontline, setFrontline, frontlineRead] = useFrontline();
   return (
     <>
       {read.why && <ReadFailed t={t} why={read.why} words={t("groupsFailed")} onRetry={read.again} />}
       {who("everyone", "ruleEveryone", "ruleEveryoneHelp")}
       <PrivateChannelsRow {...o} />
-      <SettingRow t={t} title={t("permInvites")} help={t("permInvitesHelp")} value={rules ? rules.invites === "admins" : null}
-        save={(asked) => o.save({ invites: asked ? "admins" : "all" })}>
-        {(asked, put) => <Tick label={t("permInvitesTick")} value={asked} set={put} />}
-      </SettingRow>
+      <InvitesRow t={t} place={o.place} loaded={Boolean(rules && permits)} asked={rules?.invites === "admins"} channel={permits?.invite_requests_channel ?? ""}
+        save={async (asked, channel) => (await o.savePermits({ invite_requests_channel: channel })) && o.save({ invites: asked ? "admins" : "all" })} />
       <SettingRow t={t} title={t("permGroups")} help={t("permGroupsHelp")}
         value={rules && permits && { who: rules.groups, admins: permits.subteams_auto_create_admin, owners: permits.subteams_auto_create_owner }}
         save={async (given) => (await o.save({ groups: given.who })) && o.savePermits({ subteams_auto_create_admin: given.admins, subteams_auto_create_owner: given.owners })}>
@@ -152,6 +160,7 @@ export function PermissionsTab(o: AdminShared & {
         )}
       </SettingRow>
       {tick("slackbot_responses_enabled", "permAutomated", "permAutomatedHelp", "permAutomatedTick")}
+      {frontlineRead.why && <ReadFailed t={t} why={frontlineRead.why} words={t("frontlineFailed")} onRetry={frontlineRead.again} />}
       {frontline.may && (
         <SettingRow
           t={t}
@@ -161,7 +170,7 @@ export function PermissionsTab(o: AdminShared & {
           save={async (on) => {
             const answer = await callMethod("admin.frontline.set", { enabled: String(on) });
             if (answer.ok) setFrontline({ ...frontline, on });
-            else o.say(whyWords(t, answer.error));
+            else sayWhy(answer.error);
             return answer.ok;
           }}
         >
@@ -204,24 +213,48 @@ export function PermissionsTab(o: AdminShared & {
       </SettingRow>
       {tick("slack_connect_file_upload", "permConnectFiles", "permConnectFilesHelp", "permConnectFilesTick")}
       <SettingRow t={t} title={t("permConnectDMs")} help={t("permConnectDMsHelp")}
-        value={permits && { on: permits.slack_connect_dms, who: permits.slack_connect_dms_who ?? "" }}
-        save={(dms) => o.savePermits({ slack_connect_dms: dms.on, slack_connect_dms_who: dms.who })}>
+        value={permits && { on: permits.slack_connect_dms, who: permits.slack_connect_dms_who ?? "", chosen: permits.slack_connect_dms_chosen ?? [] }}
+        save={(dms) => o.savePermits({ slack_connect_dms: dms.on, slack_connect_dms_who: dms.who, slack_connect_dms_chosen: dms.who === "admins_and" ? dms.chosen : [] })}>
         {(dms, put) => (
           <>
             <Tick label={t("permConnectDMsTick")} value={dms.on} set={(on) => put({ ...dms, on })} />
             {dms.on && (
-              <label className="m-setting-line">
-                <span>{t("permConnectDMsWho")}</span>
-                <select aria-label={t("permConnectDMsWho")} value={dms.who} onChange={(event) => put({ ...dms, who: event.target.value as "" | "admins" | "owners" })}>
-                  <option value="">{t("permConnectDMsAll")}</option>
-                  <option value="admins">{t("permConnectDMsAdmins")}</option>
-                  <option value="owners">{t("permConnectDMsOwners")}</option>
-                </select>
-              </label>
+              <>
+                {/* Slack's word, once fewer than everyone may: those in a shared channel still write to each other. */}
+                {dms.who !== "" && <p className="m-setting-note m-setting-info"><I.Info size={16} /> {t("permConnectDMsStill")}</p>}
+                <h4>{t("permConnectDMsWho")}</h4>
+                <Choices name="connect_dms_who" value={dms.who} set={(who) => put({ ...dms, who })} choices={[
+                  ["", t("permConnectDMsAll")], ["admins", t("permConnectDMsAdmins")], ["admins_and", t("permConnectDMsAdminsAnd")],
+                ]} />
+                {/* The people and groups besides, under the choice that asks for them, as Slack's. */}
+                {dms.who === "admins_and" && (
+                  <div className="m-setting-select">
+                    <PeoplePicker t={t} label={t("permConnectDMsAdminsAnd")} placeholder={t("permConnectDMsPick")} choices={[...groups, ...members]} picked={dms.chosen}
+                      onPick={(chosen) => put({ ...dms, chosen })} />
+                  </div>
+                )}
+                <Choices name="connect_dms_who" value={dms.who} set={(who) => put({ ...dms, who })} choices={[["owners", t("permConnectDMsOwners")]]} />
+              </>
             )}
           </>
         )}
       </SettingRow>
+      <SettingRow t={t} title={t("permConnectGroups")} help={t("permConnectGroupsHelp")} value={permits ? permits.slack_connect_mpim_to_private ?? "" : null}
+        save={(value) => o.savePermits({ slack_connect_mpim_to_private: value })}>
+        {(value, put) => (
+          <>
+            <p className="m-setting-note">{t("permConnectGroupsWhen")}</p>
+            <div className="m-setting-select">
+              <SelectField label={t("permConnectGroupsWhen")} value={value} onChange={(chosen) => put(chosen as "" | "on" | "off")} options={[
+                { value: "on", label: t("permConnectGroupsOn") },
+                { value: "", label: t("permConnectGroupsUnapproved") },
+                { value: "off", label: t("permConnectGroupsOff") },
+              ]} />
+            </div>
+          </>
+        )}
+      </SettingRow>
+      <ConnectWorkflowsRow t={t} permits={permits} save={(usage) => o.savePermits(usage)} />
       {who("auto_replies", "ruleAutoReplies", "ruleAutoRepliesHelp")}
       {who("emoji", "ruleEmoji", "ruleEmojiHelp")}
       <SettingRow t={t} title={t("rulePublicFiles")} help={t("rulePublicFilesHelp")} value={rules ? rules.public_file_sharing : null}
@@ -239,7 +272,7 @@ export function PermissionsTab(o: AdminShared & {
             <Choices name="publish" value={given.who} set={(value) => put({ ...given, who: value })}
               choices={[["all", t("permPublishAll")], ["admins", t("permPublishAdmins")], ["chosen", t("permPublishChosen")]]} />
             {given.who === "chosen" && (
-              <PeoplePicker t={t} label={t("permPublishChosen")} placeholder={t("wfPickPeople")} choices={[...o.people, ...groups]} picked={given.chosen}
+              <PeoplePicker t={t} label={t("permPublishChosen")} placeholder={t("wfPickPeople")} choices={[...members, ...groups]} picked={given.chosen}
                 onPick={(chosen) => put({ ...given, chosen })} />
             )}
           </>

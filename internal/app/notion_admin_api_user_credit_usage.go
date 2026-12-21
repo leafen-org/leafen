@@ -216,10 +216,8 @@ func notionCreditAccessMemberLimits(ctx context.Context, app core.App, workspace
 				ON [[assignment]].[[workspace_id]] = {:workspaceId} AND (
 					[[assignment]].[[selector_type]] = 'all_space_members'
 					OR [[assignment]].[[selector_type]] = 'user' AND [[assignment]].[[user_id]] = [[member]].[[user_id]]
-					OR [[assignment]].[[selector_type]] = 'space_permission_group' AND EXISTS(
-						SELECT 1 FROM {{leafen_workspace_permission_group_members}} [[group_member]]
-						WHERE [[group_member]].[[group_id]] = [[assignment]].[[group_id]]
-							AND [[group_member]].[[user_id]] = [[member]].[[user_id]]))
+					OR [[assignment]].[[selector_type]] = 'space_permission_group' AND [[assignment]].[[group_id]] IN (
+						` + workspaceGroupsOfSQL("{:workspaceId}", "[[member]].[[user_id]]") + `))
 			JOIN {{leafen_notion_credit_access_policies}} [[policy]] ON [[policy]].[[id]] = [[assignment]].[[policy_id]]
 		), [[ranked]] AS (
 			SELECT [[user_id]], [[limit_kind]], [[limit_credits]], ROW_NUMBER() OVER (

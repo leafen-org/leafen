@@ -13,7 +13,8 @@ import (
 // The admin console's settings on each organizational unit, inherited down
 // the units, and on the company's groups, as Google's policies (Cloud
 // Identity's) shape them; the mail domains the organization allowlists; and
-// its custom directories.
+// its custom directories. The settings' routes and what they carry are
+// contracts/directory-policies-wire.json's.
 
 // A policy's name is its target and its setting's type: a unit's ID, or
 // "group." and a group's, then "~" and the type.
@@ -21,19 +22,19 @@ const groupTarget = "group."
 
 func policyName(target, settingType string) string { return "policies/" + target + "~" + settingType }
 
-func policyResource(unit, settingType string, value directory.Values, order int) map[string]any {
-	return map[string]any{"name": policyName(unit, settingType), "customer": "customers/my_customer", "type": "ADMIN",
-		"policyQuery": map[string]any{"orgUnit": "orgUnits/" + unit, "query": "", "sortOrder": order},
-		"setting":     map[string]any{"type": "settings/" + settingType, "value": value}}
+func policyResource(unit, settingType string, value directory.Values, order int) policyWire {
+	return policyWire{Name: policyName(unit, settingType), Customer: "customers/my_customer", Type: "ADMIN",
+		PolicyQuery: policyQueryWire{OrgUnit: "orgUnits/" + unit, Query: "", SortOrder: order},
+		Setting:     policySettingWire{Type: "settings/" + settingType, Value: value}}
 }
 
 // groupPolicy is a setting on a group as a policy: on the top unit, which
 // every group's people are under, narrowed to the group.
-func groupPolicy(top, group, settingType string, value directory.Values, order int) map[string]any {
-	return map[string]any{"name": policyName(groupTarget+group, settingType), "customer": "customers/my_customer", "type": "ADMIN",
-		"policyQuery": map[string]any{"orgUnit": "orgUnits/" + top, "group": "groups/" + group, "sortOrder": order,
-			"query": "entity.groups.exists(group, group.group_id == groupId('" + group + "'))"},
-		"setting": map[string]any{"type": "settings/" + settingType, "value": value}}
+func groupPolicy(top, group, settingType string, value directory.Values, order int) policyWire {
+	return policyWire{Name: policyName(groupTarget+group, settingType), Customer: "customers/my_customer", Type: "ADMIN",
+		PolicyQuery: policyQueryWire{OrgUnit: "orgUnits/" + top, Group: "groups/" + group, SortOrder: order,
+			Query: "entity.groups.exists(group, group.group_id == groupId('" + group + "'))"},
+		Setting: policySettingWire{Type: "settings/" + settingType, Value: value}}
 }
 
 // listPolicies answers the settings set on the organization's units and
@@ -66,7 +67,7 @@ func (api *API) listPolicies(response http.ResponseWriter, request *http.Request
 	for at, unit := range units.All() {
 		order[unit.ID] = at
 	}
-	policies := []map[string]any{}
+	policies := []policyWire{}
 	for _, setting := range set {
 		policies = append(policies, policyResource(setting.Unit, setting.Type, setting.Value, order[setting.Unit]))
 	}
@@ -85,7 +86,7 @@ func (api *API) listPolicies(response http.ResponseWriter, request *http.Request
 	for settingType, value := range api.directory.Defaults() {
 		defaults["settings/"+settingType] = value
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"policies": policies, "defaults": defaults})
+	writeJSON(response, http.StatusOK, policyListWire{Defaults: defaults, Policies: policies})
 }
 
 func isGroup(groups []account.CompanyGroup, id string) bool {
@@ -96,16 +97,7 @@ func isGroup(groups []account.CompanyGroup, id string) bool {
 // one: its whole value, the fields given over what the unit goes by or the
 // group holds.
 func (api *API) setPolicy(response http.ResponseWriter, request *http.Request) {
-	var wanted struct {
-		PolicyQuery struct {
-			OrgUnit string `json:"orgUnit"`
-			Group   string `json:"group"`
-		} `json:"policyQuery"`
-		Setting struct {
-			Type  string           `json:"type"`
-			Value directory.Values `json:"value"`
-		} `json:"setting"`
-	}
+	var wanted policyChangeWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}
@@ -171,10 +163,7 @@ func (api *API) deletePolicy(response http.ResponseWriter, request *http.Request
 // putPriorities puts the groups a setting is set on in an order, the first
 // the one that wins: Leafen's beside Google's, whose API only reads it.
 func (api *API) putPriorities(response http.ResponseWriter, request *http.Request) {
-	var wanted struct {
-		Type   string   `json:"type"`
-		Groups []string `json:"groups"`
-	}
+	var wanted groupPrioritiesWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}
@@ -188,7 +177,7 @@ func (api *API) putPriorities(response http.ResponseWriter, request *http.Reques
 		writeRefusal(response, err)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"type": "settings/" + settingType, "groups": append([]string{}, wanted.Groups...)})
+	writeJSON(response, http.StatusOK, groupPrioritiesWire{Groups: append([]string{}, wanted.Groups...), Type: "settings/" + settingType})
 }
 
 // getEffective answers what a person (userKey) goes by for every setting,
@@ -202,7 +191,7 @@ func (api *API) getEffective(response http.ResponseWriter, request *http.Request
 		writePersonRefusal(response, err)
 		return
 	}
-	settings := []map[string]any{}
+	settings := []effectiveSettingWire{}
 	types := []string{}
 	for settingType := range api.directory.Defaults() {
 		types = append(types, settingType)
@@ -214,16 +203,16 @@ func (api *API) getEffective(response http.ResponseWriter, request *http.Request
 			writeBackendError(response)
 			return
 		}
-		row := map[string]any{"type": "settings/" + settingType, "value": value}
+		row := effectiveSettingWire{Type: "settings/" + settingType, Value: value}
 		switch {
 		case source.Group != "":
-			row["policy"], row["group"] = policyName(groupTarget+source.Group, settingType), "groups/"+source.Group
+			row.Policy, row.Group = policyName(groupTarget+source.Group, settingType), "groups/"+source.Group
 		case source.Unit != "":
-			row["policy"], row["orgUnit"] = policyName(source.Unit, settingType), "orgUnits/"+source.Unit
+			row.Policy, row.OrgUnit = policyName(source.Unit, settingType), "orgUnits/"+source.Unit
 		}
 		settings = append(settings, row)
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"userId": person.UserID, "settings": settings})
+	writeJSON(response, http.StatusOK, effectiveSettingsWire{Settings: settings, UserID: person.UserID})
 }
 
 func (api *API) getDomains(response http.ResponseWriter, request *http.Request) {
@@ -232,13 +221,11 @@ func (api *API) getDomains(response http.ResponseWriter, request *http.Request) 
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"domains": append([]string{}, domains...)})
+	writeJSON(response, http.StatusOK, allowlistedDomainsWire{Domains: append([]string{}, domains...)})
 }
 
 func (api *API) putDomains(response http.ResponseWriter, request *http.Request) {
-	var wanted struct {
-		Domains []string `json:"domains"`
-	}
+	var wanted allowlistedDomainsWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}
@@ -247,14 +234,14 @@ func (api *API) putDomains(response http.ResponseWriter, request *http.Request) 
 		writeRefusal(response, err)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"domains": append([]string{}, domains...)})
+	writeJSON(response, http.StatusOK, allowlistedDomainsWire{Domains: append([]string{}, domains...)})
 }
 
 // Custom directories are Leafen's beside Google's, whose API has none: an
 // ID, a name and the groups whose people are found by it.
 
-func customResource(custom directory.CustomDirectory) map[string]any {
-	return map[string]any{"id": custom.ID, "name": custom.Name, "groupIds": append([]string{}, custom.Groups...)}
+func customResource(custom directory.CustomDirectory) customDirectoryWire {
+	return customDirectoryWire{GroupIDs: append([]string{}, custom.Groups...), ID: custom.ID, Name: custom.Name}
 }
 
 func (api *API) listCustom(response http.ResponseWriter, request *http.Request) {
@@ -263,19 +250,16 @@ func (api *API) listCustom(response http.ResponseWriter, request *http.Request) 
 		writeBackendError(response)
 		return
 	}
-	listed := []map[string]any{}
+	listed := []customDirectoryWire{}
 	for _, custom := range all {
 		listed = append(listed, customResource(custom))
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"customDirectories": listed})
+	writeJSON(response, http.StatusOK, customDirectoryListWire{CustomDirectories: listed})
 }
 
 // putCustom makes a custom directory, or writes the whole of one.
 func (api *API) putCustom(response http.ResponseWriter, request *http.Request) {
-	var wanted struct {
-		Name     string   `json:"name"`
-		GroupIDs []string `json:"groupIds"`
-	}
+	var wanted customDirectoryChangeWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}

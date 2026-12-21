@@ -21,6 +21,10 @@ type serverTunnelStatus struct {
 	// ConfiguredUnreached: that address no longer reaches the server, so the
 	// links made with it lead nowhere (server_address_reaches_here.go).
 	ConfiguredUnreached bool `json:"configuredUnreached,omitzero"`
+	// PlainAddress: the address the server is at, where it is plain http on
+	// the open internet, which keeps the messenger from other
+	// organizations' servers (server_address_in_the_clear.go).
+	PlainAddress string `json:"plainAddress,omitempty"`
 	// The packaged app's own server, which takes only agents through the
 	// tunnel (local_owner_tunnel.go).
 	LocalOnly bool `json:"localOnly,omitzero"`

@@ -36,7 +36,7 @@ CREATE UNIQUE INDEX bridges_conversation ON bridges(conversation) WHERE stopped_
 type SlackLink struct {
 	ID, Workspace, Team, TeamName, TeamURL string
 	BotUser, BotID                         string
-	BotToken, AppToken                     string
+	BotToken, AppToken                     Secret
 	// Trouble is why it isn't working, as Slack's refusal named it.
 	Trouble   string
 	CreatedBy int64

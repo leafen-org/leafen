@@ -3,6 +3,7 @@
 // show the page.
 
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
+import { surfaceOpenNow } from "@/lib/openSurfaces";
 import { pageOwningHistory } from "./editorScope";
 import { pageEditorOpenHere, pageOpenBehindPeeks } from "./nativeTiptapFocus";
 import { nativeEditorScope } from "./nativeEditorUndoScopes";
@@ -61,7 +62,7 @@ export function listenForPageGraphChange(pageId: string, listener: (change: Page
 
 const pageHistoryStepEvent = "leafen:page-history-step";
 type Step = (forward: boolean) => Promise<boolean>;
-type PageHistoryStep = { pageId: string; key: string; step: Step; scope?: string };
+type PageHistoryStep = { pageId: string; key: string; step: Step; shown?: boolean; scope?: string; noted?: NotedStep };
 /** A step a history took: taken out of it again — by a notice's button, which took back what it did (`taken`), ⌘⇧Z does it again —, and whether it ends it, nothing done or undone since. */
 export type NotedStep = { drop(taken?: boolean): void; latest(): boolean };
 
@@ -70,19 +71,22 @@ export type NotedStep = { drop(taken?: boolean): void; latest(): boolean };
  * (its editor drawn, alone or in a peek); else, made from the sidebar or a
  * database's row, the history ⌘Z takes from now — the open page's, which
  * takes back whatever was changed while it is open (a page renamed in the
- * sidebar comes back with ⌘Z on another).
+ * sidebar comes back with ⌘Z on another) — or, with no page open, the
+ * screen's own (the home, the library; surfaceUndo.ts).
  */
 export function historyPageOf(changed: string) {
-  return pageEditorOpenHere(changed) ? changed : pageOwningHistory() ?? changed;
+  if (pageEditorOpenHere(changed)) return changed;
+  return pageOwningHistory() ?? (pageOpenBehindPeeks() ? changed : surfaceOpenNow() ?? changed);
 }
 
 /**
  * Whose history a page going away joins, to the trash: not its own, which goes with it, but that of the page its peek
- * leaves; none when it is the page open, the screen going on to another.
+ * leaves, or of the screen with no page open; none when it is the page open, the screen going on to another.
  */
 export function historyPageLeftBy(going: string) {
   const open = pageOpenBehindPeeks();
-  return !open || open === going ? null : pageEditorOpenHere(going) ? open : historyPageOf(going);
+  if (!open) return surfaceOpenNow();
+  return open === going ? null : pageEditorOpenHere(going) ? open : historyPageOf(going);
 }
 
 let withinStep = 0, together: Step[] | null = null, groups = 0;
@@ -112,21 +116,31 @@ export function asOneStep(pageId: string, write: () => void) {
   });
 }
 
-/** What was typed in the page's title, or a change to its look, takes its place in a page's history (historyPageOf): there is one ⌘Z. Null where none took it. */
-export function notePageHistoryStep(pageId: string, key: string, step: Step, history: string | null = historyPageOf(pageId)): NotedStep | null {
+/**
+ * What was typed in the page's title, or a change to its look, takes its place in a page's history (historyPageOf):
+ * there is one ⌘Z. Null where none took it. `shown`: the step shows what it does as it is taken, the server told
+ * behind it in the order taken, so the next ⌘Z or ⌘⇧Z doesn't wait for its answer (recordShownNativeEditorCommand).
+ */
+export function notePageHistoryStep(pageId: string, key: string, step: Step, history: string | null = historyPageOf(pageId), shown = false): NotedStep | null {
   if (withinStep || !history) return null;
   if (together) { together.push(step); return null; }
-  const detail: PageHistoryStep = { pageId: history, key, step: (forward) => asPartOfStep(() => step(forward)) };
+  const detail: PageHistoryStep = { pageId: history, key, step: (forward) => asPartOfStep(() => step(forward)), shown };
   document.dispatchEvent(new CustomEvent<PageHistoryStep>(pageHistoryStepEvent, { detail }));
-  const { scope } = detail;
+  const { scope, noted } = detail;
+  if (noted) return noted;
   return scope ? { drop: (taken) => nativeEditorScope(scope)?.drop(key, taken), latest: () => nativeEditorScope(scope)?.latest(key) ?? false } : null;
 }
 
-/** Takes the page's steps while listening: `listener` answers the scope of the history that took one. */
-export function listenForPageHistoryStep(pageId: string, listener: (key: string, step: Step) => string | undefined) {
+/**
+ * Takes the page's steps while listening: `listener` answers the scope of the history that took one, or, for a
+ * screen's that isn't an editor's, the step as it took it.
+ */
+export function listenForPageHistoryStep(pageId: string, listener: (key: string, step: Step, shown: boolean) => string | NotedStep | undefined) {
   const heard = (event: Event) => {
     const detail = (event as CustomEvent<PageHistoryStep>).detail;
-    if (detail?.pageId === pageId) detail.scope = listener(detail.key, detail.step) ?? detail.scope;
+    if (detail?.pageId !== pageId) return;
+    const taken = listener(detail.key, detail.step, Boolean(detail.shown));
+    if (typeof taken === "string") detail.scope = taken; else if (taken) detail.noted = taken;
   };
   document.addEventListener(pageHistoryStepEvent, heard);
   return () => document.removeEventListener(pageHistoryStepEvent, heard);

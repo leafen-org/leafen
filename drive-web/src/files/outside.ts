@@ -4,8 +4,9 @@ import { openPlace } from "../shell/openPlace";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { serviceAnswers } from "@leafen/shared-web/serverServices";
 import type { DriveFile } from "../api";
+import type { OutsideEditor as Editor, OutsideEditorList } from "../outsideEditorsWire.generated";
 
-export type OutsideEditor = { id: string; name: string; fileExtensions: string[] };
+export type OutsideEditor = Pick<Editor, "id" | "name" | "fileExtensions">;
 
 let asked: Promise<void> | null = null;
 let known: OutsideEditor[] = [];
@@ -21,7 +22,7 @@ export function knowOutsideEditors(): Promise<void> {
   // They open under the office's path: none while the server has the office off (shared-web serverServices.ts).
   asked ??= serviceAnswers("office").then((office) => (office ? fetchSignedIn("/drive/v3/outsideEditors") : new Response(null, { status: 404 })))
     .then(async (response) => {
-      if (response.ok) known = ((await response.json()) as { outsideEditors: OutsideEditor[] }).outsideEditors;
+      if (response.ok) known = ((await response.json()) as OutsideEditorList).outsideEditors;
     })
     .catch(() => undefined);
   return asked;

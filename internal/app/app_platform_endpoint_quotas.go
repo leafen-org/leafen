@@ -28,17 +28,13 @@ const (
 )
 
 // appEndpointGates lets every app's endpoint requests in within the app's
-// limits, in the order they came (outbound.Gate): a person, or the address a
-// public endpoint's request comes from, is one caller there. Holding an app's
-// requests while a service takes its place (service_handover.go) and letting
-// them go when the app stops (app_platform_endpoint_refusals.go) go through
-// it too.
+// limits, in the order they came (outbound.Gate): a person, or whom a public
+// endpoint's request counts as (requestPublicCaller) — with its place's,
+// all of whose callers count together at ten times the app's minute — is
+// one caller there. Holding an app's requests while a service takes its
+// place (service_handover.go) and letting them go when the app stops
+// (app_platform_endpoint_refusals.go) go through it too.
 var appEndpointGates = outbound.NewGate()
-
-// appEndpointPlaces counts a public endpoint's callers behind one hidden
-// place together, by the app and the place, at requestLimitHiddenShare times
-// the app's minute (request_limit_holders.go); each app sets its own minute.
-var appEndpointPlaces = newRequestWindowLimiter(0, time.Minute)
 
 // appEndpointGateLimits are an app's endpoint limits as the gate counts them.
 func appEndpointGateLimits(limits appEndpointLimitsWire) outbound.GateLimits {

@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { ImageBrokenIcon, type LeafenIconSize } from "@/icons/leafen";
 import { type MutableRefObject, type ReactNode, type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -136,9 +137,9 @@ export function PropertyFileOpenLink({
 function FileMenuImage({ file, place }: { file: FileAttachment; place?: AttachmentPlace }) {
   const picture = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/"], { width: filePreviewWidth(180) });
   return (
-    <PropertyFileOpenLink file={file} className={styles.fileMenuImage} ariaLabel={i18next.t("propertyCell:open", { name: file.name })} place={place}>
+    <PropertyFileOpenLink file={file} className={styles.fileMenuImage} ariaLabel={i18next.t("propertyCell:open", { name: fileNameInLine(file.name) })} place={place}>
       {picture.url || picture.failedStatus
-        ? <FilePicture url={picture.url} refused={Boolean(picture.failedStatus)} words={file.name} />
+        ? <FilePicture url={picture.url} refused={Boolean(picture.failedStatus)} words={shownFileName(file.name)} />
         : <span className={styles.fileMenuImageEmpty} />}
     </PropertyFileOpenLink>
   );
@@ -149,10 +150,10 @@ function FileMenuText({ file, place }: { file: FileAttachment; place?: Attachmen
     <PropertyFileOpenLink
       file={file}
       className={styles.fileMenuText}
-      ariaLabel={i18next.t("propertyCell:open", { name: file.name })}
+      ariaLabel={i18next.t("propertyCell:open", { name: fileNameInLine(file.name) })}
       place={place}
     >
-      <span {...ownWords()}>{file.name}</span>
+      <span {...ownWords()}>{shownFileName(file.name)}</span>
     </PropertyFileOpenLink>
   );
 }
@@ -224,7 +225,7 @@ export function PropertyFileListItem({
           autoFocus
           // Its Tab goes round the list as before, not out of the cell (tableCellEditorTab.ts).
           data-keeps-tab=""
-          aria-label={t("propertyCell:renameFile", { name: file.name })}
+          aria-label={t("propertyCell:renameFile", { name: fileNameInLine(file.name) })}
           value={renameDraft}
           // The name opens chosen without its extension, as a file manager's rename does.
           onFocus={(event) => {
@@ -245,7 +246,7 @@ export function PropertyFileListItem({
         ref={fileMenuId === file.id ? fileMenuTriggerRef : undefined}
         type="button"
         className={styles.fileActionButton}
-        aria-label={t("propertyCell:fileMenu", { name: file.name })}
+        aria-label={t("propertyCell:fileMenu", { name: fileNameInLine(file.name) })}
         aria-haspopup="menu"
         aria-expanded={fileMenuId === file.id}
         onClick={(event) => { event.stopPropagation(); toggleFileMenu(file.id, event.currentTarget); }}
@@ -275,14 +276,14 @@ export function PropertyFileActionMenu({ file, menuRef, placement, style, close,
     { id: "rename", label: t("propertyCell:rename"), run: () => startRename(file) },
     { id: "delete", label: t("common:actions.delete"), run: () => removeFile(file.id) },
   ];
-  const menu = useNativeMenu({ items, open: !touch, menuRef, label: t("propertyCell:fileActions", { name: file.name }),
+  const menu = useNativeMenu({ items, open: !touch, menuRef, label: t("propertyCell:fileActions", { name: fileNameInLine(file.name) }),
     // A choice closes the menu first, whatever it then comes to.
     keyOf: item => item.id, textOf: item => item.label, onAction: item => { close(); item.run(); } });
   // On a touch screen the same choices are a phone half sheet "파일 작업":
   // one group of 45px rows of 17px words, no icons; the sheet stands for the
   // menu, so a press in it is not a press outside the menu.
   if (touch) return (
-    <PhoneSheet size="half" title={t("propertyCell:fileActionsTitle")} label={t("propertyCell:fileActions", { name: file.name })}
+    <PhoneSheet size="half" title={t("propertyCell:fileActionsTitle")} label={t("propertyCell:fileActions", { name: fileNameInLine(file.name) })}
       sheetRef={menuRef} onClose={close} data={{ "data-file-action-sheet": "" }}>
       <PhoneSheetGroup>
         {items.map(item => <PhoneSheetRow key={item.id} more={false} label={item.label} data={{ "data-file-action": item.id }}

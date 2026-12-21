@@ -261,7 +261,7 @@ export default function AuthenticatedProduct({
   const serverMovedNotice = useServerMovedNotice(session, selectedWorkspace?.id, serverPair);
   const topNotice = useProductTopNotice({
     session, administratorSettings, administratorKnown: administrator.known, pathname, serverMovedNotice, openServerData: (section = "data") => section === "standby" ? settingsWindow.open("server-standby")
-      : section === "updates" ? settingsWindow.open("server-updates") : settingsWindow.open("server-data", { part: "scheduled-backup" }),
+      : section === "updates" || section === "restore" ? settingsWindow.open(`server-${section}`) : settingsWindow.open("server-data", { part: "scheduled-backup" }),
   });
   // The workspace's people name its person values, mentions and bylines; its calendar counts its formulas' working days (formulaWorkdays.ts).
   useWorkspacePeopleDirectory(session, selectedWorkspace?.id, Boolean(selectedWorkspace?.guest));
@@ -317,7 +317,7 @@ export default function AuthenticatedProduct({
     inTrash: Boolean(selectedPage && pageTrashRoot(selectedPage, pageLookup(data.pages))),
   });
   useWikiChangeRefresh(() => refresh(session), graphWrites.reread, bodyPage?.id ?? null);
-  useWorkspaceChangeFollow(session, selectedWorkspace?.id ?? null, data.workspaceRefreshTokens
+  useWorkspaceChangeFollow(session, selectedWorkspace?.id ?? (data.snapshotRevision > 0 ? null : undefined), data.workspaceRefreshTokens
     .find(({ workspaceId }) => workspaceId === selectedWorkspace?.id)?.refreshToken, () => refresh(session),
   listFollow);
   // A wiki whose pages are its database's pages shows that database in its
@@ -584,7 +584,7 @@ export default function AuthenticatedProduct({
           creatingPage={creatingPage}
           onCreatePage={(teamspaceId, draft) => createRootPage(teamspaceId, { draft })}
           loadDatabaseSources={loadAddDatabaseSources}
-          onCreateRootPage={(database, place) => createRootPage(place?.teamspaceId, { open: "asker", database, title: place?.title, databaseChoice: place?.databaseChoice, atEnd: place?.atEnd })}
+          onCreateRootPage={(database, place) => createRootPage(place?.teamspaceId, { ...place, open: "asker", database })}
           onCreateSubpage={sidebarPageTree.createSubpage}
           onDuplicatePage={pageMenuActions.duplicatePage}
           onFavoriteChange={(pageId, favorite) => pageFavoriteService.setFavorite(pageId, favorite).then(() => undefined)}

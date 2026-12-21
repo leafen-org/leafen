@@ -216,6 +216,7 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("automation-paused:")) return "automationPaused";
     if (notification.activityKey.startsWith("app-revoked:")) return "appRevoked";
     if (notification.activityKey.startsWith("app-stopped:")) return "appStopped";
+    if (notification.activityKey.startsWith("app-calls-lost:")) return "appCallsLost";
     if (notification.activityKey.startsWith("app-notice:")) return "appNotice";
     if (notification.activityKey.startsWith("app-request:")) return "appRequest";
     if (notification.activityKey.startsWith("app-request-approved:")) return "appRequestApproved";

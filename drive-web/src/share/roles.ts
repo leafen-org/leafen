@@ -25,6 +25,9 @@ export function roleName(role: string, inDrive = false): string {
   return t(`${inDrive && role === "writer" ? "drives" : "share"}.role.${role}` as MessageKey);
 }
 
+/** A request's words by the role asked, as the original's: view, comment or edit access. */
+export const askedFor = (role: string): MessageKey => (role === "reader" ? "inbox.askedView" : role === "commenter" ? "inbox.askedComment" : "inbox.askedEdit");
+
 /** How much a role allows, the least first. */
 export function roleRank(role: string): number {
   return [...driveRoles, "owner"].indexOf(role as Role) + 1;

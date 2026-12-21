@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"slices"
 
 	"github.com/reearth/ygo/crdt"
 )
@@ -29,6 +30,14 @@ func cloneYgoTextChanges(changes []crdt.TextChange) []crdt.TextChange {
 	return append([]crdt.TextChange(nil), changes...)
 }
 
+// mergeAttributedYgoUpdates adds incoming to prior as one update for each
+// person and connection, in the order of who wrote last, so the last of them
+// is the page's last editor. A page's text updates merge and replay in any
+// order, and the page's history puts a person's typing of a minute together
+// whoever typed between (extendPageHistoryCollaborationVersion): merged only
+// while nobody did, several people typing at once had each keystroke stored,
+// and their version read and written again, by itself, which held the write
+// connection twice as long as one person's typing.
 func mergeAttributedYgoUpdates(
 	prior []attributedYgoUpdate,
 	incoming []attributedYgoUpdate,
@@ -39,15 +48,24 @@ func mergeAttributedYgoUpdates(
 			update: bytes.Clone(update.update), actorID: update.actorID, connection: update.connection,
 			textChanges: cloneYgoTextChanges(update.textChanges), at: update.at,
 		}
-		last := len(merged) - 1
-		if last >= 0 && merged[last].actorID == candidate.actorID && merged[last].connection == candidate.connection {
-			combined, err := crdt.MergeUpdatesV1(merged[last].update, candidate.update)
-			if err == nil && len(combined) <= maxYgoUpdateBytes {
-				merged[last].update = combined
-				merged[last].textChanges = append(merged[last].textChanges, candidate.textChanges...)
-				merged[last].at = laterYgoEditTime(merged[last].at, candidate.at)
+		for index := len(merged) - 1; index >= 0; index-- {
+			own := merged[index]
+			if own.actorID != candidate.actorID || own.connection != candidate.connection {
 				continue
 			}
+			// One that names no text it changed has the whole page read for
+			// search: merged with one that does, that would be lost.
+			if (len(own.textChanges) == 0) != (len(candidate.textChanges) == 0) {
+				break
+			}
+			combined, err := crdt.MergeUpdatesV1(own.update, candidate.update)
+			if err == nil && len(combined) <= maxYgoUpdateBytes {
+				candidate.update = combined
+				candidate.textChanges = append(own.textChanges, candidate.textChanges...)
+				candidate.at = laterYgoEditTime(own.at, candidate.at)
+				merged = slices.Delete(merged, index, index+1)
+			}
+			break
 		}
 		merged = append(merged, candidate)
 	}

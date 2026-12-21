@@ -126,15 +126,15 @@ type keychainStore struct {
 	group   string
 }
 
-func platformSecretStore() secretStore { return keychainStore{service: credentialService} }
+func systemSecretStore() secretStore { return keychainStore{service: credentialService} }
 
-// sharedSecretStore keeps other servers' sign-ins.
-func sharedSecretStore() secretStore {
+// systemSharedSecretStore keeps other servers' sign-ins.
+func systemSharedSecretStore() secretStore {
 	return keychainStore{service: credentialService, group: keychainAccessGroup}
 }
 
-// accountListStore keeps the list of other servers' accounts.
-func accountListStore() accountStore {
+// systemAccountListStore keeps the list of other servers' accounts.
+func systemAccountListStore() accountStore {
 	return keychainStore{service: accountListService, group: keychainAccessGroup}
 }
 

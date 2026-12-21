@@ -8,8 +8,8 @@
 // which Wails' window delegate takes for every page in the app's windows and
 // pop-ups, as the app's own — goes on only from one of the app's own pages:
 // the frame that posted it says its origin, which the app judges
-// (app_runtime_guard.go ownPageMessage). A server's page the window visits
-// (service_visit.go) and a site in a pop-up post nothing the app takes.
+// (app_runtime_guard.go ownPageMessage). A server's page in a tab
+// (window_tabs.go) and a site in a pop-up post nothing the app takes.
 
 extern bool leafenOwnPageMessage(char *origin);
 

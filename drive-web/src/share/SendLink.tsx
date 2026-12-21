@@ -2,6 +2,7 @@
 // the original's: ask its owner to share it with people; where its link opens
 // to more than those it was shared with, mail that link to them first. An
 // editor kept from sharing it sees who has access, until they choose someone.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useState } from "react";
 import { type DriveFile } from "../api";
 import { isLocked } from "../files/keeping";
@@ -76,7 +77,7 @@ export function SendLink({ files, title, onCopy }: { files: DriveFile[]; title: 
     <ShareWindow
       help
       onBack={back}
-      title={ask ? t("share.askTitle", { name: ask.name }) : single ? t("share.sendTitle", { name: single.name }) : title}
+      title={ask ? t("share.askTitle", { name: fileNameInLine(ask.name) }) : single ? t("share.sendTitle", { name: fileNameInLine(single.name) }) : title}
       note={shown && single ? <ViewersNote files={[single]} access={access} /> : undefined}
       foot={
         <>

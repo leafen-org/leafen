@@ -5,6 +5,7 @@
 // language and the installed app's name.
 import { useEffect, useRef, useState } from "react";
 import { followAccountLanguage } from "@leafen/shared-web/accountLanguage";
+import { nameInstalledApp } from "@leafen/shared-web/installedApp";
 import { resolvedLanguageForPreference } from "@leafen/shared-web/languages";
 
 import { useLive } from "./liveBus";
@@ -15,11 +16,7 @@ import { messengerLanguage, messengerLanguageOf, readWords } from "./words";
  * "Messenger" — vite.config.ts makes both manifests). */
 export function showLanguage(language: string) {
   document.documentElement.lang = language;
-  const korean = language === "ko";
-  const manifest = document.querySelector('link[rel="manifest"]');
-  const href = manifest?.getAttribute("href");
-  if (manifest && href) manifest.setAttribute("href", href.replace(/manifest(\.ko)?\.webmanifest/, korean ? "manifest.ko.webmanifest" : "manifest.webmanifest"));
-  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", korean ? "메신저" : "Messenger");
+  nameInstalledApp(language);
 }
 
 /** The messenger's language for the person, following the account's choice. */

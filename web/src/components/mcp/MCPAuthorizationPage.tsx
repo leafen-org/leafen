@@ -152,7 +152,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
   }
 
   async function approve() {
-    if (selected.length === 0 || busy || untrusted) return;
+    if ((!agent && selected.length === 0) || busy || untrusted) return;
     const action = beginConsentAction();
     setBusy(true);
     setError("");
@@ -254,6 +254,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
               <p className={styles.permissionNote} data-app-scope={app ? consent.scopes[0] : undefined}>
                 {consent.integration ? t(`mcpConsent.integrationAccess.${consent.scopes[0]}`)
                   : app ? t(`mcpConsent.appAccess.${consent.scopes[0]}`) : guestOnly ? t("mcpConsent.agentAccessGuest")
+                  : agent && workspaces.length === 0 ? t("mcpConsent.agentAccessNoWorkspace")
                   : agent ? t("mcpConsent.agentAccess") : t("mcpConsent.access")}
               </p>
             )}
@@ -323,7 +324,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
                 {t("mcpConsent.deny")}
               </button>
               {refusal ? null : (
-                <button className={styles.allow} data-mcp-consent-allow type="button" onClick={() => void approve()} disabled={busy || selected.length === 0 || connectionsFull || untrusted}>
+                <button className={styles.allow} data-mcp-consent-allow type="button" onClick={() => void approve()} disabled={busy || (!agent && selected.length === 0) || connectionsFull || untrusted}>
                   {busy ? t("mcpConsent.processing") : t("mcpConsent.allow")}
                 </button>
               )}

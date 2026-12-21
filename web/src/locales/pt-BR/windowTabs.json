@@ -1,0 +1,48 @@
+{
+  "tabs": "Guias",
+  "home": "Página inicial",
+  "newTab": "Nova guia",
+  "allTabs": "Todas as guias",
+  "find": "Buscar uma guia",
+  "noneFound": "Nenhuma guia corresponde",
+  "pin": "Fixar",
+  "unpin": "Desafixar",
+  "duplicate": "Duplicar",
+  "openOnWeb": "Abrir na web",
+  "close": "Fechar",
+  "closeOthers": "Fechar todas as outras guias",
+  "reopen": "Reabrir guia fechada",
+  "closeName": "Fechar {{name}}",
+  "menuOf": "Menu da guia {{name}}",
+  "pinnedName": "{{name}}, fixada",
+  "saving": "Salvando",
+  "unread_one": "{{count}} não lida",
+  "unread_many": "{{count}} não lidas",
+  "unread_other": "{{count}} não lidas",
+  "offline": "Offline · O que você escreveu está neste computador",
+  "failed": "Não foi possível conectar ao servidor",
+  "again": "Tentar novamente",
+  "asks": {
+    "keep": "Manter aberta",
+    "call": {
+      "title": "Você está em uma chamada",
+      "detail": "Fechar a guia encerra a chamada.",
+      "close": "Encerrar e fechar"
+    },
+    "upload": {
+      "title": "Os arquivos ainda estão sendo carregados",
+      "detail": "O restante não será carregado.",
+      "close": "Parar e fechar"
+    },
+    "unsaved": {
+      "title": "Algo aqui não está salvo",
+      "detail": "Isso será perdido se você fechar a guia.",
+      "close": "Descartar e fechar"
+    },
+    "ending": {
+      "title": "Algo aqui não está salvo",
+      "detail": "Isso será perdido se você sair do app.",
+      "close": "Descartar e sair"
+    }
+  }
+}

@@ -19,7 +19,7 @@ func (api *API) createReply(response http.ResponseWriter, request *http.Request,
 	if !ok {
 		return
 	}
-	var wanted commentInput
+	var wanted commentBodyWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -54,9 +54,20 @@ func (api *API) createReply(response http.ResponseWriter, request *http.Request,
 	}) {
 		return
 	}
-	ctx := request.Context()
-	writeFields(response, fields, map[string]any{"kind": "drive#reply", "id": id, "createdTime": now, "modifiedTime": now,
-		"author": authorOf(ctx, api.store.DB(), person, person.UserID), "content": content, "action": action, "deleted": false})
+	// Its answer is the reply as replies.get gives it: its words as HTML too, whom they name and whom it gives a task, and
+	// an action only where it did something to the comment.
+	replies, err := repliesTo(request.Context(), api.store.DB(), person, row.id, false)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	for _, reply := range replies {
+		if reply.ID == id {
+			writeFields(response, fields, reply)
+			return
+		}
+	}
+	writeError(response, http.StatusNotFound, "notFound", "Reply not found: "+id+".")
 }
 
 func (api *API) replyOwned(response http.ResponseWriter, request *http.Request, person member) (*file, commentRow, string, bool) {
@@ -90,7 +101,7 @@ func (api *API) updateReply(response http.ResponseWriter, request *http.Request,
 	if !ok {
 		return
 	}
-	var wanted commentInput
+	var wanted commentBodyWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

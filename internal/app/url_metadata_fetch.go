@@ -34,7 +34,13 @@ type urlMetadataFetcher struct {
 }
 
 func normalizeURLMetadataURL(raw string) (string, error) {
-	normalized, err := normalizeOutboundPublicURL(raw, urlMetadataMaxURLChars, true)
+	return normalizeOutsideURL(raw, urlMetadataMaxURLChars)
+}
+
+// normalizeOutsideURL is a public address of at most maxChars as it is asked
+// for, or why it isn't one.
+func normalizeOutsideURL(raw string, maxChars int) (string, error) {
+	normalized, err := normalizeOutboundPublicURL(raw, maxChars, true)
 	if err == nil {
 		return normalized, nil
 	}

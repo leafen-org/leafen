@@ -3,7 +3,10 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -105,9 +108,19 @@ type Person struct {
 	// App is the app a bot is of while it is installed, "" for a workflow's
 	// bot and for people.
 	App string
+	// Bot is an app's bot as a bot (B…), ended or not.
+	Bot PersonBot
 	// Invited says an invitation to an address stands for them until they
 	// come (invitees.go).
 	Invited bool
+}
+
+// PersonBot is an app's bot: its ID as a bot ("" for anyone else), when it
+// was installed (Unix seconds), and whether its app was taken out since.
+type PersonBot struct {
+	ID      string
+	Updated int64
+	Gone    bool
 }
 
 // Profile is what a person's profile in an organization shows beyond their
@@ -121,8 +134,11 @@ type Profile struct {
 	StatusExpires   int64
 	// PhotoKey is the photo's key in the messenger's file area, "" for none;
 	// PhotoChanged when it was put on (Unix seconds).
-	PhotoKey     string
-	PhotoChanged int64
+	PhotoKey string
+	// OutsidePhotoKey is the one people of other organizations are shown
+	// in its place, "" for none.
+	OutsidePhotoKey string
+	PhotoChanged    int64
 	// TZ is the time zone the person set (a tz database name), "" for none.
 	TZ string
 	// NameRecording is how they say their name in their own voice, a
@@ -158,20 +174,26 @@ const personColumns = `u.pk, u.id, u.kind, ifnull(u.account_id, ''),
 	u.deactivated_at IS NOT NULL OR (wm.user IS NOT NULL AND wm.left_at IS NOT NULL),
 	ifnull(p.title, ''), ifnull(p.phone, ''), ifnull(p.pronouns, ''), ifnull(p.email, ''), ifnull(p.name_pronunciation, ''),
 	ifnull(p.start_date, ''), ifnull(p.status_text, ''), ifnull(p.status_emoji, ''), ifnull(p.status_expires_at, 0), ifnull(p.status_canonical, ''),
-	ifnull(p.photo_key, ''), ifnull(p.photo_changed, 0),
+	ifnull(p.photo_key, ''), ifnull(p.photo_changed, 0), ifnull(p.outside_photo_key, ''),
 	ifnull(p.name_recording_key, ''), ifnull(p.name_recording_type, ''), ifnull(p.name_recording_ms, 0), ifnull(p.name_recording_shape, ''),
 	ifnull((SELECT value FROM user_prefs WHERE user = u.pk AND key = 'tz'), ''),
 	CASE WHEN u.kind = 'bot' THEN ifnull((SELECT app FROM bots WHERE user = u.pk AND deleted_at IS NULL LIMIT 1), '') ELSE '' END,
+	CASE WHEN u.kind = 'bot' THEN ifnull((SELECT printf('%s %d %d', b.id, ifnull(i.installed_at, b.created_at), b.deleted_at IS NOT NULL)
+		FROM bots AS b LEFT JOIN app_installations AS i ON i.id = b.installation
+		WHERE b.user = u.pk ORDER BY b.deleted_at IS NOT NULL, b.created_at DESC LIMIT 1), '') ELSE '' END,
 	` + inviteeWhere
 
 func scanPerson(scan func(...any) error) (Person, error) {
-	person := Person{}
+	person, bot := Person{}, ""
 	profile := &person.Profile
 	err := scan(&person.PK, &person.ID, &person.Kind, &person.AccountID, &person.RealName, &person.DisplayName,
 		&person.Role, &person.Deactivated, &profile.Title, &profile.Phone, &profile.Pronouns, &profile.Email,
 		&profile.NamePronunciation, &profile.StartDate, &profile.StatusText, &profile.StatusEmoji, &profile.StatusExpires, &profile.StatusCanonical,
-		&profile.PhotoKey, &profile.PhotoChanged, &profile.NameRecording.Key, &profile.NameRecording.Type, &profile.NameRecording.Duration,
-		&profile.NameRecording.Shape, &profile.TZ, &person.App, &person.Invited)
+		&profile.PhotoKey, &profile.PhotoChanged, &profile.OutsidePhotoKey, &profile.NameRecording.Key, &profile.NameRecording.Type, &profile.NameRecording.Duration,
+		&profile.NameRecording.Shape, &profile.TZ, &person.App, &bot, &person.Invited)
+	if err == nil && bot != "" {
+		_, err = fmt.Sscanf(bot, "%s %d %t", &person.Bot.ID, &person.Bot.Updated, &person.Bot.Gone)
+	}
 	return person, err
 }
 
@@ -237,26 +259,62 @@ func (store *Store) PersonByID(ctx context.Context, workspace Workspace, id stri
 	return person, err
 }
 
-// PeopleByPK are the users with the given numbers, as a workspace shows them.
-func (store *Store) PeopleByPK(ctx context.Context, workspace Workspace, pks []int64) (map[int64]Person, error) {
-	found := map[int64]Person{}
-	for _, pk := range pks {
-		if _, ok := found[pk]; ok || pk == 0 {
-			continue
-		}
-		person, err := scanPerson(store.db.QueryRowContext(ctx, `SELECT `+personColumns+`
-			FROM users AS u LEFT JOIN profiles AS p ON p.user = u.pk AND p.org = ?
-			LEFT JOIN workspace_members AS wm ON wm.user = u.pk AND wm.workspace = ?
-			WHERE u.pk = ?`, workspace.Org, workspace.ID, pk).Scan)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
+// PeopleByID are the users with the given Slack-shaped IDs, as a workspace
+// shows them, by ID; those there are none of are left out.
+func (store *Store) PeopleByID(ctx context.Context, workspace Workspace, ids []string) (map[string]Person, error) {
+	found := map[string]Person{}
+	if len(ids) == 0 {
+		return found, nil
+	}
+	asked, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := store.db.QueryContext(ctx, `SELECT `+personColumns+`
+		FROM users AS u LEFT JOIN profiles AS p ON p.user = u.pk AND p.org = ?
+		LEFT JOIN workspace_members AS wm ON wm.user = u.pk AND wm.workspace = ?
+		WHERE u.id IN (SELECT value FROM json_each(?))`, workspace.Org, workspace.ID, string(asked))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		person, err := scanPerson(rows.Scan)
 		if err != nil {
 			return nil, err
 		}
-		found[pk] = person
+		found[person.ID] = person
 	}
-	return found, nil
+	return found, rows.Err()
+}
+
+// PeopleByPK are the users with the given numbers, as a workspace shows them.
+func (store *Store) PeopleByPK(ctx context.Context, workspace Workspace, pks []int64) (map[int64]Person, error) {
+	found := map[int64]Person{}
+	asked := slices.DeleteFunc(slices.Clone(pks), func(pk int64) bool { return pk == 0 })
+	if len(asked) == 0 {
+		return found, nil
+	}
+	ids, err := json.Marshal(asked)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := store.db.QueryContext(ctx, `SELECT `+personColumns+`
+		FROM users AS u LEFT JOIN profiles AS p ON p.user = u.pk AND p.org = ?
+		LEFT JOIN workspace_members AS wm ON wm.user = u.pk AND wm.workspace = ?
+		WHERE u.pk IN (SELECT value FROM json_each(?))`, workspace.Org, workspace.ID, string(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		person, err := scanPerson(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		found[person.PK] = person
+	}
+	return found, rows.Err()
 }
 
 // OrganizationName is an organization's name, ErrNotFound when there is none.

@@ -16,9 +16,9 @@ import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { changeKept, readKept } from "@leafen/shared-web/writtenHere";
 import { docxComments } from "./docxComments";
 import { t } from "./i18n";
-import { together, type Call, type Control } from "./engineCalls";
+import { aside, type Call, type Control } from "./engineCalls";
 import { Refusal, refusalOf, Said } from "./refusals";
-import type { FileResource } from "./filesWire.generated";
+import type { FileChange, FileResource } from "./filesWire.generated";
 
 const fileAt = (id: string) => `/drive/v3/files/${encodeURIComponent(id)}`;
 const stem = (name: string) => name.replace(/\.docx$/i, "");
@@ -72,7 +72,7 @@ export async function prepareComparison({ fileId, name, other, person, author, c
   const query = new URLSearchParams({ supportsAllDrives: "true", fields: "id,headRevisionId" });
   const response = await fetchSignedIn(`${fileAt(fileId)}/copy?${query}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: `${t("compare.named", { first: stem(name), second: stem(other.name) })}.docx` }),
+    body: JSON.stringify({ name: `${t("compare.named", { first: stem(name), second: stem(other.name) })}.docx` } satisfies FileChange),
   });
   if (!response.ok) throw await refusalOf(response);
   const { id, headRevisionId } = (await response.json()) as Pick<FileResource, "id"> & Required<Pick<FileResource, "headRevisionId">>;
@@ -103,11 +103,8 @@ export async function makeComparison(fileId: string, person: string, control: Co
     if (!bytes.ok) throw await refusalOf(bytes);
     const comments = (await docxComments(new Uint8Array(await bytes.arrayBuffer()))).filter((comment) => comment.on);
     // A comment whose words the comparison hasn't is left out, as words it isn't on can't carry it.
-    const there = await together({ execute: (command, parameters) => control.execute(command, parameters).then(() => true, () => false) },
-      comments.map((comment): Call => ["select.text", { text: comment.on }]));
-    for (const comment of comments.filter((_, n) => there[n])) {
-      await together(control, [["select.text", { text: comment.on }], ["review.newComment", { text: comment.text }]]).catch(() => undefined);
-    }
+    const there = await aside(control, comments.map((comment): Call[] => [["select.text", { text: comment.on }]]));
+    await aside(control, comments.filter((_, n) => there[n]?.[0]).map((comment): Call[] => [["select.text", { text: comment.on }], ["review.newComment", { text: comment.text }]]));
   }
   saves.changed();
   if (await saves.settle()) comparisonDone(fileId);

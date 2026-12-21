@@ -70,11 +70,13 @@ func (conversion *databasePropertyConversion) personName(id string) string {
 // people the people it mentions. A cell already of the target's type keeps
 // itself.
 func (conversion *databasePropertyConversion) readsMentions(valueType string) bool {
-	switch conversion.to {
-	case graphValueTypeRelation, graphValueTypePerson:
-		return valueType != conversion.to
-	}
-	return false
+	return databasePropertyConversionMentioned(conversion.to) && valueType != conversion.to
+}
+
+// databasePropertyConversionMentioned reports whether a cell made this type
+// reads what it names.
+func databasePropertyConversionMentioned(valueType string) bool {
+	return valueType == graphValueTypeRelation || valueType == graphValueTypePerson
 }
 
 // MentionedFrom gives a cell made a relation or people what it names now

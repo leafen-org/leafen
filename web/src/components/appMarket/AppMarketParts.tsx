@@ -1,11 +1,17 @@
+import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { AppRowIcon } from "@/components/admin/AppRowIcon";
 import type { MarketAction, MarketApp } from "./appMarketModel";
+import { AppEnglishMark } from "./AppEnglishMark";
 import { AppSampleMark } from "./AppSampleMark";
 import css from "./AppMarket.module.css";
+import rows from "./AppMarketRow.module.css";
 
 /** What a press on an app's button asks for; the market does it (useAppMarketActions). */
 export type MarketPress = (app: MarketApp, action: MarketAction) => void;
+
+/** The app the page is on its way to, by its key: its button says so till it shows. */
+export const MarketGoing = createContext("");
 
 // The actions with nothing to do, drawn as a quiet word rather than a button.
 const QUIET: readonly MarketAction[] = ["installed", "needsLeafen"];
@@ -30,12 +36,13 @@ export function actionWords(app: MarketApp, t: (key: string, values?: Record<str
  */
 export function MarketActionButton({ app, onPress, wide = false }: { app: MarketApp; onPress: MarketPress; wide?: boolean }) {
   const { t } = useTranslation(["serverConsole", "common"]);
+  const going = useContext(MarketGoing) === app.key;
   const words = actionWords(app, t);
   if (!words) return null;
   if (QUIET.includes(app.action)) return <span className={css.quiet} data-market-action={app.action}>{words}</span>;
   return (
     <button type="button" className={`${wide ? css.wideAction : css.action} ${app.action === "open" ? css.openAction : ""}`}
-      data-market-action={app.action} aria-label={wide ? undefined : `${words} — ${app.name}`}
+      data-market-action={app.action} aria-busy={going || undefined} aria-label={wide ? undefined : `${words} — ${app.name}`}
       onClick={(event) => { event.stopPropagation(); onPress(app, app.action); }}>
       {words}
     </button>
@@ -49,25 +56,31 @@ export function MarketIcon({ app, className }: { app: MarketApp; className: stri
 
 /**
  * An app in a section or a list, as an app store lists one: its picture, its
- * name — "샘플" beside a sample's (AppSampleMark) — and one line — its
- * maker's where it says none —, and its round button at the end. Pressing
- * the row opens the app's page in the market.
+ * name alone on the first line, read before anything else, and under it one
+ * line — led by "샘플" for a sample (AppSampleMark) and "영어로 표시" for an
+ * app drawn in English (AppEnglishMark), then its summary, or its maker's
+ * words where it says none — and its round button at the end. An app this
+ * server is too old for has no button: what it needs is a line of its own
+ * under its words. Pressing the row opens the app's page in the market.
  */
 export function MarketRow({ app, onOpen, onPress }: { app: MarketApp; onOpen(app: MarketApp): void; onPress: MarketPress }) {
   const { t } = useTranslation(["serverConsole", "common"]);
+  const tooOld = app.action === "needsLeafen";
   return (
-    <li className={css.row} data-market-key={app.key} data-market-app={app.id} data-market-catalog={app.catalogId || undefined}>
-      <button type="button" className={css.rowOpen} onClick={() => onOpen(app)}>
-        <MarketIcon app={app} className={css.rowIcon} />
-        <span className={css.rowText}>
-          <span className={css.rowHead}>
-            <span className={css.rowName}>{app.name}</span>
+    <li className={rows.row} data-market-key={app.key} data-market-app={app.id} data-market-catalog={app.catalogId || undefined}>
+      <button type="button" className={rows.rowOpen} onClick={() => onOpen(app)}>
+        <MarketIcon app={app} className={rows.rowIcon} />
+        <span className={rows.rowText}>
+          <span className={rows.rowName}>{app.name}</span>
+          <span className={rows.rowLine}>
             {app.entry.example ? <AppSampleMark /> : null}
+            <AppEnglishMark app={app} beforeLine />
+            {app.summary || (app.maker.builtin || app.maker.developer ? makerWords(app, t) : "")}
           </span>
-          <span className={css.rowLine}>{app.summary || (app.maker.builtin || app.maker.developer ? makerWords(app, t) : "")}</span>
+          {tooOld ? <span className={rows.rowNote} data-market-action={app.action}>{actionWords(app, t)}</span> : null}
         </span>
       </button>
-      <MarketActionButton app={app} onPress={onPress} />
+      {tooOld ? null : <MarketActionButton app={app} onPress={onPress} />}
     </li>
   );
 }

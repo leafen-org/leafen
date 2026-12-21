@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/messenger/appdoc"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/messenger/workflowdoc"
@@ -27,6 +28,9 @@ type turn struct {
 // turn makes ready to go on with a run: who published the workflow must
 // still be there.
 func (engine *workflowEngine) turn(ctx context.Context, data *store.Store, workflow store.Workflow, run *store.Run, state *runState) (*turn, error) {
+	if workflow.App != "" {
+		return engine.appTurn(ctx, data, workflow, run, state)
+	}
 	me, err := engine.web.callerOf(ctx, data, workflow.Workspace, workflow.PublishedBy)
 	if err != nil {
 		return nil, err
@@ -82,6 +86,17 @@ type wait struct {
 	then func(ctx context.Context)
 }
 
+// fits says whether a step's inputs, the values they name in their places,
+// make at most fillbound.Most together, and what started the run did: a
+// value named over and over would otherwise make words without end before
+// anything weighs them.
+func (turn *turn) fits(step workflowdoc.Step) bool {
+	if turn.state.Overfilled || !turn.state.Vars.Fits(step.Inputs) {
+		return false
+	}
+	return turn.workflow.App == "" || appdoc.Fits(step.Inputs, turn.state.named)
+}
+
 // word is a step's input that is words, the values it names in their places.
 func (turn *turn) word(step workflowdoc.Step, name string) string {
 	return strings.TrimSpace(turn.state.Vars.Fill(step.Word(name)))
@@ -129,6 +144,9 @@ func (turn *turn) call(ctx context.Context, method string, args map[string]any) 
 // do does a step: what it gives is among the run's values after; a step
 // that waits says for what.
 func (turn *turn) do(ctx context.Context, step workflowdoc.Step) (*wait, error) {
+	if !turn.fits(step) {
+		return nil, slackapi.Refuse("values_too_long")
+	}
 	switch step.Type {
 	case "send_channel", "send_user", "reply":
 		return turn.send(ctx, step)
@@ -198,11 +216,17 @@ func (turn *turn) do(ctx context.Context, step workflowdoc.Step) (*wait, error) 
 	if app, function, ok := step.App(); ok {
 		return turn.app(ctx, step, app, function)
 	}
+	if strings.HasPrefix(step.Type, slackStep) {
+		return turn.slack(ctx, step)
+	}
 	if strings.HasPrefix(step.Type, "list_") {
 		return nil, turn.list(ctx, step)
 	}
 	if strings.HasPrefix(step.Type, "canvas_") {
 		return nil, turn.canvas(ctx, step)
+	}
+	if strings.HasPrefix(step.Type, "sheet_") {
+		return nil, turn.sheet(ctx, step)
 	}
 	return nil, turn.channel(ctx, step)
 }

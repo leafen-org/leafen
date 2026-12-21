@@ -302,7 +302,7 @@ func completeMCPOAuthAuthorizationCode(
 			if err != nil {
 				return err
 			}
-			if len(workspaceIDs) == 0 || mcpOAuthWorkspaceHash(workspaceIDs) != authorization.WorkspaceHash {
+			if (len(workspaceIDs) == 0 && !oauthAgentConnection(client.ID, resource)) || mcpOAuthWorkspaceHash(workspaceIDs) != authorization.WorkspaceHash {
 				return errMCPOAuthInvalidGrant
 			}
 			// An agent's program granted MCP reaches all its person's
@@ -314,7 +314,7 @@ func completeMCPOAuthAuthorizationCode(
 				}
 				reach = mcpConnectionReachesAll
 			}
-			if err := authorizeConnectionWorkspaces(txApp, authorization.OwnerID, workspaceIDs); err != nil {
+			if err := authorizeAgentWorkspaces(txApp, authorization.OwnerID, workspaceIDs); err != nil {
 				if isPermissionDenied(err) {
 					return errMCPOAuthInvalidGrant
 				}
@@ -416,10 +416,10 @@ func replayMCPOAuthCompletion(
 		return mcpOAuthTokenResponse{}, errMCPOAuthInvalidGrant
 	}
 	workspaceIDs, err := loadMCPConnectionWorkspaces(app, stored.ID)
-	if err != nil || len(workspaceIDs) == 0 {
+	if err != nil || (len(workspaceIDs) == 0 && !agentReachesWithoutWorkspace(app, oauthAgentConnection(clientID, resource), stored.OwnerID)) {
 		return mcpOAuthTokenResponse{}, mcpRefusedUnlessStorage(errMCPOAuthInvalidGrant, err)
 	}
-	if err := authorizeConnectionWorkspaces(app, stored.OwnerID, workspaceIDs); err != nil {
+	if err := authorizeAgentWorkspaces(app, stored.OwnerID, workspaceIDs); err != nil {
 		if isPermissionDenied(err) {
 			return mcpOAuthTokenResponse{}, errMCPOAuthInvalidGrant
 		}

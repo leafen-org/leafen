@@ -25,6 +25,11 @@ function saying(before: Read, now: Omit<Read, "say" | "holds">, blank: string): 
   return passed.trim() ? cut(plain(passed)) || t("reader.object") : t("reader.space");
 }
 
+/** What the Hangul studio's frame tells of the paragraph the caret is in (studio-menus.js), and what is said of it. */
+export function inHangul(now: Pick<Read, "at" | "text" | "caret" | "selected">, before: Read): Read {
+  return { ...now, holds: plain(now.text), say: saying(before, now, t("reader.blankLine")) };
+}
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 /** The characters before a byte offset of the word processor's, which counts UTF-8 bytes. */

@@ -88,6 +88,9 @@ func setAppGrants(app core.App, installID string, grants []appGrantWire, actorID
 		return err
 	}
 	defer appsChanged()
+	for _, cleanup := range appGrantCleanups {
+		cleanup(installID)
+	}
 	return syncAppWorkspaceMembers(app, installID)
 }
 

@@ -11,57 +11,9 @@ import (
 )
 
 // Finding for a matter what the drive has of people's files, wherever it is:
-// in their drives, in the trash, and deleted for good while it is kept.
-
-// vaultQuery is what is searched, by the fields of Google's Query for Drive.
-type vaultQuery struct {
-	Corpus string `json:"corpus,omitempty"`
-	// DataScope is ALL_DATA, or HELD_DATA for what the matter's holds keep.
-	DataScope string `json:"dataScope,omitempty"`
-	// Method is ACCOUNT, ORG_UNIT or SHARED_DRIVE, each with its own names.
-	Method   string `json:"method"`
-	Accounts *struct {
-		Emails []string `json:"emails"`
-	} `json:"accountInfo,omitempty"`
-	Unit *struct {
-		ID string `json:"orgUnitId"`
-	} `json:"orgUnitInfo,omitempty"`
-	Drives *struct {
-		IDs []string `json:"sharedDriveIds"`
-	} `json:"sharedDriveInfo,omitempty"`
-	// Terms are words of a file's name or text, with title:, type: and owner:.
-	Terms string `json:"terms,omitempty"`
-	// Start and End bound when a file was last changed.
-	Start   string `json:"startTime,omitempty"`
-	End     string `json:"endTime,omitempty"`
-	Options *struct {
-		// Shared is INCLUDED for the files of the shared drives the people are
-		// members of, too.
-		Shared string `json:"sharedDrivesOption,omitempty"`
-		// Version has an export take each file as it was at a time.
-		Version string `json:"versionDate,omitempty"`
-	} `json:"driveOptions,omitempty"`
-}
-
-// foundFile is a file a matter's search found.
-type foundFile struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	MimeType string `json:"mimeType"`
-	Owner    string `json:"owner"`
-	Drive    string `json:"sharedDrive,omitempty"`
-	DriveID  string `json:"sharedDriveId,omitempty"`
-	Created  string `json:"createdTime"`
-	Modified string `json:"modifiedTime"`
-	Size     int64  `json:"size,string"`
-	// State is ACTIVE, TRASHED or DELETED: for good, and kept.
-	State   string `json:"state"`
-	Deleted string `json:"deletedTime,omitempty"`
-	// Held says a hold keeps it; Until is when a retention rule lets it go,
-	// "" for one none keeps, "9999…" for one kept without end.
-	Held  bool   `json:"held"`
-	Until string `json:"retainedUntil,omitempty"`
-}
+// in their drives, in the trash, and deleted for good while it is kept. What
+// is searched (vaultQuery) and what is found (foundFile) are as
+// contracts/drive-vault-wire.json writes them.
 
 // vaultSearch is a query ready to be asked: the files it is of, where they
 // are people's (near selects their IDs, with what that takes), and the
@@ -427,10 +379,7 @@ const (
 // searchMatter answers a search of a matter, a page at a time, and how many
 // it finds with the first.
 func (api *API) searchMatter(response http.ResponseWriter, request *http.Request, _ member) {
-	var wanted struct {
-		Query     vaultQuery `json:"query"`
-		PageToken string     `json:"pageToken"`
-	}
+	var wanted matterSearchWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -450,10 +399,7 @@ func (api *API) searchMatter(response http.ResponseWriter, request *http.Request
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"files": orEmptyFound(found)}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
+	answer := matterSearchResultWire{Files: orEmptyFound(found), NextPageToken: next}
 	if wanted.PageToken == "" {
 		if search.held == "" {
 			var count int
@@ -461,7 +407,7 @@ func (api *API) searchMatter(response http.ResponseWriter, request *http.Request
 				writeBackendError(response)
 				return
 			}
-			answer["count"] = strconv.Itoa(count)
+			answer.Count = strconv.Itoa(count)
 		}
 		api.tellLog(ctx, "SEARCH_MATTER", "MATTER_NAME", matter.Name, "NEW_VALUE", wanted.Query.Terms)
 	}

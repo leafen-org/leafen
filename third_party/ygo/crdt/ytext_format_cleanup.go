@@ -112,7 +112,7 @@ func (d *Doc) afterRemoteObservers(remote *Transaction) {
 // panic, so with type observers to fire the decision waits for them. Caller
 // must hold d.mu, after buildPhase2.
 func (d *Doc) prepareRemoteCleanup(txn *Transaction) bool {
-	if txn.Local {
+	if txn.Local || d.noFormatCleanup {
 		return false
 	}
 	if txn.typeObserved && changedText(txn) {
@@ -135,12 +135,13 @@ func (d *Doc) prepareRemoteCleanup(txn *Transaction) bool {
 // emits the deletions it made.
 func (d *Doc) formattingCleanupLocked(remote *Transaction) (phase2 func([]byte), update []byte, panicked any) {
 	txn := &Transaction{
-		doc:         d,
-		Local:       true,
-		deleteSet:   newOrderedDeleteSet(),
-		beforeState: d.store.StateVector(),
-		changed:     make(map[*abstractType]changedType, 1),
-		ctx:         context.Background(),
+		doc:            d,
+		Local:          true,
+		deleteSet:      newOrderedDeleteSet(),
+		beforeState:    d.store.StateVector(),
+		appendedBefore: d.store.appended,
+		changed:        make(map[*abstractType]changedType, 1),
+		ctx:            context.Background(),
 	}
 	func() {
 		defer func() { panicked = recover() }()
@@ -154,7 +155,11 @@ func (d *Doc) formattingCleanupLocked(remote *Transaction) (phase2 func([]byte),
 	if len(txn.changed) == 0 {
 		return afterTxnPhase(d, txn), nil, panicked
 	}
-	phase2, update, _ = commitLocked(d, txn, panicked != nil)
+	var firePanic any
+	phase2, update, _, firePanic = commitLocked(d, txn, panicked != nil)
+	if panicked == nil {
+		panicked = firePanic
+	}
 	return phase2, update, panicked
 }
 

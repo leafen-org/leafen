@@ -474,6 +474,9 @@
   text-decoration: none;
 }
 
+/* A value given empty (a relation, a multi-select) keeps its line, with nothing on it. */
+.updateTitle a:empty::before { content: "\200b"; }
+
 .updateTitle a [data-added] {
   color: var(--c-accent-blue);
   background: var(--action-mark-blue-bg);

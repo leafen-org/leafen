@@ -1,0 +1,169 @@
+diff --git a/crates/engine/src/cmd/pivot/create.rs b/crates/engine/src/cmd/pivot/create.rs
+index 03a12e0..f213abe 100644
+--- a/crates/engine/src/cmd/pivot/create.rs
++++ b/crates/engine/src/cmd/pivot/create.rs
+@@ -46,9 +46,10 @@ pub(super) fn source_param(s: &Session, p: &Json) -> Result<String> {
+     }
+ }
+ 
+-fn next_pivot_name(wb: &Workbook) -> String {
++/// The first name `named` (`PivotTable{n}`, `피봇 테이블 {n}`) gives that no PivotTable has.
++fn next_pivot_name(wb: &Workbook, named: &str) -> String {
+     (1..)
+-        .map(|n| format!("PivotTable{n}"))
++        .map(|n| named.replace("{n}", &n.to_string()))
+         .find(|n| !wb.sheets.iter().any(|s| s.pivots.iter().any(|p| p.name.eq_ignore_ascii_case(n))))
+         .unwrap_or_default()
+ }
+@@ -71,6 +72,8 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+     let active = s.doc()?.wb.active_sheet();
+     // Validate the source now (header names, size).
+     let src = pv::read_source(&s.doc()?.wb, &source, active).map_err(other)?;
++    // A language without words of its own writes its reports in English.
++    let words = str_param(p, "language").and_then(pv::PivotWords::in_language);
+     let name = match str_param(p, "name") {
+         Some(n) if !n.trim().is_empty() => {
+             let n = n.trim().to_string();
+@@ -79,7 +82,7 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+             }
+             n
+         }
+-        _ => next_pivot_name(&s.doc()?.wb),
++        _ => next_pivot_name(&s.doc()?.wb, words.and_then(|w| w.table).unwrap_or("PivotTable{n}")),
+     };
+     let dest = str_param(p, "destination").or_else(|| str_param(p, "location")).unwrap_or("new").trim().to_string();
+     // Existing sheet destination: (sheet index, anchor).
+@@ -100,8 +103,6 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+         return Err(other("The workbook is protected and cannot be changed."));
+     }
+     let replace = bool_param(p, "replace").unwrap_or(false);
+-    // A language without words of its own writes its reports in English.
+-    let words = str_param(p, "language").and_then(pv::PivotWords::in_language);
+     let rows = field_list(p.get("rows"));
+     let columns = field_list(p.get("columns"));
+     let values = field_list(p.get("values"));
+@@ -112,7 +113,7 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+         let (si, anchor) = match target {
+             Some(t) => t,
+             None => {
+-                let at = insert_sheet_before_active(cx, words.and_then(|w| w.sheet));
++                let at = insert_sheet_after_active(cx, words.and_then(|w| w.sheet));
+                 new_sheet_at = Some(at);
+                 (at, CellRef::new(2, 0))
+             }
+@@ -184,12 +185,12 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+     Ok(res)
+ }
+ 
+-/// Inserts a new, empty sheet before the active one (Excel's place for a new PivotTable or a
+-/// Show Details sheet); returns its index. `named` names it with the first number no sheet has
+-/// (`피봇 테이블 {n}`, as Google Sheets names a new PivotTable's sheet); without, it is named as
+-/// any new sheet.
+-fn insert_sheet_before_active(cx: &mut Ctx, named: Option<&str>) -> usize {
+-    let at = cx.wb.active_sheet().min(cx.wb.sheets.len());
++/// Inserts a new, empty sheet right after the active one (Google Sheets' place for a new
++/// PivotTable or a Show Details sheet); returns its index. `named` names it with the first number
++/// no sheet has (`피봇 테이블 {n}`, as Google Sheets names a new PivotTable's sheet); without, it
++/// is named as any new sheet.
++fn insert_sheet_after_active(cx: &mut Ctx, named: Option<&str>) -> usize {
++    let at = (cx.wb.active_sheet() + 1).min(cx.wb.sheets.len());
+     let numbered = named.and_then(|name| (1..10_000).map(|n| name.replace("{n}", &n.to_string())).find(|n| cx.wb.sheet_index(n).is_none()));
+     let nm = numbered.unwrap_or_else(|| cx.wb.next_sheet_name());
+     cx.wb.sheets.insert(at, Arc::new(Sheet::new(nm)));
+@@ -229,7 +230,7 @@ pub(super) fn show_details(s: &mut Session, p: &Json) -> Result<Json> {
+     let count = records.len();
+     let mut new_sheet_at: Option<usize> = None;
+     let res = edit(s, |cx| {
+-        let si = insert_sheet_before_active(cx, None);
++        let si = insert_sheet_after_active(cx, None);
+         new_sheet_at = Some(si);
+         let base = cx.wb.styles.get(StyleId::default()).clone();
+         let fmts: Vec<StyleId> = src
+diff --git a/crates/engine/src/cmd/pivot/tests.rs b/crates/engine/src/cmd/pivot/tests.rs
+index 4928ef2..8fd12fc 100644
+--- a/crates/engine/src/cmd/pivot/tests.rs
++++ b/crates/engine/src/cmd/pivot/tests.rs
+@@ -54,7 +54,7 @@ fn insert_creates_placeholder_on_new_sheet() {
+     assert_eq!(r["fields"], json!(["Region", "Product", "Date", "Units", "Sales"]));
+     let d = s.doc().unwrap();
+     assert_eq!(d.wb.sheets.len(), 2);
+-    assert_eq!(d.wb.active_sheet(), 0, "new sheet goes before the current one");
++    assert_eq!(d.wb.active_sheet(), 1, "the new sheet goes right after the current one");
+     assert_eq!(d.wb.active().unwrap().name, "Sheet2");
+     assert!(text(&s, "A3").starts_with("PivotTable1"));
+     assert_eq!(pt(&s).source, "Sheet1!$A$1:$E$13");
+@@ -1730,7 +1730,7 @@ fn show_details_lists_a_value_cells_records_on_a_new_sheet() {
+     assert_eq!(r["records"], 2);
+     let d = s.doc().unwrap();
+     assert_eq!(d.wb.sheets.len(), 3);
+-    assert_eq!(d.wb.active_sheet(), 0, "the new sheet goes before the PivotTable's");
++    assert_eq!(d.wb.active_sheet(), 2, "the new sheet goes right after the PivotTable's");
+     assert_eq!(d.wb.active().unwrap().name, "Sheet3");
+     assert_eq!(
+         sheet_rows(&mut s),
+@@ -2162,3 +2162,36 @@ fn a_new_pivot_sheet_is_named_in_its_language() {
+     assert_eq!(made(Some("ko")), "피봇 테이블 2");
+     assert_eq!(made(None), "Sheet2");
+ }
++
++/// A new PivotTable's sheet goes right after the sheet shown, as Google Sheets puts it (Excel puts
++/// it before), and so does a Show Details sheet; an empty one made in a language with words of its
++/// own is named in them too (피봇 테이블 1 — 필드를 선택하세요), not PivotTable1.
++#[test]
++fn a_new_pivot_goes_after_the_sheet_shown_and_is_named_in_its_language() {
++    let mut s = sales();
++    for name in ["Notes", "Plans"] {
++        s.execute("home.insertSheet", json!({"name": name})).unwrap();
++    }
++    s.execute("sheet.move", json!({"sheet": "Sheet1", "to": 0})).unwrap();
++    s.execute("sheet.activate", json!({"sheet": "Sheet1"})).unwrap();
++    let order = |s: &Session| -> Vec<String> { s.doc().unwrap().wb.sheets.iter().map(|sh| sh.name.clone()).collect() };
++    let before = order(&s);
++    assert_eq!(before[0], "Sheet1");
++    let r = s.execute("insert.pivotTable", json!({"source": "Sheet1!A1:E13", "language": "ko"})).unwrap();
++    assert_eq!(r["name"], "피봇 테이블 1");
++    let mut after = before.clone();
++    after.insert(1, "피봇 테이블 1".into());
++    assert_eq!(order(&s), after, "right after the sheet it was made from");
++    assert_eq!(s.doc().unwrap().wb.active_sheet(), 1);
++    assert_eq!(text(&s, "A3"), "피봇 테이블 1 — 필드를 선택하세요");
++    let r = s.execute("insert.pivotTable", json!({"source": "Sheet1!A1:E13", "language": "ko"})).unwrap();
++    assert_eq!((r["name"].as_str(), r["sheet"].as_str()), (Some("피봇 테이블 2"), Some("피봇 테이블 2")));
++    assert_eq!(order(&s)[2], "피봇 테이블 2", "after the sheet shown, the first PivotTable's");
++    s.execute("pivot.addField", json!({"field": "Region", "area": "rows"})).unwrap();
++    s.execute("pivot.addField", json!({"field": "Sales", "area": "values"})).unwrap();
++    s.execute("selection.set", json!({"range": "B4"})).unwrap();
++    s.execute("pivot.showDetails", json!({})).unwrap();
++    let d = s.doc().unwrap();
++    assert_eq!(d.wb.active_sheet(), 3, "Show Details' sheet goes right after the PivotTable's");
++    assert_eq!(order(&s)[4..], before[1..], "the sheets that were after it stay after it");
++}
+diff --git a/crates/engine/src/pivot/words.rs b/crates/engine/src/pivot/words.rs
+index eff11fb..56df3cd 100644
+--- a/crates/engine/src/pivot/words.rs
++++ b/crates/engine/src/pivot/words.rs
+@@ -43,6 +43,8 @@ pub struct PivotWords {
+     choose: &'static str,
+     /// The name of the sheet a new PivotTable makes, `{n}` its number; `None`: a new sheet's name.
+     pub sheet: Option<&'static str>,
++    /// A new PivotTable's own name, `{n}` its number; `None`: PivotTable{n}.
++    pub table: Option<&'static str>,
+ }
+ 
+ pub(super) static ENGLISH: PivotWords = PivotWords {
+@@ -63,6 +65,7 @@ pub(super) static ENGLISH: PivotWords = PivotWords {
+     day: "{day}-{month}",
+     choose: "{name} — choose fields",
+     sheet: None,
++    table: None,
+ };
+ 
+ static OTHERS: [PivotWords; 1] = [PivotWords {
+@@ -83,6 +86,7 @@ static OTHERS: [PivotWords; 1] = [PivotWords {
+     day: "{month} {day}일",
+     choose: "{name} — 필드를 선택하세요",
+     sheet: Some("피봇 테이블 {n}"),
++    table: Some("피봇 테이블 {n}"),
+ }];
+ 
+ impl PivotWords {

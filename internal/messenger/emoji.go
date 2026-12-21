@@ -26,15 +26,15 @@ import (
 // names for an emoji. Anyone but a guest adds one; whoever added it or an
 // administrator takes it away, as on Slack.
 func (w *web) registerEmoji(api *slackapi.API) {
-	api.Handle("emoji.list", reading(w.emojiList))
-	api.Handle("emoji.adminList", reading(w.emojiAdminList))
-	api.Handle("emoji.add", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.emojiAdd})
-	api.Handle("emoji.remove", changing(w.emojiRemove))
-	api.Handle("admin.emoji.list", reading(w.adminEmojiList))
-	api.Handle("admin.emoji.add", changing(w.adminEmojiAdd))
-	api.Handle("admin.emoji.addAlias", changing(w.adminEmojiAlias))
-	api.Handle("admin.emoji.remove", changing(w.adminEmojiRemove))
-	api.Handle("admin.emoji.rename", changing(w.adminEmojiRename))
+	api.Handle(emojiListMethod, reading(w.emojiList))
+	api.Handle(emojiAdminListMethod, reading(w.emojiAdminList))
+	api.Handle(emojiAddMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.emojiAdd})
+	api.Handle(emojiRemoveMethod, changing(w.emojiRemove))
+	api.Handle(adminEmojiListMethod, reading(w.adminEmojiList))
+	api.Handle(adminEmojiAddMethod, changing(w.adminEmojiAdd))
+	api.Handle(adminEmojiAddAliasMethod, changing(w.adminEmojiAlias))
+	api.Handle(adminEmojiRemoveMethod, changing(w.adminEmojiRemove))
+	api.Handle(adminEmojiRenameMethod, changing(w.adminEmojiRename))
 }
 
 const (
@@ -67,7 +67,7 @@ func (w *web) emojiList(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	for _, one := range list {
 		own[one.Name] = emojiAddress(one)
 	}
-	return slackapi.Result{"emoji": own, "cache_ts": store.TS(w.now().UnixMicro())}, err
+	return slackapi.Answer(emojiListWire{Emoji: own, CacheTS: store.TS(w.now().UnixMicro())}), err
 }
 
 func (w *web) emojiAdminList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -80,12 +80,12 @@ func (w *web) emojiAdminList(ctx context.Context, call *slackapi.Call) (slackapi
 		return nil, err
 	}
 	list, err := me.data.Emojis(ctx, me.workspace.Org)
-	objects := []map[string]any{}
+	objects := []ownEmojiWire{}
 	for _, one := range list {
-		objects = append(objects, map[string]any{"name": one.Name, "url": emojiAddress(one), "is_alias": one.AliasFor != "", "alias_for": one.AliasFor, "created": one.CreatedAt, "user_id": one.By,
-			"can_delete": isAdmin(person.Role) || one.By == me.user.ID})
+		objects = append(objects, ownEmojiWire{Name: one.Name, URL: emojiAddress(one), IsAlias: one.AliasFor != "", AliasFor: one.AliasFor, Created: one.CreatedAt, UserID: one.By,
+			CanDelete: isAdmin(person.Role) || one.By == me.user.ID})
 	}
-	return slackapi.Result{"emoji": objects}, err
+	return slackapi.Answer(emojiAdminListWire{Emoji: objects}), err
 }
 
 // emojiAdd adds an emoji: a picture (image), or another name of one that is
@@ -163,8 +163,9 @@ func (w *web) keepEmoji(ctx context.Context, me caller, one store.Emoji) (slacka
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddEmoji(me.workspace.Org, me.user.PK, one, w.now()) }); err != nil {
 		return nil, err
 	}
-	w.sendToWholeOrg(ctx, me, realtime.Event{"type": "emoji_changed", "subtype": "add", "name": one.Name, "value": emojiAddress(one), "event_ts": store.TS(w.now().UnixMicro())})
-	return slackapi.Result{"name": one.Name, "url": emojiAddress(one)}, nil
+	w.sendToWholeOrg(ctx, me, realtime.Event(slackapi.Fields(emojiChangedEventWire{Type: emojiChangedEvent, Subtype: "add", Name: one.Name, Value: emojiAddress(one),
+		EventTS: store.TS(w.now().UnixMicro())})))
+	return slackapi.Answer(emojiAddedWire{Name: one.Name, URL: emojiAddress(one)}), nil
 }
 
 // readEmoji is the picture a call carries as an emoji's: a still one made to
@@ -250,7 +251,7 @@ func (w *web) dropEmoji(ctx context.Context, me caller, one store.Emoji) error {
 	if one.ImageKey != "" && area != nil && !me.data.EmojiPicture(one.ImageKey) {
 		_ = area.Delete(context.WithoutCancel(ctx), one.ImageKey)
 	}
-	w.sendToWholeOrg(ctx, me, realtime.Event{"type": "emoji_changed", "subtype": "remove", "names": gone, "event_ts": store.TS(w.now().UnixMicro())})
+	w.sendToWholeOrg(ctx, me, realtime.Event(slackapi.Fields(emojiChangedEventWire{Type: emojiChangedEvent, Subtype: "remove", Names: gone, EventTS: store.TS(w.now().UnixMicro())})))
 	return nil
 }
 
@@ -307,11 +308,11 @@ func (w *web) adminEmojiList(ctx context.Context, call *slackapi.Call) (slackapi
 		return nil, err
 	}
 	list, err := me.data.Emojis(ctx, me.workspace.Org)
-	own := map[string]any{}
+	own := map[string]adminEmojiWire{}
 	for _, one := range list {
-		own[one.Name] = map[string]any{"url": emojiAddress(one), "date_created": one.CreatedAt, "uploaded_by": one.By}
+		own[one.Name] = adminEmojiWire{URL: emojiAddress(one), DateCreated: one.CreatedAt, UploadedBy: one.By}
 	}
-	return slackapi.Result{"emoji": own, "response_metadata": map[string]any{"next_cursor": ""}}, err
+	return slackapi.Answer(adminEmojiListWire{Emoji: own}), err
 }
 
 // adminEmojiAdd is Slack's admin.emoji.add: an emoji (name) of the picture at
@@ -394,6 +395,7 @@ func (w *web) adminEmojiRename(ctx context.Context, call *slackapi.Call) (slacka
 	}
 	was := one.Name
 	one.Name = to
-	w.sendToWholeOrg(ctx, me, realtime.Event{"type": "emoji_changed", "subtype": "rename", "old_name": was, "new_name": to, "value": emojiAddress(one), "event_ts": store.TS(w.now().UnixMicro())})
+	w.sendToWholeOrg(ctx, me, realtime.Event(slackapi.Fields(emojiChangedEventWire{Type: emojiChangedEvent, Subtype: "rename", OldName: was, NewName: to, Value: emojiAddress(one),
+		EventTS: store.TS(w.now().UnixMicro())})))
 	return slackapi.Result{}, nil
 }

@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { createContext } from "react";
 import type { PageHistoryRelationRowIcon } from "@/pageHistoryWire.generated";
 
@@ -29,6 +30,9 @@ export function pageHistoryRelationRows(read?: HistoryRelationRowsRead | null): 
   const titles = read?.relationRowTitles;
   if (!titles) return noRelationRows;
   let rows = rowsRead.get(titles);
-  if (!rows) rowsRead.set(titles, rows = { titles, icons: read.relationRowIcons ?? {} });
+  if (!rows) {
+    const named = Object.fromEntries(Object.entries(titles).map(([id, title]) => [id, titleWithClosedMentions(title)]));
+    rowsRead.set(titles, rows = { titles: named, icons: read.relationRowIcons ?? {} });
+  }
   return rows;
 }

@@ -4,12 +4,13 @@
 // reads all of the package's files under (internal/drive engine.go).
 import { watchPackage } from "@leafen/shared-web/packageFiles";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type { EngineInfo } from "./engineWire.generated";
 
 /** Where a package's files are, or null for a server without it. */
 async function packageBase(asked: string, ask: (path: string) => Promise<Response> = fetchSignedIn): Promise<string | null> {
   const response = await ask(asked);
   if (!response.ok) return null;
-  const info = (await response.json()) as { available: boolean; base?: string };
+  const info = (await response.json()) as EngineInfo;
   if (!info.available || !info.base) return null;
   watchPackage(info.base);
   return info.base;

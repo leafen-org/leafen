@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} ist verfügbar. Leafen, das aus seinem Disk-Image oder aus dem Download geöffnet wurde, kann sich nicht selbst aktualisieren: Verschiebe es in den Ordner „Programme“ und öffne es erneut.",
     "insideZip": "Leafen {{version}} ist verfügbar. Wenn du Leafen aus seiner ZIP-Datei heraus öffnest, kann es sich nicht selbst aktualisieren: Entpacke die ZIP-Datei und öffne Leafen anschließend aus dem entpackten Ordner.",
     "folderLocked": "Leafen {{version}} ist verfügbar. Diese/-r Benutzer/-in kann den Ordner, in dem Leafen liegt, nicht ändern. Lade daher die neue Version herunter und ersetze die alte.",
+    "byHand": "Leafen {{version}} ist verfügbar. Lade es von der Downloadseite herunter und installiere es.",
+    "byHandSecurity": "Ein Sicherheitsupdate, Leafen {{version}}, ist verfügbar. Lade es von der Downloadseite herunter und installiere es.",
     "update": "Aktualisieren",
     "serverNewer": "Dieser Server verwendet Leafen {{version}}. Aktualisiere die App, um mit den neuen Funktionen und Links Schritt zu halten.",
     "serverNewerHere": "Dieser Server verwendet Leafen {{version}}, neuer als diese App. Ein Update der App kann diese Adresse öffnen.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} ist ein anderer Leafen-Server. Gib die neue Adresse dieses Servers ein.",
         "unproven": "{{host}} hat nicht gezeigt, dass es dieser Server ist, daher hat dieser Tab nichts dorthin gesendet. Überprüfe die Adresse mit einem Administrator.",
         "locked": "Mit deiner Passphrase gesperrte Änderungen auf diesem Gerät können nicht zu {{host}} mitgenommen werden. Entsperre sie zuerst, um sie mitzunehmen, oder klicke erneut, um ohne sie fortzufahren.",
-        "services": "Offline in diesem Browser geänderte Dateien sind noch nicht auf dem Server. Sie bleiben unter dieser Adresse und können nicht zu {{host}} mitgenommen werden. Klicke erneut, um ohne sie fortzufahren.",
+        "services": "Etwas, das in Messenger, Drive oder Office in diesem Browser zurückgelassen wurde, ist noch nicht auf dem Server. Es bleibt an dieser Adresse und kann nicht mit zu {{host}} kommen. Drücke noch einmal, um ohne es fortzufahren.",
+        "servicesUnknown": "Der Speicher dieses Browsers hat nicht geantwortet, daher konnte nicht geprüft werden, ob noch etwas, das hier im Messenger, Drive oder Office liegt, nicht auf dem Server ist. Solche Dinge bleiben unter dieser Adresse und können nicht mit zu {{host}} kommen. Drücke erneut, um ohne sie fortzufahren.",
         "unsent": "Einige Änderungen dieses Tabs haben {{host}} noch nicht erreicht. Versuche es erneut; bis dahin bleiben sie in diesem Tab.",
         "failed": "Diese Seite konnte bei {{host}} nicht geöffnet werden. Versuche es erneut."
       }

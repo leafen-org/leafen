@@ -7,8 +7,9 @@ import { resetDocumentChrome } from "@/lib/documentChrome";
 import { pushRoute } from "@/lib/router";
 import type { Session } from "@/types";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { secondFactorStep, type SecondFactorStep } from "../../../../shared-web/src/secondFactorStep";
 
-type Step = { kind: "loading" } | { kind: "turnOn" } | { kind: "confirm" } | { kind: "others"; count: number } | { kind: "retry" };
+type Step = { kind: "loading" } | SecondFactorStep;
 
 /**
  * The 2-step verification enforcement screen: a guest of a
@@ -28,13 +29,7 @@ export function GuestMFARequired({ session }: { session: Session }) {
   useEffect(() => {
     const controller = new AbortController();
     void Promise.all([api.readAccountMFA(session, controller.signal), api.listAuthSessions(session, controller.signal)]).then(([mfa, sessions]) => {
-      // A session with a second factor — a code, a passkey or its sign-in
-      // provider's assurance — asks only that the others have one too.
-      const bare = sessions.filter((item) => !item.secondFactor);
-      const twoStep = mfa.factors.some((factor) => factor.verified);
-      setStep(bare.some((item) => item.current) ? twoStep ? { kind: "confirm" } : { kind: "turnOn" }
-        : bare.length ? { kind: "others", count: bare.length }
-        : twoStep || sessions.some((item) => item.secondFactor === "provider") ? { kind: "retry" } : { kind: "turnOn" });
+      setStep(secondFactorStep(mfa.factors.some((factor) => factor.verified), sessions));
     }, () => { if (!controller.signal.aborted) setStep({ kind: "turnOn" }); });
     return () => controller.abort();
   }, [session]);

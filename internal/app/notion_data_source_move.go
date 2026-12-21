@@ -138,7 +138,7 @@ func applyNotionDataSourceMutation(
 	mutationID string,
 	plan func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error),
 	after func(txApp core.App) (bool, error),
-) error {
+) (graphMutationReceipt, error) {
 	return applyNotionDataSourceMutationReach(ctx, ygo, authorization, mutationID, plan, after, false, "")
 }
 
@@ -153,7 +153,7 @@ func applyNotionDataSourceMutationReach(
 	plan func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error),
 	after func(txApp core.App) (bool, error),
 	anyTrash bool, requestHash string,
-) error {
+) (graphMutationReceipt, error) {
 	current := func(txApp core.App) (notionDatabaseRowPageAuthorization, error) {
 		current, err := authorizeNotionDataSourceParentReach(
 			txApp, authorization.Identity, authorization.Container.DataSource, permissionWorkspaceWrite, anyTrash,
@@ -194,11 +194,10 @@ func applyNotionDataSourceMutationReach(
 	if requestHash != "" {
 		hooks.ResolveRequestHash = func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return requestHash, nil }
 	}
-	_, err := ygo.applyContentGraphMutationContext(
+	return ygo.applyContentGraphMutationContext(
 		ctx, authorization.Identity.PrincipalID, authorization.Container.PageID,
 		graphMutationInput{MutationID: mutationID}, hooks,
 	)
-	return err
 }
 
 // dataSourceMoveRequest names an existing database or a page that gets a new
@@ -367,7 +366,7 @@ func serveNotionDataSourceCrossPageMove(
 	case err != nil:
 		return notionDataSourceMutationError(event, err)
 	case phase == blockMovePhaseCompleted:
-		return serveNotionDataSourceUpdated(event, authorization)
+		return answerNotionWrittenDataSource(event, authorization.Identity, authorization.Container.DataSource, nil)
 	case phase == blockMovePhaseFailed:
 		return notionCompatibilityError(event, http.StatusConflict, "conflict_error",
 			"The data source could not be moved. Its databases changed during the move.")

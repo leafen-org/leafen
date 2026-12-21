@@ -1,21 +1,15 @@
 // Do Not Disturb as the screens read it (Slack's dnd.*): the reader's own —
 // whether notifications are paused now and until when — and another
-// person's, kept as their windows and the workspace hear it change. The
-// reader's time zone is kept for their working hours the first time.
+// person's, kept as their windows and the workspace hear it change. Their
+// working hours are in the time zone kept for them (myPrefs.ts).
 import { useCallback, useEffect, useState } from "react";
 
 import { callMethod } from "./api";
+import type { DndStatus as DndStatusRecord, DndUpdatedEvent } from "./dndWire.generated";
 import { useLive } from "./liveBus";
 
-export type DndStatus = {
-  dnd_enabled?: boolean;
-  next_dnd_start_ts?: number;
-  next_dnd_end_ts?: number;
-  is_paused?: boolean;
-  in_scheduled_pause?: boolean;
-  snooze_enabled?: boolean;
-  snooze_endtime?: number;
-};
+/** A person's Do Not Disturb, as dnd.info and dnd.teamInfo answer it, or nothing known yet ({}). */
+export type DndStatus = Partial<DndStatusRecord>;
 
 /** Whether a status pauses notifications now, and until when (unix seconds; 0 unknown). */
 export function pausedNow(status: DndStatus | undefined, now = Date.now() / 1000): { paused: boolean; until: number } {
@@ -28,29 +22,33 @@ export function pausedNow(status: DndStatus | undefined, now = Date.now() / 1000
   return { paused: Boolean(snooze) || scheduled, until: Math.max(snooze, scheduled ? end : 0) };
 }
 
+// Whether the reader's own are paused, as last drawn, for what asks outside a screen (a "/" line's words).
+let drawn = false;
+export const pausedHere = () => drawn;
+
 export function useMyDnd(me: string) {
   const [status, setStatus] = useState<DndStatus>({});
   const [, tick] = useState(0);
   const load = useCallback(async () => {
     const answer = await callMethod("dnd.info");
-    if (answer.ok) setStatus(answer as DndStatus);
+    if (answer.ok) setStatus(answer);
     else window.setTimeout(() => void load(), 3000);
   }, []);
   useEffect(() => {
     void load();
-    // The first time, the browser's time zone becomes the reader's.
-    void callMethod("users.prefs.get").then((answer) => {
-      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (answer.ok && !(answer.prefs as Record<string, unknown>).tz && zone) void callMethod("users.prefs.set", { name: "tz", value: zone }).then(load);
-    });
     // A pause starts and ends by the clock too.
     const timer = window.setInterval(() => tick((n) => n + 1), 30_000);
     return () => window.clearInterval(timer);
   }, [load]);
   useLive((event) => {
-    if (event.type === "dnd_updated" && event.user === me) setStatus((event.dnd_status as DndStatus) ?? {});
+    if (event.type === "missed" && (event.kinds as string[]).includes("dnd_updated")) void load();
+    if (event.type === "dnd_updated" && event.user === me) setStatus((event as unknown as DndUpdatedEvent).dnd_status ?? {});
+    // This device's time zone became theirs, maybe before the live line was up to say so.
+    else if (event.type === "own_zone_kept") void load();
   });
-  return { status, load, ...pausedNow(status) };
+  const now = pausedNow(status);
+  drawn = now.paused;
+  return { status, load, ...now };
 }
 
 /** Another person's Do Not Disturb (or nobody's: ""). */
@@ -60,11 +58,12 @@ export function usePersonDnd(user: string) {
     setStatus(undefined);
     if (!user) return;
     void callMethod("dnd.teamInfo", { users: user }).then((answer) => {
-      if (answer.ok) setStatus((answer.users as Record<string, DndStatus>)[user]);
+      // quiet: their do-not-disturb is shown once known.
+      if (answer.ok) setStatus(answer.users[user]);
     });
   }, [user]);
   useLive((event) => {
-    if (event.type === "dnd_updated_user" && event.user === user) setStatus(event.dnd_status as DndStatus);
+    if (event.type === "dnd_updated_user" && event.user === user) setStatus((event as unknown as DndUpdatedEvent).dnd_status);
   });
   return pausedNow(status);
 }

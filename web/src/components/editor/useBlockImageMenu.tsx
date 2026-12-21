@@ -42,7 +42,7 @@ export function useBlockImageMenu(
   blockElement?: () => Element | null,
 ): { image?: BlockMenuImage; emptyImage?: BlockMenuImageFields; overlays: ReactNode; openLink: () => void } {
   const { t } = useTranslation(["blockHandle", "blockItem"]);
-  const { managed, url } = useMediaBlockUrl(block);
+  const { managed, url, address } = useMediaBlockUrl(block);
   const fileActions = useBlockFileActions(block, adapter.session);
   // What the menu changes is one step of the page's history.
   const run = useContext(NativeTiptapReactContext)?.controller.run ?? ((change: () => void) => change());
@@ -114,7 +114,7 @@ export function useBlockImageMenu(
   // An uploaded image is one before its address comes: a handle woken by a
   // tool's press asks at once, and the press went nowhere (2026-11-05: full
   // screen opened only on the second press). Its view opens once the address is in.
-  const shown = Boolean(url || (managed && content.fileId));
+  const shown = Boolean(address || (managed && content.fileId));
   const image: BlockMenuImage | undefined = shown ? {
     managed,
     link,
@@ -138,7 +138,7 @@ export function useBlockImageMenu(
     // A linked picture's own, said as every block's "원본 링크 복사" is, "링크 복사 완료"; an uploaded one has
     // none to copy (BlockMenuImage.onCopySource).
     ...(managed ? {} : { onCopySource: () => {
-      void copyText(url).catch(() => false).then((copied) => notify(
+      void copyText(address).catch(() => false).then((copied) => notify(
         copied ? t("selectionToolbar:linkEditor.copiedLink") : t("blockHandle:notifications.couldNotCopyLink"),
         copied ? "success" : "error",
       ));

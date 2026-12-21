@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+# The profile that lets Leafen's window make its sandbox, on a system whose
+# AppArmor asks for one (Ubuntu 24.04 and later). An AppArmor from before
+# profiles could say so refuses it, and asks for none.
+if [ "$1" = configure ] && [ -d /etc/apparmor.d/abi ] && command -v apparmor_parser >/dev/null 2>&1; then
+  if [ -e /etc/apparmor.d/abi/4.0 ]; then
+    install -m 0644 /usr/lib/leafen/apparmor /etc/apparmor.d/leafen
+    apparmor_parser --replace --write-cache /etc/apparmor.d/leafen 2>/dev/null || true
+  fi
+fi
+exit 0

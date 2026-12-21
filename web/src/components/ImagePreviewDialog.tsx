@@ -30,6 +30,7 @@ const CLOSE_MARK: GlyphFrame = { drawn: [3.125, 3.125, 13.75, 13.75], target: [3
 
 export function ImagePreviewDialog({
   src,
+  credit,
   alt,
   label,
   closeLabel,
@@ -50,6 +51,8 @@ export function ImagePreviewDialog({
   onDownload,
 }: {
   src: string;
+  /** The picture's own address, by which an Unsplash photo is credited, where it shows at another. */
+  credit?: string;
   alt: string;
   label: string;
   closeLabel: string;
@@ -408,7 +411,7 @@ export function ImagePreviewDialog({
       </div>)}
       {/* A photo from Unsplash names its photographer and Unsplash in the window's top end corner while the
           controls show (CoverCredit). */}
-      <CoverCredit cover={src} place="top" shown={controlsShown} />
+      <CoverCredit cover={credit || src} place="top" shown={controlsShown} />
       {/* The picture's room: the view's room
           at the picture's shape — square for a comment's, whose shape it holds unknown — which the picture
           fills or stands in the middle of, at most its own size; a press anywhere in it zooms as on the

@@ -3,7 +3,7 @@
 // waiting a little longer each time (up to half a minute) — but not for one
 // signed out or kept out, whom the server turns away: asked once more, its
 // answer says why, which the screen then shows (KeptOutWall.tsx).
-import { callMethod, socketHere } from "./api";
+import { callMethod, readMessengerAnswer, socketHere } from "./api";
 
 export type LiveEvent = { type: string; [field: string]: unknown };
 
@@ -19,8 +19,9 @@ export type Live = {
 // second, not after the longer wait it had come to.
 const STEADY_AFTER = 30_000;
 
-/** Opens the live line; `onEvent` hears every event, `onState` whether it is up. */
-export function openLive(onEvent: (event: LiveEvent) => void, onState: (up: boolean) => void): Live {
+/** Opens the live line; `onEvent` hears every event, `onState` whether it is
+ * up, with the hello it came up with. */
+export function openLive(onEvent: (event: LiveEvent) => void, onState: (up: boolean, hello?: LiveEvent) => void): Live {
   let socket: WebSocket | null = null;
   let closed = false;
   let wait = 1000;
@@ -47,13 +48,13 @@ export function openLive(onEvent: (event: LiveEvent) => void, onState: (up: bool
     socket = new WebSocket(address);
     socket.onmessage = (message) => {
       try {
-        const event = JSON.parse(String(message.data)) as LiveEvent;
+        const event = readMessengerAnswer(String(message.data)) as LiveEvent;
         if (event.type === "hello") {
           // The wait goes back to a second once the line stayed up: one
           // closed again at once waits longer each time, as before.
           window.clearTimeout(steady);
           steady = window.setTimeout(() => (wait = 1000), STEADY_AFTER);
-          onState(true);
+          onState(true, event);
         }
         onEvent(event);
       } catch {

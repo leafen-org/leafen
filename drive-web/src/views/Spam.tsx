@@ -4,9 +4,11 @@
 import { useEffect, useState } from "react";
 import { api, type DriveFile } from "../api";
 import { eachItem, told } from "../files/each";
+import { eachShown } from "../files/doing";
 import { FileTable } from "../files/FileTable";
 import { usePicking } from "../files/picking";
 import { ListEnd, usePages } from "../files/pages";
+import { fileEdits, keptFiles } from "../files/shown";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
@@ -17,12 +19,12 @@ import { useDrive } from "../state";
 import "../share/share.css";
 
 export function Spam() {
-  const { tick, fail, notify, refresh, layout } = useDrive();
+  const { tick, fail, notify, refresh, refreshAside, layout } = useDrive();
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
   const [deleting, setDeleting] = useState<DriveFile[] | "all" | null>(null);
   const { items: files, more } = usePages(
     (token) => api.list("spamByMe = true", "sharedWithMeTime desc", token).then((answer) => ({ items: answer.files, next: answer.nextPageToken })),
-    "spam", tick, fail,
+    "spam", tick, fail, { keep: keptFiles, edits: fileEdits },
   );
   // It picks as every list picks (⇧ up to an item too).
   const { selected, setSelected, picked, select } = usePicking(files);
@@ -33,14 +35,20 @@ export function Spam() {
     if (!done.length) return fail(failed[0].error);
     notify(told(said, failed));
   };
-  const free = (chosen: DriveFile[]) => void each(chosen, sharingApi.notSpam, t("spam.freed"));
+  // Out of the spam at once, back in the lists it belongs in as the server gives it.
+  const free = async (chosen: DriveFile[]) => {
+    const { done, failed } = await eachShown(chosen, () => null, (file) => sharingApi.notSpam(file.id), { answered: (file) => file, refused: refresh });
+    refreshAside();
+    if (!done.length) return fail(failed[0].error);
+    notify(told(t("spam.freed"), failed));
+  };
   const remove = (what: DriveFile[] | "all") => {
     setDeleting(null);
     if (what === "all") void sharingApi.deleteSpam().then(() => (refresh(), notify(t("spam.emptied"))), fail);
     else void each(what, sharingApi.deleteSpam, t("keep.deleted"));
   };
   const items = (chosen: DriveFile[]): MenuItem[] => [
-    { label: t("spam.notSpam"), icon: "restore", onSelect: () => free(chosen) },
+    { label: t("spam.notSpam"), icon: "restore", onSelect: () => void free(chosen) },
     "separator",
     { label: t("keep.deleteButton"), icon: "trash", onSelect: () => setDeleting(chosen) },
   ];
@@ -59,7 +67,7 @@ export function Spam() {
             <Icon name="close" size={18} />
           </button>
           <span className="selection-count">{t("selection.count", { count: picked.length })}</span>
-          <button className="icon-button small" aria-label={t("spam.notSpam")} title={t("spam.notSpam")} onClick={() => free(picked)}>
+          <button className="icon-button small" aria-label={t("spam.notSpam")} title={t("spam.notSpam")} onClick={() => void free(picked)}>
             <Icon name="restore" size={18} />
           </button>
           <button className="icon-button small" aria-label={t("keep.deleteButton")} title={t("keep.deleteButton")} onClick={() => setDeleting(picked)}>

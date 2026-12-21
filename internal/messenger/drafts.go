@@ -22,10 +22,10 @@ import (
 // sent from a place lets the draft there go; the person's other devices
 // hear of each change on the live line.
 func (w *web) registerDrafts(api *slackapi.API) {
-	api.Handle("drafts.list", reading(w.draftsList))
-	api.Handle("drafts.create", changing(w.draftsCreate))
-	api.Handle("drafts.update", changing(w.draftsUpdate))
-	api.Handle("drafts.delete", changing(w.draftsDelete))
+	api.Handle(draftsListMethod, reading(w.draftsList))
+	api.Handle(draftsCreateMethod, changing(w.draftsCreate))
+	api.Handle(draftsUpdateMethod, changing(w.draftsUpdate))
+	api.Handle(draftsDeleteMethod, changing(w.draftsDelete))
 	api.Handle("chat.sentMessages.list", reading(w.sentList))
 }
 
@@ -88,24 +88,22 @@ func (w *web) sentList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 // draftID is a draft's ID: Dr and thirteen letters and digits, as Slack's.
 func draftID() (string, error) { return ids.Named("Dr", 13) }
 
-func draftObject(me caller, draft store.Draft) map[string]any {
-	destination := map[string]any{"channel_id": draft.ChannelID}
+func draftObject(me caller, draft store.Draft) draftWire {
+	destination := draftDestinationWire{ChannelID: draft.ChannelID}
 	if draft.ThreadTS != 0 {
-		destination["thread_ts"] = store.TS(draft.ThreadTS)
+		destination.ThreadTS = store.TS(draft.ThreadTS)
 	}
-	object := map[string]any{
-		"id": draft.ID, "user_id": me.user.ID, "team_id": me.workspace.ID, "text": draft.Text,
-		"last_updated_ts": store.TS(draft.UpdatedAt), "destinations": []any{destination}, "is_deleted": false, "is_sent": false,
+	object := draftWire{
+		ID: draft.ID, UserID: me.user.ID, TeamID: me.workspace.ID, Text: draft.Text,
+		LastUpdatedTS: store.TS(draft.UpdatedAt), Destinations: []draftDestinationWire{destination}, Blocks: json.RawMessage("[]"),
 	}
 	if draft.Files != "" && draft.Files != "[]" {
-		object["files"] = json.RawMessage(draft.Files)
+		object.Files = json.RawMessage(draft.Files)
 	}
 	// Words kept as text alone (an agent's draft, words put back) come as
 	// the rich text they say, so a box holds them as it holds its own.
 	if blocks := cmp.Or(draft.Blocks, richtext.FromTextBlocks(draft.Text)); blocks != "" {
-		object["blocks"] = json.RawMessage(blocks)
-	} else {
-		object["blocks"] = []any{}
+		object.Blocks = json.RawMessage(blocks)
 	}
 	return object
 }
@@ -160,11 +158,11 @@ func (w *web) draftsList(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
-	list := []map[string]any{}
+	list := []draftWire{}
 	for _, draft := range drafts {
 		list = append(list, draftObject(me, draft))
 	}
-	return slackapi.Result{"drafts": list}, nil
+	return slackapi.Answer(draftsListAnswer{Drafts: list}), nil
 }
 
 func (w *web) draftsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -254,7 +252,7 @@ func (w *web) draftsDelete(ctx context.Context, call *slackapi.Call) (slackapi.R
 	} else if err != nil {
 		return nil, err
 	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "draft_delete", "draft_id": id})
+	w.live.Send([]string{me.account.UserID}, draftDeleted(id))
 	return slackapi.Result{}, nil
 }
 
@@ -265,6 +263,11 @@ func (w *web) answerDraft(ctx context.Context, me caller, id string) (slackapi.R
 		return nil, err
 	}
 	object := draftObject(me, draft)
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "draft_update", "draft": object})
-	return slackapi.Result{"draft": object}, nil
+	w.live.Send([]string{me.account.UserID}, realtime.Event(slackapi.Fields(draftUpdateEventWire{Type: draftUpdateEvent, Draft: object})))
+	return slackapi.Answer(draftAnswer{Draft: object}), nil
+}
+
+// draftDeleted is the live line's word that a draft went.
+func draftDeleted(id string) realtime.Event {
+	return realtime.Event(slackapi.Fields(draftDeleteEventWire{Type: draftDeleteEvent, DraftID: id}))
 }

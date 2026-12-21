@@ -121,7 +121,7 @@ func moveDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersiste
 		if request.Ask.MutationID != "" {
 			mutationID = request.Ask.MutationID
 		}
-		err := applyNotionDataSourceMutationReach(
+		_, err := applyNotionDataSourceMutationReach(
 			event.Request.Context(), ygo, authorization, mutationID,
 			func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error) {
 				if !spec.NewDatabase {

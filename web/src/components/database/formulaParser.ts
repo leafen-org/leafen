@@ -8,7 +8,7 @@ import { FormulaRunError, FormulaWorkError } from "./formulaRunError";
 import { formulaLanguage, formulaLocale, type FormulaLocale, type FormulaViewer } from "./formulaLocales";
 import { FORMULA_NAME, MAX_FORMULA_STEPS, type FormulaReference, type FormulaToken, type FormulaValue } from "./formulaSyntax";
 import {
-  arithmeticNumber, type FormulaPropertyResult, formulaPropertyValue, formulaValueBudget, isBlankFormulaValue, isFormulaReference, isFormulaText,
+  arithmeticNumber, type FormulaPropertyResult, formulaListItemsRead, formulaPropertyValue, formulaValueBudget, isBlankFormulaValue, isFormulaReference, isFormulaText,
   listValue, requireList, sameFormulaValue, toBoolean, toNumber, toText, wellFormedValue
 } from "./formulaValues";
 
@@ -48,7 +48,7 @@ export class Parser {
   }
 
   parse(): FormulaValue {
-    return formulaValueBudget(this.evaluate(parseFormulaTokens(this.tokens), new Map()));
+    return formulaListItemsRead(() => formulaValueBudget(this.evaluate(parseFormulaTokens(this.tokens), new Map())));
   }
 
   private now() {

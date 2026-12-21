@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -11,8 +12,8 @@ import (
 
 // clientDMs lists the person's direct and group direct messages for the
 // DMs tab, as Slack's client reads them (client.dms — its name, a guess):
-// the newest first, each with its newest message, the ones with none last;
-// limit (default 100, at most 200) and cursor page through them.
+// the newest first, each with its newest message's first words, the ones with
+// none last; limit (default 100, at most 200) and cursor page through them.
 func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -34,19 +35,18 @@ func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	if err != nil {
 		return nil, err
 	}
-	var others []int64
+	var others, pks []int64
 	for _, channel := range page {
 		others = append(others, channel.Others...)
+		pks = append(pks, channel.PK)
 	}
-	latest := []store.Stored{}
-	for _, channel := range page {
-		if channel.Latest == 0 {
-			continue
-		}
-		if message, err := me.data.Message(ctx, channel.PK, channel.Latest); err == nil {
-			latest = append(latest, message)
-			others = append(others, message.User)
-		}
+	// One letter past those shown says the words go on.
+	latest, err := me.data.LatestMessages(ctx, pks, previewLetters+1)
+	if err != nil {
+		return nil, err
+	}
+	for _, message := range latest {
+		others = append(others, message.User)
 	}
 	people, err := me.data.PeopleByPK(ctx, me.workspace, others)
 	if err != nil {
@@ -55,10 +55,8 @@ func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	listed := []map[string]any{}
 	for _, channel := range page {
 		item := map[string]any{"channel": conversationObject(me, channel, people)}
-		for _, message := range latest {
-			if message.Conversation == channel.PK && !message.Deleted {
-				item["latest"] = messageObject(message, people, me.workspace.ID)
-			}
+		if message, ok := latest[channel.PK]; ok && !message.Deleted {
+			item["latest"] = slackapi.Fields(previewRecord(message, people, me.workspace.ID))
 		}
 		listed = append(listed, item)
 	}
@@ -67,4 +65,25 @@ func (w *web) clientDMs(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		cursor = fmt.Sprintf("%d-%d", next.Latest, next.Conversation)
 	}
 	return slackapi.Result{"ims": listed, "response_metadata": map[string]any{"next_cursor": cursor}}, nil
+}
+
+// previewLetters is how much of a message's words a list of conversations
+// carries: more than the line it shows them on holds.
+const previewLetters = 1000
+
+// previewRecord is a message as a list of conversations shows it, on one
+// line: who wrote it, what kind it is and its first words — none of its
+// blocks, attachments or files, which could be any size, and which
+// LatestMessages doesn't read.
+func previewRecord(message store.Stored, people map[int64]store.Person, team string) messageWire {
+	message.Blocks, message.Attachments = "", ""
+	record := messageRecord(message, people, team)
+	if text := cutTo(record.Text, previewLetters); len(text) < len(record.Text) {
+		// A mention or a link cut in two isn't one: the words end before it.
+		if open := strings.LastIndexByte(text, '<'); open > 0 && !strings.Contains(text[open:], ">") {
+			text = text[:open]
+		}
+		record.Text = text
+	}
+	return record
 }

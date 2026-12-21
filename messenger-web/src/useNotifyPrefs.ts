@@ -2,10 +2,10 @@
 // (all_notifications_prefs): every new post, mentions alone or muted (for
 // good, or for a while), read once and kept as their windows hear it
 // changed; and setting it (users.prefs.setNotifications).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 
 import { acted } from "./act";
-import { callMethod } from "./api";
+import { useMyPref, useMyPrefsUntilRead } from "./myPrefs";
 
 export type NotifyPref = { desktop?: string; muted?: boolean; muted_until?: number };
 
@@ -37,23 +37,22 @@ export function useNotifyPrefs() {
     }
   }, []);
   // Read until they are known: a muted channel never shows as one that isn't.
-  useEffect(() => {
-    let again = 0;
-    const load = () =>
-      void callMethod("users.prefs.get").then((answer) => {
-        if (answer.ok) read((answer.prefs as Record<string, unknown>).all_notifications_prefs);
-        else again = window.setTimeout(load, 3000);
-      });
-    load();
-    return () => window.clearTimeout(again);
-  }, [read]);
+  useMyPrefsUntilRead();
+  const kept = useMyPref("all_notifications_prefs");
+  useLayoutEffect(() => {
+    if (kept) read(kept);
+  }, [kept, read]);
   const onEvent = (event: { type: string; name?: unknown; value?: unknown }) => {
-    if (event.type === "pref_change" && event.name === "all_notifications_prefs") read(event.value);
     if (event.type === "pref_change" && event.name === "notify_default") setGlobal(({ mentions: "mentions_dms", nothing: "nothing" } as Record<string, string>)[String(event.value)] ?? "everything");
   };
   /** Sets how a conversation is heard of: "desktop" everything or mention, or "muted" true (until, unix seconds) or false. */
-  const set = (channel: string, name: "desktop" | "muted", value: string, until?: number) =>
-    acted("users.prefs.setNotifications", { channel_id: channel, name, value, ...(until ? { until: String(until) } : {}) });
+  const set = (channel: string, name: "desktop" | "muted", value: string, until?: number) => {
+    // So at once, and as it was again when refused.
+    const had = prefs[channel];
+    const put = (pref: NotifyPref | undefined) => setPrefs(({ [channel]: _, ...others }) => (pref ? { ...others, [channel]: pref } : others));
+    put({ ...had, ...(name === "muted" ? { muted: value === "true", muted_until: until } : { desktop: value }) });
+    return acted("users.prefs.setNotifications", { channel_id: channel, name, value, ...(until ? { until: String(until) } : {}) }, () => put(had));
+  };
   const muted = new Set(Object.keys(prefs).filter((id) => mutedNow(prefs[id])));
   /** Mutes a conversation, or unmutes one that is: whether it is muted now, once that went (Slack's /mute). */
   const toggleMuted = async (channel: string): Promise<boolean | undefined> => {

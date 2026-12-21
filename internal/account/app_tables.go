@@ -118,6 +118,8 @@ type AppEvent struct {
 	Change json.RawMessage
 	// At is when the pages heard of it.
 	At time.Time
+	// Last says the pages hand it for the last time: failed once more, it goes.
+	Last bool
 }
 
 // AppOrganization is an organization a person is one of the own people of —
@@ -131,6 +133,11 @@ type AppOrganization struct {
 // ErrAppNoSpace is a request of an app's in an organization it has no place
 // in yet (AppTables.Ensure makes it).
 var ErrAppNoSpace = errors.New("the app has no place in this organization")
+
+// ErrAppNotRun is Watch's deliver saying the app couldn't run for an event
+// now — its places or the server's all taken, or the app stopped as the event
+// waited for one —: nothing of it ran.
+var ErrAppNotRun = errors.New("the app couldn't run now")
 
 // AppTables are an app's places in the pages, which the pages keep.
 type AppTables struct {
@@ -170,10 +177,11 @@ type AppTables struct {
 	// nor do those in a person's own pages there (a PerPerson table's among
 	// them), a page changed again while its event waits stays one event, and an
 	// event deliver fails is handed again later, longer apart each time,
-	// five times in all. A change made while the app doesn't watch isn't
-	// heard; what waited when it stopped watching — the server stopped — is
-	// handed once it watches again. Watching again replaces the rules and
-	// deliver.
+	// five times in all (AppEvent.Last is the fifth); one the app couldn't run for (ErrAppNotRun) waits a
+	// minute and is no try of it. A change made while the app doesn't watch
+	// isn't heard; what waited when it stopped watching — the server
+	// stopped, or the app was — is handed once it watches again. Watching
+	// again replaces the rules and deliver.
 	Watch func(appID string, rules []AppEventRule, deliver func(ctx context.Context, event AppEvent) error) (stop func())
 	// End takes everyone out of the app's places and drops the events that
 	// wait for it, as the app is removed: with keep its account, workspaces

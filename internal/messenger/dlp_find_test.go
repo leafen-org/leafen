@@ -83,7 +83,7 @@ func TestDLP(t *testing.T) {
 			alerts = append(alerts, raw)
 		}
 	}
-	if len(alerts) != 1 || alerts[0].(map[string]any)["text"] != said {
+	if len(alerts) != 1 || !strings.HasPrefix(alerts[0].(map[string]any)["text"].(string), said+"\nthe receipt") {
 		t.Fatalf("the alert: %v", alerts)
 	}
 	if got := call(t, routes, admin, "admin.dlp.rules.remove", map[string]string{"rule_id": rule}); got["error"] != "alerts_waiting" {

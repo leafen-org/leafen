@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Jenis ini tidak boleh diubah dengan selamat",
   "unsupportedMessage": "Leafen tidak dapat menukar properti ini kepada {{typeLabel}} dengan selamat tanpa migrasi nilai milik pelayan. Cipta properti {{typeLabel}} dan pindahkan nilai daripada “{{propName}}” sebagai ganti.",
+  "linksGo": "Setiap baris kehilangan halaman yang dipautkan dalam sifat ini",
+  "linksComeBack": "Tukar semula kepada hubungan dengan pangkalan data yang sama dalam tempoh 30 hari, dan pautan akan kembali.",
   "twoWayEnds": "Pangkalan data berkaitan juga berhenti menyegerakkan hubungan ini dua hala",
   "twoWayContinue": "Teruskan",
   "changedToast": "Jenis properti diubah",

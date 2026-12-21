@@ -79,15 +79,19 @@ tr:not(:hover, :focus-within) > .m-auto-tools > button {
   border-bottom: 1px solid var(--m-line);
 }
 /* The prefixes the name so far begins, as Slack's: a list over what is under
-   the field, 2 below it and from its left edge, its rows 28 high 24 in, 12
-   above and below them; what catches a press beside it is just before it. */
+   the field, 2 below it and from its left edge, 22 wider than the field, its
+   rows 28 high 24 in, 12 above and below them; what catches a press beside
+   it is just before it. The field itself is 44 high there, as Slack's. */
 .m-channel-dialog .m-name-field {
   position: relative;
+  box-sizing: border-box;
+  height: 44px;
 }
 .m-prefix-hints {
   position: absolute;
   inset-block-start: calc(100% + 3px);
-  inset-inline: -1px;
+  inset-inline-start: -1px;
+  inline-size: calc(100% + 24px);
   z-index: 30;
   margin: 0;
   padding: 12px 0;

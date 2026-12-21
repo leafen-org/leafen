@@ -101,6 +101,9 @@ func continueSCIMOperationApply(
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
+		if err := recordSCIMGroupArrivals(txApp, current, members, now); err != nil {
+			return err
+		}
 		if err := insertSCIMGenerationMembers(ctx, txApp, current, members, now); err != nil {
 			return err
 		}
@@ -223,13 +226,17 @@ func activateSCIMOperationGeneration(
 	if err := json.Unmarshal([]byte(operation.PayloadJSON), &payload); err != nil {
 		return err
 	}
-	var priorExternalID string
+	var priorExternalID, priorName string
 	if err := app.DB().NewQuery(`
-		SELECT [[external_id]] FROM {{leafen_company_groups}}
+		SELECT [[external_id]], [[display_name]] FROM {{leafen_company_groups}}
 		WHERE [[id]] = {:groupId} AND [[connection_id]] = {:connectionId}
 	`).Bind(dbx.Params{
 		"groupId": operation.ResourceID, "connectionId": operation.ConnectionID,
-	}).WithContext(ctx).Row(&priorExternalID); err != nil {
+	}).WithContext(ctx).Row(&priorExternalID, &priorName); err != nil {
+		return err
+	}
+	came, went, err := countSCIMGroupChange(app, operation)
+	if err != nil {
 		return err
 	}
 	deletedAt := int64(0)
@@ -241,7 +248,7 @@ func activateSCIMOperationGeneration(
 		SET [[display_name]] = {:displayName}, [[normalized_name]] = {:normalizedName},
 			[[external_id]] = {:externalId}, [[active_generation]] = {:generation},
 			[[current_payload_hash]] = {:payloadHash},
-			[[deleted_at]] = {:deletedAt}, [[updated_at]] = {:now}
+			[[deleted_at]] = {:deletedAt}, [[updated_at]] = {:now}, [[synced_at]] = {:now}
 		WHERE [[id]] = {:groupId} AND [[connection_id]] = {:connectionId}
 	`).Bind(dbx.Params{
 		"displayName": payload.DisplayName, "normalizedName": normalizeSCIMGroupName(payload.DisplayName),
@@ -261,15 +268,18 @@ func activateSCIMOperationGeneration(
 	// their settings and the apps given to the group follow who is in it
 	// now — those of the people on the new list, noted as its turns went;
 	// those of the people on the old list are told as it is cleared.
-	if err := leafen.TellSCIMOperationOrganizations(ctx, app, operation.ID, now); err != nil {
+	if err := leafen.TellSCIMOperationOrganizations(ctx, app, operation.ID, operation.ResourceID, now); err != nil {
 		return err
 	}
 	action := "scim.group.updated"
 	if payload.Deleted {
 		action = "scim.group.deleted"
 	}
-	if err := recordConnectionAudit(app, operation.ConnectionID, "scim", action, "company_group",
-		operation.ResourceID+" "+payload.DisplayName, nil); err != nil {
+	if err := recordSCIMGroupItself(app, operation, payload, priorName, now); err != nil {
+		return err
+	}
+	if err := leafen.RecordCompanyGroupAudit(app, "scim", action, operation.ConnectionID,
+		operation.ResourceID, payload.DisplayName, came, went); err != nil {
 		return err
 	}
 	status, terminalAt, phase, err := nextSCIMOperationCleanupState(ctx, app, operation, now)
@@ -321,6 +331,9 @@ func continueSCIMOperationCleanup(
 		if err != nil {
 			return err
 		}
+		if err := recordSCIMGroupLeavings(txApp, current, rows, time.Now().UTC().UnixMilli()); err != nil {
+			return err
+		}
 		if err := deleteSCIMOldGenerationTurn(ctx, txApp, current, rows); err != nil {
 			return err
 		}
@@ -328,7 +341,7 @@ func continueSCIMOperationCleanup(
 		for _, row := range rows {
 			cleared = append(cleared, row.UserID)
 		}
-		if err := leafen.TellSCIMClearedOrganizations(ctx, txApp, cleared, time.Now().UTC().UnixMilli()); err != nil {
+		if err := leafen.TellSCIMClearedOrganizations(ctx, txApp, current.ResourceID, cleared, time.Now().UTC().UnixMilli()); err != nil {
 			return err
 		}
 		hasMore, err := hasSCIMOldGenerationMembers(ctx, txApp, current)

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 
@@ -35,6 +36,9 @@ type storedGraphMutationReceipt struct {
 	// DependencyShiftsDenied counts the rows left where they were because
 	// the writer may not change them.
 	DependencyShiftsDenied int `json:"dependencyShiftsDenied,omitzero"`
+	// RelationsEmptied are the relations made another type, by ID, and how
+	// many cells of each lost their links (database_relations_emptied.go).
+	RelationsEmptied map[string]int `json:"relationsEmptied,omitempty"`
 	// What the change alone changed in its page's graph, when that is its
 	// rows and its databases' sources, views and properties
 	// (content_graph_changed_rows.go).
@@ -83,6 +87,7 @@ func storedGraphMutationReplay(
 		Page: storedReceipt.Page, MergedBlockContent: storedReceipt.MergedBlockContent,
 		DateCommand: dateCommand, DependencyShifts: storedReceipt.DependencyShifts,
 		DependencyShiftTasks: storedReceipt.DependencyShiftTasks, DependencyShiftsDenied: storedReceipt.DependencyShiftsDenied,
+		RelationsEmptied: storedReceipt.RelationsEmptied,
 	}, true, nil
 }
 
@@ -139,6 +144,7 @@ func storeGraphMutationReceipt(
 		DependencyShifts:       receipt.DependencyShifts,
 		DependencyShiftTasks:   receipt.DependencyShiftTasks,
 		DependencyShiftsDenied: receipt.DependencyShiftsDenied,
+		RelationsEmptied:       receipt.RelationsEmptied,
 		graphChangedParts:      changed,
 	})
 	if err != nil {
@@ -155,4 +161,17 @@ func storeGraphMutationReceipt(
 		"stateVector": receipt.StateVector, "created": createdAt,
 	}).WithContext(ctx).Execute()
 	return err
+}
+
+// changeTextAsRead is the text a change wrote, a Yjs update in base64 as its
+// receipt gives it, as the change's writer reads the page
+// (collaboration_reader_mentions.go): a mention they sent back in marks, as
+// they had read it, is written with its page's title again, which the answer
+// told them.
+func changeTextAsRead(app core.App, writerID, pageID, textUpdate string) string {
+	update, err := base64.StdEncoding.DecodeString(textUpdate)
+	if err != nil || len(update) == 0 {
+		return textUpdate
+	}
+	return base64.StdEncoding.EncodeToString(collaborationReaderUpdates(app, writerID)(openPageTextRoom(app, pageID), update))
 }

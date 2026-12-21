@@ -8,6 +8,7 @@ import { changedHere, changeList, EDITORS, fileKey, FILES, readList, SCREENS, ty
 import type { Progress } from "@leafen/shared-web/offlineMarks";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer, api, ApiError, FILE_FIELDS, query, quoted, type DriveFile } from "../api";
+import type { EngineFileList, EngineInfo } from "../engineWire.generated";
 import { editorKind, editorTypes, packOf, type Pack } from "../files/editors";
 
 const FILES_MOST = 100;
@@ -122,10 +123,10 @@ async function keepEditors(files: DriveFile[], live: () => boolean): Promise<voi
   for (const pack of ["office", "hwp"] as Pack[]) {
     const kinds = new Set(files.map((file) => editorKind(file.mimeType)).filter((kind) => kind && packOf(kind) === pack));
     if (!kinds.size) continue;
-    const info = (await (await bytesAt(`/office/engine/info?for=${pack}`))?.json().catch(() => null)) as { available?: boolean; base?: string } | null;
+    const info = (await (await bytesAt(`/office/engine/info?for=${pack}`))?.json().catch(() => null)) as Partial<EngineInfo> | null;
     // A package taken off the server, or from this person, isn't kept, nor what is here of it; the other goes on.
     if (info?.available === false) continue;
-    const all = (await (await bytesAt(`/office/engine/files?for=${pack}`))?.json().catch(() => null)) as { hash: string; files: { name: string; size: number }[] } | null;
+    const all = (await (await bytesAt(`/office/engine/files?for=${pack}`))?.json().catch(() => null)) as EngineFileList | null;
     if (!info?.base || !all) return;
     const engines: Record<string, string> = { document: "wordcraft", spreadsheets: "gridcraft", presentation: "deckcraft" };
     const apart = Object.entries(engines).filter(([kind]) => !kinds.has(kind as never)).map(([, engine]) => `vendor/${engine}`);

@@ -70,7 +70,7 @@ async function look(): Promise<void> {
       const live = () => offlineNow().on && person === owner && navigator.onLine !== false;
       // What was made and changed here goes first: what is kept is brought up to it after.
       set({ waiting: await count() });
-      if (lock && offlineNow().waiting) set({ waiting: await sendChanges((sent) => live() && heardSent(sent)) });
+      if (lock && offlineNow().waiting) set({ waiting: await sendChanges(owner, (sent) => live() && heardSent(sent)) });
       // The files asked for are the screen's own to say: it hears of one as it is asked.
       const told = (progress: Progress, list: KeptList) =>
         set({ progress: progress.done < progress.of ? progress : null, list: { ...list, asked: offlineNow().list?.asked ?? list.asked } });
@@ -95,11 +95,11 @@ export function lookSoon(): void {
 /** Says whose page this is and whether the organization allows it; nobody's, or someone else's, leaves nothing here. */
 export async function startOffline(userId: string, allowed: boolean): Promise<void> {
   if (!offlineNow().possible) return;
-  const list = await readList();
+  let list = await readList();
   if (list && (list.owner !== userId || !allowed)) {
     await forget();
-    person = userId;
-    return set({ on: false, list: null, progress: null });
+    set({ on: false, list: null, progress: null });
+    list = null;
   }
   person = userId;
   if (!list) {
@@ -125,11 +125,11 @@ export async function turnOn(): Promise<void> {
   plan(0);
 }
 
-/** Turns it off and removes everything kept; what was changed here and not sent goes only with `changes`. */
+/** Turns it off and removes everything kept; what the person changed here and didn't send goes only with `changes`, and what anyone else did stays for them. */
 export async function turnOff({ changes = false }: { changes?: boolean } = {}): Promise<void> {
   set({ on: false, list: null, progress: null });
   window.clearTimeout(timer);
-  await forget({ changes });
+  await forget({ changesOf: changes ? person : undefined });
 }
 
 /** How many files changed here aren't in the drive yet. */

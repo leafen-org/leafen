@@ -136,8 +136,9 @@ func newMCPServer(app core.App, surface mcpToolSurface) *mcp.Server {
 	// (mcp_named_tools.go); the list shows the core tools (mcp_core_tools.go).
 	if surface == mcpToolSurfaceNative {
 		server.AddReceivingMiddleware(mcpCoreToolList(app), mcpNamedTools(app))
-		// An answer, leafen_call's of a tool too, carries its key's end as it nears (mcp_token_expiry_notice.go), never the person's notices.
-		server.AddReceivingMiddleware(mcpKeyEndInResponses(app))
+		// An answer, leafen_call's of a tool too, carries its key's end as it nears (mcp_token_expiry_notice.go), and to an administrator's
+		// agent a damaged file of the server's data (data_damage.go), never the person's notices.
+		server.AddReceivingMiddleware(mcpKeyEndInResponses(app), mcpDataDamageInResponses(app))
 	}
 	// Outermost: a call's answer kept for the one the server's stop cuts (mcp_answer_kept.go); every answer, whoever made it, says it is complete (mcp_answer_result_type.go);
 	// a call that panics ends with an error, not the server (panic_guard.go); within it, each answer, leafen_call's

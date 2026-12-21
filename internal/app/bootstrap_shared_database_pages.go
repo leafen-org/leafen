@@ -196,8 +196,7 @@ func databaseRuleShareOnlySQL(pageID string) string {
 				WHERE [[by_hand]].[[page_id]] = ` + pageID + ` AND (
 					([[by_hand]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[by_hand]]", "principalId") + `)
 					OR ([[by_hand]].[[principal_type]] = 'group' AND [[by_hand]].[[principal_id]] IN (
-						SELECT [[hand_group]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[hand_group]]
-						WHERE [[hand_group]].[[user_id]] = {:principalId}))))
+						` + workspaceGroupsOfSQL("[[by_hand]].[[workspace_id]]", "{:principalId}") + `))))
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_page_link_visitors}} [[ruled_visitor]]
 				JOIN {{leafen_public_share_links}} [[ruled_link]] ON [[ruled_link]].[[id]] = [[ruled_visitor]].[[link_id]]
 					AND [[ruled_link]].[[root_page_id]] = ` + pageID + ` AND [[ruled_link]].[[web_enabled]] = 1

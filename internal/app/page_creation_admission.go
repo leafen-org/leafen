@@ -56,10 +56,13 @@ func admitPageCreation(
 ) (pageCreateResponse, pageCreationAdmissionStatus, error) {
 	response := pageCreateResponse{}
 	status := pageCreationApplied
-	err := app.RunInTransaction(func(txApp core.App) error {
-		var err error
-		response, status, err = admitPageCreationTransaction(txApp, principalID, input)
-		return err
+	// Its commit failed, whether it was kept is told by its request ID (transaction_outcome.go).
+	err := onceMoreWhenUnsure(func() error {
+		return app.RunInTransaction(func(txApp core.App) error {
+			var err error
+			response, status, err = admitPageCreationTransaction(txApp, principalID, input)
+			return err
+		})
 	})
 	return response, status, err
 }
@@ -302,8 +305,19 @@ func admitPageCreationTransactionWithLock(
 			return pageCreateResponse{}, pageCreationApplied, err
 		}
 	}
-	if err := recordWorkspacePageCreated(app, page, principalID, createdAt); err != nil {
+	// A draft is told in the workspace's activity once something is put in
+	// it, a page made inside it among them (page_drafts.go).
+	if input.ParentID != "" {
+		if _, err := keepPageDraft(app, input.ParentID); err != nil {
+			return pageCreateResponse{}, pageCreationApplied, err
+		}
+	}
+	if draft, err := recordPageDraft(app, page, principalID, input, createdAt); err != nil {
 		return pageCreateResponse{}, pageCreationApplied, err
+	} else if !draft {
+		if err := recordWorkspacePageCreated(app, page, principalID, createdAt); err != nil {
+			return pageCreateResponse{}, pageCreationApplied, err
+		}
 	}
 	if err := recordNotionAdminLegalHoldPageInteraction(app, pageCreatedInteraction(
 		authorization.Organization.OrganizationID,

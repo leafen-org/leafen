@@ -3,6 +3,7 @@
 // for one who opens a link on the inviting server itself, how to take it.
 import { copyText } from "@leafen/shared-web/copyText";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { acted } from "./act";
 import { answerShare } from "./askShare";
@@ -11,10 +12,9 @@ import { Over } from "./Confirm";
 import { ShareWhy } from "./ShareWhy";
 import * as I from "./icons";
 import { broadcast, useLive } from "./liveBus";
+import { ReceivedInvites, type Incoming } from "./ReceivedInvites";
 import type { Words } from "./words";
 import { ReadFailed } from "./FailedLine";
-
-type Incoming = { invite: { id: string; inviting_team?: { name?: string }; inviting_user?: { name?: string }; message?: string }; channel?: { name?: string } };
 
 const watchers = new Set<(count: number) => void>();
 let incomingCount = 0;
@@ -34,7 +34,7 @@ export function useIncomingInvites(ready: boolean): number {
 }
 
 // Why they couldn't be read, for what couldn't: what was counted stays.
-async function readIncoming(): Promise<Incoming[] | string> {
+export async function readIncoming(): Promise<Incoming[] | string> {
   const answer = await callMethod("conversations.listConnectInvites", {});
   if (!answer.ok) return answer.error;
   const incoming = (answer.invites as (Incoming & { direction: string })[]).filter((one) => one.direction === "incoming");
@@ -57,7 +57,10 @@ export function ConnectWindows({ t }: { t: Words }) {
   return (
     <>
       {listing && <IncomingInvites t={t} onClose={() => setListing(false)} />}
-      {asking && (
+      {/* Asked for a window still open beneath it — a file picked for a
+          folder, a snippet made —: drawn after every window, so it stands
+          in front of them and Esc answers it first. */}
+      {asking && createPortal(
         <Over onClose={() => (answerShare(false), setAsking(""))}>
           <div className="m-modal m-edit-dialog" role="dialog" aria-label={t(asking === "canvas" ? "shareCanvasOutsideTitle" : "shareFileOutsideTitle")} onClick={(event) => event.stopPropagation()}>
             <h2>{t(asking === "canvas" ? "shareCanvasOutsideTitle" : "shareFileOutsideTitle")}</h2>
@@ -67,7 +70,8 @@ export function ConnectWindows({ t }: { t: Words }) {
               <button type="button" className="m-green" onClick={() => (answerShare(true), setAsking(""))}>{t("shareOutsideGo")}</button>
             </div>
           </div>
-        </Over>
+        </Over>,
+        document.body,
       )}
       {taking !== null && <TakeInvite t={t} link={taking} onClose={() => setTaking(null)} />}
       {opened !== null && (
@@ -131,7 +135,6 @@ function TakeInvite({ t, link: given, onClose }: { t: Words; link: string; onClo
  * each joined here, under its name there or another. */
 function IncomingInvites({ t, onClose }: { t: Words; onClose: () => void }) {
   const [list, setList] = useState<Incoming[] | null>(null);
-  const [why, setWhy] = useState("");
   const [failed, setFailed] = useState("");
   const read = async () => {
     const got = await readIncoming();
@@ -139,13 +142,6 @@ function IncomingInvites({ t, onClose }: { t: Words; onClose: () => void }) {
     if (typeof got !== "string") setList(got);
   };
   useEffect(() => void read(), []);
-  const join = async (one: Incoming) => {
-    const answer = await acted("conversations.acceptSharedInvite", { invite_id: one.invite.id });
-    if (!answer.ok) return setWhy(answer.error);
-    void read();
-    const channel = String(answer.channel_id ?? "");
-    if (channel) setTimeout(() => broadcast({ type: "open_message", channel }), 600);
-  };
   return (
     <Over onClose={onClose}>
       <div className="m-modal m-edit-dialog" role="dialog" aria-label={t("connectIncomingTitle")} onClick={(event) => event.stopPropagation()}>
@@ -155,17 +151,12 @@ function IncomingInvites({ t, onClose }: { t: Words; onClose: () => void }) {
         </div>
         {failed
           ? <ReadFailed t={t} why={failed} words={t("connectIncomingFailed")} onRetry={() => void read()} />
-          : list === null ? <p className="m-dim">{t("kitLoading")}</p> : list.length === 0 ? <p className="m-dim">{t("connectIncomingNone")}</p> : list.map((one) => (
-          <div key={one.invite.id} className="m-connect-incoming">
-            <div>
-              <strong># {one.channel?.name ?? ""}</strong>
-              <p className="m-dim">{t("connectIncomingFrom", { person: one.invite.inviting_user?.name ?? "", team: one.invite.inviting_team?.name ?? "" })}</p>
-              {one.invite.message && <p className="m-connect-note">{one.invite.message}</p>}
-            </div>
-            <button type="button" className="m-green" onClick={() => void join(one)}>{t("connectTakeJoin")}</button>
-          </div>
-        ))}
-        {why && <ShareWhy t={t} why={why} />}
+          : list === null ? <p className="m-dim">{t("kitLoading")}</p> : (
+            <>
+              {list.length === 0 && <p className="m-dim">{t("connectIncomingNone")}</p>}
+              <ReceivedInvites t={t} list={list} changed={() => void read()} />
+            </>
+          )}
       </div>
     </Over>
   );

@@ -32,7 +32,13 @@ func (w *web) webhook(ctx context.Context, me caller, installation store.Install
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddWebhook(one, secret) }); err != nil {
 		return nil, err
 	}
-	return map[string]any{"id": one.ID, "url": Prefix + "services/" + me.workspace.ID + "/" + one.ID + "/" + secret, "channel": "#" + channel.Name, "channel_id": channel.ID,
+	// One over the whole organization posts by the workspace the channel is
+	// in, which may be another of the organization's than the caller's.
+	team := me.workspace.ID
+	if installation.Workspace == "" && len(channel.Workspaces) > 0 && !slices.Contains(channel.Workspaces, team) {
+		team = channel.Workspaces[0]
+	}
+	return map[string]any{"id": one.ID, "url": Prefix + "services/" + team + "/" + one.ID + "/" + secret, "channel": "#" + channel.Name, "channel_id": channel.ID,
 		"configuration_url": Prefix + "client/" + me.workspace.ID + "/platform/apps/" + installation.App}, nil
 }
 
@@ -162,7 +168,7 @@ func (w *web) hookCaller(ctx context.Context, data *store.Store, hook store.Webh
 	if err != nil {
 		return caller{}, store.Channel{}, err
 	}
-	workspace, err := w.workspaceOf(ctx, data, installation)
+	workspace, err := w.hookPlace(ctx, data, installation, team)
 	if err != nil || workspace.ID != team {
 		return caller{}, store.Channel{}, errors.Join(err, store.ErrNotFound)
 	}
@@ -171,13 +177,13 @@ func (w *web) hookCaller(ctx context.Context, data *store.Store, hook store.Webh
 		return caller{}, store.Channel{}, err
 	}
 	channel, err := data.ChannelByPK(ctx, installation.BotUser, hook.Conversation)
-	return caller{data: data.Within(installation.Workspace), user: store.User{PK: installation.BotUser, ID: people[installation.BotUser].ID}, workspace: workspace,
+	return caller{data: data.WithinInstallation(installation), user: store.User{PK: installation.BotUser, ID: people[installation.BotUser].ID}, workspace: workspace,
 		app: installation.App, bot: installation.Bot, installation: installation}, channel, err
 }
 
 // asBot is the caller a thing an app answers is made as.
 func (w *web) asBot(data *store.Store, one heardBy) caller {
-	return caller{data: data.Within(one.installation.Workspace), user: store.User{PK: one.bot.PK, ID: one.bot.ID}, workspace: one.workspace, app: one.app.ID,
+	return caller{data: data.WithinInstallation(one.installation), user: store.User{PK: one.bot.PK, ID: one.bot.ID}, workspace: one.workspace, app: one.app.ID,
 		bot: one.installation.Bot, installation: one.installation}
 }
 
@@ -226,7 +232,7 @@ func (w *web) oauthAsks(ctx context.Context, me caller, call *slackapi.Call) (as
 	}) {
 		return asks, slackapi.Refuse("bad_redirect_uri")
 	}
-	return asks, nil
+	return asks, pkceSendsBack(asks.manifest, asks.redirect, arg(call, "code_challenge"))
 }
 
 // oauthAsk is what the screen that asks for a person's yes shows.
@@ -241,8 +247,12 @@ func (w *web) oauthAsk(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	}
 	// Its bot's name and the sites it unfurls say what its scopes let it do,
 	// in the words the screen shows for each.
-	return slackapi.Result{"app": appObject(asks.app, asks.manifest), "bot_scopes": asks.given.bot, "user_scopes": asks.given.user, "team": me.workspace.Name,
-		"asks_channel": slices.Contains(asks.given.bot, "incoming-webhook"), "bot_name": asks.manifest.Features.Bot.Name, "unfurl_domains": asks.manifest.Features.Unfurls}, nil
+	result := slackapi.Result{"app": appObject(asks.app, asks.manifest), "bot_scopes": asks.given.bot, "user_scopes": asks.given.user, "team": me.workspace.Name,
+		"team_id": me.workspace.ID, "asks_channel": slices.Contains(asks.given.bot, "incoming-webhook"), "bot_name": asks.manifest.Features.Bot.Name, "unfurl_domains": asks.manifest.Features.Unfurls}
+	// One that may be installed over the whole organization says so to its
+	// administrators, with the organization's name (app_oauth_org.go).
+	w.orgInstallInfo(ctx, me, asks.manifest, result)
+	return result, nil
 }
 
 // oauthAllow is a person's yes: where to go back to, with the code the app
@@ -253,7 +263,12 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		return nil, err
 	}
 	asks, err := w.oauthAsks(ctx, me, call)
-	if err == nil && !flag(call, "denied") {
+	org, teams := flag(call, "is_enterprise_install"), []string(nil)
+	switch {
+	case err != nil || flag(call, "denied"):
+	case org:
+		teams, err = w.orgYes(ctx, call, me, asks.manifest)
+	default:
 		err = w.mayInstall(ctx, me, asks.app.ID, slices.Concat(asks.given.bot, asks.given.user))
 	}
 	if err != nil {
@@ -273,7 +288,8 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		return slackapi.Result{"redirect": back.String()}, nil
 	}
 	code := newSecret("", 24)
-	granted := store.Grant{App: asks.app.ID, User: me.user.PK, Workspace: me.workspace.ID, BotScopes: asks.given.bot, UserScopes: asks.given.user, Redirect: arg(call, "redirect_uri"), CreatedAt: w.now().Unix()}
+	granted := store.Grant{App: asks.app.ID, User: me.user.PK, Workspace: me.workspace.ID, BotScopes: asks.given.bot, UserScopes: asks.given.user, Redirect: arg(call, "redirect_uri"),
+		CreatedAt: w.now().Unix(), Org: org, Teams: teams}
 	granted.Nonce = arg(call, "nonce")
 	// PKCE, as Slack's: an S256 challenge its trade answers with the verifier.
 	if challenge := arg(call, "code_challenge"); challenge != "" {
@@ -283,11 +299,16 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		granted.Challenge = challenge
 	}
 	if slices.Contains(asks.given.bot, "incoming-webhook") {
-		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, arg(call, "channel"))
-		if err != nil || channel.Archived || !channel.IsMember && channel.Kind != "public" {
-			return nil, errors.Join(found(err, "channel_not_found"), slackapi.Refuse("channel_not_found"))
+		channel, place, err := w.hookChannel(ctx, me, arg(call, "channel"), org)
+		if err != nil {
+			return nil, err
 		}
 		granted.Channel = channel.PK
+		// Over the whole organization, its webhook posts where it was chosen:
+		// the app is added to that workspace too.
+		if org && !slices.Contains(granted.Teams, place) {
+			granted.Teams = append(granted.Teams, place)
+		}
 	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.KeepGrant(code, granted) }); err != nil {
 		return nil, err
@@ -301,7 +322,9 @@ func (w *web) oauthAllow(ctx context.Context, call *slackapi.Call) (slackapi.Res
 const grantLife = 10 * 60
 
 // oauthAccess is Slack's oauth.v2.access: an app trades a code for its
-// tokens, proving itself by its client secret.
+// tokens, proving itself by its client secret — or, one that opted in to
+// PKCE (oauth_config.pkce_enabled), by the verifier of the code's challenge
+// alone. A verifier given is always checked.
 func (w *web) oauthAccess(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	data := w.service.Data()
 	if data == nil {
@@ -317,12 +340,16 @@ func (w *web) oauthAccess(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, found(err, "invalid_client_id")
 	}
-	if store.HashToken(secret) != store.HashToken(app.ClientSecret) {
-		return nil, slackapi.Refuse("bad_client_secret")
+	manifest := appdoc.Manifest{}
+	if err := json.Unmarshal([]byte(app.Manifest), &manifest); err != nil {
+		return nil, err
 	}
 	// A rotating app's refresh token for the next pair (oauth_rotation.go).
 	if arg(call, "grant_type") == "refresh_token" {
 		return w.refreshAccess(ctx, call, app, secret, "bad_client_secret")
+	}
+	if secret == "" && !manifest.OAuth.PKCE || secret != "" && !app.ProvedBy(secret) {
+		return nil, slackapi.Refuse("bad_client_secret")
 	}
 	granted := store.Grant{}
 	if err := data.Write(ctx, func(writer *store.Writer) error {
@@ -337,21 +364,23 @@ func (w *web) oauthAccess(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if granted.Redirect != arg(call, "redirect_uri") {
 		return nil, slackapi.Refuse("bad_redirect_uri")
 	}
+	if err := codeProved(granted, arg(call, "code_verifier"), secret); err != nil {
+		return nil, err
+	}
 	me, err := w.callerOf(ctx, data, granted.Workspace, granted.User)
 	if err != nil {
 		return nil, err
 	}
 	me.itself = false
-	manifest := appdoc.Manifest{}
-	if err := json.Unmarshal([]byte(app.Manifest), &manifest); err != nil {
-		return nil, err
-	}
-	installation, tokens, err := w.install(ctx, me, app, manifest, grant{bot: granted.BotScopes, user: granted.UserScopes})
+	installation, tokens, err := w.install(ctx, me, app, manifest, grant{bot: granted.BotScopes, user: granted.UserScopes, org: granted.Org})
 	if err != nil {
 		return nil, err
 	}
 	result := slackapi.Result{"app_id": app.ID, "team": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}, "enterprise": map[string]any{"id": me.workspace.Org, "name": w.orgNamed(ctx, me)},
 		"is_enterprise_install": false, "authed_user": map[string]any{"id": me.user.ID}}
+	if err := w.orgAccess(ctx, me, installation, granted, result); err != nil {
+		return nil, err
+	}
 	if token := tokens["bot"]; token != "" {
 		people, err := data.PeopleByPK(ctx, me.workspace, []int64{installation.BotUser})
 		if err != nil {
@@ -398,7 +427,8 @@ func (w *web) authRevoke(ctx context.Context, call *slackapi.Call) (slackapi.Res
 		revoked, err = writer.GiveUpToken(call.Given, w.now())
 		return err
 	})
-	if err == nil && revoked {
+	// A person's configuration token, as the Slack CLI logs out, is no app's.
+	if err == nil && revoked && me.installation.ID != "" {
 		w.tellRevoked(ctx, me, me.installation, me.bot != "", []string{me.user.ID})
 	}
 	return slackapi.Result{"revoked": revoked}, err
@@ -428,4 +458,33 @@ func (w *web) tellRevoked(ctx context.Context, me caller, installation store.Ins
 		bots = append(bots, people[installation.BotUser].ID)
 	}
 	w.tellApp(ctx, installation, map[string]any{"type": "tokens_revoked", "tokens": map[string]any{"oauth": oauth, "bot": bots}})
+}
+
+// hookLines are an installation's incoming webhooks as its settings list
+// them: the channel each posts in and who added it (Slack's Added By).
+func (w *web) hookLines(ctx context.Context, me caller, installation string) ([]map[string]any, error) {
+	webhooks, err := me.data.Webhooks(ctx, installation)
+	if err != nil {
+		return nil, err
+	}
+	makers := []int64{}
+	for _, one := range webhooks {
+		makers = append(makers, one.CreatedBy)
+	}
+	added, err := me.data.PeopleByPK(ctx, me.workspace, makers)
+	if err != nil {
+		return nil, err
+	}
+	hooks := []map[string]any{}
+	for _, one := range webhooks {
+		hook := map[string]any{"id": one.ID, "created": one.CreatedAt}
+		if channel, err := me.data.ChannelByPK(ctx, me.user.PK, one.Conversation); err == nil {
+			hook["channel"], hook["channel_name"] = channel.ID, channel.Name
+		}
+		if person, ok := added[one.CreatedBy]; ok {
+			hook["created_by"] = person.ID
+		}
+		hooks = append(hooks, hook)
+	}
+	return hooks, nil
 }

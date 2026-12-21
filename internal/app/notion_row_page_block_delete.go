@@ -30,16 +30,23 @@ func deleteNotionRowPageBlock(
 	if err := setNotionDatabaseRowPageTrash(event, ygo, admission, true); err != nil {
 		return notionDatabaseRowPageTrashError(event, err)
 	}
-	if err := recordConnectionStoredMark(
-		event.App, admission.Identity, connectionAuthoredRow, admission.Authority.RowID, false,
-		notionBlockEditMark(admission.Authority.UpdatedAt),
-	); err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	response, err := notionRowPageBlockObject(event.App, admission.Identity, admission.Authority.RowID)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	followNotionWrite(event, "authorship", func() error {
+		return recordConnectionStoredMark(
+			event.App, admission.Identity, connectionAuthoredRow, admission.Authority.RowID, false,
+			notionBlockEditMark(admission.Authority.UpdatedAt),
+		)
+	})
+	return answerKeptNotionWrite(event, func() map[string]any {
+		return map[string]any{
+			"object": "block", "type": "child_page", "in_trash": true,
+			"id": notionWrittenPublicID(event.App, notionObjectIdentityRowPage, admission.Authority.WorkspaceID, admission.Authority.RowID),
+		}
+	}, func() error {
+		response, err := notionRowPageBlockObject(event.App, admission.Identity, admission.Authority.RowID)
+		if err != nil {
+			return notionDatabaseRowPageReadError(event, err)
+		}
+		event.Response.Header().Set("Cache-Control", "no-store")
+		return event.JSON(http.StatusOK, response)
+	})
 }

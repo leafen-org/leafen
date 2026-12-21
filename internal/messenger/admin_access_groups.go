@@ -72,7 +72,7 @@ func (w *web) accessGroupAdd(ctx context.Context, call *slackapi.Call) (slackapi
 	if channel.General {
 		return nil, slackapi.Refuse("default_channel_restricted")
 	}
-	group, err := me.data.Usergroup(ctx, me.workspace.Org, arg(call, "group_id"))
+	group, err := w.administeredGroup(ctx, me, arg(call, "group_id"))
 	if err != nil {
 		return nil, found(err, "group_not_found")
 	}

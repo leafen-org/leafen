@@ -28,6 +28,7 @@
     "appOpen": "Åpnet i appen",
     "appList": "Vist i en liste i appen",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Delt lenke",

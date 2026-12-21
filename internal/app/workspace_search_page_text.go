@@ -55,6 +55,10 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 	if page.GetString("workspace") != dirty.WorkspaceID {
 		return searchPageProjection{}, errors.New(errorCodeWorkspaceSearchProjectionFailed)
 	}
+	// A draft is found once kept (page_drafts.go).
+	if pageIsDraft(app, page.Id) {
+		return searchPageProjection{PageID: dirty.PageID, SourceVersion: dirty.Version, Deleted: true}, nil
+	}
 	// A database template is indexed by its name and body.
 	if isDatabaseTemplatePageRecord(page) {
 		return buildSearchTemplateProjection(app, dirty, page)

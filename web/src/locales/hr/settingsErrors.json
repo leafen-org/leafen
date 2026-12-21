@@ -11,6 +11,7 @@
   "unreachableSave": "Nije bilo moguće spremiti promjenu: poslužitelj nije dostupan.",
   "backend": {
     "groupNameTaken": "Druga grupa već ima to ime.",
+    "groupCompanyKept": "Ovo je grupa tvrtke koju održava imenik tvrtke ili administrator poslužitelja. Ne može se mijenjati u radnom prostoru.",
     "workspaceAdminRequired": "Potrebna je ovlast administratora radnog prostora.",
     "workspaceOwnerRequired": "Potrebna je ovlast vlasnika radnog prostora.",
     "onlyOwnersAssignAdmin": "Samo vlasnici radnog prostora mogu dodijeliti ulogu administratora.",

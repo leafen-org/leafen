@@ -44,6 +44,7 @@ const screens = {
   serverBackups: ['serverConsole', 'nav.data'],
   serverEmail: ['serverConsole', 'nav.email'],
   serverSignIn: ['serverConsole', 'nav.providers'],
+  serverSSO: ['workspaceSettingsDialog', 'serverSSO.connectionsTitle'],
   serverMap: ['serverConsole', 'nav.map'],
   serverApps: ['serverConsole', 'nav.apps'],
   serverUsers: ['serverConsole', 'nav.users'],

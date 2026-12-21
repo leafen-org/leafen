@@ -47,6 +47,23 @@ function viewRowsChosen() {
   return [...new Set(read.chosen)];
 }
 
+/**
+ * A step that changes rows' values, with what the views had chosen as it was made: ⌘Z chooses that again — the rows
+ * the bar over a table gave the value to, though let go since; none for a value written with none chosen, so a row
+ * ticked after it is let go — and ⌘⇧Z gives back what they had at the ⌘Z.
+ */
+export function steppingWithItsChoice(step: (forward: boolean) => Promise<boolean>) {
+  const before = viewRowsChosen(), made = {};
+  return (forward: boolean) => {
+    if (forward) chooseAsAtUndo(made);
+    else {
+      keepChoiceForRedo(made);
+      if (before.length) chooseStepRows(before, true); else letViewRowsGo();
+    }
+    return step(forward);
+  };
+}
+
 /** At a step's ⌘Z: keeps what the views have chosen, which its ⌘⇧Z gives back. */
 export function keepChoiceForRedo(step: object) {
   chosenAtUndo.set(step, viewRowsChosen());

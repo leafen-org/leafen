@@ -14,6 +14,7 @@ export function AwayAsk({ t, me }: { t: Words; me: string }) {
   const [quiet, setQuiet] = useState(false);
   useEffect(() => {
     if (!me) return;
+    // quiet: an ask it can do without, made only when known.
     void callMethod("users.getPresence", { user: me }).then((answer) => answer.ok && answer.manual_away === true && prefNow("away_ask") !== "false" && setAsking(true));
   }, [me]);
   if (!asking) return null;

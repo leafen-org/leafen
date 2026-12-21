@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-view-history",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["viewHistory.get"] }
+  ],
+  "methods": [
+    { "goName": "viewHistoryGet", "tsName": "get", "name": "viewHistory.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/viewHistory" }, "answer": "ViewHistory" },
+    { "goName": "viewHistorySet", "tsName": "set", "name": "viewHistory.set", "http": { "method": "PUT", "path": "/drive/v3/files/{fileId}/viewHistory" }, "request": "ViewHistoryShown", "answer": "ViewHistory" }
+  ],
+  "records": [
+    {
+      "goName": "viewHistoryWire",
+      "tsName": "ViewHistory",
+      "about": "What a file's activity dashboard shows, as the original's, Leafen's\nresource: whether the person's own views show, and to an editor of the\norganization the file's comments and, where the organization lets them\nsee views, who opened it and when. The numbers are counted of everyone:\nthe lists stop at a few hundred, and say so.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#viewHistory\"" },
+        { "goName": "You", "jsonName": "you", "goType": "viewHistoryOwnWire", "tsType": "ViewHistoryOwn" },
+        { "goName": "CanSeeDashboard", "jsonName": "canSeeDashboard", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanSeeViews", "jsonName": "canSeeViews", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether the organization lets them see the views, on the dashboard." },
+        { "goName": "CommentTrend", "jsonName": "commentTrend", "goType": "[]commentDayWire", "tsType": "CommentDay[]", "optional": true, "keepsEmpty": true },
+        { "goName": "OpenComments", "jsonName": "openComments", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "Viewers", "jsonName": "viewers", "goType": "[]viewerWire", "tsType": "Viewer[]", "optional": true, "keepsEmpty": true, "about": "Those who opened it, the last first, then those it is shared with by name who haven't." },
+        { "goName": "ViewerCount", "jsonName": "viewerCount", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "ViewersCut", "jsonName": "viewersCut", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether the list of those who opened it stops short." },
+        { "goName": "SharedCount", "jsonName": "sharedCount", "goType": "*int", "tsType": "number", "optional": true, "about": "How many it is shared with by name, the person aside." },
+        { "goName": "SharedCut", "jsonName": "sharedCut", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "ViewerTrend", "jsonName": "viewerTrend", "goType": "[]viewerDayWire", "tsType": "ViewerDay[]", "optional": true, "keepsEmpty": true },
+        { "goName": "WeekViewers", "jsonName": "weekViewers", "goType": "*int", "tsType": "number", "optional": true, "about": "How many opened it in the last seven days." }
+      ]
+    },
+    {
+      "goName": "viewHistoryOwnWire",
+      "tsName": "ViewHistoryOwn",
+      "about": "Whether the person's own views show: let by the organization, of every\nfile, and of this one.",
+      "fields": [
+        { "goName": "Allowed", "jsonName": "allowed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Everywhere", "jsonName": "everywhere", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Here", "jsonName": "here", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "viewerWire",
+      "tsName": "Viewer",
+      "fields": [
+        { "goName": "User", "jsonName": "user", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "LastViewTime", "jsonName": "lastViewTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Shared", "jsonName": "shared", "goType": "bool", "tsType": "boolean", "about": "Whether it is shared with them by name." }
+      ]
+    },
+    {
+      "goName": "viewerDayWire",
+      "tsName": "ViewerDay",
+      "about": "How many opened it on a day, where they are.",
+      "fields": [
+        { "goName": "Day", "jsonName": "day", "goType": "string", "tsType": "string" },
+        { "goName": "Viewers", "jsonName": "viewers", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "commentDayWire",
+      "tsName": "CommentDay",
+      "about": "The comments and replies left on a day.",
+      "fields": [
+        { "goName": "Day", "jsonName": "day", "goType": "string", "tsType": "string" },
+        { "goName": "Threads", "jsonName": "threads", "goType": "int", "tsType": "number" },
+        { "goName": "Replies", "jsonName": "replies", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "viewHistoryShownWire",
+      "tsName": "ViewHistoryShown",
+      "about": "Whether the person's views of the file are shown.",
+      "fields": [
+        { "goName": "Here", "jsonName": "here", "goType": "*bool", "tsType": "boolean" }
+      ]
+    }
+  ]
+}

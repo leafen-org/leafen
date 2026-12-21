@@ -20,6 +20,8 @@
     "moveToApplications": "Dostupan je Leafen {{version}}. Leafen pokrenut s disk slike ili iz mjesta preuzimanja ne može se sam ažurirati: premjestite ga u mapu Aplikacije i ponovno ga otvorite.",
     "insideZip": "Leafen {{version}} je izašao. Leafen pokrenut izravno iz zip datoteke ne može se sam ažurirati: raspakirajte zip pa otvorite Leafen iz raspakirane mape.",
     "folderLocked": "Dostupan je Leafen {{version}}. Ovaj korisnik ne može mijenjati mapu u kojoj se Leafen nalazi, pa preuzmite novu verziju i zamijenite ga.",
+    "byHand": "Izašao je Leafen {{version}}. Preuzmite ga sa stranice za preuzimanje i instalirajte ga.",
+    "byHandSecurity": "Izašlo je sigurnosno ažuriranje, Leafen {{version}}. Preuzmite ga sa stranice za preuzimanje i instalirajte ga.",
     "update": "Ažuriraj",
     "serverNewer": "Ovaj poslužitelj pokreće Leafen {{version}}. Ažurirajte aplikaciju kako biste pratili njezine nove značajke i poveznice.",
     "serverNewerHere": "Ovaj poslužitelj pokreće Leafen {{version}}, noviji od ove aplikacije. Ažuriranje aplikacije može otvoriti ovu adresu.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} je drugi Leafenov poslužitelj. Unesite novu adresu ovog poslužitelja.",
         "unproven": "{{host}} nije pokazao da je ovaj poslužitelj, pa ova kartica tamo nije poslala ništa. Provjerite adresu kod administratora.",
         "locked": "Promjene zaključane tvojom pristupnom frazom na ovom uređaju ne mogu se prenijeti na {{host}}. Prvo ih otključaj da bi ih prenio ili pritisni ponovno da nastaviš bez njih.",
-        "services": "Datoteke promijenjene izvan mreže u ovom pregledniku još nisu na poslužitelju. Ostaju na ovoj adresi i ne mogu se prenijeti na {{host}}. Pritisni ponovno da nastaviš bez njih.",
+        "services": "Nešto što je ostalo u Messengeru, Driveu ili Officeu u ovom pregledniku još nije na poslužitelju. To ostaje na ovoj adresi i ne može poći s vama na {{host}}. Pritisnite ponovno da biste nastavili bez njega.",
+        "servicesUnknown": "Pohrana ovog preglednika nije odgovorila pa nije bilo moguće provjeriti postoji li išta što je ovdje ostavljeno u glasniku, pogonu ili Officeu, a još nije na poslužitelju. Takvo što ostaje na ovoj adresi i ne može poći s tobom na {{host}}. Pritisni ponovno da nastaviš bez toga.",
         "unsent": "Neke promjene iz ove kartice još nisu stigle na {{host}}. Pokušajte ponovno; do tada ostaju u ovoj kartici.",
         "failed": "Nije moguće otvoriti ovu stranicu na {{host}}. Pokušajte ponovno."
       }

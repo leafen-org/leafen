@@ -69,6 +69,7 @@ func registerAuthSessionRoutes(event *core.ServeEvent) {
 	registerAgentSignInRoutes(event)
 	registerAddressHandoffRoutes(event)
 	registerAddressProofRoute(event)
+	registerSignInEndRoute(event)
 	registerProviderFrameRoutes(event)
 	registerDocumentPreviewRoutes(event)
 	registerPageTextStoredRoutes(event)
@@ -327,7 +328,7 @@ func browserSessionFailure(err error) apiFailureSpec {
 	if errors.Is(err, errSAMLRequired) {
 		return apiFailureSpec{
 			Status: http.StatusForbidden, Code: errorCodeSAMLRequired,
-			Message: "This organization requires SAML login.",
+			Message: "This organization requires its single sign-on.",
 			Stage:   "enterprise-sso", CauseCode: errorCodeSAMLRequired,
 		}
 	}

@@ -25,30 +25,37 @@ type Writer struct {
 	noticed map[int64]struct{}
 	// pushes are whom its messages may notify away from the screens.
 	pushes []PushCandidate
+	// looks says it left a file to look over (dlp_files.go).
+	looks bool
 }
 
 // ErrNotFound is a write that names something the file hasn't.
 var ErrNotFound = errors.New("messenger store: not found")
 
-// Write runs fn in one transaction of the file, committed when fn returns
-// nil and rolled back otherwise. One the file itself refused is told in the
-// server's log here: much of what writes does so after its answer went out,
-// with nobody left to tell.
+// Write runs fn in one transaction of the file, in its turn (InTurn),
+// committed when fn returns nil and rolled back otherwise. One the file
+// itself refused is told in the server's log here: much of what writes does
+// so after its answer went out, with nobody left to tell.
 func (store *Store) Write(ctx context.Context, fn func(*Writer) error) error {
-	err := store.write(ctx, fn)
+	writer := &Writer{ctx: ctx, stmts: map[string]*sql.Stmt{}}
+	err := store.InTurn(ctx, func() error { return store.write(ctx, writer, fn) })
 	var refused *sqlite.Error
-	if errors.As(err, &refused) {
+	if errors.As(err, &refused) || errors.Is(err, ErrBusy) || errors.Is(err, errWithin) {
 		guard.Failed("file write", err)
 	}
-	return err
-}
-
-func (store *Store) write(ctx context.Context, fn func(*Writer) error) error {
-	tx, err := store.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	writer := &Writer{ctx: ctx, tx: tx, stmts: map[string]*sql.Stmt{}}
+	store.told(writer)
+	return nil
+}
+
+func (store *Store) write(ctx context.Context, writer *Writer, fn func(*Writer) error) error {
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return notFree(err)
+	}
+	writer.tx = tx
 	defer func() {
 		for _, stmt := range writer.stmts {
 			_ = stmt.Close()
@@ -61,9 +68,11 @@ func (store *Store) write(ctx context.Context, fn func(*Writer) error) error {
 	if err := writer.keepSpreads(); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
+	return tx.Commit()
+}
+
+// told has those who listen hear what a kept write changed.
+func (store *Store) told(writer *Writer) {
 	if len(writer.noticed) > 0 && store.onActivity != nil {
 		users := make([]int64, 0, len(writer.noticed))
 		for user := range writer.noticed {
@@ -74,7 +83,9 @@ func (store *Store) write(ctx context.Context, fn func(*Writer) error) error {
 	if len(writer.pushes) > 0 && store.onPush != nil {
 		store.onPush()
 	}
-	return nil
+	if writer.looks && store.onLook != nil {
+		store.onLook()
+	}
 }
 
 // exec runs a statement, prepared once per transaction.
@@ -300,6 +311,12 @@ func (w *Writer) Join(conversation, user int64, at time.Time) error {
 	}
 	// A channel kept to some groups lets in their people alone (access_groups.go).
 	if kept, err := w.restricted(conversation, user); err != nil {
+		return err
+	} else if kept {
+		return ErrRestricted
+	}
+	// One kept from guests lets none of them in (guest_access.go).
+	if kept, err := w.keptFromGuests(conversation, user); err != nil {
 		return err
 	} else if kept {
 		return ErrRestricted

@@ -1,0 +1,260 @@
+diff --git a/crates/engine/src/cmd/data.rs b/crates/engine/src/cmd/data.rs
+index ff07388..6327374 100644
+--- a/crates/engine/src/cmd/data.rs
++++ b/crates/engine/src/cmd/data.rs
+@@ -26,7 +26,7 @@ mod validation;
+ pub use filter::{
+     FilterChoice, filter_by_cell_params, filter_choices, filter_choices_params, filter_choices_selection, filter_selection, filter_values,
+ };
+-pub(crate) use filter::{apply_filter, grow_autofilter, migrate_loaded_autofilters, slicer_identity_token, slicer_tile_text};
++pub(crate) use filter::{apply_filter_keeping, grow_autofilter, hidden_by_hand, migrate_loaded_autofilters, slicer_identity_token, slicer_tile_text};
+ use filter::{clear_filter, filter_by, reapply, toggle_filter};
+ use grouping::{detail, group, outline_settings, show_levels, subtotal};
+ pub use sort::sort_context;
+diff --git a/crates/engine/src/cmd/data/filter.rs b/crates/engine/src/cmd/data/filter.rs
+index 518edf8..44958ea 100644
+--- a/crates/engine/src/cmd/data/filter.rs
++++ b/crates/engine/src/cmd/data/filter.rs
+@@ -32,6 +32,7 @@ pub(super) fn toggle_filter(s: &mut Session, p: &Json) -> Result<Json> {
+             return Err(bad("data.filter", "a filter range can't overlap a table; filter inside the table instead"));
+         }
+         return edit(s, |cx| {
++            let by_hand = hidden_by_hand(&cx.wb, sheet);
+             let sh = cx.sheet_mut(sheet)?;
+             let filtered: Vec<u32> = sh.rows.keys().copied().filter(|r| sh.is_row_filtered(*r)).collect();
+             let mut cleared = false;
+@@ -67,7 +68,7 @@ pub(super) fn toggle_filter(s: &mut Session, p: &Json) -> Result<Json> {
+                 }
+                 if let Some(sh) = cx.wb.sheet_mut(sheet) {
+                     sh.autofilter = None;
+-                    for r in excluded {
++                    for r in excluded.into_iter().chain(by_hand) {
+                         sh.rows.entry(r).or_default().hidden = true;
+                     }
+                 }
+@@ -78,9 +79,10 @@ pub(super) fn toggle_filter(s: &mut Session, p: &Json) -> Result<Json> {
+     }
+     if has {
+         return edit(s, |cx| {
++            let by_hand = hidden_by_hand(&cx.wb, sheet);
+             let sh = cx.sheet_mut(sheet)?;
+             // Reveal only rows the filter hid; rows hidden by hand or by a collapsed group stay hidden.
+-            let filtered: Vec<u32> = sh.rows.keys().copied().filter(|r| sh.is_row_filtered(*r)).collect();
++            let filtered: Vec<u32> = sh.rows.keys().copied().filter(|r| sh.is_row_filtered(*r) && !by_hand.contains(r)).collect();
+             sh.autofilter = None;
+             for r in filtered {
+                 if let Some(info) = sh.rows.get_mut(&r) {
+@@ -204,6 +206,7 @@ pub(super) fn filter_by(s: &mut Session, p: &Json) -> Result<Json> {
+         bool_param(p, "aboveAverage").map(FilterCriterion::AboveAverage)
+     };
+     edit(s, |cx| {
++        let by_hand = hidden_by_hand(&cx.wb, sheet);
+         let sh = cx.sheet_mut(sheet)?;
+         if let Some(a) = sh.autofilter.as_mut() {
+             a.criteria.retain(|(o, _)| *o != off);
+@@ -211,7 +214,7 @@ pub(super) fn filter_by(s: &mut Session, p: &Json) -> Result<Json> {
+                 a.criteria.push((off, c));
+             }
+         }
+-        apply_filter(&mut cx.wb, sheet);
++        apply_filter_keeping(&mut cx.wb, sheet, by_hand);
+         cx.structural = true;
+         Ok(Json::Null)
+     })?;
+@@ -705,6 +708,33 @@ pub(crate) fn apply_filter(wb: &mut Workbook, sheet: usize) {
+     apply_criteria_range(wb, sheet, af.range, &af.criteria);
+ }
+ 
++/// The rows of the sheet AutoFilter's range hidden by hand, read before its criteria change: the
++/// rows marked so as a filter changed before, and the hidden rows its criteria let through (every
++/// hidden one while it has none). Google Sheets keeps them hidden as a filter is applied, cleared
++/// or removed (Excel shows them again); a file can't tell them from the rows the filter hid.
++pub(crate) fn hidden_by_hand(wb: &Workbook, sheet: usize) -> Vec<u32> {
++    let Some(sh) = wb.sheet(sheet) else { return Vec::new() };
++    let Some(af) = sh.autofilter.as_ref() else { return Vec::new() };
++    let prepared = PreparedFilter::new(sh, af.range, &af.criteria);
++    sh.rows
++        .range(af.range.start.row.saturating_add(1)..=af.range.end.row)
++        .filter(|(row, info)| info.hidden && (info.hidden_by_hand || prepared.row_passes(wb, sh, **row, false)))
++        .map(|(row, _)| *row)
++        .collect()
++}
++
++/// [`apply_filter`], leaving `by_hand` ([`hidden_by_hand`]) hidden and marked so.
++pub(crate) fn apply_filter_keeping(wb: &mut Workbook, sheet: usize, by_hand: Vec<u32>) {
++    apply_filter(wb, sheet);
++    if let Some(sh) = wb.sheet_mut(sheet) {
++        for row in by_hand {
++            let e = sh.rows.entry(row).or_default();
++            e.hidden = true;
++            e.hidden_by_hand = true;
++        }
++    }
++}
++
+ /// Evaluates `criteria` over `af_range` on `sheet` and updates row visibility.
+ fn apply_criteria_range(wb: &mut Workbook, sheet: usize, af_range: RangeRef, criteria: &[(u32, FilterCriterion)]) {
+     let hide: Vec<(u32, bool)> = if let Some(sh) = wb.sheet(sheet) {
+@@ -716,9 +746,13 @@ fn apply_criteria_range(wb: &mut Workbook, sheet: usize, af_range: RangeRef, cri
+     let Some(shm) = wb.sheet_mut(sheet) else { return };
+     for (row, h) in hide {
+         if h {
+-            shm.rows.entry(row).or_default().hidden = true;
++            let e = shm.rows.entry(row).or_default();
++            // A row shown until now is the filter's to hide, whatever it was marked before.
++            e.hidden_by_hand &= e.hidden;
++            e.hidden = true;
+         } else if let Some(e) = shm.rows.get_mut(&row) {
+             e.hidden = false;
++            e.hidden_by_hand = false;
+         }
+     }
+ }
+@@ -728,11 +762,12 @@ pub(super) fn clear_filter(s: &mut Session, _: &Json) -> Result<Json> {
+     let sheet = s.doc()?.wb.active_sheet();
+     crate::cmd::refuse_unless_allowed(s, sheet, "Filtering", |p| p.autofilter)?;
+     edit(s, |cx| {
++        let by_hand = hidden_by_hand(&cx.wb, sheet);
+         let sh = cx.sheet_mut(sheet)?;
+         if let Some(a) = sh.autofilter.as_mut() {
+             a.criteria.clear();
+         }
+-        apply_filter(&mut cx.wb, sheet);
++        apply_filter_keeping(&mut cx.wb, sheet, by_hand);
+         cx.structural = true;
+         Ok(Json::Null)
+     })
+@@ -743,7 +778,8 @@ pub(super) fn reapply(s: &mut Session, _: &Json) -> Result<Json> {
+     let sheet = s.doc()?.wb.active_sheet();
+     crate::cmd::refuse_unless_allowed(s, sheet, "Filtering", |p| p.autofilter)?;
+     edit(s, |cx| {
+-        apply_filter(&mut cx.wb, sheet);
++        let by_hand = hidden_by_hand(&cx.wb, sheet);
++        apply_filter_keeping(&mut cx.wb, sheet, by_hand);
+         cx.structural = true;
+         Ok(Json::Null)
+     })
+@@ -1160,3 +1196,42 @@ mod unicode_filter_tests {
+         assert!(!is_hidden(&s, 1) && !is_hidden(&s, 2) && is_hidden(&s, 3), "reapplying the unchanged checklist keeps the same rows");
+     }
+ }
++
++#[cfg(test)]
++mod rows_hidden_by_hand_tests {
++    use super::*;
++
++    fn shown(s: &Session) -> Vec<u32> {
++        let sh = s.doc().unwrap().wb.active().unwrap();
++        (1..=4).filter(|row| !sh.is_row_hidden(*row)).collect()
++    }
++
++    /// A row hidden by hand stays hidden as a filter is applied, cleared, applied again and
++    /// removed, also while the criteria leave it out, as Google Sheets keeps it; the rows the
++    /// filter hid come back.
++    #[test]
++    fn a_row_hidden_by_hand_stays_hidden_through_a_filter() {
++        let mut s = Session::new();
++        s.new_workbook();
++        let values = json!([["Region", "Qtr", "Sales"], ["East", "Q1", 10], ["West", "Q1", 20], ["East", "Q2", 30], ["West", "Q2", 40]]);
++        s.execute("range.setValues", json!({"range": "A1", "values": values})).unwrap();
++        s.execute("home.hideRows", json!({"rows": "3:3"})).unwrap();
++        s.execute("data.filter", json!({"range": "A1:C5"})).unwrap();
++        assert_eq!(shown(&s), [1, 3, 4]);
++        s.execute("data.filterBy", json!({"column": "B", "values": ["Q1"]})).unwrap();
++        assert_eq!(shown(&s), [1], "West's Q1 row stays hidden though the filter lets it through");
++        s.execute("data.reapply", json!({})).unwrap();
++        assert_eq!(shown(&s), [1]);
++        s.execute("data.filterBy", json!({"column": "B", "clear": true})).unwrap();
++        assert_eq!(shown(&s), [1, 3, 4], "the rows the filter hid come back, West's Q1 doesn't");
++        // Left out by the criteria too, it is still the row hidden by hand when they let it through.
++        s.execute("data.filterBy", json!({"column": "B", "values": ["Q2"]})).unwrap();
++        assert_eq!(shown(&s), [3, 4]);
++        s.execute("data.clearFilter", json!({})).unwrap();
++        assert_eq!(shown(&s), [1, 3, 4]);
++        s.execute("data.filterBy", json!({"column": "B", "values": ["Q2"]})).unwrap();
++        s.execute("data.filter", json!({})).unwrap();
++        assert!(s.doc().unwrap().wb.active().unwrap().autofilter.is_none());
++        assert_eq!(shown(&s), [1, 3, 4], "removing the filter shows only the rows it hid");
++    }
++}
+diff --git a/crates/engine/src/cmd/slicer.rs b/crates/engine/src/cmd/slicer.rs
+index ac0c271..abab72c 100644
+--- a/crates/engine/src/cmd/slicer.rs
++++ b/crates/engine/src/cmd/slicer.rs
+@@ -2,7 +2,7 @@
+ //!
+ //! A slicer is a thin front-end over the existing filter machinery: its selection is written as a
+ //! [`FilterCriterion::Values`] into the sheet's [`AutoFilter`] (over the table's range) and
+-//! [`super::data::apply_filter`] hides the rows. Creating a slicer (`insert.slicer` /
++//! [`super::data::apply_filter_keeping`] hides the rows. Creating a slicer (`insert.slicer` /
+ //! `table.insertSlicer`) selects everything, i.e. applies no filter.
+ 
+ use gridcraft_core::CellRef;
+@@ -85,6 +85,7 @@ fn reapply_slicer(wb: &mut Workbook, sheet: usize, id: u32) {
+         Some((t.range, t.range.start.col + ci as u32, sl.selected.clone()))
+     });
+     let Some((table_range, abs_col, selected)) = info else { return };
++    let by_hand = super::data::hidden_by_hand(wb, sheet);
+     {
+         let Some(sh) = wb.sheet_mut(sheet) else { return };
+         let af = sh.autofilter.get_or_insert_with(|| AutoFilter { range: table_range, criteria: vec![] });
+@@ -95,7 +96,7 @@ fn reapply_slicer(wb: &mut Workbook, sheet: usize, id: u32) {
+             af.criteria.push((off, FilterCriterion::Values { values, blanks: false, identities }));
+         }
+     }
+-    super::data::apply_filter(wb, sheet);
++    super::data::apply_filter_keeping(wb, sheet, by_hand);
+ }
+ 
+ fn insert_slicer(s: &mut Session, p: &Json) -> Result<Json> {
+@@ -245,13 +246,14 @@ fn slicer_delete(s: &mut Session, p: &Json) -> Result<Json> {
+         Some(t.range.start.col + ci as u32)
+     });
+     edit(s, |cx| {
++        let by_hand = super::data::hidden_by_hand(&cx.wb, sheet);
+         let sh = cx.sheet_mut(sheet)?;
+         sh.slicers.retain(|x| x.id != id);
+         if let (Some(abs), Some(af)) = (abs_col, sh.autofilter.as_mut()) {
+             let off = abs.saturating_sub(af.range.start.col);
+             af.criteria.retain(|(o, _)| *o != off);
+         }
+-        super::data::apply_filter(&mut cx.wb, sheet);
++        super::data::apply_filter_keeping(&mut cx.wb, sheet, by_hand);
+         cx.structural = true;
+         Ok(Json::Null)
+     })
+diff --git a/crates/model/src/features/print.rs b/crates/model/src/features/print.rs
+index 8b38689..342afab 100644
+--- a/crates/model/src/features/print.rs
++++ b/crates/model/src/features/print.rs
+@@ -268,6 +268,10 @@ pub struct LineInfo {
+     /// New cells of the line show their phonetic readings (XLSX `<row ph>`, `<col phonetic>`).
+     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+     pub phonetic: bool,
++    /// A hidden row a filter found hidden by hand, which stays hidden as the filter changes even
++    /// where its criteria leave the row out too. A file doesn't keep it.
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub hidden_by_hand: bool,
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/xlsx/src/xls.rs b/crates/xlsx/src/xls.rs
+index 7de63e0..ab2f561 100644
+--- a/crates/xlsx/src/xls.rs
++++ b/crates/xlsx/src/xls.rs
+@@ -235,6 +235,7 @@ fn sheet_of(s: &x::Sheet, styles: &[StyleId], unparsed: &mut bool) -> Sheet {
+             collapsed: c.collapsed,
+             style: c.format.map(|f| style(Some(f))).filter(|&id| id != StyleId::DEFAULT),
+             phonetic: false,
++            hidden_by_hand: false,
+         };
+         if info != LineInfo::default() {
+             sheet.cols.insert(u32::from(col), info);
+@@ -250,6 +251,7 @@ fn sheet_of(s: &x::Sheet, styles: &[StyleId], unparsed: &mut bool) -> Sheet {
+             collapsed: row.collapsed,
+             style: row.format.map(|f| style(Some(f))).filter(|&id| id != StyleId::DEFAULT),
+             phonetic: false,
++            hidden_by_hand: false,
+         };
+         if info != LineInfo::default() {
+             sheet.rows.insert(r, info);

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-team",
+  "methods": [
+    { "goName": "teamInfo", "tsName": "info", "name": "team.info", "answer": "TeamInfoAnswer" },
+    { "goName": "adminTeamsSettingsSetIcon", "tsName": "setIcon", "name": "admin.teams.settings.setIcon", "answer": "TeamIconAnswer" }
+  ],
+  "events": [
+    { "goName": "teamIconChange", "type": "team_icon_change", "record": "TeamIconChangeEvent" }
+  ],
+  "records": [
+    {
+      "goName": "teamInfoWire",
+      "tsName": "TeamInfo",
+      "about": "A workspace, as Slack's team.info says it, with what the invite window\nreads of it beside: the channels a newcomer comes into anyway, and whether\na member's invitations wait for an administrator. Its fields in the order\ntheir names sort, as the answer writes them.",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "EmailDomain", "jsonName": "email_domain", "goType": "string", "tsType": "string" },
+        { "goName": "EnterpriseID", "jsonName": "enterprise_id", "goType": "string", "tsType": "string" },
+        { "goName": "EnterpriseName", "jsonName": "enterprise_name", "goType": "string", "tsType": "string" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "teamIconWire", "tsType": "TeamIcon" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "InvitesNeedApproval", "jsonName": "invites_need_approval", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "NewcomerChannels", "jsonName": "newcomer_channels", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "teamIconWire",
+      "tsName": "TeamIcon",
+      "about": "A workspace's picture as Slack says one, one size here at every size's\nname; image_default where it has none. Its fields in the order their\nnames sort, as the answers write them.",
+      "fields": [
+        { "goName": "Image102", "jsonName": "image_102", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image132", "jsonName": "image_132", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image230", "jsonName": "image_230", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image34", "jsonName": "image_34", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image44", "jsonName": "image_44", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image68", "jsonName": "image_68", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Image88", "jsonName": "image_88", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ImageDefault", "jsonName": "image_default", "goType": "bool", "tsType": "true", "optional": true },
+        { "goName": "ImageOriginal", "jsonName": "image_original", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "teamInfoAnswer",
+      "tsName": "TeamInfoAnswer",
+      "about": "The workspace the call is in, or another of the caller's it names.",
+      "fields": [
+        { "goName": "Team", "jsonName": "team", "goType": "teamInfoWire", "tsType": "TeamInfo" }
+      ]
+    },
+    {
+      "goName": "teamIconAnswer",
+      "tsName": "TeamIconAnswer",
+      "about": "The workspace's picture, as an administrator gave it or took it away.",
+      "fields": [
+        { "goName": "Icon", "jsonName": "icon", "goType": "teamIconWire", "tsType": "TeamIcon" }
+      ]
+    },
+    {
+      "goName": "teamIconChangeEventWire",
+      "tsName": "TeamIconChangeEvent",
+      "about": "The live line's word to the workspace that its picture changed, as\nSlack's team_icon_change.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"team_icon_change\"" },
+        { "goName": "Icon", "jsonName": "icon", "goType": "teamIconWire", "tsType": "TeamIcon" }
+      ]
+    }
+  ]
+}

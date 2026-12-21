@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -16,8 +17,13 @@ type Config struct {
 	// it an empty environment and an empty folder of its own (StartChild).
 	Command func() (*exec.Cmd, error)
 	// Children is how many children run calls at once (default 2): a call
-	// waits for a free one, so one slow app holds one child, not all.
+	// waits for a free one, so one slow app holds one child, not all. It is
+	// the most: on a server that plans for less memory, Plan sizes the
+	// engine down to as few as Least.
 	Children int
+	// Least is the fewest children Plan leaves the engine; without it the
+	// engine runs Children whatever the memory.
+	Least int
 	// Wait is how long a call waits for a free child before it is answered
 	// that the engine is busy (ErrBusy; default 10 s).
 	Wait time.Duration
@@ -55,7 +61,8 @@ type Call struct {
 	// for a long one).
 	Timeout time.Duration
 	// Long is a long call, such as a worker that runs beside the server for
-	// a while: it may run up to MaxLongCall.
+	// a while: it may run up to MaxLongCall, and ends, its child with it, as
+	// the ctx it is run with ends.
 	Long bool
 	// Resident names an instance the child keeps for the next call with the
 	// same name on it, with the same module, memory and host functions,
@@ -74,6 +81,10 @@ type Call struct {
 	// reads and writes it; the module sees no files. Empty keeps nothing.
 	// A caller gives each app a folder of its own.
 	CompiledIn string
+	// Ready is asked once the call has its child, the last it waits for: a
+	// caller whose call may have waited long says whether it still stands.
+	// Its error is the call's, the function never called.
+	Ready func(ctx context.Context) error
 }
 
 // Engine runs calls in a few children. One starts as a call needs it and
@@ -81,8 +92,9 @@ type Call struct {
 // used now and then keeps one, or none, and a busy one as many as it may.
 type Engine struct {
 	config Config
-	// places holds a place for each call running.
-	places chan struct{}
+	// places holds a place for each call running; Plan may make them anew,
+	// and a call gives its place back where it took it.
+	places atomic.Pointer[chan struct{}]
 	mu     sync.Mutex
 	// resting are the children no call runs on, the one used last at the end.
 	resting []restingChild
@@ -110,8 +122,31 @@ func New(config Config) *Engine {
 	if config.Idle <= 0 {
 		config.Idle = 5 * time.Minute
 	}
-	return &Engine{config: config, places: make(chan struct{}, config.Children)}
+	engine := &Engine{config: config}
+	places := make(chan struct{}, config.Children)
+	engine.places.Store(&places)
+	return engine
 }
+
+// Plan sizes the engine for a server that plans for planned bytes of memory
+// (Children), between Config.Least and Config.Children, and answers how many
+// children it runs at once now. Calls under way keep their places.
+func (engine *Engine) Plan(planned int64) int {
+	if engine.config.Least <= 0 {
+		return engine.Children()
+	}
+	children := Children(planned, engine.config.Children, engine.config.Least)
+	engine.mu.Lock()
+	defer engine.mu.Unlock()
+	if cap(*engine.places.Load()) != children {
+		places := make(chan struct{}, children)
+		engine.places.Store(&places)
+	}
+	return children
+}
+
+// Children is how many children the engine runs calls in at once.
+func (engine *Engine) Children() int { return cap(*engine.places.Load()) }
 
 // Run runs a call and answers its output. A Refusal is the module's own
 // reason; a PastLimit is a run its time ended. It waits for a free child
@@ -119,10 +154,16 @@ func New(config Config) *Engine {
 // its host calls too: each gets a context that ends with it, counted from the
 // first, as compiling the module comes before and isn't the call's time.
 func (engine *Engine) Run(ctx context.Context, call Call) ([]byte, error) {
-	if err := engine.Take(ctx, engine.places, engine.config.Wait); err != nil {
+	places := *engine.places.Load()
+	if err := engine.Take(ctx, places, engine.config.Wait); err != nil {
 		return nil, err
 	}
-	defer func() { <-engine.places }()
+	defer func() { <-places }()
+	if call.Ready != nil {
+		if err := call.Ready(ctx); err != nil {
+			return nil, err
+		}
+	}
 	key := moduleKey(callFrame(call))
 	child, err := engine.take(key)
 	if err != nil {
@@ -163,6 +204,12 @@ func (engine *Engine) Take(ctx context.Context, places chan struct{}, busy time.
 			waited.Reset(left)
 		}
 	}
+}
+
+// WaitedOut says a call that came then has waited busy for its place, as
+// Take counts it: the time a child takes to compile its module aside.
+func (engine *Engine) WaitedOut(came time.Time, busy time.Duration) bool {
+	return engine.patience(came, busy) <= 0
 }
 
 // patience is how long a call that came then still waits for its place.

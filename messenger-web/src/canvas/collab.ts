@@ -6,11 +6,12 @@ import { Extension } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { redo, undo, ySyncPlugin, yUndoPlugin, yUndoPluginKey } from "y-prosemirror";
+import { redo, undo, ySyncPlugin } from "y-prosemirror";
 import type * as Y from "yjs";
 
 import { isOthers } from "./schema";
 import { talkWords } from "./talkWords";
+import { endUndoing, undoing } from "./undoing";
 
 // The shared document's part the editor binds to, as the server names it.
 export const FRAGMENT = "canvas";
@@ -72,17 +73,18 @@ function edits(onEdits: (count: number) => void) {
 }
 
 export function shared(doc: Y.Doc, onEdits: (count: number) => void) {
+  const fragment = doc.getXmlFragment(FRAGMENT);
   return Extension.create({
     name: "shared",
     priority: 1000,
-    addProseMirrorPlugins: () => [ySyncPlugin(doc.getXmlFragment(FRAGMENT)), yUndoPlugin(), edits(onEdits), talkWords()],
+    addProseMirrorPlugins: () => [ySyncPlugin(fragment), undoing(fragment), edits(onEdits), talkWords()],
     addKeyboardShortcuts() {
       const back = () => (undo(this.editor.state), true);
       const on = () => (redo(this.editor.state), true);
       return { "Mod-z": back, "Mod-Shift-z": on, "Mod-y": on };
     },
     onDestroy() {
-      (yUndoPluginKey.getState(this.editor.state) as { undoManager?: { destroy: () => void } } | undefined)?.undoManager?.destroy();
+      endUndoing(this.editor.state);
     },
   });
 }

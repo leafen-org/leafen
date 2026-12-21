@@ -24,6 +24,7 @@
   "shortcutModifierMac": "ทางลัดต้องมี Option, Control หรือ Command อยู่ด้วย",
   "shortcutModifierWindows": "ทางลัดต้องมี Control หรือ Alt ประกอบอยู่",
   "shortcutTaken": "มีคนใช้ {{shortcut}} ไปแล้ว",
+  "shortcutRefusedLinux": "ใช้ {{shortcut}} ไม่ได้: แอพอื่นใช้ทางลัดนี้อยู่ หรือเดสก์ท็อปนี้ไม่ได้ให้ทางลัดนี้กับ Leafen เลือกทางลัดอื่น หรือเปิดการค้นหาจากไอคอน Leafen ในถาดระบบ",
   "failed": "ไม่สามารถเปลี่ยนการตั้งค่าได้ โปรดลองอีกครั้ง",
   "finishSkipped": "ทำสิ่งที่ข้ามไว้ตอนติดตั้งให้เสร็จ",
   "finishSkippedSection": "ติดตั้ง",

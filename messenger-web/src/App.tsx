@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { acted } from "./act";
+import { acted, sayAloud } from "./act";
+import { ToldAloud } from "./SaidAloud";
 import { callMethod } from "./api";
 import { whyWords } from "./FailedLine";
-import { conversationName, Frame, type Conversation, type Person, type ShownMessage, type View } from "./Frame";
+import { focusBox } from "./focusPlaces";
+import { Frame, type Conversation, type Person, type ShownMessage, type View } from "./Frame";
 import { onLiveEvent } from "./events";
 import { messageActions, type Change } from "./messageActions";
 import type { LiveEvent } from "./live";
+import { useAboutDrawn } from "./channelDrawn";
 import { defaultChannelNote } from "./ChannelDialog";
 import { useAdmin } from "./admin/useAdmin";
 import { AppsHere } from "./kit/AppsHere";
@@ -14,9 +17,11 @@ import { useOffers } from "./kit/useOffers";
 import { OwnEmoji } from "./OwnEmoji";
 import { ConversationWindows } from "./ConversationWindows";
 import { RecentMatches, useSearch } from "./useSearch";
+import { useJump } from "./tabPlace";
 import { adminWord, pageWord, useTabTitle } from "./useTabTitle";
 import { PeopleHere, usePeople } from "./usePeople";
 import { useProfile } from "./useProfile";
+import { useCaughtUp } from "./useCaughtUp";
 import { useLiveLine } from "./useLiveLine";
 import { useNotifyPrefs } from "./useNotifyPrefs";
 import { useTold, useToast } from "./useRail";
@@ -31,8 +36,10 @@ import { Page, type PageState } from "./Pages";
 import { placesOf, sidebarOf } from "./sidebar";
 import { Start, Unmade } from "./Start";
 import { useGivenFiles } from "./useGivenFiles";
+import { useLeftSends } from "./leftSends";
 import { useDrafts } from "./useDrafts";
 import { readThread, useHistory } from "./useHistory";
+import { useMessageChange } from "./useMessageChange";
 import { Toast } from "./Todos";
 import { useMarks } from "./useMarks";
 import { useMembers } from "./useMembers";
@@ -41,12 +48,17 @@ import { useSending } from "./useSending";
 import { useForward } from "./Forward";
 import { useScheduledEdit } from "./useScheduledEdit";
 import { ShortcutsPane } from "./ShortcutsPane";
+import { useSteadyActions } from "./steadyActions";
 import { useAppShortcuts } from "./useAppShortcuts";
+import { usePaneAgain } from "./usePaneAgain";
+import { useWarmPages } from "./warmPages";
 import { useWorkspace } from "./useWorkspace";
 import { ServerBand, useServerBand } from "./ServerBand";
 import { firstChannel, useRecentPlaces } from "./opensAt";
-import { QuickSearch, type QuickPlace } from "./QuickSearch";
+import { QuickBox } from "./QuickBox";
+import { quickGoer } from "./quickGoer";
 import { useOpeners } from "./useOpeners";
+import { useThreadOpen } from "./useThreadOpen";
 import { useThreadsWait } from "./useThreadsWait";
 import { useUnsend } from "./Unsend";
 import { useUsergroupPane } from "./useUsergroupPane";
@@ -61,6 +73,8 @@ import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { Invites } from "./InviteDialog";
 import { orgShown, usePlaceView } from "./usePlaceView";
 import { useSignedIn } from "./useSignedIn";
+import { useSplit } from "./useSplit";
+import { useSplitView } from "./splitView";
 import { useSlash } from "./useSlash";
 import { Runs } from "./workflow/Runs";
 import { knowOutside } from "./askShare";
@@ -88,13 +102,11 @@ export function App() {
   const ws = useWorkspace({
     onRead: (all, home) => {
       void loadSaved();
+      void sends.run();
       void drafts.load();
       void todos.load();
       void loadScheduled();
-      if (!currentRef.current && !opening.current) {
-        const first = firstChannel(all, home);
-        if (first?.name) setCurrent({ kind: "channel", id: first.id, name: first.name, members: first.num_members ?? 0 });
-      }
+      if (!opening.current) openFirst(all, home);
     },
   });
   const { phase, setPhase, workspace, teamID, channels, channelsRef, names, gone, unread, setUnread, mentioned, setMentioned, refresh } = ws;
@@ -107,6 +119,8 @@ export function App() {
   const serverBand = useServerBand();
   const [current, setCurrent] = useState<Conversation | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
+  // What a list over the whole width opened beside it.
+  const split = useSplit(current?.id);
   const [making, setMaking] = useState(false);
   const [view, setView] = useState<View>("messages");
   // A page in place of the conversation.
@@ -116,14 +130,17 @@ export function App() {
   const uncover = useRef(() => {});
   const setPage = useCallback((next: PageState | null) => {
     uncover.current();
+    if (next) split.show();
     showPage(next);
   }, []);
-  const drafts = useDrafts();
+  // What an earlier page left on its way, shown and sent from here.
+  const sends = useLeftSends();
+  const drafts = useDrafts(sends);
   // The reader's sidebar sections, read again when the server says so.
   const sections = useSections();
   const sectionsRef = useRef(sections.load);
   sectionsRef.current = sections.load;
-  const activityRef = useRef<(event: LiveEvent) => void>(() => undefined);
+  const activityRef = useRef<{ onEvent: (event: LiveEvent) => void; load: () => void } | null>(null);
   const prefsRef = useRef<(event: LiveEvent) => void>(() => undefined);
   const notify = useNotifyPrefs();
   const todos = useTodos();
@@ -132,8 +149,7 @@ export function App() {
   const reading = useReading({ setUnread, setMentioned, setRead: refresh.read });
   // A message to bring into view as its conversation opens (or now, when
   // it is open), numbered so going to it again goes again.
-  const [jump, setJump] = useState<{ ts: string; n: number; top?: boolean } | undefined>(undefined);
-  const pendingJump = useRef("");
+  const { jump, setJump, pendingJump } = useJump();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // ⌘K's box over the top bar.
   const [quick, setQuick] = useState(false);
@@ -151,6 +167,7 @@ export function App() {
   useRecentPlaces(current, page);
   const [details, setDetails] = useState<"about" | "members" | "apps" | "automation" | "tabs" | "settings" | null>(null);
   const [namingGroup, setNamingGroup] = useState(false);
+  useAboutDrawn(refresh.patch, setCurrent);
   const currentRef = useRef<Conversation | null>(null);
   currentRef.current = current;
   const threadRef = useRef<Thread | null>(null);
@@ -160,68 +177,41 @@ export function App() {
 
   const openID = useCallback(() => currentRef.current?.id, []);
   const history = useHistory(shown, openID);
+  useWarmPages({ ready: phase === "ready", channels, unread, shown, openID });
   const allRead = useAllRead(t, () => reading.all());
-  const readStart = useReadStart({ history, raw: (id) => channels.find((one) => one.id === id), waiting: (id) => unread[id] ?? 0, openID, setJump, seen: reading.seen });
-  const { messages, setMessages } = history;
-  // A change to one message, wherever it shows: the channel's view and the
-  // open thread.
-  const change = useCallback((ts: string, how: (message: ShownMessage) => ShownMessage | null) => {
-    const apply = (list: ShownMessage[]) =>
-      list.flatMap((message) => {
-        if (message.ts !== ts) return [message];
-        const next = how(message);
-        return next ? [next] : [];
-      });
-    setMessages(apply);
-    setThread((open) => {
-      if (!open) return open;
-      const parent = open.parent.ts === ts ? how(open.parent) : open.parent;
-      if (!parent) return null;
-      return { parent, replies: apply(open.replies) };
-    });
-  }, []);
-
+  const readStart = useReadStart({ history, raw: (id) => channels.find((one) => one.id === id), waiting: (id) => unread[id] ?? 0, openID, setJump, ...reading });
+  const { setMessages } = history;
+  const { change, putBack } = useMessageChange(setMessages, setThread);
   const marks = useMarks(shown, openID);
-  const { pinned, saved, scheduledAll, scheduledHere, loadPins, loadScheduled, loadSaved } = marks;
+  const { pinned, saved, savedTotal, savedRead, scheduledAll, scheduledHere, loadPins, loadScheduled, loadSaved } = marks;
 
-  // What the live line missed while it was down: the open conversation's
-  // newest page, its open thread, its pins, and the workspace's counts,
-  // saved items, drafts and to-dos.
-  const caughtUp = useRef(async () => undefined as void);
-  caughtUp.current = async () => {
-    const open = currentRef.current;
-    void loadWorkspace();
-    if (!open) return;
-    void history.catchUp();
-    void loadPins(open.id);
-    const parent = threadRef.current?.parent;
-    if (parent) {
-      const read = await readThread(open.id, parent.ts, shown);
-      // A thread gone is closed; one that couldn't be read stays as it was.
-      if (currentRef.current?.id === open.id && (read.thread || !read.why)) setThread(read.thread);
-    }
-  };
+  // What the live line missed, before it was up and while it was down.
+  const caughtUp = useCaughtUp({
+    current: currentRef,
+    thread: threadRef,
+    // A thread gone is closed; one that couldn't be read stays as it was.
+    readThread: (channel, { parent }) => void readThread(channel, parent.ts, shown).then((read) => currentRef.current?.id === channel && (read.thread || !read.why) && setThread(read.thread)),
+    messages: history.catchUp, pins: loadPins, workspace: loadWorkspace, counts: ws.recount, saved: loadSaved, sections: sections.load, drafts: drafts.load, todos: todos.load,
+    activity: () => activityRef.current?.load(),
+  });
 
   useSignedIn({ setMe, setPhase, loadWorkspace });
 
-  // The open conversation's messages, oldest first, read up to its newest.
-  useEffect(() => {
+  // The open conversation's messages, oldest first, read up to its newest —
+  // asked for before anything else of it: a browser has six requests out at a
+  // time, and what stands around the messages would take them all.
+  useLayoutEffect(() => {
     if (!current) return;
     let alive = true;
     setThread(null);
     setView("messages");
     reading.opened(current.id);
-    void loadPins(current.id);
-    void loadScheduled(current.id);
     const at = pendingJump.current;
     pendingJump.current = "";
-    if (at) {
-      void history.around(current.id, at).then(() => alive && openPendingThread());
-      return () => {
-        alive = false;
-      };
-    }
-    void readStart.open(current.id);
+    if (at) void history.around(current.id, at).then(() => alive && openPendingThread());
+    else void readStart.open(current.id);
+    void loadPins(current.id);
+    void loadScheduled(current.id);
     return () => {
       alive = false;
     };
@@ -251,23 +241,29 @@ export function App() {
         drafts: drafts.onEvent,
         todos: todos.onEvent,
         sections: () => void sectionsRef.current(),
-        reload: () => void caughtUp.current(),
-        activity: (event) => activityRef.current(event),
+        reload: caughtUp.all,
+        activity: (event) => activityRef.current?.onEvent(event),
         prefs: (event) => prefsRef.current(event),
       }),
     [shown, change, me, refresh.touch, refresh.patch],
   );
-  const connecting = useLiveLine({ ready: phase === "ready", onEvent, onBack: () => void caughtUp.current() });
+  const connecting = useLiveLine({ ready: phase === "ready", onEvent, onFirst: caughtUp.first, onBack: caughtUp.all });
 
   async function open(conversation: Conversation) {
     setPage(null);
+    split.show();
     scheduledEdit.clear();
     // A bot's conversation is there since it wrote, or an app was opened.
     if (conversation.kind === "dm" && conversation.person.bot && conversation.person.conversation) return setCurrent({ ...conversation, id: conversation.person.conversation });
     if (conversation.kind === "dm") {
+      // Known already, it opens at once; the server is told it is open after.
+      const known = conversation.person.conversation;
+      if (known) setCurrent({ ...conversation, id: known });
+      const from = known ?? currentRef.current?.id;
       const answer = await acted("conversations.open", { users: conversation.person.id });
       const channel = answer.ok ? answer.channel : undefined;
-      if (!channel?.id) return;
+      // The reader went on to another meanwhile.
+      if (!channel?.id || channel.id === known || currentRef.current?.id !== from) return;
       setCurrent({ kind: "dm", id: channel.id, person: conversation.person });
       return;
     }
@@ -278,15 +274,20 @@ export function App() {
     const raw = channels.find((channel) => channel.id === conversation.id);
     const member = raw ? Boolean(raw.is_member) : conversation.member !== false;
     setCurrent({ ...conversation, members: raw?.num_members ?? conversation.members, member, topic: raw?.topic?.value, archived: raw?.is_archived, frozen: raw?.is_frozen });
-    void members.lookedAt(conversation.id, member);
+  }
+
+  // The conversation the messenger opens at, and the one behind a list its own address opened.
+  function openFirst(...from: Parameters<typeof firstChannel>) {
+    const first = currentRef.current ? undefined : firstChannel(...from);
+    if (first?.name) setCurrent({ kind: "channel", id: first.id, name: first.name, members: first.num_members ?? 0 });
   }
 
   // After leaving the open channel, Slack shows the first of the sidebar's.
-  async function left() {
+  function left() {
     setDetails(null);
-    await loadWorkspace();
     const first = sidebar.channels.find((channel) => channel.id !== currentRef.current?.id);
     if (first) void open({ kind: "channel", id: first.id, name: first.name, members: 0 });
+    return first?.id;
   }
 
   const members = useMembers({
@@ -295,80 +296,84 @@ export function App() {
     setCurrent,
     counted: channels.find((one) => one.id === current?.id)?.num_members,
     reload: loadWorkspace,
-    onLeft: () => void left(),
+    draw: refresh.draw,
+    onLeft: () => left(),
     failed: (why) => sayFailed(whyWords(t, why)),
   });
-  const sending = useSending({ me, currentRef, threadRef, history, shown, unsender, loadScheduled });
+  const sending = useSending({ me, current, currentRef, thread, threadRef, setThread, history, shown, unsender, loadScheduled, sends, drafts });
 
   // The thread a message's link named, once its conversation is at the reply.
   function openPendingThread() {
     const thread = pendingThread.current;
     pendingThread.current = "";
-    if (thread) void openThread(thread);
+    if (thread) void openThread(thread).then(() => split.threadFrom(""));
   }
 
-  async function openThread(ts: string) {
-    const open = currentRef.current;
-    if (!open) return;
-    const read = await readThread(open.id, ts, shown);
-    if (currentRef.current?.id !== open.id) return;
-    if (read.thread) {
-      setThread(read.thread);
-      setShortcutsOpen(false); given.file.close();
-    } else if (read.why) sayFailed(whyWords(t, read.why));
-  }
+  const openThread = useThreadOpen({
+    currentRef, threadRef, setThread, shown,
+    inList: (ts) => history.messages.find((one) => one.ts === ts),
+    opened: () => (setShortcutsOpen(false), given.file.close()),
+    failed: (why) => sayFailed(whyWords(t, why)),
+  });
 
-  const actionsOf = (open: () => Conversation | null, change: Change) => messageActions({
+  const actionsOf = (open: () => Conversation | null, change: Change, putBack?: (message: ShownMessage) => void, thread?: (ts: string) => void) => messageActions({
     me,
     open,
-    savedChannel: (ts) => (view === "saved" ? saved.find((item) => item.ts === ts)?.channel : undefined),
+    savedChannel: (ts) => (page?.kind === "saved" ? saved.find((item) => item.ts === ts)?.channel : undefined),
     change,
-    openThread: (ts) => void openThread(ts),
+    putBack,
+    openThread: thread ?? ((ts) => (split.threadFrom("conversation"), void openThread(ts), focusBox("thread"))),
     loadSaved,
     todos,
     onReminded: (due) => say(reminderWords(t, language, due), true),
+    onTodo: (done) => say(t(done ? "todoMarkedDone" : "todoAdded"), true, true),
+    told: (what) => sayAloud(t(what)),
     openTodos: () => showTodos(),
     forward: (message) => {
       const from = open();
       if (from) forwarder.start(message, from);
     },
-    threadDraftAt: (ts) => Boolean(open() && drafts.drafts[`${open()?.id}|${ts}`]),
+    threadDraftAt: (ts) => Boolean(open() && drafts.listed[`${open()?.id}|${ts}`]),
     failed: (why) => sayFailed(whyWords(t, why)),
-    hold: reading.hold,
+    unreadFrom: readStart.mark,
     copyLink: (channel, ts) => void copyMessageLink(channel, ts),
+    left: { again: (client) => void drafts.sendAgain(client), drop: (client) => void drafts.remove(client) },
   });
-  const actions = actionsOf(() => currentRef.current, change);
+  const actions = useSteadyActions(actionsOf(() => currentRef.current, change, putBack), todos.at, drafts.listed);
   // What can be done with a message of another conversation, as the threads show them.
-  const actionsIn = (place: Conversation, changed: Change) => actionsOf(() => place, changed);
+  // There, its thread opening in its own place (the split view's).
+  const actionsIn = (place: Conversation, changed: Change, there?: { openThread: (ts: string) => void; putBack: (message: ShownMessage) => void }) =>
+    actionsOf(() => place, changed, there?.putBack, there?.openThread);
 
   const { copyAndSay, copyMessageLink } = copiers(t, say, sayFailed);
 
   async function channelMade(made: { id: string; name: string }, madeDefault: boolean) {
     setMaking(false);
     await loadWorkspace();
-    const info = await callMethod("conversations.info", { channel: made.id });
-    const members = info.ok ? info.channel.num_members : 1;
+    const info = await callMethod("conversations.info", { channel: made.id, include_num_members: "true" });
+    const members = (info.ok && info.channel.num_members) || 1;
     setCurrent({ kind: "channel", id: made.id, name: made.name, members });
     if (madeDefault) window.setTimeout(() => setMessages((now) => [...now, defaultChannelNote(t, workspace)]), 600);
   }
 
   const drafted = useMemo(
-    () => new Set(Object.values(drafts.drafts).filter((draft) => !draft.thread).map((draft) => draft.channel)),
-    [drafts.drafts],
+    () => new Set(Object.values(drafts.listed).filter((draft) => !draft.thread).map((draft) => draft.channel)),
+    [drafts.listed],
   );
   // Sorted again only when what it shows changed.
   const sidebar = useMemo(
-    () => sidebarOf({ channels, names, gone, unread, mentioned, me, language, current, drafted, places: places.shown, everyPlace: ws.places.length, view: placeView }),
-    [channels, names, gone, unread, mentioned, me, language, current, drafted, places.shown, ws.places.length, placeView],
+    () => sidebarOf({ channels, names, gone, unread, mentioned, me, language, current, drafted, marked: readStart.marked, places: places.shown, everyPlace: ws.places.length, view: placeView }),
+    [channels, names, gone, unread, mentioned, me, language, current, drafted, readStart.marked, places.shown, ws.places.length, placeView],
   );
   const { shownCurrent, placeOf, placeName, everyone, writers } = useNamedPlaces({ current, me, channels, names, gone, groups: sidebar.groups, language });
-  // A conversation opened at a message: brought into view now when it is
-  // open, else as it opens.
+  // A conversation opened at a message: its messages brought into view now
+  // when it is open, whichever of its tabs shows, else as it opens.
   const goTo = (channel: string, ts: string) => {
     const place = placeOf(channel);
     if (!place) return;
+    split.show();
     setJump((now) => ({ ts, n: (now?.n ?? 0) + 1 }));
-    setPage(null);
+    (setPage(null), setView("messages"));
     if (currentRef.current?.id === channel) void history.around(channel, ts).then(openPendingThread);
     else {
       pendingJump.current = ts;
@@ -395,8 +400,9 @@ export function App() {
       const raw = channels.find((channel) => channel.id === id);
       return Boolean(raw && (raw.is_private || raw.is_im || raw.is_mpim));
     },
-    goTo,
+    goTo, placeOf,
     copyLink: (ts, channel) => void copyMessageLink(channel, ts),
+    current: () => current,
     scheduled: (channel) => {
       const place = placeOf(channel);
       if (place) void open(place);
@@ -404,6 +410,11 @@ export function App() {
     },
   });
   const offers = useOffers(phase === "ready");
+  // Opened from a list, a conversation takes the place of a pane beside it.
+  const closePanes = () => (profile.close(), usergroup.close(), given.file.close(), setShortcutsOpen(false));
+  // Closed, a canvas opened beside a list goes with that half, not to stand on Home later.
+  const hide = () => (closePanes(), halved && showPage((now) => (now?.kind === "given" ? null : now)), split.hide());
+  const aside = { ...split, beside: (run: () => void) => split.beside(() => (closePanes(), run())), hide };
   const tabs = useRailTabs({
     offers,
     t,
@@ -419,17 +430,17 @@ export function App() {
     open: (one) => void open(one),
     go: (address) => goRef.current(address),
     goTo,
-    compose: () => setPage({ kind: "compose" }),
-    clearPage: () => setPage(null),
-    given: page?.kind === "given" ? page.view : "",
+    placeOf, page, setPage,
     uncover: () => uncover.current(),
-    mute: (channel) => void notify.set(channel, "muted", "true"),
+    split: aside,
+    forward: forwarder.from,
+    mute: (channel) => void notify.toggleMuted(channel),
     loadSaved,
     say,
   });
   const { rail } = tabs;
   const { showTodos } = rail;
-  activityRef.current = tabs.activity.onEvent;
+  activityRef.current = tabs.activity;
   prefsRef.current = (event) => (notify.onEvent(event), tabs.activity.onEvent(event));
   const searchShown = { t, language, names, placeName, goTo: (channel: string, ts: string, thread?: string) => goRef.current({ kind: "message", channel, ts, thread }) };
   const people = usePeople({ ready: phase === "ready", rename: ws.rename });
@@ -460,30 +471,22 @@ export function App() {
     ...searchShown,
     me: me?.id ?? "",
     writers,
-    people: sidebar.people,
+    users: people.users,
+    openPerson: (id) => (usergroup.close(), profile.open(id)),
     channels: sidebar.channels,
-    openPlace: (id, kind) => {
-      const channel = sidebar.channels.find((one) => one.id === id);
-      const person = sidebar.people.find((one) => one.id === id);
-      if (kind === "channel" && channel) goToPlace({ kind: "channel", channel });
-      else if (person) goToPlace({ kind: "person", person });
-    },
+    org: ws.org,
+    places: ws.places,
+    split: aside,
+    openMessage: searchShown.goTo,
+    openChannel: (channel) => (goIn(), void open({ kind: "channel", ...channel })),
+    onForward: forwarder.from,
+    onChanged: () => void loadWorkspace(),
   });
   function searchFor(line: string, what?: "files") {
     uncover.current();
     search.submit(line, what);
   }
-  // Where ⌘K's box leads: a conversation, the to-dos or a page. On a phone a
-  // conversation chosen fills the screen, as one pressed in the list does.
-  function goToPlace(place: QuickPlace) {
-    if (place.kind === "channel" || place.kind === "group" || place.kind === "person") goIn();
-    if (place.kind === "todos") showTodos();
-    else if (place.kind === "search") searchFor(place.text);
-    else if (place.kind === "page") setPage(place.page === "directory" ? { kind: "directory", tab: "people" } : { kind: place.page });
-    else if (place.kind === "channel") void open({ kind: "channel", id: place.channel.id, name: place.channel.name, members: 0 });
-    else if (place.kind === "group") void open({ kind: "group", id: place.group.id, people: place.group.people, name: place.group.name });
-    else void open({ kind: "dm", id: place.person.id, person: place.person });
-  }
+  const goToPlace = quickGoer({ open: (one) => void open(one), todos: () => showTodos(), search: (text) => searchFor(text), setPage });
   useOpeners({
     current: () => currentRef.current,
     history,
@@ -496,13 +499,14 @@ export function App() {
     goTo,
     go: (address) => goRef.current(address),
   });
-  const admin = useAdmin({ t, language, workspace, owner, team: teamID, me, admin: Boolean(people.users[me?.id ?? ""]?.is_admin), names, people: everyone, channels: sidebar.picks, say, go: goRef });
-  uncover.current = () => (admin.show(""), search.close());
+  const admin = useAdmin({ t, language, workspace, owner, ws, me, admin: Boolean(people.users[me?.id ?? ""]?.is_admin), names, people: everyone, channels: sidebar.picks, say, go: goRef });
+  uncover.current = () => void (split.keeping() || (admin.show(""), search.close()));
   useTabTitle({
-    t,
+    t, language,
     workspace: admin.heading,
     current: shownCurrent,
-    page: search.on ? t("quickSearch") : adminWord(t, admin.part) ?? (tabs.todos.on ? t("todos") : tabs.files.on ? t("files") : tabs.tools.on ? t("agentsAndTools") : pageWord(t, page)),
+    page: search.on && !(split.on && !thread) ? t("quickSearch")
+      : adminWord(t, admin.part) ?? (tabs.activity.on && !search.on ? t("activity") : tabs.todos.on ? t("todos") : tabs.files.on ? t("files") : tabs.tools.on ? t("agentsAndTools") : pageWord(t, page)),
     channels: sidebar.channels,
     people: sidebar.people,
     groups: sidebar.groups,
@@ -521,8 +525,11 @@ export function App() {
     placeOf,
     open: (one) => void open(one),
     goTo,
-    thread: (ts) => (pendingThread.current = ts),
-    endSearch: search.close,
+    thread: (ts) => ((pendingThread.current = ts), split.threadFrom(ts ? "list" : "")),
+    endSearch: () => void (split.keeping() || search.close()),
+    searching: search.on,
+    searchAgain: search.again,
+    settle: () => openFirst(channels, teamID),
     go: goRef,
   });
   const slash = useSlash({
@@ -540,7 +547,7 @@ export function App() {
     },
     left: () => void left(),
     reload: () => void loadWorkspace(),
-    members: () => setDetails("members"),
+    details: setDetails,
     search: searchFor,
     shortcuts: () => setShortcutsOpen(true),
     mute: notify.toggleMuted,
@@ -549,9 +556,14 @@ export function App() {
     alone: onEvent,
   });
 
-  useAppShortcuts({ page: page?.kind, setPage, setThread, setShortcutsOpen, setQuick, sidebar, current, currentRef, placeOf, open, allRead, channels, history, reading, readStart });
+  const halved = search.on || rail.frame.tab === "activity";
+  const paneAgain = usePaneAgain({ conversation: current?.id, thread: thread?.parent.ts, profile: profile.at, usergroup: usergroup.at, shortcuts: shortcutsOpen,
+    openThread: (ts) => void openThread(ts), openProfile: profile.open, openUsergroup: usergroup.open, openShortcuts: () => setShortcutsOpen(true) });
+  useAppShortcuts({ t, page: page?.kind, setPage, setThread, closePanes: hide, beside: () => halved && (split.on || Boolean(pane)),
+    paneOpen: () => Boolean(thread && !page) || Boolean(pane) || shortcutsOpen, paneAgain, compose: () => rail.showDms(null, { kind: "compose" }),
+    setQuick, setShortcutsOpen, sidebar, current, currentRef, placeOf, open, allRead, channels, history, reading, readStart });
   const given = useGivenFiles({
-    t, language, team: teamID,
+    t, language, team: teamID, workspace,
     onFileOpen: () => (profile.close(), usergroup.close()),
     me: me?.id ?? "",
     names,
@@ -568,6 +580,15 @@ export function App() {
     openList: (id, item) => (rail.toGiven(), setPage({ kind: "given", view: `list:${id}`, part: item })),
     say,
   });
+  const pane = profile.pane ?? usergroup.pane ?? given.file.pane;
+  // The split view beside what is open; what stood in its place gives way as it opens.
+  const splitView = useSplitView(() => closePanes(), (id) => Boolean(placeOf(id)));
+  const splitTools = splitView.view && { ...splitView, view: splitView.view, placeOf, shown, reading, given: given.pane, actionsIn,
+    steady: { todoAt: todos.at, drafts: drafts.listed }, raw: (id: string) => channels.find((one) => one.id === id), waiting: (id: string) => unread[id] ?? 0 };
+  const readTo = (id: string) => {
+    const newest = channels.find((one) => one.id === id)?.latest_ts;
+    if (newest) reading.toEnd(id, newest);
+  };
   const pageView = page ? (
     <Page
       workspace={workspace}
@@ -586,21 +607,16 @@ export function App() {
       onOpen={(conversation) => void open(conversation)}
       onNewChannel={() => setMaking(true)}
       onChanged={() => void loadWorkspace()}
-      onSent={(conversation) => {
-        setPage(null);
-        setCurrent(conversation);
-        void loadWorkspace();
-      }}
+      onSent={(conversation) => (setPage(null), setCurrent(conversation), void loadWorkspace())}
+      onSendIn={(conversation, text, blocks) => (setPage(null), setCurrent(conversation), void sending.sendIn(conversation.id, text, blocks).then(() => loadWorkspace()))}
       reloadScheduled={() => loadScheduled()}
       onEditScheduled={(item) => void scheduledEdit.start(item)}
       given={given.pane}
       actionsIn={actionsIn}
       lastRead={(id) => channels.find((one) => one.id === id)?.last_read ?? ""}
-      onRead={(id) => {
-        const newest = channels.find((one) => one.id === id)?.latest?.ts;
-        if (newest) reading.toEnd(id, newest);
-      }}
+      onRead={readTo}
       onAllRead={() => reading.all()}
+      marked={{ saved, channelName: (id) => channels.find((one) => one.id === id)?.name, actions, load: loadSaved, read: savedRead }}
     />
   ) : undefined;
   // Below every hook: which of them run must not change as a workspace is made.
@@ -610,7 +626,7 @@ export function App() {
   return (
     <PeopleHere users={people.users} photos={people.photos} icon={ws.icon} open={(id) => (usergroup.close(), profile.open(id))} hover={profile.hover}>
     <AppsHere t={t} language={language} names={names} me={me} people={everyone} channels={sidebar.channels} channel={current?.id} placeOf={placeOf}
-      huddleThread={{ people: sidebar.people, drafts, actionsIn }} offers={offers} failed={(why) => sayFailed(whyWords(t, why))}>
+      huddleThread={{ me, people: sidebar.people, drafts, actionsIn }} offers={offers} failed={(why) => sayFailed(whyWords(t, why))}>
     <ConversationWindows
       t={t}
       language={language}
@@ -622,7 +638,7 @@ export function App() {
       current={shownCurrent}
       names={names}
       everyone={everyone}
-      channels={sidebar.channels}
+      channels={sidebar.channels} rawOf={(id) => channels.find((one) => one.id === id)}
       details={details}
       onDetails={setDetails}
       head={{ lists: sidebar, onStar: (add) => void members.star(add), notify, sections }}
@@ -631,22 +647,14 @@ export function App() {
       making={making}
       onMaking={setMaking}
       onChanged={() => void loadWorkspace()}
-      onLeft={() => void left()}
+      onLeft={() => (void loadWorkspace(), left())} onLeave={() => void members.leave()}
       onMade={(made, madeDefault) => void channelMade(made, madeDefault)}
     />
     <Frame
-      t={t}
-      language={language}
-      workspace={workspace}
-      org={ws.org}
-      {...places.frame}
-      me={me}
+      t={t} language={language} workspace={workspace} org={ws.org} {...places.frame} me={me}
       band={serverBand && <ServerBand t={t} band={serverBand} />}
-      channels={sidebar.channels}
-      people={sidebar.people}
-      groups={sidebar.groups}
-      start={history.start}
-      readFailure={history.failure}
+      channels={sidebar.channels} people={sidebar.people} groups={sidebar.groups}
+      start={history.start} readFailure={history.failure}
       onRetryThread={() => thread && void openThread(thread.parent.ts)}
       onOlder={history.loadOlder}
       connecting={connecting}
@@ -654,7 +662,7 @@ export function App() {
       pageRow={tabs.todos.on || tabs.files.on || tabs.tools.on || page?.kind === "given" ? undefined : page?.kind}
       onDirectory={(tab) => setPage({ kind: "directory", tab })}
       onSearch={() => (setQuickStart(search.line ?? ""), setQuick(true))}
-      whole={admin.page ?? search.page}
+      whole={admin.page}
       searching={search.query ?? undefined}
       onEndSearch={search.close}
       onStar={(add) => void members.star(add)}
@@ -668,6 +676,8 @@ export function App() {
       onHuddles={() => setPage({ kind: "huddles" })}
       threadsWait={threadsWait}
       {...rail.frame}
+      {...(search.page && { list: search.page, tab: "search" })}
+      split={halved ? split.frame(search.on ? undefined : tabs.activity.head, Boolean(pane || shortcutsOpen), () => setThread(null), hide) : undefined} splitTools={splitTools || undefined}
       notify={notify}
       muted={notify.muted}
       jump={jump}
@@ -677,7 +687,7 @@ export function App() {
       newLine={readStart.lineIn(current?.id)}
       onLineSeen={() => current && readStart.lineSeen(current.id)}
       onSeenThread={(thread, ts) => current && reading.seenThread(current.id, thread, ts)}
-      outboxCounts={{ drafts: Object.keys(drafts.drafts).length, scheduled: scheduledAll.length }}
+      outboxCounts={{ drafts: Object.keys(drafts.listed).length, scheduled: scheduledAll.length }}
       drafts={drafts.drafts}
       draftsKnown={drafts.known}
       onDraft={(channel, thread, text, blocks, files) => drafts.save(channel, thread, text, blocks, false, files)}
@@ -691,12 +701,12 @@ export function App() {
       onUnarchive={() => void members.unarchive()}
       current={shownCurrent}
       slash={slash}
-      messages={messages}
+      messages={sending.messages}
       names={names}
       actions={actions}
-      thread={thread}
+      thread={sending.thread}
       status={phase === "loading" ? t("signingIn") : phase === "down" ? t("apiDown") : undefined}
-      onOpen={(conversation) => void open(conversation)}
+      onOpen={(conversation) => (void open(conversation), focusBox())}
       onSend={sending.send}
       onReply={sending.reply}
       onCloseThread={() => setThread(null)}
@@ -704,7 +714,7 @@ export function App() {
       scheduled={scheduledHere}
       editingScheduled={scheduledEdit.frame}
       shortcuts={
-        profile.pane ?? usergroup.pane ?? given.file.pane ?? (shortcutsOpen ? (
+        pane ?? (shortcutsOpen ? (
           <ShortcutsPane
             t={t}
             onClose={() => setShortcutsOpen(false)}
@@ -718,45 +728,27 @@ export function App() {
       view={view}
       given={(view) => given.pane(view, () => setView("messages"))}
       pinned={pinned}
-      saved={saved.map((item) => ({ ...item, channelName: channels.find((c) => c.id === item.channel)?.name ?? item.channelName }))}
-      onView={(next) => {
-        setView(next);
-        if (next === "saved") void loadSaved();
-      }}
+      savedCount={savedTotal}
+      onSaved={() => setPage({ kind: "saved" })} onReadTo={readTo}
+      onView={setView}
     />
     {forwarder.dialog}
     <LinkGuard t={t} />
-    <Invites t={t} workspace={workspace} channels={sidebar.channels} admin={Boolean(people.users[me?.id ?? ""]?.is_admin)} domain={people.users[me?.id ?? ""]?.profile?.email?.split("@")[1]} say={say} />
+    <Invites t={t} workspace={workspace} place={teamID} picks={sidebar.picks} every={channels}
+      admin={Boolean(people.users[me?.id ?? ""]?.is_admin)} domain={people.users[me?.id ?? ""]?.profile?.email?.split("@")[1]} say={say} />
     <OwnEmoji t={t} ready={phase === "ready"} names={names} />
     <Runs t={t} ready={phase === "ready"} people={everyone} names={names} channels={sidebar.channels} current={current?.id} />
     {unsender.window}
     {allRead.window}
     {quick && (
-      <QuickSearch
-        key={quickStart}
-        start={quickStart}
-        t={t}
-        language={language}
-        names={names}
-        writers={writers}
-        placeName={placeName}
-        here={current ? { value: `<#${current.id}>`, label: t("searchInPlace", { place: conversationName(current) }) } : undefined}
-        channels={sidebar.channels}
-        people={sidebar.people}
-        apps={offers.apps.flatMap((app) => (app.is_installed && app.bot_user ? [{ id: app.bot_user, name: app.name, bot: true }] : []))}
-        groups={sidebar.groups}
-        overdue={todos.todos.filter((todo) => !todo.done && todo.due && todo.due * 1000 < Date.now()).length}
-        currentID={current ? (current.kind === "dm" ? current.person.id : current.id) : undefined}
+      <QuickBox key={quickStart} t={t} language={language} names={names} writers={writers} placeName={placeName} sidebar={sidebar} apps={offers.apps} todos={todos.todos}
+        current={current} start={quickStart}
         below={(typed) => <RecentMatches {...searchShown} typed={typed} onOpened={() => setQuick(false)} />}
         onClose={() => (setQuick(false), setQuickStart(""))}
-        onOpen={(place) => {
-          setQuick(false);
-          setQuickStart("");
-          goToPlace(place);
-        }}
+        onOpen={(place) => (setQuick(false), setQuickStart(""), goToPlace(place))}
       />
     )}
-    {toast && <Toast t={t} text={toast.text} failed={toast.failed} onView={toast.view ? () => (clearToast(), showTodos()) : undefined} />}
+    <ToldAloud />{toast && <Toast t={t} text={toast.text} done={toast.done} failed={toast.failed} onView={toast.view ? () => (clearToast(), showTodos()) : undefined} />}
     {profile.layer}
     {usergroup.layer}{given.file.layer}
     </AppsHere>

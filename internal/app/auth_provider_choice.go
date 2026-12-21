@@ -35,7 +35,9 @@ type authProviderChoice struct {
 	Subject    string `db:"subject"`
 	Account    bool   `db:"account"`
 	NewAccount bool   `db:"new_account"`
-	ExpiresAt  int64  `db:"expires_at"`
+	// Claims is what the provider said of the person (keptLoginClaims).
+	Claims    string `db:"claims"`
+	ExpiresAt int64  `db:"expires_at"`
 }
 
 // AuthProviderChoice is a waiting choice, for an organization's SSO to offer
@@ -46,7 +48,7 @@ func offerAuthProviderChoice(app core.App, choice authProviderChoice, now int64)
 	_, err := app.DB().Insert(authProviderChoicesTable, dbx.Params{
 		"code_hash": choice.CodeHash, "user_id": choice.HolderID, "email": normalizePageShareEmail(choice.Email),
 		"name": choice.Name, "provider": choice.Provider, "issuer": choice.Issuer, "subject": choice.Subject,
-		"account": choice.Account, "new_account": choice.NewAccount, "expires_at": choice.ExpiresAt, "created_at": now,
+		"account": choice.Account, "new_account": choice.NewAccount, "claims": choice.Claims, "expires_at": choice.ExpiresAt, "created_at": now,
 	}).Execute()
 	return err
 }
@@ -55,7 +57,7 @@ func offerAuthProviderChoice(app core.App, choice authProviderChoice, now int64)
 func waitingAuthProviderChoice(app core.App, codeHash string) (authProviderChoice, bool, error) {
 	choice := authProviderChoice{}
 	err := app.DB().NewQuery(`SELECT [[code_hash]], [[user_id]], [[email]], [[name]], [[provider]], [[issuer]],
-		[[subject]], [[account]], [[new_account]], [[expires_at]]
+		[[subject]], [[account]], [[new_account]], [[claims]], [[expires_at]]
 		FROM {{leafen_auth_provider_choices}} WHERE [[code_hash]] = {:codeHash}`).
 		Bind(dbx.Params{"codeHash": codeHash}).One(&choice)
 	if errors.Is(err, sql.ErrNoRows) {

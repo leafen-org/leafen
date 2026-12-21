@@ -4,14 +4,15 @@
 import { useEffect } from "react";
 
 import { callMethod, list, nextCursor } from "./api";
+import { PAGE } from "./every";
 import { useRead, type Read } from "./useRead";
 
 export function useEvery<T>(method: string, field: string, args: Record<string, string> = {}): Read<T> {
   const read = useRead<T>(`${method} ${JSON.stringify(args)}`, async (cursor) => {
-    const answer = await callMethod(method, { limit: "1000", ...args, ...(cursor ? { cursor } : {}) });
+    const answer = await callMethod(method, { limit: PAGE, ...args, ...(cursor ? { cursor } : {}) });
     const items = list<T>(answer, field);
     return items ? { items, next: nextCursor(answer) } : { why: answer.ok ? "network" : answer.error };
-  });
+  }, true);
   useEffect(() => {
     if (read.left && !read.reading && !read.why) read.next();
   });

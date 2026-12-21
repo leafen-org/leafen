@@ -11,7 +11,7 @@ import (
 )
 
 // A server's administrator turns a service on or off in Server admin →
-// Services (service_switches.go). The choice is the server's settings',
+// Apps or from its place on the start screen (service_switches.go). The choice is the server's settings',
 // kept with the rest of them and in its audit log, and the server, which
 // reads it as it starts, starts again on its own once it has answered, as
 // after a restore; the desktop app's own server, whose window the person is

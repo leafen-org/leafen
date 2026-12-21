@@ -134,6 +134,7 @@ var forAnyoneByDesign = []string{
 	"GET /auth/passkeys",
 	"GET /auth/providers",
 	"GET /auth/providers/{provider}/callback",
+	"POST /auth/providers/{provider}/callback",
 	"GET /auth/providers/{provider}/start",
 	"POST /auth/saml/acs",
 	"GET /auth/saml/{providerId}/start",

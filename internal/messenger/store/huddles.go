@@ -15,33 +15,59 @@ CREATE UNIQUE INDEX calls_open ON calls(conversation) WHERE ended_at IS NULL AND
 CREATE INDEX call_participants_user ON call_participants(user, joined_at) WHERE user IS NOT NULL;
 `
 
+// stepHuddleThreads keeps the thread a huddle began in, whose reply stands
+// for it there and in its conversation.
+const stepHuddleThreads = `
+ALTER TABLE calls ADD COLUMN thread_ts INTEGER;
+`
+
 // Huddle is a conversation's huddle: who started it and when, its topic, the
-// message that stands for it, and when it ended (0 while it goes on). Times
-// are Unix seconds.
+// message that stands for it, the thread it began in (0 for none: the
+// conversation's own, its message the thread), and when it ended (0 while it
+// goes on). Times are Unix seconds.
 type Huddle struct {
 	ID                 string
 	Conversation, TS   int64
+	Thread             int64
 	CreatedBy          int64
 	Topic              string
 	StartedAt, EndedAt int64
 }
 
-const huddleColumns = `c.id, ifnull(c.conversation, 0), ifnull(c.ts, 0), ifnull(c.created_by, 0), c.title, c.started_at, ifnull(c.ended_at, 0)`
+// ThreadRoot is the thread its people write in: the one it began in, else
+// its own message's.
+func (one Huddle) ThreadRoot() int64 {
+	if one.Thread != 0 {
+		return one.Thread
+	}
+	return one.TS
+}
+
+const huddleColumns = `c.id, ifnull(c.conversation, 0), ifnull(c.ts, 0), ifnull(c.thread_ts, 0), ifnull(c.created_by, 0), c.title, c.started_at, ifnull(c.ended_at, 0)`
+
+// huddleFields are where a row of huddleColumns goes.
+func (one *Huddle) huddleFields() []any {
+	return []any{&one.ID, &one.Conversation, &one.TS, &one.Thread, &one.CreatedBy, &one.Topic, &one.StartedAt, &one.EndedAt}
+}
 
 func scanHuddle(scan func(...any) error) (Huddle, error) {
 	one := Huddle{}
-	err := scan(&one.ID, &one.Conversation, &one.TS, &one.CreatedBy, &one.Topic, &one.StartedAt, &one.EndedAt)
+	err := scan(one.huddleFields()...)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
 	return one, err
 }
 
-// StartHuddle begins a huddle in a conversation; ErrTaken when one goes on
-// there.
+// StartHuddle begins a huddle in a conversation, or in a thread of it;
+// ErrTaken when one goes on there.
 func (w *Writer) StartHuddle(one Huddle) error {
-	result, err := w.exec(`INSERT INTO calls (id, conversation, kind, created_by, title, started_at, ts) VALUES (?, ?, 'huddle', ?, ?, ?, ?)
-		ON CONFLICT (conversation) WHERE ended_at IS NULL AND kind = 'huddle' DO NOTHING`, one.ID, one.Conversation, one.CreatedBy, one.Topic, one.StartedAt, one.TS)
+	var thread any
+	if one.Thread != 0 {
+		thread = one.Thread
+	}
+	result, err := w.exec(`INSERT INTO calls (id, conversation, kind, created_by, title, started_at, ts, thread_ts) VALUES (?, ?, 'huddle', ?, ?, ?, ?, ?)
+		ON CONFLICT (conversation) WHERE ended_at IS NULL AND kind = 'huddle' DO NOTHING`, one.ID, one.Conversation, one.CreatedBy, one.Topic, one.StartedAt, one.TS, thread)
 	if err != nil {
 		return err
 	}
@@ -151,4 +177,31 @@ func (store *Store) HuddlePeople(ctx context.Context, id string) (all, now []int
 		}
 	}
 	return all, now, rows.Err()
+}
+
+// InOrg is a person's profile in one organization.
+type InOrg struct {
+	User int64
+	Org  string
+}
+
+// StatusesOutHuddles are the profiles whose status is still the one a huddle
+// puts on (its canonical words) though no huddle going on has them in it.
+func (store *Store) StatusesOutHuddles(ctx context.Context, canonical string) ([]InOrg, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT p.user, p.org FROM profiles AS p WHERE p.status_canonical = ?
+		AND NOT EXISTS (SELECT 1 FROM call_participants AS cp JOIN calls AS c ON c.id = cp.call
+			WHERE cp.user = p.user AND cp.left_at IS NULL AND c.ended_at IS NULL AND c.kind = 'huddle')`, canonical)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []InOrg{}
+	for rows.Next() {
+		var one InOrg
+		if err := rows.Scan(&one.User, &one.Org); err != nil {
+			return nil, err
+		}
+		list = append(list, one)
+	}
+	return list, rows.Err()
 }

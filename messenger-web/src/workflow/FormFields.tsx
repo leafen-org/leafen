@@ -1,10 +1,12 @@
 // A form's questions as whoever fills it in answers them.
 import { useRef, useState } from "react";
 
+import { DateField } from "../Calendar";
 import { Composer } from "../Composer";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { PeoplePicker, type Choice } from "../PeoplePicker";
+import { SelectField } from "../SelectField";
 import { upload } from "../useAttachments";
 import type { Words } from "../words";
 import type { Question } from "./model";
@@ -24,7 +26,8 @@ export function FormFields(props: {
     <div className="m-wf-form-fields">
       {props.questions.map((question) => (
         <div key={question.id} className="m-wf-field" aria-invalid={props.missing?.has(question.id) || undefined}>
-          <span>{question.label}{question.required ? <em aria-hidden="true">*</em> : <small> {t("optionalWord")}</small>}</span>
+          {/* As Slack's form: no mark on what must be answered, "(옵션)" on what needn't. */}
+          <span>{question.label}{!question.required && <small> {t("formOptional")}</small>}</span>
           <Answer {...props} question={question} value={props.answers[question.id]} onChange={(value) => props.onAnswer(question.id, value)} />
           {question.hint && <small className="m-dim">{question.hint}</small>}
           {props.missing?.has(question.id) && <small className="m-wf-missing" role="alert">{t("wfPleaseAnswer")}</small>}
@@ -77,14 +80,19 @@ function Answer(props: { t: Words; question: Question; value: unknown; people: C
           ))}
         </div>
       );
-    case "user":
     case "channel":
+      // One channel, as Slack's form asks it: a list to pick from, searched as it is typed in.
+      return (
+        <SelectField label={question.label} placeholder={t("wfPickChannel")} search value={words}
+          options={props.channels.map((one) => ({ value: one.id, label: `#${one.name}` }))} onChange={onChange} />
+      );
+    case "user":
       return (
         <PeoplePicker
           t={t}
           label={question.label}
-          placeholder={words ? "" : t(question.type === "user" ? "wfPickPeople" : "wfPickChannel")}
-          choices={question.type === "user" ? props.people : props.channels}
+          placeholder={words ? "" : t("wfPickPeople")}
+          choices={props.people}
           picked={words ? [words] : []}
           onPick={(ids) => onChange(ids.at(-1) ?? "")}
         />
@@ -103,8 +111,15 @@ function Answer(props: { t: Words; question: Question; value: unknown; people: C
       );
     case "files":
       return <FilesAnswer t={t} label={question.label} files={some} onChange={onChange} />;
-    case "date":
-      return <input type="date" value={words} aria-label={question.label} onChange={(event) => onChange(event.target.value)} />;
+    case "date": {
+      // As Slack's form: "날짜 선택" and its month, the day kept as YYYY-MM-DD.
+      const [year, month, day] = words.split("-").map(Number);
+      return (
+        <DateField t={t} language={document.documentElement.lang || navigator.language} label={question.label} whole
+          value={words ? new Date(year!, month! - 1, day) : null}
+          onPick={(at) => onChange(`${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`)} />
+      );
+    }
     case "datetime":
       return (
         <input

@@ -76,6 +76,7 @@ function Setup(props: Shared & { spec: Spec; definition: Definition; onDefinitio
     if (!went) return;
     setPhase("done");
     const answer = await callMethod("workflows.info", { workflow_id: id });
+    // quiet: what was set up is done; its card fills in once read.
     if (answer.ok) setWorkflow(answer.workflow as Workflow);
   };
   const close = () => (phase === "steps" ? setAsking(true) : props.onClose());

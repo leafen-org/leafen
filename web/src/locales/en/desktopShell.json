@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "File",
+      "newTab": "New Tab",
+      "reopenTab": "Reopen Closed Tab",
+      "closeTab": "Close Tab",
       "closeWindow": "Close Window",
       "switchService": "Switch Service",
       "openOnWeb": "Open on the Web",
@@ -53,6 +56,8 @@
       "title": "Window",
       "minimize": "Minimize",
       "zoom": "Zoom",
+      "nextTab": "Next Tab",
+      "previousTab": "Previous Tab",
       "bringAllToFront": "Bring All to Front"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Troubleshooting",
       "showLogsInFinder": "Show Logs in Finder",
       "showLogsInExplorer": "Show Logs in Explorer",
+      "showLogsInFiles": "Show logs in file manager",
       "openConsole": "Open Console",
       "documentation": "Open Help & Documentation",
       "whatsNewMac": "Open What’s New in Leafen for macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen opened from its disk image or where it was downloaded can’t update itself. Move it to the Applications folder and open it again.",
     "insideZip": "Leafen opened from inside its zip can’t update itself. Extract the zip, then open Leafen from the extracted folder.",
     "folderLocked": "This user can’t change the folder Leafen is in, so the app can’t update itself. Download the new version and replace Leafen in Applications with it.",
-    "folderLockedWindows": "This user can’t change the folder Leafen is in, so the app can’t update itself. Download the new zip and put its folder in place of Leafen’s."
+    "folderLockedWindows": "This user can’t change the folder Leafen is in, so the app can’t update itself. Download the new zip and put its folder in place of Leafen’s.",
+    "byHand": "A newer Leafen is out. Get it from the download page and install it.",
+    "openDownload": "Open download page"
   },
   "tray": {
     "serving": "Serving this workspace",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Are you sure you want to leave this page?",
     "leave": "Leave Page",
-    "stay": "Stay on Page"
+    "stay": "Stay on Page",
+    "useCamera": "Allow {{site}} to use your camera?",
+    "useMicrophone": "Allow {{site}} to use your microphone?",
+    "useCameraAndMicrophone": "Allow {{site}} to use your camera and microphone?",
+    "shareScreen": "Allow {{site}} to share your screen?",
+    "allow": "Allow",
+    "dontAllow": "Don’t Allow"
   },
   "fatal": {
     "windowFailed": "Leafen couldn’t open its window: {{error}}",
-    "webviewMissing": "Leafen needs the Microsoft Edge WebView2 Runtime to open its window. Choose OK to open the page that offers it, install it and open Leafen again."
+    "webviewMissing": "Leafen needs the Microsoft Edge WebView2 Runtime to open its window. Choose OK to open the page that offers it, install it and open Leafen again.",
+    "sandboxTitle": "Leafen can’t open its window here",
+    "sandboxWhy": "Leafen’s window shows web pages, such as sites you embed and apps other people made. It keeps them in a sandbox, away from your files. This computer doesn’t let Leafen make that sandbox, so Leafen didn’t open.",
+    "sandboxDeb": "Install the .deb from the download page instead. It sets the sandbox up. Your Leafen data stays as it is.",
+    "sandboxGuide": "The install guide says what to do on this system.",
+    "sandboxMissing": "Leafen’s window shows web pages, such as sites you embed and apps other people made. It keeps them in a sandbox, away from your files. The sandbox needs {{programs}}, which this computer doesn’t have, so Leafen didn’t open.",
+    "sandboxInstall": "Install {{programs}} with this system’s package manager, then open Leafen again.",
+    "openInstallGuide": "Open install guide"
   },
   "systemAsk": {
     "location": "Leafen uses your location only when you choose Current location for a place.",

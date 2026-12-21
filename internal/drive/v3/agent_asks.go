@@ -35,11 +35,11 @@ var agentRules = func() *http.ServeMux {
 		{true, "files.share"}: {"PATCH " + Root + "files/{fileId}", "PATCH " + Root + "files/{fileId}/revisions/{revisionId}", "PATCH " + UploadRoot + "files/{fileId}", "PATCH " + UploadAlias + "files/{fileId}",
 			"POST " + Root + "files/{fileId}/permissions", "PATCH " + Root + "files/{fileId}/permissions/{permissionId}",
 			"DELETE " + Root + "files/{fileId}/permissions/{permissionId}", "POST " + Root + "files/{fileId}/permissions/{permissionId}/invitation",
-			"POST " + Root + "files/{fileId}/accessproposals/{proposalId}", "PATCH " + Root + "drives/{driveId}", "PATCH " + teamDrivesRoot + "/{driveId}",
+			"POST " + Root + "files/{fileId}/accessproposals/{proposalId}", "PATCH " + Root + "drives/{driveId}", teamDrivesUpdateHTTPMethod + " " + teamDrivesUpdatePath,
 			"POST " + ImportPath + "imports/{importId}/shares", "POST " + MigrationsPath + "/{migrationId}/shares"},
-		{true, "drives.delete"}:    {"DELETE " + Root + "drives/{driveId}", "DELETE " + teamDrivesRoot + "/{driveId}"},
+		{true, "drives.delete"}:    {"DELETE " + Root + "drives/{driveId}", teamDrivesDeleteHTTPMethod + " " + teamDrivesDeletePath},
 		{true, "files.rewind"}:     {"POST " + Root + "versions/restore"},
-		{true, "approvals.answer"}: {"POST " + Root + "files/{fileId}/approvals/{approval}"},
+		{true, "approvals.answer"}: {"POST " + Root + "files/{fileId}/approvals/{approvalId}"},
 		{true, "mail.send"}:        {"POST " + Root + "files/{fileId}/letters"},
 		{true, "signatures"}:       {"POST " + Root + "files/{fileId}/signature:request", "POST " + Root + "files/{fileId}/signature:cancel"},
 		{true, "templates"}: {"POST " + Root + "templates", "PATCH " + Root + "templates/{fileId}", "DELETE " + Root + "templates/{fileId}",
@@ -58,10 +58,12 @@ var agentRules = func() *http.ServeMux {
 			"POST /drive/admin/directory/v1/customer/{customer}/orgunits", "PATCH /drive/admin/directory/v1/customer/{customer}/orgunits/{path...}",
 			"PUT /drive/admin/directory/v1/customer/{customer}/orgunits/{path...}", "PATCH /drive/admin/directory/v1/groups/{groupKey}",
 			"POST " + admin + "users/{userKey}", "POST " + admin + "sharedDrives/{driveId}", "POST " + admin + "sharedDrives/{driveId}/{action}",
-			// A matter by its name, a search kept, an alert seen; what only
+			// A matter by its name, a search kept, an alert seen, deleted or
+			// brought back; what only
 			// reads though it is sent as a change.
 			"POST " + VaultRoot + "matters", "PUT " + VaultRoot + "matters/{matter}", "POST " + VaultRoot + "matters/{matter}/savedQueries",
 			"DELETE " + VaultRoot + "matters/{matter}/savedQueries/{query}", "PATCH " + ProtectionRoot + "alerts/{id}", "DELETE " + ProtectionRoot + "alerts/{id}",
+			"POST " + ProtectionRoot + "alerts/{id}",
 			"POST " + MatterSearchPath, "POST " + MatterDownloadPath, "POST " + ProtectionTestPath,
 		},
 	} {

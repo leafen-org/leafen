@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -52,6 +53,12 @@ func (w *web) connectLets(ctx context.Context, me caller, workspace, kind string
 		switch set.ConnectDMsWho {
 		case "admins":
 			return w.isAdminCaller(ctx, me)
+		case "admins_and":
+			if w.isAdminCaller(ctx, me) || slices.Contains(set.ConnectDMsChosen, me.user.ID) {
+				return true
+			}
+			in, err := me.data.InAnyUsergroup(ctx, me.workspace.Org, me.user.PK, set.ConnectDMsChosen)
+			return err == nil && in
 		case "owners":
 			person, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
 			return err == nil && (person.Role == "owner" || person.Role == "primary_owner")
@@ -64,6 +71,20 @@ func (w *web) connectLets(ctx context.Context, me caller, workspace, kind string
 // refuseAcross refuses what a workspace keeps inside it.
 func (w *web) refuseAcross(ctx context.Context, me caller, workspace, kind string) error {
 	if kind != "" && !w.connectLets(ctx, me, workspace, kind) {
+		return slackapi.Refuse("restricted_action")
+	}
+	return nil
+}
+
+// mayMakeGroupPrivate refuses making a group direct message with people of
+// other organizations a private channel where the caller's workspace keeps
+// it one (Slack's "Change to a private Slack Connect channel").
+func (w *web) mayMakeGroupPrivate(ctx context.Context, me caller) error {
+	set, err := settingsOf(ctx, me.data, me.workspace.ID)
+	if err != nil {
+		return err
+	}
+	if set.ConnectGroupPrivate == "off" || set.ConnectGroupPrivate == "" && set.ConnectApproval {
 		return slackapi.Refuse("restricted_action")
 	}
 	return nil

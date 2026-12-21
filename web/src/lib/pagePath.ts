@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "./closedMentions";
 import { untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import { isSyntheticNotionImportRootPage } from "./importedNotionUi";
 import { listedPageNameKind, untitledPageDisplayTitle } from "./pageTitle";
@@ -177,7 +178,7 @@ export function foundDatabaseSourcePlace(
 ): Place {
   // A full-page database's page is the database itself; one made here has no kind yet.
   const ownPage = source.pageKind ? source.pageKind === "database" && !source.viewBlock : source.pageTitle === source.title;
-  const holder = ownPage ? "" : source.pageTitle || (source.pageKind ? untitledPageDisplayTitle(listedPageNameKind(source)) : "");
+  const holder = ownPage ? "" : titleWithClosedMentions(source.pageTitle) || (source.pageKind ? untitledPageDisplayTitle(listedPageNameKind(source)) : "");
   return databaseSourcePlace(source.pageId, pagesById, source.sourceTitles, source.databaseTitle, fold)
     ?? fold([holder, ...severalSourcesDatabaseName(source.sourceTitles, undefined, source.databaseTitle)].filter(Boolean));
 }

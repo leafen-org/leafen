@@ -25,10 +25,11 @@ const updateCopyReadMe = "README.txt"
 // updateCopyRoot is where the switch keeps its copies outside the data
 // folder: ~/.leafen/update-copy for the person's own data (on Windows
 // %USERPROFILE%\.leafen\update-copy), or beside a data
-// folder a developer named (LEAFEN_DESKTOP_DATA_DIR), so test data never
-// writes into the person's home and two test data folders never share one.
+// folder a developer named (LEAFEN_DESKTOP_DATA_DIR) or a test's own
+// (otherDataFolder), so test data never writes into the person's home and two
+// test data folders never share one.
 func updateCopyRoot() (string, error) {
-	if dir := os.Getenv(localDataDirEnvironment); dir != "" {
+	if dir := otherDataFolder(); dir != "" {
 		return filepath.Clean(dir) + "-update-copy", nil
 	}
 	home, err := os.UserHomeDir()
@@ -55,7 +56,7 @@ func keepOutside(dir, kept, data string, staged *StagedUpdate) {
 	}
 	// The folders above it are the person's alone, as the data folder is.
 	_ = os.Chmod(root, 0o700)
-	if os.Getenv(localDataDirEnvironment) == "" {
+	if otherDataFolder() == "" {
 		_ = os.Chmod(filepath.Dir(root), 0o700)
 	}
 	if err := keepCopyOf(kept, filepath.Join(into, "data")); err != nil {
@@ -92,7 +93,7 @@ func dropOutside(dir, version string) {
 		switchLog(dir, "the copy in %s couldn't be removed: %v", into, err)
 		return
 	}
-	if os.Remove(root) == nil && os.Getenv(localDataDirEnvironment) == "" {
+	if os.Remove(root) == nil && otherDataFolder() == "" {
 		_ = os.Remove(filepath.Dir(root))
 	}
 }

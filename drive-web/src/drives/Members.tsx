@@ -18,7 +18,7 @@ import { driveRoleHint, driveRoles, roleName, rolesNote } from "../share/roles";
 import type { Change } from "../share/sharing";
 import { useDrive } from "../state";
 import { eachItem } from "../files/each";
-import { driveFolder } from "./driveActions";
+import { driveFolder } from "./drivesShown";
 import { DriveSettings } from "./DriveSettings";
 import "../share/share.css";
 
@@ -47,7 +47,8 @@ export function Members({ drive: given, start, administrator = false }: { drive:
   const finish = () => {
     refresh();
     closeDialog();
-    notify(t("drives.membersUpdated"));
+    // As the original says it of members added, changed or taken away.
+    notify(t("share.updated"));
   };
   const back = () => setPage({ kind: "main" });
   /** Added: closed, or back at the members where those invited got no mail. */
@@ -124,7 +125,7 @@ export function Members({ drive: given, start, administrator = false }: { drive:
           const waiting = changes.get(perm.id);
           const role = waiting?.role ?? perm.role;
           const picks: Pick[] = [
-            ...driveRoles.map((each): Pick => ({ label: roleName(each, true), hint: driveRoleHint(each), choice: true, checked: role === each, onPick: () => change(perm, { role: each }) })),
+            ...driveRoles.map((each): Pick => ({ label: roleName(each, true), hint: driveRoleHint(each), choice: true, checked: !waiting?.gone && role === each, onPick: () => change(perm, { role: each }) })),
             "separator",
             { label: t("drives.removeAccess"), onPick: () => change(perm, { gone: true }) },
             rolesNote(),
@@ -140,10 +141,9 @@ export function Members({ drive: given, start, administrator = false }: { drive:
               </span>
               {!manager ? (
                 <span className="share-owner">{roleName(perm.role, true)}</span>
-              ) : waiting?.gone ? (
-                <PickButton label={t("share.removed")} picks={[{ label: t("share.putBack"), onPick: () => change(perm, null) }]} name={t("share.roleOf", { name })} />
               ) : (
-                <PickButton menuClass="picks-drive" label={roleName(role, true)} picks={picks} name={t("share.roleOf", { name })} />
+                // One whose access is to be taken away still has the whole menu, no role marked, as the original's: a role picked keeps them.
+                <PickButton menuClass="picks-drive" label={waiting?.gone ? t("share.removed") : roleName(role, true)} picks={picks} name={t("share.roleOf", { name })} />
               )}
             </div>
           );

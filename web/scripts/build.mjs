@@ -122,6 +122,7 @@ export const buildChecks = [
   ["../scripts/generate-database-property-conversion-wire.mjs", "--check"],
   ["../scripts/generate-database-data-source-wire.mjs", "--check"],
   ["../scripts/generate-page-backlinks-wire.mjs", "--check"],
+  ["../scripts/generate-page-markdown-wire.mjs", "--check"],
   ["../scripts/generate-enterprise-scim-wire.mjs", "--check"],
   ["../scripts/generate-mcp-oauth-wire.mjs", "--check"],
   ["../scripts/generate-mcp-connection-list-wire.mjs", "--check"],
@@ -150,6 +151,8 @@ export const buildChecks = [
   ["../scripts/generate-notion-import-wire.mjs", "--check"],
   ["../scripts/generate-administrator-wire.mjs", "--check"],
   ["../scripts/generate-auth-wire.mjs", "--check"],
+  // The socket every signed-in screen holds, from contracts/open-screen-wire.json.
+  ["../scripts/generate-open-screen-wire.mjs", "--check"],
   ["../scripts/generate-page-analytics-wire.mjs", "--check"],
   ["../scripts/generate-public-content-wire.mjs", "--check"],
   ["../scripts/generate-public-mutation-wire.mjs", "--check"],
@@ -165,6 +168,7 @@ export const buildChecks = [
   ["../scripts/generate-event-webhook-wire.mjs", "--check"],
   ["../scripts/generate-app-registration-wire.mjs", "--check"],
   ["../scripts/generate-app-platform-wire.mjs", "--check"],
+  ["../scripts/generate-app-store-commands.mjs", "--check"],
   ["../scripts/generate-app-sdk.mjs", "--check"],
   ["../scripts/generate-database-starter-wire.mjs", "--check"],
   ["../scripts/generate-workspace-activity-wire.mjs", "--check"],
@@ -268,7 +272,14 @@ const memory = Math.min(totalmem(), process.constrainedMemory?.() || Infinity);
 // vite's alone: a build with hidden source maps in a folder of its own
 // passes `--sourcemap hidden --outDir <folder> --emptyOutDir`.
 const viteArguments = process.argv.slice(2);
-const bundling = () => run([join(web, "node_modules/vite/bin/vite.js"), "build", ...viteArguments]);
+const vite = join(web, "node_modules/vite/bin/vite.js");
+// The app window's row of tabs is a small bundle of its own, put beside the app's once that is there (vite.windowTabs.config.ts).
+const bundling = async () => {
+  const app = await run([vite, "build", ...viteArguments]);
+  if (app.code !== 0) return app;
+  const row = await run([vite, "build", "--config", "vite.windowTabs.config.ts", ...viteArguments.filter((argument) => argument !== "--emptyOutDir")]);
+  return { ...row, output: app.output + row.output };
+};
 const [types, bundle] = memory < 6 * 1024 ** 3
   ? [await run(typeCheck), await bundling()]
   : await Promise.all([run(typeCheck), bundling()]);

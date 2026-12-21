@@ -37,6 +37,11 @@
     { "goName": "errorCodeSAMLCompletionConsumed", "tsName": "completionConsumed", "value": "LEAFEN_SAML_COMPLETION_CONSUMED" },
     { "goName": "errorCodeSAMLUnavailable", "tsName": "unavailable", "value": "LEAFEN_SAML_UNAVAILABLE" },
     { "goName": "errorCodeSAMLRequired", "tsName": "required", "value": "LEAFEN_SAML_REQUIRED" },
+    { "goName": "errorCodeOIDCConfigurationInvalid", "tsName": "oidcConfigurationInvalid", "value": "LEAFEN_SSO_OIDC_CONFIGURATION_INVALID" },
+    { "goName": "errorCodeOIDCAnyoneAdministratorsOnly", "tsName": "oidcAnyoneAdministratorsOnly", "value": "LEAFEN_SSO_OIDC_ANYONE_ADMINISTRATORS_ONLY" },
+    { "goName": "errorCodeOIDCIssuerAdministratorsOnly", "tsName": "oidcIssuerAdministratorsOnly", "value": "LEAFEN_SSO_OIDC_ISSUER_ADMINISTRATORS_ONLY" },
+    { "goName": "errorCodeOIDCNotSetUp", "tsName": "oidcNotSetUp", "value": "LEAFEN_SSO_OIDC_NOT_SET_UP" },
+    { "goName": "errorCodeOIDCTrialNotFound", "tsName": "oidcTrialNotFound", "value": "LEAFEN_SSO_OIDC_TRIAL_NOT_FOUND" },
     { "goName": "errorCodeSSOConnectionNotFound", "tsName": "connectionNotFound", "value": "LEAFEN_SSO_CONNECTION_NOT_FOUND" },
     { "goName": "errorCodeSSOConnectionNameInvalid", "tsName": "connectionNameInvalid", "value": "LEAFEN_SSO_CONNECTION_NAME_INVALID" },
     { "goName": "errorCodeSSODomainInvalid", "tsName": "domainInvalid", "value": "LEAFEN_SSO_DOMAIN_INVALID" },
@@ -69,6 +74,43 @@
       ]
     },
     {
+      "tsName": "OIDCPeople",
+      "tsValuesName": "oidcPeopleValues",
+      "values": [
+        { "goName": "oidcPeopleAnyone", "tsName": "anyone", "value": "anyone" },
+        { "goName": "oidcPeopleDomains", "tsName": "domains", "value": "domains" }
+      ]
+    },
+    {
+      "tsName": "SSOMethod",
+      "tsValuesName": "ssoMethodValues",
+      "values": [
+        { "goName": "ssoMethodSAML", "tsName": "saml", "value": "saml" },
+        { "goName": "ssoMethodOIDC", "tsName": "oidc", "value": "oidc" }
+      ]
+    },
+    {
+      "tsName": "OIDCTrialStatus",
+      "tsValuesName": "oidcTrialStatusValues",
+      "values": [
+        { "goName": "oidcTrialWaiting", "tsName": "waiting", "value": "waiting" },
+        { "goName": "oidcTrialPassed", "tsName": "passed", "value": "passed" },
+        { "goName": "oidcTrialFailed", "tsName": "failed", "value": "failed" }
+      ]
+    },
+    {
+      "tsName": "OIDCTrialOutcome",
+      "tsValuesName": "oidcTrialOutcomeValues",
+      "values": [
+        { "goName": "oidcTrialLinked", "tsName": "linked", "value": "linked" },
+        { "goName": "oidcTrialDirectory", "tsName": "directory", "value": "directory" },
+        { "goName": "oidcTrialEmail", "tsName": "email", "value": "email" },
+        { "goName": "oidcTrialChoice", "tsName": "choice", "value": "choice" },
+        { "goName": "oidcTrialNew", "tsName": "newAccount", "value": "new" },
+        { "goName": "oidcTrialRefused", "tsName": "refused", "value": "refused" }
+      ]
+    },
+    {
       "tsName": "SAMLDomainStatus",
       "tsValuesName": "samlDomainStatusValues",
       "values": [
@@ -89,6 +131,7 @@
       "tsValuesName": "companyGroupSourceValues",
       "values": [
         { "goName": "companyGroupSourceSCIM", "tsName": "directory", "value": "scim" },
+        { "goName": "companyGroupSourceClaim", "tsName": "signIn", "value": "claim" },
         { "goName": "companyGroupSourceAdmin", "tsName": "administrator", "value": "admin" }
       ]
     }
@@ -112,10 +155,13 @@
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "Provider", "jsonName": "provider", "goType": "*samlProviderResponse", "tsType": "SAMLProvider | null" },
+        { "goName": "OIDC", "jsonName": "oidc", "goType": "*oidcProviderResponse", "tsType": "OIDCProvider | null" },
+        { "goName": "OIDCRedirectURI", "jsonName": "oidcRedirectUri", "goType": "string", "tsType": "string" },
         { "goName": "SCIM", "jsonName": "scim", "goType": "scimConfigurationResponse", "tsType": "import(\"./enterpriseSCIMWire.generated\").SCIMConfiguration" },
         { "goName": "Administrators", "jsonName": "administrators", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]" },
         { "goName": "ManagedPeople", "jsonName": "managedPeople", "goType": "int", "tsType": "number" },
-        { "goName": "CompanyGroups", "jsonName": "companyGroups", "goType": "int", "tsType": "number" }
+        { "goName": "CompanyGroups", "jsonName": "companyGroups", "goType": "int", "tsType": "number" },
+        { "goName": "GroupsClaim", "jsonName": "groupsClaim", "goType": "ssoGroupsClaimResponse", "tsType": "import(\"./enterpriseSCIMWire.generated\").SSOGroupsClaim" }
       ]
     },
     {
@@ -193,6 +239,7 @@
         { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "CompanyGroupSource" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "ExternalID", "jsonName": "externalId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SyncedAt", "jsonName": "syncedAt", "goType": "int64", "tsType": "number" },
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
         { "goName": "Members", "jsonName": "members", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]", "optional": true },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -251,6 +298,80 @@
         { "goName": "ServiceOrigin", "jsonName": "serviceOrigin", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "EarlierServiceOrigin", "jsonName": "earlierServiceOrigin", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ServiceOriginAdded", "jsonName": "serviceOriginAdded", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "oidcConfigurationInput",
+      "tsName": "OIDCConfigurationInput",
+      "fields": [
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Issuer", "jsonName": "issuer", "goType": "string", "tsType": "string" },
+        { "goName": "ClientID", "jsonName": "clientId", "goType": "string", "tsType": "string" },
+        { "goName": "ClientSecret", "jsonName": "clientSecret", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Scopes", "jsonName": "scopes", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "People", "jsonName": "people", "goType": "string", "tsType": "OIDCPeople", "optional": true },
+        { "goName": "Enforcement", "jsonName": "enforcement", "goType": "string", "tsType": "SAMLEnforcement", "optional": true },
+        { "goName": "AccountCreation", "jsonName": "accountCreation", "goType": "string", "tsType": "SAMLAccountCreation", "optional": true }
+      ]
+    },
+    {
+      "goName": "oidcProviderResponse",
+      "tsName": "OIDCProvider",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" },
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Issuer", "jsonName": "issuer", "goType": "string", "tsType": "string" },
+        { "goName": "ClientID", "jsonName": "clientId", "goType": "string", "tsType": "string" },
+        { "goName": "SecretConfigured", "jsonName": "secretConfigured", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Scopes", "jsonName": "scopes", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "People", "jsonName": "people", "goType": "string", "tsType": "OIDCPeople" },
+        { "goName": "Enforcement", "jsonName": "enforcement", "goType": "string", "tsType": "SAMLEnforcement" },
+        { "goName": "AccountCreation", "jsonName": "accountCreation", "goType": "string", "tsType": "SAMLAccountCreation" },
+        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
+        { "goName": "RegisteredRedirectURI", "jsonName": "registeredRedirectUri", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "RedirectAdded", "jsonName": "redirectAdded", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "oidcTrialStartResponse",
+      "tsName": "OIDCTrialStart",
+      "fields": [
+        { "goName": "TrialID", "jsonName": "trialId", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "ExpiresAt", "jsonName": "expiresAt", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "oidcTrialResponse",
+      "tsName": "OIDCTrial",
+      "fields": [
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "OIDCTrialStatus" },
+        { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "EmailVerified", "jsonName": "emailVerified", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Subject", "jsonName": "subject", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Outcome", "jsonName": "outcome", "goType": "string", "tsType": "OIDCTrialOutcome", "optional": true },
+        { "goName": "Account", "jsonName": "account", "goType": "*ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator | null", "optional": true },
+        { "goName": "Claims", "jsonName": "claims", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "GroupsClaim", "jsonName": "groupsClaim", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "GroupsProblem", "jsonName": "groupsProblem", "goType": "string", "tsType": "import(\"./enterpriseSCIMWire.generated\").SSODirectoryProblemCode", "optional": true },
+        { "goName": "UserinfoProblem", "jsonName": "userinfoProblem", "goType": "string", "tsType": "import(\"./enterpriseSCIMWire.generated\").SSODirectoryProblemCode", "optional": true },
+        { "goName": "UserinfoDetail", "jsonName": "userinfoDetail", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "ssoFindResponse",
+      "tsName": "SSOFind",
+      "fields": [
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" },
+        { "goName": "OrganizationID", "jsonName": "organizationId", "goType": "string", "tsType": "string" },
+        { "goName": "Method", "jsonName": "method", "goType": "string", "tsType": "SSOMethod" },
+        { "goName": "Provider", "jsonName": "provider", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

@@ -100,16 +100,19 @@ function asLeft(left: GraphRow["values"], now: GraphRow["values"]) {
 
 /**
  * Whether the row was changed here a moment ago and stands as that left it.
- * `now` is the row as its source holds it, none where it holds it no more;
- * where it is not given, the row's being changed here is enough. A value
+ * `now` finds the row as its source holds it, none where it holds it no more;
+ * where it is not given, the row's being changed here is enough. It is asked
+ * only of a row changed here: a table's lines compared after a large trash or
+ * paste looked every other row up through all the table's rows. A value
  * written here that has an automation write another of the row's is not how
  * this person left it: the row then moved by the automation's hand.
  */
-export function rowChangedHere(rowId: string, now?: { row: GraphRow | undefined }): boolean {
+export function rowChangedHere(rowId: string, now?: () => GraphRow | undefined): boolean {
   const kept = changed.get(rowId);
   if (!kept || performance.now() - kept.at > PLACED_MS) return false;
   if (!now || kept.values === undefined) return true;
-  return kept.values === null ? !now.row : Boolean(now.row) && asLeft(kept.values, now.row!.values);
+  const row = now();
+  return kept.values === null ? !row : Boolean(row) && asLeft(kept.values, row!.values);
 }
 
 /** When this person last set a view's order here, where that may still be placing its rows; else none. */

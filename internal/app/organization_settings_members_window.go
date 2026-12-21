@@ -139,10 +139,11 @@ func (read organizationSettingsMembersRead) takes(
 	if err != nil {
 		return nil, err
 	}
+	// Those who hold the role by a group may be given it themselves too.
 	return func(row storedOrganizationSettingsMemberName) bool {
 		member := organizationSettingsMember{
 			UserID: row.UserID, Role: row.Role, Status: row.Status,
-			AdminRoles: effectiveOrganizationAdminRoles(row.Role, held[row.UserID]),
+			AdminRoles: effectiveOrganizationAdminRoles(row.Role, held[row.UserID].Given),
 		}
 		applyOrganizationSettingsMemberCapabilities(&member, authorization)
 		return !read.Excluded[row.UserID] && member.CanManageAdminRoles && !slices.Contains(member.AdminRoles, read.AdminRole)

@@ -45,6 +45,7 @@ type davNode struct {
 	role   string
 	name   string
 	folder string // the folder an unmapped path's last name would go in
+	within string // the folder the path shows the item in: My Drive for one of the person's own in a folder they don't see
 }
 
 func (node davNode) collection() bool {
@@ -99,7 +100,7 @@ func (api *API) davResolve(ctx context.Context, q querier, person member, segmen
 		found := false
 		for _, child := range children {
 			if strings.EqualFold(child.name, name) {
-				at, found = davNode{kind: "item", item: child.item, role: child.role, name: child.name}, true
+				at, found = davNode{kind: "item", item: child.item, role: child.role, name: child.name, within: at.item.ID}, true
 				break
 			}
 		}

@@ -32,7 +32,11 @@ func (w *web) appsCollaboratorsSet(ctx context.Context, call *slackapi.Call) (sl
 	for _, person := range people {
 		users = append(users, person.PK)
 	}
-	return slackapi.Result{}, me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetCollaborators(app.ID, users, w.now()) })
+	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetCollaborators(app.ID, users, w.now()) }); err != nil {
+		return nil, err
+	}
+	// Who may set it up shows on its line.
+	return slackapi.Result{}, w.appsChanged(ctx, me)
 }
 
 // appsCollaborators are who looks after an app.
@@ -87,6 +91,18 @@ func (w *web) appsCollaborator(add bool) func(context.Context, *slackapi.Call) (
 		default:
 			look = slices.DeleteFunc(look, func(pk int64) bool { return pk == person.PK })
 		}
-		return slackapi.Result{}, me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetCollaborators(app.ID, look, w.now()) })
+		if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.SetCollaborators(app.ID, look, w.now()) }); err != nil {
+			return nil, err
+		}
+		return slackapi.Result{}, w.appsChanged(ctx, me)
 	}
+}
+
+// appsChanged tells the workspace's screens that an app's line in their list
+// is new or reads otherwise, however it was changed — on a screen, by an app
+// that manages apps, or through the API — so the lists read it again. It
+// answers nil, for a change that ends on it.
+func (w *web) appsChanged(ctx context.Context, me caller) error {
+	w.sendToWorkspace(ctx, me, map[string]any{"type": "apps_changed"})
+	return nil
 }

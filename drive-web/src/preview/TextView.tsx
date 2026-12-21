@@ -11,12 +11,14 @@ import { onlySeen, seenText } from "./seen";
 import { failureOf, type ViewerProps } from "./viewer";
 import { Waiting } from "./Waiting";
 
+/** The most lines written Markdown is numbered by; a longer text is shown with no numbers. */
+const NUMBERED_MOST = 10_000;
 /** The most rows a table draws; the rest are the download's. */
 const ROWS_MOST = 2000;
 /** The most columns a table draws, A to ZZ; the rest are the download's, as the rows past ROWS_MOST. */
 const COLUMNS_MOST = 702;
 
-export function TextView({ file, zoom, onDrawn, onFailed, as }: ViewerProps & { as: "text" | "markdown" | "table" }) {
+export function TextView({ file, zoom, onDrawn, onFailed, as }: ViewerProps & { as: "text" | "markdown" | "written" | "table" }) {
   const [read, setRead] = useState<{ text: string; cut: boolean } | null>(null);
   const tell = useRef({ onDrawn, onFailed });
   tell.current = { onDrawn, onFailed };
@@ -38,13 +40,28 @@ export function TextView({ file, zoom, onDrawn, onFailed, as }: ViewerProps & { 
   const size = { fontSize: `${zoom}%` };
   const note = read.cut && <p className="pv-cut">{t("preview.textCut", { size: formatSize(TEXT_MOST) })}</p>;
   if (as === "table") return <Table text={read.text} tabs={file.mimeType.startsWith("text/tab")} zoom={zoom} note={note} />;
+  // The band of a written text's numbers is as wide as the last of them.
+  const sized = as === "written" ? { ...size, "--digits": String(read.text.split("\n").length).length } : size;
   return (
-    <div className={as === "markdown" ? "pv-paper pv-markdown" : "pv-paper pv-text"}>
+    <div className={`pv-paper ${as === "markdown" ? "pv-markdown" : as === "written" ? "pv-markdown pv-written" : "pv-text"}`}>
       {note}
-      <div data-text="" style={size}>
-        {as === "markdown" ? <Markdown text={read.text} /> : read.text}
+      <div data-text="" style={sized}>
+        {as === "markdown" ? <Markdown text={read.text} /> : as === "written" ? <Numbered text={read.text} /> : read.text}
       </div>
     </div>
+  );
+}
+
+/** A text as it is written, its lines numbered, as the original's. The numbers are the page's, not the text's: what is picked, found and commented on is the text alone. */
+function Numbered({ text }: { text: string }) {
+  const lines = text.split("\n");
+  if (lines.length > NUMBERED_MOST) return <>{text}</>;
+  return (
+    <>
+      {lines.map((line, at) => (
+        <span key={at} className="pv-line" data-line={at + 1}>{at < lines.length - 1 ? `${line}\n` : line}</span>
+      ))}
+    </>
   );
 }
 

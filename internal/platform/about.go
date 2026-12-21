@@ -3,12 +3,12 @@ package platform
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/applisting"
 )
 
 // What an app says of itself for the people who choose it: why it uses each
@@ -30,9 +30,6 @@ const (
 	DeviceDesktop = "desktop"
 )
 
-// licensePattern is a license as an SPDX expression: MIT, Apache-2.0, (MIT OR GPL-3.0-or-later).
-var licensePattern = regexp.MustCompile(`^[A-Za-z0-9(][A-Za-z0-9.+\-() ]{0,99}$`)
-
 // checkAbout holds what an app says of itself to the rules.
 func (manifest Manifest) checkAbout() error {
 	for service, lines := range manifest.Why {
@@ -48,8 +45,9 @@ func (manifest Manifest) checkAbout() error {
 			return errors.New(`devices must name "mobile", "desktop" or both, each once`)
 		}
 	}
-	if manifest.License != "" && !licensePattern.MatchString(manifest.License) {
-		return errors.New("license must be an SPDX expression, such as MIT or Apache-2.0")
+	// The license in the one form both kinds of apps name it in (applisting).
+	if problem := applisting.LicenseProblem(manifest.License); problem != "" {
+		return errors.New(problem)
 	}
 	return checkLines("changes", manifest.Changes, maxChanges)
 }
@@ -85,7 +83,7 @@ func (manifest Manifest) Unlisted() []string {
 		missing = append(missing, `the devices it is made for (devices: "mobile", "desktop" or both)`)
 	}
 	if manifest.License == "" {
-		missing = append(missing, "its source's license (license, such as MIT)")
+		missing = append(missing, "its source's license (license, such as MIT, or LicenseRef-<name> for your own)")
 	}
 	if manifest.Changes["en"] == "" {
 		missing = append(missing, "what this version changed, in English (changes.en)")

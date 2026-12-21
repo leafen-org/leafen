@@ -16,6 +16,7 @@ import { asPartOfStep } from "../editor/pageUndo";
 import { errorField } from "@/lib/errorField";
 import { restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
 import { pageLookup } from "@/lib/pageIndex";
+import { useShowPageInTrash } from "@/lib/pageShownInTrash";
 
 /**
  * The banner on a page in the trash: who moved
@@ -51,6 +52,7 @@ export function PageTrashBanner({
   const { t } = useTranslation(["trashView"]);
   const { notify } = useProductToast();
   const underWay = useDeletionUnderWay();
+  useShowPageInTrash(page.id); // What it couldn't send is asked a while before it is let go (refusedTextLetGo.ts).
 
   const nested = trashRoot.id !== page.id;
   const toPrivate = nested || restoresToPrivatePages(page, pageLookup(pages ?? []));

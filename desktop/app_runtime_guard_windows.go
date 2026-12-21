@@ -14,8 +14,11 @@ import (
 // MessageCallback, and MessageWithAdditionalObjectsCallback for one that
 // carries files), which take every page's as the app's. Each is told here
 // first, and a message posted by a page that isn't one of the app's own —
-// a server's page the window visits (service_visit.go), a site in it — goes
-// no further (app_runtime_guard.go ownPageMessage).
+// a server's page in a tab (window_tabs.go), a site in it — goes
+// no further (app_runtime_guard.go ownPageMessage). Neither does what the
+// window's own page says of the tabs' keys, which is the tabs'
+// (window_tabs_windows_keys.go), nor of being drawn
+// (window_tabs_windows_owncover.go).
 
 // The page that posted a message, in ICoreWebView2WebMessageReceivedEventArgs'
 // method table (WebView2.h).
@@ -47,7 +50,7 @@ func guardPageMessages(window *application.WebviewWindow) {
 				return nil
 			}
 			source, ok := argsAddress((*comObject)(args[2].UnsafePointer()), webMessageArgsGetSource)
-			if !ok || !ownPageMessage(source) {
+			if !ok || !ownPageMessage(source) || tookKeyLetBy(&ownPageKeys.offered, args[0].String()) || tookOwnPageDrawn(window, args[0].String()) {
 				return nil
 			}
 			return wails.Call(args)

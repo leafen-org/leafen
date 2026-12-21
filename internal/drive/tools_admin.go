@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
+	"leafen.org/leafen/internal/directory"
 )
 
 // adminTools are the drive's admin console as tools, each a request to the
@@ -21,17 +21,13 @@ import (
 // whom files are shared with and people find is directoryTools', a group of
 // its own.
 func adminTools() []agenttools.Tool {
-	units := directoryAt.Directory + "customer/my_customer/orgunits"
+	// unitPath is a unit's path under the top, as the directory's routes take it.
 	unitPath := func(path string) (string, error) {
 		path = strings.Trim(path, "/")
 		if path == "" {
 			return "", errors.New("give orgUnitPath, such as /Sales/East (the top unit can't be changed here)")
 		}
-		parts := strings.Split(path, "/")
-		for at, part := range parts {
-			parts[at] = url.PathEscape(part)
-		}
-		return units + "/" + strings.Join(parts, "/"), nil
+		return path, nil
 	}
 	return append(adminReads(), []agenttools.Tool{
 		{
@@ -47,7 +43,8 @@ func adminTools() []agenttools.Tool {
 				if in.UserKey == "" || in.OrgUnitPath == "" {
 					return nil, errors.New("give userKey and orgUnitPath")
 				}
-				return toolRequest(ctx, http.MethodPatch, directoryAt.Directory+"users/"+url.PathEscape(in.UserKey), url.Values{}, map[string]any{"orgUnitPath": in.OrgUnitPath}, "")
+				return toolRequest(ctx, usersPatchHTTPMethod, routed(usersPatchPath, in.UserKey), url.Values{},
+					inOrder{userChangeWire{OrgUnitPath: &in.OrgUnitPath}}, "")
 			},
 		},
 		{
@@ -64,11 +61,8 @@ func adminTools() []agenttools.Tool {
 				if in.ParentOrgUnitPath == "" {
 					in.ParentOrgUnitPath = "/"
 				}
-				body := map[string]any{"name": in.Name, "parentOrgUnitPath": in.ParentOrgUnitPath}
-				if in.Description != "" {
-					body["description"] = in.Description
-				}
-				return toolRequest(ctx, http.MethodPost, units, url.Values{}, body, "")
+				return toolRequest(ctx, orgunitsInsertHTTPMethod, routed(orgunitsInsertPath, "my_customer"), url.Values{},
+					inOrder{orgUnitChangeWire{Name: &in.Name, ParentOrgUnitPath: &in.ParentOrgUnitPath, Description: given(in.Description)}}, "")
 			},
 		},
 		{
@@ -86,19 +80,11 @@ func adminTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				body := map[string]any{}
-				set := func(name, value string) {
-					if value != "" {
-						body[name] = value
-					}
-				}
-				set("name", in.Name)
-				set("description", in.Description)
-				set("parentOrgUnitPath", in.ParentOrgUnitPath)
-				if len(body) == 0 {
+				change := orgUnitChangeWire{Name: given(in.Name), Description: given(in.Description), ParentOrgUnitPath: given(in.ParentOrgUnitPath)}
+				if change == (orgUnitChangeWire{}) {
 					return nil, errors.New("give what changes: name, description or parentOrgUnitPath")
 				}
-				return toolRequest(ctx, http.MethodPatch, path, url.Values{}, body, "")
+				return toolRequest(ctx, orgunitsPatchHTTPMethod, routed(orgunitsPatchPath, "my_customer", path), url.Values{}, inOrder{change}, "")
 			},
 		},
 		{
@@ -115,7 +101,7 @@ func adminTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodDelete, path, url.Values{}, nil, "")
+				return toolRequest(ctx, orgunitsDeleteHTTPMethod, routed(orgunitsDeletePath, "my_customer", path), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -132,8 +118,8 @@ func adminTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				body := map[string]any{"policyQuery": map[string]any{"orgUnit": in.OrgUnit, "group": in.Group}, "setting": map[string]any{"type": in.Type, "value": in.Value}}
-				return toolRequest(ctx, http.MethodPost, directoryAt.Policies, url.Values{}, body, "")
+				body := policyChangeWire{PolicyQuery: policyChangeQueryWire{OrgUnit: in.OrgUnit, Group: in.Group}, Setting: policySettingWire{Type: in.Type, Value: in.Value}}
+				return toolRequest(ctx, policiesSetHTTPMethod, policiesSetPath, url.Values{}, inOrder{body}, "")
 			},
 		},
 		{
@@ -154,7 +140,7 @@ func adminTools() []agenttools.Tool {
 				if in.Type == "" || len(in.GroupIDs) == 0 {
 					return nil, errors.New("give type and groupIds")
 				}
-				return toolRequest(ctx, http.MethodPut, directoryAt.Priorities, url.Values{}, map[string]any{"type": in.Type, "groups": in.GroupIDs}, "")
+				return toolRequest(ctx, groupPrioritiesPutHTTPMethod, groupPrioritiesPutPath, url.Values{}, inOrder{groupPrioritiesWire{Groups: in.GroupIDs, Type: in.Type}}, "")
 			},
 		},
 		{
@@ -170,7 +156,7 @@ func adminTools() []agenttools.Tool {
 				if in.Name == "" {
 					return nil, errors.New("give name, the policy's name")
 				}
-				return toolRequest(ctx, http.MethodDelete, directoryAt.Policies+"/"+url.PathEscape(in.Name), url.Values{}, nil, "")
+				return toolRequest(ctx, policiesDeleteHTTPMethod, routed(policiesDeletePath, in.Name), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -187,8 +173,8 @@ func adminTools() []agenttools.Tool {
 				if in.OldOwnerUserID == "" || in.NewOwnerUserID == "" {
 					return nil, errors.New("give oldOwnerUserId and newOwnerUserId")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.TransferRoot+"transfers", url.Values{},
-					map[string]any{"oldOwnerUserId": in.OldOwnerUserID, "newOwnerUserId": in.NewOwnerUserID}, "")
+				return toolRequest(ctx, transfersInsertHTTPMethod, transfersInsertPath, url.Values{},
+					inOrder{dataTransferInsertWire{OldOwnerUserID: in.OldOwnerUserID, NewOwnerUserID: in.NewOwnerUserID}}, "")
 			},
 		},
 		{
@@ -206,7 +192,7 @@ func adminTools() []agenttools.Tool {
 				if in.UserKey == "" {
 					return nil, errors.New("give userKey, the person's email address or id")
 				}
-				return toolRequest(ctx, http.MethodPost, "/drive/admin/leafen/v1/users/"+url.PathEscape(in.UserKey)+":restoreData", url.Values{}, span(in.From, in.To), "")
+				return toolRequest(ctx, usersRestoreDataHTTPMethod, routed(usersRestoreDataPath, in.UserKey), url.Values{}, span(in.From, in.To), "")
 			},
 		},
 		{
@@ -227,9 +213,10 @@ func adminTools() []agenttools.Tool {
 					return nil, errors.New("give driveId, the shared drive's id")
 				}
 				if in.Files {
-					return toolRequest(ctx, http.MethodPost, adminDrivesPath+"/"+url.PathEscape(in.DriveID)+"/data:restore", url.Values{}, span(in.From, in.To), "")
+					return toolRequest(ctx, sharedDrivesRestoreDataHTTPMethod, routed(sharedDrivesRestoreDataPath, in.DriveID), url.Values{}, span(in.From, in.To), "")
 				}
-				return toolRequest(ctx, http.MethodPost, adminDrivesPath+"/"+url.PathEscape(in.DriveID)+":restore", url.Values{}, map[string]any{}, "")
+				// Bringing a drive back takes nothing, as an empty object.
+				return toolRequest(ctx, adminDrivesRestoreHTTPMethod, routed(adminDrivesRestorePath, in.DriveID), url.Values{}, struct{}{}, "")
 			},
 		},
 		{
@@ -246,8 +233,9 @@ func adminTools() []agenttools.Tool {
 					return nil, errors.New("give driveId and orgUnitId")
 				}
 				unit := unitID(in.OrgUnitID)
-				return toolRequest(ctx, http.MethodPost, "/drive/v1/orgUnits/"+url.PathEscape(unit)+"/memberships/shared_drive;"+url.PathEscape(in.DriveID)+":move",
-					url.Values{}, map[string]any{"destinationOrgUnit": "orgUnits/" + unit}, "")
+				// The membership is the drive's, its id written after shared_drive; as it is.
+				at := strings.NewReplacer("{unit}", url.PathEscape(unit), "{membership}", "shared_drive;"+url.PathEscape(in.DriveID)).Replace(orgUnitsMembershipsMovePath)
+				return toolRequest(ctx, orgUnitsMembershipsMoveHTTPMethod, at, url.Values{}, inOrder{membershipMoveWire{DestinationOrgUnit: "orgUnits/" + unit}}, "")
 			},
 		},
 	}...)
@@ -258,7 +246,7 @@ func adminTools() []agenttools.Tool {
 func settingAsked(arguments json.RawMessage) (asked struct {
 	OrgUnitID, GroupID, Type string
 	OrgUnit, Group           string
-	Value                    map[string]any
+	Value                    directory.Values
 }, err error) {
 	if err := decode(arguments, &asked); err != nil {
 		return asked, err
@@ -275,10 +263,6 @@ func settingAsked(arguments json.RawMessage) (asked struct {
 	return asked, nil
 }
 
-// adminDrivesPath is where the admin console reaches the organization's
-// shared drives.
-const adminDrivesPath = "/drive/admin/leafen/v1/sharedDrives"
-
 // unitID is an org unit's bare ID from any way Google's APIs write one: the
 // Directory API's "id:…", as the list of units gives it, or the Cloud
 // Identity API's "orgUnits/…".
@@ -286,14 +270,15 @@ func unitID(given string) string {
 	return strings.TrimPrefix(strings.TrimPrefix(given, "orgUnits/"), "id:")
 }
 
-// span is a restore's span, its times as given.
-func span(from, to string) map[string]any {
-	body := map[string]any{}
-	if from != "" {
-		body["from"] = from
+// given is a field a tool's caller gave, nil for one left out.
+func given(value string) *string {
+	if value == "" {
+		return nil
 	}
-	if to != "" {
-		body["to"] = to
-	}
-	return body
+	return &value
+}
+
+// span is a restore's span, its times as given ("" for the drive's own).
+func span(from, to string) inOrder {
+	return inOrder{restoreSpan{From: from, To: to}}
 }

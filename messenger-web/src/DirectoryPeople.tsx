@@ -1,6 +1,5 @@
 // The directory's people, as Slack's: a search over names, titles and
-// addresses, filters (a title, the kind of account, new teammates and work
-// anniversaries), the order, and a card a person — their photo, name,
+// addresses, filters (a title, and those of 더 보기 — PeopleKinds.tsx), the order, and a card a person — their photo, name,
 // whether they are active, and their title; one's own says so and offers to
 // edit it. A card opens the person's profile beside the directory.
 import { useContext, useMemo, useState } from "react";
@@ -9,51 +8,25 @@ import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { searchedWords } from "./peopleNames";
 import { PresenceMark, StatusEmoji } from "./Presence";
+import { usePeopleKinds } from "./PeopleKinds";
 import { Pick } from "./Pick";
 import { Avatar } from "./ui";
 import { PeopleContext, type User } from "./usePeople";
 import type { Words } from "./words";
 
-type Kind = "all" | "deactivated" | "owners" | "admins" | "members" | "guests";
 type Sort = "recommended" | "az" | "za";
-type Mark = "new" | "anniversary";
 
-const nameOf = (user: User) => user.profile?.display_name || user.profile?.real_name || user.real_name || user.name || user.id;
-
-// Within how many days a start counts as new, and an anniversary as near.
-const NEW_DAYS = 30;
-const NEAR_DAYS = 7;
-const DAY = 86_400_000;
-
-function marked(user: User, mark: Mark, now = new Date()): boolean {
-  const start = user.profile?.start_date;
-  if (!start) return false;
-  const at = new Date(`${start}T00:00`);
-  if (mark === "new") return now.getTime() - at.getTime() < NEW_DAYS * DAY && at.getTime() - now.getTime() < NEAR_DAYS * DAY;
-  const year = new Date(now.getFullYear(), at.getMonth(), at.getDate());
-  return at.getFullYear() < now.getFullYear() && Math.abs(year.getTime() - now.getTime()) < NEAR_DAYS * DAY;
-}
-
-function isKind(user: User, kind: Kind): boolean {
-  if (kind === "deactivated") return Boolean(user.deleted);
-  if (user.deleted) return false;
-  const guest = Boolean(user.is_restricted || user.is_ultra_restricted);
-  if (kind === "owners") return Boolean(user.is_owner);
-  if (kind === "admins") return Boolean(user.is_admin) && !user.is_owner;
-  if (kind === "guests") return guest;
-  return kind === "all" || (!guest && !user.is_admin);
-}
+export const nameOf = (user: User) => user.profile?.display_name || user.profile?.real_name || user.real_name || user.name || user.id;
 
 /** outside keeps to the people of other organizations (the "외부" tab). */
 export function DirectoryPeople(props: { t: Words; language: string; me: string; query: string; recent: string[]; outside?: boolean }) {
   const { t, language, me } = props;
   const people = useContext(PeopleContext);
   const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<Kind>("all");
-  const [marks, setMarks] = useState<Mark[]>([]);
+  const kinds = usePeopleKinds(t, people.users);
   const [sort, setSort] = useState<Sort>("recommended");
   const [open, setOpen] = useState<"title" | "more" | null>(null);
-  const narrowed = Boolean(title.trim()) || kind !== "all" || marks.length > 0;
+  const narrowed = Boolean(title.trim()) || kinds.count > 0;
 
   const shown = useMemo(() => {
     const wanted = props.query.trim().toLowerCase();
@@ -69,23 +42,11 @@ export function DirectoryPeople(props: { t: Words; language: string; me: string;
         // What their fields shown in search say finds them too (peopleNames.ts).
         const found = [profile.display_name, profile.real_name, user.real_name, profile.title, profile.email, ...searchedWords(user.id)].some((value) => value?.toLowerCase().includes(wanted));
         return (!props.outside || Boolean(user.is_external)) && (!wanted || found) && (!words || profile.title?.toLowerCase().includes(words)) &&
-          isKind(user, kind) && marks.every((mark) => marked(user, mark));
+          kinds.keeps(user);
       })
       .sort((a, b) => (sort === "az" ? byName(a, b) : sort === "za" ? byName(b, a) : Math.sign(near(a) - near(b) || 0) || byName(a, b)));
-  }, [people.users, props.query, title, kind, marks, sort, language, me, props.recent, props.outside]);
+  }, [people.users, props.query, title, kinds.key, sort, language, me, props.recent, props.outside]);
 
-  const KINDS: [Kind, string][] = [
-    ["deactivated", t("kindDeactivated")],
-    ["all", t("kindAll")],
-    ["owners", t("kindOwners")],
-    ["admins", t("kindAdmins")],
-    ["members", t("kindMembers")],
-    ["guests", t("kindGuests")],
-  ];
-  const MARKS: [Mark, string][] = [
-    ["new", t("newTeammates")],
-    ["anniversary", t("workAnniversary")],
-  ];
   return (
     <>
       <div className="m-filters">
@@ -109,7 +70,7 @@ export function DirectoryPeople(props: { t: Words; language: string; me: string;
         <span className="m-pick">
           <button
             type="button"
-            className={`m-pick-button${kind !== "all" || marks.length ? " m-pressed" : ""}`}
+            className={`m-pick-button${kinds.count > 0 ? " m-pressed" : ""}`}
             aria-expanded={open === "more"}
             onClick={() => setOpen(open === "more" ? null : "more")}
           >
@@ -120,34 +81,12 @@ export function DirectoryPeople(props: { t: Words; language: string; me: string;
           {open === "more" && (
             <>
               <div className="m-menu-catch" role="presentation" onClick={() => setOpen(null)} />
-              <div className="m-menu m-pick-menu" role="menu">
-                <div className="m-menu-group">{t("accountKind")}</div>
-                {KINDS.map(([value, label]) => (
-                  <button key={value} type="button" role="menuitemradio" aria-checked={kind === value} onClick={() => setKind(value)}>
-                    <span className="m-pick-check">{kind === value && <I.Check size={14} />}</span>
-                    <span>{label}</span>
-                  </button>
-                ))}
-                <div className="m-menu-line" role="separator" />
-                <div className="m-menu-group">{t("celebrations")}</div>
-                {MARKS.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={marks.includes(value)}
-                    onClick={() => setMarks((now) => (now.includes(value) ? now.filter((one) => one !== value) : [...now, value]))}
-                  >
-                    <span className="m-pick-check">{marks.includes(value) && <I.Check size={14} />}</span>
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
+              <div className="m-menu m-pick-menu m-pick-kinds" role="menu">{kinds.rows}</div>
             </>
           )}
         </span>
         {narrowed && (
-          <button type="button" className="m-link-button" onClick={() => (setTitle(""), setKind("all"), setMarks([]))}>{t("resetFilters")}</button>
+          <button type="button" className="m-link-button" onClick={() => (setTitle(""), kinds.clear())}>{t("resetFilters")}</button>
         )}
         <span className="m-filters-end">
           <Pick<Sort> right value={sort} onPick={setSort} items={[["recommended", t("sortRecommended")], ["az", t("sortAZ")], ["za", t("sortZA")]]} />

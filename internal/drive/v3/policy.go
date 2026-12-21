@@ -30,6 +30,7 @@ const (
 	targetAudiences      = "drive_and_docs.target_audiences"
 	templatesSetting     = "drive_and_docs.templates"
 	defaultTemplates     = "drive_and_docs.default_templates"
+	userTakeout          = "drive_and_docs.user_takeout"
 )
 
 // Settings are the drive's settings, as a new Google Workspace has them.
@@ -83,6 +84,9 @@ func Settings(shared *directory.Directory) []directory.Setting {
 			Words: map[string][]string{"submission": {"OPEN", "MODERATED", "RESTRICTED"}}},
 		// The default template of each kind of file, by its ID (default_templates.go).
 		{Type: defaultTemplates, Defaults: directory.Values{"presentation": ""}},
+		// Whether people take all they keep in My Drive out at once (takeout.go),
+		// as Google Takeout's own control for Drive.
+		{Type: userTakeout, Defaults: directory.Values{"takeoutStatus": "ENABLED"}, Words: map[string][]string{"takeoutStatus": {"ENABLED", "DISABLED"}}},
 	}, personSettings()...)
 }
 
@@ -367,6 +371,16 @@ func (api *API) signaturesAllowed(ctx context.Context, userID string) (bool, err
 		return false, err
 	}
 	return values.Flag("allowRequestingSignatures"), nil
+}
+
+// takeoutAllowed says whether the organization lets the person export all they
+// keep in My Drive at once.
+func (api *API) takeoutAllowed(ctx context.Context, userID string) (bool, error) {
+	values, err := api.directory.SettingFor(ctx, userID, userTakeout)
+	if err != nil {
+		return false, err
+	}
+	return values.Word("takeoutStatus") != "DISABLED", nil
 }
 
 // serviceAllows says whether the person has the drive on, and, for a

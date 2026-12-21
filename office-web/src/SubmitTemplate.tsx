@@ -1,6 +1,7 @@
 // The original's Submit a template window: the file, whether a copy of it
 // goes in its place, and the category — its picker the home's own Open a file.
 import { useState } from "react";
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { CaretDownIcon, CloseIcon } from "@leafen/shared-web/icons";
 import { t } from "./i18n";
 import { kindInfo, type HomeKind } from "./kinds";
@@ -24,7 +25,7 @@ export function SubmitTemplate({ kind, language, gallery, onClose, onDone }: {
     setPicking(false);
     setFailed("");
     const may = await mayGive(chosen.id).catch(() => ({ canShare: true, canCopy: true }));
-    if (!may.canCopy) return setFailed(t("gallery.cantCopy", { name: chosen.name }));
+    if (!may.canCopy) return setFailed(t("gallery.cantCopy", { name: fileNameInLine(chosen.name) }));
     setFile(chosen);
     setOnly(!may.canShare);
     if (!may.canShare) setCopy(true);

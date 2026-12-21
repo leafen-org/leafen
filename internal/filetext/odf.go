@@ -49,6 +49,9 @@ func odfText(archive *zip.Reader, kind string, collected *textCollector) error {
 		}
 		switch element := token.(type) {
 		case xml.StartElement:
+			if suggestedEdits[element.Name.Space+":"+element.Name.Local] {
+				collected.suggested = true
+			}
 			switch element.Name.Local {
 			case "table":
 				for _, attribute := range element.Attr {

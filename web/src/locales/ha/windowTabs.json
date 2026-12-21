@@ -1,0 +1,47 @@
+{
+  "tabs": "Shafuka",
+  "home": "Gida",
+  "newTab": "Sabon shafi",
+  "allTabs": "Duk shafuka",
+  "find": "Nemo shafi",
+  "noneFound": "Babu shafin da ya dace",
+  "pin": "Liƙe",
+  "unpin": "Cire liƙe",
+  "duplicate": "Kwafi",
+  "openOnWeb": "Buɗe a yanar gizo",
+  "close": "Rufe",
+  "closeOthers": "Rufe duk sauran shafuka",
+  "reopen": "Sake buɗe rufaffen shafi",
+  "closeName": "Rufe {{name}}",
+  "menuOf": "Menu na shafin {{name}}",
+  "pinnedName": "{{name}}, an liƙe",
+  "saving": "Ana ajiyewa",
+  "unread_one": "{{count}} ba a karanta ba",
+  "unread_other": "{{count}} ba a karanta su ba",
+  "offline": "Ba a kan layi · Abin da kuka rubuta yana kan wannan kwamfuta.",
+  "failed": "Ba a iya haɗawa da sabar.",
+  "again": "Sake gwadawa",
+  "asks": {
+    "keep": "Bar shi a buɗe",
+    "call": {
+      "title": "Kuna cikin kira",
+      "detail": "Rufe shafin yana kawo ƙarshen kiran.",
+      "close": "Ƙare, rufe"
+    },
+    "upload": {
+      "title": "Ana ci gaba da loda fayiloli",
+      "detail": "Sauran ba za a loda su ba.",
+      "close": "Dakatar, rufe"
+    },
+    "unsaved": {
+      "title": "Akwai wani abu a nan da ba a ajiye shi ba",
+      "detail": "Idan kuka rufe shafin, zai ɓace.",
+      "close": "Yi watsi, rufe"
+    },
+    "ending": {
+      "title": "Akwai wani abu a nan da ba a ajiye shi ba",
+      "detail": "Idan kuka fita daga manhajar, zai ɓace.",
+      "close": "Yi watsi, fita"
+    }
+  }
+}

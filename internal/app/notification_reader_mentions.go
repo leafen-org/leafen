@@ -148,6 +148,9 @@ func noticeRowTitleSpans(app core.App, ids []any) map[string][]graphTextSpan {
 			}
 		}
 	}
+	for pageID, spans := range linkedPagesSourceSpans(app, pages) {
+		found[pageID] = spans
+	}
 	return found
 }
 
@@ -239,7 +242,7 @@ func notificationEmailItemsAsRead(app core.App, readerID string, items []storedN
 	for _, item := range items {
 		ids = append(ids, named(item))
 	}
-	kinds, err := loadPageNameKinds(app, ids)
+	kinds, err := loadPageNameKinds(app, readerCloser(app, readerID), ids)
 	// dropped read: words of a mail only; unread, the lines keep their kept words
 	if err != nil {
 		return

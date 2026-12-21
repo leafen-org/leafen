@@ -27,7 +27,10 @@ type saying struct {
 	subtype   string
 	// client is the ID its sender's screen gave it.
 	client string
-	marks  int
+	// once has it said once however often its sender's screen sends it under
+	// that ID (store.ErrSentAlready).
+	once  bool
+	marks int
 	// author and bot are who says it where that is not the caller: a
 	// workflow's bot.
 	author store.User
@@ -38,24 +41,51 @@ type saying struct {
 	brought bool
 	// written runs once it is kept, before its people hear of it.
 	written func()
+	// plain says its links unfold into no cards: an installed app's, or one
+	// sent with unfurl_links false — told to the host of a channel another
+	// server keeps, which unfolds them.
+	plain bool
 }
 
 // maySay refuses what may not be said in a conversation by its writer — too
-// long, kept from them by the channel's rules, calling everyone where they
-// may not — and looks the rest over by the rules on what must not leak.
-func (w *web) maySay(ctx context.Context, me caller, channel store.Channel, said saying) (caught, error) {
+// long, kept from them by the channel's rules —, leaves a call on everyone
+// they may not make there as words (mayCall, uncalled), and looks the rest
+// over by the rules on what must not leak.
+func (w *web) maySay(ctx context.Context, me caller, channel store.Channel, said *saying) (caught, error) {
 	if tooLong(said.text) {
 		return caught{}, slackapi.Refuse("msg_too_long")
 	}
-	if err := w.mayPost(ctx, me, channel, said.thread != 0, said.broadcast, said.text); err != nil {
+	if err := w.mayPost(ctx, me, channel, said.thread != 0, said.broadcast); err != nil {
 		return caught{}, err
 	}
-	if me.app == "" && !me.itself && callsEveryone.MatchString(said.text) {
-		if err := w.mayCallEveryone(ctx, me, said.text); err != nil {
-			return caught{}, err
+	// What it says as it is kept: its blocks' words where it gave none; a
+	// call its writer may not make there stays as its words (calls_plain.go).
+	text, blocks, err := w.uncalled(ctx, me, channel, said.text, said.blocks)
+	if err != nil {
+		return caught{}, err
+	}
+	said.text, said.blocks = text, blocks
+	return w.looked(ctx, me, channel, *said)
+}
+
+// mayCall refuses @channel, @here and @everyone in a message's words where
+// they may not be called — by the channel's rules, the writer's kind of
+// account, the workspace's rule of who calls everyone, a frontline member's
+// limits (with a user group they aren't in) —, one rule for a
+// message said, one being written and a message changed to call them.
+func (w *web) mayCall(ctx context.Context, me caller, channel store.Channel, text string) error {
+	if err := w.channelCalls(ctx, me, channel, text); err != nil {
+		return err
+	}
+	if err := w.mayCallHere(ctx, me, text); err != nil {
+		return err
+	}
+	if me.app == "" && !me.itself && callsEveryone.MatchString(text) {
+		if err := w.mayCallEveryone(ctx, me, text); err != nil {
+			return err
 		}
 	}
-	return w.looked(ctx, me, channel, said.text, said.blocks)
+	return w.frontlineCalls(ctx, me, text)
 }
 
 // callsEveryone finds a call on everyone in a message's text.
@@ -111,7 +141,7 @@ func (w *web) refuseCaught(ctx context.Context, me caller, found caught) error {
 // sender reads — and told its people, or sent to the server keeping the
 // conversation. It is the message as it stands then, and as it is told.
 func (w *web) say(ctx context.Context, me caller, channel store.Channel, said saying, also func(*store.Writer, int64) error) (store.Stored, messageWire, error) {
-	seen, err := w.maySay(ctx, me, channel, said)
+	seen, err := w.maySay(ctx, me, channel, &said)
 	if err != nil {
 		return store.Stored{}, messageWire{}, err
 	}
@@ -153,6 +183,19 @@ func (w *web) say(ctx context.Context, me caller, channel store.Channel, said sa
 	if said.written != nil {
 		said.written()
 	}
+	stands, told, err := w.standing(ctx, me, channel, ts)
+	if err != nil {
+		return store.Stored{}, messageWire{}, err
+	}
+	w.sendMessage(ctx, me, channel, slackapi.Fields(told))
+	w.tellCaught(ctx, me, seen)
+	told.goesOut()
+	return stands, told, nil
+}
+
+// standing is a message as it stands in its conversation, and as its people
+// are told of it.
+func (w *web) standing(ctx context.Context, me caller, channel store.Channel, ts int64) (store.Stored, messageWire, error) {
 	stands, err := me.data.Message(ctx, channel.PK, ts)
 	if err != nil {
 		return store.Stored{}, messageWire{}, err
@@ -163,9 +206,11 @@ func (w *web) say(ctx context.Context, me caller, channel store.Channel, said sa
 	}
 	record := messageRecord(stands, people, me.workspace.ID)
 	w.filesOn(ctx, stands, &record, people)
-	w.sendMessage(ctx, me, channel, slackapi.Fields(record))
-	w.tellCaught(ctx, me, seen)
-	return stands, record, nil
+	told := []messageWire{record}
+	if err := w.rootsOn(ctx, me, channel, told); err != nil {
+		return store.Stored{}, messageWire{}, err
+	}
+	return stands, told[0], nil
 }
 
 // by is who says it.
@@ -179,7 +224,7 @@ func (said saying) by(me caller) int64 {
 // message is what is said as the store keeps it.
 func (said saying) message(me caller, channel store.Channel) store.Message {
 	message := store.Message{Conversation: channel.PK, User: me.user.PK, Bot: me.bot, ThreadTS: said.thread, Broadcast: said.broadcast, Subtype: said.subtype,
-		Text: said.text, Blocks: said.blocks, Attachments: said.attachments, Metadata: said.metadata, ClientMsgID: said.client, Marks: said.marks}
+		Text: said.text, Blocks: said.blocks, Attachments: said.attachments, Metadata: said.metadata, ClientMsgID: said.client, Once: said.once, Marks: said.marks}
 	if said.author.PK != 0 {
 		message.User, message.Bot = said.author.PK, said.bot
 	}
@@ -187,4 +232,26 @@ func (said saying) message(me caller, channel store.Channel) store.Message {
 		message.Subtype = "thread_broadcast"
 	}
 	return message
+}
+
+// saidAlready answers with the message the caller's screen sent here under
+// an ID before, nil when there was none — or, only asked whether there was,
+// that none was found. One deleted since isn't made to stand again.
+func (w *web) saidAlready(ctx context.Context, me caller, channel store.Channel, client string, asked bool) (slackapi.Result, error) {
+	ts, gone, err := me.data.SentAs(ctx, channel.PK, me.user.PK, client)
+	if err == nil && gone {
+		return nil, slackapi.Refuse("message_deleted")
+	}
+	if err == nil && ts == 0 && asked {
+		return nil, slackapi.Refuse("message_not_found")
+	}
+	if err != nil || ts == 0 {
+		return nil, err
+	}
+	stands, object, err := w.standing(ctx, me, channel, ts)
+	if err != nil {
+		return nil, err
+	}
+	object.goesOut()
+	return slackapi.Answer(chatPostMessageAnswer{Channel: channel.ID, TS: store.TS(stands.TS), Message: object}), nil
 }

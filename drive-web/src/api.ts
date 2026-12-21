@@ -5,15 +5,24 @@ import { readShownText } from "@leafen/shared-web/readText";
 import { serverPath, serverUrl } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import {
-  DRIVE_FIELDS, FILE_FIELDS, FOLDER, SHORTCUT, type About, type Activity, type Approval, type Change, type DriveFile,
-  type Group, type InboxItem, type Permission, type Person, type RestrictionsChange, type Revision, type Settings,
-  type SharedDrive, type Workspace,
+  DRIVE_FIELDS, FILE_FIELDS, FOLDER, SHORTCUT, type About, type Approval, type ApprovalList, type ApprovalStart, type DriveFile,
+  type Inbox, type Permission, type PersonList, type Revision, type Settings, type SettingsChange,
+  type SharedDrive, type Workspace, type WorkspaceChange, type WorkspaceList,
 } from "./driveTypes";
-import type { ListAccessProposalsResponse } from "./accessProposalsWire.generated";
+import type { CreateAccessProposalRequest, ListAccessProposalsResponse, ResolveAccessProposalRequest } from "./accessProposalsWire.generated";
+import type { DriveChange } from "./drivesWire.generated";
+import type { PermissionChange } from "./permissionsWire.generated";
+import type { QueryDriveActivityRequest, QueryDriveActivityResponse } from "./activityWire.generated";
+import type { Caption, CaptionChange, CaptionList } from "./captionsWire.generated";
+import { personNow, signInOf } from "./asPerson";
 import { onceConsoleOpen, withHeaders, type Again } from "./admin/consoleOpen";
+import type { Archive, ArchiveRequest, ContentLink } from "./downloadsWire.generated";
 import type { DriveList } from "./drivesWire.generated";
-import type { FileList } from "./filesWire.generated";
+import type { FileChange, FileList } from "./filesWire.generated";
 import type { PermissionList } from "./permissionsWire.generated";
+import type { RevisionChange, RevisionList } from "./revisionsWire.generated";
+import type { Search, SearchList } from "./searchesWire.generated";
+import type { VersionChangeList, VersionCounts, VersionRestore, VersionRestored } from "./versionsWire.generated";
 import { answer, ApiError } from "./refusals";
 import { together } from "./together";
 import { resumable } from "./upload";
@@ -33,12 +42,12 @@ export function onSignedOut(listener: (token: string) => void): () => void {
 let answered: (response: Response) => void = () => undefined;
 export const onAnswer = (listener: (response: Response) => void): void => void (answered = listener);
 
-/** Calls the drive, signed in, and gives its answer. */
-export function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Calls the drive, signed in — or as `person`, for a part of what they began (asPerson.ts) — and gives its answer. */
+export async function call<T>(path: string, init: RequestInit = {}, person?: string): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const token = loadSession()?.token;
-  const ask: Again = (more) => fetchSignedIn(path, withHeaders({ ...init, headers }, more ?? {}));
+  const ask: Again = (more) => fetchSignedIn(path, withHeaders({ ...init, headers }, more ?? {}), person === undefined ? loadSession() : signInOf(person));
   return ask().then((response) => (response.status === 403 ? onceConsoleOpen(response, ask) : response)).then((response) => {
     if (response.status === 401 && token && loadSession()?.token === token) signedOut(token);
     answered(response);
@@ -47,12 +56,10 @@ export function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /** A film's caption track (api.captions). */
-export type CaptionTrack = {
-  id: string; language: string; name: string; fileName: string; format: string; enabled: boolean; createdTime: string; modifiedTime: string;
-  author: { displayName: string; emailAddress: string; me: boolean };
-};
+/** A film's caption track, as one signed in reads it: every field (contracts/drive-captions-wire.json). */
+export type CaptionTrack = Required<Caption>;
 /** A track as it is given: its language, its title, whether viewers see it, and its file — one in the drive, or its text with its name. */
-export type CaptionInput = { language: string; name: string; enabled?: boolean; sourceFileId?: string; content?: string; fileName?: string };
+export type CaptionInput = CaptionChange;
 
 /** As whom a shared drive is asked of: as its member, or as the administrator, who manages every one. */
 export type Asking = { useDomainAdminAccess?: boolean };
@@ -128,7 +135,7 @@ type Drives = Partial<Omit<DriveList, "drives">> & { drives: SharedDrive[] };
 const factsAt = (id: string) => `/drive/v3/files/${encodeURIComponent(id)}${query({ fields: FILE_FIELDS, includeLabels: "*" })}`;
 
 export const api = {
-  about: () => call<About>(`/drive/v3/about${query({ fields: "user,rootFolderId,storageQuota,folderColorPalette,leafenOrganization,canCreateDrives,leafenCanRequestSignatures" })}`),
+  about: () => call<About>(`/drive/v3/about${query({ fields: "user,rootFolderId,storageQuota,folderColorPalette,leafenOrganization,canCreateDrives,leafenCanRequestSignatures,leafenCanTakeOut" })}`),
 
   list: (q: string, orderBy: string, pageToken?: string, driveId?: string) =>
     call<Listed>(
@@ -150,19 +157,19 @@ export const api = {
   /** An item among many asked for at once. */
   oneOf: (id: string) => together<DriveFile>(factsAt(id)),
 
-  createFolder: (name: string, parent: string) =>
+  createFolder: (name: string, parent: string, person?: string) =>
     call<DriveFile>(`/drive/v3/files${query({ fields: FILE_FIELDS })}`, {
       method: "POST",
-      body: JSON.stringify({ name, mimeType: FOLDER, parents: [parent] }),
-    }),
+      body: JSON.stringify({ name, mimeType: FOLDER, parents: [parent] } satisfies FileChange),
+    }, person),
 
   createShortcut: (target: DriveFile, parent: string) =>
     call<DriveFile>(`/drive/v3/files${query({ fields: FILE_FIELDS })}`, {
       method: "POST",
-      body: JSON.stringify({ name: target.name, mimeType: SHORTCUT, parents: [parent], shortcutDetails: { targetId: target.id } }),
+      body: JSON.stringify({ name: target.name, mimeType: SHORTCUT, parents: [parent], shortcutDetails: { targetId: target.id } } satisfies FileChange),
     }),
 
-  update: (id: string, patch: Record<string, unknown>, params: { addParents?: string; removeParents?: string } = {}) =>
+  update: (id: string, patch: FileChange, params: { addParents?: string; removeParents?: string } = {}) =>
     call<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}${query({ ...params, fields: FILE_FIELDS, includeLabels: "*" })}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
@@ -174,24 +181,24 @@ export const api = {
       `/drive/v3/files${query({ q, orderBy: "usedByMeTime desc,modifiedTime desc", pageSize, supportsAllDrives: true, includeItemsFromAllDrives: true, fields: `files(${FILE_FIELDS})` })}`,
     ),
   /** What the person searched for lately. */
-  searches: () => call<{ searches: string[] }>("/drive/v3/searches"),
-  keepSearch: (text: string) => call<void>("/drive/v3/searches", { method: "POST", body: JSON.stringify({ text }) }),
+  searches: () => call<SearchList>("/drive/v3/searches"),
+  keepSearch: (text: string) => call<void>("/drive/v3/searches", { method: "POST", body: JSON.stringify({ text } satisfies Search) }),
   /** Forgets one search, or all. */
   forgetSearch: (text?: string) => call<void>(`/drive/v3/searches${query({ text })}`, { method: "DELETE" }),
 
   /** The changes to My Drive's files between two times, and how many each span between times had. */
   changes: (from: string, until: string, pageToken?: string) =>
-    call<{ changes: Change[]; nextPageToken?: string }>(`/drive/v3/versions${query({ from, until, pageToken })}`),
-  changeCounts: (times: string[]) => call<{ counts: number[] }>(`/drive/v3/versions/days${query({ times: times.join(",") })}`),
+    call<VersionChangeList>(`/drive/v3/versions${query({ from, until, pageToken })}`),
+  changeCounts: (times: string[]) => call<VersionCounts>(`/drive/v3/versions/days${query({ times: times.join(",") })}`),
   /** Takes every file of My Drive back to the version it had at a time. */
-  restoreTo: (time: string) => call<{ restored: number; locked: number; undoTime: string }>("/drive/v3/versions/restore", { method: "POST", body: JSON.stringify({ time }) }),
+  restoreTo: (time: string) => call<VersionRestored>("/drive/v3/versions/restore", { method: "POST", body: JSON.stringify({ time } satisfies VersionRestore) }),
 
   /** Gives a file the small picture lists show of it, a JPEG in base64. */
-  givePicture: (id: string, image: string) =>
+  givePicture: (id: string, image: string, person?: string) =>
     call<void>(`/drive/v3/files/${encodeURIComponent(id)}${query({ fields: "id" })}`, {
       method: "PATCH",
-      body: JSON.stringify({ contentHints: { thumbnail: { image: image.replace(/\+/g, "-").replace(/\//g, "_"), mimeType: "image/jpeg" } } }),
-    }),
+      body: JSON.stringify({ contentHints: { thumbnail: { image: image.replace(/\+/g, "-").replace(/\//g, "_"), mimeType: "image/jpeg" } } } satisfies FileChange),
+    }, person),
 
   /** A copy of a file beside it, or in the folder named. */
   /** Makes an earlier version the file's content again, as a new version. */
@@ -200,7 +207,7 @@ export const api = {
   copy: (id: string, name: string, parent?: string) =>
     call<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}/copy${query({ fields: FILE_FIELDS, supportsAllDrives: true })}`, {
       method: "POST",
-      body: JSON.stringify(parent ? { name, parents: [parent] } : { name }),
+      body: JSON.stringify((parent ? { name, parents: [parent] } : { name }) satisfies FileChange),
     }),
 
   content: async (id: string): Promise<Blob> => {
@@ -210,7 +217,7 @@ export const api = {
   },
   /** A film's caption tracks, as its player shows them and its editors attach them (the original's "Manage caption tracks"). */
   captions: (fileId: string) =>
-    call<{ captions: CaptionTrack[] }>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions`).then((answer) => answer.captions),
+    call<Omit<CaptionList, "captions"> & { captions: CaptionTrack[] }>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions`).then((answer) => answer.captions),
   addCaption: (fileId: string, track: CaptionInput) =>
     call<CaptionTrack>(`/drive/v3/files/${encodeURIComponent(fileId)}/captions`, { method: "POST", body: JSON.stringify(track) }),
   changeCaption: (fileId: string, id: string, track: Partial<CaptionInput>) =>
@@ -225,7 +232,7 @@ export const api = {
   },
   /** A zip of these items, each folder with what is in it, to download from for ten minutes, and how many files it leaves out. */
   archive: (fileIds: string[], signal?: AbortSignal) =>
-    call<{ downloadUrl: string; files: number; leftOut: number }>(`/drive/v3/files/archive`, { method: "POST", body: JSON.stringify({ fileIds }), signal })
+    call<Archive>(`/drive/v3/files/archive`, { method: "POST", body: JSON.stringify({ fileIds } satisfies ArchiveRequest), signal })
       .then((made) => ({ url: serverPath(made.downloadUrl), files: made.files, leftOut: made.leftOut })),
   /**
    * The file's content at an address of its own for an hour — of a version
@@ -234,7 +241,7 @@ export const api = {
    * copy of the whole file kept in the page.
    */
   contentLink: (id: string, revisionId?: string) =>
-    call<{ url: string }>(`/drive/v3/files/${encodeURIComponent(id)}/contentLink${query({ revisionId })}`, { method: "POST" })
+    call<ContentLink>(`/drive/v3/files/${encodeURIComponent(id)}/contentLink${query({ revisionId })}`, { method: "POST" })
       .then((link) => serverPath(link.url)),
   /** A file's text from its start, at most `most` bytes of it, and whether more follows. */
   contentText: async (id: string, most: number): Promise<{ text: string; cut: boolean }> => {
@@ -255,7 +262,7 @@ export const api = {
     ),
   share: (
     id: string,
-    permission: Partial<Permission> & { groupId?: string },
+    permission: PermissionChange,
     params: { transferOwnership?: boolean; sendNotificationEmail?: boolean; emailMessage?: string; leafenWarnOutside?: boolean } & Asking = {},
   ) =>
     call<Permission>(`/drive/v3/files/${encodeURIComponent(id)}/permissions${query({ ...params, fields: "id,type,role" })}`, {
@@ -265,7 +272,7 @@ export const api = {
   changePermission: (
     id: string,
     permissionId: string,
-    patch: { role?: string; expirationTime?: string },
+    patch: Pick<PermissionChange, "role" | "expirationTime">,
     params: { transferOwnership?: boolean; leafenLeaveShortcut?: boolean; removeExpiration?: boolean } & Asking = {},
   ) =>
     call<Permission>(`/drive/v3/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(permissionId)}${query(params)}`, {
@@ -281,11 +288,11 @@ export const api = {
   ) =>
     call<void>(`/drive/v3/files/${encodeURIComponent(id)}/accessproposals/${encodeURIComponent(proposalId)}:resolve`, {
       method: "POST",
-      body: JSON.stringify({ action, role: [role], sendNotification: notify, leafenMessage: message, leafenWarnOutside: warnOutside }),
+      body: JSON.stringify({ action, role: [role], sendNotification: notify, leafenMessage: message, leafenWarnOutside: warnOutside } satisfies ResolveAccessProposalRequest),
     }),
   requestAccess: (id: string, role: string, message: string) =>
-    call<void>(`/drive/v3/files/${encodeURIComponent(id)}/accessproposals`, { method: "POST", body: JSON.stringify({ role, message }) }),
-  people: (text: string) => call<{ people: Person[]; groups?: Group[] }>(`/drive/v3/people${query({ query: text })}`),
+    call<void>(`/drive/v3/files/${encodeURIComponent(id)}/accessproposals`, { method: "POST", body: JSON.stringify({ role, message } satisfies CreateAccessProposalRequest) }),
+  people: (text: string) => call<PersonList>(`/drive/v3/people${query({ query: text })}`),
 
   drives: (q = "", pageToken?: string) =>
     call<Drives>(
@@ -295,9 +302,6 @@ export const api = {
   driveTops: (pageToken?: string) =>
     call<Drives>(`/drive/v3/drives${query({ pageSize: 100, pageToken, fields: "nextPageToken,drives(id,name)" })}`).then(
       (answer) => ({ items: answer.drives.map(({ id, name }) => ({ id, name, mimeType: FOLDER, driveId: id }) as DriveFile), next: answer.nextPageToken })),
-  /** Every shared drive the person sees, read to the end. */
-  allDrives: (q = "", shown?: (drives: SharedDrive[]) => void, live?: () => boolean) =>
-    readAll((token) => api.drives(q, token).then((answer) => ({ items: answer.drives, next: answer.nextPageToken })), shown, live),
   drive: (id: string, as: Asking = {}) => call<SharedDrive>(`/drive/v3/drives/${encodeURIComponent(id)}${query({ ...as, fields: DRIVE_FIELDS })}`),
   /** A shared drive with what its details tell: who made it, what it takes, and what limits the person there. */
   driveDetails: (id: string) =>
@@ -305,9 +309,9 @@ export const api = {
   createDrive: (name: string) =>
     call<SharedDrive>(`/drive/v3/drives${query({ requestId: crypto.randomUUID(), fields: DRIVE_FIELDS })}`, {
       method: "POST",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name } satisfies DriveChange),
     }),
-  updateDrive: (id: string, patch: { name?: string; themeId?: string; backgroundImageFile?: { id: string }; restrictions?: RestrictionsChange }, as: Asking = {}) =>
+  updateDrive: (id: string, patch: Pick<DriveChange, "name" | "themeId" | "backgroundImageFile" | "restrictions">, as: Asking = {}) =>
     call<SharedDrive>(`/drive/v3/drives/${encodeURIComponent(id)}${query({ ...as, fields: DRIVE_FIELDS })}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
@@ -335,7 +339,7 @@ export const api = {
     }),
 
   revisions: (id: string, pageToken?: string) =>
-    call<{ revisions: Revision[]; nextPageToken?: string }>(
+    call<Pick<RevisionList, "nextPageToken"> & { revisions: Revision[] }>(
       `/drive/v3/files/${encodeURIComponent(id)}/revisions${query({
         pageToken,
         fields: "nextPageToken,revisions(id,name,mimeType,modifiedTime,keepForever,size,originalFilename,lastModifyingUser(displayName,me))",
@@ -344,7 +348,7 @@ export const api = {
   keepRevision: (id: string, revision: string, keepForever: boolean) =>
     call<Revision>(`/drive/v3/files/${encodeURIComponent(id)}/revisions/${encodeURIComponent(revision)}`, {
       method: "PATCH",
-      body: JSON.stringify({ keepForever }),
+      body: JSON.stringify({ keepForever } satisfies RevisionChange),
     }),
   deleteRevision: (id: string, revision: string) =>
     call<void>(`/drive/v3/files/${encodeURIComponent(id)}/revisions/${encodeURIComponent(revision)}`, { method: "DELETE" }),
@@ -355,18 +359,20 @@ export const api = {
   },
   // A new version goes in by the resumable upload too, so a large one
   // arrives in pieces no larger than the server takes in one request.
-  uploadVersion: (id: string, content: File, onProgress: (sent: number) => void = () => undefined, signal = new AbortController().signal) =>
-    resumable(content, `/drive/upload/v3/files/${encodeURIComponent(id)}`, "PATCH", {}, onProgress, signal),
+  uploadVersion: (id: string, content: File, onProgress: (sent: number) => void = () => undefined, signal = new AbortController().signal, person = personNow()) =>
+    resumable(person, content, `/drive/upload/v3/files/${encodeURIComponent(id)}`, "PATCH", {}, onProgress, signal),
 
   activity: (id: string, folder: boolean, pageToken?: string, only?: "permissionChange") =>
-    call<{ activities?: Activity[]; nextPageToken?: string }>(`/drive/activity/v2/activity:query`, {
+    call<QueryDriveActivityResponse>(`/drive/activity/v2/activity:query`, {
       method: "POST",
-      body: JSON.stringify({ ...(folder ? { ancestorName: `items/${id}` } : { itemName: `items/${id}` }), pageSize: 50, pageToken, filter: only && "detail.action_detail_case:PERMISSION_CHANGE" }),
+      body: JSON.stringify({
+        ...(folder ? { ancestorName: `items/${id}` } : { itemName: `items/${id}` }), pageSize: 50, pageToken, filter: only && "detail.action_detail_case:PERMISSION_CHANGE",
+      } satisfies QueryDriveActivityRequest),
     }),
 
   approvals: (id: string, pageToken?: string) =>
-    call<{ items: Approval[]; nextPageToken?: string }>(`/drive/v3/files/${encodeURIComponent(id)}/approvals${query({ pageToken })}`),
-  startApproval: (id: string, request: { reviewerEmails: string[]; message: string; dueTime?: string; lockFile: boolean; fileContentChangeBehavior: string; leafenWithoutAccess?: boolean }) =>
+    call<ApprovalList>(`/drive/v3/files/${encodeURIComponent(id)}/approvals${query({ pageToken })}`),
+  startApproval: (id: string, request: ApprovalStart) =>
     call<Approval>(`/drive/v3/files/${encodeURIComponent(id)}/approvals:start`, { method: "POST", body: JSON.stringify(request) }),
   approvalAction: (id: string, approval: string, method: "approve" | "decline" | "cancel" | "comment" | "reassign" | "due", message = "", more: object = {}) =>
     call<Approval>(`/drive/v3/files/${encodeURIComponent(id)}/approvals/${encodeURIComponent(approval)}:${method}`, {
@@ -375,15 +381,15 @@ export const api = {
     }),
 
   inbox: (pageToken = "") =>
-    call<{ items: InboxItem[]; nextPageToken?: string }>(`/drive/v3/inbox${pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : ""}`),
+    call<Inbox>(`/drive/v3/inbox${pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : ""}`),
 
   settings: () => call<Settings>(`/drive/v3/settings`),
-  saveSettings: (patch: Partial<Settings>) => call<Settings>(`/drive/v3/settings`, { method: "PATCH", body: JSON.stringify(patch) }),
+  saveSettings: (patch: SettingsChange) => call<Settings>(`/drive/v3/settings`, { method: "PATCH", body: JSON.stringify(patch) }),
 
   workspaces: (includeHidden = false) =>
-    call<{ workspaces: Workspace[] }>(`/drive/v3/workspaces${query({ includeHidden: includeHidden || undefined })}`),
+    call<WorkspaceList>(`/drive/v3/workspaces${query({ includeHidden: includeHidden || undefined })}`),
   createWorkspace: (name: string) => call<Workspace>(`/drive/v3/workspaces`, { method: "POST", body: JSON.stringify({ name }) }),
-  updateWorkspace: (id: string, patch: { name?: string; hidden?: boolean }) =>
+  updateWorkspace: (id: string, patch: Pick<WorkspaceChange, "name" | "hidden">) =>
     call<Workspace>(`/drive/v3/workspaces/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteWorkspace: (id: string) => call<void>(`/drive/v3/workspaces/${id}`, { method: "DELETE" }),
   workspaceFiles: (id: string) =>

@@ -1,0 +1,289 @@
+/* What the pages of an app's settings show beyond a part's head: two fields
+   side by side, the picture and how the app shows, short lists, a sample. */
+.m-app-pair,
+.m-app-display {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 32px;
+}
+.m-app-display {
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr);
+}
+.m-app-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 96px;
+  padding-inline: 20px;
+  border-radius: 6px;
+  background: var(--m-code-bg);
+  color: var(--m-text-bright);
+  font-size: 18px;
+}
+.m-app-preview-icon {
+  position: relative;
+  cursor: pointer;
+}
+.m-app-preview-icon input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.m-app-badge {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--m-hover-strong);
+  font-size: 10px;
+  font-weight: 700;
+}
+.m-app-color {
+  display: flex;
+  align-items: stretch;
+}
+.m-app-color i {
+  flex: none;
+  width: 36px;
+  border: 1px solid var(--m-line);
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+}
+.m-app-color input {
+  flex: 1;
+  min-width: 0;
+}
+.m-app-points {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+.m-app-indent {
+  margin-inline-start: 24px;
+}
+.m-app-sample {
+  margin: 8px 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--m-code-bg);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+@media (max-width: 760px) {
+  .m-app-pair,
+  .m-app-display {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* An agent's description and its fixed prompts, as Slack's Agents page lays
+   them out: boxes the width of the part, the description's count of what it
+   may still say over its corner while it is typed in. */
+.m-app-agent textarea,
+.m-app-agent input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+}
+.m-app-agent input {
+  height: 36px;
+}
+.m-app-agent textarea {
+  height: 104px;
+  padding-block: 8px 4px;
+  resize: vertical;
+}
+.m-app-agent .m-app-field {
+  margin: 0;
+}
+.m-app-agent > textarea {
+  margin-block-start: 14px;
+}
+.m-app-counted {
+  position: relative;
+}
+.m-app-counted textarea {
+  padding-inline-end: 50px;
+}
+.m-app-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 8px 12px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 18px;
+  visibility: hidden;
+}
+.m-app-counted:focus-within .m-app-count {
+  visibility: visible;
+}
+.m-app-counted textarea[aria-invalid="true"],
+.m-app-counted textarea[aria-invalid="true"]:focus {
+  border-color: var(--m-danger);
+}
+.m-app-counted:has([aria-invalid="true"]) .m-app-count {
+  color: var(--m-danger);
+}
+.m-app-over {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: -6px;
+  padding: 8px 12px 10px;
+  border-end-start-radius: 8px;
+  border-end-end-radius: 8px;
+  background: color-mix(in srgb, var(--m-danger) 13%, transparent);
+  font-size: 13px;
+}
+.m-app-over > svg {
+  color: var(--m-danger);
+}
+/* An app's app-level tokens: the list under its grey head, rotation beside
+   its switch, and the window of a token's properties. */
+.m-app-tokens-head th {
+  background: var(--m-hover-faint);
+  color: var(--m-text);
+}
+.m-app-token-rotation h3 {
+  margin: 8px 0 0;
+}
+.m-modal.m-app-token-window {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 40px));
+}
+.m-app-token-window > strong {
+  display: block;
+  margin-block-start: 12px;
+}
+.m-app-token-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 8px 0;
+}
+.m-app-token-facts dt {
+  color: var(--m-text-dim);
+}
+.m-app-token-facts dd {
+  margin: 0;
+}
+/* Slack's window for a new shortcut, over the whole screen: where it
+   appears, then its details beside a preview. */
+.m-app-shortcut-window {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 0 0 32px;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-app-shortcut-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 56px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-app-shortcut-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.m-app-shortcut-head .m-icon-button {
+  position: absolute;
+  inset-inline-end: 16px;
+}
+.m-app-shortcut-where {
+  max-width: 880px;
+  margin: 24px auto 0;
+  padding-inline: 24px;
+}
+.m-app-shortcut-kinds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.m-app-shortcut-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.m-app-shortcut-kind[aria-checked="true"] {
+  border-color: var(--m-link);
+  background: var(--m-link-soft);
+}
+.m-app-shortcut-kind > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-app-shortcut-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100vh - 64px);
+}
+.m-app-shortcut-preview {
+  padding: 24px 32px;
+  background: var(--m-hover-faint);
+}
+.m-app-shortcut-fields {
+  padding: 24px 32px;
+}
+.m-app-shortcut-shows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.m-app-shortcut-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-view);
+  font-size: 13px;
+}
+.m-app-shortcut-list i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--m-warning);
+}
+@media (max-width: 760px) {
+  .m-app-shortcut-kinds,
+  .m-app-shortcut-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.m-app-token-pick {
+  align-items: center;
+}
+.m-app-token-pick > div {
+  flex: 1;
+  min-width: 0;
+}
+.m-app-token-pick > button {
+  margin-block-end: 0;
+}
+.m-app-shortcut-search {
+  flex-direction: column;
+  align-items: stretch;
+}
+.m-app-shortcut-search > span:first-child {
+  padding-block-end: 6px;
+  border-block-end: 1px solid var(--m-line);
+  color: var(--m-text-dim);
+}

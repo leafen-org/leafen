@@ -1,14 +1,16 @@
 # Leafen Ygo fork
 
 This directory is a source-preserving local fork of
-`github.com/reearth/ygo@v1.57.1` (merged by hand from v1.54.0 on
-2026-11-26). Leafen carries it because the upstream
+`github.com/reearth/ygo@v1.63.0` (merged by hand from v1.57.1 on
+2026-12-19, and to that from v1.54.0 on 2026-11-26). Leafen carries it because the upstream
 WebSocket persistence API drops the authenticated connection origin before
 coalesced persistence, while Leafen must commit Ygo text and its server-trusted
 actor provenance atomically.
 
 The intentional delta is limited to `provider/websocket`: connection metadata,
-ordered attributed persistence batches, finite batch item/byte collection,
+ordered attributed persistence batches, finite batch item/byte collection
+(`PersistCoalesceMaxUpdates`, `PersistCoalesceMaxBytes`), a batch that
+reaches either stored at once rather than when its window ends,
 `Server.ApplyStored`, which brings a change Leafen's server already stored into
 an open room and its peers without the room storing it again, and
 `Server.TextRoots`, with its `crdt.WithTextRoots` document option, which
@@ -43,7 +45,12 @@ peer is sent (its step-2 and every update after, `outbound.go`) and answers
 the update to send instead, so Leafen sends each reader a page's mentions as
 that reader may read them, with `crdt.RewriteTextRunsV1` (`crdt/text_runs.go`),
 which rewrites the strings an update carries into a text, told their root
-and formatting, every length kept. And `Server.SendServerFrame`, which sends
+and formatting as the document has them where they stand — also of a string
+the room deleted before the update went out, or doesn't hold yet —, every
+length kept; `crdt.TextRunsV1` tells the same of an update only read, and
+`crdt.UpdateStandsAloneV1` (`crdt/update_alone.go`) whether an update builds
+on nothing outside it, as a whole document's does, so its own bytes tell all
+of it. And `Server.SendServerFrame`, which sends
 a room's peers a frame of the application's own tag (`ServerFrameTagMin` and
 above) in turn with the room's other frames: only the server sends those, as
 a peer's frames of such tags are never carried on, where any peer may
@@ -51,7 +58,12 @@ broadcast a Stateless message to the others. And `crdt.UpdateRootsV1`
 (`crdt/update_roots.go`), which names the root types an update writes into,
 read from its own structs or the document's items they follow, so a page's
 history names the blocks of an update stored ahead of the text it builds on,
-which the document can't integrate yet. And `Server.FlushRoom`
+which the document can't integrate yet. And `crdt.UpdateTypesV1`
+(`crdt/update_types.go`), which counts the shared types an update makes and
+how many of them are XML elements, its structs stepped over as
+`UpdateStandsAloneV1` steps over them, so a canvas's room bounds how deep and
+large an update can make its document by what the update makes, and words
+typed into it are never tried on a copy of the whole document. And `Server.FlushRoom`
 (`provider/websocket/flush_room.go`), which has a room's persistence worker
 store what the room took and hasn't stored yet through the worker's own
 on-demand flush, the room and the worker kept, and returns once it is
@@ -68,14 +80,60 @@ transaction changed, deletions included — the roots of the same
 `transaction.changed` — so a page's history, planning a revert, reads again
 only the blocks whose text or order each replayed version changed. And
 `Sink.Inject`'s awareness frame naming the room's own client
-(`provider/websocket/own_awareness.go`): the application announces the
-room's own state by setting it (`Awareness.SetLocalState`) and injecting
-the room's encoding of it, which the room already holds and doesn't apply;
-since v1.55.0 upstream sends a room's peers only what the room applied, so
-the peers are sent the room's own state as the room holds it.
+(`provider/websocket/own_awareness.go`): a room's own state set
+(`Awareness.SetLocalState`) and injected as the room's encoding of it, which
+the room already holds and doesn't apply, is sent to the peers as the room
+holds it, where since v1.55.0 upstream sends a room's peers only what the
+room applied (Leafen announced the room's own state so before `SetOwnState`).
+And `Server.SetOwnState` (`provider/websocket/own_state_resident.go`), which
+sets a room's own awareness state and sends it to the room's peers only in a
+room resident and loaded at the call, never creating, loading or waiting for
+one: Leafen announces a write to the page's open room once the write commits,
+while it still holds the page's write order, which a room's load takes too,
+and `Inject` creates and loads a room that isn't resident — a room its last
+peer left between Leafen's look and the inject was loaded again under that
+order and waited for good.
+And `Server.Subprotocols`, the WebSocket subprotocols the server agrees to,
+since Leafen's screens carry their sign-in in one, out of the address that
+logs keep.
+
+How these keep upstream's rules for a room:
+
+- `ApplyStored` (`provider/websocket/apply_stored.go`) is in the room as
+  `Apply` is: counted in `inflight`, so the room isn't evicted under the
+  change and `CloseRoom` answers `ErrRoomInUse`, which Leafen's server tries
+  again (`internal/roomclosing`). A room still loading, which may have read
+  the store before the change was in it, takes the change once it has loaded.
+  The room doesn't store a commit that holds only what `ApplyStored` brought
+  (`onlyStored`, as upstream's `onlyRelayed` for `PersistLocalOnly`); one that
+  also let in a peer's write the room had parked, which no store holds, is
+  stored.
+- `SetOwnState` is in the room as `Inject` is: counted in `inflight`, its
+  idle stamp cleared and set again, so the room isn't evicted while its state
+  goes out; a room not resident, or still loading, is left alone.
+- `FlushRoom` also waits for what `CloseRoom` left a removed room's worker to
+  store (upstream's `retiring`, v1.62.1), which a load of the room waits for.
+- `SendServerFrame` and `BroadcastStateless`
+  (`provider/websocket/server_frames.go`) go through the peer's queue, in
+  turn and within `PeerWriteQueueBytes`, as upstream's own frames do.
+- `OutboundUpdate` rewrites a frame as it is written, after it left the
+  queue, so the bytes counted in and out of the queue are the same.
+- A peer's step-1 with an empty state vector, a page opening, is answered from
+  the encoding every such peer shares (`answerSyncStep1`,
+  `EncodeStateAsUpdateV1Shared`); since v1.62.0 that answer is the only copy of
+  the state a joining peer is sent.
+- Upstream sends a peer its own awareness back since v1.61.0, and a read-only
+  one an empty answer. A peer with `AwarenessState` is sent the empty answer
+  too (`provider/websocket/rewritten_awareness.go`): a state rewritten to
+  nothing would come back to its client as another peer removing it, which the
+  client answers with its state at the next clock, without end.
+- A peer the write gate dropped a write of is closed from outside its read
+  loop, so that close is queued under the peer's write lock
+  (`provider/websocket/write_gate.go`).
 
 Leafen uses upstream's own API where it serves (checked against v1.54.0's
-public API on 2026-10-23, and again against v1.57.1's on 2026-11-26):
+public API on 2026-10-23, against v1.57.1's on 2026-11-26 and against
+v1.63.0's on 2026-12-19):
 
 - The organization's DLP check of editor writes is upstream's
   `Server.OnPeerUpdate`, refusing with `PeerClose{4451, "dlp"}`; the fork's
@@ -85,6 +143,17 @@ public API on 2026-10-23, and again against v1.57.1's on 2026-11-26):
   servers take upstream's `AllowedOrigins = ["*"]`, which upstream documents
   for sockets that carry their sign-in as an explicit token, as Leafen's do;
   the fork's origin list beside the same-origin check is gone.
+- A room its last peer leaves stays for a join, an `Apply` or an `Inject` on
+  its way in (v1.62.0); the fork's `room_join.go` is gone. A join whose room
+  `CloseRoom` removed meanwhile is closed, where the fork let it into the next
+  room: Leafen closes a room to have each person's access asked again, and
+  that join was let in before the change.
+- Squashed items are dropped, and structs merged at a transaction's end, by
+  upstream (v1.57.2, v1.59.0); the fork's `StructStore.indexOf` is gone.
+- Whether a transaction changed the store is upstream's count of appended
+  structs (v1.60.0), which the kept state encoding asks.
+- A peer that reads nothing is bounded by `Server.PeerWriteQueueBytes`
+  (v1.62.0), beside the fork's bounds on what a peer sends.
 
 What stays has no upstream counterpart:
 
@@ -105,11 +174,23 @@ What stays has no upstream counterpart:
   `OnPeerUpdate` only.
 - The room's own announced state (`withOwnState`): upstream's `Inject`
   sends on only the awareness entries the room applied.
+- `SetOwnState`: upstream's `Inject` creates and loads a room that isn't
+  resident, and upstream has no call that reaches only a resident one.
 - `Name` and the inbound message kinds in the limits' warnings: upstream's
   warning names the room alone.
-- `ReadOnlyPresence`, `AwarenessState`, `TextRoots`, and the
+- `ReadOnlyPresence`, `AwarenessState`, `TextRoots`, `Subprotocols`, and the
   per-peer byte rate and persistence batch count and size bounds: upstream has
   the message rate and the coalescing window and wait only.
+- `KeyWriteQueueBytes` and `WriteQueueKey`: upstream's
+  `PeerWriteQueueBytes` bounds each connection alone, so one person's many
+  connections that read nothing could each pin a full-state frame. The
+  frame answering a step-1 for the whole document is one frame a state,
+  shared by every peer that asks while one holds it (`wholeStateFrame`),
+  where upstream frames each answer anew.
+- `OnUpdateDetails`: upstream's `OnCommit` (v1.60.0) numbers a commit but
+  doesn't name the roots it changed. `Transaction.ChangedTypes` (v1.61.0)
+  gives the changed types without their root's name, which `ChangedRoots`
+  names.
 
 Outside `provider/websocket`, `crdt` carries the document options the
 server's persistence uses — `WithTextRoots` and `Doc.OnUpdateDetails`
@@ -134,9 +215,7 @@ too since v1.57.0, and the store keeps its delete set, sorted and compact, as
 items are deleted or stored deleted, instead of rebuilding it from every item
 for each state update, as upstream still does in one pass
 (`StructStore.deleteSet`, which `EncodeStateAsUpdateV1`, its shared form,
-`EncodeChangesSinceV1` and the V2 state encode read). A re-merged or
-squashed item is found in its client's items by binary search
-(`StructStore.indexOf`). One keystroke into a block of 100,000 pieces took
+`EncodeChangesSinceV1` and the V2 state encode read). One keystroke into a block of 100,000 pieces took
 2 ms and now 2 µs, as on a block of 100; the encoded updates and states are
 the same bytes.
 
@@ -153,25 +232,45 @@ transaction's own delete set: Leafen's change of 2026-10-20 (on a block with
 is upstream's own since v1.57.0. A state update (`EncodeStateAsUpdateV1`)
 still carries the whole delete set, as in Yjs. The kept state encoding is
 dropped as a transaction commits (`Doc.commitAndUnlock`) unless the
-transaction left the store as it was. `MarkChanges` and `EncodeChangesSinceV1`
+transaction left the store as it was, and as `SetParkedOutOfState` changes
+what a state holds. `MarkChanges` and `EncodeChangesSinceV1`
 (`crdt/change_mark.go`) encode what a document changed since a moment — the
 items after its state vector then and the deletions made since — which is
 the merge of its transactions' updates, for a server that edits a loaded
 document and stores the change.
 
 `RewriteUpdateV1` (`crdt/rewrite.go`, Leafen, 2026-10-21) passes the
-string values and map keys of an update's structs through a function, decoded
-without integrating and encoded again as `MergeUpdatesV1` does, so the IDs,
-clocks and lengths stay: a workspace moved to another server renames, inside
-its pages' history, the people paired with accounts there.
+string values and map keys of an update's structs through a function, each
+struct decoded without integrating and encoded again as `MergeUpdatesV1`
+does, so the IDs, clocks and lengths stay: a workspace moved to another
+server renames, inside its pages' history, the people paired with accounts
+there. It reads and writes a struct at a time, in the update's order, and
+`RewriteUpdateV1To` writes the result on as it goes (2026-12-21: a page's
+state of 60 MB, its structs decoded together, took a 512 MiB server past its
+memory). Since v1.57.2 a
+merge no longer works out the type of a struct that follows another in the
+same update; `RewriteTextRunsV1`, which tells a string's root, does
+(`updateStructs`, `crdt/text_runs.go`).
+
+`RewriteValuesV1` (`crdt/rewrite.go`, Leafen, 2026-12-19) does the same with
+each whole value of an update — what a map's entry or an array's place holds
+— and gives the update itself back when none changed: a page's blocks, kept as
+a map's values, go to each reader as they may read them.
 
 What the fork adds is tested through its public API in
 `crdt/leafen_fork_api_test.go` and `provider/websocket/leafen_fork_api_test.go`,
 beside the fork's own earlier tests (`provider/websocket/persistence_metadata_test.go`,
+`provider/websocket/leafen_room_rules_test.go`,
+`provider/websocket/leafen_join_gap_test.go`, `crdt/leafen_kept_state_test.go`,
 `crdt/update_details_test.go` and the others upstream doesn't have). The public CI
 runs the module's tests with Node and the Yjs packages of
 `testutil/package-lock.json`, so the tests that hold this copy to Yjs run there
 instead of skipping (`YGO_REQUIRE_NODE=1`).
+
+`go.mod` names Leafen's Go release and newer releases of
+`github.com/gorilla/websocket`, `golang.org/x/net` and `golang.org/x/sys` than
+upstream's, the ones Leafen's own modules build with. Upstream's `mobile/`, a
+module of its own that binds Ygo for phones, is left out.
 
 All other copied files remain upstream verification input.
 
@@ -181,10 +280,10 @@ touching this fork, run from `product/`:
 ```sh
 tmp_root="$(mktemp -d)"
 trap 'rm -rf "$tmp_root"' EXIT
-GOMODCACHE="$tmp_root/mod" go mod download github.com/reearth/ygo@v1.57.1
+GOMODCACHE="$tmp_root/mod" go mod download github.com/reearth/ygo@v1.63.0
 diff -ru \
-  --exclude LEAFEN_UPSTREAM.md \
-  "$tmp_root/mod/github.com/reearth/ygo@v1.57.1" \
+  --exclude LEAFEN_UPSTREAM.md --exclude mobile \
+  "$tmp_root/mod/github.com/reearth/ygo@v1.63.0" \
   third_party/ygo
 ```
 

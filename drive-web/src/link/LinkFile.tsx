@@ -1,6 +1,7 @@
 // A file read with no sign-in: drawn as the preview draws its kind, with its
-// pages, its size, finding in it, printing and downloading it, its head's
-// menus as the original's and the head hidden on asking. One its owner keeps
+// pages, its size, finding in it, printing and downloading it, its comments
+// beside it to read, as the original shows them to anyone who may view it,
+// its head's menus as the original's and the head hidden on asking. One its owner keeps
 // from being downloaded isn't shown here, as it is shown only to those who
 // sign in.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -9,10 +10,12 @@ import { editorKind } from "../files/editors";
 import { shownKind } from "../format";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
+import { CommentCards, SIDE } from "../preview/CommentCards";
 import { FindBar } from "../preview/FindBar";
 import { MenuBar, ToolRow, type HeadMenu } from "../preview/Head";
+import { commentsLine } from "../preview/menus";
 import { ImageView } from "../preview/ImageView";
-import { fitOf, gutterOf, nextZoom, shownAs, startsFitted, toolsOf, type Shown } from "../preview/kinds";
+import { fitOf, gutterOf, nextZoom, shownAs, startsFitted, thumbsFit, THUMBS_WIDTH, toolsOf, type Shown } from "../preview/kinds";
 import { MediaView, playKey } from "../preview/MediaView";
 import { OfficeView } from "../preview/OfficeView";
 import type { PdfDocument } from "../preview/pdf";
@@ -20,6 +23,7 @@ import { PdfThumbs, PdfView } from "../preview/PdfView";
 import { printFile } from "../preview/print";
 import { PreviewShortcuts } from "../preview/PreviewShortcuts";
 import { TextView } from "../preview/TextView";
+import { useCommenting } from "../preview/useCommenting";
 import { usePages } from "../preview/usePages";
 import type { Failure } from "../preview/viewer";
 import "../preview/preview.css";
@@ -51,12 +55,14 @@ export function LinkFile({ file, onClose, previous, next }: {
   const [findAsk, setFindAsk] = useState<{ by: 1 | -1; times: number }>({ by: 1, times: 0 });
   const [full, setFull] = useState(false);
   const [openMenu, setOpenMenu] = useState<HeadMenu | null>(null);
-  const [thumbsShown, setThumbsShown] = useState(true);
+  const [thumbsAsked, setThumbsShown] = useState<boolean | null>(null);
+  // The pane at the pages' side put away whole by its foot button, as the preview's (PdfView.tsx PdfThumbs).
+  const [paneAway, setPaneAway] = useState(false);
   const [headHidden, setHeadHidden] = useState(false);
   const [keysShown, setKeysShown] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [drawn, setDrawn] = useState(0);
-  const [room, setRoom] = useState({ width: 800, height: 500 });
+  const [room, setRoom] = useState({ stage: 1024, width: 800, height: 500 });
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const doc = useRef<HTMLDivElement>(null);
@@ -69,6 +75,8 @@ export function LinkFile({ file, onClose, previous, next }: {
   const little = shown === "image" && (!natural || (natural.width <= (room.width - 16) / 2 && natural.height <= room.height / 2));
   const tools = { ...toolsOf(broken ? "none" : shown), details: false, ...(little ? { zoom: null } : {}) };
   const { pages, goPage } = usePages({ doc, stage, drawn, on: tools.pages, count: pdf?.numPages, id: file.id });
+  const talk = useCommenting({ file, doc, select: tools.select, pages: pages?.count ?? 1, drawn, zoom, room, off: broken, timed: shown === "video" });
+  const side = talk.beside ? SIDE : 0;
 
   useEffect(() => {
     (stage.current ?? root.current)?.focus({ preventScroll: true });
@@ -79,7 +87,7 @@ export function LinkFile({ file, onClose, previous, next }: {
   useLayoutEffect(() => {
     const box = stage.current;
     if (!box) return;
-    const read = () => setRoom({ width: Math.max(200, box.clientWidth - 2 * gutterOf(shown)), height: Math.max(150, box.clientHeight - 80) });
+    const read = () => setRoom({ stage: box.offsetWidth, width: Math.max(200, box.clientWidth - gutterOf(shown)), height: Math.max(150, box.clientHeight - 80) });
     read();
     const watch = new ResizeObserver(read);
     watch.observe(box);
@@ -90,9 +98,9 @@ export function LinkFile({ file, onClose, previous, next }: {
   const stepZoom = (by: 1 | -1) => setZoom((now) => nextZoom(now, by, shown === "image"));
   const fitAt = useRef(0);
   // As the stage is now, its scroll bar's place kept: the room read last may be from before the file came.
-  const fitZoom = () => setZoom((fitAt.current = fitOf(stage.current ? Math.max(200, stage.current.clientWidth - 2 * gutterOf(shown)) : room.width)));
-  // Where a page is wider than the window, it starts as wide as the window (an Office file's as the original's, kinds.ts).
-  const tight = startsFitted(shown, tools, room.width);
+  const fitZoom = () => setZoom((fitAt.current = fitOf(stage.current ? Math.max(200, stage.current.clientWidth - gutterOf(shown)) : room.width)));
+  // Where a page is wider than the window, it starts as wide as the window (as the original's, kinds.ts).
+  const tight = startsFitted(shown, tools, room.stage, room.width);
   useEffect(() => {
     if (tight) fitZoom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,7 +128,8 @@ export function LinkFile({ file, onClose, previous, next }: {
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if ((shown === "video" || shown === "audio") && playKey(event)) return act(() => undefined);
-    if (event.key === "Escape" && (find || onClose)) act(() => (find ? setFind(false) : onClose?.()));
+    if (event.key === "Escape" && talk.active) act(() => talk.setActive(null));
+    else if (event.key === "Escape" && (find || onClose)) act(() => (find ? setFind(false) : onClose?.()));
     else if (event.key === "ArrowLeft" && previous && !target?.matches("input")) act(previous);
     else if (event.key === "ArrowRight" && next && !target?.matches("input")) act(next);
     else if ((event.key === "+" || event.key === "=") && tools.zoom) act(() => stepZoom(1));
@@ -135,11 +144,13 @@ export function LinkFile({ file, onClose, previous, next }: {
   }, []);
 
   const viewer = { file, zoom, onDrawn, onFailed };
-  const thumbs = pdf !== null && !broken && thumbsShown;
+  const thumbsShown = thumbsAsked ?? thumbsFit(room.width, side);
+  const thumbs = pdf !== null && !broken && !paneAway && thumbsShown;
   const menus = linkMenus({
     tools, mayDownload: mayTake, zoom, download, print, stepZoom, resetZoom: () => setZoom(100), fullScreen, find: () => setFind(true), shortcuts: () => setKeysShown(true),
     report: () => setReporting(true),
     thumbnails: pdf !== null && !broken ? { label: t("preview.thumbnails"), checked: thumbsShown, onSelect: () => setThumbsShown(!thumbsShown) } : null,
+    comments: broken ? null : commentsLine(talk),
   });
   return (
     <>
@@ -167,9 +178,9 @@ export function LinkFile({ file, onClose, previous, next }: {
       {said && <p className="pv-risk" role="alert"><Icon name="warning" size={18} /> {t("toast.failed", { message: said })}</p>}
       {find && tools.find && <FindBar doc={() => doc.current} pdf={pdf} drawn={drawn} ask={findAsk} onClose={() => setFind(false)} />}
       <div className="pv-body">
-        {thumbs && <PdfThumbs pdf={pdf} at={pages?.at ?? 0} onGo={goPage} />}
-        <div className={`pv-stage${shown === "sheet" && !broken ? " filled" : ""}${zoom > 100 && shown === "image" ? " movable" : ""}`} ref={stage} tabIndex={-1}>
-          <div className={`pv-ground${shown === "table" && !broken ? " left" : ""}`} style={{ ["--side" as string]: "0px", ["--start" as string]: thumbs ? "192px" : "0px" }}>
+        {pdf && !broken && <PdfThumbs pdf={pdf} at={pages?.at ?? 0} onGo={goPage} shown={thumbs} onShow={setThumbsShown} pane={!paneAway} onPane={(on) => setPaneAway(!on)} />}
+        <div className={`pv-stage${shown === "pdf" ? " paged" : ""}${shown === "sheet" && !broken ? " filled" : ""}${zoom > 100 && shown === "image" ? " movable" : ""}`} ref={stage} tabIndex={-1}>
+          <div className={`pv-ground${shown === "table" && !broken ? " left" : ""}`} style={{ ["--side" as string]: `${side}px`, ["--start" as string]: thumbs ? `${THUMBS_WIDTH}px` : "0px" }}>
             <div className="pv-doc" ref={doc}>
               {broken && (
                 <div className="pv-card">
@@ -184,12 +195,22 @@ export function LinkFile({ file, onClose, previous, next }: {
                   </div>
                 </div>
               )}
-              {!broken && shown === "image" && <ImageView {...viewer} onNatural={setNatural} room={{ width: room.width - 16, height: room.height }} />}
+              {!broken && shown === "image" && <ImageView {...viewer} onNatural={setNatural} room={{ width: room.width - 16 - side, height: room.height }} />}
               {!broken && shown === "pdf" && <PdfView {...viewer} onDocument={setPdf} />}
               {!broken && (shown === "office" || shown === "sheet") && editorKind(file.mimeType) && <OfficeView {...viewer} />}
               {!broken && (shown === "text" || shown === "markdown" || shown === "table") && <TextView {...viewer} as={shown} />}
-              {!broken && (shown === "video" || shown === "audio") && <MediaView {...viewer} sound={shown === "audio"} />}
+              {!broken && (shown === "video" || shown === "audio") && <MediaView {...viewer} sound={shown === "audio"} stamps={talk.stamps} onStamp={talk.setActive} />}
+              <div className="pv-marks" aria-hidden>
+                {[...talk.marks].map(([key, boxes]) => boxes.map((box, index) => (
+                  <i key={`${key}${index}`} data-mark={key} className={`${tools.select === "area" ? "area" : "words"}${key === talk.active ? " on" : ""}`} style={box}
+                    onClick={() => talk.setActive(key)} />
+                )))}
+              </div>
             </div>
+            {talk.beside && (
+              <CommentCards fileId={file.id} foot={talk.timed} mayComment={false} comments={talk.visible} tops={talk.tops} active={talk.active} onActive={talk.setActive}
+                draft={null} onDraft={talk.onDraft} onDraftEnd={() => talk.setDraft(null)} change={talk.change} onReply={talk.onReply} />
+            )}
           </div>
         </div>
       </div>

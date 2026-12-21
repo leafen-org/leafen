@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-users",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["UserChange"], "methods": ["users.list", "users.patch"] }
+  ],
+  "methods": [
+    { "goName": "usersList", "tsName": "list", "name": "users.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/users" }, "answer": "Users" },
+    { "goName": "usersGet", "tsName": "get", "name": "users.get", "http": { "method": "GET", "path": "/drive/admin/directory/v1/users/{userKey}" }, "answer": "User" },
+    { "goName": "usersPatch", "tsName": "patch", "name": "users.patch", "http": { "method": "PATCH", "path": "/drive/admin/directory/v1/users/{userKey}" }, "request": "UserChange", "answer": "User" },
+    { "goName": "usersUpdate", "tsName": "update", "name": "users.update", "http": { "method": "PUT", "path": "/drive/admin/directory/v1/users/{userKey}" }, "request": "UserChange", "answer": "User" }
+  ],
+  "records": [
+    {
+      "goName": "userWire",
+      "tsName": "User",
+      "about": "A person of the server, as Google's Directory API answers a user: their unit\nand, where the company's directory sends it, their place — title,\ndepartment, cost center and company in organizations, their manager's address\nin relations, their employee number in externalIds. Its fields, and those of\nwhat it holds, are in the order the answer writes them, by name.",
+      "fields": [
+        { "goName": "CreationTime", "jsonName": "creationTime", "goType": "string", "tsType": "string" },
+        { "goName": "CustomerID", "jsonName": "customerId", "goType": "string", "tsType": "string" },
+        { "goName": "Emails", "jsonName": "emails", "goType": "[]userEmailWire", "tsType": "UserEmail[]", "optional": true, "about": "Their sign-in address first, then the others the server has proven theirs;\nnone for an account without one." },
+        { "goName": "ExternalIDs", "jsonName": "externalIds", "goType": "[]userExternalIDWire", "tsType": "UserExternalId[]", "optional": true },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IncludeInGlobalAddressList", "jsonName": "includeInGlobalAddressList", "goType": "bool", "tsType": "boolean", "about": "Whether others find them." },
+        { "goName": "IsAdmin", "jsonName": "isAdmin", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsDelegatedAdmin", "jsonName": "isDelegatedAdmin", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#user\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "userNameWire", "tsType": "UserName" },
+        { "goName": "OrgUnitPath", "jsonName": "orgUnitPath", "goType": "string", "tsType": "string" },
+        { "goName": "Organizations", "jsonName": "organizations", "goType": "[]userOrganizationWire", "tsType": "UserOrganization[]", "optional": true },
+        { "goName": "PrimaryEmail", "jsonName": "primaryEmail", "goType": "string", "tsType": "string" },
+        { "goName": "Relations", "jsonName": "relations", "goType": "[]userRelationWire", "tsType": "UserRelation[]", "optional": true },
+        { "goName": "Suspended", "jsonName": "suspended", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ThumbnailPhotoURL", "jsonName": "thumbnailPhotoUrl", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "userNameWire",
+      "tsName": "UserName",
+      "fields": [
+        { "goName": "FullName", "jsonName": "fullName", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "userEmailWire",
+      "tsName": "UserEmail",
+      "fields": [
+        { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string" },
+        { "goName": "Primary", "jsonName": "primary", "goType": "bool", "tsType": "true", "optional": true },
+        { "goName": "Verified", "jsonName": "verified", "goType": "bool", "tsType": "boolean", "about": "Leafen's beside Google's, whose addresses are its own: whether the server has\nproven it theirs." }
+      ]
+    },
+    {
+      "goName": "userOrganizationWire",
+      "tsName": "UserOrganization",
+      "about": "Their place in the company, with only what it says.",
+      "fields": [
+        { "goName": "CostCenter", "jsonName": "costCenter", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Department", "jsonName": "department", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Primary", "jsonName": "primary", "goType": "bool", "tsType": "true" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"work\"" }
+      ]
+    },
+    {
+      "goName": "userRelationWire",
+      "tsName": "UserRelation",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"manager\"" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "userExternalIDWire",
+      "tsName": "UserExternalId",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"organization\"" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "usersWire",
+      "tsName": "Users",
+      "about": "A page of the people (users.list), by address.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#users\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Users", "jsonName": "users", "goType": "[]userWire", "tsType": "User[]" }
+      ]
+    },
+    {
+      "goName": "userChangeWire",
+      "tsName": "UserChange",
+      "about": "What is changed of a person here: their unit, or whether others find them.\nThe rest is the server's, on its own administrator's pages or from the\ncompany's directory.",
+      "fields": [
+        { "goName": "OrgUnitPath", "jsonName": "orgUnitPath", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "IncludeInGlobalAddressList", "jsonName": "includeInGlobalAddressList", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    }
+  ]
+}

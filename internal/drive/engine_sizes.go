@@ -4,36 +4,33 @@ import (
 	"encoding/json"
 	"io/fs"
 	"net/http"
+	"path"
 	"strings"
 
 	"leafen.org/leafen/internal/keptzstd"
 )
 
 // engineSizes is where, among a package's files, the sizes they have whole
-// are listed, as an app's build lists its own files' beside its page. A
+// are listed (engineFileSizesPath), as an app's build lists its own files'
+// beside its page. A
 // browser keeps a package's files for good, and one that ended while it
 // wrote a file down answers with the part it had ever after: a page whose
 // editor fails measures what it read against this list, and fetches anew
 // what came short (shared-web/src/packageFiles.ts).
-const engineSizes = "app-files.json"
+var engineSizes = path.Base(engineFileSizesPath)
 
-// engineFile is one of a package's files: its name under ui/ and its size.
-type engineFile struct {
-	Name string `json:"name"`
-	Size int64  `json:"size"`
-}
-
-// engineFiles are the files a package carries: one it keeps compressed by
-// the name it is read at, at the size it has unpacked (engine_zstd.go).
-func engineFiles(pkg enginePackage) ([]engineFile, error) {
-	files := []engineFile{}
+// engineFiles are the files a package carries, each by its name under ui/:
+// one it keeps compressed by the name it is read at, at the size it has
+// unpacked (engine_zstd.go).
+func engineFiles(pkg enginePackage) ([]engineFileWire, error) {
+	files := []engineFileWire{}
 	err := fs.WalkDir(pkg.Files, "ui", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}
 		if name, packed := strings.CutSuffix(path, keptzstd.Ending); packed {
 			if kept, found := engineKept(pkg, name); found {
-				files = append(files, engineFile{strings.TrimPrefix(name, "ui/"), kept.Unpacked})
+				files = append(files, engineFileWire{strings.TrimPrefix(name, "ui/"), kept.Unpacked})
 				return nil
 			}
 		}
@@ -41,7 +38,7 @@ func engineFiles(pkg enginePackage) ([]engineFile, error) {
 		if err != nil {
 			return err
 		}
-		files = append(files, engineFile{strings.TrimPrefix(path, "ui/"), info.Size()})
+		files = append(files, engineFileWire{strings.TrimPrefix(path, "ui/"), info.Size()})
 		return nil
 	})
 	return files, err
@@ -65,5 +62,5 @@ func serveEngineSizes(response http.ResponseWriter, address string, pkg enginePa
 	}
 	response.Header().Set("Content-Type", "application/json; charset=utf-8")
 	response.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
-	_ = json.NewEncoder(response).Encode(map[string]any{"sizes": sizes})
+	_ = json.NewEncoder(response).Encode(engineFileSizesWire{Sizes: sizes})
 }

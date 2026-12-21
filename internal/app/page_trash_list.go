@@ -66,7 +66,7 @@ func readPageTrashList(event *core.RequestEvent) error {
 		err = nameTrashPageLines(event.App, user.Id, workspaceID, items, kinds.pages)
 	}
 	if err == nil {
-		err = nameTrashDatabasePageLines(event.App, items, kinds.databasePages)
+		err = nameTrashDatabasePageLines(event.App, user.Id, items, kinds.databasePages)
 	}
 	switch {
 	case isPermissionDenied(err):
@@ -250,7 +250,7 @@ func nameTrashPageLines(app core.App, principalID, workspaceID string, lines []p
 // read untitled (trashLineKinds), their titles. No other line of an answer
 // shares such a line's id: a page read as a database page isn't a page line
 // too (trashLinesOf), and a database's line is its block's.
-func nameTrashDatabasePageLines(app core.App, lines []pageTrashLine, untitled map[string]bool) error {
+func nameTrashDatabasePageLines(app core.App, readerID string, lines []pageTrashLine, untitled map[string]bool) error {
 	ids := []string{}
 	for _, line := range lines {
 		if untitled[line.ID] {
@@ -261,11 +261,14 @@ func nameTrashDatabasePageLines(app core.App, lines []pageTrashLine, untitled ma
 	if err != nil {
 		return err
 	}
+	names := newListedNames()
 	for index := range lines {
 		if title, named := titles[lines[index].ID]; named {
 			lines[index].Title = title
+			names.page(lines[index].ID, &lines[index].Title)
 		}
 	}
+	names.asRead(app, readerID)
 	return nil
 }
 

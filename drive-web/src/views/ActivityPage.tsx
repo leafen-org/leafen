@@ -19,14 +19,14 @@ import { editorKind } from "../files/editors";
 import { ListEnd, usePages } from "../files/pages";
 import { t, type MessageKey } from "../i18n";
 import { Icon, KindIcon, type IconName } from "../icons";
-import { roleName } from "../share/roles";
+import { askedFor, roleName } from "../share/roles";
 import { useDrive } from "../state";
 import { useIntoWorkspaces } from "./workspaceDeeds";
 
-/** The groups, each under its mark and name as the original's (Approvals, Shared with me). */
+/** The groups, each under its mark and name, in the original's order: Approvals, then Access requests, then the rest. */
 const groups: { kinds: InboxItem["kind"][]; title: MessageKey; icon: IconName }[] = [
-  { kinds: ["accessRequest", "accessDenied"], title: "inbox.accessRequests", icon: "person" },
   { kinds: ["approvalRequest", "signatureRequest", "approvalResult", "signatureResult"], title: "inbox.approvalResults", icon: "person" },
+  { kinds: ["accessRequest", "accessDenied"], title: "inbox.accessRequests", icon: "share" },
   { kinds: ["comment"], title: "inbox.comments", icon: "comment" },
   { kinds: ["templateRequest", "templateResult"], title: "inbox.templates", icon: "file" },
   { kinds: ["letter"], title: "inbox.letters", icon: "mail" },
@@ -39,9 +39,6 @@ const groups: { kinds: InboxItem["kind"][]; title: MessageKey; icon: IconName }[
  */
 const columns: Column[] = ["activity", "owner", "location"];
 const keep: Column[] = ["activity", "location", "owner"];
-
-/** A request's words by the role asked, as the original's: view, comment or edit access. */
-const askedFor = (role: string): MessageKey => (role === "reader" ? "inbox.askedView" : role === "commenter" ? "inbox.askedComment" : "inbox.askedEdit");
 
 /** The notices that lead to their item alone. */
 const opens = new Set<InboxItem["kind"]>(["share", "letter", "accessDenied", "signatureResult"]);
@@ -97,9 +94,9 @@ export function ActivityPage() {
     setDetailsTab("approvals");
     setDetailsOpen(true);
   };
-  // The button's word: managing access, signing, opening, or reviewing.
+  // The button's word: managing access, signing, opening the comments, opening, or reviewing.
   const dealt = (item: InboxItem) =>
-    t(item.kind === "accessRequest" ? "inbox.manageAccess" : item.kind === "signatureRequest" ? "inbox.sign" : item.kind === "comment" || opens.has(item.kind) ? "inbox.open" : "inbox.review");
+    t(item.kind === "accessRequest" ? "inbox.manageAccess" : item.kind === "signatureRequest" ? "inbox.sign" : item.kind === "comment" ? "inbox.openComments" : opens.has(item.kind) ? "inbox.open" : "inbox.review");
   return (
     <div className="file-view">
       <div className="view-head">

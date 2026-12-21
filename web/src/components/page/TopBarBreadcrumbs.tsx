@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ArchiveIcon } from "@/icons/leafen";
+import { ArchivedMarkIcon } from "@/icons/leafen";
 import { isSyntheticNotionImportRootPage } from "@/lib/importedNotionUi";
 import { databasePageHref, databasePageViewUnknown, readDatabasePageViews, useDatabasePageViewsRead } from "@/lib/databasePageLink";
 import { chosenViewHref, useDatabaseViewChoices } from "@/lib/databaseViewChoice";
@@ -56,8 +56,12 @@ function BreadcrumbContent({ breadcrumb, cut = false, current = false }: { bread
   // Spread out from the "…", its own title cut, else the name it goes by whole (revealedBreadcrumbLabel).
   const label = cut ? revealedBreadcrumbLabel(titleWithClosedMentions(page.title, page.titleSpans), name) : name;
   const showIcon = hasExplicitPageIcon(breadcrumb.page);
+  // An archived page's name is dimmed in the path, and one above this page has
+  // the archive box after it (ArchivedRowMark's); this page's own has none,
+  // its band saying so (a row archived alone: its name dimmed, its database's as ever).
+  const archived = Boolean(breadcrumb.page.archivedAt);
   const labelled = (
-    <span className={styles.crumbLabel} data-topbar-crumb-label {...ownWords()}>
+    <span className={styles.crumbLabel} data-topbar-crumb-label data-archived={archived ? "" : undefined} {...ownWords()}>
       <TitleWithCustomEmoji text={label} named={breadcrumb.page} workspaceId={breadcrumb.page.workspaceId} />
     </span>
   );
@@ -75,9 +79,9 @@ function BreadcrumbContent({ breadcrumb, cut = false, current = false }: { bread
       {verified ? (
         <span className={verifiedNameStyles.path}>{labelled}<PageNameVerifiedMark page={breadcrumb.page} place="path" /></span>
       ) : labelled}
-      {breadcrumb.page.archivedAt ? (
-        <span className={styles.crumbIcon} data-topbar-crumb-archived title={t("archivedPage")}>
-          <ArchiveIcon size="small" aria-label={t("archivedPage")} />
+      {archived && !current ? (
+        <span className={styles.crumbArchived} data-topbar-crumb-archived title={t("archivedPage")}>
+          <ArchivedMarkIcon size="small" aria-label={t("archivedPage")} />
         </span>
       ) : null}
     </>

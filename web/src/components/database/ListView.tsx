@@ -1,5 +1,5 @@
 "use client";
-
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import {
   useContext,
@@ -326,7 +326,7 @@ export function ListView({
   // Its rows' colors read their values as its rows do (conditionalColorModel.ts).
   const rowColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, { ...propertyValueContext,
     currentPageId: snapshot.contextPageId }, snapshot.queryBounds), [propertyValueContext, props, snapshot.contextPageId, snapshot.queryBounds, view.config]);
-  const newPageLabel = t("listView:newPageIn", { dbTitle: snapshot.dataSource.title });
+  const newPageLabel = t("listView:newPageIn", { dbTitle: titleWithClosedMentions(snapshot.dataSource.title) });
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const newPageButton = (
     <button type="button" disabled={createBusy} className={styles.listNew} data-edit-control

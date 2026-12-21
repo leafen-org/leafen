@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -12,7 +13,10 @@ import (
 )
 
 type workspaceActivityPageState struct {
-	Title        string
+	Title      string
+	TitleSpans string
+	// NameMentions are a full-page database's, whose name its page doesn't spell.
+	NameMentions []graphTextSpan
 	ParentID     string
 	PrivateOwner string
 	TeamspaceID  string
@@ -23,12 +27,13 @@ type workspaceActivityPageState struct {
 func captureWorkspaceActivityPage(page *core.Record) workspaceActivityPageState {
 	presentation, _ := json.Marshal([]any{page.GetString("icon"), page.GetString("icon_type"), page.GetString("cover"), page.GetInt("cover_position"),
 		page.GetBool("is_locked"), page.GetBool("full_width"), page.GetBool("small_text"), page.GetString("font"), page.GetString("backlinks_display"), page.GetString("page_comments_display"), page.GetString("table_of_contents_display"), page.GetString("inline_comments_display"), page.GetBool("is_archived")})
-	return workspaceActivityPageState{Title: page.GetString("title"), ParentID: page.GetString("parent_id"), PrivateOwner: page.GetString(privatePageOwnerField),
+	return workspaceActivityPageState{Title: page.GetString("title"), TitleSpans: page.GetString("title_spans"), ParentID: page.GetString("parent_id"), PrivateOwner: page.GetString(privatePageOwnerField),
 		TeamspaceID: page.GetString("teamspace_id"), Trash: page.GetBool("in_trash"), Presentation: string(presentation)}
 }
 
 func recordWorkspacePageCreated(app core.App, page *core.Record, actor string, at int64) error {
-	return recordWorkspaceActivity(app, page, actor, "created", "page", page.Id, "create", workspaceActivityMetadata{Name: page.GetString("title"), LocationID: page.GetString("parent_id")}, at)
+	return recordWorkspaceActivity(app, page, actor, "created", "page", page.Id, "create", workspaceActivityMetadata{Name: page.GetString("title"), Mentions: workspaceActivityPageNameMentions(app, page),
+		LocationID: page.GetString("parent_id")}, at)
 }
 
 // recordWorkspacePageMetadata records a change of a page's details; version
@@ -36,7 +41,8 @@ func recordWorkspacePageCreated(app core.App, page *core.Record, actor string, a
 func recordWorkspacePageMetadata(app core.App, page *core.Record, before workspaceActivityPageState, actor string, at int64, version int) error {
 	after := captureWorkspaceActivityPage(page)
 	origin := "metadata:" + strconv.Itoa(page.GetInt("cursor"))
-	metadata := workspaceActivityMetadata{Name: after.Title, LocationID: after.ParentID}
+	metadata := workspaceActivityMetadata{Name: after.Title, LocationID: after.ParentID,
+		Mentions: slices.Concat(workspaceActivityNameMentions(after.TitleSpans, before.TitleSpans), before.NameMentions, workspaceActivityDatabaseNameMentions(app, page))}
 	write := func(action string) error {
 		return recordWorkspaceActivity(app, page, actor, origin, "page", page.Id, action, metadata, at)
 	}
@@ -102,12 +108,12 @@ func recordWorkspacePageHistoryActivity(app core.App, page *core.Record, version
 		if err := sealWorkspaceActivityEdits(app, page, version.CreatedAt, version.VersionCursor); err != nil {
 			return err
 		}
-		name, err := workspaceActivityPageName(app, page)
+		name, mentions, err := workspaceActivityPageName(app, page)
 		if err != nil {
 			return err
 		}
 		entry, err := workspaceActivityEntryOf(app, page, version.ActorID, "page", page.Id, "restore",
-			workspaceActivityMetadata{Name: name, LocationID: page.GetString("parent_id")}, version.CreatedAt, version.VersionCursor, 1)
+			workspaceActivityMetadata{Name: name, Mentions: mentions, LocationID: page.GetString("parent_id")}, version.CreatedAt, version.VersionCursor, 1)
 		if err != nil || entry == nil {
 			return err
 		}
@@ -124,7 +130,7 @@ func recordWorkspacePageHistoryActivity(app core.App, page *core.Record, version
 	default:
 		return nil
 	}
-	name, err := workspaceActivityPageName(app, page)
+	name, mentions, err := workspaceActivityPageName(app, page)
 	if err != nil {
 		return err
 	}
@@ -133,7 +139,7 @@ func recordWorkspacePageHistoryActivity(app core.App, page *core.Record, version
 	// was a row of the organization's journal each (2026-10-15).
 	origin := fmt.Sprintf("history-edit:%s:%d", version.ActorID, version.CreatedAt/60000)
 	return recordWorkspaceActivityOfVersion(app, page, version.ActorID, origin, "page", page.Id, "edit",
-		workspaceActivityMetadata{Name: name, LocationID: page.GetString("parent_id")}, version.CreatedAt, version.VersionCursor)
+		workspaceActivityMetadata{Name: name, Mentions: mentions, LocationID: page.GetString("parent_id")}, version.CreatedAt, version.VersionCursor)
 }
 
 // sealWorkspaceActivityEdits ends the edits of a page open in the window a

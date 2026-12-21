@@ -15,7 +15,7 @@ import (
 // {approvalId}:approve, :decline, :cancel, :comment and :reassign, and
 // Leafen's :due, which puts a due time on one under way or takes it off.
 func (api *API) approvalAction(response http.ResponseWriter, request *http.Request, person member) {
-	name, method, _ := strings.Cut(request.PathValue("approval"), ":")
+	name, method, _ := strings.Cut(request.PathValue("approvalId"), ":")
 	if request.Method == http.MethodGet {
 		if method != "" {
 			writeError(response, http.StatusNotFound, "notFound", "Not found.")
@@ -28,10 +28,8 @@ func (api *API) approvalAction(response http.ResponseWriter, request *http.Reque
 		api.answerApproval(response, request, person, id, name)
 		return
 	}
-	var wanted struct {
-		Message string `json:"message"`
-		approvalInput
-	}
+	// A step says its message; reassigning and a due time change the fields an approval is asked with.
+	var wanted approvalStartWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -78,7 +76,7 @@ func (api *API) approvalAction(response http.ResponseWriter, request *http.Reque
 			}
 			return a.id, api.changeDue(ctx, tx, person, item, a, wanted.DueTime)
 		case "reassign":
-			return a.id, api.reassign(ctx, tx, person, item, role, a, reviewer, wanted.approvalInput, wanted.Message)
+			return a.id, api.reassign(ctx, tx, person, item, role, a, reviewer, wanted, wanted.Message)
 		}
 		return "", &apiError{status: http.StatusNotFound, reason: "notFound", message: "Not found."}
 	})
@@ -135,7 +133,7 @@ func (api *API) finish(ctx context.Context, tx querier, item *file, a *approvalR
 }
 
 func (api *API) reassign(ctx context.Context, tx *sql.Tx, person member, item *file, role string, a *approvalRow,
-	reviewer bool, wanted approvalInput, message string) error {
+	reviewer bool, wanted approvalStartWire, message string) error {
 	writer := atLeast(role, "writer")
 	asked, kind := []string{}, "ADD"
 	for _, add := range wanted.AddReviewers {

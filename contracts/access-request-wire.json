@@ -59,7 +59,8 @@
         { "goName": "PrincipalType", "jsonName": "principalType", "goType": "string", "tsType": "\"user\" | \"email\"" },
         { "goName": "PrincipalID", "jsonName": "principalId", "goType": "string", "tsType": "string" },
         { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"view\" | \"comment\" | \"edit\" | \"full_access\"" },
-        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DatabaseID", "jsonName": "databaseId", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

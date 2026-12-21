@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "name": "open-screen",
+  "about": "The socket a signed-in screen of the server holds while it is in view,\nwhichever app it is, and what it carries: which services' changes the screen\nhears of, and that something of the person's in one of them changed. Never\nwhat changed: the screen reads that by the service's own API.",
+  "socket": { "goName": "personOpenSocket", "tsName": "openScreenSocket", "method": "GET", "path": "/account/open-socket" },
+  "hears": [
+    { "goName": "DriveScreensHear", "tsName": "drive", "value": "drive", "about": "The drive's changes, which the drive's lists, the office's homes and its\nopen editors follow (shared-web/src/driveChanges.ts), by the drive's name;\nthe drive tells them (internal/servicemount/drive.go)." },
+    { "goName": "startScreenHears", "tsName": "startScreen", "value": "start-screen", "about": "The start screen's places, told as the person's arrangement of them is\nsaved." }
+  ],
+  "bounds": [
+    { "goName": "openScreenHearsMost", "tsName": "hearsMost", "value": 8, "about": "The most services one screen hears of; those past it are not heard." },
+    { "goName": "openScreenHearBytes", "tsName": "hearBytes", "value": 32, "about": "The longest name of a service heard of, in bytes; a longer one is not heard." },
+    { "goName": "openScreenSaidBytes", "tsName": "saidBytes", "value": 512, "about": "The most a screen's message may hold; a longer one closes the socket." }
+  ],
+  "events": [
+    { "goName": "openScreenChanged", "tsName": "changed", "type": "changed", "record": "OpenScreenChanged" }
+  ],
+  "records": [
+    {
+      "goName": "openScreenHearing",
+      "tsName": "OpenScreenHearing",
+      "about": "What a screen says as its socket opens and whenever what it hears of\nchanges: the services it hears of, in place of any it said before.",
+      "fields": [
+        { "goName": "Hears", "jsonName": "hears", "goType": "[]string", "tsType": "OpenScreenHears[]" }
+      ]
+    },
+    {
+      "goName": "openScreenChangedWire",
+      "tsName": "OpenScreenChanged",
+      "about": "What the server tells a screen that hears of a service: something of the\nperson's there changed.",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "OpenScreenHears" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"changed\"" }
+      ]
+    }
+  ]
+}

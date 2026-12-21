@@ -21,8 +21,7 @@
     "tunnel": "從外部存取",
     "general": "通用",
     "standby": "備用伺服器",
-    "restore": "還原並移動",
-    "services": "服務"
+    "restore": "還原並移動"
   },
   "page": {
     "title": "伺服器管理",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "輸入提供者的用戶端 ID",
     "oidcSecretRequired": "輸入提供者的用戶端祕密金鑰",
     "oidcScopesRequired": "在範圍中加入 openid，並以空格分隔",
-    "issuerRequired": "輸入提供者的網址，例如 https://login.example.com。"
+    "issuerRequired": "輸入提供者的網址，例如 https://login.example.com。",
+    "connections": "公司登入",
+    "connectionsRow": "OIDC 與 SAML 登入",
+    "connectionsHelp": "使用公司自有身分識別提供者登入的設定，是在 SSO 連接中完成。",
+    "connectionsOpen": "打開 SSO 連接"
   },
   "users": {
     "title": "伺服器使用者",
@@ -307,6 +310,8 @@
     "appAutoUpdate": "自動更新 Leafen 應用程式",
     "appAutoUpdateHelp": "在背景下載較新版本、驗證其來源，並在應用程式重新啟動時切換。系統會保留一份資料副本，無法啟動的版本則會回復至上一個版本。",
     "appAutoUpdateManaged": "你的組織已關閉此應用程式的更新功能（LEAFEN_DESKTOP_AUTO_UPDATE=off）。",
+    "appUpdateNotice": "有新版本時通知我",
+    "appUpdateNoticeHelp": "有新版本推出時會告知你。安裝由你自己進行。",
     "meta": "此伺服器的版本，以及檢查是否有新版本。",
     "currentTitle": "目前版本",
     "securityBand": "安全性更新 {{version}} 已發布，請更新此伺服器。",
@@ -606,6 +611,7 @@
     "title": "服務資料",
     "meta": "每個服務會將自己的資料保存在各自的檔案中。可以只將某個服務的資料還原至某個備份，而伺服器的其他部分維持不變。",
     "open": "伺服器啟動時已正常開啟。",
+    "damaged": "已開啟，但伺服器啟動後的檢查發現它已損毀。損毀部分中的內容無法開啟或儲存。請用損毀前建立的備份還原。",
     "maintenance": "維護中；伺服器的其他部分照常運作。{{reason}}",
     "reason": {
       "no-room": "伺服器磁碟空間不足，無法將資料升級至此版本。",
@@ -627,20 +633,29 @@
       "app": "{{app}} 應用程式"
     }
   },
+  "damage": {
+    "title": "損毀的資料檔案",
+    "notice": "伺服器的其中一個資料檔案已損毀：{{files}}。損毀部分中的內容無法開啟或儲存。",
+    "open": "還原並移動",
+    "documents": "包含伺服器帳號、設定和頁面的檔案。損毀部分中的內容無法開啟或儲存；其餘部分則與先前一樣正常運作。請用損毀前建立的備份還原伺服器。",
+    "service": "包含 {{service}} 資料的檔案。損毀部分中的內容無法開啟或儲存；其餘部分則與先前一樣正常運作。只有此服務的資料可以還原至損毀前建立的備份（服務資料）。",
+    "log": "這個檔案包含伺服器的請求記錄。其中不含任何頁面或服務的資料，備份也不會包含它。在伺服器停止運作時，將它移出資料資料夾，下次啟動時就會建立新的檔案。",
+    "found": "SQLite 檢查發現：{{found}}"
+  },
   "apps": {
     "title": "應用程式",
-    "meta": "瀏覽並安裝來自 Leafen 與此伺服器所信任目錄的應用程式，並集中管理這台伺服器上安裝的應用程式。應用程式只會在你核准的權限範圍內存取使用者資料與外部位址。",
     "installFile": "從檔案安裝",
-    "empty": "沒有已安裝的應用程式",
     "loading": "正在載入應用程式…",
     "more": "顯示更多內容",
     "readFailed": "無法讀取應用程式",
+    "readFailed_plugin": "無法讀取外掛程式",
     "uploadFailed": "無法讀取應用程式檔案。",
     "unsignedRefused": "此伺服器僅安裝已簽署的應用程式，因此未接受此檔案。如要安裝，請在下方應用程式政策中開啟「允許未簽署的應用程式檔案」。",
     "packageTooLarge": "此應用程式檔案超過此伺服器可接受的應用程式檔案大小上限。",
-    "workerModuleTooLarge": "此應用程式的其中一個 Worker 模組大於 {{limit}}（Leafen 可執行的大小上限）。應用程式的開發者必須先將其縮小，才能安裝。",
+    "workerModuleTooLarge": "此外掛程式的其中一個 Worker 模組大於 Leafen 可執行的大小上限 {{limit}}。外掛程式的製作者必須先將其縮小，才能安裝。",
     "uploadRefused": "Leafen 拒絕了此應用程式檔案：其中有些內容無效。請在其資料夾中執行 leafen app validate，以查看問題所在。",
     "changeFailed": "無法變更應用程式",
+    "changeFailed_plugin": "無法變更外掛程式",
     "saved": "已儲存",
     "version": "版本 {{version}}",
     "by": "開發者：{{developer}}",
@@ -667,6 +682,7 @@
     "serverTenancy": "組織以外的工作空間",
     "remove": "移除",
     "removeConfirmTitle": "要移除 {{name}} 嗎？",
+    "removeConfirmTitle_plugin": "要移除 {{name}} 嗎？",
     "removeConfirmBody": "應用程式會在此伺服器上停止，並從清單中移除。",
     "review": {
       "title": "安裝 {{name}}",
@@ -830,14 +846,14 @@
       "fullscreen": "全螢幕"
     },
     "removal": {
-      "intro": "應用程式的資料：",
+      "intro": "外掛程式的資料：",
       "workspace": "{{tenancy}}：{{pagesText}}、{{databasesText}}、{{peopleText}}",
       "pagesCount_other": "{{count}} 個頁面",
       "databasesCount_other": "{{count}} 個資料庫",
       "peopleCount_other": "{{count}} 位人員",
       "held": "法務保存中",
       "legalHold": "法務保存會保留這些資料，因此無法移至「垃圾桶」；資料會保留為一般工作空間。",
-      "trash_other": "將應用程式及其資料移至「垃圾桶」（{{count}} 天後永久刪除）",
+      "trash_other": "將外掛程式及其資料移至「垃圾桶」（{{count}} 天後永久刪除）",
       "keep": "將資料保留為一般工作空間",
       "exportButton": "匯出"
     },
@@ -860,6 +876,7 @@
       "needsEntry": "此伺服器無法開啟已儲存的值（該值是以其他金鑰加密，例如在其他位置還原後）。請重新輸入。",
       "open": "祕密金鑰",
       "meta": "應用程式連線至下列地址時，會由此伺服器填入這個值。應用程式看不到該值，這裡只顯示最後四個字元。",
+      "meta_plugin": "當外掛程式連接至下列地址時，這部伺服器會填入該值。外掛程式看不到該值，這裡只會顯示最後四個字元。",
       "set": "已設定 · 結尾是 {{last4}}",
       "empty": "未設定",
       "usedBy": "用於 {{hosts}}",
@@ -880,6 +897,8 @@
       "set": "祕密金鑰已設定 · 結尾是 {{last4}}",
       "empty": "尚未建立祕密金鑰：建立後才能接受呼叫",
       "waiting_other": "{{count}} 次呼叫等待中",
+      "waitingStopped_other": "{{count}} 個呼叫正在等待應用程式再次開啟",
+      "failed_other": "過去 7 天內有 {{count}} 個呼叫失敗。最後一次：{{reason}}",
       "last": "最後 {{date}}",
       "make": "建立祕密金鑰",
       "remake": "替換祕密金鑰",
@@ -910,7 +929,7 @@
       "events": "資料變更時執行",
       "whereEmpty": "{{property}} 為空白",
       "whereNotEmpty": "{{property}} 不為空白",
-      "none": "此應用程式沒有排程或變更觸發條件",
+      "none": "此外掛程式沒有排程或變更觸發條件",
       "runs": "最近的執行",
       "noRuns": "尚無執行。",
       "duration": "{{ms}} 毫秒",
@@ -931,17 +950,22 @@
         "ok": "已完成",
         "failed": "失敗",
         "running": "執行中",
-        "halted": "因應用程式停止而結束"
+        "halted": "因外掛程式停止而結束"
       },
       "failure": {
         "serverRestarted": "伺服器重新啟動時結束",
         "pastLimit": "超過 {{limit}} 的時間限制",
         "busy": "應用程式忙碌，無法執行此作業",
+        "busy_plugin": "外掛程式太忙碌，無法執行此作業",
         "outputTooLarge_other": "輸出超過 {{bytes}} 位元組。",
         "workerStopped": "在完成前，應用程式的執行器就停止運作",
+        "workerStopped_plugin": "外掛程式的執行器在完成前已停止。",
         "moduleTooLarge": "應用程式的 Worker 模組大於 {{limit}}（Leafen 可執行的大小上限）",
+        "moduleTooLarge_plugin": "外掛程式的 Worker 模組大於 Leafen 可執行的大小上限 {{limit}}",
         "moduleNotLoaded": "Leafen 無法開啟應用程式的 Worker 模組",
-        "other": "應用程式無法完成此作業"
+        "moduleNotLoaded_plugin": "Leafen 無法開啟外掛程式的 Worker 模組",
+        "other": "應用程式無法完成此作業",
+        "other_plugin": "外掛程式無法完成此作業"
       },
       "longRuns": "長時間執行的 Worker",
       "longStatus": {
@@ -953,7 +977,7 @@
       "next": "{{date}} 開始",
       "restarts_other": "連續失敗 {{count}} 次",
       "approvals": "核准",
-      "screen": "應用程式畫面",
+      "screen": "外掛程式畫面",
       "forHour": "1 小時",
       "allowance": "{{person}} 已允許在{{way}}上{{action}}，直到 {{date}}",
       "approval": {
@@ -967,7 +991,7 @@
       "optedOut_other": "{{count}} 人已關閉",
       "zone": {
         "label": "時區",
-        "default": "應用程式預設（{{zone}}）",
+        "default": "外掛程式預設（{{zone}}）",
         "server": "伺服器時間（{{offset}}）",
         "eachPerson": "每個人各自的時區"
       },
@@ -978,7 +1002,7 @@
     "guests": {
       "open": "訪客",
       "title": "{{name}} 訪客",
-      "body_other": "使用應用程式的人可以建立連結，讓任何人不必登入即可進入。每個會議室最多可容納 {{count}} 位訪客。訪客只能使用該會議室和應用程式的暫存空間，看不到任何資料。",
+      "body_other": "使用外掛程式的人可以建立連結，讓任何人不必登入即可進入。每個房間最多可容納 {{count}} 位訪客。訪客只能使用該房間和外掛程式的暫存空間，且看不到任何資料。",
       "enabled": "允許人員建立訪客連結",
       "enabledBody": "預設為關閉。關閉後，所有訪客的工作階段會立即結束。",
       "links": "已開啟的連結",
@@ -1027,7 +1051,7 @@
         "installed": "已安裝",
         "needsLeafen": "需要 Leafen {{version}}"
       },
-      "fetchFailed": "無法從目錄擷取應用程式"
+      "fetchFailed": "無法從目錄擷取外掛程式"
     },
     "catalogs": {
       "title": "應用程式目錄",
@@ -1063,18 +1087,18 @@
       "invalid": "無法讀取該目錄，或目錄與金鑰不符。請檢查金鑰和網址。",
       "refreshFailed": "無法重新整理目錄"
     },
-    "pausedBudget": "由於長時間過於頻繁地呼叫 Leafen 而停止。修正應用程式後請重新開啟。",
+    "pausedBudget": "因長時間過於頻繁地呼叫 Leafen 而停止。外掛程式修正後，請再次將其開啟。",
     "usage": {
       "open": "使用量",
       "title": "{{name}} 使用情況",
-      "body": "過去 24 小時的資料。對 Leafen 的呼叫來自應用程式畫面、其 Workers，以及使用其工具的代理程式。",
+      "body": "過去 24 小時。對 Leafen 的呼叫來自外掛程式的畫面、其 Workers，以及使用其工具的代理程式。",
       "calls": "對 Leafen 的呼叫",
       "reads": "讀取",
       "writes": "寫入",
       "delayed": "已限流",
       "refused": "超過上限遭拒",
       "limit": "上限",
-      "limitValue": "每人每分鐘 {{callsText}} 和 {{writesText}}，應用程式本身也相同",
+      "limitValue": "每人每分鐘 {{callsText}} 和 {{writesText}}，外掛程式本身也相同",
       "callsCount_other": "{{count}} 次呼叫",
       "writesCount_other": "{{count}} 次寫入",
       "workers": "Workers",
@@ -1104,12 +1128,12 @@
       "endpointPerMinute": "每人每分鐘的請求數",
       "endpointConcurrent": "同時請求數",
       "endpointPersonStorage": "每人儲存空間（MiB，0 表示本身不設限）",
-      "endpointLimitsNote": "預設為每分鐘 {{perMinute}} 次、同時 {{concurrent}} 個，且應用程式本身沒有儲存限制；組織的儲存限制一律適用。",
+      "endpointLimitsNote": "預設每分鐘 {{perMinute}} 次，同時 {{concurrent}} 個，外掛程式本身沒有儲存空間上限；組織的儲存空間上限一律適用。",
       "endpointLimitsSave": "儲存限制",
       "endpointLimitsSaved": "已儲存",
       "endpointLimitsFailed": "無法儲存限制",
       "endpointPublic": "不必登入即可開啟",
-      "endpointPublicNote": "應用程式已將此端點宣告為公開。一旦開啟，任何人都可以不必登入就透過這個位址存取應用程式；日後若有更新變更應用程式的權限，此端點會再次關閉。",
+      "endpointPublicNote": "此外掛程式將此端點宣告為公開。開啟後，任何人不需登入即可透過此位址存取此外掛程式；若更新變更了此外掛程式的權限，端點會再次關閉。",
       "endpointPublicFailed": "無法變更端點"
     },
     "revokedNote": "已由目錄撤銷：{{reason}}",
@@ -1117,31 +1141,35 @@
       "open": "設定",
       "title": "{{name}} 設定",
       "meta": "應用程式只會連線至這些位址，且須先設定才會連線。若非預設連接埠，請在冒號後加上連接埠。",
+      "meta_plugin": "此外掛程式只會連接這些位址，且須由你設定後才會連接。若連接埠不是常用的連接埠，請在冒號後加上連接埠號。",
       "set": "已設定",
       "empty": "未設定 — 應用程式尚無法連線",
+      "empty_plugin": "未設定 — 此外掛程式尚無法連接",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "請輸入主機名稱或 IP 位址，如有需要，請在冒號後加上連接埠。"
     },
     "credentials": {
       "title": "人員的憑證",
-      "enabled": "允許人員為此應用程式提供憑證",
-      "meta": "每個人都會在 Leafen 視窗中輸入自己的憑證，應用程式永遠看不到。每個人都可以隨時移除自己的憑證。",
+      "enabled": "允許人員提供自己的憑證給此應用程式",
+      "enabled_plugin": "允許人員提供自己的憑證給此外掛程式",
+      "meta": "每個人都會在 Leafen 視窗中輸入自己的憑證，應用程式不會看到這些憑證。人員可隨時移除自己的憑證。",
+      "meta_plugin": "每個人都會在 Leafen 視窗中輸入自己的憑證，外掛程式不會看到這些憑證。人員可隨時移除自己的憑證。",
       "people_other": "{{count}} 人已輸入自己的憑證",
       "revoke": "全部刪除",
       "revokeConfirm": "要刪除人員提供給 {{name}} 的所有憑證嗎？",
       "revokeConfirmDetail": "他們需要重新輸入。"
     },
     "data": {
-      "title": "更新對應用程式資料的變更",
+      "title": "更新對外掛程式資料的變更",
       "add": "新增 {{name}}",
       "remove": "將 {{name}} 移至「垃圾桶」",
       "kept": "{{name}}：已變更的設定不會套用，因為人員可能已修改",
       "columnsAdded": "新增 {{names}}",
       "columnsConverted": "轉換 {{names}}",
       "columnsRemoved": "將 {{names}} 移至「垃圾桶」",
-      "accept": "移至「垃圾桶」的內容會從所有組織的應用程式資料中移除；人員可從「垃圾桶」還原。我了解。",
+      "accept": "移至「垃圾桶」的內容會從所有組織的外掛程式資料中移除；人員可從「垃圾桶」還原。我了解。",
       "left": "{{name}}：維持原樣，新版本已不再使用",
-      "leftRows": "應用程式在 {{name}} 中新增的資料列：維持原樣",
+      "leftRows": "外掛程式在 {{name}} 中放入的資料列：保持原樣",
       "behind": "{{line}} — 先前更新尚未完成的部分"
     },
     "agentWords": {
@@ -1153,7 +1181,7 @@
         "description": "{{name}}：說明",
         "input": "{{name}}：輸入"
       },
-      "summary": "應用程式摘要",
+      "summary": "外掛程式的摘要",
       "instructions": "代理程式指示",
       "resource": {
         "add": "新資源：{{name}}",
@@ -1204,28 +1232,34 @@
     "packageLimit": {
       "title": "應用程式檔案大小上限"
     },
-    "dataFailure": "無法完成建立此應用程式的資料。下次有人開啟此應用程式時會繼續進行。原因：{{reason}}",
-    "dataUpdateFailure": "無法將此應用程式的資料完整更新至新版本。下次有人開啟此應用程式時會繼續進行。原因：{{reason}}",
-    "personDataFailure_other": "無法為此應用程式完成建立 {{count}} 位人員的個人資料。他們下次使用此應用程式時會繼續進行。原因：{{reason}}",
+    "dataFailure": "無法完成建立此外掛程式的資料。下次有人開啟此外掛程式時會繼續完成。原因：{{reason}}",
+    "dataUpdateFailure": "無法完成將此外掛程式的資料更新至新版本。下次有人開啟此外掛程式時會繼續完成。原因：{{reason}}",
+    "personDataFailure_other": "無法完成建立 {{count}} 位人員各自的外掛程式資料。他們下次使用此外掛程式時會繼續完成。原因：{{reason}}",
     "policiesTitle": "應用程式政策",
     "nobodyYet": "目前還沒有人可以使用。",
     "statusHint": {
       "active": "人員可使用應用程式。",
-      "stopped": "執行中的工作完成後，應用程式便會停止。",
-      "emergency": "執行中的工作會立即中斷，應用程式隨即停止。"
+      "active_plugin": "人員可以使用此外掛程式。",
+      "stopped": "執行中的工作完成後，外掛程式便會停止。",
+      "emergency": "執行中的工作會立即中斷，外掛程式隨即停止。"
     },
     "rowMenu": "{{name}} 的更多選項",
     "installedToast": "已安裝 {{name}}",
+    "installedToast_plugin": "已安裝 {{name}}",
     "updatedToast": "已將 {{name}} 更新至版本 {{version}}",
+    "updatedToast_plugin": "已將 {{name}} 更新至版本 {{version}}",
     "reinstalledToast": "已重新安裝 {{name}}",
+    "reinstalledToast_plugin": "已重新安裝 {{name}}",
     "downgradedToast": "已將 {{name}} 改回版本 {{version}}",
+    "downgradedToast_plugin": "已將 {{name}} 改回版本 {{version}}",
     "removedToast": "已移除{{name}}",
+    "removedToast_plugin": "已移除 {{name}}。",
     "trashedToast": "已將 {{name}} 丟進垃圾桶",
     "restoredToast": "已還原 {{name}}。開啟後即可再次使用。",
     "updateTo": "更新至 {{version}}",
-    "removeConfirmTrash_other": "應用程式會停止並移至「垃圾桶」。你可以在 {{count}} 天內還原。",
+    "removeConfirmTrash_other": "外掛程式會停止並移至「垃圾桶」。你可以在 {{count}} 天內還原。",
     "reachOpen": "所有組織的成員（不含訪客）。各組織的擁有者或 IT 管理員可在設定 → 組織 → 頁面外掛程式中將其關閉。",
-    "reachChosen": "僅限已開啟此功能的組織：此應用程式是在新應用程式開放給所有組織之前安裝的。組織的擁有者或 IT 管理員可在設定 → 組織 → 頁面外掛程式中開啟。",
+    "reachChosen": "僅限已開啟的組織：此外掛程式是在新外掛程式開放給所有組織之前安裝的。組織擁有者或 IT 管理員可在「設定」→「組織」→「頁面外掛程式」中開啟。",
     "kind": {
       "service-app": "應用程式",
       "page-plugin": "頁面外掛程式"
@@ -1261,6 +1295,7 @@
       "pausedByYou": "已暫停：它不會執行任何動作，使用者會看到它已暫停。其資料與可使用的人員保持不變。",
       "pausedForRefusals": "已被伺服器停止：連續十分鐘內，每分鐘被拒絕超過 100 次。其資料與可使用的人員保持不變。",
       "pausedRevoked": "已停止：此伺服器信任的目錄撤銷了此應用程式的簽署金鑰或套件。{{reason}}",
+      "pausedSinceRevoked": "已停止：此伺服器信任的目錄先前曾撤銷此外掛程式。此版本未被撤銷，因此你可以再次開啟。",
       "unavailable": "目前無法使用此應用程式的資料，因此應用程式不會執行。",
       "failedRun": "定時執行失敗：{{name}} · {{date}}",
       "trouble": "{{name}} 過去 1 天：略過 {{skipped}} 次、失敗 {{failed}} 次",
@@ -1275,9 +1310,7 @@
       "callBy": "身分",
       "callWhat": "請求",
       "callAnswer": "回應",
-      "removeAsk": "應用程式會被移除，人員授予它的權限也會一併移除。其資料會保留到你刪除為止，再次安裝同一個應用程式時會繼續沿用。",
       "removedNote": "已於 {{date}} 移除 · 保留 {{size}} 的資料",
-      "empty": "刪除資料",
       "emptyTitle": "要刪除 {{name}} 留下的資料嗎？",
       "emptyAsk": "此應用程式保留的所有內容都會被刪除，且無法還原。",
       "audienceLabel": "可以使用 {{name}} 的人員",
@@ -1372,7 +1405,8 @@
       "guestsNote": "使用此應用程式的人員可以建立連結，讓沒有帳號的人暫時進入應用程式的其中一個會議室。關閉此功能後，所有訪客的造訪都會結束。",
       "reviewDevice": "其螢幕可能會向瀏覽器要求：{{names}}",
       "reviewWebRTC": "其螢幕會維持同儕連線（WebRTC），這些連線不經過此伺服器",
-      "reviewGuests_other": "允許沒有帳號的人透過連結進入其房間，每間房間最多 {{count}} 人，但須先允許它接受訪客"
+      "reviewGuests_other": "允許沒有帳號的人透過連結進入其房間，每間房間最多 {{count}} 人，但須先允許它接受訪客",
+      "gone": "此伺服器未安裝此應用程式。"
     },
     "market": {
       "title": "新增應用程式",
@@ -1415,7 +1449,7 @@
         "mayRead": "讀取",
         "mayChange": "讀取 · 變更",
         "pluginUses": "在頁面內運作，並僅限於安裝時審核的權限。",
-        "license": "開啟來源授權：{{license}}",
+        "license": "授權：{{license}}",
         "desktopOnly": "僅限桌面版",
         "reviewed": "由 Leafen 審核",
         "shot_other": "{{name}} 螢幕 {{count}}",
@@ -1475,17 +1509,24 @@
         "stillUnread": "已重新嘗試，仍無法讀取。"
       },
       "sample": "範例",
+      "englishApps": "同時顯示英文應用程式",
+      "inEnglish": "以英文顯示",
       "publish": {
         "title": "發布給其他 Leafen 伺服器",
         "lead": "此應用程式是為這部伺服器製作並安裝在這裡。只要它出現在 Leafen 的應用程式清單中，其他 Leafen 伺服器的管理員就能在「新增應用程式」中找到並安裝它。",
-        "openSource": "清單收錄開放原始碼應用程式，其程式碼可供人閱讀。",
+        "openSource": "清單收錄程式碼可供任何人閱讀的應用程式，授權條款不拘：開放原始碼，或你自己的授權條款（商業授權亦可）。",
         "english": "應用程式的名稱和說明也都要有英文版，且每種裝置需附上兩張以上的螢幕截圖。",
-        "reviewed": "每個版本都須經 Leafen 審核，通過後才會顯示在清單中。",
+        "reviewed": "Leafen 會以代理程式審核每個版本的原始碼，通過後才會顯示在清單中，因此原始碼必須公開。",
+        "copies": "申請列入清單，即表示允許 Leafen 建置應用程式以進行審核、保留其套件和螢幕截圖的副本，並將這些副本提供給其他 Leafen 伺服器。",
+        "versions": "每個版本都會以提取要求的形式送到清單：第一個版本會新增應用程式的那一行，之後的每個版本只會變更該行的發布標籤。單獨建立發布版本或開啟問題，都不會讓應用程式列入清單。",
         "copy": "讓代理程式準備上架",
         "copyHint": "複製可貼到製作此應用程式之 AI 代理程式對話中的文字",
         "guide": "應用程式如何加入清單（開發人員指南）"
       }
-    }
+    },
+    "pluginsHeading": "頁面外掛",
+    "pluginsMeta": "在頁面內運作的外掛。這些外掛只會在你核准的權限範圍內存取人員的資料和公開位址。",
+    "pluginsEmpty": "沒有已安裝的頁面外掛"
   },
   "placeSearch": {
     "title": "地點搜尋",
@@ -1507,6 +1548,7 @@
     "apiKeyIdRequired": "請輸入供應商提供的 API 金鑰 ID。"
   },
   "tunnel": {
+    "plainAddress": "此伺服器的位址 {{address}} 是未加密的 http，因此無法與其他組織的伺服器連接：伺服器之間傳送的內容可能會在傳輸途中被讀取。在下方開啟 Leafen 自己的 https 位址（快速隧道或 Tailscale），即可連接。",
     "configuredUnreached": "{{address}} 已無法連上此伺服器，因此用該地址製作的連結、邀請和 QR 碼都無法開啟。請在啟動伺服器的地方（Railway 則為服務的 Variables）將 LEAFEN_PUBLIC_URL 改成你現在開啟的地址，然後重新部署。",
     "title": "從外部存取",
     "meta": "讓網路外的人員和代理程式（例如網頁版的 ChatGPT 或 Claude）不必設定網域、連接埠轉送或憑證，就能連上此伺服器。只有管理員可以開啟。",
@@ -2096,32 +2138,14 @@
     "unreachableOff": "此處無法讀取已撤銷授權清單：對外連線已關閉，或此版本未提供清單網址。授權仍憑簽章生效。"
   },
   "services": {
-    "meta": "此伺服器執行的服務，每行一項。即時通訊、雲端硬碟和 Office 會為伺服器上的所有人開啟或關閉。服務內的內容由該服務自己的管理員在服務內管理。",
-    "state": {
-      "running": "執行中",
-      "other": "未執行",
-      "off": "關閉"
-    },
     "people_other": "{{count}} 人",
     "storage": "已儲存 {{size}}",
-    "open": "打開",
-    "openNamed": "打開{{name}}",
     "readFailed": "無法載入服務。",
-    "platform": "管理應用程式",
     "switch": {
-      "named": "{{name}} 服務狀態",
       "locked": "伺服器啟動時提供的 LEAFEN_SERVICES 設定會決定哪些服務開啟。如要變更，請變更該設定並重新啟動伺服器。",
-      "needs": "僅在 {{needs}} 開啟時可用。",
       "offTitle": "要為所有人關閉 {{name}} 嗎？",
-      "offBody": "{{name}} 會為伺服器上的所有人消失：它會從開始畫面和桌面版應用程式中移除，其頁面、API、WebDAV，以及代理程式和 MCP 工具都會像它不存在一樣回應。其資料會保持原狀，並在再次開啟時復原。",
-      "officeFiles": "附加至頁面的 Word、Excel 和 PowerPoint 檔案會在預覽中開啟，韓文檔案則會下載。",
-      "driveOffice": "辦公室也會一併關閉。",
       "onTitle": "要為所有人開啟 {{name}} 嗎？",
-      "onBody": "{{name}} 會為伺服器上的所有人恢復，關閉期間保留的資料也會一併恢復。",
-      "restartManual": "Leafen 重新啟動伺服器時才會變更。之後請按下「立即重新啟動」，或關閉應用程式再重新開啟。",
       "waiting": "新的服務狀態會在伺服器或應用程式下次啟動時套用。",
-      "turnOff": "關閉",
-      "turnOn": "開啟",
       "failed": "無法變更服務狀態。"
     }
   },

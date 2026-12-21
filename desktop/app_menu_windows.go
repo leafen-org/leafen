@@ -3,6 +3,8 @@
 package main
 
 import (
+	"os/exec"
+
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/sys/windows"
 
@@ -15,6 +17,9 @@ import (
 
 // showMenu: Windows has no menu bar to put in the window's language.
 func (*Background) showMenu(string) {}
+
+// showFileInFolder shows a file in Explorer, chosen in its folder.
+func showFileInFolder(path string) { _ = exec.Command("explorer.exe", "/select,"+path).Start() }
 
 // showUpdateResult shows what the tray's "업데이트 확인" found in a message
 // box captioned with the app's name, the words in its body, where a long

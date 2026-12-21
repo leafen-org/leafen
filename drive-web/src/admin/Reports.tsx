@@ -6,20 +6,21 @@
 import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import type { DriveUser } from "../driveTypes";
+import type { AbuseReport, AbuseReportList } from "../reportsWire.generated";
 import { stamp } from "./LogPage";
 import { call } from "./adminApi";
 import { Crumbs } from "./parts";
 import { failed, usePages, type ScreenProps } from "./useAdmin";
 import "./protection/protection.css";
 
-type Report = { reportId: string; createTime: string; fileId: string; title: string; reason: string; words: string; owner?: DriveUser; reporter?: DriveUser };
+type Report = AbuseReport;
 
 const root = "/drive/admin/leafen/v1/reports";
 
 const named = (user?: DriveUser) => user?.displayName || user?.emailAddress || "";
 
 export function Reports({ notify }: ScreenProps) {
-  const pages = usePages<Report>("", (pageToken) => call<{ reports: Report[]; nextPageToken?: string }>(`${root}?${new URLSearchParams({ pageToken })}`)
+  const pages = usePages<Report>("", (pageToken) => call<AbuseReportList>(`${root}?${new URLSearchParams({ pageToken })}`)
     .then((answer) => ({ rows: answer.reports, nextPageToken: answer.nextPageToken })), notify);
   const remove = (report: Report) => void call(`${root}/${encodeURIComponent(report.reportId)}`, { method: "DELETE" }).then(pages.again, failed(notify));
   return (

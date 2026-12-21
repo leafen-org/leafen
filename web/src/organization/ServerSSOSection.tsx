@@ -51,7 +51,7 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
   useEffect(() => {
     if (!snapshot || !part) return;
     const target = document.querySelector<HTMLElement>(part === "domains" ? "[data-server-sso-domains]"
-      : part === "scim" ? "[data-server-sso] [data-scim-section]" : "[data-server-sso] [data-saml-section]");
+      : part === "scim" ? "[data-server-sso] [data-scim-section]" : "[data-server-sso] [data-connection-login]");
     target?.scrollIntoView({ block: "start" });
   }, [snapshot, part]);
 

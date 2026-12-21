@@ -17,6 +17,7 @@ import (
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/store"
+	"leafen.org/leafen/internal/roomclosing"
 )
 
 // canvasRooms is where people edit a canvas together: a room for each open
@@ -32,6 +33,8 @@ type canvasRooms struct {
 	server *ygowebsocket.Server
 	mu     sync.Mutex
 	open   map[*canvasSocket]struct{}
+	// held are how many connections each person holds, by their ID.
+	held map[string]int
 	// tickets wait to be used, each once, within a minute; passes are those
 	// for a room another server keeps (canvas_proxy.go).
 	tickets map[string]canvasTicket
@@ -91,13 +94,16 @@ const (
 )
 
 func newCanvasRooms(w *web) *canvasRooms {
-	rooms := &canvasRooms{web: w, open: map[*canvasSocket]struct{}{}, tickets: map[string]canvasTicket{}, passes: map[string]canvasPass{}, settling: map[string]*time.Timer{},
+	rooms := &canvasRooms{web: w, open: map[*canvasSocket]struct{}{}, held: map[string]int{}, tickets: map[string]canvasTicket{}, passes: map[string]canvasPass{}, settling: map[string]*time.Timer{},
 		editing: map[string]*canvasEdit{}, sizes: map[string]*canvasSize{}}
 	server := ygowebsocket.NewServerWithPersistence(canvasKeeper{rooms})
 	server.Authorize = rooms.authorize
 	server.RoomIdleTimeout = time.Minute
 	server.MaxMessageBytes = mostCanvasEdit
 	server.MaxUpdateBytes = mostCanvasMessage
+	server.PeerWriteQueueBytes = mostCanvasMessage
+	// One person's screens together, however many canvases they open.
+	server.KeyWriteQueueBytes = 2 * mostCanvasMessage
 	server.AwarenessExpiry = time.Minute
 	server.MaxAwarenessClientsPerRoom = 1000
 	server.MaxAwarenessBytesPerRoom = 4 << 20
@@ -153,6 +159,11 @@ func (rooms *canvasRooms) ServeHTTP(response http.ResponseWriter, request *http.
 		http.Error(response, "invalid_auth", http.StatusUnauthorized)
 		return
 	}
+	leave := rooms.admit(response, me)
+	if leave == nil {
+		return
+	}
+	defer leave()
 	file, access, err := rooms.web.canvasByID(request.Context(), me, request.PathValue("room"))
 	if err != nil {
 		http.Error(response, "canvas_not_found", http.StatusNotFound)
@@ -191,6 +202,7 @@ func (rooms *canvasRooms) authorize(request *http.Request) (ygowebsocket.Connect
 		AwarenessState:      socket.named,
 		PersistenceMetadata: socket.me.user.PK,
 		Name:                "canvas " + socket.file.ID,
+		WriteQueueKey:       socket.me.user.ID,
 	}, true
 }
 
@@ -209,37 +221,17 @@ func (socket *canvasSocket) named(state []byte) []byte {
 	return kept
 }
 
-// watch asks from time to time whether a connection may stay.
-func (rooms *canvasRooms) watch(ctx context.Context, socket *canvasSocket) {
-	ticker := time.NewTicker(realtime.CheckEvery)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			rooms.check(ctx, socket)
-		}
-	}
-}
-
 func (rooms *canvasRooms) check(ctx context.Context, socket *canvasSocket) {
-	if socket.me.remote != "" {
+	switch {
+	case socket.me.remote != "" && socket.host == "":
 		if access, err := socket.me.data.FileAccess(ctx, socket.me.user.PK, socket.file.PK); err != nil || access != socket.access {
 			socket.end(closed{closedAccess, "access_changed"})
 		}
 		return
-	}
-	if !rooms.web.live.MayStay(socket.me.account) {
-		socket.end(closed{realtime.ClosedInactive, "account_inactive"})
-		return
-	}
-	if paused, err := socket.me.data.AccessPaused(ctx, socket.me.workspace.Org, socket.me.user.PK); err != nil || paused {
-		socket.end(closed{realtime.ClosedInactive, "access_paused"})
-		return
-	}
-	if rooms.web.people.secondFactorKept(ctx, socket.me) != nil {
-		socket.end(closed{realtime.ClosedInactive, "two_factor_setup_required"})
+	// Another server's person passed on to a third server is that server's
+	// to say of (federation_tabs.go), as what they may do in the canvas is
+	// the third's.
+	case socket.me.remote == "" && !rooms.stays(ctx, socket):
 		return
 	}
 	if socket.host != "" {
@@ -254,6 +246,24 @@ func (rooms *canvasRooms) check(ctx context.Context, socket *canvasSocket) {
 	if err != nil || access != socket.access {
 		socket.end(closed{closedAccess, "access_changed"})
 	}
+}
+
+// stays ends the connection of someone here who may no longer be here, and
+// says whether they may.
+func (rooms *canvasRooms) stays(ctx context.Context, socket *canvasSocket) bool {
+	if !rooms.web.live.MayStay(socket.me.account) {
+		socket.end(closed{realtime.ClosedInactive, "account_inactive"})
+		return false
+	}
+	if paused, err := socket.me.data.AccessPaused(ctx, socket.me.workspace.Org, socket.me.user.PK); err != nil || paused {
+		socket.end(closed{realtime.ClosedInactive, "access_paused"})
+		return false
+	}
+	if rooms.web.people.secondFactorKept(ctx, socket.me) != nil {
+		socket.end(closed{realtime.ClosedInactive, "two_factor_setup_required"})
+		return false
+	}
+	return true
 }
 
 // recheck asks at once about every connection to a canvas, as who may open
@@ -305,8 +315,14 @@ func (rooms *canvasRooms) recheckPerson(user int64) {
 }
 
 // change edits a canvas as the caller, in its room, so whoever has it open
-// sees it at once; it is kept once this answers.
+// sees it at once; it is kept once this answers. One deleted before it was
+// is answered as any canvas that isn't there.
 func (rooms *canvasRooms) change(ctx context.Context, me caller, file store.File, changes []canvasdoc.Change) error {
+	return goneCanvas(rooms.bring(ctx, me, file, changes))
+}
+
+// bring does change's work; store.ErrNotFound for a canvas no longer there.
+func (rooms *canvasRooms) bring(ctx context.Context, me caller, file store.File, changes []canvasdoc.Change) error {
 	var refused error
 	size := rooms.sizeOf(file.ID)
 	size.edit.Lock()
@@ -350,7 +366,22 @@ func (rooms *canvasRooms) close(id string) {
 		delete(rooms.settling, id)
 	}
 	rooms.mu.Unlock()
-	_ = rooms.server.CloseRoom(id, true)
+	if err := roomclosing.Close(rooms.server, id); err != nil {
+		rooms.cut(id)
+		guard.Logged().Warn("messenger: a canvas's room not closed; its screens were cut off", "canvas", id, "error", err)
+	}
+}
+
+// cut ends the connections to a canvas whose room couldn't be closed: their
+// screens ask again what they may do.
+func (rooms *canvasRooms) cut(id string) {
+	rooms.mu.Lock()
+	defer rooms.mu.Unlock()
+	for socket := range rooms.open {
+		if socket.host == "" && socket.file.ID == id {
+			socket.end(closed{closedAccess, "access_changed"})
+		}
+	}
 }
 
 // closeAll ends every canvas's room; the screens come back in.
@@ -399,16 +430,24 @@ func (rooms *canvasRooms) settle(id string) {
 	if err != nil {
 		return
 	}
+	title, words, renamed := canvasdoc.TitleText(canvas.Title), canvasdoc.Words(canvas.Blocks), false
+	var alerts []store.DLPAlert
 	if record, err := data.CanvasOf(ctx, file.PK); err == nil {
 		_ = data.HoldInCanvas(ctx, file.PK, file.Org, record.EditedBy, canvasdoc.Files(canvas))
 		rooms.tellMentions(ctx, data, file, canvas, record.EditedBy)
+		alerts, err = rooms.web.canvasCaught(ctx, data, file, record.EditedBy, record.Words, words)
+		guard.Failed("canvas looked over", err)
 	}
-	title, renamed := canvasdoc.TitleText(canvas.Title), false
 	if err := data.Write(ctx, func(w *store.Writer) error {
-		renamed, err = w.SettleCanvas(file.PK, title, canvasdoc.Words(canvas.Blocks), state, rooms.web.now())
-		return err
+		if renamed, err = w.SettleCanvas(file.PK, title, words, state, rooms.web.now()); err != nil {
+			return err
+		}
+		return keepCaught(w, file, alerts)
 	}); err != nil {
 		return
+	}
+	if len(alerts) > 0 {
+		rooms.web.fileCaught(ctx, data, file, alerts)
 	}
 	// Apps hear every change of it, as Slack's file_change; the screens, a
 	// new title.
@@ -421,58 +460,7 @@ func (rooms *canvasRooms) settle(id string) {
 	changed := realtime.Event{"type": "file_change", "file_id": id, "file": map[string]any{"id": id, "title": title}, "event_ts": store.TS(rooms.web.now().UnixMicro())}
 	rooms.web.placeFileEvent(ctx, data, file, "", nil, changed)
 	rooms.web.live.Send(accounts, changed)
-}
-
-// canvasKeeper keeps the rooms' documents in the messenger's file.
-type canvasKeeper struct{ rooms *canvasRooms }
-
-// LoadDoc reads a canvas's document as its room opens.
-func (keeper canvasKeeper) LoadDoc(room string) ([]byte, error) {
-	data := keeper.rooms.web.service.Data()
-	if data == nil {
-		return nil, errNotOpen
+	if renamed {
+		rooms.web.tellServers(ctx, data, id, changed)
 	}
-	file, err := data.FileByID(context.Background(), room)
-	if err != nil {
-		return nil, err
-	}
-	return data.CanvasState(context.Background(), file.PK)
-}
-
-// StoreUpdate keeps one change.
-func (keeper canvasKeeper) StoreUpdate(room string, update []byte) error {
-	return keeper.StoreUpdateBatchContext(context.Background(), room, []ygowebsocket.PersistenceUpdate{{Update: update}})
-}
-
-// StoreUpdateBatchContext keeps the changes that came together, with who
-// made the last of them.
-func (keeper canvasKeeper) StoreUpdateBatchContext(ctx context.Context, room string, updates []ygowebsocket.PersistenceUpdate) error {
-	data := keeper.rooms.web.service.Data()
-	if data == nil {
-		return errNotOpen
-	}
-	file, err := data.FileByID(ctx, room)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && file.Deleted) {
-		// Deleted while someone wrote in it: nothing is left to keep.
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	by := int64(0)
-	parts := make([][]byte, 0, len(updates))
-	for _, update := range updates {
-		parts = append(parts, update.Update)
-		if user, ok := update.Metadata.(int64); ok {
-			by = user
-		}
-	}
-	if err := data.Write(ctx, func(w *store.Writer) error {
-		return w.AddCanvasUpdates(file.PK, parts, by, keeper.rooms.web.now())
-	}); err != nil {
-		return err
-	}
-	keeper.rooms.settleSoon(room)
-	keeper.rooms.noteEdit(room, by)
-	return nil
 }

@@ -41,7 +41,7 @@ import styles from "./PageHistoryPreview.module.css";
 import changeMarks from "./PageHistoryChangeMarks.module.css";
 import fontStyles from "./PageHistoryPreviewFont.module.css";
 import { untitledPageDisplayTitle } from "../lib/pageTitle";
-import { plainTitleOf } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { pageMapOf } from "@/lib/pageIndex";
 import { EquationPreview } from "./editor/EquationPreview";
 
@@ -255,7 +255,7 @@ export function PageHistoryPreview({
       : FILE_BLOCK_TYPES.has(block.type) ? FILE_BLOCK_ICONS[block.type as keyof typeof FILE_BLOCK_ICONS] : null;
     const fileSize = fileBlockSize(block);
     const page = pageBlock ? pagesById.get(String(block.content.childPageId ?? block.id)) : undefined;
-    const text = database ? (database.versionTitle !== undefined ? database.versionTitle.trim() : plainTitleOf(database)) || untitledPageDisplayTitle("database")
+    const text = database ? (database.versionTitle !== undefined ? titleWithClosedMentions(database.versionTitle).trim() : plainTitleOf(database)) || untitledPageDisplayTitle("database")
       : blockPreviewText(block) || (pageBlock ? plainTitleOf(page) || untitledPageDisplayTitle(page) : "");
     const parts = removed ? undefined : changes?.get(block.id);
     // The text reads as on the page: its formatting, mentions and equations.

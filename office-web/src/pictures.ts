@@ -4,6 +4,7 @@
 // drive can't (contentHints.thumbnail). New content leaves the one before it
 // behind, so each time what was saved rests a moment another is given.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type { FileChange } from "./filesWire.generated";
 
 /** How wide the drive keeps a picture, and the most of a page's top it shows. */
 export const pictureWidth = 560;
@@ -40,7 +41,7 @@ export async function givePicture(fileId: string, canvas: HTMLCanvasElement): Pr
   const image = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
   const thumbnail = { image: image.replace(/\+/gu, "-").replace(/\//gu, "_"), mimeType: "image/jpeg" };
   const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contentHints: { thumbnail } }),
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contentHints: { thumbnail } } satisfies FileChange),
   });
   return response.ok;
 }

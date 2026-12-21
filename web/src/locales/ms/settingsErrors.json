@@ -11,6 +11,7 @@
   "unreachableSave": "Tidak dapat menyimpan perubahan: pelayan tidak dapat dihubungi.",
   "backend": {
     "groupNameTaken": "Kumpulan lain sudah menggunakan nama ini.",
+    "groupCompanyKept": "Ini ialah kumpulan syarikat, yang diselenggarakan oleh direktori syarikat atau pentadbir pelayan. Ia tidak boleh diubah dalam ruang kerja.",
     "workspaceAdminRequired": "Akses pentadbir ruang kerja diperlukan.",
     "workspaceOwnerRequired": "Akses pemilik ruang kerja diperlukan.",
     "onlyOwnersAssignAdmin": "Hanya pemilik ruang kerja boleh memberikan peranan pentadbir.",

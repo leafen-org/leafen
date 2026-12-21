@@ -99,11 +99,18 @@ func noteAppPersonDataOutcome(app core.App, install storedAppInstall, tenancyKey
 }
 
 // showAppInstallStopReason puts in the app's details why it was revoked or
-// stopped.
+// stopped. One whose version no trusted catalog revokes any more is stopped
+// as one since updated is, for the administrator to turn on.
 func showAppInstallStopReason(app core.App, install storedAppInstall, wire *appInstallWire) error {
 	column, reason := "", (*string)(nil)
 	switch install.Status {
 	case "revoked":
+		if revoked, err := appPackageRevoked(app, install.PackageHash); err != nil {
+			return err
+		} else if !revoked {
+			wire.Status, wire.PausedReason = "stopped", appSinceRevokedPausedReason
+			return nil
+		}
 		column, reason = "revoked_reason", &wire.RevokedReason
 	case "stopped":
 		column, reason = "paused_reason", &wire.PausedReason

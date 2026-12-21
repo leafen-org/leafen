@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fayl",
+      "newTab": "Yangi tab",
+      "reopenTab": "Yopilgan tabni qayta ochish",
+      "closeTab": "Tabni yopish",
       "closeWindow": "Oynani yopish",
       "switchService": "Xizmatni almashtirish",
       "openOnWeb": "Vebda ochish",
@@ -53,6 +56,8 @@
       "title": "Oyna",
       "minimize": "Kichraytirish",
       "zoom": "Masshtablash",
+      "nextTab": "Keyingi tab",
+      "previousTab": "Oldingi tab",
       "bringAllToFront": "Hammasini oldinga chiqarish"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Muammolarni hal qilish",
       "showLogsInFinder": "Jurnallarni Finder’da ko‘rsatish",
       "showLogsInExplorer": "Jurnallarni Explorer’da ko‘rsatish",
+      "showLogsInFiles": "Loglarni fayl menejerida ko‘rsatish",
       "openConsole": "Konsolni ochish",
       "documentation": "Yordam va hujjatlarni ochish",
       "whatsNewMac": "Leafen’ning macOS uchun yangiliklarini ochish"
@@ -73,7 +79,9 @@
     "moveToApplications": "Disk tasviridan yoki yuklab olingan joyidan ochilgan Leafen o‘zini yangilay olmaydi. Uni Ilovalar jildiga ko‘chirib, qayta oching.",
     "insideZip": "zip ichidan ochilgan Leafen o‘zini yangilay olmaydi. zipni ochib, Leafenni ochilgan papkadan ishga tushiring.",
     "folderLocked": "Bu foydalanuvchi Leafen joylashgan jildni o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi versiyani yuklab oling va Ilovalar papkasidagi Leafenni u bilan almashtiring.",
-    "folderLockedWindows": "Bu foydalanuvchi Leafen joylashgan papkani o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi zipni yuklab oling va uning papkasini Leafen papkasi o‘rniga qo‘ying."
+    "folderLockedWindows": "Bu foydalanuvchi Leafen joylashgan papkani o‘zgartira olmaydi, shuning uchun ilova o‘zini yangilay olmaydi. Yangi zipni yuklab oling va uning papkasini Leafen papkasi o‘rniga qo‘ying.",
+    "byHand": "Leafen’ning yangi versiyasi chiqdi. Uni yuklab olish sahifasidan olib, o‘rnating.",
+    "openDownload": "Yuklab olish sahifasini ochish"
   },
   "tray": {
     "serving": "Bu ish maydoni server rejimida ishlamoqda",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Rostdan ham bu sahifadan chiqmoqchimisiz?",
     "leave": "Sahifadan chiqish",
-    "stay": "Sahifada qolish"
+    "stay": "Sahifada qolish",
+    "useCamera": "{{site}}ga kamerangizdan foydalanishga ruxsat berasizmi?",
+    "useMicrophone": "{{site}}ga mikrofoningizdan foydalanishga ruxsat berasizmi?",
+    "useCameraAndMicrophone": "{{site}}ga kamerangiz va mikrofoningizdan foydalanishga ruxsat berasizmi?",
+    "shareScreen": "{{site}}ga ekraningizni ulashishga ruxsat berasizmi?",
+    "allow": "Ruxsat berish",
+    "dontAllow": "Ruxsat bermaslik"
   },
   "fatal": {
     "windowFailed": "Leafen o‘z oynasini ocha olmadi: {{error}}",
-    "webviewMissing": "Leafen oynasini ochish uchun Microsoft Edge WebView2 Runtime kerak. OK tugmasini tanlasangiz, uni taqdim etuvchi sahifa ochiladi; uni o‘rnatib, Leafen’ni qayta oching."
+    "webviewMissing": "Leafen oynasini ochish uchun Microsoft Edge WebView2 Runtime kerak. OK tugmasini tanlasangiz, uni taqdim etuvchi sahifa ochiladi; uni o‘rnatib, Leafen’ni qayta oching.",
+    "sandboxTitle": "Leafen bu yerda o‘z oynasini ocha olmaydi",
+    "sandboxWhy": "Leafen’ning oynasi veb sahifalarni ko‘rsatadi, masalan, siz joylashtirgan saytlar va boshqa odamlar yaratgan ilovalar. U ularni fayllaringizdan uzoqda, sandbox ichida ushlab turadi. Bu kompyuter Leafen’ga o‘sha sandboxni yaratishga ruxsat bermaydi, shuning uchun Leafen ochilmadi.",
+    "sandboxDeb": "Buning o‘rniga yuklab olish sahifasidan .deb paketini o‘rnating. U sandboxni sozlaydi. Leafen ma’lumotlaringiz o‘zgarishsiz qoladi.",
+    "sandboxGuide": "O‘rnatish qo‘llanmasida bu tizimda nima qilish kerakligi yozilgan.",
+    "sandboxMissing": "Leafen’ning oynasi veb sahifalarni ko‘rsatadi, masalan, siz joylashtirgan saytlar va boshqa odamlar yaratgan ilovalar. U ularni fayllaringizdan uzoqda, sandbox ichida ushlab turadi. Sandbox uchun {{programs}} kerak, lekin bu kompyuterda ular yo‘q, shuning uchun Leafen ochilmadi.",
+    "sandboxInstall": "{{programs}}ni bu tizimning paket menejeri orqali o‘rnating, so‘ng Leafen’ni qayta oching.",
+    "openInstallGuide": "O‘rnatish qo‘llanmasini ochish"
   },
   "systemAsk": {
     "location": "Leafen joylashuvingizdan faqat biror joy uchun “Joriy joylashuv”ni tanlaganingizda foydalanadi.",

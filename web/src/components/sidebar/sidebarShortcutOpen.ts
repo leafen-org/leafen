@@ -28,7 +28,8 @@ export type SidebarShortcutActions = {
    * Makes a page among the private pages without opening it: "새 페이지"'s
    * last; a database, which starts as one, first.
    */
-  createRootPage(database: boolean): Promise<Page | null>;
+  /** A draft (draftPageLeaving.ts) when `draft`. */
+  createRootPage(database: boolean, draft?: boolean): Promise<Page | null>;
   /** Makes a page in a page without opening it. */
   createSubpage(parentId: string): Promise<Page | null>;
 };
@@ -89,11 +90,12 @@ export async function openSidebarShortcut(shortcut: SidebarLayoutShortcut, actio
     if (database) { requestPageTitleFocus(database.id); actions.openPage(database); }
   });
   else await holdTypingWhile(async () => {
-    const page = await (shortcut.pageId ? actions.createSubpage(shortcut.pageId) : actions.createRootPage(false)).catch(() => null);
+    // A private page it opens full is a draft until something is put in it (draftPageLeaving.ts).
+    const draft = !shortcut.pageId && sidebarShortcutOpenMode(shortcut) === "full";
+    const page = await (shortcut.pageId ? actions.createSubpage(shortcut.pageId) : actions.createRootPage(false, draft)).catch(() => null);
     if (page) {
       requestPageTitleFocus(page.id);
-      // A private page it opens full goes as it is left with nothing in it (draftPageLeaving.ts).
-      if (!shortcut.pageId && sidebarShortcutOpenMode(shortcut) === "full") markDraftPage(page);
+      if (draft) markDraftPage(page);
       openSidebarPageIn(page.id, sidebarShortcutOpenMode(shortcut), { ...actions, pages: [...actions.pages, page] });
     }
   });

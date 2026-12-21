@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -37,24 +38,37 @@ func (w *web) adminUsers(ctx context.Context, call *slackapi.Call) (slackapi.Res
 	if err != nil {
 		return nil, err
 	}
+	// How each signs in, as the member table's column says it.
+	ways, err := w.signInWays(ctx, members)
+	if err != nil {
+		return nil, err
+	}
 	users := []map[string]any{}
 	for _, one := range members {
 		kept, marked := frontline[one.PK]
-		// How they sign in, as the member table's column says it: through a
-		// second factor or by their password alone.
-		factor := false
-		if one.AccountID != "" {
-			if factor, err = w.people.hasSecondFactor(ctx, one.AccountID); err != nil {
-				return nil, err
-			}
-		}
-		users = append(users, map[string]any{"id": one.ID, "email": one.Profile.Email, "username": one.DisplayName, "full_name": one.RealName, "role": one.Role, "has_2fa": factor,
+		way := ways[one.AccountID]
+		users = append(users, map[string]any{"id": one.ID, "email": one.Profile.Email, "username": one.DisplayName, "full_name": one.RealName, "role": one.Role, "has_2fa": way == account.SignInTwoFactor, "sign_in": way,
 			"is_admin": isAdmin(one.Role), "is_owner": one.Role == "owner" || one.Role == "primary_owner", "is_primary_owner": one.Role == "primary_owner",
 			"is_restricted": one.Role == "multi_channel_guest" || one.Role == "single_channel_guest", "is_ultra_restricted": one.Role == "single_channel_guest",
 			"is_bot": false, "is_active": !one.Deactivated, "date_created": one.JoinedAt, "deactivated_ts": one.LeftAt, "expiration_ts": one.ExpiresAt, "workspaces": []string{me.workspace.ID},
 			"is_frontline": marked, "access_paused_ts": kept.PausedAt, "is_invited_user": one.Invited})
 	}
 	return slackapi.Result{"users": users, "response_metadata": map[string]any{"next_cursor": ""}}, nil
+}
+
+// signInWays is how each of these members signs in, by their account, as the
+// server says it (account.Checks.SignInWays).
+func (w *web) signInWays(ctx context.Context, members []store.Member) (map[string]account.SignInWay, error) {
+	if w.checks.SignInWays == nil {
+		return nil, nil
+	}
+	accounts := make([]string, 0, len(members))
+	for _, one := range members {
+		if one.AccountID != "" {
+			accounts = append(accounts, one.AccountID)
+		}
+	}
+	return w.checks.SignInWays(ctx, accounts)
 }
 
 // above says how much of a workspace a role looks after: whoever changes
@@ -193,6 +207,10 @@ func (w *web) guestSet(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 			return err
 		}
 		for _, channel := range channels {
+			// One there already stays a guest there only where guests may be.
+			if kept, err := writer.KeepsGuestsOut(channel); err != nil || kept {
+				return errors.Join(err, restrictedRefusal(store.ErrRestricted))
+			}
 			if member, err := writer.IsMember(channel, person.PK); err != nil || member {
 				if err != nil {
 					return err

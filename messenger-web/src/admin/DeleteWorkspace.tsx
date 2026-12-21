@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { askReauth } from "@leafen/shared-web/reauthWindow";
 import { REAUTH_REQUIRED } from "@leafen/shared-web/reauth";
 
-import { callMethod, callProven } from "../api";
+import { callMethod, callProven } from "./adminCalls";
 import { whyWords } from "../FailedLine";
 import { AdminHead, type AdminShared } from "./AdminPage";
 

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.approvals",
   "slug": "approvals",
-  "version": "2.0.16",
+  "version": "2.0.18",
   "name": {"en": "Approvals", "ko": "결재"},
   "description": {"en": "Ask for approval, decide on what you're asked, and look back over every request.", "ko": "결재를 올리고, 받은 요청을 결정하고, 지난 요청을 모두 돌아봅니다."},
   "developer": {"name": "Leafen"},
@@ -137,7 +137,7 @@
   "why": {"pages": {"en": "Reads who is in your workspace, to choose approvers, and the page or row a request is about.", "ko": "결재자를 고르려고 워크스페이스에 누가 있는지, 그리고 요청이 가리키는 페이지나 행을 읽습니다."}},
   "devices": ["mobile", "desktop"],
   "license": "AGPL-3.0-only",
-  "changes": {"en": "It carries the app platform's SDK as Leafen has it now, its screen able to read its words in each language (words); what it does stays as it was.", "ko": "앱 플랫폼 SDK를 리펜의 지금 것으로 바꿨습니다(화면이 언어마다 자기 글을 읽을 수 있음 — words). 하는 일은 그대로입니다."},
+  "changes": {"en": "It carries the app platform's SDK as Leafen has it now, saying in your language when a room turns the screen away; what it does stays as it was.", "ko": "앱 플랫폼 SDK를 리펜의 지금 것으로 바꿨습니다(방에 들어가지 못하면 내 언어로 알림). 하는 일은 그대로입니다."},
   "notices": true,
   "schedules": [{"key": "morning", "name": {"en": "Weekday reminder of waiting approvals", "ko": "평일 아침 결재 대기 알림"}, "cron": "0 9 * * 1-5", "action": "remind", "perPerson": true}],
   "pages": {

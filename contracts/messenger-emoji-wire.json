@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-emoji",
+  "methods": [
+    { "goName": "emojiList", "tsName": "list", "name": "emoji.list", "answer": "EmojiList" },
+    { "goName": "emojiAdminList", "tsName": "adminList", "name": "emoji.adminList", "answer": "EmojiAdminList" },
+    { "goName": "emojiAdd", "tsName": "add", "name": "emoji.add", "answer": "EmojiAdded" },
+    { "goName": "emojiRemove", "tsName": "remove", "name": "emoji.remove" },
+    { "goName": "adminEmojiList", "tsName": "adminEmojiList", "name": "admin.emoji.list", "answer": "AdminEmojiList" },
+    { "goName": "adminEmojiAdd", "tsName": "adminEmojiAdd", "name": "admin.emoji.add", "answer": "EmojiAdded" },
+    { "goName": "adminEmojiAddAlias", "tsName": "adminEmojiAddAlias", "name": "admin.emoji.addAlias", "answer": "EmojiAdded" },
+    { "goName": "adminEmojiRemove", "tsName": "adminEmojiRemove", "name": "admin.emoji.remove" },
+    { "goName": "adminEmojiRename", "tsName": "adminEmojiRename", "name": "admin.emoji.rename" }
+  ],
+  "events": [
+    { "goName": "emojiChanged", "type": "emoji_changed", "record": "EmojiChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "emojiListWire",
+      "tsName": "EmojiList",
+      "about": "The emoji a workspace's people added, as Slack's emoji.list: each\nname's picture, or \"alias:\" and the name it stands for.",
+      "fields": [
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "CacheTS", "jsonName": "cache_ts", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "ownEmojiWire",
+      "tsName": "OwnEmoji",
+      "about": "One emoji of the workspace's own as its customize page lists it\n(emoji.adminList): who added it and whether the reader may take it\naway. Its fields in name order, as a map's.",
+      "fields": [
+        { "goName": "AliasFor", "jsonName": "alias_for", "goType": "string", "tsType": "string", "about": "The name it stands for; \"\" for a picture." },
+        { "goName": "CanDelete", "jsonName": "can_delete", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number", "about": "Unix seconds." },
+        { "goName": "IsAlias", "jsonName": "is_alias", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "emojiAdminListWire",
+      "tsName": "EmojiAdminList",
+      "about": "The workspace's own emoji by name, each with who added it.",
+      "fields": [
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "[]ownEmojiWire", "tsType": "OwnEmoji[]" }
+      ]
+    },
+    {
+      "goName": "emojiAddedWire",
+      "tsName": "EmojiAdded",
+      "about": "An emoji added: its name, and its picture or the name it stands for.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "adminEmojiWire",
+      "tsName": "AdminEmoji",
+      "about": "One emoji as Slack's admin.emoji.list tells it. Its fields in name\norder, as a map's.",
+      "fields": [
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number", "about": "Unix seconds." },
+        { "goName": "UploadedBy", "jsonName": "uploaded_by", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "adminEmojiListWire",
+      "tsName": "AdminEmojiList",
+      "about": "The organization's own emoji by name, as Slack's admin.emoji.list.",
+      "fields": [
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "map[string]adminEmojiWire", "tsType": "Record<string, AdminEmoji>" },
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor", "about": "\"\": the whole list is one page." }
+      ]
+    },
+    {
+      "goName": "emojiChangedEventWire",
+      "tsName": "EmojiChangedEvent",
+      "about": "The live line's word, to the whole organization, that an emoji was\nadded, taken away (with its other names) or renamed, as Slack's\nemoji_changed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"emoji_changed\"" },
+        { "goName": "Subtype", "jsonName": "subtype", "goType": "string", "tsType": "\"add\" | \"remove\" | \"rename\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true, "about": "The one added." },
+        { "goName": "Names", "jsonName": "names", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Those taken away." },
+        { "goName": "OldName", "jsonName": "old_name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "NewName", "jsonName": "new_name", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string", "optional": true, "about": "Its picture, or \"alias:\" and the name it stands for; of one added or renamed." },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

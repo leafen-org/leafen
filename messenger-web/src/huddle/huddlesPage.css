@@ -30,13 +30,15 @@
   margin-inline: 34px;
   padding-inline: 20px;
 }
+/* As Slack's band: its green, lines above and under it, the words 78 from its start
+   and 67 from its top (its picture left out). */
 .m-huddles-hero {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 44px;
-  border: 1px solid var(--m-row-line);
-  background: var(--m-band);
+  padding: 66px 44px 66px 78px;
+  border-block: 1px solid var(--m-row-line);
+  background: var(--m-huddle-band);
 }
 .m-huddles-hero > div {
   max-width: 517px;
@@ -158,6 +160,64 @@
   border-color: var(--m-selected);
   background: var(--m-selected);
   color: var(--m-on-accent);
+}
+/* Too narrow for the filters on a line, as Slack's: one 필터 link at the
+   right opens them in a window. */
+.m-huddles-fold {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  color: var(--m-link);
+  font: 700 13px var(--m-font);
+}
+.m-huddles-fold:hover {
+  background: var(--m-hover);
+}
+.m-huddles-filter-window .m-field-label {
+  margin: 12px 0 8px;
+}
+.m-huddles-filter-window .m-dialog-head + .m-field-label {
+  margin-block-start: 0;
+}
+/* A past huddle's 주제 편집, as Slack's: its field 36 high right under the
+   head, what it means in full size under it. */
+.m-modal .m-huddle-topic-label {
+  margin-top: 0;
+}
+.m-name-field.m-huddle-topic-field {
+  box-sizing: border-box;
+  height: 36px;
+}
+.m-field-help.m-huddle-topic-help {
+  font-size: 15px;
+  line-height: 28px;
+}
+.m-modal-buttons.m-huddle-topic-buttons {
+  margin-top: 44px;
+}
+.m-menu-holder.m-huddles-select {
+  display: block;
+}
+.m-huddles-filter-window .m-huddles-select > .m-pick-field {
+  width: 100%;
+  justify-content: space-between;
+  height: 36px;
+  padding-inline: 12px;
+  background: var(--m-view);
+  font-size: 15px;
+}
+.m-huddles-filter-window .m-picker-box {
+  min-height: 36px;
+  padding-block: 2px;
+  padding-inline: 12px;
+}
+.m-huddles-filter-window .m-modal-buttons {
+  margin-top: 44px;
+}
+.m-huddles-select-empty > span {
+  color: var(--m-text-dim);
 }
 .m-huddles-day {
   padding-block-end: 16px;
@@ -333,6 +393,15 @@
 .m-huddles-pick > button:hover,
 .m-huddles-pick > button:focus-visible {
   background: var(--m-hover);
+}
+
+@container (max-width: 640px) {
+  .m-huddles-filters > .m-huddles-chips {
+    display: none;
+  }
+  .m-huddles-fold {
+    display: inline-flex;
+  }
 }
 
 /* A view narrower than its parts at Slack's insets keeps them to the edges. */

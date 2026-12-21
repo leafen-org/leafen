@@ -32,7 +32,7 @@ func createNotionAdminSpaceGroup(
 		group := storedNotionAdminSpaceGroup{
 			ID: core.GenerateDefaultRandomId(), WorkspaceID: workspaceID, Name: name, Revision: 1,
 		}
-		if err := assertNotionAdminSpaceGroupNameFree(ctx, txApp, workspaceID, "", name); err != nil {
+		if err := assertNotionAdminSpaceGroupNameFree(txApp, workspaceID, "", name); err != nil {
 			return err
 		}
 		_, err = txApp.DB().NewQuery(`
@@ -76,7 +76,7 @@ func updateNotionAdminSpaceGroup(
 		if err != nil {
 			return err
 		}
-		group, err := loadStoredNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID)
+		group, err := loadOwnNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID)
 		if err != nil {
 			return err
 		}
@@ -84,7 +84,7 @@ func updateNotionAdminSpaceGroup(
 			response, err = projectNotionAdminSpaceGroup(group)
 			return err
 		}
-		if err := assertNotionAdminSpaceGroupNameFree(ctx, txApp, workspaceID, groupID, name); err != nil {
+		if err := assertNotionAdminSpaceGroupNameFree(txApp, workspaceID, groupID, name); err != nil {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
@@ -133,7 +133,7 @@ func deleteNotionAdminSpaceGroup(
 		if transferID != "" && transferID != authority.OwnerID {
 			return errNotionAdminSpaceGroupNotFound
 		}
-		group, err := loadStoredNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID)
+		group, err := loadOwnNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID)
 		if err != nil {
 			return err
 		}
@@ -182,6 +182,9 @@ func upsertNotionAdminSpaceGroupMember(
 	err := app.RunInTransaction(func(txApp core.App) error {
 		current, _, err := authorizeCurrentNotionAdminSpaceGroupMutation(ctx, txApp, secret, expected, workspaceID)
 		if err != nil {
+			return err
+		}
+		if _, err := loadOwnNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID); err != nil {
 			return err
 		}
 		if err := assertNotionAdminSpaceGroupMemberTarget(
@@ -245,7 +248,7 @@ func deleteNotionAdminSpaceGroupMember(
 		if err != nil {
 			return err
 		}
-		if _, err := loadStoredNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID); err != nil {
+		if _, err := loadOwnNotionAdminSpaceGroup(ctx, txApp, workspaceID, groupID); err != nil {
 			return err
 		}
 		member, err := loadStoredNotionAdminSpaceGroupMember(ctx, txApp, groupID, userID)
@@ -397,21 +400,12 @@ func finalizeNotionAdminSpaceGroupMutation(
 // assertNotionAdminSpaceGroupNameFree refuses a name, as written, another of
 // the workspace's groups than groupID already has: one told apart by case
 // is another name.
-func assertNotionAdminSpaceGroupNameFree(ctx context.Context, app core.App, workspaceID, groupID, name string) error {
-	var taken int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-		WHERE [[workspace_id]] = {:workspaceId} AND [[name]] = {:name}
-			AND [[deleted_at]] IS NULL AND [[id]] != {:groupId}
-	`).WithContext(ctx).Bind(dbx.Params{
-		"workspaceId": workspaceID, "name": name, "groupId": groupID,
-	}).Row(&taken); err != nil {
-		return err
-	}
-	if taken != 0 {
+func assertNotionAdminSpaceGroupNameFree(app core.App, workspaceID, groupID, name string) error {
+	err := refuseTakenWorkspaceGroupName(app, workspaceID, name, groupID)
+	if errors.Is(err, errWorkspacePermissionGroupConflict) {
 		return notionAdminNameTaken(errNotionAdminSpaceGroupConflict, "group")
 	}
-	return nil
+	return err
 }
 
 func notionAdminSpaceGroupStorageError(err error) error {

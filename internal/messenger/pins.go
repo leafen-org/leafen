@@ -13,12 +13,12 @@ import (
 // registerPins adds pinning (pins.*) and saving for later (stars.*, the
 // Web API's name for it).
 func (w *web) registerPins(api *slackapi.API) {
-	api.Handle("pins.add", changing(w.pinsAdd))
-	api.Handle("pins.remove", changing(w.pinsRemove))
-	api.Handle("pins.list", reading(w.pinsList))
-	api.Handle("stars.add", changing(w.starsAdd))
-	api.Handle("stars.remove", changing(w.starsRemove))
-	api.Handle("stars.list", reading(w.starsList))
+	api.Handle(pinsAddMethod, changing(w.pinsAdd))
+	api.Handle(pinsRemoveMethod, changing(w.pinsRemove))
+	api.Handle(pinsListMethod, reading(w.pinsList))
+	api.Handle(starsAddMethod, changing(w.starsAdd))
+	api.Handle(starsRemoveMethod, changing(w.starsRemove))
+	api.Handle(starsListMethod, reading(w.starsList))
 }
 
 // marks are what a page of one conversation's messages shows of pins and of
@@ -101,16 +101,15 @@ func (w *web) pin(ctx context.Context, call *slackapi.Call, add bool) (slackapi.
 // tellPinned tells a conversation's people a message was pinned, or is no
 // more.
 func (w *web) tellPinned(ctx context.Context, me caller, channel store.Channel, ts int64, by string, add bool, now time.Time) {
-	kind := "pin_added"
+	kind := pinAddedEvent
 	if !add {
-		kind = "pin_removed"
+		kind = pinRemovedEvent
 	}
 	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, realtime.Event{
-			"type": kind, "user": by, "channel_id": channel.ID, "event_ts": store.TS(now.UnixMicro()),
-			"item": map[string]any{"type": "message", "channel": channel.ID, "created": now.Unix(), "created_by": by,
-				"message": map[string]any{"ts": store.TS(ts)}},
-		})
+		w.live.Send(accounts, realtime.Event(slackapi.Fields(pinEventWire{
+			Type: kind, User: by, ChannelID: channel.ID, EventTS: store.TS(now.UnixMicro()),
+			Item: pinEventItemWire{Type: "message", Channel: channel.ID, Created: now.Unix(), CreatedBy: by, Message: messageAtWire{TS: store.TS(ts)}},
+		})))
 	}
 }
 
@@ -143,18 +142,15 @@ func (w *web) pinsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if err != nil {
 		return nil, err
 	}
-	items := []map[string]any{}
+	items := []pinnedItemWire{}
 	for _, pinned := range pins {
-		item := map[string]any{
-			"type": "message", "channel": channel.ID, "created": pinned.PinnedAt,
-			"message": messageObject(pinned.Message, people, me.workspace.ID),
-		}
+		item := pinnedItemWire{Type: "message", Channel: channel.ID, Created: pinned.PinnedAt, Message: messageOut(pinned.Message, people, me.workspace.ID)}
 		if person, ok := people[pinned.PinnedBy]; ok {
-			item["created_by"] = person.ID
+			item.CreatedBy = person.ID
 		}
 		items = append(items, item)
 	}
-	return slackapi.Result{"items": items}, nil
+	return slackapi.Answer(pinsListAnswer{Items: items}), nil
 }
 
 func (w *web) star(ctx context.Context, call *slackapi.Call, add bool) (slackapi.Result, error) {
@@ -188,15 +184,9 @@ func (w *web) star(ctx context.Context, call *slackapi.Call, add bool) (slackapi
 	case err != nil:
 		return nil, err
 	}
-	kind := "star_added"
-	if !add {
-		kind = "star_removed"
-	}
 	// The person's own: an app hears it by their token alone, as Slack's.
-	w.live.Send([]string{me.account.UserID}, realtime.Event{
-		"type": kind, "user": me.user.ID, "event_ts": store.TS(w.now().UnixMicro()), selfKey: me.user.ID,
-		"item": map[string]any{"type": "message", "channel": channel.ID, "message": map[string]any{"ts": store.TS(message.TS)}},
-	})
+	w.live.Send([]string{me.account.UserID}, starEvent(add, me.user.ID,
+		starEventItemWire{Type: "message", Channel: channel.ID, Message: &messageAtWire{TS: store.TS(message.TS)}}, w.now()))
 	return slackapi.Result{}, nil
 }
 
@@ -221,15 +211,20 @@ func (w *web) starConversation(ctx context.Context, me caller, call *slackapi.Ca
 	case err != nil:
 		return nil, err
 	}
-	kind := "star_added"
-	if !add {
-		kind = "star_removed"
-	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{
-		"type": kind, "user": me.user.ID, "event_ts": store.TS(w.now().UnixMicro()), selfKey: me.user.ID,
-		"item": map[string]any{"type": channelType(channel.Kind), "channel": channel.ID},
-	})
+	w.live.Send([]string{me.account.UserID}, starEvent(add, me.user.ID, starEventItemWire{Type: channelType(channel.Kind), Channel: channel.ID}, w.now()))
 	return slackapi.Result{}, nil
+}
+
+// starEvent tells a person, and the apps that hear by their token alone,
+// that they saved something for later or took it out.
+func starEvent(add bool, who string, item starEventItemWire, now time.Time) realtime.Event {
+	kind := starAddedEvent
+	if !add {
+		kind = starRemovedEvent
+	}
+	event := realtime.Event(slackapi.Fields(starEventWire{Type: kind, User: who, Item: item, EventTS: store.TS(now.UnixMicro())}))
+	event[selfKey] = who
+	return event
 }
 
 func (w *web) starsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -238,36 +233,4 @@ func (w *web) starsAdd(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 
 func (w *web) starsRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	return w.star(ctx, call, false)
-}
-
-func (w *web) starsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	saved, err := me.data.Saved(ctx, me.user.PK)
-	if err != nil {
-		return nil, err
-	}
-	var pks []int64
-	for _, item := range saved {
-		pks = append(pks, item.Message.User)
-	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, pks)
-	if err != nil {
-		return nil, err
-	}
-	items := []map[string]any{}
-	for _, item := range saved {
-		items = append(items, map[string]any{
-			"type": "message", "channel": item.Conversation, "date_create": item.SavedAt,
-			"message": messageObject(item.Message, people, me.workspace.ID),
-		})
-	}
-	files, err := w.savedFileItems(ctx, me)
-	if err != nil {
-		return nil, err
-	}
-	items = mergeSaved(items, files)
-	return slackapi.Result{"items": items, "paging": map[string]any{"count": len(items), "total": len(items), "page": 1, "pages": 1}}, nil
 }

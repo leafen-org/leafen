@@ -1,0 +1,48 @@
+{
+  "tabs": "Separadores",
+  "home": "Início",
+  "newTab": "Novo separador",
+  "allTabs": "Todos os separadores",
+  "find": "Procurar separador",
+  "noneFound": "Nenhum separador corresponde",
+  "pin": "Afixar",
+  "unpin": "Desafixar",
+  "duplicate": "Duplicar",
+  "openOnWeb": "Abrir na web",
+  "close": "Fechar",
+  "closeOthers": "Fechar todos os outros separadores",
+  "reopen": "Reabrir separador fechado",
+  "closeName": "Fechar {{name}}",
+  "menuOf": "Menu do separador {{name}}",
+  "pinnedName": "{{name}}, afixado",
+  "saving": "A guardar",
+  "unread_one": "{{count}} não lida",
+  "unread_many": "{{count}} não lidas",
+  "unread_other": "{{count}} não lidas",
+  "offline": "Offline · O que escreveu está neste computador",
+  "failed": "Não é possível ligar ao servidor",
+  "again": "Tentar novamente",
+  "asks": {
+    "keep": "Manter aberto",
+    "call": {
+      "title": "Está numa chamada",
+      "detail": "Fechar o separador termina a chamada.",
+      "close": "Terminar e fechar"
+    },
+    "upload": {
+      "title": "Os ficheiros ainda estão a ser carregados",
+      "detail": "O resto não será carregado.",
+      "close": "Parar e fechar"
+    },
+    "unsaved": {
+      "title": "Há algo aqui por guardar",
+      "detail": "Perde-se se fechar o separador.",
+      "close": "Descartar e fechar"
+    },
+    "ending": {
+      "title": "Há algo aqui por guardar",
+      "detail": "Perde-se se sair da aplicação.",
+      "close": "Descartar e sair"
+    }
+  }
+}

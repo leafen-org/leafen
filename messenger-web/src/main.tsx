@@ -1,7 +1,9 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { watchServiceAppFiles } from "@leafen/shared-web/appFiles";
+import "@leafen/shared-web/tabKeyNamed";
 import { sayNewBuild } from "@leafen/shared-web/newBuildCard";
+import { sayWhoseSignIn } from "@leafen/shared-web/signedInByLink";
 import { followSessionRenewals, followStoredSession, loadSession, signInsRead } from "@leafen/shared-web/authSessionStore";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
@@ -9,7 +11,9 @@ import { copyTextWith } from "@leafen/shared-web/copyText";
 import { loadPublishedAddress } from "@leafen/shared-web/serverOrigin";
 import { signInAnewOnceEnded } from "@leafen/shared-web/signedInRequests";
 
+import { pageIsOf } from "./api";
 import { App } from "./App";
+import { followDialogFocus } from "./dialogFocus";
 // The server's shared faces, served once for every app at /fonts/leafen/:
 // Slack's Lato and the Korean face, in Slack's order for the screen's
 // language (palettes.css).
@@ -19,6 +23,8 @@ import "./palettes.css";
 // Each theme's own colors over them, and how its ground is drawn.
 import "./themes-dark.css";
 import "./themes-light.css";
+import "./themes-paired-dark.css";
+import "./themes-paired-light.css";
 import "./themes.css";
 // One sheet each once, in this order (each continues the one before).
 import "./frame.css";
@@ -37,7 +43,11 @@ import "./compose.css";
 import "./todos.css";
 import "./emoji.css";
 import "./forward.css";
+import "./forwardMeasures.css";
+import "./codeChannel.css";
+import "./snippet.css";
 import "./panes.css";
+import "./paneBelow.css";
 import "./shortcuts.css";
 import "./sections.css";
 import "./activity.css";
@@ -45,6 +55,7 @@ import "./focus.css";
 import "./prefs.css";
 import "./files.css";
 import "./viewer.css";
+import "./fileCards.css";
 import "./clips.css";
 import "./search.css";
 import "./profile.css";
@@ -60,6 +71,7 @@ import "./onboarding.css";
 import "./workflow/workflow.css";
 import "./workflow/windows.css";
 import "./workflow/builder-more.css";
+import "./workflow/shapes.css";
 import "./workflow/setup.css";
 import "./kit/kit.css";
 import "./kit/app-page.css";
@@ -69,6 +81,7 @@ import "./admin/analytics.css";
 import "./admin/automated.css";
 import "./admin/profileConfig.css";
 import "./huddle/huddle.css";
+import "./split.css";
 import "./phone.css";
 import { chooseColorMode, choosePalette } from "./palette";
 import { registerMessengerWorker } from "./DesktopPushBand";
@@ -88,6 +101,8 @@ sayNewBuild(import.meta.env.BASE_URL);
 // Copying is every app's one way; words the clipboard didn't take are shown
 // to copy by hand, said in the messenger's words.
 copyTextWith({ hint: () => words()("copyByHand") });
+// A window opened over the screen takes the focus and gives it back (dialogFocus.ts).
+followDialogFocus();
 // Links others open (a channel's, a message's) are made at the server's
 // public address, as its settings say it.
 void loadPublishedAddress();
@@ -107,6 +122,7 @@ followMenuKeys();
 function Root() {
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [first] = useState(session?.user.id);
+  pageIsOf(first ?? "");
   const another = Boolean(session && first && session.user.id !== first);
   useEffect(() => followStoredSession(() => session, setSession), [session]);
   useEffect(() => (session ? followSessionRenewals(session) : undefined), [session]);
@@ -123,6 +139,8 @@ function Root() {
 // Started with the sign-in this browser holds, as the disk has it where the page's storage lost it (signInsOnDisk.ts).
 void signInsRead().then(() => {
   signInAnewOnceEnded();
+  // Whose account a device link signed this browser in to, said once (shared-web signedInByLink.ts).
+  sayWhoseSignIn();
   choosePalette();
   chooseColorMode();
   // The page's language and the installed app's name, in the language the

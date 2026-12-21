@@ -291,8 +291,7 @@
   background: var(--mention-arrow) center / contain no-repeat;
   pointer-events: none;
 }
-/* An outside page's mention as a link mention:
-   its icon 1.2em, 0.3em before the words and 0.22em under their line,
+/* An outside page's mention: its icon 1.2em, 0.3em before the words and 0.22em under their line,
    rounded 3px — or, without one, a grey link 1em in a 1.25em box at the
    text's top; the site's name grey, 0.3em before the title; the title in
    medium weight over a page mention's light underline; the pointer on it
@@ -318,13 +317,14 @@
   background: var(--mention-hover);
   box-shadow: 0 0 0 3px var(--mention-hover);
 }
-:is(.editable, .richMarks) [data-mention="external"] img {
+:is(.editable, .richMarks) [data-mention="external"] [data-mention-icon="external"] {
+  display: inline-block;
   width: 1.2em;
   height: 1.2em;
   margin-inline-end: 0.3em;
   vertical-align: -0.22em;
   border-radius: 3px;
-  object-fit: cover;
+  background: center / cover no-repeat;
 }
 :is(.editable, .richMarks) [data-mention="external"] [data-mention-icon="link"] {
   display: inline-block;

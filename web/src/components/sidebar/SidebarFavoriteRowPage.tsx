@@ -158,7 +158,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
   // write — and goes back, the notice with it, if the server refuses.
   function setArchived(archived: boolean) {
     setMenu(null);
-    noteChangeStep(page.id, writeArchived(archived), (forward) => writeArchived(forward ? archived : !archived, false), archived ? { notice: "archive" } : {});
+    noteChangeStep(page.id, writeArchived(archived), (forward) => writeArchived(forward ? archived : !archived, false), { shown: true, ...(archived ? { notice: "archive" } : {}) });
   }
   function writeArchived(archived: boolean, saying = true): Promise<boolean> {
     const drawn = rowsDrawn(store, [page.id]), release = holdRowsShown(store, withRowsArchived(new Set([page.id]), archived, session.user.id), withRowsAsDrawn(drawn));

@@ -20,14 +20,14 @@ import (
 var editToldEvery = map[string]time.Duration{"changes": time.Hour, "daily": 24 * time.Hour}
 
 func (api *API) editRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+Root+"files/{fileId}/editNotifications", api.editLevelOf)
-	handle("PATCH "+Root+"files/{fileId}/editNotifications", api.editLevelOf)
+	handle(editNotificationsGetHTTPMethod+" "+editNotificationsGetPath, api.editLevelOf)
+	handle(editNotificationsUpdateHTTPMethod+" "+editNotificationsUpdatePath, api.editLevelOf)
 	// A file made new and left as it was made, as its editor's page goes (editor_untouched.go).
-	handle("POST "+Root+"files/{fileId}/editor/untouched", api.leftUntouched)
+	handle(editorUntouchedHTTPMethod+" "+editorUntouchedPath, api.leftUntouched)
 }
 
 // editLevelOf answers a person's choice for a file, changed first where they
-// change it: {"level": "changes"|"daily"|"none"}.
+// change it (contracts/drive-edit-notifications-wire.json).
 func (api *API) editLevelOf(response http.ResponseWriter, request *http.Request, person member) {
 	item, ok := api.commentable(response, request, person, "reader")
 	if !ok {
@@ -35,9 +35,7 @@ func (api *API) editLevelOf(response http.ResponseWriter, request *http.Request,
 	}
 	ctx := request.Context()
 	if request.Method == http.MethodPatch {
-		var wanted struct {
-			Level string `json:"level"`
-		}
+		var wanted editNotificationsChangeWire
 		if err := readJSON(request.Body, &wanted); err != nil {
 			writeUnreadJSON(response, err)
 			return
@@ -54,7 +52,7 @@ func (api *API) editLevelOf(response http.ResponseWriter, request *http.Request,
 	}
 	level := "none"
 	_ = api.store.DB().QueryRowContext(ctx, `SELECT level FROM edit_levels WHERE file_id = ? AND user_id = ?`, item.ID, person.UserID).Scan(&level)
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#editNotifications", "level": level})
+	writeJSON(response, http.StatusOK, written(editNotificationsWire{Kind: "drive#editNotifications", Level: level}))
 }
 
 // tellEdits tells those who asked that a file's content was changed by

@@ -80,7 +80,7 @@ var pageNotionCapabilities = []struct{ name, scope, internalScope string }{
 // and to draw its icon, what it is, its icon and whether its body holds
 // anything, as "연결 출처" shows the page's own icon (a lined document
 // beside a page holding text).
-func withPageNotionConnectionSource(app core.App, connection *publicMutationNotionConnection, id string) {
+func withPageNotionConnectionSource(app core.App, readerID string, connection *publicMutationNotionConnection, id string) {
 	connection.SourceID = id
 	page := struct {
 		Title      string `db:"title"`
@@ -96,12 +96,12 @@ func withPageNotionConnectionSource(app core.App, connection *publicMutationNoti
 			[[page]].[[icon]], [[page]].[[icon_type]], ` + pageHasContentSQL + ` AS [[has_content]]
 		FROM {{leafen_pages}} [[page]] WHERE [[page]].[[id]]={:id}
 	`).Bind(dbx.Params{"id": id}).One(&page); err == nil {
-		connection.SourceTitle, connection.SourceViewBlock = page.Title, page.ViewBlock
+		connection.SourceTitle, connection.SourceViewBlock = rowTitleAsRead(app, readerID, id, page.Title), page.ViewBlock
 		if page.Kind == pageKindDatabase {
 			connection.SourceKind = pageKindDatabase
 		}
 		if page.Kind == pageKindDatabase && page.Title == "" && !page.ViewBlock {
-			titles, err := untitledFullPageDatabaseSourceTitles(app, []string{id})
+			titles, err := untitledFullPageDatabaseSourceTitles(app, readerCloser(app, readerID), []string{id})
 			// dropped read: words only; unread, the connection goes without its source's names
 			if err == nil {
 				connection.SourceTitles = titles[id]
@@ -120,6 +120,9 @@ func withPageNotionConnectionSource(app core.App, connection *publicMutationNoti
 	}{}
 	if app.DB().NewQuery(`SELECT [[title]], [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": id}).One(&dataSource) == nil {
+		names := newListedNames()
+		names.source(id, &dataSource.Title)
+		names.asRead(app, readerID)
 		connection.SourceTitle, connection.SourceKind = dataSource.Title, pageKindDatabase
 		if dataSource.PageID != "" {
 			connection.SourceID = dataSource.PageID
@@ -131,7 +134,7 @@ func withPageNotionConnectionSource(app core.App, connection *publicMutationNoti
 // each reaches the page: the page itself in its list, one above it, or none;
 // with who made it, what it may do, and the page it reaches this one through,
 // as "활성화된 연결" shows each.
-func loadPageNotionConnections(app core.App, workspaceID string, page *core.Record) ([]publicMutationNotionConnection, error) {
+func loadPageNotionConnections(app core.App, readerID, workspaceID string, page *core.Record) ([]publicMutationNotionConnection, error) {
 	grants := []struct {
 		ID         string `db:"id"`
 		ClientName string `db:"client_name"`
@@ -190,7 +193,7 @@ func loadPageNotionConnections(app core.App, workspaceID string, page *core.Reco
 			connection.Reach = "none"
 		}
 		if id := source[grant.ID]; id != "" {
-			withPageNotionConnectionSource(app, &connection, id)
+			withPageNotionConnectionSource(app, readerID, &connection, id)
 		}
 		scopes := map[string]bool{}
 		for _, scope := range strings.Fields(grant.Scope) {

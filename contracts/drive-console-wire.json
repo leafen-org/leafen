@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-console",
+  "methods": [
+    { "goName": "consoleOpen", "tsName": "open", "name": "console.open", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/console" }, "answer": "Console" }
+  ],
+  "records": [
+    {
+      "goName": "consoleWire",
+      "tsName": "Console",
+      "about": "Leafen's: the admin console, open to its administrator, who proved lately\nthat it is them; a screen opens it with this one request before it asks for\nall it shows.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#console\"" }
+      ]
+    }
+  ]
+}

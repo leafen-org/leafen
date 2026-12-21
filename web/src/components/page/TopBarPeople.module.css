@@ -13,6 +13,12 @@
   font-weight: 500;
 }
 
+/* A group's two people stand out as a name does, not as a letter: the mark
+   (WorkspaceGroupIcon) draws itself in the icons' grey elsewhere. */
+.shareSuggestionAvatar[data-group] > span {
+  color: var(--text-default);
+}
+
 .shareSuggestionText {
   display: flex;
   min-width: 0;

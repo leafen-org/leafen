@@ -248,7 +248,7 @@ func notionMarkdownLinkBlockTarget(
 // made here of it (notionAddressHere); or an ID alone. "" for any other.
 func notionMarkdownLinkAddressID(app core.App, workspaceID, origin, address string) (string, error) {
 	if notionMarkdownNotionWebAddress(address) != "" {
-		pointed, err := notionAddressHere(app, workspaceID, address)
+		pointed, err := notionAddressHere(app, workspaceID, address, false)
 		if err != nil || pointed == address {
 			return "", err
 		}

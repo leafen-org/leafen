@@ -21,8 +21,7 @@
     "tunnel": "Truy cập từ bên ngoài",
     "general": "Chung",
     "standby": "Máy chủ dự phòng",
-    "restore": "Khôi phục và di chuyển",
-    "services": "Dịch vụ"
+    "restore": "Khôi phục và di chuyển"
   },
   "page": {
     "title": "Quản trị máy chủ",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Nhập ID ứng dụng khách từ nhà cung cấp của bạn.",
     "oidcSecretRequired": "Nhập khóa bí mật của ứng dụng khách từ nhà cung cấp của bạn.",
     "oidcScopesRequired": "Thêm openid vào phạm vi, phân tách bằng dấu cách.",
-    "issuerRequired": "Nhập địa chỉ nhà cung cấp của bạn, ví dụ: https://login.example.com."
+    "issuerRequired": "Nhập địa chỉ nhà cung cấp của bạn, ví dụ: https://login.example.com.",
+    "connections": "Đăng nhập công ty",
+    "connectionsRow": "Đăng nhập OIDC và SAML",
+    "connectionsHelp": "Đăng nhập qua nhà cung cấp dịch vụ định danh của riêng công ty được thiết lập trên một kết nối SSO.",
+    "connectionsOpen": "Mở kết nối SSO"
   },
   "users": {
     "title": "Người dùng máy chủ",
@@ -307,6 +310,8 @@
     "appAutoUpdate": "Tự động cập nhật ứng dụng Leafen",
     "appAutoUpdateHelp": "Tải phiên bản mới hơn trong nền, xác minh ai đã tạo ra bản đó và chuyển sang bản mới khi ứng dụng khởi động lại. Dữ liệu được giữ một bản sao, và phiên bản không khởi động được sẽ được khôi phục về bản trước.",
     "appAutoUpdateManaged": "Tổ chức của bạn đã tắt tính năng cập nhật cho ứng dụng này (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Cho tôi biết về các phiên bản mới",
+    "appUpdateNoticeHelp": "Cho biết khi có phiên bản mới hơn. Bạn tự cài đặt.",
     "meta": "Phiên bản của máy chủ này và việc kiểm tra phiên bản mới.",
     "currentTitle": "Phiên bản hiện tại",
     "securityBand": "Đã có bản cập nhật bảo mật {{version}}. Hãy cập nhật máy chủ này.",
@@ -606,6 +611,7 @@
     "title": "Dữ liệu dịch vụ",
     "meta": "Mỗi dịch vụ giữ dữ liệu trong một tệp riêng. Có thể đưa riêng dữ liệu của một dịch vụ về bản sao lưu, còn phần còn lại của máy chủ vẫn giữ nguyên.",
     "open": "Đã mở bình thường khi máy chủ khởi động.",
+    "damaged": "Đã mở được, nhưng bước kiểm tra sau khi máy chủ khởi động phát hiện tệp bị hỏng. Những gì nằm trong phần bị hỏng không thể mở hoặc lưu. Hãy khôi phục từ bản sao lưu được tạo trước khi bị hỏng.",
     "maintenance": "Đang bảo trì; phần còn lại của máy chủ vẫn hoạt động như bình thường. {{reason}}",
     "reason": {
       "no-room": "Không đủ dung lượng trên ổ đĩa của máy chủ để nâng dữ liệu lên phiên bản này.",
@@ -627,20 +633,29 @@
       "app": "Ứng dụng {{app}}"
     }
   },
+  "damage": {
+    "title": "Tệp dữ liệu bị hỏng",
+    "notice": "Một tệp dữ liệu của máy chủ bị hỏng: {{files}}. Những gì trong phần bị hỏng không thể mở hoặc lưu.",
+    "open": "Khôi phục và di chuyển",
+    "documents": "Tệp chứa tài khoản, cài đặt và trang của máy chủ. Những gì trong phần bị hỏng không thể mở hoặc lưu; phần còn lại vẫn hoạt động như trước. Hãy khôi phục máy chủ từ bản sao lưu được tạo trước khi bị hỏng.",
+    "service": "Tệp chứa dữ liệu của {{service}}. Những gì trong phần bị hỏng không thể mở hoặc lưu; phần còn lại vẫn hoạt động như trước. Chỉ riêng dữ liệu của dịch vụ này có thể quay về bản sao lưu được tạo trước khi bị hỏng (Dữ liệu dịch vụ).",
+    "log": "Tệp chứa nhật ký yêu cầu của máy chủ. Nó không chứa trang nào hay dữ liệu của các dịch vụ, và bản sao lưu không có tệp này. Khi máy chủ đã dừng, chuyển tệp ra khỏi thư mục dữ liệu thì lần khởi động sau sẽ tạo tệp mới.",
+    "found": "Kiểm tra của SQLite tìm thấy: {{found}}"
+  },
   "apps": {
     "title": "Ứng dụng",
-    "meta": "Duyệt và cài đặt ứng dụng từ Leafen và các danh mục mà máy chủ này tin cậy, đồng thời quản lý các ứng dụng đã cài trên máy chủ này tại một nơi. Ứng dụng chỉ truy cập dữ liệu và địa chỉ bên ngoài trong phạm vi quyền bạn phê duyệt.",
     "installFile": "Cài đặt từ tệp",
-    "empty": "Chưa cài đặt ứng dụng nào",
     "loading": "Đang tải ứng dụng…",
     "more": "Xem thêm",
     "readFailed": "Không thể đọc ứng dụng",
+    "readFailed_plugin": "Không thể đọc các plugin",
     "uploadFailed": "Không thể đọc tệp ứng dụng.",
     "unsignedRefused": "Máy chủ này chỉ cài đặt ứng dụng có chữ ký nên đã không nhận tệp này. Để cài đặt, hãy bật \"Cho phép tệp ứng dụng không có chữ ký\" trong chính sách ứng dụng bên dưới.",
     "packageTooLarge": "Tệp ứng dụng này lớn hơn kích thước tệp ứng dụng tối đa mà máy chủ này chấp nhận.",
-    "workerModuleTooLarge": "Một trong các mô-đun worker của ứng dụng này lớn hơn {{limit}}, mức tối đa Leafen chạy. Bên tạo ứng dụng phải thu nhỏ mô-đun đó trước khi có thể cài đặt.",
+    "workerModuleTooLarge": "Một trong các mô-đun worker của plugin này lớn hơn {{limit}}, mức tối đa mà Leafen chạy. Người tạo plugin phải thu nhỏ mô-đun này trước khi có thể cài đặt.",
     "uploadRefused": "Leafen đã từ chối tệp ứng dụng: có nội dung không hợp lệ. Chạy leafen app validate trong thư mục của ứng dụng để xem cụ thể.",
     "changeFailed": "Không thể thay đổi ứng dụng",
+    "changeFailed_plugin": "Không thể thay đổi plugin",
     "saved": "Đã lưu",
     "version": "Phiên bản {{version}}",
     "by": "Bởi {{developer}}",
@@ -667,6 +682,7 @@
     "serverTenancy": "Không gian làm việc ngoài tổ chức",
     "remove": "Xóa",
     "removeConfirmTitle": "Xóa {{name}}?",
+    "removeConfirmTitle_plugin": "Xóa {{name}}?",
     "removeConfirmBody": "Ứng dụng sẽ dừng trên máy chủ này và bị xóa khỏi danh sách.",
     "review": {
       "title": "Cài đặt {{name}}",
@@ -830,14 +846,14 @@
       "fullscreen": "Toàn màn hình"
     },
     "removal": {
-      "intro": "Dữ liệu ứng dụng:",
+      "intro": "Dữ liệu của plugin:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_other": "{{count}} trang",
       "databasesCount_other": "{{count}} cơ sở dữ liệu",
       "peopleCount_other": "{{count}} người",
       "held": "đang bị lưu giữ pháp lý",
       "legalHold": "Lưu giữ pháp lý giữ lại dữ liệu này, vì vậy không thể chuyển dữ liệu vào Thùng rác; dữ liệu được giữ lại dưới dạng không gian làm việc thông thường.",
-      "trash_other": "Chuyển ứng dụng và dữ liệu của ứng dụng vào Thùng rác (xóa vĩnh viễn sau {{count}} ngày)",
+      "trash_other": "Chuyển plugin và dữ liệu của nó vào Thùng rác (bị xóa vĩnh viễn sau {{count}} ngày)",
       "keep": "Giữ dữ liệu dưới dạng không gian làm việc thông thường",
       "exportButton": "Xuất"
     },
@@ -860,6 +876,7 @@
       "needsEntry": "Máy chủ này không thể mở giá trị đã lưu (giá trị được mã hóa bằng khóa khác, như sau khi khôi phục ở nơi khác). Vui lòng nhập lại.",
       "open": "Khóa bí mật",
       "meta": "Khi ứng dụng kết nối đến các địa chỉ bên dưới, máy chủ này điền giá trị vào. Ứng dụng không thể thấy giá trị; ở đây chỉ hiển thị bốn ký tự cuối.",
+      "meta_plugin": "Khi plugin kết nối tới các địa chỉ bên dưới, máy chủ này sẽ điền giá trị vào. Plugin không thể thấy giá trị đó, và ở đây chỉ hiển thị bốn ký tự cuối.",
       "set": "Đã đặt · kết thúc bằng {{last4}}",
       "empty": "Chưa thiết lập",
       "usedBy": "cho {{hosts}}",
@@ -880,6 +897,8 @@
       "set": "Đã đặt khóa bí mật · kết thúc bằng {{last4}}",
       "empty": "Chưa có khóa bí mật: hãy tạo một khóa để nhận cuộc gọi",
       "waiting_other": "{{count}} lượt gọi đang chờ",
+      "waitingStopped_other": "{{count}} lượt gọi đang chờ ứng dụng được bật lại",
+      "failed_other": "{{count}} lượt gọi không thành công trong 7 ngày qua. Lượt cuối cùng: {{reason}}",
       "last": "lần cuối {{date}}",
       "make": "Tạo khóa bí mật",
       "remake": "Thay thế khóa bí mật",
@@ -910,7 +929,7 @@
       "events": "Chạy khi có thay đổi",
       "whereEmpty": "{{property}} trống",
       "whereNotEmpty": "{{property}} không trống",
-      "none": "Ứng dụng này không có lịch trình hay sự kiện kích hoạt thay đổi.",
+      "none": "Plugin này không có lịch hay sự kiện kích hoạt thay đổi",
       "runs": "Lượt chạy gần đây",
       "noRuns": "Chưa có lượt chạy nào.",
       "duration": "{{ms}} mili giây",
@@ -931,17 +950,22 @@
         "ok": "Hoàn tất",
         "failed": "Không thành công",
         "running": "Đang chạy",
-        "halted": "Kết thúc khi ứng dụng bị dừng"
+        "halted": "kết thúc khi plugin bị dừng"
       },
       "failure": {
         "serverRestarted": "Kết thúc khi máy chủ khởi động lại",
         "pastLimit": "Đã chạy quá giới hạn thời gian {{limit}}",
         "busy": "Ứng dụng quá bận nên không thể chạy tác vụ này",
+        "busy_plugin": "Plugin đang quá bận nên không thể chạy thao tác này",
         "outputTooLarge_other": "Đầu ra đã vượt quá {{bytes}} byte",
         "workerStopped": "Trình chạy của ứng dụng đã dừng trước khi hoàn tất",
+        "workerStopped_plugin": "Trình chạy của plugin đã dừng trước khi hoàn tất.",
         "moduleTooLarge": "Mô-đun worker của ứng dụng lớn hơn {{limit}}, mức tối đa Leafen chạy",
+        "moduleTooLarge_plugin": "Mô-đun worker của plugin lớn hơn {{limit}}, mức tối đa mà Leafen chạy",
         "moduleNotLoaded": "Leafen không thể mở mô-đun worker của ứng dụng",
-        "other": "Ứng dụng không thể hoàn tất việc này"
+        "moduleNotLoaded_plugin": "Không thể mở mô-đun worker của plugin",
+        "other": "Ứng dụng không thể hoàn tất việc này",
+        "other_plugin": "Plugin không thể hoàn tất thao tác này"
       },
       "longRuns": "Worker chạy lâu",
       "longStatus": {
@@ -953,7 +977,7 @@
       "next": "Bắt đầu vào {{date}}",
       "restarts_other": "{{count}} lần không thành công liên tiếp",
       "approvals": "Phê duyệt",
-      "screen": "màn hình ứng dụng",
+      "screen": "Màn hình plugin",
       "forHour": "trong 1 giờ",
       "allowance": "{{person}} đã cho phép {{action}} trên {{way}} cho đến {{date}}",
       "approval": {
@@ -967,7 +991,7 @@
       "optedOut_other": "{{count}} người đã tắt",
       "zone": {
         "label": "Múi giờ",
-        "default": "Mặc định ứng dụng ({{zone}})",
+        "default": "Mặc định plugin ({{zone}})",
         "server": "Giờ máy chủ ({{offset}})",
         "eachPerson": "múi giờ riêng của từng người"
       },
@@ -978,7 +1002,7 @@
     "guests": {
       "open": "Khách",
       "title": "Khách của {{name}}",
-      "body_other": "Người dùng ứng dụng có thể tạo liên kết cho phép bất kỳ ai vào mà không cần đăng nhập. Mỗi phòng chứa tối đa {{count}} khách. Khách chỉ sử dụng phòng đó và bộ nhớ tạm của ứng dụng, và không thấy bất kỳ dữ liệu nào.",
+      "body_other": "Người dùng plugin có thể tạo liên kết cho phép bất kỳ ai vào mà không cần đăng nhập. Mỗi phòng chứa tối đa {{count}} khách. Khách chỉ sử dụng phòng đó và bộ nhớ tạm của plugin, và không thấy dữ liệu nào.",
       "enabled": "Cho phép mọi người tạo liên kết khách",
       "enabledBody": "Mặc định tắt. Tắt tính năng này sẽ kết thúc ngay phiên của mọi khách.",
       "links": "Liên kết đang mở",
@@ -1027,7 +1051,7 @@
         "installed": "Đã cài đặt",
         "needsLeafen": "Cần Leafen {{version}}"
       },
-      "fetchFailed": "Không thể tìm nạp ứng dụng từ danh mục"
+      "fetchFailed": "Không thể tìm nạp plugin từ danh mục"
     },
     "catalogs": {
       "title": "Danh mục ứng dụng",
@@ -1063,18 +1087,18 @@
       "invalid": "Không thể đọc danh mục đó hoặc danh mục không khớp với khóa. Hãy kiểm tra khóa và địa chỉ.",
       "refreshFailed": "Không thể làm mới danh mục"
     },
-    "pausedBudget": "Đã dừng vì gọi Leafen quá thường xuyên và quá lâu. Hãy bật lại sau khi sửa xong ứng dụng.",
+    "pausedBudget": "Đã dừng vì gọi Leafen quá thường xuyên trong thời gian quá lâu. Hãy bật lại sau khi sửa xong plugin.",
     "usage": {
       "open": "Mức sử dụng",
       "title": "Mức sử dụng {{name}}",
-      "body": "24 giờ qua. Các lượt gọi đến Leafen đến từ màn hình của ứng dụng, các Worker của ứng dụng và các trợ lý sử dụng công cụ của ứng dụng.",
+      "body": "24 giờ qua. Các lượt gọi tới Leafen đến từ màn hình của plugin, các worker của plugin và những trợ lý đang dùng công cụ của plugin.",
       "calls": "Lượt gọi đến Leafen",
       "reads": "Lượt đọc",
       "writes": "Lượt ghi",
       "delayed": "Bị giới hạn tần suất",
       "refused": "Bị từ chối do vượt hạn mức",
       "limit": "Hạn mức",
-      "limitValue": "{{callsText}} và {{writesText}} mỗi phút cho mỗi người, và ứng dụng cũng có mức tương tự",
+      "limitValue": "{{callsText}} và {{writesText}} mỗi phút cho mỗi người, và cũng như vậy cho chính plugin",
       "callsCount_other": "{{count}} lượt gọi",
       "writesCount_other": "{{count}} lượt ghi",
       "workers": "Workers",
@@ -1104,12 +1128,12 @@
       "endpointPerMinute": "Yêu cầu mỗi phút, mỗi người",
       "endpointConcurrent": "Yêu cầu đồng thời",
       "endpointPersonStorage": "Dung lượng lưu trữ cho mỗi người (MiB, 0 nếu không có riêng)",
-      "endpointLimitsNote": "Theo mặc định {{perMinute}} mỗi phút và {{concurrent}} đồng thời, không có giới hạn dung lượng riêng của ứng dụng; giới hạn dung lượng của tổ chức luôn được áp dụng.",
+      "endpointLimitsNote": "Theo mặc định, {{perMinute}} mỗi phút và {{concurrent}} cùng lúc, không có giới hạn lưu trữ riêng của plugin; giới hạn lưu trữ của tổ chức luôn được áp dụng.",
       "endpointLimitsSave": "Lưu hạn mức",
       "endpointLimitsSaved": "Đã lưu",
       "endpointLimitsFailed": "Không thể lưu hạn mức",
       "endpointPublic": "Mở mà không cần đăng nhập",
-      "endpointPublicNote": "Ứng dụng khai báo điểm cuối này là công khai. Sau khi mở, bất kỳ ai cũng có thể truy cập ứng dụng tại địa chỉ này mà không cần đăng nhập; một bản cập nhật làm thay đổi quyền của ứng dụng sẽ đóng điểm cuối này lại.",
+      "endpointPublicNote": "Plugin khai báo điểm cuối này là công khai. Khi đã mở, bất kỳ ai cũng có thể truy cập plugin tại địa chỉ này mà không cần đăng nhập; bản cập nhật làm thay đổi quyền của plugin sẽ đóng nó lại.",
       "endpointPublicFailed": "Không thể thay đổi điểm cuối"
     },
     "revokedNote": "Bị danh mục thu hồi: {{reason}}",
@@ -1117,31 +1141,35 @@
       "open": "Cài đặt",
       "title": "Cài đặt {{name}}",
       "meta": "Ứng dụng chỉ kết nối đến các địa chỉ này, và chỉ khi bạn đã thiết lập chúng. Thêm cổng sau dấu hai chấm nếu không phải cổng thông thường.",
+      "meta_plugin": "Plugin chỉ kết nối với các địa chỉ này và chỉ khi bạn thiết lập chúng. Thêm cổng sau dấu hai chấm nếu không phải cổng thông thường.",
       "set": "Đã đặt",
       "empty": "Chưa thiết lập — ứng dụng chưa thể kết nối",
+      "empty_plugin": "Chưa thiết lập — plugin chưa thể kết nối",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Nhập tên máy chủ hoặc địa chỉ IP, thêm cổng sau dấu hai chấm nếu cần."
     },
     "credentials": {
       "title": "Thông tin xác thực của mọi người",
-      "enabled": "Cho phép mọi người cung cấp thông tin xác thực của mình cho plugin này",
-      "meta": "Mỗi người nhập thông tin xác thực của mình trong cửa sổ Leafen; plugin không bao giờ thấy thông tin đó. Mọi người có thể xóa thông tin của mình bất cứ lúc nào.",
+      "enabled": "Cho phép mọi người cung cấp thông tin xác thực của họ cho ứng dụng này",
+      "enabled_plugin": "Cho phép mọi người cung cấp thông tin xác thực của họ cho plugin này",
+      "meta": "Mỗi người nhập thông tin xác thực của mình trong một cửa sổ Leafen; ứng dụng không bao giờ nhìn thấy thông tin đó. Mọi người có thể xóa thông tin của mình bất cứ lúc nào.",
+      "meta_plugin": "Mỗi người nhập thông tin xác thực của mình trong một cửa sổ Leafen; plugin không bao giờ nhìn thấy thông tin đó. Mọi người có thể xóa thông tin của mình bất cứ lúc nào.",
       "people_other": "{{count}} người đã nhập thông tin của mình",
       "revoke": "Xóa tất cả",
       "revokeConfirm": "Xóa tất cả thông tin xác thực mà mọi người đã cung cấp cho {{name}}?",
       "revokeConfirmDetail": "Mọi người sẽ cần nhập lại"
     },
     "data": {
-      "title": "Bản cập nhật thay đổi gì trong dữ liệu ứng dụng",
+      "title": "Thay đổi dữ liệu plugin trong bản cập nhật",
       "add": "Thêm {{name}}",
       "remove": "Chuyển {{name}} vào Thùng rác",
       "kept": "{{name}}: không áp dụng cài đặt đã thay đổi — có thể mọi người đã sửa chúng",
       "columnsAdded": "thêm {{names}}",
       "columnsConverted": "chuyển đổi {{names}}",
       "columnsRemoved": "chuyển {{names}} vào Thùng rác",
-      "accept": "Những gì vào Thùng rác sẽ rời khỏi dữ liệu của ứng dụng trong mọi tổ chức; mọi người có thể khôi phục từ Thùng rác. Tôi đã hiểu.",
+      "accept": "Những gì được chuyển vào Thùng rác sẽ bị loại khỏi dữ liệu của plugin trong mọi tổ chức; mọi người có thể khôi phục từ Thùng rác. Tôi đã hiểu.",
       "left": "{{name}}: giữ nguyên — phiên bản mới không còn dùng nữa",
-      "leftRows": "Các hàng ứng dụng đã thêm vào {{name}}: giữ nguyên",
+      "leftRows": "Các hàng plugin đã đưa vào {{name}}: giữ nguyên",
       "behind": "{{line}} — nơi một bản cập nhật trước đó chưa hoàn tất"
     },
     "agentWords": {
@@ -1153,7 +1181,7 @@
         "description": "{{name}}: mô tả",
         "input": "{{name}}: đầu vào"
       },
-      "summary": "Tóm tắt ứng dụng",
+      "summary": "Tóm tắt plugin",
       "instructions": "Hướng dẫn cho trợ lý",
       "resource": {
         "add": "Tài nguyên mới: {{name}}",
@@ -1204,28 +1232,34 @@
     "packageLimit": {
       "title": "Tệp ứng dụng lớn nhất"
     },
-    "dataFailure": "Không thể hoàn tất việc tạo dữ liệu cho ứng dụng này. Quá trình này sẽ tiếp tục vào lần tới khi có người mở ứng dụng. Lý do: {{reason}}",
-    "dataUpdateFailure": "Không thể hoàn tất việc nâng dữ liệu của ứng dụng này lên phiên bản mới. Quá trình sẽ tiếp tục vào lần tới khi có người mở ứng dụng. Lý do: {{reason}}",
-    "personDataFailure_other": "Không thể tạo xong dữ liệu riêng của {{count}} người cho ứng dụng này. Quá trình sẽ tiếp tục vào lần tiếp theo mỗi người sử dụng ứng dụng. Lý do: {{reason}}",
+    "dataFailure": "Không thể hoàn tất việc tạo dữ liệu của plugin này. Quá trình sẽ tiếp tục vào lần tới khi ai đó mở plugin. Lý do: {{reason}}",
+    "dataUpdateFailure": "Không thể hoàn tất việc cập nhật dữ liệu của plugin này lên phiên bản mới. Quá trình sẽ tiếp tục vào lần tới khi ai đó mở plugin. Lý do: {{reason}}",
+    "personDataFailure_other": "Không thể hoàn tất việc tạo dữ liệu riêng của {{count}} người cho plugin này. Quá trình sẽ tiếp tục vào lần tới khi mỗi người trong số họ sử dụng plugin. Lý do: {{reason}}",
     "policiesTitle": "Chính sách ứng dụng",
     "nobodyYet": "Chưa có ai có thể dùng ứng dụng này.",
     "statusHint": {
       "active": "Mọi người có thể dùng ứng dụng.",
-      "stopped": "Công việc đang chạy sẽ hoàn tất rồi ứng dụng dừng.",
-      "emergency": "Công việc đang chạy bị cắt và ứng dụng dừng ngay."
+      "active_plugin": "Mọi người có thể sử dụng plugin.",
+      "stopped": "Công việc đang chạy hoàn tất, sau đó plugin dừng.",
+      "emergency": "Công việc đang chạy bị ngắt và plugin dừng ngay."
     },
     "rowMenu": "Thêm cho {{name}}",
     "installedToast": "Đã cài đặt {{name}}",
+    "installedToast_plugin": "Đã cài đặt {{name}}",
     "updatedToast": "Đã cập nhật {{name}} lên phiên bản {{version}}",
+    "updatedToast_plugin": "Đã cập nhật {{name}} lên phiên bản {{version}}",
     "reinstalledToast": "Đã cài đặt lại {{name}}",
+    "reinstalledToast_plugin": "Đã cài đặt lại {{name}}",
     "downgradedToast": "Đã chuyển {{name}} về phiên bản {{version}}",
+    "downgradedToast_plugin": "Đã chuyển {{name}} về phiên bản {{version}}",
     "removedToast": "Đã xóa {{name}}",
+    "removedToast_plugin": "Đã xóa {{name}}.",
     "trashedToast": "Đã chuyển {{name}} vào Thùng rác",
     "restoredToast": "Đã khôi phục {{name}}. Bật ứng dụng để sử dụng lại.",
     "updateTo": "Cập nhật lên {{version}}",
-    "removeConfirmTrash_other": "Ứng dụng sẽ dừng và được chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng {{count}} ngày.",
+    "removeConfirmTrash_other": "Plugin dừng và chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng {{count}} ngày.",
     "reachOpen": "Tất cả thành viên của mọi tổ chức (không bao gồm khách). Chủ sở hữu hoặc quản trị viên IT của từng tổ chức có thể tắt ứng dụng trong Cài đặt → Tổ chức → Plugin trang.",
-    "reachChosen": "Chỉ những tổ chức đã bật: ứng dụng được cài đặt trước khi các ứng dụng mới được mở cho mọi tổ chức. Chủ sở hữu hoặc quản trị viên IT của tổ chức bật ứng dụng trong Cài đặt → Tổ chức → Plugin trang.",
+    "reachChosen": "Chỉ tổ chức đã bật mới dùng được: đây là plugin được cài trước khi plugin mới mở cho mọi tổ chức. Chủ sở hữu hoặc quản trị viên IT của tổ chức bật nó trong Cài đặt → Tổ chức → Plugin trang.",
     "kind": {
       "service-app": "Ứng dụng",
       "page-plugin": "Plugin trang"
@@ -1261,6 +1295,7 @@
       "pausedByYou": "Đã tạm dừng: ứng dụng không chạy gì, và người dùng của ứng dụng thấy rằng ứng dụng đang tạm dừng. Dữ liệu và người được phép sử dụng vẫn giữ nguyên.",
       "pausedForRefusals": "Đã bị máy chủ dừng: ứng dụng bị từ chối hơn 100 lần mỗi phút trong mười phút liên tiếp. Dữ liệu và người được phép sử dụng vẫn giữ nguyên.",
       "pausedRevoked": "Đã dừng: một danh mục mà máy chủ này tin tưởng đã thu hồi khóa ký hoặc gói của ứng dụng này. {{reason}}",
+      "pausedSinceRevoked": "Đã dừng: một danh mục mà máy chủ này tin cậy đã thu hồi plugin này trước đây. Phiên bản này không bị thu hồi, nên bạn có thể bật lại.",
       "unavailable": "Dữ liệu của ứng dụng này hiện không thể sử dụng, nên ứng dụng không chạy.",
       "failedRun": "Lượt chạy vào giờ đã định không thành công: {{name}} · {{date}}",
       "trouble": "{{name}} trong một ngày qua: đã bỏ qua {{skipped}}, không thành công {{failed}}",
@@ -1275,9 +1310,7 @@
       "callBy": "Người",
       "callWhat": "Yêu cầu",
       "callAnswer": "Trả lời",
-      "removeAsk": "Ứng dụng sẽ bị xóa cùng với những gì mọi người đã cho phép. Dữ liệu vẫn còn cho đến khi bạn xóa; cài lại cùng ứng dụng sẽ nhận lại dữ liệu đó.",
       "removedNote": "Đã xóa {{date}} · giữ lại {{size}} dữ liệu",
-      "empty": "Xóa dữ liệu",
       "emptyTitle": "Xóa dữ liệu còn lại của {{name}}?",
       "emptyAsk": "Mọi thứ ứng dụng này lưu giữ đều bị xóa và không thể khôi phục.",
       "audienceLabel": "Ai có thể sử dụng {{name}}",
@@ -1372,7 +1405,8 @@
       "guestsNote": "Người dùng ứng dụng có thể tạo liên kết cho phép người không có tài khoản vào một trong các phòng của ứng dụng trong một thời gian. Tắt tùy chọn này sẽ kết thúc mọi lượt truy cập của khách.",
       "reviewDevice": "Màn hình của nó có thể yêu cầu trình duyệt: {{names}}",
       "reviewWebRTC": "Màn hình của nó duy trì các kết nối ngang hàng (WebRTC) đi vòng qua máy chủ này",
-      "reviewGuests_other": "Cho phép người không có tài khoản vào các phòng của ứng dụng qua liên kết, tối đa {{count}} người mỗi phòng, khi bạn cho phép ứng dụng nhận khách."
+      "reviewGuests_other": "Cho phép người không có tài khoản vào các phòng của ứng dụng qua liên kết, tối đa {{count}} người mỗi phòng, khi bạn cho phép ứng dụng nhận khách.",
+      "gone": "Ứng dụng này không được cài đặt trên máy chủ này."
     },
     "market": {
       "title": "Thêm ứng dụng",
@@ -1415,7 +1449,7 @@
         "mayRead": "Đọc",
         "mayChange": "Đọc · thay đổi",
         "pluginUses": "Bên trong trang, trong phạm vi các quyền được xét duyệt khi cài đặt.",
-        "license": "Giấy phép nguồn mở: {{license}}",
+        "license": "Giấy phép: {{license}}",
         "desktopOnly": "Chỉ trên máy tính",
         "reviewed": "Leafen đã xem xét",
         "shot_other": "Màn hình {{name}} {{count}}",
@@ -1475,17 +1509,24 @@
         "stillUnread": "Đã thử lại nhưng vẫn không đọc được."
       },
       "sample": "Mẫu",
+      "englishApps": "Hiển thị cả ứng dụng tiếng Anh",
+      "inEnglish": "Bằng tiếng Anh",
       "publish": {
         "title": "Đăng cho các máy chủ Leafen khác",
         "lead": "Ứng dụng này được tạo cho máy chủ này và được cài đặt tại đây. Khi ứng dụng có trong danh sách ứng dụng của Leafen, quản trị viên của các máy chủ Leafen khác có thể tìm thấy ứng dụng trong Thêm ứng dụng và cài đặt.",
-        "openSource": "Danh sách tiếp nhận các ứng dụng mã nguồn mở có mã mà mọi người có thể đọc.",
+        "openSource": "Danh sách tiếp nhận các ứng dụng có mã nguồn mà mọi người có thể đọc, theo bất kỳ giấy phép nào: nguồn mở, hoặc giấy phép riêng của bạn, kể cả thương mại.",
         "english": "Tên và mô tả của ứng dụng cũng phải bằng tiếng Anh, cùng với hai ảnh chụp màn hình trở lên cho mỗi thiết bị.",
-        "reviewed": "Leafen xem xét mọi phiên bản trước khi danh sách hiển thị.",
+        "reviewed": "Leafen nhờ một trợ lý xem xét mọi phiên bản từ nguồn của ứng dụng trước khi danh sách hiển thị, vì vậy nguồn phải công khai.",
+        "copies": "Khi bạn yêu cầu một chỗ trong danh sách, Leafen được phép xây dựng ứng dụng để xem xét, giữ bản sao gói và ảnh chụp màn hình của ứng dụng, và cung cấp chúng cho các máy chủ Leafen khác.",
+        "versions": "Mỗi phiên bản đến danh sách dưới dạng một pull request: phiên bản đầu tiên thêm dòng của ứng dụng, và mỗi phiên bản sau chỉ thay đổi thẻ phát hành của dòng đó. Chỉ tạo bản phát hành hoặc mở issue sẽ không đưa ứng dụng vào danh sách.",
         "copy": "Nhờ trợ lý chuẩn bị",
         "copyHint": "Sao chép văn bản để dán vào cuộc trò chuyện của trợ lý AI đã tạo ứng dụng",
         "guide": "Cách ứng dụng tham gia danh sách (hướng dẫn nhà phát triển)"
       }
-    }
+    },
+    "pluginsHeading": "Plugin trang",
+    "pluginsMeta": "Plugin hoạt động trong trang. Chúng chỉ truy cập dữ liệu và địa chỉ công khai của mọi người trong phạm vi quyền bạn phê duyệt.",
+    "pluginsEmpty": "Chưa có plugin trang nào được cài đặt"
   },
   "placeSearch": {
     "title": "Tìm kiếm địa điểm",
@@ -1507,6 +1548,7 @@
     "apiKeyIdRequired": "Nhập ID khóa API từ nhà cung cấp của bạn."
   },
   "tunnel": {
+    "plainAddress": "Địa chỉ {{address}} của máy chủ này là http không mã hóa, nên máy chủ không kết nối được với máy chủ của các tổ chức khác: những gì các máy chủ gửi cho nhau có thể bị đọc trên đường truyền. Hãy bật địa chỉ https của chính Leafen bên dưới (tunnel nhanh hoặc Tailscale) để kết nối.",
     "configuredUnreached": "{{address}} không còn kết nối đến máy chủ này nữa, nên các liên kết, lời mời và mã QR tạo bằng địa chỉ đó sẽ không dẫn đến đâu. Hãy đổi LEAFEN_PUBLIC_URL thành địa chỉ bạn đang mở ở nơi khởi động máy chủ (trên Railway là Variables của dịch vụ) rồi triển khai lại.",
     "title": "Truy cập từ bên ngoài",
     "meta": "Cho phép người và trợ lý bên ngoài mạng của bạn (như ChatGPT hay Claude trên web) truy cập máy chủ này mà không cần miền, chuyển tiếp cổng hay chứng chỉ. Chỉ quản trị viên mới có thể bật tính năng này.",
@@ -2096,32 +2138,14 @@
     "unreachableOff": "Không thể đọc danh sách giấy phép đã thu hồi ở đây: kết nối ra ngoài đang tắt, hoặc phiên bản này không có địa chỉ cho danh sách đó. Giấy phép vẫn có giá trị nhờ chữ ký."
   },
   "services": {
-    "meta": "Các dịch vụ máy chủ này chạy, mỗi dòng một dịch vụ. Messenger, Drive và Office được bật hoặc tắt cho mọi người trên máy chủ. Nội dung bên trong một dịch vụ do quản trị viên của chính dịch vụ đó quản lý, ngay trong dịch vụ.",
-    "state": {
-      "running": "Đang chạy",
-      "other": "Không chạy",
-      "off": "Tắt"
-    },
     "people_other": "{{count}} người",
     "storage": "Đã lưu {{size}}",
-    "open": "Mở",
-    "openNamed": "Mở {{name}}",
     "readFailed": "Không thể tải các dịch vụ.",
-    "platform": "Quản lý ứng dụng",
     "switch": {
-      "named": "Trạng thái dịch vụ {{name}}",
       "locked": "Cài đặt LEAFEN_SERVICES của máy chủ, được cung cấp khi khởi động, quyết định dịch vụ nào được bật. Để thay đổi, hãy sửa cài đặt đó và khởi động lại máy chủ.",
-      "needs": "Chỉ khả dụng khi {{needs}} đang bật.",
       "offTitle": "Tắt {{name}} cho mọi người?",
-      "offBody": "{{name}} biến mất khỏi mọi người trên máy chủ: dịch vụ không còn trên màn hình khởi động và ứng dụng máy tính, còn các trang, API, WebDAV cùng công cụ trợ lý và MCP của dịch vụ sẽ phản hồi như thể dịch vụ không tồn tại. Dữ liệu của dịch vụ vẫn giữ nguyên và sẽ trở lại khi bạn bật dịch vụ lần nữa.",
-      "officeFiles": "Tệp Word, Excel và PowerPoint đính kèm vào trang sẽ mở trong phần xem trước, còn tệp Hangul sẽ được tải xuống.",
-      "driveOffice": "Văn phòng cũng sẽ tắt theo.",
       "onTitle": "Bật {{name}} cho mọi người?",
-      "onBody": "{{name}} trở lại với mọi người trên máy chủ, cùng dữ liệu mà dịch vụ đã giữ trong lúc tắt.",
-      "restartManual": "Thay đổi này có hiệu lực khi Leafen khởi động lại máy chủ. Sau đó, hãy nhấn Khởi động lại ngay, hoặc đóng ứng dụng rồi mở lại.",
       "waiting": "Trạng thái dịch vụ mới sẽ được áp dụng khi máy chủ hoặc ứng dụng khởi động lần tới.",
-      "turnOff": "Tắt",
-      "turnOn": "Bật",
       "failed": "Không thể thay đổi trạng thái dịch vụ."
     }
   },

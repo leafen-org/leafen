@@ -543,6 +543,10 @@
    "contract": "page-history",
    "name": "lockRecords"
   },
+  "GET /pages/{pageId}/markdown": {
+   "contract": "page-markdown",
+   "name": "read"
+  },
   "GET /pages/{pageId}/page-guest-links": {
    "contract": "access-request",
    "name": "listPageGuestLinks"
@@ -1689,6 +1693,10 @@
      {
       "name": "message",
       "type": "string"
+     },
+     {
+      "name": "databaseId",
+      "type": "string"
      }
     ],
     "AccessRequestMemberInput": [
@@ -2390,7 +2398,7 @@
      },
      {
       "name": "pausedReason",
-      "type": "\"budget\""
+      "type": "\"budget\" | \"revoked\""
      },
      {
       "name": "iconUrl",
@@ -3727,6 +3735,14 @@
       "type": "number"
      },
      {
+      "name": "failed",
+      "type": "number"
+     },
+     {
+      "name": "lastError",
+      "type": "string"
+     },
+     {
       "name": "lastReceivedAt",
       "type": "number"
      },
@@ -3763,6 +3779,14 @@
      {
       "name": "waiting",
       "type": "number"
+     },
+     {
+      "name": "failed",
+      "type": "number"
+     },
+     {
+      "name": "lastError",
+      "type": "string"
      },
      {
       "name": "lastReceivedAt",
@@ -4282,7 +4306,7 @@
      },
      {
       "name": "pausedReason",
-      "type": "\"\" | \"budget\""
+      "type": "\"\" | \"budget\" | \"revoked\""
      },
      {
       "name": "endpoints",
@@ -7523,6 +7547,10 @@
      {
       "name": "propertyConversions",
       "type": "string[]"
+     },
+     {
+      "name": "relationsEmptied",
+      "type": "Record<string, number>"
      },
      {
       "name": "mergedBlockContent",
@@ -10949,6 +10977,14 @@
       "type": "SAMLProvider | null"
      },
      {
+      "name": "oidc",
+      "type": "OIDCProvider | null"
+     },
+     {
+      "name": "oidcRedirectUri",
+      "type": "string"
+     },
+     {
       "name": "scim",
       "type": "SCIMConfiguration"
      },
@@ -10963,6 +10999,10 @@
      {
       "name": "companyGroups",
       "type": "number"
+     },
+     {
+      "name": "groupsClaim",
+      "type": "SSOGroupsClaim"
      }
     ],
     "SSOConnectionAdministrator": [
@@ -11097,6 +11137,10 @@
       "type": "string"
      },
      {
+      "name": "syncedAt",
+      "type": "number"
+     },
+     {
       "name": "memberCount",
       "type": "number"
      },
@@ -11217,6 +11261,192 @@
      {
       "name": "serviceOriginAdded",
       "type": "boolean"
+     }
+    ],
+    "OIDCConfigurationInput": [
+     {
+      "name": "enabled",
+      "type": "boolean"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "issuer",
+      "type": "string"
+     },
+     {
+      "name": "clientId",
+      "type": "string"
+     },
+     {
+      "name": "clientSecret",
+      "type": "string"
+     },
+     {
+      "name": "scopes",
+      "type": "string[]"
+     },
+     {
+      "name": "people",
+      "type": "OIDCPeople"
+     },
+     {
+      "name": "enforcement",
+      "type": "SAMLEnforcement"
+     },
+     {
+      "name": "accountCreation",
+      "type": "SAMLAccountCreation"
+     }
+    ],
+    "OIDCProvider": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "connectionId",
+      "type": "string"
+     },
+     {
+      "name": "enabled",
+      "type": "boolean"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "issuer",
+      "type": "string"
+     },
+     {
+      "name": "clientId",
+      "type": "string"
+     },
+     {
+      "name": "secretConfigured",
+      "type": "boolean"
+     },
+     {
+      "name": "scopes",
+      "type": "string[]"
+     },
+     {
+      "name": "people",
+      "type": "OIDCPeople"
+     },
+     {
+      "name": "enforcement",
+      "type": "SAMLEnforcement"
+     },
+     {
+      "name": "accountCreation",
+      "type": "SAMLAccountCreation"
+     },
+     {
+      "name": "revision",
+      "type": "number"
+     },
+     {
+      "name": "registeredRedirectUri",
+      "type": "string"
+     },
+     {
+      "name": "redirectAdded",
+      "type": "boolean"
+     }
+    ],
+    "OIDCTrialStart": [
+     {
+      "name": "trialId",
+      "type": "string"
+     },
+     {
+      "name": "url",
+      "type": "string"
+     },
+     {
+      "name": "expiresAt",
+      "type": "number"
+     }
+    ],
+    "OIDCTrial": [
+     {
+      "name": "status",
+      "type": "OIDCTrialStatus"
+     },
+     {
+      "name": "errorCode",
+      "type": "string"
+     },
+     {
+      "name": "email",
+      "type": "string"
+     },
+     {
+      "name": "emailVerified",
+      "type": "boolean"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "subject",
+      "type": "string"
+     },
+     {
+      "name": "outcome",
+      "type": "OIDCTrialOutcome"
+     },
+     {
+      "name": "account",
+      "type": "SSOConnectionAdministrator | null"
+     },
+     {
+      "name": "claims",
+      "type": "string"
+     },
+     {
+      "name": "groupsClaim",
+      "type": "string"
+     },
+     {
+      "name": "groups",
+      "type": "string[]"
+     },
+     {
+      "name": "groupsProblem",
+      "type": "SSODirectoryProblemCode"
+     },
+     {
+      "name": "userinfoProblem",
+      "type": "SSODirectoryProblemCode"
+     },
+     {
+      "name": "userinfoDetail",
+      "type": "string"
+     }
+    ],
+    "SSOFind": [
+     {
+      "name": "connectionId",
+      "type": "string"
+     },
+     {
+      "name": "organizationId",
+      "type": "string"
+     },
+     {
+      "name": "method",
+      "type": "SSOMethod"
+     },
+     {
+      "name": "provider",
+      "type": "string"
      }
     ],
     "SAMLServiceReturnInput": [
@@ -11340,6 +11570,27 @@
      "automatic",
      "off"
     ],
+    "OIDCPeople": [
+     "anyone",
+     "domains"
+    ],
+    "SSOMethod": [
+     "saml",
+     "oidc"
+    ],
+    "OIDCTrialStatus": [
+     "waiting",
+     "passed",
+     "failed"
+    ],
+    "OIDCTrialOutcome": [
+     "linked",
+     "directory",
+     "email",
+     "choice",
+     "new",
+     "refused"
+    ],
     "SAMLDomainStatus": [
      "pending",
      "verified"
@@ -11350,6 +11601,7 @@
     ],
     "CompanyGroupSource": [
      "scim",
+     "claim",
      "admin"
     ]
    }
@@ -12543,6 +12795,10 @@
      {
       "name": "audience",
       "type": "FormAudience"
+     },
+     {
+      "name": "pictures",
+      "type": "Record<string, string>"
      }
     ],
     "FormMemberPlace": [
@@ -14005,6 +14261,10 @@
       "type": "OrganizationAdminRole[]"
      },
      {
+      "name": "groupAdminRoles",
+      "type": "OrganizationAdminRole[]"
+     },
+     {
       "name": "canManageLifecycle",
       "type": "boolean"
      },
@@ -14189,6 +14449,24 @@
       "type": "string"
      }
     ],
+    "OrganizationSettingsAdminGroup": [
+     {
+      "name": "groupId",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "role",
+      "type": "OrganizationAdminRole"
+     },
+     {
+      "name": "memberCount",
+      "type": "number"
+     }
+    ],
     "OrganizationSettingsSnapshot": [
      {
       "name": "snapshotIdentity",
@@ -14213,6 +14491,10 @@
      {
       "name": "adminRoleMembers",
       "type": "OrganizationSettingsMember[]"
+     },
+     {
+      "name": "adminGroups",
+      "type": "OrganizationSettingsAdminGroup[]"
      },
      {
       "name": "groups",
@@ -14375,6 +14657,10 @@
       "type": "OrganizationSettingsGroup | null"
      },
      {
+      "name": "adminGroups",
+      "type": "OrganizationSettingsAdminGroup[]"
+     },
+     {
       "name": "deletedId",
       "type": "string"
      },
@@ -14434,6 +14720,8 @@
      "owner_transfer",
      "admin_role_add",
      "admin_role_remove",
+     "admin_group_add",
+     "admin_group_remove",
      "feed_retention",
      "analytics_retention",
      "rename"
@@ -15971,6 +16259,82 @@
     ]
    }
   },
+  "page-markdown": {
+   "records": {
+    "PageMarkdownFileVersion": [
+     {
+      "name": "blockId",
+      "type": "string"
+     },
+     {
+      "name": "pageId",
+      "type": "string"
+     },
+     {
+      "name": "property",
+      "type": "string"
+     },
+     {
+      "name": "fileId",
+      "type": "string"
+     },
+     {
+      "name": "filename",
+      "type": "string"
+     },
+     {
+      "name": "baseVersion",
+      "type": "string"
+     }
+    ],
+    "PageMarkdownResponse": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "workspaceId",
+      "type": "string"
+     },
+     {
+      "name": "title",
+      "type": "string"
+     },
+     {
+      "name": "content",
+      "type": "string"
+     },
+     {
+      "name": "url",
+      "type": "string"
+     },
+     {
+      "name": "revision",
+      "type": "number"
+     },
+     {
+      "name": "version",
+      "type": "number"
+     },
+     {
+      "name": "truncated",
+      "type": "boolean"
+     },
+     {
+      "name": "inTrash",
+      "type": "boolean"
+     },
+     {
+      "name": "properties",
+      "type": "Record<string, unknown>"
+     },
+     {
+      "name": "fileVersions",
+      "type": "PageMarkdownFileVersion[]"
+     }
+    ]
+   }
+  },
   "page-permanent-delete": {
    "records": {
     "PagePermanentDeleteInput": [
@@ -16520,6 +16884,14 @@
      },
      {
       "name": "colleague",
+      "type": "boolean"
+     },
+     {
+      "name": "members",
+      "type": "number"
+     },
+     {
+      "name": "company",
       "type": "boolean"
      }
     ],
@@ -20064,6 +20436,10 @@
      },
      {
       "name": "atEnd",
+      "type": "boolean"
+     },
+     {
+      "name": "draft",
       "type": "boolean"
      }
     ],

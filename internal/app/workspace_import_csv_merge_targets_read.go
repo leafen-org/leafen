@@ -2,6 +2,7 @@ package app
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -67,6 +68,13 @@ func readWorkspaceCSVMergeTargets(
 		if err != nil || len(candidates) == 0 {
 			return list, err
 		}
+		// Named as the person reads them, and found by those words alone.
+		names := newListedNames()
+		for index := range candidates {
+			names.source(candidates[index].ID, &candidates[index].Title)
+			names.page(candidates[index].PageID, &candidates[index].PageTitle)
+		}
+		names.asRead(app, principalID)
 		for index, candidate := range candidates[:min(len(candidates), workspaceCSVMergeTargetsScanLimit)] {
 			afterUpdated, afterID = candidate.Updated, candidate.ID
 			take, known := admitted[candidate.PageID]
@@ -85,7 +93,7 @@ func readWorkspaceCSVMergeTargets(
 				_, err := admitWorkspaceImportTarget(app, principalID, workspace.WorkspaceID, candidate.PageID, candidate.ID)
 				take, pageTitle = err == nil, ""
 			}
-			if take {
+			if take && strings.Contains(strings.ToLower(candidate.Title), strings.ToLower(asked.query)) {
 				list.Items = append(list.Items, workspaceCSVMergeTargetSummary{
 					DataSourceID: candidate.ID, PageID: candidate.PageID, Title: candidate.Title, PageTitle: pageTitle,
 				})

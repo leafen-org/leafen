@@ -235,6 +235,11 @@ func readMyTaskDatabases(app core.App, workspace workspaceAuthorization) ([]stor
 	}).All(&databases); err != nil {
 		return nil, err
 	}
+	names := newListedNames()
+	for index := range databases {
+		names.source(databases[index].DataSourceID, &databases[index].Title)
+	}
+	names.asRead(app, workspace.PrincipalID)
 	return databases, nil
 }
 

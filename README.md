@@ -9,38 +9,74 @@
 <p align="center">
   <a href="https://leafen.org"><b>Download</b></a> ·
   <a href="https://leafen.org/docs/">Docs</a> ·
-  <a href="docs/install.md">Install guide</a>
+  <a href="https://leafen.org/docs/blog/">Blog</a> ·
+  <a href="https://github.com/leafen-org/leafen/blob/main/docs/install.md">Install guide</a>
 </p>
 
-<p align="center"><img src="assets/readme/leafen-services.png" alt="Leafen's pages with a project board, its messenger with a channel conversation, its drive with a folder of files, and its office editor with a budget spreadsheet" width="800" /></p>
+<p align="center"><img src="assets/readme/leafen-tour.gif" alt="Eight screens of Leafen, two seconds each: a project board in the pages, a messenger channel with a thread open, a folder of photos in the drive, an Excel budget in the office, a wiki page with a comment thread, a channel canvas, the drive's share window, and a Word document" width="800" /></p>
 
 ## Get started
+
+Leafen is a workspace your team and your agents open at any hour, so it
+belongs on a server that stays on: the computer you work on sleeps and shuts
+down, and Leafen on it stops with it. Wherever you start, Leafen moves whole
+later — its people, pages, files and settings ([Moving to another server](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#moving-to-another-server)).
+
+**Self-hosting with Docker (recommended)**
+
+- **Docker**, on your own server, NAS or a VPS:
+
+  ```sh
+  curl -fsSLO https://raw.githubusercontent.com/leafen-org/leafen/main/compose.yaml
+  docker compose up -d
+  docker compose exec leafen leafen setup link
+  ```
+
+  The last line prints the link to set up the first administrator
+  ([Docker](#docker) below).
+- **More ways to host:** one click on Railway, or Unraid's Apps
+  ([hosting templates](https://github.com/leafen-org/leafen/blob/main/docs/hosting-templates.md)).
+
+**To try it free on a server**
+
+- **Always Free on Google Cloud:** a small server Google keeps free every
+  month, in the US, with 1 GB of memory, for one person or a few trying
+  Leafen — [the limits](docs/google-cloud-free-limits.md) and
+  [Always Free on Google Cloud](#always-free-on-google-cloud-to-try-it) below.
+  Paste this to an agent that can run commands on your computer:
+  `Read https://github.com/leafen-org/leafen/blob/main/docs/google-cloud-free.md, put Leafen on Google Cloud's free server for me and take me through its setup.`
+
+**On this computer**
+
+Alone, the app is all you need: it is the whole of Leafen, and your phone and
+agents reach it while this computer is on. For others to use it all the time,
+run it on a computer that is always on and connect through its built-in
+Tailscale address (a company: its own domain or a paid Tailscale plan).
 
 - **Windows:** from the Microsoft Store.
 
   <a href="https://apps.microsoft.com/detail/9PB2PG2WL265"><img src="assets/readme/microsoft-store-dark.svg" alt="Download from the Microsoft Store" height="40"></a><br>
-  <sub>A PC without the Store? Download the zip: [x64](../../releases/latest/download/leafen-desktop-windows-amd64.zip) · [Arm](../../releases/latest/download/leafen-desktop-windows-arm64.zip).</sub>
+  <sub>A PC without the Store? Download the zip: [x64](https://github.com/leafen-org/leafen/releases/latest/download/leafen-desktop-windows-amd64.zip) · [Arm](https://github.com/leafen-org/leafen/releases/latest/download/leafen-desktop-windows-arm64.zip).</sub>
 
 - **macOS:** download the app and move it to Applications.
 
-  <a href="../../releases/latest/download/leafen-desktop-darwin-arm64.dmg"><img src="assets/readme/download-macos-dark.svg" alt="Download for macOS" height="40"></a><br>
-  <sub>For Apple silicon. On an Intel Mac, download the [Intel build](../../releases/latest/download/leafen-desktop-darwin-amd64.dmg).</sub>
+  <a href="https://github.com/leafen-org/leafen/releases/latest/download/leafen-desktop-darwin-arm64.dmg"><img src="assets/readme/download-macos-dark.svg" alt="Download for macOS" height="40"></a><br>
+  <sub>For Apple silicon. On an Intel Mac, download the [Intel build](https://github.com/leafen-org/leafen/releases/latest/download/leafen-desktop-darwin-amd64.dmg).</sub>
 
-- **Docker:** `docker compose up -d` with the repository's [compose.yaml](compose.yaml).
-- **Railway:** one click, with a volume for your data. Railway puts the
-  service and its volume in your preferred region (Railway's account
-  settings): US West (California), US East (Virginia), EU West (Amsterdam) or
-  Southeast Asia (Singapore), so choose the nearest before you deploy.
+- **Linux (x86-64):** the [.deb](https://github.com/leafen-org/leafen/releases/latest/download/leafen-desktop-linux-amd64.deb)
+  for Ubuntu 24.04 or later, or the
+  [AppImage](https://github.com/leafen-org/leafen/releases/latest/download/leafen-desktop-linux-amd64.AppImage)
+  for other distributions.
 
-  <a href="https://railway.com/deploy/leafen?referralCode=clR_3T&utm_medium=integration&utm_source=template&utm_campaign=generic"><img src="assets/readme/deploy-railway-dark.svg" alt="Deploy on Railway" height="40"></a><br>
-  <sub>Leafen receives a share of Railway's revenue from this template; the price you pay is the same.</sub>
-
-- **Unraid:** [in Apps (Community Applications)](https://ca.unraid.net/apps/leafen-1bc12r20r7qmn6), search for Leafen and press Install.
-- **Let your agent do it:** it follows the same public install guide a person
-  does and tells you what to click. Paste this to the agent you use:
+- **Let your agent do it:** it installs the app here, following the same
+  public install guide a person follows, and tells you what to click. Paste
+  this to an agent that can run commands on this computer — Claude Code,
+  Codex, Hermes Agent or any other:
   `Read https://github.com/leafen-org/leafen/blob/main/docs/install.md, install Leafen on this computer and take me through its setup.`
 
-More in [Install](#install) and the [install guide](docs/install.md).
+<sub>The same app opens a Leafen that runs on a server in its own window: choose to log in on its first screen.</sub>
+
+More in [Install](#install) and the [install guide](https://github.com/leafen-org/leafen/blob/main/docs/install.md).
 
 ## Why we made it
 
@@ -64,6 +100,8 @@ so there's no reason to make running it yourself harder.
 It started with Notion. It has since been widened, the same way, to a
 messenger that works like Slack and to office editors and a drive that work
 like Google Docs and Google Drive, on the same server and the same account.
+How a test for bugs led there is in
+[the blog post](https://leafen.org/docs/blog/30-ai-agents-ran-a-town-on-leafen).
 Those are still early in their development.
 
 My company already runs on it: its Notion workspace came in through Leafen's
@@ -77,9 +115,9 @@ I hope it can keep your precious records the same way.
 One server and one account carry all of it. The pages are where Leafen began
 and are ready for everyday work. The messenger, the drive and the office are
 early in their development, marked Early access in the app: on in every Leafen
-to show how they will work, not ready for everyday work yet.
-
-My company has run its daily work on Leafen's pages for several months.
+to show how they will work, not ready for everyday work yet. An
+administrator can turn each of the three off for the whole server, and on
+again, in **Manage apps** ([Services](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#services)).
 
 ### Pages — ready for everyday work
 
@@ -89,7 +127,7 @@ comments and mentions, version history, public sites. Notion, Confluence,
 Evernote, Obsidian, Logseq, SiYuan, Markdown and CSV come in, and everything
 goes out to Markdown, CSV, HTML or PDF.
 
-<p align="center"><img src="assets/readme/grid-pages.png" alt="Leafen's pages: a board of the studio's projects, a wiki page with a comment thread, a content calendar for December, and search across pages" width="800" /></p>
+<p align="center"><img src="assets/readme/pages.gif" alt="Leafen's pages, four screens: a project board, a wiki page with a comment thread, the projects as a table, and a content calendar" width="800" /></p>
 
 ### Messenger — early in development
 
@@ -97,14 +135,14 @@ Channels, threads and direct messages, canvases, search and a people
 directory, the way Slack's work. Its API takes Slack's shape, so bots and
 scripts written for Slack keep working. Calls are still being tried out.
 
-<p align="center"><img src="assets/readme/grid-messenger.png" alt="Leafen's messenger: a channel with a thread open, a channel canvas, message search, and the people directory" width="800" /></p>
+<p align="center"><img src="assets/readme/messenger.gif" alt="Leafen's messenger, four screens: a channel's conversation, a thread open beside it, a channel canvas, and message search" width="800" /></p>
 
 ### Drive — early in development
 
 My Drive and shared drives, sharing, previews and an admin console, the way
 Google Drive works, with an API in Google Drive's shape.
 
-<p align="center"><img src="assets/readme/grid-drive.png" alt="Leafen's drive: a folder of photos in grid view, the share window, a photo preview, and the drive and office admin console" width="800" /></p>
+<p align="center"><img src="assets/readme/drive.gif" alt="Leafen's drive, four screens: a folder of photos in grid view, the share window for a spreadsheet, a photo preview, and the drive and office admin console" width="800" /></p>
 
 ### Office — early in development
 
@@ -113,7 +151,7 @@ Sheets and Slides do, on Word, Excel, PowerPoint and Hangul files that open and
 save in their own formats, from the drive or from a page. For now one person
 edits a file at a time; others read it and comment.
 
-<p align="center"><img src="assets/readme/grid-office.png" alt="Leafen's office editors: a Word document, an Excel budget, a PowerPoint presentation and a Hangul approval form" width="800" /></p>
+<p align="center"><img src="assets/readme/office.gif" alt="Leafen's office, four screens: an Excel budget, a Word document, a PowerPoint presentation, and a Hangul approval form" width="800" /></p>
 
 ### Apps
 
@@ -122,33 +160,36 @@ its start screen beside the services, and use the pages, the messenger and the
 drive as the person who opens them. The one you want, your agent can make with
 you from **Add app** and install: an agent made Snake from a one-line request
 in about five minutes. Open it to everyone on your server, put it on GitHub for
-others to install, or send it to Leafen's app list, which reviews each app, so
-any Leafen can add it. Snake and Team Quiz are samples to try and to build
-from. Page plugins already made keep running.
+others to install, or send it to [Leafen's app list](https://github.com/leafen-org/apps#apps-and-games),
+which reviews each version, so any Leafen can add it. On it now: File
+Collection, every file in your pages in one place, and three games —
+Aervoltis, VECTRAIL and Wolha. Snake and Team Quiz are
+samples to try and to build from. Page plugins already made keep running.
 
-<p align="center"><img src="assets/readme/grid-apps.png" alt="Leafen's start screen with the pages, the messenger, the drive, the office and two apps, and a game of Snake with three people in one room" width="800" /></p>
+<p align="center"><img src="assets/readme/apps.gif" alt="Leafen's apps, five screens: the start screen with four apps beside the services — Aervoltis, VECTRAIL, Wolha and File Collection; File Collection listing the files in the pages, each with its page and tags; four people on the same server fighting an Aervoltis boss together; a VECTRAIL race through a neon city at night; and the Wolha title screen, a woman with a fan under the moon" width="800" /></p>
 
 ## Different from the originals
 
-- **It runs where you choose.** The desktop app carries its own server and
-  opens it in your browser, so one computer is enough to start; for a team,
-  run the same server on a NAS or a server with Docker. Phones use Leafen in
-  their browser, from anywhere through the built-in Tailscale, encrypted end
-  to end so even Tailscale can't read it.
+- **It runs where you choose.** One program runs as the server on your NAS,
+  a VPS or a cloud server with Docker, or inside the desktop app on one
+  computer. Phones use Leafen in their browser, from anywhere through the
+  built-in Tailscale, encrypted end to end so even Tailscale can't read it.
 - **Your data stays in one folder.** Standard SQLite databases and the
   attached files, with scheduled backups, exports and moving to another server
   built in. Leafen itself sends no usage or analytics data at all, and your
-  data nowhere except push notifications to the official phone apps, which
-  pass Leafen's push relay encrypted so it can't read them;
-  [every connection it opens](docs/self-hosting.md#outside-connections) is
+  data nowhere except push notifications to the official phone apps once
+  they are released, which pass Leafen's push relay encrypted so it can't
+  read them;
+  [every connection it opens](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#outside-connections) is
   listed with how to turn it off.
 - **Every feature, free.** No plans, no billing and no block limits, for any
   number of people. SSO, SCIM, audit logs, legal hold and data loss
   prevention are in the same download.
-- **Bring your own AI.** No AI is built in. Agents such as Claude, ChatGPT and
-  Codex work as the shadow of the person who connected them, in every service
-  and workspace that person is in, with their name on what they change
-  ([its MCP tools](MCP.md)).
+- **Bring your own AI.** No AI is built in. Any agent that speaks MCP
+  connects — Claude, ChatGPT and Codex, open ones such as Hermes Agent, or one
+  running DeepSeek or a local model — and works as the person who connected
+  it, in every service and workspace that person is in, with their name on
+  what it changes ([its MCP tools](https://github.com/leafen-org/leafen/blob/main/MCP.md)).
 - **Your tools keep working.** The official Notion SDKs and Notion's own MCP
   server connect to the pages by changing one address, and bots written for
   Slack to the messenger.
@@ -159,61 +200,43 @@ from. Page plugins already made keep running.
   Portuguese among them.
 
 Where each service differs on purpose from the one it follows:
-[Differences from Notion](docs/guide/differences-from-notion.md) ·
-[Differences from Slack](docs/guide/differences-from-slack.md) ·
-[Differences from Google Workspace](docs/guide/differences-from-google-workspace.md).
+[Differences from Notion](https://github.com/leafen-org/leafen/blob/main/docs/guide/differences-from-notion.md) ·
+[Differences from Slack](https://github.com/leafen-org/leafen/blob/main/docs/guide/differences-from-slack.md) ·
+[Differences from Google Workspace](https://github.com/leafen-org/leafen/blob/main/docs/guide/differences-from-google-workspace.md).
+
+## How we test it
+
+- **Tests in the open.** The public CI runs Leafen's own tests in this
+  repository.
+- **Your data across versions.** Before every release, data folders made by
+  the versions it updates from are opened with the new one, in the Docker
+  image and the Mac app, to check that everything reads as it did.
+- **Updates rehearsed.** The desktop apps' automatic update is rehearsed from
+  the previous release on Apple silicon, Intel and Windows before a release is
+  published.
+- **Simulations.** The bugs that hurt most show up when many people from
+  different organizations work at once. So AI agents each play one person in a
+  made-up town or company, drive a real browser in their own language, and
+  work for a simulated week; then we read everything they ran into.
+  [Thirty agents ran a town on Leafen](https://leafen.org/docs/blog/30-ai-agents-ran-a-town-on-leafen):
+  what they found, and what it changed.
+- **Real use.** My company works in Leafen every day on its own server, with
+  its real data, and moves to each new version — often before it is released.
 
 ## Install
 
-From 0.7 on, your data carries over when you update Leafen; on 0.1 or 0.2,
-update to 0.7.0 first, which carries their data over. Before every release we
-open data folders that the versions it updates from made, in their Docker
-image and Mac app, with the new one and check that everything reads as it
-did. My company's own server, with its data in
-it, is also updated on every new build. Before an update changes how data is
-stored, Leafen first saves a copy of the whole data folder. Keep backups of
-your own as well: [Backups](docs/guide/backups.md).
-
-### Let your agent do it
-
-Paste this to the agent you use.
-
-```text
-Read https://github.com/leafen-org/leafen/blob/main/docs/install.md, install Leafen on this computer and take me through its setup.
-```
-
-Your agent installs Leafen, then asks you what its first screens ask — the
-language, start new or log in, your name, whether it opens from anywhere — does
-each step and connects itself, then offers to move your Notion in. You press only where
-Leafen asks you to, such as confirming your name and allowing the agent in.
-The [install guide](docs/install.md) is the same document a person can follow
-by hand; its [For agents](docs/install.md#for-agents) part says which way
-your agent installs Leafen and how it looks around Leafen itself. Your agent
-does not bypass the operating system's checks when the app first opens; it
-tells you what to click.
-
-### Desktop app
-
-Install it with the Windows or macOS button above:
-on Windows from the Microsoft Store, or the zip below it on a PC without the
-Store; on macOS from the latest release. A Windows zip of 0.7.2 or earlier
-doesn't say when a newer version is out: download the new zip from the
-[latest release](../../releases/latest) yourself. Open it and enter your name;
-**Pages** on its start screen opens your workspace in your browser, logged
-in, and **Open in app window** on its corner opens it in the app's own window. For
-others to use it all the time, run it on a computer that is always on and
-connect through its built-in Tailscale address (a company: its own domain or
-a paid Tailscale plan, [Outside address](docs/guide/outside-address.md)).
-Linux has no desktop app: run Leafen in Docker (below) and open it in a
-browser.
-
 ### Docker
 
-One container runs the server ([self-hosting](docs/self-hosting.md#docker-compose)).
-The image is `ghcr.io/leafen-org/leafen`, also on Docker Hub as `leafenorg/leafen`.
+One container runs the server ([self-hosting](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#docker-compose)).
+The image is `ghcr.io/leafen-org/leafen`, also on Docker Hub as `leafenorg/leafen`,
+for amd64 and arm64.
 From 0.2.1 it is built from this repository by its public release workflow
 and signed there, and Docker Hub's is a copy with the same digest
-([how to check it](docs/development.md#docker-image)).
+([how to check it](https://github.com/leafen-org/leafen/blob/main/docs/development.md#docker-image)).
+Give it 2 GiB of memory or more, as Compose does: it starts and serves in
+512 MiB, which suits a small server or a trial, while busy moments such as
+moving a big workspace in need more
+([How much one server holds](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#how-much-one-server-holds)).
 
 ```sh
 docker compose up -d
@@ -226,9 +249,63 @@ administrator's name. It names this computer (`127.0.0.1`): from another
 computer, such as when Leafen runs on a NAS, put the server's name or IP
 address in its place, as the line under it says.
 Reverse proxies, backups, restores and settings are in the
-[self-hosting guide](docs/self-hosting.md).
+[self-hosting guide](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md).
 
-One-click hosting templates are in [hosting templates](docs/hosting-templates.md).
+One-click hosting templates are in [hosting templates](https://github.com/leafen-org/leafen/blob/main/docs/hosting-templates.md).
+
+### Always Free on Google Cloud, to try it
+
+On a cloud server, Leafen stays on while your computer is off and opens from
+anywhere, but cloud servers usually cost money. Google Cloud gives every
+billing account one small server that stays free every month, with no end
+date, within its limits, and Leafen runs on it. It is small — 1 GB of memory
+and 1 GB sent out a month, in the US — so it suits one person or a few trying
+Leafen; for a team's everyday work, move it to your own server or a VPS.
+Google asks for a card even for the free server; what could cost money is on
+[the limits](docs/google-cloud-free-limits.md) page. Leafen gets a public
+https address from your own free Tailscale account, whose free plan is for
+personal use: your team opens it in a browser and installs nothing. Your
+agent puts it there with the line in [Get started](#get-started): it asks
+where Leafen will be opened from most and does the rest. You sign in to
+Google and Tailscale when it asks, and type your name on Leafen's first
+screen. It takes about twenty minutes, most of it waiting.
+
+[The guide](docs/google-cloud-free.md) is the same document, step by step, for
+doing it yourself, with what you need and what is free and what isn't;
+[the limits](docs/google-cloud-free-limits.md) are on a page of their own.
+
+### Desktop app
+
+On your own computer, Leafen runs while that computer is on: alone, that is
+all you need.
+Install it with the Windows or macOS button above:
+on Windows from the Microsoft Store, or the zip below it on a PC without the
+Store; on macOS from the latest release. Open it and enter your name;
+**Pages** on its start screen opens your workspace in a tab of the app's window,
+beside the messenger, the drive and the office, and **Open on the web** in its
+menu opens it in your browser, logged in. For
+others to use it all the time, run it on a computer that is always on and
+connect through its built-in Tailscale address (a company: its own domain or
+a paid Tailscale plan, [Outside address](https://github.com/leafen-org/leafen/blob/main/docs/guide/outside-address.md)).
+On Linux (x86-64), install the `.deb` from the
+[latest release](https://github.com/leafen-org/leafen/releases/latest) on Ubuntu 24.04 or later, or run the
+AppImage on another distribution as new as that
+([how](https://github.com/leafen-org/leafen/blob/main/docs/install.md#linux)). There the app says when a newer version is
+out, and you install it yourself.
+
+### Let your agent install the app
+
+To install the app on this computer, paste the line in
+[Get started](#get-started) to an agent that can run commands on this
+computer. Your agent installs Leafen, then asks you what its first screens ask — the
+language, start new or log in, your name, whether it opens from anywhere — does
+each step and connects itself, then offers to move your Notion in. You press only where
+Leafen asks you to, such as confirming your name and allowing the agent in.
+The [install guide](https://github.com/leafen-org/leafen/blob/main/docs/install.md) is the same document a person can follow
+by hand; its [For agents](https://github.com/leafen-org/leafen/blob/main/docs/install.md#for-agents) part says which way
+your agent installs Leafen and how it looks around Leafen itself. Your agent
+does not bypass the operating system's checks when the app first opens; it
+tells you what to click.
 
 ### From source
 
@@ -254,8 +331,10 @@ go build -trimpath -buildvcs=false -o dist\leafen.exe .\desktop
 `npm.cmd`, because PowerShell's default execution policy refuses npm's
 `npm.ps1`; `leafen.exe`, because Go adds `.exe` only to a name it picks itself.
 
-On Linux, build the server alone and use it in a browser
-([without Docker](docs/self-hosting.md#without-docker)).
+On Linux the app's window is built with GTK 4 and WebKitGTK 6.0: on Ubuntu
+24.04 or later, `sudo apt install gcc pkg-config libgtk-4-dev
+libwebkitgtk-6.0-dev` first, then the commands above. The server alone needs
+neither ([without Docker](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#without-docker)).
 
 ## Data, backups and upgrades
 
@@ -270,12 +349,15 @@ in `auxiliary.db`), with the attached files beside them. Copy the stopped
 folder, or back it up and restore it as below, to move from a desktop to a
 NAS or a cloud server. Pages export as Markdown or HTML and databases as CSV;
 a Leafen archive keeps everything in an open format
-([Take it anywhere](docs/guide/exporting.md#take-it-anywhere)).
+([Take it anywhere](https://github.com/leafen-org/leafen/blob/main/docs/guide/exporting.md#take-it-anywhere)).
 
 ```sh
 ./dist/leafen --dir=/srv/leafen/data backup \
   --output=/srv/leafen-backups/leafen-$(date +%Y%m%d-%H%M%S).zip
 ```
+
+With Docker, `docker compose exec leafen leafen backup --output=/backups/leafen-$(date +%Y%m%d-%H%M%S).zip`,
+then `docker compose cp` copies it out ([Backup](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#backup)).
 
 A restore checks the recorded SHA-256 receipt and refuses a target that
 already has content.
@@ -286,29 +368,35 @@ already has content.
   --sha256=<64-character-receipt>
 ```
 
+From 0.7 on, your data carries over when you update Leafen; on 0.1 or 0.2,
+update to 0.7.0 first, which carries their data over. See
+[How we test it](#how-we-test-it). Before an update changes how data is stored, Leafen first saves a
+copy of the whole data folder. Keep backups of your own as well:
+[Backups](https://github.com/leafen-org/leafen/blob/main/docs/guide/backups.md).
+
 ## Architecture
 
 One program (Go, with PocketBase as an internal library) runs the screens, the
 API, files, real-time collaboration and MCP together, and keeps the data in one
 folder; real-time co-editing merges with Yjs, and the screens are React. The
-details are in the [architecture guide](docs/architecture.md).
+details are in the [architecture guide](https://github.com/leafen-org/leafen/blob/main/docs/architecture.md).
 
 ## Documentation
 
 | Guide | What it covers |
 | --- | --- |
-| [The Leafen guide](docs/guide/README.md) | Every feature, one chapter each, for people and agents — start here |
-| [Drive](docs/guide/drive.md) · [Word, Excel, PowerPoint and Hangul files](docs/guide/office.md) | The drive and its Word, Excel, PowerPoint and Hangul editors |
-| [Installing Leafen](docs/install.md) | Desktop, Docker and source installs, first run — agents follow this document too |
-| [Architecture](docs/architecture.md) | Runtime boundaries, durable sources, permissions, recovery |
-| [Self-hosting](docs/self-hosting.md) | Running Docker, settings, proxies, backups, restores, upgrades |
-| [Development](docs/development.md) | Building, running, generated contracts, checks |
-| [Leafen MCP](MCP.md) | OAuth and manual connection, workspace scope, supported tools |
-| [Building on Leafen](docs/developers.md) | Keys, registered apps, the API, webhooks, view links |
-| [Building an app for Leafen's app platform](docs/platform-apps.md) | Apps on the app platform: manifests, screens, workers, data, signing, the `leafen app` command |
-| [Page plugins](docs/apps.md) | Plugins inside an organization's pages, which keep running; small tools that keep their data in pages |
-| [Leafen in a regulated organization](docs/regulated-organizations.md) | A guide for law firms, hospitals and public bodies |
-| [Reporting a bug](docs/bug-reports.md) | What a bug report holds: synthetic data, steps, the fix in words — agents follow this document too |
+| [The Leafen guide](https://github.com/leafen-org/leafen/blob/main/docs/guide/README.md) | Every feature, one chapter each, for people and agents — start here |
+| [Drive](https://github.com/leafen-org/leafen/blob/main/docs/guide/drive.md) · [Word, Excel, PowerPoint and Hangul files](https://github.com/leafen-org/leafen/blob/main/docs/guide/office.md) | The drive and its Word, Excel, PowerPoint and Hangul editors |
+| [Installing Leafen](https://github.com/leafen-org/leafen/blob/main/docs/install.md) | Desktop, Docker and source installs, first run — agents follow this document too |
+| [Architecture](https://github.com/leafen-org/leafen/blob/main/docs/architecture.md) | Runtime boundaries, durable sources, permissions, recovery |
+| [Self-hosting](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md) | Running Docker, settings, proxies, backups, restores, upgrades |
+| [Development](https://github.com/leafen-org/leafen/blob/main/docs/development.md) | Building, running, generated contracts, checks |
+| [Leafen MCP](https://github.com/leafen-org/leafen/blob/main/MCP.md) | OAuth and manual connection, workspace scope, supported tools |
+| [Building on Leafen](https://github.com/leafen-org/leafen/blob/main/docs/developers.md) | Keys, registered apps, the API, webhooks, view links |
+| [Building an app for Leafen's app platform](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md) | Apps on the app platform: manifests, screens, workers, data, signing, the `leafen app` command |
+| [Page plugins](https://github.com/leafen-org/leafen/blob/main/docs/apps.md) | Plugins inside an organization's pages, which keep running; small tools that keep their data in pages |
+| [Leafen in a regulated organization](https://github.com/leafen-org/leafen/blob/main/docs/regulated-organizations.md) | A guide for law firms, hospitals and public bodies |
+| [Reporting a bug](https://github.com/leafen-org/leafen/blob/main/docs/bug-reports.md) | What a bug report holds: synthetic data, steps, the fix in words — agents follow this document too |
 
 ## FAQ
 
@@ -323,6 +411,29 @@ for everyday work.
 </details>
 
 <details>
+<summary>Does it work only with Claude?</summary>
+
+No. Leafen speaks MCP, so any agent that does connects: Claude, ChatGPT and
+Codex, open ones such as Hermes Agent, or an agent running DeepSeek or a local
+model. The lines in Get started that install Leafen need an agent that can
+run commands on your computer, such as Claude Code, Codex or Hermes Agent. A
+chat in the browser can't install it, but where the chat app takes MCP
+connectors it connects to a Leafen that has a public address
+([Leafen MCP](https://github.com/leafen-org/leafen/blob/main/MCP.md)).
+
+</details>
+
+<details>
+<summary>Does the built-in Tailscale clash with a Tailscale I already run?</summary>
+
+No. Leafen runs a Tailscale device of its own inside the program (Tailscale's
+`tsnet` library), beside any Tailscale app on the same computer, and it shows
+up as one more device in your tailnet, with its own address
+([Tailscale](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#tailscale)).
+
+</details>
+
+<details>
 <summary>Do bots written for Slack work with the messenger?</summary>
 
 The messenger answers Slack's Web API at `/messenger/api/` and Slack's MCP
@@ -330,7 +441,7 @@ tools at `/messenger/mcp`. A bot or script written for Slack points at your
 Leafen instead of slack.com, with a token from an app made in the messenger.
 The messenger is early in development, so try a bot before you rely on it;
 where it differs from Slack is in
-[Differences from Slack](docs/guide/differences-from-slack.md).
+[Differences from Slack](https://github.com/leafen-org/leafen/blob/main/docs/guide/differences-from-slack.md).
 
 </details>
 
@@ -343,7 +454,7 @@ own, a worker on the server and its own data, and it uses the other services
 as the person who opens it. A page plugin lives inside an organization's pages
 and keeps its data in their pages and databases. New apps are built on the app
 platform; page plugins already made keep running
-([Building an app](docs/platform-apps.md), [Page plugins](docs/apps.md)).
+([Building an app](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md), [Page plugins](https://github.com/leafen-org/leafen/blob/main/docs/apps.md)).
 
 </details>
 
@@ -388,7 +499,7 @@ hello@leafen.org, any time.
 <summary>Could Leafen's license close later?</summary>
 
 Every version already released stays AGPL-3.0 for good, and anyone can fork
-it. Contributions come in under the [CLA](CLA.md), which lets Leafen relicense
+it. Contributions come in under the [CLA](https://github.com/leafen-org/leafen/blob/main/CLA.md), which lets Leafen relicense
 them only under OSI-approved open source licenses, besides a commercial
 license given in a contract and app store terms for its store editions.
 
@@ -400,7 +511,7 @@ license given in a contract and app store terms for its store editions.
 Leafen's development records, and the real workspaces of our own that every
 build is checked against, have personal information mixed in, so development
 happens in a private repository, and each release lands here with
-its notes in the [CHANGELOG](CHANGELOG.md). The Docker image is built from
+its notes in the [CHANGELOG](https://github.com/leafen-org/leafen/blob/main/CHANGELOG.md). The Docker image is built from
 this repository by its public release workflow, and the public CI runs
 Leafen's own tests here. A pull request that feeds a fix is merged with its
 commits kept in this history, and a reported bug's fix credits its reporter.
@@ -444,17 +555,17 @@ An agent connected to Leafen already has its bug report tool (`leafen_bug_report
 so "report this as an issue" is enough, without the line above.
 
 A report holds only what reproduction needs, as the
-[bug report guide](docs/bug-reports.md) says: made-up data that shows the
+[bug report guide](https://github.com/leafen-org/leafen/blob/main/docs/bug-reports.md) says: made-up data that shows the
 problem, the steps, and the fix you think of in words. Pull requests are
 welcome under the same rule — made-up data that shows the problem and what you
 want to change, one problem each — and bigger changes start in Discussions
-([Pull requests](CONTRIBUTING.md#pull-requests)). Questions and ideas go to
+([Pull requests](https://github.com/leafen-org/leafen/blob/main/CONTRIBUTING.md#pull-requests)). Questions and ideas go to
 GitHub Discussions; we fix what reproduces first.
-Report security problems privately as [SECURITY.md](SECURITY.md) describes,
+Report security problems privately as [SECURITY.md](https://github.com/leafen-org/leafen/blob/main/SECURITY.md) describes,
 not in a public post.
 
 Sharing apps or integrations you build on Leafen in Discussions is welcome too
-([Building Leafen apps](docs/platform-apps.md)).
+([Building Leafen apps](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md)).
 
 ## Community projects
 
@@ -468,13 +579,17 @@ Sharing apps or integrations you build on Leafen in Discussions is welcome too
 ## Videos
 
 <details>
-<summary>Videos people have made about Leafen (1)</summary>
+<summary>Videos people have made about Leafen (2)</summary>
 <br>
 
 <table>
 <tr>
 <td width="250"><a href="https://www.youtube.com/watch?v=GtYrnFph4D4"><img src="https://i.ytimg.com/vi/GtYrnFph4D4/mqdefault.jpg" width="240" alt="Open Source Notion - besser als das Original?"></a></td>
 <td><b><a href="https://www.youtube.com/watch?v=GtYrnFph4D4">Open Source Notion - besser als das Original?</a></b><br>Jürgen Barth · German · 28 min · December 13, 2026</td>
+</tr>
+<tr>
+<td width="250"><a href="https://www.youtube.com/watch?v=8uG3X8atqmE&t=16s"><img src="https://i.ytimg.com/vi/8uG3X8atqmE/mqdefault.jpg" width="240" alt="7 Docker Containers Everyone Should Be Running"></a></td>
+<td><b><a href="https://www.youtube.com/watch?v=8uG3X8atqmE&t=16s">7 Docker Containers Everyone Should Be Running</a></b><br>Ionut Loghin (Tech For Life) · English · 12 min · December 16, 2026 · Leafen at 0:16</td>
 </tr>
 </table>
 
@@ -490,16 +605,16 @@ change Leafen and let others use it (over a network too), or pass Leafen on to
 others.
 
 Leafen — its server, web client, desktop apps and its own apps, built
-in or from its app catalog — is [AGPL-3.0-only](LICENSE). What others use to
+in or from its app catalog — is [AGPL-3.0-only](https://github.com/leafen-org/leafen/blob/main/LICENSE). What others use to
 build on Leafen is Apache-2.0,
 each with that license's text beside it: the app SDK (`sdk/`), the connection
 contracts (`contracts/`), the examples (`examples/`), the benchmark tools
-(`bench/`), the [MCP reference](MCP.md), the guides to
-[building on Leafen](docs/developers.md), [Leafen apps](docs/platform-apps.md) and [page plugins](docs/apps.md), and
-the [bundle file format](docs/bundle.md). A company that wants other terms than
+(`bench/`), the [MCP reference](https://github.com/leafen-org/leafen/blob/main/MCP.md), the guides to
+[building on Leafen](https://github.com/leafen-org/leafen/blob/main/docs/developers.md), [Leafen apps](https://github.com/leafen-org/leafen/blob/main/docs/platform-apps.md) and [page plugins](https://github.com/leafen-org/leafen/blob/main/docs/apps.md), and
+the [bundle file format](https://github.com/leafen-org/leafen/blob/main/docs/bundle.md). A company that wants other terms than
 the AGPL can get Leafen's commercial license in a contract directly with
 Leafen.
-[NOTICE](NOTICE) lists what Leafen leaves out and why.
+[NOTICE](https://github.com/leafen-org/leafen/blob/main/NOTICE) lists what Leafen leaves out and why.
 
 ---
 

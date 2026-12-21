@@ -37,6 +37,16 @@ body { display: flex; flex-direction: column; }
   background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
 .zoomChoice + .zoomChoice { margin-top: 1px; }
 .zoomChoice:focus { outline: none; background: var(--hover); }
+/* Undo and redo at the bar's start while a file is edited (engine-title.js), its words and Save in the middle as without them. */
+.step { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink); cursor: pointer; }
+.step[hidden] { display: none; }
+.step:hover { background: var(--hover); }
+.step:focus-visible { outline: 2px solid #2383e2; outline-offset: -2px; }
+.step svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .step svg { transform: scaleX(-1); }
+.step + .step { margin-inline: -8px auto; }
+.bar:has(.step:not([hidden]))::after { content: ""; flex: 0 1 60px; margin-inline-start: auto; }
 .edit { flex: none; white-space: nowrap; font: inherit; font-size: 13px; color: #fff; background: #2383e2; border: 0; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
 /* What shows under the bar: the light view, then the engine's stage. */
 .views { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
@@ -47,7 +57,10 @@ body { display: flex; flex-direction: column; }
    light view at the size it will have, unseen and out of reach. */
 .stage { position: relative; flex: 1 1 auto; min-height: 0; }
 .stage.behind { position: absolute; inset: 0; visibility: hidden; }
+.stage { overflow: hidden; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+/* The engine's title row cut away (engine-title.js). */
+.stage canvas.untitled { top: calc(-1 * var(--title)); height: calc(100% + var(--title)); }
 /* The question before saving over a file whose formatting the engine can't
    keep (keep-original.js), over the editor: its choices, the one that keeps
    the original first, each with what it does. */

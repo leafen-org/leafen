@@ -1,0 +1,47 @@
+{
+  "tabs": "Tabs",
+  "home": "Home",
+  "newTab": "New tab",
+  "allTabs": "All tabs",
+  "find": "Find a tab",
+  "noneFound": "No tab matches",
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "duplicate": "Duplicate",
+  "openOnWeb": "Open on the web",
+  "close": "Close",
+  "closeOthers": "Close all other tabs",
+  "reopen": "Reopen closed tab",
+  "closeName": "Close {{name}}",
+  "menuOf": "Menu of the {{name}} tab",
+  "pinnedName": "{{name}}, pinned",
+  "saving": "Saving",
+  "unread_one": "{{count}} unread",
+  "unread_other": "{{count}} unread",
+  "offline": "Offline · What you wrote is on this computer",
+  "failed": "Can’t connect to the server",
+  "again": "Try again",
+  "asks": {
+    "keep": "Keep it open",
+    "call": {
+      "title": "You’re in a call",
+      "detail": "Closing the tab ends it.",
+      "close": "End and close"
+    },
+    "upload": {
+      "title": "Files are still uploading",
+      "detail": "The rest won’t be uploaded.",
+      "close": "Stop and close"
+    },
+    "unsaved": {
+      "title": "Something here isn’t saved",
+      "detail": "It’s lost if you close the tab.",
+      "close": "Discard and close"
+    },
+    "ending": {
+      "title": "Something here isn’t saved",
+      "detail": "It’s lost if you quit the app.",
+      "close": "Discard and quit"
+    }
+  }
+}

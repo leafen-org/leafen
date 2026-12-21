@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { i18next } from "@/i18n";
@@ -119,7 +120,7 @@ export function useCommentAttachmentDraft({ workspaceId, pageId, held = 0, onErr
         // comment would go without it, unseen where no message is shown.
         uploads.current.delete(item.key);
         setItems((current) => current.map((candidate) => candidate.key === item.key ? { ...candidate, waiting: false, failed: true } : candidate));
-        report.current?.(uploadRefusalReason(error) ?? i18next.t("commentsPanel:attachments.uploadFailed", { name: item.name }));
+        report.current?.(uploadRefusalReason(error) ?? i18next.t("commentsPanel:attachments.uploadFailed", { name: fileNameInLine(item.name) }));
       });
     }
   }, [drop, held, pageId, workspaceId]);

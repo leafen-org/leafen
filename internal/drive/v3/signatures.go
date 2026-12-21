@@ -10,8 +10,6 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
-
-	"leafen.org/leafen/internal/drive/signing"
 )
 
 // Electronic signatures, as the original's eSignature: an editor puts fields
@@ -34,31 +32,10 @@ const (
 	textPictureMost = 200 << 10
 )
 
-// signatureField is one place to sign on a page: its type signature,
-// initials, name or text, filled in by its signer, or date, filled in as
-// they sign.
-type signatureField struct {
-	ID     string `json:"id"`
-	Signer int    `json:"signer"`
-	Type   string `json:"type"`
-	// Page counts from 0; Rect is in parts of the page as it is shown.
-	Page int          `json:"page"`
-	Rect signing.Rect `json:"rect"`
-	// A text field's hint, and the size its words are written in, in points.
-	Label    string  `json:"label,omitempty"`
-	FontSize float64 `json:"fontSize,omitempty"`
-}
-
-// signaturePlaces are the fields of a PDF and the labels of who fills them in.
-type signaturePlaces struct {
-	Signers []string         `json:"signers"`
-	Fields  []signatureField `json:"fields"`
-}
-
 var signatureTypes = []string{"signature", "initials", "name", "text", "date"}
 
 // check refuses places that can't be signed, and gives each field an ID.
-func (places *signaturePlaces) check() error {
+func (places *signaturePlacesWire) check() error {
 	if len(places.Signers) == 0 || len(places.Signers) > signersMost {
 		return invalid("A request has 1 to 10 signers.")
 	}
@@ -110,7 +87,7 @@ type signatureRequest struct {
 	completed                                                   sql.NullString
 	zone                                                        int
 	titlePicture                                                []byte
-	places                                                      signaturePlaces
+	places                                                      signaturePlacesWire
 	signers                                                     []signatureSigner
 }
 
@@ -118,27 +95,7 @@ type signatureRequest struct {
 type signatureSigner struct {
 	position                                             int
 	label, permission, user, address, status, name, when string
-	signed                                               signedWith
-}
-
-// signedWith is what a signer signed with.
-type signedWith struct {
-	Signature *signedMark       `json:"signature,omitempty"`
-	Initials  *signedMark       `json:"initials,omitempty"`
-	Texts     map[string]string `json:"texts,omitempty"`
-	// Date is the day they signed, as it is where they are.
-	Date string `json:"date,omitempty"`
-	// Pictures are texts of theirs as PNGs, where the signed file's letters
-	// lack one of theirs.
-	Pictures map[string][]byte `json:"pictures,omitempty"`
-}
-
-// signedMark is a signature: a text, or a drawing's strokes in parts of its
-// width and height, aspect one over the other.
-type signedMark struct {
-	Text    string            `json:"text,omitempty"`
-	Strokes [][]signing.Point `json:"strokes,omitempty"`
-	Aspect  float64           `json:"aspect,omitempty"`
+	signed                                               signatureSignedWire
 }
 
 // loadSignature reads the request a file is of, sql.ErrNoRows for none.
@@ -203,12 +160,12 @@ func logSignature(ctx context.Context, q querier, fileID, userID, kind string) e
 
 // signatureRoutes are the routes of a file's signatures.
 func (api *API) signatureRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+Root+"files/{fileId}/signature", api.getSignature)
-	handle("PUT "+Root+"files/{fileId}/signature", api.asksForSignatures(api.putPlaces))
-	handle("POST "+Root+"files/{fileId}/signature:request", api.asksForSignatures(api.requestSignature))
-	handle("POST "+Root+"files/{fileId}/signature:sign", api.sign)
-	handle("POST "+Root+"files/{fileId}/signature:decline", api.declineSignature)
-	handle("POST "+Root+"files/{fileId}/signature:cancel", api.cancelSignature)
+	handle(signatureGetHTTPMethod+" "+signatureGetPath, api.getSignature)
+	handle(signaturePutHTTPMethod+" "+signaturePutPath, api.asksForSignatures(api.putPlaces))
+	handle(signatureRequestHTTPMethod+" "+signatureRequestPath, api.asksForSignatures(api.requestSignature))
+	handle(signatureSignHTTPMethod+" "+signatureSignPath, api.sign)
+	handle(signatureDeclineHTTPMethod+" "+signatureDeclinePath, api.declineSignature)
+	handle(signatureCancelHTTPMethod+" "+signatureCancelPath, api.cancelSignature)
 }
 
 // asksForSignatures answers a route of asking for signatures only where the
@@ -266,11 +223,11 @@ func (api *API) answerSignature(response http.ResponseWriter, request *http.Requ
 			return
 		}
 		may := allowed && maySignWith(item, role)
-		writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#leafenSignature", "fileId": item.ID, "status": "NONE",
-			"places": places, "capabilities": map[string]any{"allowed": allowed, "canRequest": may, "canSavePlaces": may}})
+		writeJSON(response, http.StatusOK, written(signatureWire{Kind: "drive#leafenSignature", FileID: item.ID, Status: "NONE",
+			Places: places, Capabilities: signatureCapabilitiesWire{Allowed: &allowed, CanRequest: may, CanSavePlaces: may}}))
 		return
 	}
-	var resource map[string]any
+	var resource signatureWire
 	if err == nil {
 		resource, err = api.signatureResource(ctx, db, person, item, role, asked)
 	}
@@ -278,29 +235,29 @@ func (api *API) answerSignature(response http.ResponseWriter, request *http.Requ
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, resource)
+	writeJSON(response, http.StatusOK, written(resource))
 }
 
-func (api *API) signatureResource(ctx context.Context, q querier, person member, item *file, role string, asked *signatureRequest) (map[string]any, error) {
-	signers := []any{}
+func (api *API) signatureResource(ctx context.Context, q querier, person member, item *file, role string, asked *signatureRequest) (signatureWire, error) {
+	signers := []signatureSignerWire{}
 	for _, signer := range asked.signers {
-		one := map[string]any{"label": signer.label, "status": signer.status, "me": signer.user == person.UserID, "pendingInvite": signer.user == ""}
+		one := signatureSignerWire{Label: signer.label, Status: signer.status, Me: signer.user == person.UserID, PendingInvite: signer.user == ""}
 		if signer.user != "" {
-			one["user"] = api.userByID(ctx, q, signer.user, person)
+			one.User = api.userRecordByID(ctx, q, signer.user, person)
 		} else {
-			one["user"] = map[string]any{"kind": "drive#user", "displayName": "", "emailAddress": signer.address, "me": false, "permissionId": ""}
+			one.User = driveUserWire{Kind: "drive#user", EmailAddress: signer.address}
 		}
 		if signer.permission != "" && mayShare(item, role) && asked.status == "PENDING" && signer.status == "PENDING" {
-			one["leafenPermissionId"] = signer.permission
+			one.LeafenPermissionID = signer.permission
 		}
 		if signer.status == "SIGNED" {
-			one["name"], one["signedTime"], one["signed"] = signer.name, signer.when, signer.signed
+			one.Name, one.SignedTime, one.Signed = &signer.name, &signer.when, &signer.signed
 		}
 		signers = append(signers, one)
 	}
 	rows, err := q.QueryContext(ctx, `SELECT time, user_id, kind FROM signature_log WHERE file_id = ? ORDER BY id DESC`, item.ID)
 	if err != nil {
-		return nil, err
+		return signatureWire{}, err
 	}
 	type step struct{ when, who, kind string }
 	var steps []step
@@ -308,28 +265,30 @@ func (api *API) signatureResource(ctx context.Context, q querier, person member,
 		var one step
 		if err := rows.Scan(&one.when, &one.who, &one.kind); err != nil {
 			rows.Close()
-			return nil, err
+			return signatureWire{}, err
 		}
 		steps = append(steps, one)
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-		return nil, err
+		return signatureWire{}, err
 	}
-	log := []any{}
+	log := []signatureLogEntryWire{}
 	for _, one := range steps {
-		entry := map[string]any{"time": one.when, "kind": one.kind}
+		entry := signatureLogEntryWire{Time: one.when, Kind: one.kind}
 		if one.who != "" {
-			entry["user"] = api.userByID(ctx, q, one.who, person)
+			who := api.userRecordByID(ctx, q, one.who, person)
+			entry.User = &who
 		}
 		log = append(log, entry)
 	}
 	waits := asked.waitsFor(person.UserID) != nil
-	resource := map[string]any{"kind": "drive#leafenSignature", "fileId": item.ID, "status": asked.status, "places": asked.places,
-		"requester": api.userByID(ctx, q, asked.requester, person), "message": asked.message, "createTime": asked.created, "signers": signers, "log": log,
-		"capabilities": map[string]any{"canRequest": false, "canSavePlaces": false, "canSign": waits, "canDecline": waits,
-			"canCancel": asked.status == "PENDING" && mayCancelSignature(asked, item, role, person)}}
+	canCancel := asked.status == "PENDING" && mayCancelSignature(asked, item, role, person)
+	requester := api.userRecordByID(ctx, q, asked.requester, person)
+	resource := signatureWire{Kind: "drive#leafenSignature", FileID: item.ID, Status: asked.status, Places: asked.places,
+		Requester: &requester, Message: &asked.message, CreateTime: asked.created, Signers: signers, Log: log,
+		Capabilities: signatureCapabilitiesWire{CanSign: &waits, CanDecline: &waits, CanCancel: &canCancel}}
 	if asked.completed.Valid {
-		resource["completeTime"] = asked.completed.String
+		resource.CompleteTime = asked.completed.String
 	}
 	return resource, nil
 }
@@ -340,8 +299,8 @@ func mayCancelSignature(asked *signatureRequest, item *file, role string, person
 	return asked.requester == person.UserID || manages(item, role)
 }
 
-func savedPlaces(ctx context.Context, q querier, fileID string) (signaturePlaces, error) {
-	places := signaturePlaces{Signers: []string{}, Fields: []signatureField{}}
+func savedPlaces(ctx context.Context, q querier, fileID string) (signaturePlacesWire, error) {
+	places := signaturePlacesWire{Signers: []string{}, Fields: []signatureFieldWire{}}
 	var kept string
 	err := q.QueryRowContext(ctx, `SELECT places FROM signature_places WHERE file_id = ?`, fileID).Scan(&kept)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -356,7 +315,7 @@ func savedPlaces(ctx context.Context, q querier, fileID string) (signaturePlaces
 // putPlaces keeps the places a PDF was given for signatures with it, to ask
 // again from.
 func (api *API) putPlaces(response http.ResponseWriter, request *http.Request, person member) {
-	var places signaturePlaces
+	var places signaturePlacesWire
 	if err := readJSON(request.Body, &places); err != nil {
 		writeUnreadJSON(response, err)
 		return

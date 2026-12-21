@@ -185,12 +185,14 @@ func shareLinkedClosedPages(
 	if err != nil {
 		return nil, nil, err
 	}
-	closed, listed := []shareLinkedClosedPage{}, map[string]bool{}
+	closed, listed, closer := []shareLinkedClosedPage{}, map[string]bool{}, readerCloser(app, askerID)
 	for _, row := range linked {
 		target := row.shareLinkedClosedPage
 		// A full-page database is its page, which its share opens.
 		if name, found := names[row.Database]; found && row.Database != "" && !name.FullPage && target.Kind != pageKindDatabase {
-			target = shareLinkedClosedPage{ID: row.Database, Title: name.Title, Kind: pageKindDatabase, Page: row.ID}
+			target = shareLinkedClosedPage{ID: row.Database, Title: databaseNameAsRead(closer, name.Title, name.Spans), Kind: pageKindDatabase, Page: row.ID}
+		} else {
+			target.Title = pageTitleAsReadBy(app, closer, target.ID, target.Title)
 		}
 		if listed[target.ID] {
 			continue

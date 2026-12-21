@@ -344,7 +344,7 @@ func loadWorkspaceChangeSnapshotRows(
 			COALESCE([[permission]].[[cursor]], 0) AS [[permission_cursor]],
 			[[policy]].[[version]] AS [[organization_policy_version]],
 			[[instance]].[[revision]] AS [[instance_revision]],
-			COALESCE((SELECT [[revision]] FROM {{` + accessRevisionTable + `}} WHERE [[singleton]] = 'access'), 0) AS [[access_revision]]
+			` + accessRevisionSQL + ` AS [[access_revision]]
 		FROM {{leafen_workspaces}} [[workspace]]
 		JOIN {{leafen_organization_memberships}} [[organization_membership]]
 			ON [[organization_membership]].[[organization]] = [[workspace]].[[organization]]

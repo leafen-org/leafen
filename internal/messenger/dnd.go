@@ -18,11 +18,11 @@ import (
 // scheduled pause would end; dnd.info and dnd.teamInfo say where one stands.
 // Their windows hear dnd_updated, their workspace dnd_updated_user.
 func (w *web) registerDND(api *slackapi.API) {
-	api.Handle("dnd.info", reading(w.dndInfo))
-	api.Handle("dnd.teamInfo", reading(w.dndTeamInfo))
-	api.Handle("dnd.setSnooze", changing(w.dndSetSnooze))
-	api.Handle("dnd.endSnooze", changing(w.dndEndSnooze))
-	api.Handle("dnd.endDnd", changing(w.dndEndDnd))
+	api.Handle(dndInfoMethod, reading(w.dndInfo))
+	api.Handle(dndTeamInfoMethod, reading(w.dndTeamInfo))
+	api.Handle(dndSetSnoozeMethod, changing(w.dndSetSnooze))
+	api.Handle(dndEndSnoozeMethod, changing(w.dndEndSnooze))
+	api.Handle(dndEndDndMethod, changing(w.dndEndDnd))
 }
 
 // dndOf works out a person's Do Not Disturb now from their prefs.
@@ -41,15 +41,14 @@ func dndFromPrefs(prefs map[string]string, now time.Time) dndState {
 }
 
 // dndStatus writes a state as Slack's dnd.info does; mine adds the snooze.
-func dndStatus(state dndState, mine bool) map[string]any {
-	status := map[string]any{"dnd_enabled": state.Enabled, "next_dnd_start_ts": unixOrZero(state.NextStart),
-		"next_dnd_end_ts": unixOrZero(state.NextEnd), "is_paused": state.Paused, "in_scheduled_pause": state.ScheduledPauseNow}
+func dndStatus(state dndState, mine bool) dndStatusWire {
+	status := dndStatusWire{DNDEnabled: state.Enabled, NextDNDStartTS: unixOrZero(state.NextStart), NextDNDEndTS: unixOrZero(state.NextEnd),
+		IsPaused: state.Paused, InScheduledPause: state.ScheduledPauseNow}
 	if mine || state.Snoozed {
-		status["snooze_enabled"] = state.Snoozed
+		status.SnoozeEnabled = &state.Snoozed
 		if state.Snoozed {
-			status["snooze_endtime"] = state.SnoozeEnd.Unix()
-			status["snooze_remaining"] = int64(time.Until(state.SnoozeEnd).Seconds())
-			status["snooze_is_indefinite"] = state.SnoozeEnd.Unix() >= pausedForGood
+			end, remaining, indefinite := state.SnoozeEnd.Unix(), int64(time.Until(state.SnoozeEnd).Seconds()), state.SnoozeEnd.Unix() >= pausedForGood
+			status.SnoozeEndtime, status.SnoozeRemaining, status.SnoozeIsIndefinite = &end, &remaining, &indefinite
 		}
 	}
 	return status
@@ -85,7 +84,7 @@ func (w *web) dndInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result(dndStatus(w.dndOf(prefs), mine)), nil
+	return slackapi.Answer(dndStatus(w.dndOf(prefs), mine)), nil
 }
 
 func (w *web) dndTeamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -93,7 +92,7 @@ func (w *web) dndTeamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err != nil {
 		return nil, err
 	}
-	users := map[string]any{}
+	users := map[string]map[string]any{}
 	for _, id := range strings.Split(arg(call, "users"), ",") {
 		if id = strings.TrimSpace(id); id == "" {
 			continue
@@ -111,9 +110,9 @@ func (w *web) dndTeamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		if err != nil {
 			return nil, err
 		}
-		users[id] = dndStatus(w.dndOf(prefs), person.PK == me.user.PK)
+		users[id] = slackapi.Fields(dndStatus(w.dndOf(prefs), person.PK == me.user.PK))
 	}
-	return slackapi.Result{"users": users}, nil
+	return slackapi.Answer(dndTeamInfoAnswer{Users: users}), nil
 }
 
 // setDND keeps the given prefs (snooze_endtime, dnd_resumed_until; ""
@@ -153,8 +152,12 @@ func (w *web) announceDND(ctx context.Context, me caller) (dndState, error) {
 	for _, place := range me.places() {
 		places = append(places, place.ID)
 	}
-	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "dnd_updated", "user": me.user.ID, "dnd_status": dndStatus(state, true), selfKey: me.user.ID, placesKey: places})
-	w.sendPersonToOrg(ctx, me, me.user.PK, realtime.Event{"type": "dnd_updated_user", "user": me.user.ID, "dnd_status": dndStatus(state, false), placesKey: places})
+	own := realtime.Event(slackapi.Fields(dndUpdatedEventWire{Type: dndUpdatedEvent, User: me.user.ID, DNDStatus: dndStatus(state, true)}))
+	own[selfKey], own[placesKey] = me.user.ID, places
+	w.live.Send([]string{me.account.UserID}, own)
+	theirs := realtime.Event(slackapi.Fields(dndUpdatedEventWire{Type: dndUpdatedUserEvent, User: me.user.ID, DNDStatus: dndStatus(state, false)}))
+	theirs[placesKey] = places
+	w.sendPersonToOrg(ctx, me, me.user.PK, theirs)
 	return state, nil
 }
 
@@ -172,8 +175,7 @@ func (w *web) dndSetSnooze(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"snooze_enabled": true, "snooze_endtime": end.Unix(), "snooze_remaining": minutes * 60,
-		"snooze_is_indefinite": false, "is_paused": state.Paused}, nil
+	return slackapi.Answer(dndSnoozeAnswer{SnoozeEnabled: true, SnoozeEndtime: end.Unix(), SnoozeRemaining: minutes * 60, IsPaused: state.Paused}), nil
 }
 
 func (w *web) dndEndSnooze(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -187,13 +189,13 @@ func (w *web) dndEndSnooze(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}
 	// No snooze to end: Slack answers where Do Not Disturb stands.
 	if state := w.dndOf(prefs); !state.Snoozed {
-		return slackapi.Result(dndStatus(state, true)), nil
+		return slackapi.Answer(dndStatus(state, true)), nil
 	}
 	state, err := w.setDND(ctx, me, map[string]string{"snooze_endtime": ""})
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result(dndStatus(state, true)), nil
+	return slackapi.Answer(dndStatus(state, true)), nil
 }
 
 // dndEndDnd resumes notifications now, as Slack's "알림 재개": a snooze

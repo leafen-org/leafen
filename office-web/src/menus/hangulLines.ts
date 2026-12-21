@@ -39,6 +39,9 @@ export type StudioView = {
   styleId?: number;
   zoom?: number;
   ruler?: boolean;
+  /** In a header, a footer or a note, or over several cells chosen whole; and there, in a table's cell or in a text box. */
+  apart?: boolean;
+  boxed?: boolean;
   para?: { lineSpacing?: number; lineSpacingType?: string; spacingBefore?: number; spacingAfter?: number; keepWithNext?: boolean; keepLines?: boolean; widowOrphan?: boolean; pageBreakBefore?: boolean };
 };
 export const viewOf = (here: Here) => here.view as StudioView;

@@ -7,26 +7,17 @@ import { useRef, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
-import { act, acted } from "../act";
+import { act, acted, sayCant } from "../act";
 import { Confirm } from "../Confirm";
 import * as I from "../icons";
 import { useNameRules } from "../quick";
+import { saveAsFile } from "../saveAsFile";
 import { Submenu, SubmenuRow } from "../Submenu";
 import { Under } from "../Under";
 import type { Words } from "../words";
 import { makeWorkflow } from "./Builder";
 import type { Definition, Workflow } from "./model";
 import { ShareDialog } from "./ShareDialog";
-
-/** Saves words as a file of the reader's. */
-export function saveFile(name: string, words: string, type: string) {
-  const url = URL.createObjectURL(new Blob([words], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
 
 const fileName = (title: string) => title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "workflow";
 
@@ -48,14 +39,14 @@ export function WorkflowMenu(props: {
   const rules = useNameRules();
   const exported = () => {
     const blueprint = { title: workflow.title, description: workflow.description, definition: workflow.definition };
-    saveFile(`${fileName(workflow.title)}.json`, JSON.stringify(blueprint, null, 2), "application/json");
+    saveAsFile(`${fileName(workflow.title)}.json`, JSON.stringify(blueprint, null, 2), "application/json");
   };
   const file = useRef<HTMLInputElement>(null);
   const copy = (text: string, said: string) => void copyText(text).then((copied) => copied && props.say(said));
   const answers = async () => {
     const answer = await acted("workflows.responses", { workflow_id: workflow.id });
     if (!answer.ok) return;
-    if (!answer.count) return props.say(t("wfNoAnswers"));
+    if (!answer.count) return sayCant(t("wfNoAnswers"));
     if (!answer.download_url) return;
     // Written by the server as it reads them, at an address of its own.
     window.location.assign(String(answer.download_url).replace("/answers.csv?", `/${encodeURIComponent(`${fileName(workflow.title)}.csv`)}?`));
@@ -67,7 +58,7 @@ export function WorkflowMenu(props: {
   const read = async (from: File | undefined) => {
     if (!from) return;
     const given = await from.text().then((text) => JSON.parse(text) as { title?: string; description?: string; definition?: Definition }, () => null).catch(() => null);
-    if (!given?.definition?.steps) return props.say(t("wfNotAWorkflow"));
+    if (!given?.definition?.steps) return sayCant(t("wfNotAWorkflow"));
     const id = await makeWorkflow(given.title || t("wfUntitled"), given.definition, given.description);
     if (id) props.onOpen(id);
   };

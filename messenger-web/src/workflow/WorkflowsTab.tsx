@@ -8,6 +8,7 @@ import { callMethod } from "../api";
 import * as I from "../icons";
 import type { Offers } from "../kit/useOffers";
 import { useLive } from "../liveBus";
+import { ScreenBoundary } from "../ScreenBoundary";
 import { Under } from "../Under";
 import { useRead } from "../useRead";
 import type { Word, Words } from "../words";
@@ -93,48 +94,65 @@ export function useWorkflowsTab(o: {
       </div>
       {recent.length > 0 && <h2 className="m-wf-recent">{t("wfEditedLately")}</h2>}
       <div className="m-files-nav" role="list">
-        {recent.map((one) => <button key={one.id} type="button" role="listitem" data-leads aria-current={open === one.id} onClick={() => setOpen(one.id)}><WorkflowMark workflow={one} size={20} />{one.title}</button>)}
+        {recent.map((one) => (
+          <button key={one.id} type="button" role="listitem" data-leads aria-current={open === one.id} onClick={() => setOpen(one.id)}>
+            <WorkflowMark workflow={one} size={20} />
+            <span className="m-files-nav-name">{one.title}</span>
+          </button>
+        ))}
       </div>
     </div>
   ) : undefined;
   const shared = { t, language: o.language, people: o.people, names: o.names, channels: o.channels, say: o.say };
+  // What is open says it couldn't be drawn in its place, the tab's others there to go to (the templates under
+  // the list's tabs); a run's log over the screen.
   const page = on ? (
-    <Suspense fallback={<div className="m-page" aria-busy="true" />}>
-      {open === "agents" ? (
-        <AgentsPage t={t} offers={o.offers} onFind={() => setOpen("apps")} onTalk={(bot, name) => (setOn(false), o.onTalk(bot, name))} />
-      ) : inApps ? (
-        <AppsPage t={t} language={o.language} offers={o.offers} people={o.people} channels={o.channels} open={open === "apps" ? "" : open}
-          say={o.say} onOpen={(id) => setOpen(id || "apps")} onTalk={(bot, name) => (setOn(false), o.onTalk(bot, name))} />
-      ) : open ? (
-        <Builder key={open} {...shared} channels={o.picks} id={open} onClose={() => setOpen("")} onOpen={setOpen} onLog={() => setLogOf(open)} />
-      ) : (
-        <div className="m-page m-wf-page">
-          <div className="m-page-head m-wf-list-head">
-            <h1>{t("wfWorkflows")}</h1>
-            <span className="m-menu-holder">
-              <button type="button" className="m-green" aria-expanded={menu} onClick={() => setMenu(!menu)}><I.Plus size={14} /> {t("wfNewItem")}</button>
-              {menu && (
-                <Under label={t("wfNewItem")} onClose={() => setMenu(false)}>
-                  <div role="menu">
-                    <button type="button" role="menuitem" onClick={() => (setMenu(false), void make())}><I.Workflow size={16} /><span>{t("wfBuild")}</span></button>
-                    <button type="button" role="menuitem" onClick={() => (setMenu(false), setTab("templates"))}><I.Apps size={16} /><span>{t("wfFromTemplate")}</span></button>
-                  </div>
-                </Under>
-              )}
-            </span>
-            <WorkflowsMore t={t} me={o.me} team={o.team} />
-          </div>
-          <div className="m-tabs" role="tablist">
-            {TABS.map(([one, word]) => <button key={one} type="button" role="tab" aria-selected={tab === one} onClick={() => setTab(one)}>{t(word)}</button>)}
-          </div>
-          {tab === "templates"
-            ? <Templates {...shared} channels={o.picks} onMade={setOpen} onManage={() => setTab("mine")} />
-            : <WorkflowCards key={tab} {...shared} channels={o.picks} read={read} mine={tab === "mine"} place={o.place} onOpen={setOpen} onLog={setLogOf} onNew={() => void make()}
-              onTemplates={() => setTab("templates")} onManage={() => setTab("mine")} />}
-        </div>
+    <>
+      <ScreenBoundary t={t} of={open}>
+        <Suspense fallback={<div className="m-page" aria-busy="true" />}>
+          {open === "agents" ? (
+            <AgentsPage t={t} offers={o.offers} onFind={() => setOpen("apps")} onTalk={(bot, name) => (setOn(false), o.onTalk(bot, name))} />
+          ) : inApps ? (
+            <AppsPage t={t} language={o.language} offers={o.offers} people={o.people} channels={o.channels} open={open === "apps" ? "" : open}
+              say={o.say} onOpen={(id) => setOpen(id || "apps")} onTalk={(bot, name) => (setOn(false), o.onTalk(bot, name))} />
+          ) : open ? (
+            <Builder key={open} {...shared} channels={o.picks} id={open} onClose={() => setOpen("")} onOpen={setOpen} onLog={() => setLogOf(open)} />
+          ) : (
+            <div className="m-page m-wf-page">
+              <div className="m-page-head m-wf-list-head">
+                <h1>{t("wfWorkflows")}</h1>
+                <span className="m-menu-holder">
+                  <button type="button" className="m-green" aria-expanded={menu} onClick={() => setMenu(!menu)}><I.Plus size={14} /> {t("wfNewItem")}</button>
+                  {menu && (
+                    <Under label={t("wfNewItem")} onClose={() => setMenu(false)}>
+                      <div role="menu">
+                        <button type="button" role="menuitem" onClick={() => (setMenu(false), void make())}><I.Workflow size={16} /><span>{t("wfBuild")}</span></button>
+                        <button type="button" role="menuitem" onClick={() => (setMenu(false), setTab("templates"))}><I.Apps size={16} /><span>{t("wfFromTemplate")}</span></button>
+                      </div>
+                    </Under>
+                  )}
+                </span>
+                <WorkflowsMore t={t} me={o.me} team={o.team} />
+              </div>
+              <div className="m-tabs" role="tablist">
+                {TABS.map(([one, word]) => <button key={one} type="button" role="tab" aria-selected={tab === one} onClick={() => setTab(one)}>{t(word)}</button>)}
+              </div>
+              {tab === "templates"
+                ? <ScreenBoundary t={t}><Templates {...shared} channels={o.picks} onMade={setOpen} onManage={() => setTab("mine")} /></ScreenBoundary>
+                : <WorkflowCards key={tab} {...shared} channels={o.picks} read={read} mine={tab === "mine"} place={o.place} onOpen={setOpen} onLog={setLogOf} onNew={() => void make()}
+                  onTemplates={() => setTab("templates")} onManage={() => setTab("mine")} />}
+            </div>
+          )}
+        </Suspense>
+      </ScreenBoundary>
+      {logOf && (
+        <ScreenBoundary key={logOf} t={t} over onClose={() => setLogOf("")}>
+          <Suspense fallback={null}>
+            <RunLog t={t} language={o.language} id={logOf} names={o.names} onClose={() => setLogOf("")} />
+          </Suspense>
+        </ScreenBoundary>
       )}
-      {logOf && <RunLog t={t} language={o.language} id={logOf} names={o.names} onClose={() => setLogOf("")} />}
-    </Suspense>
+    </>
   ) : undefined;
   return {
     on,

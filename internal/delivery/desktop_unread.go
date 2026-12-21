@@ -14,19 +14,33 @@ import "context"
 // DesktopUnread is how many of a person's notices wait unread in the
 // services the desktop apps are told of.
 func (server *Server) DesktopUnread(ctx context.Context, userID string) (int, error) {
+	each, err := server.UnreadByService(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, unread := range each {
+		count += unread
+	}
+	return count, nil
+}
+
+// UnreadByService is the same by the service each waits in, by its name
+// (PushQueue.Service): the count its place on the start screen shows.
+func (server *Server) UnreadByService(ctx context.Context, userID string) (map[string]int, error) {
 	server.mu.Lock()
 	outboxes := append([]*PushOutbox(nil), server.pushes...)
 	server.mu.Unlock()
-	count := 0
+	each := map[string]int{}
 	for _, outbox := range outboxes {
 		if outbox.queue.ShownOn != nil || outbox.queue.Unread == nil {
 			continue
 		}
 		unread, err := outbox.queue.Unread(ctx, userID)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
-		count += unread
+		each[outbox.queue.Service] += unread
 	}
-	return count, nil
+	return each, nil
 }

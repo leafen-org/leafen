@@ -25,9 +25,10 @@ import (
 const Root = "/office/wopi/"
 
 // Files is the drive as the host reaches it: each call names the editor's
-// access token and the file, and answers what WOPI asks.
+// access token and the file, and answers what WOPI asks, in the records of
+// the office's contract (contracts/office-wopi-wire.json).
 type Files interface {
-	CheckFileInfo(ctx context.Context, token, fileID string) (map[string]any, error)
+	CheckFileInfo(ctx context.Context, token, fileID string) (FileInfo, error)
 	GetFile(response http.ResponseWriter, request *http.Request, token, fileID string)
 	// PutFile saves new content under the lock the editor names: the
 	// file's new version.
@@ -50,7 +51,7 @@ type Files interface {
 	// suggested (a fresh name if taken) or relative (taken over only with
 	// overwrite).
 	PutRelativeFile(ctx context.Context, token, fileID, name string, suggested, overwrite bool, body io.Reader, size int64,
-		request *http.Request) (map[string]any, error)
+		request *http.Request) (RelativeFile, error)
 	RenameFile(ctx context.Context, token, fileID, lock, name string) (string, error)
 	DeleteFile(ctx context.Context, token, fileID string) error
 }
@@ -115,10 +116,11 @@ type Host struct {
 // New makes the host on the drive.
 func New(files Files) *Host {
 	host := &Host{files: files, mux: http.NewServeMux()}
-	host.mux.HandleFunc("GET "+Root+"files/{fileId}", host.checkFileInfo)
-	host.mux.HandleFunc("POST "+Root+"files/{fileId}", host.fileOperation)
-	host.mux.HandleFunc("GET "+Root+"files/{fileId}/contents", host.getFile)
-	host.mux.HandleFunc("POST "+Root+"files/{fileId}/contents", host.putFile)
+	host.mux.HandleFunc(checkFileInfoHTTPMethod+" "+checkFileInfoPath, host.checkFileInfo)
+	// The operations X-WOPI-Override names share one route (fileOperation).
+	host.mux.HandleFunc(lockHTTPMethod+" "+lockPath, host.fileOperation)
+	host.mux.HandleFunc(getFileHTTPMethod+" "+getFilePath, host.getFile)
+	host.mux.HandleFunc(putFileHTTPMethod+" "+putFilePath, host.putFile)
 	host.mux.HandleFunc(Root, http.NotFound)
 	return host
 }
@@ -212,7 +214,15 @@ func (host *Host) putFile(response http.ResponseWriter, request *http.Request) {
 		http.Error(response, "unknown operation", http.StatusNotImplemented)
 		return
 	}
-	defer host.saves.begin(request.PathValue("fileId"), request.Header.Get(saveHeader))()
+	// A save named is told of only once its token is known to be the file's:
+	// whoever has none can't have the drive keep names for them.
+	if save := request.Header.Get(saveHeader); save != "" {
+		if _, err := host.files.GetLock(request.Context(), token(request), request.PathValue("fileId")); err != nil {
+			fail(response, err)
+			return
+		}
+		defer host.saves.begin(request.PathValue("fileId"), save)()
+	}
 	version, err := host.files.PutFile(request.Context(), token(request), request.PathValue("fileId"),
 		request.Header.Get("X-WOPI-Lock"), request.Body, request.ContentLength, request)
 	// Collabora Online goes by the time it knew the file by: told of a save
@@ -223,7 +233,8 @@ func (host *Host) putFile(response http.ResponseWriter, request *http.Request) {
 	if timed && errors.As(err, &newer) {
 		response.Header().Set("Content-Type", "application/json; charset=utf-8")
 		response.WriteHeader(http.StatusConflict)
-		_, _ = io.WriteString(response, `{"COOLStatusCode":1010}`)
+		said, _ := json.Marshal(CoolStatus{COOLStatusCode: 1010})
+		_, _ = response.Write(said)
 		return
 	}
 	if err != nil {
@@ -233,7 +244,7 @@ func (host *Host) putFile(response http.ResponseWriter, request *http.Request) {
 	response.Header().Set("X-WOPI-ItemVersion", version)
 	if timed {
 		if info, err := host.files.CheckFileInfo(request.Context(), token(request), request.PathValue("fileId")); err == nil {
-			writeJSON(response, map[string]any{"LastModifiedTime": info["LastModifiedTime"]})
+			writeJSON(response, SavedFile{LastModifiedTime: info.LastModifiedTime})
 			return
 		}
 	}
@@ -289,7 +300,7 @@ func (host *Host) fileOperation(response http.ResponseWriter, request *http.Requ
 			name = DecodeUTF7(suggested)
 		}
 		overwrite, _ := strconv.ParseBool(request.Header.Get("X-WOPI-OverwriteRelativeTarget"))
-		var answer map[string]any
+		var answer RelativeFile
 		answer, err = host.files.PutRelativeFile(ctx, at, id, name, suggested != "", overwrite, request.Body, request.ContentLength, request)
 		if err == nil {
 			writeJSON(response, answer)
@@ -298,7 +309,7 @@ func (host *Host) fileOperation(response http.ResponseWriter, request *http.Requ
 	case "RENAME_FILE":
 		var name string
 		if name, err = host.files.RenameFile(ctx, at, id, lock, DecodeUTF7(request.Header.Get("X-WOPI-RequestedName"))); err == nil {
-			writeJSON(response, map[string]any{"Name": name})
+			writeJSON(response, RenamedFile{Name: name})
 			return
 		}
 	case "DELETE":

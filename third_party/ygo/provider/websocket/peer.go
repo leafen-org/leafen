@@ -2,6 +2,7 @@ package websocket
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -26,26 +27,37 @@ type peer struct {
 	roomName   string              // C1: name used to delete room when empty
 	server     *Server             // C1: back-reference for room map cleanup
 	done       chan struct{}       // H1: closed when the read loop exits
+	left       chan struct{}       // closed once handleDisconnect has removed the peer from its room
 	clientIDs  map[uint64]struct{} // awareness clientIDs controlled by this peer
 	cidMu      sync.Mutex
 	writeCh    chan []byte   // buffered queue drained by runWriter goroutine
 	writerDone chan struct{} // closed when runWriter exits
+	// Byte-budget accounting under wmu, kept only when writeBudget > 0, with
+	// the handshake numbered handshakeFrom to handshakeTo so it stays uncharged.
+	queuedBytes   int64
+	enqueued      uint64
+	dequeued      uint64
+	handshakeFrom uint64
+	handshakeTo   uint64
+	writeBudget   int64     // Server.PeerWriteQueueBytes when the peer connected
+	share         peerShare // its part of its key's budget, under wmu (write_share.go; Leafen fork)
 	// needsResync is set (under wmu) when a broadcast is dropped because writeCh
 	// was full under SlowPeerResync. runWriter clears it and sends a full-state
 	// resync once the queue drains, so the peer converges without a reconnect.
 	needsResync         bool
+	queueClosed         bool          // set under wmu when the frame cap or byte budget closes the peer; later frames are dropped unlogged
 	closeCode           int           // #104: WS close code queued via enqueueClose (0 = none)
 	closeReason         string        // #104: WS close reason accompanying closeCode
 	limiter             *rate.Limiter // per-peer inbound-message rate limiter; nil = unlimited (#51)
 	byteLimiter         *rate.Limiter // per-peer inbound-byte rate limiter; nil = unlimited (Leafen)
-	readOnly            bool          // #59: drop this peer's inbound writes (sync step-2/update + awareness)
+	readOnly            bool          // sync updates and awareness do not change the room; awareness gets an empty response
 	readOnlyPresence    bool          // Leafen fork: a read-only peer's awareness is still applied
 	writeGate           func() bool   // Leafen fork: asked before each inbound document write; false drops it
 	gateDropped         atomic.Bool   // Leafen fork: the gate dropped a write the room didn't hold; the peer closes once it opens
 	persistenceMetadata any           // immutable metadata returned by boundary authorization
 	identity            any           // ConnectionConfig.Identity, handed to OnPeerUpdate and (Leafen fork) with its stateless messages; set and read on the read loop
 	hocuspocusFraming   bool          // #104: docName-prefixed framing for this connection
-	inputClosed         atomic.Bool   // a close is queued or sent; the read loop drops input from then on
+	inputClosed         atomic.Bool   // set before the server closes, or starts to close, the connection while the read loop runs; the read loop drops input from then on
 	name                string        // ConnectionConfig.Name: who opened it, in the server's warnings (Leafen fork)
 	inbound             inboundKinds  // what the peer sent, by kind, for those warnings; read loop only (Leafen fork)
 
@@ -57,13 +69,20 @@ type peer struct {
 	// (ConnectionConfig.OutboundUpdate; Leafen fork).
 	outboundUpdate func(*crdt.Doc, []byte) []byte
 
-	// disconnectOnce ensures the full teardown sequence in handleDisconnect
-	// runs exactly once, regardless of how many callers race (e.g. broadcast's
-	// conn.Close() triggering the read loop while a ctx-cancel path also calls
-	// handleDisconnect). The closed bool under wmu is still needed for the
-	// per-operation guards in broadcast/write/runWriter.
+	// ctx is the request context ServeHTTP served this connection on, which
+	// Server.OnTokenAuthContext receives; closeConn and ServeHTTP's return
+	// cancel it.
+	ctx       context.Context
+	cancelCtx context.CancelFunc
+
+	// disconnectOnce runs handleDisconnect's teardown once when callers race,
+	// such as closeConn() waking the read loop during a ctx-cancel teardown.
 	disconnectOnce sync.Once
 }
+
+// readOnlyAwarenessResponse is an awareness update with no entries, sent so a
+// read-only client's provider stays connected.
+var readOnlyAwarenessResponse = [...]byte{byte(msgAwareness), 1, 0}
 
 // handleMessage decodes the outer message type and dispatches accordingly.
 func (p *peer) handleMessage(data []byte) {
@@ -105,18 +124,15 @@ func (p *peer) handleMessage(data []byte) {
 		}
 		// Peer sent step-1 — send step-2 reply only to them. Read-only peers
 		// may still request state (#59).
-		reply, err := ygsync.ApplySyncMessage(p.room.doc, payload, p)
+		reply, err := p.answerSyncStep1(update, payload)
 		if err != nil {
 			p.server.log().Debug("discarded unappliable sync message",
 				"room", p.roomName, "err", err)
 			return
 		}
-		p.sendSync(reply)
+		p.write(reply)
 
 	case msgAwareness:
-		if p.readOnly && !p.readOnlyPresence {
-			return // #59: read-only peers' inbound awareness is dropped (Leafen fork: unless it may show its presence).
-		}
 		// Awareness payload is VarBytes-wrapped (y-websocket protocol).
 		awBytes, err := dec.ReadVarBytes()
 		if err != nil {
@@ -124,15 +140,15 @@ func (p *peer) handleMessage(data []byte) {
 				"room", p.roomName, "err", err)
 			return
 		}
+		if p.readOnly && !p.readOnlyPresence {
+			// A viewer cannot change shared awareness, but its provider needs a reply to stay connected.
+			// (Leafen fork: unless it may show its presence.)
+			p.write(readOnlyAwarenessResponse[:])
+			return
+		}
 		if p.awarenessState != nil {
-			if awBytes, err = rewriteAwarenessStates(awBytes, p.awarenessState, p.room.awareness.Meta); err != nil {
-				p.server.log().Debug("discarded malformed awareness frame",
-					"room", p.roomName, "err", err)
-				return
-			}
-			if awBytes == nil {
-				return // nothing in it was news to the room
-			}
+			p.handleRewrittenAwareness(awBytes)
+			return
 		}
 		res, err := p.applyAwareness(awBytes)
 		if err != nil {
@@ -231,7 +247,7 @@ func (p *peer) handleMessage(data []byte) {
 		reason, _ := dec.ReadVarString() // optional; silent on parse error
 		p.server.log().Info("peer requested close",
 			"room", p.roomName, "reason", reason)
-		_ = p.conn.Close()
+		p.closeConn()
 
 	case msgSyncStatus:
 		// Hocuspocus tag 8 (#55). Server→client ack carrying a single
@@ -317,27 +333,8 @@ func (p *peer) applySyncUpdate(subType int, update, payload []byte) {
 	p.sendSyncStatus(true)
 }
 
-// gateReopenCheck is how often a peer whose write the gate dropped asks the
-// gate again (Leafen fork).
-const gateReopenCheck = time.Second
-
-// closeWhenGateOpens closes a peer whose write the gate dropped once the gate
-// lets its writes through again (Leafen fork), or ends with the peer.
-func (p *peer) closeWhenGateOpens() {
-	tick := time.NewTicker(gateReopenCheck)
-	defer tick.Stop()
-	for {
-		select {
-		case <-p.done:
-			return
-		case <-tick.C:
-			if p.writeGate() {
-				p.enqueueClose(wsCodeResetConnection, wsReasonResetConnection)
-				return
-			}
-		}
-	}
-}
+// errRoomClosed refuses an update to a room CloseRoom has removed.
+var errRoomClosed = errors.New("ygo/websocket: room closed")
 
 // applyToRoom applies update to the room's document and reports whether the
 // room already held all of it. ApplyUpdateV1 integrates item by item, so an
@@ -345,6 +342,19 @@ func (p *peer) closeWhenGateOpens() {
 // when it fails, applyToRoom broadcasts that part, and only that part, to the
 // room's other peers.
 func (p *peer) applyToRoom(update []byte) (bool, error) {
+	rm := p.room
+	rm.mu.Lock()
+	if rm.closed {
+		rm.mu.Unlock()
+		return false, errRoomClosed
+	}
+	rm.applying++
+	rm.mu.Unlock()
+	defer func() {
+		rm.mu.Lock()
+		rm.applying--
+		rm.mu.Unlock()
+	}()
 	landed, held, err := crdt.ApplyUpdateV1Held(p.room.doc, update, p)
 	if err != nil && landed != nil {
 		p.broadcastSync(ygsync.EncodeUpdate(landed))
@@ -400,12 +410,17 @@ func (p *peer) discardMalformedSync(err error) {
 }
 
 // handleAuth processes a Hocuspocus in-band Auth (tag 2) sub-message. No-op
-// when Server.OnTokenAuth is nil (backward compatible with the legacy
-// silent-ignore behavior).
+// when Server.OnTokenAuth and Server.OnTokenAuthContext are both nil
+// (backward compatible with the legacy silent-ignore behavior).
 func (p *peer) handleAuth(dec *encoding.Decoder) {
-	hook := p.server.OnTokenAuth
+	hookName, hook := "OnTokenAuthContext", p.server.OnTokenAuthContext
 	if hook == nil {
-		return
+		legacy := p.server.OnTokenAuth
+		if legacy == nil {
+			return
+		}
+		hookName = "OnTokenAuth"
+		hook = func(_ context.Context, room, token string) (ConnectionConfig, error) { return legacy(room, token) }
 	}
 	subType, err := dec.ReadVarUint()
 	if err != nil || subType != authTypeToken {
@@ -417,7 +432,7 @@ func (p *peer) handleAuth(dec *encoding.Decoder) {
 		return
 	}
 
-	cfg, authErr := p.safeTokenAuth(hook, token)
+	cfg, authErr := p.safeTokenAuth(hookName, hook, token)
 	if authErr != nil {
 		p.write(encodeAuthMessage(authTypePermissionDenied, authErr.Error()))
 		// Full error text goes in the PermissionDenied data frame above; the
@@ -438,16 +453,16 @@ func (p *peer) handleAuth(dec *encoding.Decoder) {
 	p.write(encodeAuthMessage(authTypeAuthenticated, scope))
 }
 
-// safeTokenAuth calls the hook, converting a panic into a denial.
-func (p *peer) safeTokenAuth(hook func(string, string) (ConnectionConfig, error), token string) (cfg ConnectionConfig, err error) {
+// safeTokenAuth calls hook, converting a panic into a denial.
+func (p *peer) safeTokenAuth(hookName string, hook func(context.Context, string, string) (ConnectionConfig, error), token string) (cfg ConnectionConfig, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			p.server.log().Warn("OnTokenAuth panicked; denying", "room", p.roomName, "panic", r)
+			p.server.log().Warn(hookName+" panicked; denying", "room", p.roomName, "panic", r)
 			cfg = ConnectionConfig{}
 			err = fmt.Errorf("authentication error")
 		}
 	}()
-	return hook(p.roomName, token)
+	return hook(p.ctx, p.roomName, token)
 }
 
 // encodeAuthMessage builds a tag-2 auth reply: VarUint(msgAuth) VarUint(sub)
@@ -535,60 +550,6 @@ func (p *peer) sendCloseFrame() {
 	_ = p.conn.Close()
 }
 
-// rewriteAwarenessStates (Leafen fork) answers an awareness update with each
-// client's state as rewrite answers it; a nil answer is that client removed.
-// An entry no newer than the room's clock for its client (known) is left out
-// first, and nil answers an update left with none: a y-websocket client sends
-// on every awareness change it hears, others' and the room's own, and such an
-// entry is no news, which the room drops by its clock — but rewritten, a
-// state without what rewrite keeps (the room's own announcements) came as
-// that client removed at its clock, which the room takes as news: for its own
-// client it moved its clock on and sent its state again, which every such
-// peer sent back, without end (2026-12-06: three readers on one page sent
-// some 520 awareness messages each within a second and were disconnected).
-func rewriteAwarenessStates(payload []byte, rewrite func([]byte) []byte,
-	known func(clientID uint64) (awareness.ClientMeta, bool)) ([]byte, error) {
-	dec := encoding.NewDecoder(payload)
-	n, err := dec.ReadVarUint()
-	if err != nil {
-		return nil, err
-	}
-	enc := encoding.NewEncoder()
-	kept := uint64(0)
-	for i := uint64(0); i < n; i++ {
-		clientID, err := dec.ReadVarUint()
-		if err != nil {
-			return nil, err
-		}
-		clock, err := dec.ReadVarUint()
-		if err != nil {
-			return nil, err
-		}
-		state, err := dec.ReadVarBytes()
-		if err != nil {
-			return nil, err
-		}
-		if meta, ok := known(clientID); ok && clock <= meta.Clock {
-			continue
-		}
-		if string(state) != "null" {
-			if state = rewrite(state); state == nil {
-				state = []byte("null")
-			}
-		}
-		kept++
-		enc.WriteVarUint(clientID)
-		enc.WriteVarUint(clock)
-		enc.WriteVarBytes(state)
-	}
-	if kept == 0 {
-		return nil, nil
-	}
-	out := encoding.NewEncoder()
-	out.WriteVarUint(kept)
-	return append(out.Bytes(), enc.Bytes()...), nil
-}
-
 // applyAwareness applies an awareness frame from this peer, recording which
 // client IDs it owns so they can be removed when it disconnects. Each entry is
 // judged against Server.MaxAwarenessClientsPerConn as the room applies it,
@@ -672,7 +633,7 @@ func awarenessFanout(aw *awareness.Awareness, frame []byte, res awareness.ApplyR
 // removal for all clientIDs the peer owned.
 //
 // disconnectOnce ensures the full teardown body runs at most once even when
-// multiple callers race — e.g. broadcast()'s conn.Close() waking the read loop
+// multiple callers race — e.g. broadcast()'s closeConn() waking the read loop
 // while the ctx-cancel goroutine concurrently reaches this point.
 func (p *peer) handleDisconnect() {
 	p.disconnectOnce.Do(func() {
@@ -689,6 +650,10 @@ func (p *peer) handleDisconnect() {
 		// the connection in the teardown path. The writer will see the closed
 		// channel and exit cleanly.
 		<-p.writerDone
+		// What still waited for the peer leaves with it (Leafen fork).
+		p.wmu.Lock()
+		p.server.releaseShare(&p.share)
+		p.wmu.Unlock()
 
 		rm := p.room
 
@@ -700,9 +665,17 @@ func (p *peer) handleDisconnect() {
 		p.server.rmu.Lock()
 		rm.mu.Lock()
 		delete(rm.peers, p)
+		rm.epoch++
 		empty := len(rm.peers) == 0
+		epoch := rm.epoch
+		if empty {
+			rm.lastPeerHooks++
+		}
 		rm.mu.Unlock()
 		p.server.rmu.Unlock()
+		if p.left != nil {
+			close(p.left)
+		}
 
 		// Release semaphore slots now that the peer has left. These run
 		// regardless of the eviction decision below.
@@ -765,10 +738,10 @@ func (p *peer) handleDisconnect() {
 		// a flush failure still leaves the room alive exactly as before
 		// (evict stays false), matching pre-#183 behaviour, and does NOT stamp
 		// idleSince — an unflushed room isn't safely idle. RoomIdleTimeout==0
-		// takes the exact pre-#183 branch (evict = stillEmpty && flushOK), so
-		// behaviour for existing callers is byte-identical.
+		// evicts when stillEmpty && flushOK and no caller is inside the room.
 		stillEmpty := false
 		evict := false
+		handOff := false
 		if empty {
 			idleTimeout := p.server.RoomIdleTimeout
 			p.server.rmu.Lock()
@@ -777,8 +750,13 @@ func (p *peer) handleDisconnect() {
 			if stillEmpty && flushOK {
 				if idleTimeout > 0 {
 					rm.idleSince = time.Now()
+				} else if rm.inflight == 0 && rm.epoch == epoch && rm.lastPeerHooks == 1 {
+					evict = true // only this leave's OnLastPeer is pending
 				} else {
-					evict = true
+					// A caller inside the room would lose its later writes, and one
+					// that left during the flush may have missed it, so the room is
+					// handed on once OnLastPeer has run.
+					handOff = true
 				}
 			}
 			if evict {
@@ -822,6 +800,15 @@ func (p *peer) handleDisconnect() {
 				})
 			}
 		}
+		if empty {
+			rm.mu.Lock()
+			rm.lastPeerHooks--
+			handOff = handOff || (rm.evictPending && rm.lastPeerHooks == 0)
+			rm.mu.Unlock()
+		}
+		if handOff { // after OnLastPeer, which fires before OnUnloadDocument
+			p.server.deferEagerReap(p.roomName, rm)
+		}
 		if roomEvicted {
 			// Stop the awareness auto-expiry goroutine (if any) so it doesn't
 			// outlive the room. Idempotent; no-op when expiry was never started.
@@ -852,7 +839,7 @@ func (p *peer) handleDisconnect() {
 		if err := p.room.awareness.ApplyUpdate(removalBytes, nil); err != nil {
 			p.server.log().Warn("apply removal awareness failed", "room", p.roomName, "err", err)
 		}
-		p.broadcastAwarenessFromRoom(removalBytes)
+		p.broadcastAwareness(removalBytes)
 	})
 }
 
@@ -914,21 +901,32 @@ func encodeAwarenessRemoval(aw *awareness.Awareness, clientIDs []uint64) []byte 
 	})
 }
 
-// sendSync writes a sync message (outer type 0, raw payload) to this peer.
-func (p *peer) sendSync(syncMsg []byte) {
-	p.write(encoding.EncodeBytes(func(enc *encoding.Encoder) {
+// syncFrame wraps a sync message as a frame (outer type 0, raw payload).
+func syncFrame(syncMsg []byte) []byte {
+	return encoding.EncodeBytes(func(enc *encoding.Encoder) {
 		enc.WriteVarUint(msgSync)
 		enc.WriteRaw(syncMsg) // sync payload is NOT VarBytes-wrapped
-	}))
+	})
+}
+
+// awarenessFrame wraps an awareness message as a frame (outer type 1,
+// VarBytes payload).
+func awarenessFrame(awMsg []byte) []byte {
+	return encoding.EncodeBytes(func(enc *encoding.Encoder) {
+		enc.WriteVarUint(msgAwareness)
+		enc.WriteVarBytes(awMsg) // awareness payload IS VarBytes-wrapped
+	})
+}
+
+// sendSync writes a sync message (outer type 0, raw payload) to this peer.
+func (p *peer) sendSync(syncMsg []byte) {
+	p.write(syncFrame(syncMsg))
 }
 
 // sendAwareness writes an awareness message (outer type 1, VarBytes payload)
 // to this peer.
 func (p *peer) sendAwareness(awMsg []byte) {
-	p.write(encoding.EncodeBytes(func(enc *encoding.Encoder) {
-		enc.WriteVarUint(msgAwareness)
-		enc.WriteVarBytes(awMsg) // awareness payload IS VarBytes-wrapped
-	}))
+	p.write(awarenessFrame(awMsg))
 }
 
 // broadcastSync sends a sync message to all OTHER peers in the room.
@@ -939,17 +937,8 @@ func (p *peer) broadcastSync(syncMsg []byte) {
 	}), true)
 }
 
-// broadcastAwareness sends an awareness message to all OTHER peers in the room.
+// broadcastAwareness sends an awareness update to every current room peer, including its sender.
 func (p *peer) broadcastAwareness(awMsg []byte) {
-	p.broadcast(encoding.EncodeBytes(func(enc *encoding.Encoder) {
-		enc.WriteVarUint(msgAwareness)
-		enc.WriteVarBytes(awMsg)
-	}), true)
-}
-
-// broadcastAwarenessFromRoom sends an awareness message to ALL peers (called
-// from disconnect handler which has already removed itself from the room).
-func (p *peer) broadcastAwarenessFromRoom(awMsg []byte) {
 	p.broadcast(encoding.EncodeBytes(func(enc *encoding.Encoder) {
 		enc.WriteVarUint(msgAwareness)
 		enc.WriteVarBytes(awMsg)
@@ -966,6 +955,9 @@ func (p *peer) broadcastAwarenessFromRoom(awMsg []byte) {
 // stream that only resolves on the next exchange. Disconnecting forces
 // a reconnect-and-resync flow which the CRDT's pending-structs
 // machinery handles cleanly.
+//
+// A target past Server.PeerWriteQueueBytes is closed before the frame cap is
+// checked (see enqueueLocked).
 func (p *peer) broadcast(data []byte, excludeSelf bool) {
 	p.room.mu.Lock()
 	targets := make([]*peer, 0, len(p.room.peers))
@@ -982,14 +974,11 @@ func (p *peer) broadcast(data []byte, excludeSelf bool) {
 		// wmu before attempting the channel send. handleDisconnect sets closed
 		// under wmu before closing writeCh, so this is race-free.
 		other.wmu.Lock()
-		if other.closed {
+		if other.closed || other.queueClosed {
 			other.wmu.Unlock()
 			continue
 		}
-		select {
-		case other.writeCh <- data:
-			// queued
-		default:
+		if full := other.enqueueLocked(data, "broadcast", false); full {
 			// Queue full.
 			if p.server.SlowPeerPolicy == SlowPeerResync {
 				// Drop this stale delta and flag an in-place resync; runWriter
@@ -1004,7 +993,7 @@ func (p *peer) broadcast(data []byte, excludeSelf bool) {
 				p.server.log().Warn("peer write queue full; closing slow peer",
 					"room", other.roomName,
 					"queueSize", cap(other.writeCh))
-				_ = other.conn.Close()
+				other.closeQueueLocked()
 			}
 		}
 		other.wmu.Unlock()
@@ -1017,30 +1006,49 @@ func (p *peer) broadcast(data []byte, excludeSelf bool) {
 // a dropped handshake reply (sendSync / sendAwareness) leaves the remote
 // peer hung waiting for a response it will never receive. Closing the
 // connection forces a reconnect-and-resync, matching the broadcast contract.
+// A frame over Server.PeerWriteQueueBytes closes it too (see enqueueLocked).
 func (p *peer) write(data []byte) {
 	p.wmu.Lock()
-	if p.closed {
-		p.wmu.Unlock()
+	p.writeLocked(data, false)
+	p.wmu.Unlock()
+}
+
+// writeLocked is write with wmu held, leaving handshake frames outside the
+// byte budget.
+func (p *peer) writeLocked(data []byte, handshake bool) {
+	if p.closed || p.queueClosed {
 		return
 	}
-	select {
-	case p.writeCh <- data:
-	default:
+	if full := p.enqueueLocked(data, "direct send", handshake); full {
 		// Queue full during a direct send (e.g. handshake reply) — disconnect.
 		// Unlike a silent drop, closing the connection lets the CRDT
 		// pending-structs machinery recover via reconnect-and-resync.
 		p.server.log().Warn("peer write queue full during direct send; closing peer",
 			"room", p.roomName,
 			"queueSize", cap(p.writeCh))
-		_ = p.conn.Close()
+		p.closeQueueLocked()
 	}
-	p.wmu.Unlock()
 }
 
-// runWriter is the dedicated per-peer broadcast writer. It drains writeCh
-// and serialises writes to the connection. Exits when writeCh is closed
-// (during teardown) or when a write fails (the connection is then dead;
-// the read loop will tear down the peer).
+// closeConn closes the connection and makes the read loop drop unhandled
+// input, since a reconnecting client sends its updates again.
+func (p *peer) closeConn() {
+	p.inputClosed.Store(true)
+	if p.cancelCtx != nil {
+		p.cancelCtx()
+	}
+	_ = p.conn.Close()
+}
+
+// closeQueueLocked closes a peer whose write queue overflowed, with wmu held,
+// and marks it so that the overflow is logged once.
+func (p *peer) closeQueueLocked() {
+	p.queueClosed = true
+	p.closeConn()
+}
+
+// runWriter is the dedicated per-peer broadcast writer, serialising writeCh
+// to the connection until writeCh closes or a write fails.
 //
 // This pattern mirrors Rust yrs-warp's per-peer sink task. It replaces
 // the previous "spawn one goroutine per peer per broadcast" model, which
@@ -1055,7 +1063,18 @@ func (p *peer) runWriter() {
 			p.sendCloseFrame()
 			return
 		}
-		if !p.writeToConn(data) {
+		if p.accounted() {
+			p.wmu.Lock()
+			p.creditLocked(len(data))
+			p.wmu.Unlock()
+		}
+		written := p.writeToConn(data)
+		if p.share.budget != nil {
+			p.wmu.Lock()
+			p.share.writtenLocked()
+			p.wmu.Unlock()
+		}
+		if !written {
 			return
 		}
 
@@ -1079,6 +1098,9 @@ func (p *peer) runWriter() {
 // through writeCh), and gorilla/websocket permits conn.Close() — used by the
 // disconnect path and teardown — to run concurrently with a write. Returns false
 // when the writer goroutine should exit.
+//
+// A failed write closes the connection with closeConn, because gorilla's read
+// side outlives a write timeout and would keep the peer in its room.
 func (p *peer) writeToConn(data []byte) bool {
 	p.wmu.Lock()
 	closed := p.closed
@@ -1096,11 +1118,19 @@ func (p *peer) writeToConn(data []byte) bool {
 		})
 	}
 	if err := p.conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
-		p.server.log().Debug("set write deadline failed", "err", err)
+		p.server.log().Debug("set write deadline failed; closing", "room", p.roomName, "err", err)
+		p.closeConn()
 		return false
 	}
 	if err := p.conn.WriteMessage(gws.BinaryMessage, data); err != nil {
-		p.server.log().Warn("write to peer failed; closing", "room", p.roomName, "err", err)
+		// A write that fails after the server closed the connection is expected.
+		lg := p.server.log()
+		logf := lg.Warn
+		if p.inputClosed.Load() {
+			logf = lg.Debug
+		}
+		logf("write to peer failed; closing", "room", p.roomName, "err", err)
+		p.closeConn()
 		return false
 	}
 	return true
@@ -1119,8 +1149,8 @@ func (p *peer) maybeResync() bool {
 	p.wmu.Lock()
 	// Wait until the backlog has fully drained so the resync is not immediately
 	// followed by now-stale queued deltas.
-	if p.closed || !p.needsResync || len(p.writeCh) > 0 {
-		notClosed := !p.closed
+	if p.closed || p.queueClosed || !p.needsResync || len(p.writeCh) > 0 {
+		notClosed := !p.closed && !p.queueClosed
 		p.wmu.Unlock()
 		return notClosed
 	}
@@ -1128,20 +1158,13 @@ func (p *peer) maybeResync() bool {
 	p.wmu.Unlock()
 
 	// Build resync frames without holding wmu: crdt.Doc and Awareness are
-	// internally synchronised (mirrors the initial-sync path).
-	step2 := encodeSyncStep2Msg(crdt.EncodeStateAsUpdateV1Shared(p.room.doc))
-	syncFrame := encoding.EncodeBytes(func(enc *encoding.Encoder) {
-		enc.WriteVarUint(msgSync)
-		enc.WriteRaw(step2)
-	})
-	awFrame := encoding.EncodeBytes(func(enc *encoding.Encoder) {
-		enc.WriteVarUint(msgAwareness)
-		enc.WriteVarBytes(p.room.awareness.EncodeUpdate(nil))
-	})
+	// internally synchronised.
+	step2 := p.room.wholeStateFrame()
+	aw := awarenessFrame(p.room.awareness.EncodeUpdate(nil))
 
 	// Send the frames via the same wmu-free write path as normal broadcasts, so a
 	// slow peer cannot stall broadcast() during the resync either.
-	for _, frame := range [][]byte{syncFrame, awFrame} {
+	for _, frame := range [][]byte{step2, aw} {
 		if !p.writeToConn(frame) {
 			return false
 		}

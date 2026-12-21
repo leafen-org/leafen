@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { AddToPageIcon, ChevronUpDown, DatabaseCylinderIcon, FileText, PaperclipIcon, SaveForEveryoneIcon, TableIcon, X } from "@/icons/leafen";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,7 +53,7 @@ export function CsvImportSourceStep({
         {file ? (
           <div className={styles.file} data-csv-file={file.name}>
             <FileText size="regular" aria-hidden="true" />
-            <span title={file.name} {...ownWords()}>{file.name}</span>
+            <span title={shownFileName(file.name)} {...ownWords()}>{shownFileName(file.name)}</span>
             <button type="button" aria-label={t("importDialog:csvWindow.removeFile")} onClick={() => onFile(null)}>
               <X size="regular" aria-hidden="true" />
             </button>

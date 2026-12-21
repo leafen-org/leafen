@@ -229,7 +229,7 @@
   color: inherit;
 }
 .m-shown-places {
-  width: 520px;
+  width: min(464px, calc(100% - 96px));
 }
 .m-shown-find {
   display: flex;
@@ -349,6 +349,9 @@
   background: none;
   color: var(--m-text);
   font: inherit;
+}
+.m-placedir-search input::placeholder {
+  color: var(--m-text-dim);
 }
 .m-placedir-hint {
   position: absolute;

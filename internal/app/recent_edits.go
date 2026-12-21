@@ -125,7 +125,7 @@ func readRecentEditsRoute(event *core.RequestEvent) error {
 	for _, edit := range result.Edits {
 		ids = append(ids, edit.PageID)
 	}
-	kinds, err := loadPageNameKinds(event.App, ids)
+	kinds, err := loadPageNameKinds(event.App, readerCloser(event.App, user.Id), ids)
 	if err != nil {
 		return pageVisitFailure(event, err)
 	}

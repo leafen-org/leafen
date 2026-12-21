@@ -13,6 +13,8 @@ void leafenServiceBar(void *window, bool shown, const char *name, const char *st
 void leafenSwitchServiceIcon(double box, double first, double step, double diameter, int across);
 void leafenWindowTheme(void *window, bool dark);
 void leafenPageZoom(void *window, double zoom);
+double leafenPageZoomOf(void *window);
+void leafenReloadPast(void *window);
 */
 import "C"
 
@@ -68,9 +70,8 @@ func leafenServiceBarPressed(button C.int) {
 }
 
 // followWindowPage has the title bar keep up with the window's page: its
-// theme from the first, what it shows as the page loads again
-// (serviceBarKeptThrough), and a visit to a service's page
-// (service_visit.go), with the mark every page of the window carries.
+// theme from the first and what it shows as the page loads again
+// (serviceBarKeptThrough), with the mark every page of the window carries.
 func followWindowPage(window *application.WebviewWindow) {
 	var first sync.Once
 	window.OnWindowEvent(events.Mac.WebViewDidCommitNavigation, func(*application.WindowEvent) {
@@ -79,7 +80,23 @@ func followWindowPage(window *application.WebviewWindow) {
 			onMain(func() { markWindowPages(window) })
 		})
 		serviceBar.pageLoads(window)
-		visit.committed(window, pageAddress(window))
+	})
+}
+
+// pageZoom is the zoom of the page the window shows: each tab has its own.
+func pageZoom(window *application.WebviewWindow) float64 {
+	if native := window.NativeWindow(); native != nil {
+		return float64(C.leafenPageZoomOf(native))
+	}
+	return 1
+}
+
+// loadShownAgain loads the page the window shows again past what is kept.
+func loadShownAgain(window *application.WebviewWindow) {
+	onMain(func() {
+		if native := window.NativeWindow(); native != nil {
+			C.leafenReloadPast(native)
+		}
 	})
 }
 

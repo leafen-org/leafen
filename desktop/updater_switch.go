@@ -77,6 +77,17 @@ type updaterPlatform struct {
 	unswitchable *UnswitchableUpdate
 }
 
+// updatesByHand is a Linux app's (updater_linux.go).
+const updatesByHand = false
+
+// updateListURL and readUpdateList are the list the app looks in: the desktop
+// update list, which names each system's file.
+func updateListURL() string { return app.DesktopReleaseListURL() }
+
+func readUpdateList(raw []byte, now time.Time) (app.DesktopRelease, error) {
+	return app.ReadDesktopRelease(raw, now)
+}
+
 // SetEnabled turns updating itself on or off; turning it off also lets go
 // of a version already fetched, so nothing changes at the next start.
 func (updater *Updater) SetEnabled(enabled bool) error {
@@ -101,7 +112,7 @@ func (updater *Updater) SetEnabled(enabled bool) error {
 		_ = os.RemoveAll(filepath.Join(dir, staged.Version))
 	}
 	if desktop != nil {
-		desktop.Event.Emit(updateEventStaged, nil)
+		tellPages(updateEventStaged, nil)
 	}
 	return nil
 }
@@ -176,7 +187,12 @@ func (updater *Updater) RestartNow() error {
 	if staged == nil {
 		return errors.New("no new version is ready")
 	}
+	// Asked before the helper takes over, which waits for the app to end.
+	if !tabsLetEnd() {
+		return errors.New("the person keeps the app open for now")
+	}
 	if err := updater.handOff(staged, false); err != nil {
+		tabsGoOn()
 		return err
 	}
 	updater.mu.Lock()
@@ -450,7 +466,7 @@ func (updater *Updater) check(ctx context.Context, asked bool) error {
 		_ = os.RemoveAll(filepath.Join(dir, previous.Version))
 	}
 	if desktop != nil {
-		desktop.Event.Emit(updateEventStaged, staged)
+		tellPages(updateEventStaged, staged)
 	}
 	return nil
 }

@@ -3,13 +3,15 @@
 // unread ones under a line — and a box to reply in.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { callMethod, failure, list } from "./api";
+import { callMethod, list } from "./api";
 import { Composer } from "./Composer";
 import { ReadFailed, whyWords } from "./FailedLine";
-import { conversationName, type Conversation, type Person } from "./Frame";
+import type { Conversation, Person } from "./Frame";
+import { useNamed } from "./hidePeople";
 import * as I from "./icons";
 import { useLive } from "./liveBus";
 import { Message, type MessageActions, type ShownMessage } from "./Message";
+import { rowKey, useOutgoing, whyNotSent, withWaiting } from "./outgoing";
 import { shownOf, type RawMessage } from "./raw";
 import { useInFront } from "./seen";
 import { sendFiles } from "./sendFiles";
@@ -39,6 +41,7 @@ export function ThreadsPage(props: {
   const [threads, setThreads] = useState<Followed[] | null>(null);
   const [more, setMore] = useState("");
   const [why, setWhy] = useState("");
+  const outgoing = useOutgoing(props.me);
   // The threads opened whole, by their key: kept so as they are read anew.
   const whole = useRef(new Map<string, ShownMessage[]>());
   const shown = useCallback((raw: RawMessage) => shownOf(raw, names), [names]);
@@ -80,6 +83,13 @@ export function ThreadsPage(props: {
     due.current = setTimeout(() => void load(), 250);
   });
   if (!threads) return <div className="m-threads" aria-busy={!why}>{why && <ReadFailed t={t} why={why} words={t("threadsFailed")} onRetry={() => void load()} />}</div>;
+  // A reply the server took, in its thread until the threads are read anew.
+  const replied = (key: string) => (raw: RawMessage) =>
+    setThreads((now) =>
+      (now ?? []).map((one) =>
+        keyOf(one) !== key || one.replies.some((reply) => reply.ts === raw.ts) ? one : { ...one, root: { ...one.root, replyCount: (one.root.replyCount ?? 0) + 1 }, replies: [...one.replies, shown(raw)] },
+      ),
+    );
   const changeIn = (key: string) => (ts: string, how: (message: ShownMessage) => ShownMessage | null) =>
     setThreads((now) =>
       (now ?? []).flatMap((one) => {
@@ -112,6 +122,8 @@ export function ThreadsPage(props: {
               place={place}
               whole={Boolean(whole.current.get(key))}
               actions={props.actionsIn(place, changeIn(key))}
+              outgoing={outgoing}
+              onReplied={replied(key)}
               onWhole={async () => {
                 const read = await readThread(one.channel, one.root.ts, shown);
                 if (!read.thread) return;
@@ -140,6 +152,8 @@ function OneThread(props: {
   place: Conversation;
   whole: boolean;
   actions: MessageActions;
+  outgoing: ReturnType<typeof useOutgoing>;
+  onReplied: (raw: RawMessage) => void;
   onWhole: () => void;
 }) {
   const { t, language, names, one, place, actions, me } = props;
@@ -163,23 +177,24 @@ function OneThread(props: {
     return () => look.disconnect();
   }, [front, last, one.unread, tries]);
   const ids = [...new Set([one.root.user, ...(one.root.replyUsers ?? [])])];
-  // Slack says "나만" of a thread the reader alone wrote in.
-  const who = ids.every((id) => id === me.id) ? [t("threadsOnlyMe")] : ids.map((id) => (id === me.id ? t("youWord") : (names[id] ?? ""))).filter(Boolean);
+  // Slack says "나만" of a thread the reader alone wrote in; one they hid is unnamed (hidePeople.tsx).
+  const named = useNamed(t, language, me.id);
+  const who = ids.every((id) => id === me.id) ? [t("threadsOnlyMe")] : ids.map((id) => (id === me.id ? t("youWord") : named.covered(id) ? t("hiddenPerson") : (names[id] ?? ""))).filter(Boolean);
   const hidden = Math.max(0, (one.root.replyCount ?? 0) - one.replies.length);
   const inside = { ...actions, onThread: undefined };
   const firstUnread = one.replies.find((reply) => Number(reply.ts) > Number(one.read) && reply.user !== me.id)?.ts;
   const place_ = `${one.channel}|${one.root.ts}`;
   return (
-    <section className="m-threads-one" aria-label={conversationName(place)}>
+    <section className="m-threads-one" aria-label={named.conversation(place)}>
       <header>
-        <button type="button" data-leads onClick={() => props.onOpen(place)}>{place.kind === "channel" ? <><I.Hash size={15} /> {place.name}</> : conversationName(place)}</button>
+        <button type="button" data-leads onClick={() => props.onOpen(place)}>{place.kind === "channel" ? <><I.Hash size={15} /> {place.name}</> : named.conversation(place)}</button>
         <small className="m-dim">{new Intl.ListFormat(language, { type: "conjunction" }).format(who)}</small>
       </header>
       <div className="m-threads-card">
         <Message t={t} language={language} message={one.root} follows={false} actions={inside} names={names} />
         {hidden > 0 && <button type="button" className="m-threads-rest" onClick={props.onWhole}>{t("threadsRest", { count: hidden })}</button>}
-        {one.replies.map((reply) => (
-          <div key={reply.ts}>
+        {withWaiting(one.replies, props.outgoing.waiting.filter((sent) => sent.channel === one.channel && sent.thread === one.root.ts)).map((reply) => (
+          <div key={rowKey(reply)}>
             {reply.ts === firstUnread && <div className="m-new-line" role="separator"><span>{t("newItems")}</span></div>}
             <Message t={t} language={language} message={reply} follows={false} actions={inside} names={names} />
           </div>
@@ -198,9 +213,9 @@ function OneThread(props: {
           names={names}
           onDraft={(text, blocks, files) => props.drafts.save(one.channel, one.root.ts, text, blocks, false, files)}
           onSend={async (text, also, blocks) =>
-            failure(await callMethod("chat.postMessage", { channel: one.channel, text, ...(blocks ? { blocks } : {}), thread_ts: one.root.ts, reply_broadcast: String(Boolean(also)), client_msg_id: crypto.randomUUID() }))
+            whyNotSent(await props.outgoing.send({ channel: one.channel, thread: one.root.ts, broadcast: Boolean(also) }, text, blocks, (answer) => props.onReplied(answer.message as RawMessage)))
           }
-          onSendFiles={(text, blocks, files) => sendFiles(one.channel, one.root.ts, text, blocks, files)}
+          onSendFiles={(text, blocks, files, shown) => sendFiles(one.channel, one.root.ts, text, blocks, files, shown)}
         />
       </div>
     </section>

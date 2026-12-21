@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "ፋይል",
+      "newTab": "አዲስ ትር",
+      "reopenTab": "የተዘጋውን ትር እንደገና ክፈት",
+      "closeTab": "ትር ዝጋ",
       "closeWindow": "መስኮት ዝጋ",
       "switchService": "አገልግሎት ቀይር",
       "openOnWeb": "በድር ክፈት",
@@ -53,6 +56,8 @@
       "title": "መስኮት",
       "minimize": "አሳንስ",
       "zoom": "አጉላ/አሳንስ",
+      "nextTab": "ቀጣይ ትር",
+      "previousTab": "ቀዳሚ ትር",
       "bringAllToFront": "ሁሉንም ወደ ፊት አምጣ"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "ችግር መፍታት",
       "showLogsInFinder": "በFinder ውስጥ ምዝገባዎችን አሳይ",
       "showLogsInExplorer": "በExplorer ውስጥ ምዝገባዎችን አሳይ",
+      "showLogsInFiles": "ሎጎችን በፋይል አስተዳዳሪ ውስጥ ያሳዩ",
       "openConsole": "ኮንሶል ክፈት",
       "documentation": "እገዛ እና ሰነዶችን ክፈት",
       "whatsNewMac": "በLeafen ውስጥ ለmacOS አዲስ የተጨመረውን ክፈት"
@@ -73,7 +79,9 @@
     "moveToApplications": "ከዲስክ ምስሉ ወይም ከወረደበት ቦታ የተከፈተው Leafen ራሱን ማዘመን አይችልም። ወደ አፕሊኬሽኖች አቃፊ አንቀሳቅሰው እንደገና ይክፈቱት።",
     "insideZip": "ከ zip ውስጥ የተከፈተው Leafen ራሱን ማዘመን አይችልም። zip ያውጡ፣ ከዚያ ከተወጣው አቃፊ ውስጥ Leafen ይክፈቱ።",
     "folderLocked": "ይህ ተጠቃሚ Leafen የሚገኝበትን አቃፊ መቀየር ስለማይችል መተግበሪያው ራሱን ማዘመን አይችልም። አዲሱን ስሪት አውርደው በመተግበሪያዎች አቃፊ ውስጥ ያለውን Leafen በአዲሱ ስሪት ይተኩ።",
-    "folderLockedWindows": "ይህ ተጠቃሚ Leafen ያለበትን አቃፊ መቀየር ስለማይችል መተግበሪያው ራሱን ማዘመን አይችልም። አዲሱን zip ያውርዱ እና አቃፊውን በLeafen አቃፊ ምትክ ያስቀምጡ።"
+    "folderLockedWindows": "ይህ ተጠቃሚ Leafen ያለበትን አቃፊ መቀየር ስለማይችል መተግበሪያው ራሱን ማዘመን አይችልም። አዲሱን zip ያውርዱ እና አቃፊውን በLeafen አቃፊ ምትክ ያስቀምጡ።",
+    "byHand": "አዲስ የLeafen ስሪት ወጥቷል። ከማውረድ ገጹ ያግኙትና ይጫኑት።",
+    "openDownload": "የማውረድ ገጹን ይክፈቱ"
   },
   "tray": {
     "serving": "ይህ የስራ ቦታ በአገልጋይነት እየሰራ ነው",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "ከዚህ ገጽ መውጣት እንደሚፈልጉ እርግጠኛ ነዎት?",
     "leave": "ከገጹ ይውጡ",
-    "stay": "በገጹ ይቆዩ"
+    "stay": "በገጹ ይቆዩ",
+    "useCamera": "{{site}} ካሜራዎን እንዲጠቀም ይፍቀዱለት?",
+    "useMicrophone": "{{site}} ማይክሮፎንዎን እንዲጠቀም ይፍቀዱለት?",
+    "useCameraAndMicrophone": "{{site}} ካሜራዎንና ማይክሮፎንዎን እንዲጠቀም ይፍቀዱለት?",
+    "shareScreen": "{{site}} ማያ ገጽዎን እንዲያጋራ ይፍቀዱለት?",
+    "allow": "ፍቀድ",
+    "dontAllow": "አትፍቀድ"
   },
   "fatal": {
     "windowFailed": "Leafen መስኮቱን ሊከፍት አልቻለም፦ {{error}}",
-    "webviewMissing": "Leafen መስኮቱን ለመክፈት Microsoft Edge WebView2 Runtime ያስፈልገዋል። የሚያቀርበውን ገጽ ለመክፈት እሺ ይምረጡ፣ ይጫኑት እና Leafenን እንደገና ይክፈቱ።"
+    "webviewMissing": "Leafen መስኮቱን ለመክፈት Microsoft Edge WebView2 Runtime ያስፈልገዋል። የሚያቀርበውን ገጽ ለመክፈት እሺ ይምረጡ፣ ይጫኑት እና Leafenን እንደገና ይክፈቱ።",
+    "sandboxTitle": "Leafen በዚህ ኮምፒውተር ላይ መስኮቱን መክፈት አይችልም",
+    "sandboxWhy": "የLeafen መስኮት እርስዎ የሚያስገቧቸው ጣቢያዎችና ሌሎች ሰዎች የሠሩት መተግበሪያዎች ያሉ የድር ገጾችን ያሳያል። እነሱን ከፋይሎችዎ ርቆ በሳንድቦክስ ውስጥ ያቆያቸዋል። ይህ ኮምፒውተር ለLeafen ያንን ሳንድቦክስ እንዲሠራ አይፈቅድም፣ ስለዚህ Leafen አልተከፈተም።",
+    "sandboxDeb": "በምትኩ ከማውረድ ገጹ .deb ይጫኑ። እሱ ሳንድቦክሱን ያዘጋጃል። የLeafen ውሂብዎ እንዳለ ይቆያል።",
+    "sandboxGuide": "የመጫኛ መመሪያው በዚህ ስርዓት ላይ ምን ማድረግ እንዳለብዎ ይነግራል።",
+    "sandboxMissing": "የLeafen መስኮት እርስዎ የሚያስገቧቸው ጣቢያዎችና ሌሎች ሰዎች የሠሩት መተግበሪያዎች ያሉ የድር ገጾችን ያሳያል። እነሱን ከፋይሎችዎ ርቆ በሳንድቦክስ ውስጥ ያቆያቸዋል። ሳንድቦክሱ {{programs}} ይፈልጋል፤ ይህ ኮምፒውተር እነዚህን ስለሌለው Leafen አልተከፈተም።",
+    "sandboxInstall": "{{programs}}ን በዚህ ስርዓት የጥቅል አስተዳዳሪ ይጫኑ፣ ከዚያም Leafenን እንደገና ይክፈቱ።",
+    "openInstallGuide": "የመጫኛ መመሪያውን ይክፈቱ"
   },
   "systemAsk": {
     "location": "Leafen የእርስዎን አካባቢ የሚጠቀመው ለአንድ ቦታ “የአሁኑ አካባቢ”ን ሲመርጡ ብቻ ነው።",

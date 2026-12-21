@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"errors"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -18,8 +19,9 @@ func contextTeam(me caller, channel store.Channel) string {
 
 // conversationObject is a conversation as conversations.list and .info
 // show it to one person, in its contract's shape
-// (contracts/messenger-conversations-wire.json) — its newest message put on
-// it (latestOn) by the answers that carry it.
+// (contracts/messenger-conversations-wire.json) — its newest message, or
+// when it came, put on it by the answers that carry it (latestOn,
+// conversationsPage).
 func conversationObject(me caller, channel store.Channel, people map[int64]store.Person) conversationWire {
 	object := conversationWire{
 		ID:            channel.ID,
@@ -35,7 +37,7 @@ func conversationObject(me caller, channel store.Channel, people map[int64]store
 		IsMPIM:        channel.Kind == "mpim",
 		ContextTeamID: contextTeam(me, channel),
 		IsOrgShared:   channel.OrgWide || len(channel.Workspaces) > 1,
-		NumMembers:    channel.Members,
+		NumMembers:    &channel.Members,
 		IsStarred:     channel.Starred,
 		LastRead:      store.TS(channel.LastRead),
 	}
@@ -144,72 +146,39 @@ func channelSettings(me caller, channel store.Channel, object *conversationWire)
 	}
 }
 
-// listAnswer is conversations.list's answer: the conversations listed,
-// each with its newest message.
-func (w *web) listAnswer(ctx context.Context, me caller, channels []store.Channel, people map[int64]store.Person) (slackapi.Result, error) {
-	objects := make([]conversationWire, len(channels))
-	at := make([]*conversationWire, len(channels))
-	for one, channel := range channels {
-		objects[one] = conversationObject(me, channel, people)
-		at[one] = &objects[one]
-	}
-	if err := w.latestOn(ctx, me, channels, at); err != nil {
-		return nil, err
-	}
-	if err := w.unreadOn(ctx, me, channels, at); err != nil {
-		return nil, err
-	}
-	return slackapi.Answer(conversationsListAnswer{Channels: objects}), nil
-}
-
 // joinedAnswer is conversations.join's answer: the channel as joined, with
 // its newest message, and whether the caller was in it already.
 func (w *web) joinedAnswer(ctx context.Context, me caller, channel store.Channel, already bool) (slackapi.Result, error) {
 	object := conversationObject(me, channel, nil)
-	if err := w.latestOn(ctx, me, []store.Channel{channel}, []*conversationWire{&object}); err != nil {
+	if err := w.latestOn(ctx, me, channel, &object); err != nil {
 		return nil, err
 	}
 	return slackapi.Answer(conversationsJoinAnswer{Channel: object, AlreadyInChannel: already}), nil
 }
 
-// latestOn puts on conversation objects their conversations' newest
-// messages, as conversations.list, .info and .join answer them.
-func (w *web) latestOn(ctx context.Context, me caller, channels []store.Channel, objects []*conversationWire) error {
-	pks := []int64{}
-	for _, channel := range channels {
-		if channel.Latest > 0 {
-			pks = append(pks, channel.PK)
-		}
-	}
-	if len(pks) == 0 {
+// latestOn puts on a conversation object its newest message and when it
+// came, as conversations.info and .join answer them.
+func (w *web) latestOn(ctx context.Context, me caller, channel store.Channel, object *conversationWire) error {
+	if object.LatestTS = latestTS(channel); object.LatestTS == "" {
 		return nil
 	}
-	latest, err := me.data.LatestMessages(ctx, pks)
+	message, err := me.data.Message(ctx, channel.PK, channel.Latest)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	page := make([]store.Stored, 0, len(latest))
-	for _, message := range latest {
-		page = append(page, message)
-	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, usersOf(page))
+	people, err := me.data.PeopleByPK(ctx, me.workspace, usersOf([]store.Stored{message}))
 	if err != nil {
 		return err
 	}
-	records := make([]messageWire, len(channels))
-	for at, channel := range channels {
-		if message, ok := latest[channel.PK]; ok {
-			records[at] = messageRecord(message, people, me.workspace.ID)
-			w.filesOn(ctx, message, &records[at], people)
-		}
-	}
+	records := []messageWire{messageRecord(message, people, me.workspace.ID)}
+	w.filesOn(ctx, message, &records[0], people)
 	if err := writersTeams(ctx, me.data, people, records); err != nil {
 		return err
 	}
-	for at, channel := range channels {
-		if _, ok := latest[channel.PK]; ok {
-			objects[at].Latest = &records[at]
-		}
-	}
+	records[0].goesOut()
+	object.Latest = &records[0]
 	return nil
 }

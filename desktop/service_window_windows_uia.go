@@ -62,7 +62,6 @@ const (
 	uiaFocusableProperty     = 30009
 	uiaEnabledProperty       = 30010
 	uiaAutomationIDProperty  = 30011
-	uiaHelpTextProperty      = 30013
 	uiaButtonControlType     = 50000
 	uiaTitleBarControlType   = 50037
 	variantInt               = 3  // VT_I4

@@ -46,6 +46,21 @@
 .m-canvas-pick {
   width: min(560px, 92vw);
 }
+/* Slack's widths, its 28s inside: "탭 추가" 950, "캔버스 첨부" 650; "탭 추가"
+   622 high whatever it lists (its 21 and 24 inside), its list taking what is left. */
+.m-canvas-pick.m-tab-pick {
+  display: flex;
+  flex-direction: column;
+  width: min(894px, calc(100vw - 96px));
+  height: min(577px, calc(100vh - 141px));
+}
+.m-tab-pick .m-canvas-pick-list {
+  flex: 1;
+  max-height: none;
+}
+.m-canvas-pick.m-attach-pick {
+  width: min(594px, calc(100vw - 96px));
+}
 .m-canvas-pick-list {
   max-height: 50vh;
   overflow-y: auto;
@@ -59,71 +74,58 @@
   display: flex;
   padding-block-start: 12px;
 }
-.m-canvas-share {
-  width: min(560px, 92vw);
+/* "리스트에 추가"'s: a new list at its start, cancel and add at its end. */
+.m-canvas-pick-foot > .m-modal-buttons {
+  margin-block-start: 0;
+  margin-inline-start: auto;
 }
-.m-canvas-share > .m-dialog-head,
+.m-canvas-pick-list > button[aria-selected="true"] {
+  background: var(--m-selected);
+}
+/* "리스트에 추가", as Slack's: a tall window of 520 whose head and foot are
+   ruled off, its search across it under the head and its lists in a fixed
+   400 between, a shorter screen taking it in whole. */
+.m-modal.m-list-pick {
+  width: min(520px, calc(100% - 40px));
+  padding: 0;
+}
+.m-list-pick > .m-dialog-head {
+  padding: 21px 28px 21px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-list-pick > .m-dms-find {
+  height: 36px;
+  margin: 10px 16px 16px;
+  padding: 0 12px;
+  gap: 10px;
+}
+.m-list-pick > .m-dms-find input {
+  font-size: 15px;
+}
+.m-list-pick > .m-canvas-pick-list {
+  height: min(400px, calc(100vh - 290px));
+  max-height: none;
+}
+.m-list-pick > .m-canvas-pick-list > button {
+  padding: 8px 28px;
+  border-radius: 0;
+}
+.m-list-pick > .m-canvas-pick-foot {
+  padding: 24px 28px;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-list-pick > .m-canvas-pick-foot button {
+  min-width: 80px;
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px;
+  font: 700 15px var(--m-font);
+}
+.m-list-pick .m-empty {
+  padding: 0 28px;
+}
 .m-wf-publish > .m-dialog-head {
   margin-bottom: 12px;
-}
-.m-canvas-share-to {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-}
-.m-canvas-share-to:focus-within {
-  border-color: var(--m-link);
-}
-.m-canvas-share-to > input {
-  flex: 1 1 160px;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--m-text-bright);
-}
-.m-canvas-share-found > button:is(:hover, :first-child) {
-  border-radius: 6px;
-  background: var(--m-hover);
-}
-.m-canvas-share-found {
-  display: flex;
-  flex-direction: column;
-  max-height: 240px;
-  overflow-y: auto;
-}
-.m-canvas-share-found > button,
-.m-canvas-share-list > li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 4px;
-  text-align: left;
-}
-.m-canvas-share-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.m-canvas-share-list > li > span:nth-child(2) {
-  flex: 1;
-}
-.m-canvas-share-link {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-/* Narrow, the choice gives way and the button keeps its words on a line. */
-.m-canvas-share-link > select {
-  min-inline-size: 0;
-}
-.m-canvas-share-link > button {
-  flex: none;
-  white-space: nowrap;
 }
 /* A canvas or a list linked to: under the message, and in the box before it goes. */
 .m-given-card {
@@ -356,6 +358,8 @@
   text-decoration: underline;
 }
 .m-given-head .m-outline.m-small {
+  flex: none;
+  white-space: nowrap;
   block-size: 28px;
   padding-block: 0 1px;
   padding-inline: 12px;
@@ -370,12 +374,19 @@
   inset-inline-start: auto;
 }
 
+/* On a phone its name has the room: when it was edited is in its history. */
+@media (max-width: 767px) {
+  .m-given-edited {
+    display: none;
+  }
+}
+
 /* Its details beside it. */
 .m-given-details {
   flex: none;
   display: flex;
   flex-direction: column;
-  inline-size: 414px;
+  inline-size: min(414px, max(330px, 40%));
   min-height: 0;
   border-inline-start: 1px solid var(--m-line);
   background: var(--m-view);
@@ -446,4 +457,17 @@
   inset-block-start: auto;
   inset-inline-end: 0;
   inset-inline-start: auto;
+}
+/* A canvas or a list the reader can't open: why, and asking for access
+   (AskAccess.tsx). */
+.m-ask-access {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: auto;
+  text-align: center;
+}
+.m-ask-access .m-empty {
+  margin: 0;
 }

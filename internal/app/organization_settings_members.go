@@ -270,7 +270,8 @@ func loadOrganizationSettingsMembersByIDs(
 		member := organizationSettingsMember{
 			ID: row.ID, UserID: row.UserID, DisplayName: row.DisplayName, Email: row.Email,
 			Avatar: row.Avatar, Role: row.Role, Status: row.Status,
-			AdminRoles:                  effectiveOrganizationAdminRoles(row.Role, adminRoles[row.UserID]),
+			AdminRoles:                  effectiveOrganizationAdminRoles(row.Role, adminRoles[row.UserID].all()),
+			GroupAdminRoles:             adminRoles[row.UserID].byGroupAlone(row.Role),
 			RequiresContentReassignment: row.OwnsContent == 1, TwoStep: row.TwoStep == 1,
 			CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		}

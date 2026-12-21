@@ -21,6 +21,8 @@ import (
 
 func init() {
 	for method, one := range map[string]asking{
+		"apps.auth.external.clientSecret.add":       {ko: "앱이 외부 서비스에 쓰는 비밀 바꾸기", en: "Change the secret an app uses with an external service", once: true, about: (*question).ownApp},
+		"apps.auth.external.start":                  {ko: "앱에서 외부 서비스에 로그인", en: "Log in to an external service for an app", about: (*question).ownApp},
 		"admin.audit.anomaly.allow.updateItem":      {ko: "이상 징후 허용 목록 바꾸기", en: "Change the anomaly allow list", once: true, about: (*question).anomalyList},
 		"admin.functions.permissions.set":           {ko: "함수를 쓸 수 있는 사람 바꾸기", en: "Change who may use a function", about: (*question).functionAccess},
 		"admin.apps.permissions.set":                {ko: "앱을 쓸 수 있는 사람 바꾸기", en: "Change who may use an app", kind: "admin.apps.permissions", about: (*question).appAccess},
@@ -32,7 +34,7 @@ func init() {
 		"admin.legalHolds.update":                   {ko: "법적 보존 바꾸기", en: "Change a legal hold", once: true, about: (*question).holdChanged},
 		"admin.conversations.removeCustomRetention": {ko: "채널 메시지 보존 기간을 워크스페이스 설정으로 되돌리기", en: "Have a channel keep messages as the workspace does", once: true, about: (*question).retentionRemoved},
 		"admin.conversations.disconnectShared":      {ko: "공유 채널 연결 해제", en: "Disconnect a shared channel", about: (*question).disconnected},
-		"admin.dlp.rules.set":                       {ko: "데이터 유출 방지 규칙 바꾸기", en: "Change a DLP rule", about: (*question).dlpChanged},
+		"admin.dlp.rules.set":                       {ko: "데이터 손실 방지 규칙 바꾸기", en: "Change a DLP rule", about: (*question).dlpChanged},
 		"admin.emoji.add":                           {ko: "사용자 지정 이모티콘 추가", en: "Add a custom emoji", kind: "emoji.add", about: (*question).adminEmoji},
 	} {
 		adminQuestions[method] = one
@@ -130,7 +132,7 @@ func (asked *question) appAccess() error {
 	handles := []string{}
 	for _, id := range groups {
 		if group, err := me.data.Usergroup(asked.ctx, me.workspace.Org, id); err == nil {
-			handles = append(handles, "@"+short(group.Handle, 80))
+			handles = append(handles, groupCalled(group))
 		}
 	}
 	if len(handles) > 0 {
@@ -244,7 +246,7 @@ func (asked *question) barrierChanged() error {
 	}
 	handle := func(id string) string {
 		if group, err := asked.me.data.Usergroup(asked.ctx, asked.me.workspace.Org, id); err == nil {
-			return "@" + short(group.Handle, 80)
+			return groupCalled(group)
 		}
 		return id
 	}
@@ -410,7 +412,7 @@ func (asked *question) dlpChanged() error {
 	if err := asked.administers(); err != nil {
 		return err
 	}
-	rules, err := asked.me.data.DLPRules(asked.ctx, asked.me.workspace.Org)
+	rules, err := asked.me.data.DLPRules(asked.ctx, asked.me.workspace.Org, asked.web.alertsSince())
 	if err != nil {
 		return err
 	}
@@ -435,4 +437,38 @@ func (asked *question) adminEmoji() error {
 		return err
 	}
 	return asked.emoji()
+}
+
+// alert asks about settling what a rule found in a message, a file or a
+// canvas.
+func (asked *question) alert() error {
+	if err := asked.administers(); err != nil {
+		return err
+	}
+	what := arg(asked.call, "action")
+	if what == "dismiss" {
+		return errNothingToAsk
+	}
+	id, _ := strconv.ParseInt(arg(asked.call, "alert_id"), 10, 64)
+	one, err := asked.me.data.DLPAlertByID(asked.ctx, asked.me.workspace.Org, id, asked.web.alertsSince())
+	if err != nil {
+		return found(err, "alert_not_found")
+	}
+	korean, english := "메시지를", "message"
+	if one.File != 0 {
+		korean, english = "파일을", "file"
+		if file, err := asked.me.data.FileByPK(asked.ctx, one.File); err == nil {
+			if asked.to = quoted(cmpOr(file.Title, file.Name)); file.Filetype == store.CanvasFiletype {
+				korean, english = "캔버스를", "canvas"
+			}
+		}
+	}
+	switch what {
+	case "delete":
+		asked.final = true
+		asked.add("%[1]s 모든 사람에게서 영구 삭제합니다.", "Deletes the %[2]s for everyone, for good.", korean, english)
+	case "restore":
+		asked.add("숨긴 %[1]s 다시 보이게 합니다.", "Shows the hidden %[2]s again.", korean, english)
+	}
+	return nil
 }

@@ -181,6 +181,9 @@
     "acknowledge": "Confirmer",
     "deadlineAcknowledged": "Confirmé",
     "acknowledgeFailed": "Impossible de confirmer. Réessayez.",
+    "appCallsLost_one": "{{count}} appel jamais exécuté",
+    "appCallsLost_many": "{{count}} appels jamais exécutés",
+    "appCallsLost_other": "{{count}} appels jamais exécutés",
     "addressFixes": "Vous restez connecté·e. Passez à la nouvelle adresse : {{list}}",
     "quickAddressCut": "Coupé : les appareils et téléphones connectés à l’ancienne adresse, les invitations et liens de page envoyés avec elle, et les agents externes. Envoyez la nouvelle adresse aux personnes concernées et, à celles sans mot de passe, un code d’appareil depuis Serveur → Utilisateurs ; les agents se reconnectent. Une adresse fixe choisie dans Serveur → Accès depuis l’extérieur reste la même d’un redémarrage à l’autre.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "La connexion avec <page>{{title}}</page> nécessite l’ajout de la nouvelle URI de redirection du serveur chez le fournisseur : d’ici là, les connexions passent par l’ancienne adresse",
       "appRevoked": "<page>{{title}}</page> a été révoquée par son catalogue et arrêtée",
       "appStopped": "<page>{{title}}</page> dépassait sans cesse son budget et a été arrêtée",
+      "appCallsLost": "<page>{{title}}</page> a été arrêtée pendant une semaine : les appels de webhook qu’elle avait reçus n’ont jamais été exécutés et ont été effacés",
       "appNotice": "<page>{{title}}</page> vous a envoyé un avis",
       "system": "<page>{{title}}</page>",
       "appRequest": "Quelqu’un a demandé l’application <page>{{title}}</page>",

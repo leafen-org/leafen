@@ -23,13 +23,41 @@ func (api *API) record(ctx context.Context, q querier, person member, item *file
 	if person.UserID == "" {
 		return nil
 	}
+	return keepActivity(ctx, q, person.UserID, item, action, detail, places...)
+}
+
+// recordMoved writes that an item went from a folder to another by what
+// someone did to it otherwise — its ownership given to another puts it in
+// their My Drive, taken out of someone's folder it goes to its owner's —, the
+// drive's own doing, as Google tells it: to who had it as taken out of where
+// it was, to who has it now as put where it is.
+func recordMoved(ctx context.Context, q querier, item *file, from, to string) error {
+	detail := map[string]any{}
+	for kind, id := range map[string]string{"removedParents": from, "addedParents": to} {
+		var name string
+		if err := q.QueryRowContext(ctx, `SELECT name FROM files WHERE id = ?`, id).Scan(&name); err != nil {
+			return err
+		}
+		detail[kind] = []any{driveItemRef(id, name)}
+	}
+	// Told in the folder it left too, whose history is read by what was in it; and in the other's My Drive.
+	found, err := topOf(ctx, q, to)
+	if err != nil {
+		return err
+	}
+	return keepActivity(ctx, q, "", item, "move", detail, found)
+}
+
+// keepActivity writes an action into the histories it belongs to, its actor
+// "" for the drive itself.
+func keepActivity(ctx context.Context, q querier, actor string, item *file, action string, detail map[string]any, places ...string) error {
 	text, err := json.Marshal(detail)
 	if err != nil {
 		return err
 	}
 	now := Now()
 	written, err := q.ExecContext(ctx, `INSERT INTO activities (time, actor_id, file_id, parent_id, drive_id, title, mime_type, action, detail)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, now, person.UserID, item.ID, item.Parent, item.Drive, item.Name, item.MimeType, action, string(text))
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, now, nilIfEmpty(actor), item.ID, item.Parent, item.Drive, item.Name, item.MimeType, action, string(text))
 	if err != nil {
 		return err
 	}

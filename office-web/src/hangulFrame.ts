@@ -11,6 +11,7 @@
 // The frame's one script, as this build has it: the page's rules allow it by
 // the hash of the same file, which the build also puts beside the page.
 import script from "../public/hangul-frame.js?raw";
+import { handFiles } from "@leafen/shared-web/frameFiles";
 import { readOnce } from "./readOnce";
 
 /** Opens the studio in a frame already in the page: `address` is where its page is on the server. */
@@ -30,27 +31,11 @@ export async function openStudioFrame(frame: HTMLIFrameElement, address: URL): P
     window.addEventListener("message", hear);
   });
   const { port1, port2 } = new MessageChannel();
-  port1.onmessage = (event: MessageEvent<{ id: number; name: string }>) => void hand(port1, folder, event.data);
-  frame.contentWindow?.postMessage({ leafenStudioFiles: { at: folder, search: address.search } }, "*", [port2]);
+  // One the page reads meanwhile itself, rhwp's WebAssembly, comes once for both.
+  handFiles(port1, folder, (address) => readOnce(address));
+  // Light or dark as the page is: the studio would go by the device (public/hangul-frame.js).
+  const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  frame.contentWindow?.postMessage({ leafenStudioFiles: { at: folder, search: address.search, theme } }, "*", [port2]);
   await opened;
 }
 
-/** Reads one file of the studio's folder the frame asked for and hands it over as it comes: its status first, then its parts, then its end. */
-async function hand(port: MessagePort, folder: string, { id, name }: { id: number; name: string }): Promise<void> {
-  try {
-    // Only a file of the studio's own folder, whatever the frame writes.
-    const address = new URL(String(name), folder);
-    if (!address.href.startsWith(folder) || address.search || address.hash) throw new Error("not the studio's");
-    // One the page reads meanwhile itself, rhwp's WebAssembly, comes once for both.
-    const answer = await readOnce(address.href);
-    port.postMessage({ id, status: answer.status, type: answer.headers.get("Content-Type") ?? "" });
-    const reader = answer.body?.getReader();
-    for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
-      const bytes = part.value.byteOffset === 0 && part.value.byteLength === part.value.buffer.byteLength ? part.value.buffer : part.value.slice().buffer;
-      port.postMessage({ id, part: bytes }, [bytes]);
-    }
-    port.postMessage({ id, end: true });
-  } catch {
-    port.postMessage({ id, failed: true });
-  }
-}

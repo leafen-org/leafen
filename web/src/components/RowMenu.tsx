@@ -306,7 +306,7 @@ function PageRowMenu({
   async function exportPage(choice: PageExportChoice, signal: AbortSignal) {
     const adapter = await withLoadDeadline(() => import("./nativeExport"));
     signal.throwIfAborted();
-    const database = exportDatabase && { id: exportDatabase.id, title: exportDatabase.title, workspaceId: page.workspaceId,
+    const database = exportDatabase && { id: exportDatabase.id, title: titleWithClosedMentions(exportDatabase.title), workspaceId: page.workspaceId,
       inline: Boolean(inlineDatabase) || exportDatabase.linked === true };
     await adapter.exportMenuChoice(page, database || null, choice, { session, signal });
     // A file comes down with its window closing and no notice; a PDF says its print window opened, if one did.

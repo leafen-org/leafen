@@ -143,8 +143,17 @@ func (api *API) move(ctx context.Context, q querier, person member, item *file, 
 	}
 	moved := *item
 	moved.Parent = sql.NullString{String: parent.ID, Valid: true}
-	if err := api.record(ctx, q, person, &moved, "move", map[string]any{
-		"addedParents": []any{driveItemRef(parent.ID, parent.Name)}, "removedParents": []any{driveItemRef(current, before)}}, left); err != nil {
+	detail := map[string]any{"addedParents": []any{driveItemRef(parent.ID, parent.Name)}, "removedParents": []any{driveItemRef(current, before)}}
+	if unorganized {
+		// Where it goes isn't the person's doing but the drive's, as the
+		// original tells both: taken out, in the folder; put in, in its owner's My Drive.
+		if err := writeLog(ctx, q, changesLogged(person, &moved, "move", detail)...); err != nil {
+			return "", err
+		}
+		if err := recordMoved(ctx, q, item, current, parent.ID); err != nil {
+			return "", err
+		}
+	} else if err := api.record(ctx, q, person, &moved, "move", detail, left); err != nil {
 		return "", err
 	}
 	if parent.Drive == item.Drive {

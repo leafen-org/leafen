@@ -161,6 +161,8 @@
         { "goName": "organizationSettingsActionOwnerTransfer", "tsName": "ownerTransfer", "value": "owner_transfer" },
         { "goName": "organizationSettingsActionAdminRoleAdd", "tsName": "adminRoleAdd", "value": "admin_role_add" },
         { "goName": "organizationSettingsActionAdminRoleRemove", "tsName": "adminRoleRemove", "value": "admin_role_remove" },
+        { "goName": "organizationSettingsActionAdminGroupAdd", "tsName": "adminGroupAdd", "value": "admin_group_add" },
+        { "goName": "organizationSettingsActionAdminGroupRemove", "tsName": "adminGroupRemove", "value": "admin_group_remove" },
         { "goName": "organizationSettingsActionFeedRetention", "tsName": "feedRetention", "value": "feed_retention" },
         { "goName": "organizationSettingsActionAnalyticsRetention", "tsName": "analyticsRetention", "value": "analytics_retention" },
         { "goName": "organizationSettingsActionRename", "tsName": "rename", "value": "rename" }
@@ -470,6 +472,7 @@
         { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "OrganizationRole" },
         { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "OrganizationMemberStatus" },
         { "goName": "AdminRoles", "jsonName": "adminRoles", "goType": "[]string", "tsType": "OrganizationAdminRole[]" },
+        { "goName": "GroupAdminRoles", "jsonName": "groupAdminRoles", "goType": "[]string", "tsType": "OrganizationAdminRole[]" },
         { "goName": "CanManageLifecycle", "jsonName": "canManageLifecycle", "goType": "bool", "tsType": "boolean" },
         { "goName": "CanManageRole", "jsonName": "canManageRole", "goType": "bool", "tsType": "boolean" },
         { "goName": "CanManageAdminRoles", "jsonName": "canManageAdminRoles", "goType": "bool", "tsType": "boolean" },
@@ -541,6 +544,16 @@
       ]
     },
     {
+      "goName": "organizationSettingsAdminGroup",
+      "tsName": "OrganizationSettingsAdminGroup",
+      "fields": [
+        { "goName": "GroupID", "jsonName": "groupId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "OrganizationAdminRole" },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
       "goName": "organizationSettingsSnapshotResponse",
       "tsName": "OrganizationSettingsSnapshot",
       "fields": [
@@ -550,6 +563,7 @@
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
         { "goName": "MembersNextCursor", "jsonName": "membersNextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "AdminRoleMembers", "jsonName": "adminRoleMembers", "goType": "[]organizationSettingsMember", "tsType": "OrganizationSettingsMember[]" },
+        { "goName": "AdminGroups", "jsonName": "adminGroups", "goType": "[]organizationSettingsAdminGroup", "tsType": "OrganizationSettingsAdminGroup[]" },
         { "goName": "Groups", "jsonName": "groups", "goType": "[]organizationSettingsGroup", "tsType": "OrganizationSettingsGroup[]" },
         { "goName": "Domains", "jsonName": "domains", "goType": "[]organizationSettingsDomain", "tsType": "OrganizationSettingsDomain[]" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
@@ -623,6 +637,7 @@
         { "goName": "Organization", "jsonName": "organization", "goType": "*organizationSettingsSummary", "tsType": "OrganizationSettingsSummary | null" },
         { "goName": "Members", "jsonName": "members", "goType": "[]organizationSettingsMember", "tsType": "OrganizationSettingsMember[]" },
         { "goName": "Group", "jsonName": "group", "goType": "*organizationSettingsGroup", "tsType": "OrganizationSettingsGroup | null" },
+        { "goName": "AdminGroups", "jsonName": "adminGroups", "goType": "[]organizationSettingsAdminGroup", "tsType": "OrganizationSettingsAdminGroup[]", "optional": true },
         { "goName": "DeletedID", "jsonName": "deletedId", "goType": "string", "tsType": "string" },
         { "goName": "Receipt", "jsonName": "receipt", "goType": "organizationSettingsMutationReceipt", "tsType": "OrganizationSettingsMutationReceipt" }
       ]

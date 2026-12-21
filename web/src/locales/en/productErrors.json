@@ -672,6 +672,8 @@
     "currentPasswordNext": "If you forgot it, log out and reset it from the login page.",
     "code": "The code is wrong or was already used.",
     "codeNext": "Enter the code your authenticator app shows now.",
+    "twoStepUnreadable": "This server can’t check 2-step codes now: its settings key is missing or isn’t the one they were saved with.",
+    "twoStepUnreadableNext": "Log in with a recovery code, or tell the server’s administrator — leafen lost-settings-key on the server says what to do.",
     "recoveryCode": "The recovery code is wrong or was already used.",
     "recoveryCodeNext": "Enter a recovery code you haven’t used.",
     "accountDeactivated": "This account has been disabled by the server’s administrator.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Use another name, or choose the option that’s already there.",
     "optionsInUseLeftOut": "This change leaves out options that pages use.",
     "keepOptionsOrDeleteOneByOne": "Keep those options, or delete them one at a time from each option’s menu.",
-    "optionsRefusedUntilKeptOrDeleted": "Trying it again as it is is refused for the same reason."
+    "optionsRefusedUntilKeptOrDeleted": "Trying it again as it is is refused for the same reason.",
+    "providerEmailUnverified": "The login provider doesn’t say this email address is verified.",
+    "providerEmailUnverifiedNext": "Ask your administrator to have the provider send it as verified, or to add you through the company directory."
   }
 }

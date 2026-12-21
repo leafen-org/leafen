@@ -7,23 +7,30 @@ import type { Entity } from "./WorkObject";
 import { unfurledInto } from "./kit/MessageKit";
 import { useContext, useState, type SyntheticEvent } from "react";
 
-import { serverPath } from "@leafen/shared-web/serverOrigin";
-
 import { Confirm } from "./Confirm";
 import * as I from "./icons";
+import { Picture } from "./OutsidePicture";
+import { SelectField } from "./SelectField";
 import { PeopleContext } from "./usePeople";
 import type { Words } from "./words";
 import { useMyPref } from "./myPrefs";
+import { linkTarget } from "./mrkdwn";
 
 export type Preview = { id: number; url: string; link: string; title: string; text: string; site: string; icon?: string; image?: string;
   // A Work Object an app unfurled the link as, and the app (WorkObject.tsx).
   entity?: Entity; app?: string };
 
-/** A preview's picture: the server's own signed address for the outside
- * one (a path on it, kept to the server the screens talk to), or none. */
-function picture(value: unknown): string | undefined {
-  if (typeof value !== "string" || !value) return undefined;
-  return value.startsWith("/") ? serverPath(value) : value;
+/** A preview's picture: where the server shows a page's own, or what an app
+ * or another server named. */
+const picture = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+
+/** The website a link is at. */
+function hostOf(link: string): string {
+  try {
+    return new URL(link).host;
+  } catch {
+    return link;
+  }
 }
 
 // A picture the server would not carry (an SVG icon) leaves its place empty.
@@ -50,12 +57,17 @@ export function previewsOf(attachments: unknown): Preview[] | undefined {
   return found.length > 0 ? found : undefined;
 }
 
-export function LinkCards(props: { t: Words; previews: Preview[]; mine: boolean; me: string; onRemove: (id: number, block: boolean) => void }) {
+/** What an administrator blocks with a preview they remove: its website's, or its own link's. */
+export type PreviewBlock = "" | "site" | "link";
+
+export function LinkCards(props: { t: Words; previews: Preview[]; mine: boolean; me: string; onRemove: (id: number, block: PreviewBlock) => void }) {
   const { t } = props;
   const [asking, setAsking] = useState<number | null>(null);
   // An administrator blocks the website's previews too, if they like.
   const admin = Boolean(useContext(PeopleContext).users[props.me]?.is_admin);
-  const [block, setBlock] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [block, setBlock] = useState<PreviewBlock>("");
+  const shut = () => (setAsking(null), setBlocking(false), setBlock(""));
   // 환경설정 › 메시지 및 미디어: linked websites' words and pictures (each on as it comes).
   const words = useMyPref("link_previews") !== "false";
   const pictures = useMyPref("link_images") !== "false";
@@ -65,28 +77,28 @@ export function LinkCards(props: { t: Words; previews: Preview[]; mine: boolean;
       {props.previews.filter((preview) => words || preview.image).map((preview) => (
         <div key={preview.id} className="m-link-card">
           {words && <div className="m-link-card-words">
-            {preview.title && (
-              <a className="m-link-card-title" href={preview.link} target="_blank" rel="noreferrer noopener">
+            {preview.title && (linkTarget(preview.link) ? (
+              <a className="m-link-card-title" href={linkTarget(preview.link)!} target="_blank" rel="noreferrer noopener">
                 {preview.title}
               </a>
-            )}
+            ) : <span className="m-link-card-title">{preview.title}</span>)}
             {preview.text && <p className="m-link-card-text">{preview.text}</p>}
             <span className="m-link-card-site">
-              {preview.icon && <img src={preview.icon} alt="" width={16} height={16} referrerPolicy="no-referrer" onError={hideBroken} />}
+              {preview.icon && <Picture address={preview.icon} alt="" width={16} height={16} onError={hideBroken} />}
               {preview.site}
             </span>
           </div>}
           {pictures && preview.image && (
             <span className="m-link-card-picture">
-              <img className="m-link-card-image" src={preview.image} alt="" referrerPolicy="no-referrer" loading="lazy" onError={hideBroken} />
+              <Picture className="m-link-card-image" address={preview.image} alt="" loading="lazy" onError={hideBroken} />
               <span className="m-link-card-pop" aria-hidden="true">
                 {preview.title && <strong>{preview.title}</strong>}
                 {preview.text && <span className="m-link-card-text">{preview.text}</span>}
                 <span className="m-link-card-site">
-                  {preview.icon && <img src={preview.icon} alt="" width={16} height={16} referrerPolicy="no-referrer" onError={hideBroken} />}
+                  {preview.icon && <Picture address={preview.icon} alt="" width={16} height={16} onError={hideBroken} />}
                   {preview.site}
                 </span>
-                <img className="m-link-card-big" src={preview.image} alt="" referrerPolicy="no-referrer" />
+                <Picture className="m-link-card-big" address={preview.image} alt="" />
               </span>
             </span>
           )}
@@ -101,20 +113,28 @@ export function LinkCards(props: { t: Words; previews: Preview[]; mine: boolean;
         <Confirm
           t={t}
           title={t("removePreviewTitle")}
-          yes={t(block ? "removeAndBlock" : "removePreviewYes")}
+          yes={t("removePreviewYes")}
+          off={blocking && !block}
           danger
-          onClose={() => (setAsking(null), setBlock(false))}
+          onClose={shut}
           onYes={() => {
-            props.onRemove(asking, admin && block);
-            setAsking(null);
-            setBlock(false);
+            props.onRemove(asking, admin && blocking ? block : "");
+            shut();
           }}
         >
           {admin && (
-            <label className="m-setting-tick">
-              <input type="checkbox" checked={block} onChange={(event) => setBlock(event.target.checked)} />
-              <span>{t("blockPreviews", { site: props.previews.find((one) => one.id === asking)?.site ?? "" })}</span>
-            </label>
+            <>
+              <label className="m-setting-tick">
+                <input type="checkbox" checked={blocking} onChange={(event) => setBlocking(event.target.checked)} />
+                <span>{t("blockPreviewsToo")}</span>
+              </label>
+              {blocking && (
+                <SelectField label={t("blockPreviewsToo")} placeholder={t("blockPreviewsPick")} value={block} onChange={(value) => setBlock(value as PreviewBlock)} options={[
+                  { value: "site", label: t("blockPreviewsSite", { site: hostOf(props.previews.find((one) => one.id === asking)?.url ?? "") }) },
+                  { value: "link", label: t("blockPreviewsLink") },
+                ]} />
+              )}
+            </>
           )}
         </Confirm>
       )}

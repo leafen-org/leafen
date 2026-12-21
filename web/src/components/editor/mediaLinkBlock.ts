@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { GraphBlock } from "@/contentGraph";
+import { pictureShownAt } from "@/lib/outsidePictures";
 import { createUrlMetadataApi } from "@/urlMetadataApi";
 import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -115,7 +116,9 @@ async function readLinkedPictureBox(adapter: NativeEditorGraphAdapter, blockId: 
 }
 
 /** A picture's own pixel size, read by loading it as the page would; null when it does not load. */
-function pictureSize(url: string, signal: AbortSignal) {
+async function pictureSize(address: string, signal: AbortSignal) {
+  const url = await pictureShownAt(address, signal);
+  if (!url || signal.aborted) return null;
   return new Promise<{ width: number; height: number } | null>((resolve) => {
     const image = new Image();
     const done = (size: { width: number; height: number } | null) => {

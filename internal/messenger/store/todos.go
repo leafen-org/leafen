@@ -23,12 +23,17 @@ type Todo struct {
 	CreatedAt    int64
 	CompletedAt  int64
 	// Text is the message's words, for the to-do's row; MessageGone says
-	// the message was deleted since.
+	// the message was deleted since; Writer is who wrote it (their ID), whom
+	// the reader may have hidden.
 	Text        string
 	MessageGone bool
-	// File is the file a to-do is of (a canvas's or a list's ⋮), and its kind.
-	File     string
-	FileType string
+	Writer      string
+	// File is the file a to-do is of (a canvas's or a list's ⋮), and its kind;
+	// Record, the list's item it is of.
+	File      string
+	FileType  string
+	FileTitle string
+	Record    string
 }
 
 // AddTodo makes a person's to-do; a message they have one on already takes
@@ -200,9 +205,11 @@ func (store *Store) todos(ctx context.Context, user int64, id string) ([]Todo, e
 func (store *Store) todosWhere(ctx context.Context, which string, user int64, id string, at int64) ([]Todo, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT t.id, t.title, t.status = 'completed', ifnull(t.due_at, 0), ifnull(t.snoozed_until, 0), ifnull(t.conversation, 0),
 		ifnull(c.id, ''), ifnull(t.ts, 0), t.created_at, ifnull(t.completed_at, 0), ifnull(m.text, ''),
-		t.conversation IS NOT NULL AND (m.id IS NULL OR m.deleted_at IS NOT NULL), ifnull(t.file, ''), ifnull(f.filetype, '')
+		t.conversation IS NOT NULL AND (m.id IS NULL OR m.deleted_at IS NOT NULL), ifnull(t.file, ''), ifnull(f.filetype, ''), ifnull(f.title, ''), ifnull(t.record, ''),
+		ifnull(u.id, '')
 		FROM todos AS t LEFT JOIN conversations AS c ON c.pk = t.conversation
 		LEFT JOIN messages AS m ON m.conversation = t.conversation AND m.ts = t.ts
+		LEFT JOIN users AS u ON u.pk = m.user
 		LEFT JOIN files AS f ON f.id = t.file
 		WHERE `+which+`
 		ORDER BY t.status = 'completed', t.completed_at DESC, t.due_at IS NULL, t.due_at, t.created_at`, user, id, at)
@@ -214,7 +221,7 @@ func (store *Store) todosWhere(ctx context.Context, which string, user int64, id
 	for rows.Next() {
 		todo := Todo{}
 		if err := rows.Scan(&todo.ID, &todo.Title, &todo.Done, &todo.DueAt, &todo.SnoozedUntil, &todo.Conversation, &todo.ChannelID, &todo.TS,
-			&todo.CreatedAt, &todo.CompletedAt, &todo.Text, &todo.MessageGone, &todo.File, &todo.FileType); err != nil {
+			&todo.CreatedAt, &todo.CompletedAt, &todo.Text, &todo.MessageGone, &todo.File, &todo.FileType, &todo.FileTitle, &todo.Record, &todo.Writer); err != nil {
 			return nil, err
 		}
 		todos = append(todos, todo)

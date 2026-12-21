@@ -34,10 +34,12 @@ var openidScopes = []string{"openid", "email", "profile"}
 // issuer is this server's messenger as an OpenID issuer.
 func (w *web) issuer() string { return w.origin() + strings.TrimSuffix(Prefix, "/") }
 
-// signingKey is the key id_tokens are signed with, made the first time.
+// signingKey is the key id_tokens are signed with, made the first time, and
+// again where the server's key no longer opens the one kept: apps read the
+// public half anew as they meet a key they don't know.
 func (w *web) signingKey(ctx context.Context, data *store.Store) (*rsa.PrivateKey, string, error) {
 	kid, kept, err := data.OIDCKey(ctx)
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrSealed) {
 		key, err := rsa.GenerateKey(rand.Reader, 2048)
 		if err != nil {
 			return nil, "", err
@@ -46,10 +48,12 @@ func (w *web) signingKey(ctx context.Context, data *store.Store) (*rsa.PrivateKe
 		if err != nil {
 			return nil, "", err
 		}
+		sealed, err := data.Seal(string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: raw})))
+		if err != nil {
+			return nil, "", err
+		}
 		kid = newSecret("", 8)
-		if err := data.Write(ctx, func(writer *store.Writer) error {
-			return writer.AddOIDCKey(kid, string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: raw})), w.now())
-		}); err != nil {
+		if err := data.Write(ctx, func(writer *store.Writer) error { return writer.AddOIDCKey(kid, sealed, w.now()) }); err != nil {
 			return nil, "", err
 		}
 		return key, kid, nil
@@ -178,7 +182,7 @@ func (w *web) openidToken(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		}
 	}
 	app, err := data.AppByClient(ctx, client)
-	if err != nil || secret != "" && store.HashToken(secret) != store.HashToken(app.ClientSecret) {
+	if err != nil || secret != "" && !app.ProvedBy(secret) {
 		return nil, slackapi.Refuse("invalid_client")
 	}
 	switch arg(call, "grant_type") {

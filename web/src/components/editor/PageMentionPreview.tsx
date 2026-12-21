@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useState } from "react";
 import { pagePlace, placeUnder, type Place } from "@/lib/pagePath";
 import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -216,7 +217,7 @@ function databaseCard(
     fallback: "database",
     location: holder ? (fullPage ? pagePlace(holder, pagesById) : placeUnder(holder.id, pagesById)) : [],
     // A full-page database goes by its page's name, as the sidebar shows it; one without a name of several sources by them.
-    title: (fullPage && holder ? pageNamesNow.title(holder) : database.title.trim())
+    title: (fullPage && holder ? pageNamesNow.title(holder) : titleWithClosedMentions(database.title).trim())
       || untitledPageDisplayTitle({ kind: "database", sourceTitles: database.sourceTitles }),
     named: fullPage ? holder : undefined,
     lines: [],
@@ -236,7 +237,7 @@ function dataSourceCard(
 ): MentionCard | null {
   const card = source ? databaseCard({ pageId: source.pageId, title: source.title, inTrash: source.inTrash }, pagesById, workspaceId) : null;
   if (!card || !source) return null;
-  const titled = source.title.trim();
+  const titled = titleWithClosedMentions(source.title).trim();
   return {
     ...card,
     icon: { icon: source.icon ?? "", iconType: (source.iconType || "none") as Page["iconType"], workspaceId },

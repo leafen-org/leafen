@@ -228,8 +228,7 @@ func validateNotionAdminAgentPermissionPrincipals(
 		}
 		params := dbx.Params{"workspaceId": workspaceID, "organizationId": organizationID}
 		in := notionAdminAgentInClause("[[id]]", kind, ids, params)
-		query := `SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[deleted_at]] IS NULL AND ` + in
+		query := `SELECT COUNT(*) FROM (` + leafen.WorkspaceGroupRowsSQL("{:workspaceId}", leafen.EveryWorkspaceGroup) + `) WHERE ` + in
 		if kind == "user" {
 			in = notionAdminAgentInClause("[[user]].[[id]]", kind, ids, params)
 			query = `SELECT COUNT(*) FROM {{users}} [[user]]

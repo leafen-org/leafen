@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -364,7 +365,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   if (phone) {
     return createPortal(draft ? drafted(
       <>
-        <PhonePageLayoutBuilder rootRef={root} escapeRef={phoneEscape} title={title || untitledPageDisplayTitle("database")} layout={draft} onLayout={setDraft} canvas={canvas}
+        <PhonePageLayoutBuilder rootRef={root} escapeRef={phoneEscape} title={titleWithClosedMentions(title) || untitledPageDisplayTitle("database")} layout={draft} onLayout={setDraft} canvas={canvas}
           properties={shownProperties} editing={draftEditing} onAddProperty={addProperty} onNewProperty={onNewProperty} onPropertyMenu={madeProperty.open} onNewRelation={onNewRelation}
           candidates={addCandidates} busy={busy} canReset={saved.revision !== 0}
           onApply={() => void apply()} onReset={() => void reset()} onLeave={() => void leave()}
@@ -392,7 +393,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
       <div className={styles.bar}>
         <span />
         <div className={styles.barTitle}>
-          <span className={styles.barName}><DatabaseCylinderIcon size="regular" aria-hidden="true" /><span>{title || untitledPageDisplayTitle("database")}</span></span>
+          <span className={styles.barName}><DatabaseCylinderIcon size="regular" aria-hidden="true" /><span>{titleWithClosedMentions(title) || untitledPageDisplayTitle("database")}</span></span>
           <button ref={previewButton} type="button" className={styles.previewPicker} aria-haspopup="menu" disabled={previewRows.length === 0}
             onClick={() => { setPreviewQuery(""); setMenu({ kind: "preview" }); }} data-layout-preview-picker>
             {t("previewOf", { title: row?.title || untitledPageDisplayTitle(row ?? "page") })}<ChevronDown size="tiny" aria-hidden="true" />

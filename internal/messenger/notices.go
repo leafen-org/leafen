@@ -299,8 +299,8 @@ type told struct {
 var (
 	mentionText = regexp.MustCompile(`<@([A-Z0-9]+)(?:\|[^>]*)?>`)
 	specialText = regexp.MustCompile(`<!(here|channel|everyone)(?:\|[^>]*)?>`)
-	groupText   = regexp.MustCompile(`<!subteam\^(S[A-Z0-9]+)(?:\|[^>]*)?>`)
-	channelText = regexp.MustCompile(`<#[A-Z0-9]+\|([^>]*)>`)
+	groupText   = regexp.MustCompile(`<!subteam\^(S[A-Z0-9]+)(?:\|([^>]*))?>`)
+	channelText = regexp.MustCompile(`<#([A-Z0-9]+)(?:\|[^>]*)?>`)
 	linkText    = regexp.MustCompile(`<([^|>]+)\|([^>]+)>|<([^>]+)>`)
 )
 
@@ -323,7 +323,7 @@ func (service *Service) readNotice(ctx context.Context, id string, now time.Time
 		return told{}, false, err
 	}
 	thread := int64(0)
-	if message.ThreadTS != 0 && message.ThreadTS != message.TS && message.Subtype != "thread_broadcast" {
+	if message.ThreadTS != 0 && message.ThreadTS != message.TS && message.Subtype != "thread_broadcast" && !message.Broadcast {
 		thread = message.ThreadTS
 	}
 	state, err := data.Notice(ctx, user, conversation, thread)
@@ -354,13 +354,15 @@ func (service *Service) readNotice(ctx context.Context, id string, now time.Time
 	if hiddenBy(prefs, people[message.User].ID) {
 		return told{}, false, nil
 	}
-	// Paused, only a sender's "그래도 알리기" or a VIP heard of always comes.
-	if !anyway && dndFromPrefs(prefs, now).Paused && !vipHeard(prefs, people[message.User].ID) {
+	// Paused, only a sender's "그래도 알리기" or a VIP heard of always comes —
+	// a workflow on the list by its own ID.
+	if !anyway && dndFromPrefs(prefs, now).Paused && !vipHeard(prefs, people[message.User].ID) && (message.Bot == "" || !vipHeard(prefs, message.Bot)) {
 		return told{}, false, nil
 	}
 	sender := people[message.User].Name()
-	text := asLine(service.plain(ctx, data, channel.Org, message.Text))
-	notice := told{link: fmt.Sprintf("%sarchives/%s/p%s", Prefix, channel.ID, strings.ReplaceAll(store.TS(ts), ".", "")),
+	spoken := service.spoken(ctx, data, user)
+	text := service.line(ctx, data, channel.Org, message.Text, reader{user: user, language: delivery.WrittenLanguage(spoken)})
+	notice := told{language: spoken, link: fmt.Sprintf("%sarchives/%s/p%s", Prefix, channel.ID, strings.ReplaceAll(store.TS(ts), ".", "")),
 		prefs: prefs, huddle: message.Subtype == huddleSubtype}
 	if thread != 0 {
 		notice.link += fmt.Sprintf("?thread_ts=%s&cid=%s", store.TS(thread), channel.ID)
@@ -374,17 +376,6 @@ func (service *Service) readNotice(ctx context.Context, id string, now time.Time
 			name = sender
 		}
 		notice.title, notice.line = name, sender+": "+text
-	}
-	notice.language = "en"
-	service.mu.RLock()
-	language := service.language
-	service.mu.RUnlock()
-	if language != nil {
-		if accounts, err := data.AccountsOf(ctx, []int64{user}); err == nil {
-			if tag, err := language(ctx, accounts[user]); err == nil {
-				notice.language = tag
-			}
-		}
 	}
 	if message.Subtype == huddleSubtype {
 		notice.line = strings.Replace(notice.line, text, huddleWords[delivery.WrittenLanguage(notice.language)], 1)
@@ -407,34 +398,6 @@ func asLine(text string) string {
 		text = string(runes[:mostNotice]) + "…"
 	}
 	return text
-}
-
-// plain is a message's words as they read, all of them: names for mentions
-// and channels, links' words.
-func (service *Service) plain(ctx context.Context, data *store.Store, org, text string) string {
-	text = mentionText.ReplaceAllStringFunc(text, func(found string) string {
-		id := mentionText.FindStringSubmatch(found)[1]
-		if person, err := data.PersonByID(ctx, store.Workspace{Org: org}, id); err == nil {
-			return "@" + person.Name()
-		}
-		return "@" + id
-	})
-	named := []string{}
-	for _, found := range groupText.FindAllStringSubmatch(text, -1) {
-		named = append(named, found[1])
-	}
-	if handles, err := data.GroupHandles(ctx, org, named); err == nil && len(named) > 0 {
-		text = groupText.ReplaceAllStringFunc(text, func(found string) string {
-			id := groupText.FindStringSubmatch(found)[1]
-			if handle := handles[id]; handle != "" {
-				return "@" + handle
-			}
-			return "@" + id
-		})
-	}
-	text = specialText.ReplaceAllString(text, "@$1")
-	text = channelText.ReplaceAllString(text, "#$1")
-	return linkText.ReplaceAllString(text, "$2$3")
 }
 
 // chatNotifyAnyway sends a direct message's notice to its people whose

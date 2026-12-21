@@ -28,11 +28,12 @@ CREATE INDEX dm_invites_by ON dm_invites(invited_by, status);
 // DMInvite is an invitation to direct messages sent to another
 // organization's person by email.
 type DMInvite struct {
-	ID                            string
-	InvitedBy                     int64
-	Org, Workspace, Email, Secret string
-	Status                        string
-	Conversation, CreatedAt       int64
+	ID                      string
+	InvitedBy               int64
+	Org, Workspace, Email   string
+	Secret                  Secret
+	Status                  string
+	Conversation, CreatedAt int64
 	// MadeMs is when it was made, in Unix milliseconds (stepCutMoments).
 	MadeMs int64
 }

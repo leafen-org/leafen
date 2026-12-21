@@ -36,6 +36,24 @@
   font-size: 12px;
   opacity: 0.8;
 }
+.m-suggest-outside {
+  margin-left: auto;
+}
+.m-suggest-outside + .m-suggest-enter {
+  margin-left: 8px;
+}
+/* @here or @channel off where one writes: its name dim too. */
+.m-suggest-off strong {
+  color: var(--m-text-dim);
+}
+/* "#": narrower, its channels alone. */
+.m-suggest.m-suggest-channels {
+  right: auto;
+  box-sizing: border-box;
+  width: 420px;
+  max-width: 100%;
+  padding-bottom: 8px;
+}
 /* "/": its lines of two, the list narrower and scrolling past four, as
    Slack's (435 wide, lines 60 high); the chosen line lit softly. */
 .m-suggest.m-suggest-slash {
@@ -85,8 +103,8 @@
 .m-mention {
   padding: 0 2px;
   border-radius: 3px;
-  background: var(--m-link-soft);
-  color: var(--m-link);
+  background: var(--m-mention-bg);
+  color: var(--m-mention);
 }
 .m-mention-me {
   background: var(--m-mention-me-bg);
@@ -110,6 +128,11 @@
 .m-dialog-head h2 {
   margin: 0;
 }
+/* With a way back before it, a window's title stands beside that and not in
+   the middle: the close button is out of the line, over the corner. */
+.m-modal > .m-dialog-head:has(> .m-icon-button:first-child) {
+  justify-content: flex-start;
+}
 /* A window's green button is Slack's primary, grey while off; its foot says
    where it is in its steps in the window's words. */
 .m-modal .m-green {
@@ -122,6 +145,10 @@
 /* A window's foot: where it is in its steps, and its buttons. */
 .m-modal .m-dialog-foot {
   font: 15px/22.5px var(--m-font);
+}
+/* A title of two lines ends before the close button over its corner. */
+.m-modal > .m-dialog-head > h2:has(+ .m-icon-button:last-child) {
+  padding-inline-end: 36px;
 }
 /* A window's close button, as Slack's: 36 square, 20 in from its corner. */
 .m-modal > .m-dialog-head > .m-icon-button:last-child {
@@ -344,6 +371,16 @@
 }
 .m-read-failed strong {
   color: var(--m-danger);
+}
+/* In the Files tab's narrow list (starred files, a section's, those opened
+   last): where the help would be, its try again whole. */
+.m-files-nav .m-read-failed {
+  margin-block: 0 8px;
+  margin-inline: 28px 10px;
+}
+.m-files-nav .m-read-failed button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* The live line coming back: said over the conversation. */

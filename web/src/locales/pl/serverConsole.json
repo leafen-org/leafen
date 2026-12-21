@@ -21,8 +21,7 @@
     "tunnel": "Dostęp z zewnątrz",
     "general": "Ogólne",
     "standby": "Serwer zapasowy",
-    "restore": "Przywróć i przenieś",
-    "services": "Usługi"
+    "restore": "Przywróć i przenieś"
   },
   "page": {
     "title": "Administracja serwera",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Podaj identyfikator klienta od swojego dostawcy.",
     "oidcSecretRequired": "Podaj sekret klienta od swojego dostawcy",
     "oidcScopesRequired": "Dodaj openid do zakresów oddzielonych spacjami.",
-    "issuerRequired": "Podaj adres swojego dostawcy, np. https://login.example.com."
+    "issuerRequired": "Podaj adres swojego dostawcy, np. https://login.example.com.",
+    "connections": "Logowanie firmowe",
+    "connectionsRow": "Logowanie OIDC i SAML",
+    "connectionsHelp": "Logowanie przez własnego dostawcę tożsamości firmy konfiguruje się w połączeniu SSO.",
+    "connectionsOpen": "Otwórz połączenia SSO"
   },
   "users": {
     "title": "Użytkownicy serwera",
@@ -319,6 +322,8 @@
     "appAutoUpdate": "Automatyczna aktualizacja aplikacji Leafen",
     "appAutoUpdateHelp": "Pobiera w tle nowszą wersję, weryfikuje, kto ją utworzył, i przełącza na nią przy ponownym uruchomieniu aplikacji. Kopia danych jest zachowywana, a wersja, która nie uruchomi się, jest wycofywana do poprzedniej.",
     "appAutoUpdateManaged": "Twoja organizacja wyłączyła aktualizowanie tej aplikacji (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Powiadamiaj mnie o nowych wersjach",
+    "appUpdateNoticeHelp": "Informuje, gdy dostępna jest nowsza wersja. Instalujesz ją samodzielnie.",
     "meta": "Wersja tego serwera i sprawdzanie nowszych wersji.",
     "currentTitle": "Bieżąca wersja",
     "securityBand": "Dostępna jest aktualizacja zabezpieczeń {{version}}. Zaktualizuj ten serwer.",
@@ -660,6 +665,7 @@
     "title": "Dane usług",
     "meta": "Każda usługa przechowuje swoje dane we własnym pliku. Dane jednej usługi można osobno przywrócić z kopii zapasowej, a reszta serwera pozostaje bez zmian.",
     "open": "Otwarto normalnie podczas uruchamiania serwera.",
+    "damaged": "Otwarto, ale kontrola po uruchomieniu serwera wykryła uszkodzenie. Zawartości uszkodzonej części nie można otworzyć ani zapisać. Przywróć dane z kopii zapasowej sprzed uszkodzenia.",
     "maintenance": "W trakcie konserwacji; reszta serwera działa normalnie. {{reason}}",
     "reason": {
       "no-room": "Na dysku serwera zabrakło miejsca, aby zaktualizować dane do tej wersji.",
@@ -681,20 +687,29 @@
       "app": "Aplikacja {{app}}"
     }
   },
+  "damage": {
+    "title": "Uszkodzone pliki danych",
+    "notice": "Plik z danymi serwera jest uszkodzony: {{files}}. Zawartości uszkodzonej części nie można otworzyć ani zapisać.",
+    "open": "Przywróć i przenieś",
+    "documents": "Plik z kontami, ustawieniami i stronami serwera. Zawartości uszkodzonej części nie można otworzyć ani zapisać; reszta działa jak wcześniej. Przywróć serwer z kopii zapasowej sprzed uszkodzenia.",
+    "service": "Plik z danymi usługi {{service}}. Zawartości uszkodzonej części nie można otworzyć ani zapisać; reszta działa jak wcześniej. Tylko dane tej usługi można przywrócić z kopii zapasowej sprzed uszkodzenia (Dane usługi).",
+    "log": "Plik z dziennikiem żądań serwera. Nie zawiera żadnych stron ani danych usług, a kopie zapasowe go pomijają. Po zatrzymaniu serwera przeniesienie go poza folder danych sprawi, że przy następnym uruchomieniu powstanie nowy.",
+    "found": "Kontrola SQLite wykryła: {{found}}"
+  },
   "apps": {
     "title": "Aplikacje",
-    "meta": "Przeglądaj i instaluj aplikacje od Leafen oraz z katalogów zaufanych przez ten serwer, a zainstalowanymi aplikacjami zarządzaj w jednym miejscu. Aplikacja ma dostęp do danych użytkowników i adresów zewnętrznych tylko w ramach zatwierdzonych przez Ciebie uprawnień.",
     "installFile": "Zainstaluj z pliku",
-    "empty": "Brak zainstalowanych aplikacji",
     "loading": "Ładowanie aplikacji…",
     "more": "Pokaż więcej",
     "readFailed": "Nie udało się odczytać aplikacji",
+    "readFailed_plugin": "Nie udało się odczytać wtyczek",
     "uploadFailed": "Nie udało się odczytać pliku aplikacji.",
     "unsignedRefused": "Ten serwer instaluje tylko podpisane aplikacje, więc nie przyjął tego pliku. Aby go zainstalować, włącz „Zezwalaj na niepodpisane pliki aplikacji” w zasadach aplikacji poniżej.",
     "packageTooLarge": "Ten plik aplikacji przekracza maksymalny rozmiar pliku aplikacji dopuszczany przez ten serwer.",
-    "workerModuleTooLarge": "Jeden z modułów worker tej aplikacji przekracza {{limit}}, czyli maksymalny rozmiar uruchamiany przez Leafen. Twórca aplikacji musi go zmniejszyć, zanim będzie można ją zainstalować.",
+    "workerModuleTooLarge": "Jeden z modułów roboczych tej wtyczki jest większy niż {{limit}}, czyli maksymalny rozmiar, jaki uruchamia Leafen. Autor wtyczki musi go zmniejszyć, zanim będzie można ją zainstalować.",
     "uploadRefused": "Leafen odrzucił plik aplikacji: coś w nim jest nieprawidłowe. Uruchom polecenie leafen app validate w folderze aplikacji, aby zobaczyć, co jest nie tak.",
     "changeFailed": "Nie udało się zmienić aplikacji",
+    "changeFailed_plugin": "Nie udało się zmienić wtyczki",
     "saved": "Zapisano.",
     "version": "Wersja {{version}}",
     "by": "Autor: {{developer}}",
@@ -721,6 +736,7 @@
     "serverTenancy": "przestrzenie robocze poza organizacją",
     "remove": "Usuń",
     "removeConfirmTitle": "Usunąć {{name}}?",
+    "removeConfirmTitle_plugin": "Usunąć {{name}}?",
     "removeConfirmBody": "Zostanie zatrzymana na tym serwerze i usunięta z listy.",
     "review": {
       "title": "Zainstaluj {{name}}",
@@ -902,7 +918,7 @@
       "fullscreen": "pełny ekran"
     },
     "removal": {
-      "intro": "Dane aplikacji:",
+      "intro": "Dane wtyczki:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} strona",
       "pagesCount_few": "{{count}} strony",
@@ -918,10 +934,10 @@
       "peopleCount_other": "{{count}} osoby",
       "held": "objęte blokadą prawną",
       "legalHold": "Blokada prawna chroni te dane, więc nie można ich przenieść do kosza; pozostają jako zwykłe przestrzenie robocze.",
-      "trash_one": "Przenieś aplikację i jej dane do kosza (trwałe usunięcie po {{count}} dniu)",
-      "trash_few": "Przenieś aplikację i jej dane do kosza (trwałe usunięcie po {{count}} dniach)",
-      "trash_many": "Przenieś aplikację i jej dane do kosza (trwałe usunięcie po {{count}} dniach)",
-      "trash_other": "Przenieś aplikację i jej dane do kosza (trwałe usunięcie po {{count}} dniach)",
+      "trash_one": "Przenieś wtyczkę i jej dane do Kosza (po upływie {{count}} dnia trwale usunięte)",
+      "trash_few": "Przenieś wtyczkę i jej dane do Kosza (po upływie {{count}} dni trwale usunięte)",
+      "trash_many": "Przenieś wtyczkę i jej dane do Kosza (po upływie {{count}} dni trwale usunięte)",
+      "trash_other": "Przenieś wtyczkę i jej dane do Kosza (po upływie {{count}} dnia trwale usunięte)",
       "keep": "Zachowaj dane jako zwykłe przestrzenie robocze",
       "exportButton": "Eksportuj"
     },
@@ -944,6 +960,7 @@
       "needsEntry": "Ten serwer nie może otworzyć zapisanej wartości (została zaszyfrowana innym kluczem, np. po przywróceniu w innym miejscu). Wpisz ją ponownie.",
       "open": "Sekrety",
       "meta": "Gdy aplikacja łączy się z poniższymi adresami, ten serwer wstawia wartość. Aplikacja jej nie widzi, a tutaj widać tylko jej cztery ostatnie znaki.",
+      "meta_plugin": "Gdy wtyczka łączy się z poniższymi adresami, ten serwer wstawia wartość. Wtyczka nie może jej zobaczyć, a tutaj widoczne są tylko jej cztery ostatnie znaki.",
       "set": "Ustawiono · końcówka {{last4}}",
       "empty": "Nie ustawiono",
       "usedBy": "dla {{hosts}}",
@@ -967,6 +984,14 @@
       "waiting_few": "{{count}} wywołania w kolejce",
       "waiting_many": "{{count}} wywołań w kolejce",
       "waiting_other": "{{count}} wywołania w kolejce",
+      "waitingStopped_one": "{{count}} wywołanie oczekuje na ponowne włączenie aplikacji",
+      "waitingStopped_few": "{{count}} wywołania oczekują na ponowne włączenie aplikacji",
+      "waitingStopped_many": "{{count}} wywołań oczekuje na ponowne włączenie aplikacji",
+      "waitingStopped_other": "{{count}} wywołania oczekuje na ponowne włączenie aplikacji",
+      "failed_one": "{{count}} wywołanie nie powiodło się w ciągu ostatnich 7 dni: {{reason}}",
+      "failed_few": "{{count}} wywołania nie powiodły się w ciągu ostatnich 7 dni. Ostatnie: {{reason}}",
+      "failed_many": "{{count}} wywołań nie powiodło się w ciągu ostatnich 7 dni. Ostatnie: {{reason}}",
+      "failed_other": "{{count}} wywołania nie powiodło się w ciągu ostatnich 7 dni. Ostatnie: {{reason}}",
       "last": "ostatnio {{date}}",
       "make": "Utwórz sekret",
       "remake": "Zastąp sekret",
@@ -997,7 +1022,7 @@
       "events": "Uruchamiane przy zmianach",
       "whereEmpty": "{{property}}: puste",
       "whereNotEmpty": "{{property}}: niepuste",
-      "none": "Ta aplikacja nie ma harmonogramów ani wyzwalaczy zmian.",
+      "none": "Ta wtyczka nie ma harmonogramów ani wyzwalaczy zmian",
       "runs": "Ostatnie uruchomienia",
       "noRuns": "Nie ma jeszcze uruchomień.",
       "duration": "{{ms}} ms",
@@ -1018,20 +1043,25 @@
         "ok": "gotowe",
         "failed": "niepowodzenie",
         "running": "w toku",
-        "halted": "zakończone po zatrzymaniu aplikacji"
+        "halted": "zakończono po zatrzymaniu wtyczki"
       },
       "failure": {
         "serverRestarted": "Zakończono, ponieważ serwer został ponownie uruchomiony",
         "pastLimit": "Przekroczono limit czasu {{limit}}",
         "busy": "Aplikacja była zbyt zajęta, aby to uruchomić",
+        "busy_plugin": "Wtyczka była zbyt zajęta, aby to uruchomić",
         "outputTooLarge_one": "Dane wyjściowe przekroczyły {{bytes}} bajt",
         "outputTooLarge_few": "Dane wyjściowe przekroczyły {{bytes}} bajty",
         "outputTooLarge_many": "Dane wyjściowe przekroczyły {{bytes}} bajtów",
         "outputTooLarge_other": "Dane wyjściowe przekroczyły {{bytes}} bajtu",
         "workerStopped": "Proces uruchamiający aplikację zatrzymał się przed zakończeniem",
+        "workerStopped_plugin": "Proces wykonawczy wtyczki zatrzymał się przed ukończeniem",
         "moduleTooLarge": "Moduł worker aplikacji jest większy niż {{limit}}, czyli maksymalny rozmiar uruchamiany przez Leafen",
+        "moduleTooLarge_plugin": "Moduł roboczy wtyczki jest większy niż {{limit}}, czyli maksymalny rozmiar, jaki uruchamia Leafen",
         "moduleNotLoaded": "Leafen nie mógł otworzyć modułu worker aplikacji",
-        "other": "Aplikacja nie mogła tego ukończyć"
+        "moduleNotLoaded_plugin": "Leafen nie mógł otworzyć modułu roboczego wtyczki",
+        "other": "Aplikacja nie mogła tego ukończyć",
+        "other_plugin": "Wtyczka nie mogła dokończyć tego zadania"
       },
       "longRuns": "Długotrwałe procesy",
       "longStatus": {
@@ -1046,7 +1076,7 @@
       "restarts_many": "{{count}} niepowodzeń z rzędu",
       "restarts_other": "{{count}} niepowodzenia z rzędu",
       "approvals": "Zatwierdzenia",
-      "screen": "ekran aplikacji",
+      "screen": "ekran wtyczki",
       "forHour": "na godzinę",
       "allowance": "{{person}}: zezwolono na {{action}} przez {{way}} do {{date}}",
       "approval": {
@@ -1063,7 +1093,7 @@
       "optedOut_other": "{{count}} osoby wyłączyło",
       "zone": {
         "label": "Strefa czasowa",
-        "default": "Domyślna w aplikacji ({{zone}})",
+        "default": "Domyślna wtyczki ({{zone}})",
         "server": "Czas serwera ({{offset}})",
         "eachPerson": "własna strefa czasowa każdej osoby"
       },
@@ -1074,10 +1104,10 @@
     "guests": {
       "open": "Goście",
       "title": "Goście: {{name}}",
-      "body_one": "Osoby korzystające z aplikacji mogą utworzyć link, który pozwala wejść każdemu bez logowania. Każdy pokój mieści do {{count}} gościa. Goście korzystają tylko z tego pokoju i tymczasowej pamięci aplikacji i nie widzą żadnych danych.",
-      "body_few": "Osoby korzystające z aplikacji mogą utworzyć link, który pozwala wejść każdemu bez logowania. Każdy pokój mieści do {{count}} gości. Goście korzystają tylko z tego pokoju i tymczasowej pamięci aplikacji i nie widzą żadnych danych.",
-      "body_many": "Osoby korzystające z aplikacji mogą utworzyć link, który pozwala wejść każdemu bez logowania. Każdy pokój mieści do {{count}} gości. Goście korzystają tylko z tego pokoju i tymczasowej pamięci aplikacji i nie widzą żadnych danych.",
-      "body_other": "Osoby korzystające z aplikacji mogą utworzyć link, który pozwala wejść każdemu bez logowania. Każdy pokój mieści do {{count}} gościa. Goście korzystają tylko z tego pokoju i tymczasowej pamięci aplikacji i nie widzą żadnych danych.",
+      "body_one": "Osoby korzystające z wtyczki mogą utworzyć link, który pozwala każdemu wejść bez logowania. Każdy pokój mieści maksymalnie {{count}} gościa. Goście korzystają wyłącznie z tego pokoju i tymczasowej pamięci wtyczki oraz nie widzą żadnych danych.",
+      "body_few": "Osoby korzystające z wtyczki mogą utworzyć link, który pozwala każdemu wejść bez logowania. Każdy pokój mieści maksymalnie {{count}} gości. Goście korzystają wyłącznie z tego pokoju i tymczasowej pamięci wtyczki oraz nie widzą żadnych danych.",
+      "body_many": "Osoby korzystające z wtyczki mogą utworzyć link, który pozwala każdemu wejść bez logowania. Każdy pokój mieści maksymalnie {{count}} gości. Goście korzystają wyłącznie z tego pokoju i tymczasowej pamięci wtyczki oraz nie widzą żadnych danych.",
+      "body_other": "Osoby korzystające z wtyczki mogą utworzyć link, który pozwala każdemu wejść bez logowania. Każdy pokój mieści maksymalnie {{count}} gościa. Goście korzystają wyłącznie z tego pokoju i tymczasowej pamięci wtyczki oraz nie widzą żadnych danych.",
       "enabled": "Zezwalaj na tworzenie linków dla gości",
       "enabledBody": "Domyślnie wyłączone. Wyłączenie natychmiast kończy sesje wszystkich gości.",
       "links": "Aktywne linki",
@@ -1126,7 +1156,7 @@
         "installed": "Zainstalowana",
         "needsLeafen": "Wymaga Leafen {{version}}"
       },
-      "fetchFailed": "Nie udało się pobrać aplikacji z katalogu"
+      "fetchFailed": "Nie udało się pobrać wtyczki z katalogu"
     },
     "catalogs": {
       "title": "Katalogi aplikacji",
@@ -1165,18 +1195,18 @@
       "invalid": "Nie można odczytać tego katalogu lub nie pasuje on do klucza. Sprawdź klucz i adres.",
       "refreshFailed": "Nie udało się odświeżyć katalogu"
     },
-    "pausedBudget": "Zatrzymano, bo aplikacja zbyt często i zbyt długo wywoływała Leafen. Włącz ją ponownie po poprawieniu aplikacji.",
+    "pausedBudget": "Zatrzymano z powodu zbyt częstego wywoływania Leafen przez zbyt długi czas. Włącz ją ponownie po naprawieniu wtyczki.",
     "usage": {
       "open": "Użycie",
       "title": "Użycie {{name}}",
-      "body": "Ostatnie 24 godziny. Wywołania Leafen pochodzą z ekranu aplikacji, jej workerów i agentów korzystających z jej narzędzi.",
+      "body": "Ostatnie 24 godziny. Wywołania do Leafen pochodzą z ekranu wtyczki, jej procesów roboczych i agentów korzystających z jej narzędzi.",
       "calls": "Wywołania Leafen",
       "reads": "Odczyty",
       "writes": "Zapisy",
       "delayed": "Ograniczone",
       "refused": "Odrzucone po przekroczeniu limitu",
       "limit": "Limit",
-      "limitValue": "{{callsText}} i {{writesText}} na minutę dla każdej osoby, a tyle samo dla samej aplikacji",
+      "limitValue": "{{callsText}} i {{writesText}} na minutę na osobę, a tyle samo dla samej wtyczki",
       "callsCount_one": "{{count}} wywołanie",
       "callsCount_few": "{{count}} wywołania",
       "callsCount_many": "{{count}} wywołań",
@@ -1218,12 +1248,12 @@
       "endpointPerMinute": "Żądania na minutę na osobę",
       "endpointConcurrent": "Żądania jednocześnie",
       "endpointPersonStorage": "Pamięć na osobę (MiB, 0 – brak własnego limitu aplikacji)",
-      "endpointLimitsNote": "Domyślnie {{perMinute}} na minutę i {{concurrent}} jednocześnie, bez własnego limitu pamięci aplikacji; limit pamięci organizacji obowiązuje zawsze.",
+      "endpointLimitsNote": "Domyślnie {{perMinute}} na minutę i {{concurrent}} jednocześnie, bez własnego limitu przechowywania wtyczki; limit przechowywania organizacji zawsze obowiązuje.",
       "endpointLimitsSave": "Zapisz limity",
       "endpointLimitsSaved": "Zapisano.",
       "endpointLimitsFailed": "Nie udało się zapisać limitów",
       "endpointPublic": "Dostęp bez logowania",
-      "endpointPublicNote": "Aplikacja deklaruje ten endpoint jako publiczny. Po otwarciu każdy może uzyskać dostęp do aplikacji pod tym adresem bez logowania; aktualizacja, która zmienia uprawnienia aplikacji, ponownie go zamyka.",
+      "endpointPublicNote": "Wtyczka deklaruje ten punkt końcowy jako publiczny. Po otwarciu każdy może uzyskać dostęp do wtyczki pod tym adresem bez logowania; aktualizacja zmieniająca uprawnienia wtyczki ponownie go zamyka.",
       "endpointPublicFailed": "Nie udało się zmienić endpointu"
     },
     "revokedNote": "Wycofane przez katalog: {{reason}}",
@@ -1231,15 +1261,19 @@
       "open": "Ustawienia",
       "title": "Ustawienia {{name}}",
       "meta": "Aplikacja łączy się tylko z tymi adresami i tylko po ich ustawieniu. Jeśli port jest inny niż zwykły, dopisz go po dwukropku.",
+      "meta_plugin": "Wtyczka łączy się tylko z tymi adresami i dopiero po ich ustawieniu. Jeśli port nie jest standardowy, dopisz go po dwukropku.",
       "set": "Ustawiono",
       "empty": "Nie ustawiono — aplikacja nie może się jeszcze połączyć",
+      "empty_plugin": "Nie ustawiono — wtyczka nie może się jeszcze połączyć",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Wpisz nazwę hosta lub adres IP, a w razie potrzeby dopisz port po dwukropku."
     },
     "credentials": {
       "title": "Dane dostępowe osób",
-      "enabled": "Pozwól osobom przekazywać tej wtyczce swoje dane logowania",
-      "meta": "Każda osoba wpisuje swoje dane w oknie Leafen, a wtyczka nigdy ich nie widzi. Może je również w każdej chwili usunąć.",
+      "enabled": "Pozwól użytkownikom przekazywać tej aplikacji swoje dane logowania",
+      "enabled_plugin": "Pozwól użytkownikom przekazywać tej wtyczce swoje dane logowania",
+      "meta": "Każdy użytkownik wpisuje swoje dane w oknie Leafen; aplikacja nigdy ich nie widzi. Użytkownicy mogą je w każdej chwili usunąć.",
+      "meta_plugin": "Każdy użytkownik wpisuje swoje dane w oknie Leafen; wtyczka nigdy ich nie widzi. Użytkownicy mogą je w każdej chwili usunąć.",
       "people_one": "{{count}} osoba wpisała swoje dane",
       "people_few": "{{count}} osoby wpisały swoje dane",
       "people_many": "{{count}} osób wpisało swoje dane",
@@ -1249,16 +1283,16 @@
       "revokeConfirmDetail": "Trzeba będzie je wpisać ponownie"
     },
     "data": {
-      "title": "Co aktualizacja zmienia w danych aplikacji",
+      "title": "Co aktualizacja zmienia w danych wtyczki",
       "add": "Dodaje: {{name}}",
       "remove": "Do kosza: {{name}}",
       "kept": "{{name}}: zmienione ustawienia nie są stosowane — osoby mogły je zmienić",
       "columnsAdded": "dodaje {{names}}",
       "columnsConverted": "zmienia typ {{names}}",
       "columnsRemoved": "przenosi {{names}} do kosza",
-      "accept": "To, co trafia do kosza, znika z danych aplikacji we wszystkich organizacjach; można to przywrócić z kosza. Rozumiem.",
+      "accept": "To, co trafi do kosza, zostanie usunięte z danych wtyczki we wszystkich organizacjach; można to przywrócić z kosza. Rozumiem.",
       "left": "{{name}}: pozostawiono bez zmian — nowa wersja już tego nie używa",
-      "leftRows": "Wiersze dodane przez aplikację w {{name}}: pozostawione bez zmian",
+      "leftRows": "Wiersze, które wtyczka umieściła w {{name}}: pozostawione bez zmian",
       "behind": "{{line}} — tam, gdzie nie dokończono wcześniejszej aktualizacji"
     },
     "agentWords": {
@@ -1270,7 +1304,7 @@
         "description": "{{name}}: opis",
         "input": "{{name}}: dane wejściowe"
       },
-      "summary": "Podsumowanie aplikacji",
+      "summary": "Podsumowanie wtyczki",
       "instructions": "Instrukcje dla agentów",
       "resource": {
         "add": "Nowy zasób: {{name}}",
@@ -1336,34 +1370,40 @@
     "packageLimit": {
       "title": "Największy plik aplikacji"
     },
-    "dataFailure": "Nie udało się dokończyć tworzenia danych tej aplikacji. Zostanie wznowione przy następnym otwarciu aplikacji. Powód: {{reason}}",
-    "dataUpdateFailure": "Nie udało się dokończyć aktualizacji danych tej aplikacji do nowej wersji. Zostanie dokończona przy następnym otwarciu aplikacji. Przyczyna: {{reason}}",
-    "personDataFailure_one": "Nie udało się dokończyć tworzenia danych tej osoby dla tej aplikacji. Zostanie to dokończone, gdy ta osoba następnym razem użyje aplikacji. Powód: {{reason}}",
-    "personDataFailure_few": "Nie udało się dokończyć tworzenia danych {{count}} osób dla tej aplikacji. Zostanie to dokończone, gdy każda z tych osób następnym razem użyje aplikacji. Powód: {{reason}}",
-    "personDataFailure_many": "Nie udało się dokończyć tworzenia danych {{count}} osób dla tej aplikacji. Zostanie to dokończone, gdy każda z tych osób następnym razem użyje aplikacji. Powód: {{reason}}",
-    "personDataFailure_other": "Nie udało się dokończyć tworzenia danych {{count}} osoby dla tej aplikacji. Zostanie to dokończone, gdy każda z tych osób następnym razem użyje aplikacji. Powód: {{reason}}",
+    "dataFailure": "Nie udało się dokończyć przygotowywania danych tej wtyczki. Proces zostanie wznowiony przy następnym otwarciu wtyczki. Powód: {{reason}}",
+    "dataUpdateFailure": "Nie udało się dokończyć dostosowywania danych tej wtyczki do nowej wersji. Proces zostanie wznowiony przy następnym otwarciu wtyczki. Powód: {{reason}}",
+    "personDataFailure_one": "Nie udało się dokończyć przygotowywania danych jednej osoby dla tej wtyczki. Proces zostanie wznowiony, gdy ta osoba następnym razem użyje wtyczki. Powód: {{reason}}",
+    "personDataFailure_few": "Nie udało się dokończyć przygotowywania danych {{count}} osób dla tej wtyczki. Proces zostanie wznowiony, gdy każda z tych osób następnym razem użyje wtyczki. Powód: {{reason}}",
+    "personDataFailure_many": "Nie udało się dokończyć przygotowywania danych {{count}} osób dla tej wtyczki. Proces zostanie wznowiony, gdy każda z tych osób następnym razem użyje wtyczki. Powód: {{reason}}",
+    "personDataFailure_other": "Nie udało się dokończyć przygotowywania danych {{count}} osób dla tej wtyczki. Proces zostanie wznowiony, gdy każda z tych osób następnym razem użyje wtyczki. Powód: {{reason}}",
     "policiesTitle": "Zasady aplikacji",
     "nobodyYet": "Jeszcze nikt nie może jej używać.",
     "statusHint": {
       "active": "Osoby mogą używać aplikacji.",
-      "stopped": "Trwające zadania się kończą, potem aplikacja się zatrzymuje.",
-      "emergency": "Trwające zadania są przerywane, a aplikacja zatrzymuje się od razu."
+      "active_plugin": "Użytkownicy mogą korzystać z wtyczki.",
+      "stopped": "Trwające prace kończą się, po czym wtyczka się zatrzymuje.",
+      "emergency": "Bieżące prace są przerywane, a wtyczka od razu się zatrzymuje."
     },
     "rowMenu": "Więcej opcji: {{name}}",
     "installedToast": "Zainstalowano {{name}}",
+    "installedToast_plugin": "Zainstalowano {{name}}",
     "updatedToast": "Zaktualizowano {{name}} do wersji {{version}}",
+    "updatedToast_plugin": "Zaktualizowano {{name}} do wersji {{version}}",
     "reinstalledToast": "Zainstalowano {{name}} ponownie",
+    "reinstalledToast_plugin": "Ponownie zainstalowano {{name}}",
     "downgradedToast": "Zmieniono {{name}} na wersję {{version}}",
+    "downgradedToast_plugin": "Cofnięto {{name}} do wersji {{version}}",
     "removedToast": "Usunięto {{name}}.",
+    "removedToast_plugin": "Usunięto {{name}}.",
     "trashedToast": "Przeniesiono {{name}} do kosza",
     "restoredToast": "Przywrócono {{name}}. Włącz aplikację, aby znów z niej korzystać.",
     "updateTo": "Zaktualizuj do {{version}}",
-    "removeConfirmTrash_one": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dnia.",
-    "removeConfirmTrash_few": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dni.",
-    "removeConfirmTrash_many": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dni.",
-    "removeConfirmTrash_other": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dnia.",
+    "removeConfirmTrash_one": "Wtyczka zatrzymuje się i trafia do kosza. Możesz ją przywrócić w ciągu {{count}} dnia.",
+    "removeConfirmTrash_few": "Wtyczka zatrzymuje się i trafia do kosza. Możesz ją przywrócić w ciągu {{count}} dni.",
+    "removeConfirmTrash_many": "Wtyczka zatrzymuje się i trafia do kosza. Możesz ją przywrócić w ciągu {{count}} dni.",
+    "removeConfirmTrash_other": "Wtyczka zatrzymuje się i trafia do kosza. Możesz ją przywrócić w ciągu {{count}} dnia.",
     "reachOpen": "Członkowie każdej organizacji (bez gości). Właściciel lub administrator IT każdej organizacji może ją wyłączyć w Ustawienia → Organizacja → Wtyczki stron.",
-    "reachChosen": "Tylko organizacje, które ją włączyły: zainstalowano ją, zanim nowe aplikacje zostały udostępnione wszystkim organizacjom. Właściciel organizacji lub jej administrator IT włącza ją w Ustawienia → Organizacja → Wtyczki stron.",
+    "reachChosen": "Tylko organizacje, które ją włączyły: wtyczkę zainstalowano, zanim nowe wtyczki udostępniono wszystkim organizacjom. Właściciel organizacji lub administrator IT włącza ją w Ustawienia → Organizacja → Wtyczki stron.",
     "kind": {
       "service-app": "Aplikacja",
       "page-plugin": "Wtyczka strony"
@@ -1402,6 +1442,7 @@
       "pausedByYou": "Wstrzymana: nic nie uruchamia, a użytkownicy widzą, że jest wstrzymana. Jej dane i dostęp pozostają.",
       "pausedForRefusals": "Zatrzymana przez serwer: przez dziesięć minut z rzędu odrzucano jej żądania ponad 100 razy na minutę. Jej dane i dostęp pozostają.",
       "pausedRevoked": "Zatrzymana: katalog zaufany przez ten serwer unieważnił klucz podpisywania lub pakiet tej aplikacji. {{reason}}",
+      "pausedSinceRevoked": "Zatrzymano: katalog, któremu ten serwer ufa, wcześniej ją unieważnił. Ta wersja nie została unieważniona, więc możesz ją ponownie włączyć.",
       "unavailable": "Danych tej aplikacji nie można teraz użyć, więc aplikacja nie działa.",
       "failedRun": "Uruchomienie o stałej porze nie powiodło się: {{name}} · {{date}}",
       "trouble": "{{name}} w ciągu ostatniej doby: pominięto {{skipped}}, niepowodzeń: {{failed}}",
@@ -1416,9 +1457,7 @@
       "callBy": "Jako",
       "callWhat": "Żądanie",
       "callAnswer": "Odpowiedź",
-      "removeAsk": "Aplikacja znika razem z uprawnieniami nadanymi przez użytkowników. Jej dane zostają do czasu usunięcia, a ponowna instalacja tej samej aplikacji je przejmuje.",
       "removedNote": "Usunięto {{date}} · zachowano {{size}} danych",
-      "empty": "Usuń dane",
       "emptyTitle": "Usunąć dane pozostałe po {{name}}?",
       "emptyAsk": "Wszystko, co ta aplikacja zachowała, zostanie usunięte i nie da się tego przywrócić.",
       "audienceLabel": "Kto może używać {{name}}",
@@ -1540,7 +1579,8 @@
       "reviewGuests_one": "Wpuszcza osoby bez konta do swoich pokoi przez link — maksymalnie {{count}} osoba na pokój, gdy zezwolisz jej na przyjmowanie gości.",
       "reviewGuests_few": "Wpuszcza osoby bez konta do swoich pokoi przez link — maksymalnie {{count}} osoby na pokój, gdy zezwolisz jej na przyjmowanie gości.",
       "reviewGuests_many": "Wpuszcza osoby bez konta do swoich pokoi przez link — maksymalnie {{count}} osób na pokój, gdy zezwolisz jej na przyjmowanie gości.",
-      "reviewGuests_other": "Wpuszcza osoby bez konta do swoich pokoi przez link — maksymalnie {{count}} osoby na pokój, gdy zezwolisz jej na przyjmowanie gości."
+      "reviewGuests_other": "Wpuszcza osoby bez konta do swoich pokoi przez link — maksymalnie {{count}} osoby na pokój, gdy zezwolisz jej na przyjmowanie gości.",
+      "gone": "Ta aplikacja nie jest zainstalowana na tym serwerze."
     },
     "market": {
       "title": "Dodaj aplikację",
@@ -1583,7 +1623,7 @@
         "mayRead": "Odczyt",
         "mayChange": "Odczyt · zmiana",
         "pluginUses": "Na stronach, w zakresie uprawnień zweryfikowanych podczas instalacji.",
-        "license": "Licencja open source: {{license}}",
+        "license": "Licencja: {{license}}",
         "desktopOnly": "Tylko komputer",
         "reviewed": "Zweryfikowana przez Leafen",
         "shot_one": "{{name}} — ekran {{count}}",
@@ -1655,17 +1695,24 @@
         "stillUnread": "Ponowna próba nie powiodła się — nadal nie można go odczytać."
       },
       "sample": "Przykład",
+      "englishApps": "Pokaż też aplikacje w języku angielskim",
+      "inEnglish": "Po angielsku",
       "publish": {
         "title": "Opublikuj ją dla innych serwerów Leafen",
         "lead": "Ta aplikacja została utworzona dla tego serwera i zainstalowana tutaj. Gdy znajdzie się na liście aplikacji Leafen, administratorzy innych serwerów Leafen znajdą ją w oknie Dodaj aplikację i zainstalują ją również u siebie.",
-        "openSource": "Do listy trafiają aplikacje open source, których kod każdy może przeczytać.",
+        "openSource": "Do listy trafiają aplikacje, których kod źródłowy każdy może przeczytać, na dowolnej licencji: open source lub własnej, także komercyjnej.",
         "english": "Nazwa i opis aplikacji są również po angielsku, a dla każdego urządzenia potrzebne są co najmniej dwa zrzuty ekranu.",
-        "reviewed": "Leafen weryfikuje każdą wersję, zanim pojawi się na liście.",
+        "reviewed": "Leafen weryfikuje za pomocą agenta każdą wersję na podstawie jej kodu źródłowego, zanim pojawi się na liście, dlatego kod źródłowy musi być publiczny.",
+        "copies": "Prośba o miejsce na liście pozwala Leafen zbudować aplikację do weryfikacji, przechowywać kopie jej pakietu i zrzutów ekranu oraz udostępniać je innym serwerom Leafen.",
+        "versions": "Każda wersja trafia na listę jako pull request: pierwsza dodaje wiersz aplikacji, a każda kolejna zmienia tylko tag wydania w tym wierszu. Samo utworzenie wydania lub otwarcie zgłoszenia nie umieszcza jej na liście.",
         "copy": "Poproś agenta o przygotowanie",
         "copyHint": "Kopiuje tekst do wklejenia w czacie agenta AI, który utworzył aplikację.",
         "guide": "Jak aplikacja trafia na listę (przewodnik dla deweloperów)"
       }
-    }
+    },
+    "pluginsHeading": "Wtyczki stron",
+    "pluginsMeta": "Wtyczki działające wewnątrz stron. Sięgają do danych ludzi i publicznych adresów tylko w zakresie zatwierdzonych uprawnień.",
+    "pluginsEmpty": "Brak zainstalowanych wtyczek stron"
   },
   "placeSearch": {
     "title": "Wyszukiwanie miejsc",
@@ -1687,6 +1734,7 @@
     "apiKeyIdRequired": "Wpisz ID klucza API od dostawcy."
   },
   "tunnel": {
+    "plainAddress": "Adres tego serwera {{address}} to niezaszyfrowany http, więc nie łączy się on z serwerami innych organizacji: to, co serwery wysyłają sobie nawzajem, może zostać odczytane po drodze. Włącz poniżej własny adres https Leafen (szybki tunel lub Tailscale), a połączenie zostanie nawiązane.",
     "configuredUnreached": "{{address}} nie dociera już do tego serwera, więc utworzone z nim linki, zaproszenia i kody QR prowadzą donikąd. Zmień LEAFEN_PUBLIC_URL na adres, który teraz otwierasz, tam gdzie uruchamiasz serwer (w Railway: Variables usługi), i wdróż ponownie.",
     "title": "Dostęp z zewnątrz",
     "meta": "Pozwala osobom i agentom spoza Twojej sieci (takim jak ChatGPT lub Claude w internecie) łączyć się z tym serwerem bez domeny, przekierowywania portów ani certyfikatu. Tylko administratorzy mogą to włączyć.",
@@ -2318,35 +2366,17 @@
     "unreachableOff": "Nie można tutaj odczytać listy unieważnionych licencji: połączenia zewnętrzne są wyłączone lub ta wersja nie podaje dla niej adresu. Licencja jest ważna na podstawie podpisu."
   },
   "services": {
-    "meta": "Usługi działające na tym serwerze, po jednej w wierszu. Komunikator, dysk i pakiet biurowy są włączane lub wyłączane dla wszystkich na serwerze. Zawartością danej usługi zarządzają jej administratorzy, wewnątrz tej usługi.",
-    "state": {
-      "running": "Działa",
-      "other": "Nie działa",
-      "off": "Wyłączona"
-    },
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osoby",
     "people_many": "{{count}} osób",
     "people_other": "{{count}} osoby",
     "storage": "Zapisane: {{size}}",
-    "open": "Otwórz",
-    "openNamed": "Otwórz {{name}}",
     "readFailed": "Nie udało się wczytać usług.",
-    "platform": "Aplikacje",
     "switch": {
-      "named": "Stan usługi {{name}}",
       "locked": "Ustawienie serwera LEAFEN_SERVICES podane przy uruchomieniu określa, które usługi są włączone. Aby je zmienić, zmień to ustawienie i uruchom serwer ponownie.",
-      "needs": "Dostępna tylko wtedy, gdy usługa {{needs}} jest włączona.",
       "offTitle": "Wyłączyć usługę {{name}} dla wszystkich?",
-      "offBody": "{{name}} znika dla wszystkich na serwerze: wypada z ekranu startowego i z aplikacji desktopowej, a jej strony, API, WebDAV oraz narzędzia agenta i MCP odpowiadają tak, jakby jej nie było. Dane zostają bez zmian i wrócą po ponownym włączeniu usługi.",
-      "officeFiles": "Pliki Word, Excel i PowerPoint załączone do stron otwierają się w podglądzie, a pliki Hangul są pobierane.",
-      "driveOffice": "Pakiet biurowy również zostanie wyłączony.",
       "onTitle": "Włączyć usługę {{name}} dla wszystkich?",
-      "onBody": "{{name}} wraca dla wszystkich na serwerze, a wraz z nią dane zachowane w czasie, gdy usługa była wyłączona.",
-      "restartManual": "Zmieni się, gdy Leafen ponownie uruchomi swój serwer. Następnie naciśnij „Uruchom ponownie teraz” albo zamknij aplikację i otwórz ją ponownie.",
       "waiting": "Nowy stan usługi zacznie obowiązywać przy następnym uruchomieniu serwera lub aplikacji.",
-      "turnOff": "Wyłącz",
-      "turnOn": "Włącz",
       "failed": "Nie udało się zmienić stanu usługi."
     }
   },

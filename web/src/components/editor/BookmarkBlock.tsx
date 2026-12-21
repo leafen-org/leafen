@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AddressPicture } from "@/components/AddressPicture";
 import type { GraphBlock } from "@/contentGraph";
 import { blockItemText } from "./blockItemLabels";
 import { BlockEmptyLinkPane, BlockEmptyPopover, BlockEmptyRow } from "./BlockEmptyPopover";
@@ -112,11 +113,11 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
         data-picture={picture ? "true" : undefined} aria-label={blockItemText("bookmark.openNamed", { title })}>
         {/* A page with a picture shows it at the card's left and its icon over its name. */}
         {picture ? <>
-          <img className={styles.bookmarkPicture} src={picture} alt="" referrerPolicy="no-referrer" loading="lazy"
-            onError={() => setPictureFailed(picture)} />
+          <AddressPicture className={styles.bookmarkPicture} src={picture} alt="" referrerPolicy="no-referrer" loading="lazy"
+            onFail={() => setPictureFailed(picture)} />
           <span className={styles.bookmarkText}>
-            {icon ? <img className={styles.bookmarkSiteIcon} src={icon} alt="" width={21} height={21} referrerPolicy="no-referrer"
-              loading="lazy" onError={() => setIconFailed(icon)} /> : null}
+            {icon ? <AddressPicture className={styles.bookmarkSiteIcon} src={icon} alt="" width={21} height={21} referrerPolicy="no-referrer"
+              loading="lazy" onFail={() => setIconFailed(icon)} /> : null}
             {words}
             <span className={styles.bookmarkUrl}><span>{url}</span></span>
           </span>
@@ -124,8 +125,8 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
           {/* Without a picture too, the page's icon sits over its name and its
               address goes alone (a 21px icon, the name 26px lower, the card
               163 high where it was 137). */}
-          {icon ? <img className={styles.bookmarkSiteIcon} src={icon} alt="" width={21} height={21} referrerPolicy="no-referrer"
-            loading="lazy" onError={() => setIconFailed(icon)} /> : null}
+          {icon ? <AddressPicture className={styles.bookmarkSiteIcon} src={icon} alt="" width={21} height={21} referrerPolicy="no-referrer"
+            loading="lazy" onFail={() => setIconFailed(icon)} /> : null}
           {words}
           <span className={styles.bookmarkUrl}><span>{url}</span></span>
         </>}

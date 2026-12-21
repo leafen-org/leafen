@@ -21,8 +21,9 @@ internal/drive/lines.go
 This chapter shows how Leafen Drive opens, edits and saves Word, Excel,
 PowerPoint and Hangul files: the home screen of each kind, templates, the
 editor around a file, saving and the version history. It is for everyone who
-has the drive. The office is in early access, which the start screen says under
-its name and a card says the first time you open it each day: its editors open,
+has the drive. The office is in early access, which a small orange dot before
+its name on the start screen says and a card says the first time you open it
+each day: its editors open,
 edit and save a file in its own format, and a person keeps a copy of what
 matters.
 
@@ -36,11 +37,11 @@ on the server, as the drive with it ([Self-hosting](../self-hosting.md#services)
 the drive then opens these files in its preview, a page's Word, Excel and
 PowerPoint files open in the pages' own preview and its Hangul files download,
 and the office's files stay in the drive as they are. They open a page's Word, Excel, PowerPoint and
-Hangul files too ([File apps](file-apps.md)). **Server admin** → **Services**
-lists the office as it lists the pages, the messenger and the drive, with
-**Open** alone: the people who use it, the drive's, and what its Word, Excel,
-PowerPoint and Hangul files take, which the drive's line counts among all its
-files too.
+Hangul files too ([File apps](file-apps.md)). **Manage apps**
+(the start screen's, also **Server admin** → **Apps**) lists the office as it
+lists the pages, the messenger and the drive: the people who use it, the
+drive's, and what its Word, Excel, PowerPoint and Hangul files take, which the
+drive's line counts among all its files too.
 
 The office and the drive are run together. Their organization's settings —
 sharing, templates, outside editors and the rest — are in the drive's
@@ -79,8 +80,10 @@ On a home:
   templates in their own tab. ⋮ → **Hide all templates** hides the row (turn it
   back on in **Settings** → **Show recent templates on home screens**). A
   blank file you close without writing anything in it — from here, the
-  drive's **New** menu or **File** → **New** — goes away, as an untitled
-  Google file does; one you wrote in, renamed or shared stays.
+  drive's **New** menu or **File** → **New** — goes to the trash by itself,
+  and is back when you open it again. One you wrote in, renamed, moved,
+  starred, shared or commented on stays, as does one still open in another
+  tab or on another device.
 - **Recent …**: **Owned by anyone**, **Owned by me** or **Not owned by me**;
   **Last opened by me**, **Last modified by me**, **Last modified** or
   **Title**; a list or a grid. Each card shows the file's first page.
@@ -145,24 +148,51 @@ files.
   **Function list** opens the editor's window of its functions.
 - **File › Download** keeps a document as a web page zipped with its pictures
   beside it, or as an EPUB publication, besides Word's own formats; a
-  presentation as plain text or the slide shown as a JPEG picture too.
+  presentation as plain text or the slide shown as a JPEG picture too; a
+  spreadsheet as an OpenDocument spreadsheet (.ods) as well. The .ods carries
+  the values, formulas, number formats, fonts, fills, borders, merged cells,
+  sheet names, column widths, row heights, hidden rows, columns and sheets,
+  notes and links; charts, pictures and shapes, conditional formatting, data
+  validation, pivot tables, sparklines and table styles stay out, and a formula
+  the OpenDocument format has no form for keeps only its value. What stays out
+  is said as the file downloads.
   **File › Language** lists the languages a document or a presentation may be
   written in, as the original does.
 - **View › Comments** hides or shows a document's comments beside its pages,
   and **Show all comments** opens the file's comments in a side pane; **Show
   Drive comments** opens those kept beside the file.
-- A document's outline stands beside its pages, as the original's sidebar: its
-  headings, and its title, each going to its heading, the one the caret is
-  under marked. The arrow or **View › Collapse outline sidebar** folds it, the
-  round button or **Expand outline sidebar** brings it back, and it stays as
+- **Tools › Review suggested edits** of a document opens a box at the top
+  right, as the original's (its two presses, Ctrl+Cmd+O then Ctrl+Cmd+U): it
+  goes from one suggestion to the next, accepts or rejects each, and from the
+  list beside **Accept** and **Reject** all of them, saying how many there are;
+  it shows the document as if all were accepted, too, and as if all were
+  rejected, to read only while it does, with no ruler and a short toolbar
+  that keeps zoom and print. **View › Collapse tabs & outlines sidebar** has its
+  two presses as well, Ctrl+Cmd+A then Ctrl+Cmd+H.
+- **View › Mode** of a presentation reads it as its readers do: **Commenting**
+  with its comments, and **Viewing** as it will be shown or printed, the menus
+  as the original's in each; **Editing** takes you back to the slide you were
+  reading. What was not yet saved is saved first, and the editor stays open
+  behind, its undo kept.
+- **Document tabs** stands beside a document's pages, as the original's
+  sidebar: the one tab a Word file has, and under it the document's headings,
+  and its title, each going to its heading, the one the caret is under marked.
+  The arrow or **View › Collapse tabs & outlines sidebar** folds it, the round
+  button or **Expand tabs & outlines sidebar** brings it back, and it stays as
   you keep it, as it does for a document you only read. Word's own Navigation
-  pane is still found by **Help › Search the menus**.
+  pane is still found by **Help › Search the menus**. Point at a heading there
+  and press **Remove from outline** (the ✕) to leave it out; the heading itself
+  stays as it is, and a right click on it offers **Add to document outline**.
+  The file keeps this, so Word shows the same outline.
 - **Insert › Image** puts in a picture uploaded from the computer, from the
   drive, taken with the computer's **Camera** (the browser asks to use it
   first), or read from a web address (**By URL**). Leafen's server reads that
   address for you, so a picture shows even from a site that lets no other page
   read it; an address on the server's own machine or its private network is
-  refused, and so is anything that isn't a picture.
+  refused, and so is anything that isn't a picture. A screenshot or an image
+  you copied goes in with ⌘V (Ctrl+V on Windows and Linux) or **Edit ›
+  Paste**, over the cells in a spreadsheet.
+  **Upload**, down the right of a presentation, opens the drive's pictures too.
 - **Insert › Chart › From spreadsheet** puts in a chart of an Excel file of
   the drive: choose the file, then one of its charts. Kept **Linked to
   spreadsheet**, it is listed in **Tools › Linked objects**, which shows
@@ -175,12 +205,16 @@ files.
   fill in, both content controls Word opens as such; a person's or a file's
   placeholder, pressed, opens the same box, and the chip takes its place.
   **Tools › Variables** keeps a document's variables: each one inserted shows
-  its value, and a value changed there changes everywhere it is. Word keeps
+  its value, and a value changed there changes everywhere it is. Each card
+  says how many times the document shows the variable; point at it to rename
+  it, insert it, or delete it with every place that shows it. Word keeps
   them as the document's custom properties and the fields that show them.
   **Format › Table › Set column type** gives the empty cells of the column the
   caret is in a date, a dropdown, a person's or a file's chip to fill in — a
   dropdown also the cells whose words are one of its choices —, and **None**
-  takes them away, what was chosen kept as text.
+  takes them away, what was chosen kept as text. A cell of other words stays
+  as it is, a red corner on the screen telling that it isn't of the column's
+  type; the file holds no mark.
 - **Insert › Table › Templates** and **Insert › Templates** put in the
   original's ready tables — a decision log, a review tracker, a product roadmap
   and more; **More** lists them all in a side sheet — their people, files,
@@ -196,7 +230,9 @@ files.
   cell as a link, **Format › Smart chips** shows the people chips chosen by
   their name, last name first, or address, and **Data › Data extraction**
   writes what chips chosen say — a person's name and address, a file's name,
-  owner, times and type — in the cells beside them, people and files mixed.
+  owner, times and type — in the cells beside them, people and files mixed,
+  however many are chosen, a whole column too; where the drive can't tell a
+  chip's facts, its cells are left empty and the side sheet says so.
 - In a spreadsheet, **Edit › Move** moves the rows or columns chosen one
   place, **Insert › Function** lists the functions by category, **Data ›
   Column stats** shows a column's counts, most and least frequent values and
@@ -205,10 +241,17 @@ files.
   sets how the workbook calculates. **File › Import** brings in a file of the
   drive: a CSV or tab-separated file's rows in a new sheet, over the sheet
   shown, after its rows or from the cell chosen, split as you choose; a
-  workbook as a new spreadsheet of its own. **Insert › Prebuilt tables**
+  workbook as a new spreadsheet of its own. A file that would go past the
+  sheet's last row (1,048,576) or column isn't brought in, and you're told
+  why. **Insert › Prebuilt tables**
   puts in a ready table from the cell chosen — event tasks, a budget, a
   tracker — with its headings, its dropdowns and their colours, and a row
   that sums where it has one.
+- **Data › Protect sheet** in a spreadsheet keeps the sheet as it is, as Excel
+  does: its locked cells take no change, and nor do its notes, comments, links,
+  pictures, charts, tables and formatting rules, and the editor says why. What
+  an Excel file's own protection allows is allowed, and stays so when the file
+  is saved. **Data › Unprotect sheet** lifts it.
 - In a presentation, **File › Make a copy** copies the **Entire
   presentation**, or only the **Selected slides** as a new presentation in
   the same folder, shared with the same people and without the speaker
@@ -242,7 +285,8 @@ files.
   shown. While the session takes questions, the top of the slides says where
   to ask: the audience asks there, signed in or not as the session lets,
   likes or dislikes what others asked, and the presenter shows one question
-  at a time over the slides. **Tools › Q&A history** lists the sessions that
+  at a time over the slides. When the presenter stops taking questions, the
+  audience can no longer ask or vote. **Tools › Q&A history** lists the sessions that
   were and their questions.
 - **Tools › Notification settings** chooses which of a file's comments you are
   told of, and in a document whether you are told when someone else adds or
@@ -263,8 +307,8 @@ files.
 - Someone who may only view or comment on a file reads it with the menus the
   original gives a viewer: they download it in the editors' formats
   (**File › Download**), print it, and play a presentation's **Slideshow**.
-  A presentation shows its filmstrip, one slide at a time and the speaker
-  notes under it (**View › Show filmstrip**, **Show speaker notes**, **Grid
+  A presentation shows its filmstrip, one slide at a time — fitted to the
+  window, or at a size **View › Zoom** picks — and the speaker notes under it (**View › Show filmstrip**, **Show speaker notes**, **Grid
   view**, and **Theme builder** to see its theme and layouts). In a spreadsheet, **Data › Sort sheet** sorts it on their screen
   alone, **Data › Named ranges** lists the workbook's names and goes to each,
   **Data › Column stats** sums up a column, and **Help › Function list** lists
@@ -272,7 +316,10 @@ files.
   100% with the outline of its headings beside them (the arrow folds it), and
   **View** turns its print layout and non-printing characters on and off, as
   the person keeps them in the editor. A document shows its suggested changes
-  marked: **Tools › Review suggested edits** goes from one to the next and
+  marked, each person's in a colour of their own, and beside its pages a card
+  for each suggestion and comment in the file — who made it, when, and what it
+  suggests or says; **View › Comments** hides the cards, folds them to round
+  buttons or shows them whole. **Tools › Review suggested edits** goes from one to the next and
   previews the document with all of them accepted or rejected, **Compare
   documents** makes a comparison of their own, as an editor does, and
   **Citations** and **Variables** show the document's sources and variables.
@@ -294,11 +341,28 @@ files.
   or the computer goes before they are saved, the file opened again on that
   device has them back. If it was saved elsewhere meanwhile, they go in a copy
   beside it instead, and a band under the head says so.
-- A save still on its way when you close the page — a large file's, on a slow
-  connection — is kept on the device too. It goes to the drive from another
+- A file can be read before its editor has come. What you press and type
+  meanwhile isn't lost: it goes in once the file can be edited, each word
+  where you had pressed before typing it. Where that place can't be found
+  nothing is written, and the editor asks you to press where you want to write.
+  It is kept on the device as you type, so a page closed, or the browser, the
+  Leafen app or the computer ended, before the editor came, leaves it for the
+  next time you open the file there, when it goes in first.
+- A change that couldn't be saved stays in the editor, which says why under the
+  head — storage that is full, with the way to see it, a file larger than the
+  server takes, an admin's setting, a file being edited elsewhere — and goes on
+  trying by itself, so it is saved once that is put right.
+- What the drive hasn't taken yet when you close the page — on a slow
+  connection, with the network or the server gone, or a save that was refused —
+  is kept on the device too. It goes to the drive from another
   office page open in that browser, or the next one opened there, and before
-  the file itself opens again, so it opens with it. If the file was saved
-  elsewhere meanwhile, it goes in a copy beside it, and a band says so.
+  the file itself opens again, so it opens with it. Where it still can't go,
+  the file opens with it, the head saying **Saving…**, and the editor goes on
+  trying. If the file was
+  saved elsewhere meanwhile, it goes in a copy beside it, and a band says so.
+  It stays yours: another account signed in on the same browser is shown none of
+  it, and it is saved once you sign in again. Signing out asks first, as it goes
+  with your sign-in.
 - Comments in the side panel stay outside the file, so they can be added while
   someone else is editing. Comments inside the file are the editor's own, on
   its review menu.
@@ -338,6 +402,15 @@ a sheet's formulas — and the window lists them under the menu they belong to,
 with **Navigation** and **Comments**. A Hangul file has the keys of its
 editor, which its menus and this window list.
 
+### Screen readers
+
+The editors draw a file as a picture of its pages, which says nothing to a
+screen reader. **Tools › Accessibility › Turn on screen reader support** has
+the editor say where you are as you move: the paragraph the caret is in and
+the letters it passes, the cell and what it shows, the slide and the text on
+it, and what is selected. It is kept in the browser for each kind of file —
+Word, Excel, PowerPoint and Hangul — and is off until you turn it on.
+
 ### Print a spreadsheet
 
 Cmd+P (Ctrl+P), **File › Print** or the toolbar's printer in a spreadsheet
@@ -347,7 +420,11 @@ the paper and its orientation, the scale — fitted to the width, the height or
 one page, or a percent of your own —, the margins, gridlines, the order of the
 pages, how the sheet stands on the page, and the header and footer: page
 numbers, the workbook's and the sheet's names, the date and the time, or words
-of your own with **Edit custom fields**. Rows and columns frozen with **View ›
+of your own with **Edit custom fields**. **Set custom page breaks** shows the
+sheet with a line where each page ends: drag one to where a page should end —
+further than the paper reaches, the pages are printed smaller to fit —, take
+yours away with its ×, and **Confirm breaks** puts them in the settings, where
+a switch turns them off and on. Rows and columns frozen with **View ›
 Freeze** can be repeated on every page. **Next** hands the pages to the
 browser's print window and keeps the settings in the file, as Excel does, so
 Excel prints it the same; **Cancel** leaves the file as it was. A document and
@@ -380,7 +457,55 @@ organization's people do, signed in. **Automatically republish when changes
 are made** has the page follow the file, and the page looks again every five
 minutes; without it, the version published stays until you publish again.
 **Stop publishing** takes the page down; publishing again keeps the same
-address. The page's **Report abuse** sends a report to the server's
+address.
+
+A presentation's page plays it a slide at a time, under the arrow keys or the
+buttons below it. The window says how: **Auto-advance slides** sets how long
+each stays, from every second to every minute, and the two boxes start the
+slideshow as the page opens and start it again after the last slide. **Embed**
+also offers the size, small, medium, large or your own. Copy the link after
+choosing: it carries what you chose. A presentation always follows its file.
+
+A spreadsheet is published whole, or only the sheets you tick under
+**Published content and settings**. Its link shows all of them or one, as a web
+page or as a file people download: comma- or tab-separated values, a PDF,
+Excel or an OpenDocument spreadsheet (.ods). Values come from one sheet, the
+first where you choose none. Readers get the values the page shows, in an Excel
+or OpenDocument file they download too; the page says what the OpenDocument file
+leaves out, such as charts. A cell whose
+result the file doesn't keep, as in a file a program made, is worked out on the
+page where its formula only reckons other cells the page shows; it is blank
+otherwise, and the window says how many are. Save the file once in the editor
+and they show.
+
+What the page doesn't show isn't published: a spreadsheet's hidden sheets, rows
+and columns, its formulas and notes; a presentation's hidden slides, speaker
+notes, custom shows, what stands off a slide and the names and descriptions of
+its pictures; a document's deleted and hidden words, what its fields are made
+from and its variables; a Hangul document's memos, hidden comments, deleted
+words, bookmarks and index marks, and the objects embedded in it; comments, and
+who worked on the file. Nor is what a camera or a program wrote into a photo,
+such as where and when it was taken and with what; its colours and which way up
+it stands stay. A picture you cropped in the file is published as it shows,
+without what you cut off, when it is a PNG or a JPEG picture of up to 24
+megapixels; a JPEG one is written again, at its own quality or finer. Any other
+cropped picture is published whole, cut-off parts included, and the window
+says how many there are: an SVG, GIF or WebP picture, a Windows metafile, a
+JPEG picture in printing colours (CMYK), a photo its camera marked as turned,
+one repeated as tiles, a larger picture, a progressive JPEG picture (one that
+loads in passes) of more than about 12 megapixels, and those past the first
+fifty megapixels a file's cropped pictures have.
+So is what a shape hides of a picture cropped to it. Crop those before you put
+them in.
+
+A Hangul document is published as .hwpx. One in the older .hwp form shows
+nothing on the web, as the window says: download it under **File › Download ›
+Hangul document (.hwpx)**, upload that and publish it.
+
+A server put back from a copy of its data without the key its
+secrets are encrypted with keeps every published address open, yet can't show
+it again: the window then offers **Make a new link**, after which the earlier
+one no longer opens. The page's **Report abuse** sends a report to the server's
 administrators, who read it in the admin console's reports. A file in the trash isn't there, and neither is one the
 organization's sharing settings no longer let out; where they keep files to
 the organization, the window restricts access for you. The line is greyed

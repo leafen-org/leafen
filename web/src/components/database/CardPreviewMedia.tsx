@@ -141,7 +141,9 @@ export function CardPreviewMedia({
   // A cover that couldn't be loaded, or whose file the server no longer
   // gives, leaves the card's own colour — no grey, no icon.
   const failed = useBackgroundImageFailure(gradientCover ? undefined : resolvedCover, coverFile.failedStatus);
-  const cover = gradientCover || resolvedCover || (failed ? rawCover : "");
+  const drawn = failed ? "" : gradientCover || resolvedCover;
+  // One on its way keeps the card's picture place, no icon standing in for it meanwhile.
+  const cover = drawn || rawCover;
 
   if (contentMode) {
     // A board's card with nothing to draw has no preview; a gallery's keeps
@@ -156,7 +158,7 @@ export function CardPreviewMedia({
         <div ref={element} className={`${coverClassName} ${styles.cover}`} data-page-content-preview="ready"
           data-has-image={cover ? "true" : undefined} data-fit-image={fitImage ? "true" : undefined}
           data-image-failed={failed ? "true" : undefined}
-          style={{ backgroundImage: failed ? undefined : coverBackground(cover) }}>
+          style={{ backgroundImage: coverBackground(drawn) }}>
           {failed ? null : <CoverCredit cover={lineImage} />}
         </div>
       );
@@ -181,7 +183,7 @@ export function CardPreviewMedia({
       data-has-image={cover ? "true" : undefined}
       data-fit-image={fitImage ? "true" : undefined}
       data-image-failed={failed ? "true" : undefined}
-      style={{ backgroundImage: failed ? undefined : coverBackground(cover) }}
+      style={{ backgroundImage: coverBackground(drawn) }}
     >
       {failed ? null : <CoverCredit cover={rawCover} />}
       {!cover && (

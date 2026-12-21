@@ -127,7 +127,7 @@ func (service *Service) inviteeLetter(ctx context.Context, item delivery.Queued,
 		plain.WriteString(fmt.Sprintf(words["line"], workspace.Name) + "\r\n\r\n")
 		for _, one := range waiting {
 			if message, err := data.Message(ctx, one.Conversation, one.TS); err == nil && !message.Deleted {
-				plain.WriteString(people[one.Actor].Name() + "\r\n  " + asLine(service.plain(ctx, data, workspace.Org, message.Text)) + "\r\n")
+				plain.WriteString(people[one.Actor].Name() + "\r\n  " + service.line(ctx, data, workspace.Org, message.Text, reader{language: written}) + "\r\n")
 			}
 		}
 		service.mu.RLock()

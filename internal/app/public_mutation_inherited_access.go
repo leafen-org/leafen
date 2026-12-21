@@ -38,7 +38,9 @@ var publicMutationPrincipalColumnsSQL = `
 	COALESCE(
 		NULLIF(trim([[user]].[[name]]),''),NULLIF(trim([[user]].[[email]]),''),
 		NULLIF(trim([[invited]].[[name]]),''),
-		NULLIF(trim([[permission_group]].[[name]]),''),[[permission]].[[principal_id]]
+		CASE WHEN [[permission]].[[principal_type]]='group' THEN
+			NULLIF(trim(` + workspaceGroupNameSQL("[[permission]].[[workspace_id]]", "[[permission]].[[principal_id]]") + `),'') END,
+		[[permission]].[[principal_id]]
 	) AS [[principal_label]],
 	COALESCE(NULLIF(trim([[user]].[[email]]),''),
 		CASE WHEN [[invited]].[[id]] IS NOT NULL THEN [[permission]].[[principal_id]] END,'') AS [[principal_email]],
@@ -71,11 +73,7 @@ var publicMutationPrincipalJoinsSQL = `
 			AND [[invited_workspace]].[[organization]]!='' AND [[membership]].[[organization]]=[[invited_workspace]].[[organization]]
 		WHERE [[identity]].[[email]]=lower(trim([[permission]].[[principal_id]]))
 			AND ` + provenAccountEmailInSQL("[[identity]].", "[[permission]].[[workspace_id]]") + `
-		LIMIT 1)
-	LEFT JOIN {{leafen_workspace_permission_groups}} [[permission_group]]
-		ON [[permission]].[[principal_type]]='group'
-		AND [[permission_group]].[[workspace_id]]=[[permission]].[[workspace_id]]
-		AND [[permission_group]].[[id]]=[[permission]].[[principal_id]]`
+		LIMIT 1)`
 
 // inheritedShareFilterSQL keeps, of the shares bound as [[permission]] on a
 // page above — the pages above bound as {:pages} — those the page's share
@@ -182,7 +180,7 @@ func populatePublicMutationPageInheritedAccess(
 		return err
 	}
 	ancestors := ids[1:]
-	if err := populatePublicMutationShareDiffers(ctx, app, state, ancestors, databaseAbove{}); err != nil {
+	if err := populatePublicMutationShareDiffers(ctx, app, authorization.Workspace.PrincipalID, state, ancestors, databaseAbove{}); err != nil {
 		return err
 	}
 	rows, err := loadInheritedShares(
@@ -191,7 +189,7 @@ func populatePublicMutationPageInheritedAccess(
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	titles, err := loadPageTitles(ctx, app, state.WorkspaceID, ancestors)
+	titles, err := loadPageTitles(ctx, app, authorization.Workspace.PrincipalID, state.WorkspaceID, ancestors)
 	if err != nil {
 		return err
 	}
@@ -227,7 +225,7 @@ func populatePublicMutationPageInheritedAccess(
 func populatePublicMutationShareUnlink(
 	ctx context.Context, app core.App, authorization pageAuthorization, state *publicMutationState,
 ) error {
-	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, state.WorkspaceID, state.PageID)
+	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID)
 	if err != nil || parentID == "" {
 		return err
 	}
@@ -322,7 +320,8 @@ func pageShareUnlinked(app core.App, pageID string) (bool, error) {
 
 type pageShareUnlinkedMemoKey struct{ pageID string }
 
-func loadPageTitles(ctx context.Context, app core.App, workspaceID string, pageIDs []string) (map[string]string, error) {
+// loadPageTitles are some pages' titles as readerID reads them.
+func loadPageTitles(ctx context.Context, app core.App, readerID, workspaceID string, pageIDs []string) (map[string]string, error) {
 	encoded, err := json.Marshal(pageIDs)
 	if err != nil {
 		return nil, err
@@ -340,6 +339,14 @@ func loadPageTitles(ctx context.Context, app core.App, workspaceID string, pageI
 	titles := make(map[string]string, len(rows))
 	for _, row := range rows {
 		titles[row.ID] = row.Title
+	}
+	named := make(map[string]*string, len(rows))
+	for index := range rows {
+		named[rows[index].ID] = &rows[index].Title
+	}
+	pageTitlesAsRead(app, readerID, named, true)
+	for id, title := range named {
+		titles[id] = *title
 	}
 	return titles, nil
 }

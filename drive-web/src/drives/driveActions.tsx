@@ -1,24 +1,26 @@
 // What can be done to a shared drive, from its row in the list and from the
 // menu under its name: members, settings, theme, name, hiding, deleting.
 import { useMemo } from "react";
-import { api, FOLDER, type SharedDrive } from "../api";
+import { api, type SharedDrive } from "../api";
 import { Dialog, PromptDialog } from "../dialogs/Dialog";
 import { oneKey, shownKey } from "../files/fileMenu";
 import { t } from "../i18n";
 import { DriveLabels } from "../labels/DriveLabels";
 import { searchWithin } from "../files/searchQuery";
-import { hasLabels } from "../labels/labelsApi";
+import { labelsMayBe } from "../labels/labelsApi";
 import type { MenuItem } from "../Menu";
 import { go } from "../router";
 import { guideUrl } from "../shell/guide";
 import { useDrive } from "../state";
-import { LetterPage } from "../share/Letter";
+import { LetterFor } from "../share/LetterFor";
+import { hideDrive, knowDrives, shownDrives } from "./drivesShown";
+import { DriveRename } from "./DriveRename";
 import { Members } from "./Members";
 import { PictureTheme } from "./PictureTheme";
 import { ThemeGallery } from "./Themes";
 
 export function useDriveActions() {
-  const { notify, fail, openDialog, closeDialog, refresh, setDetailsOpen, setDetailsTab, setDetailsPart } = useDrive();
+  const { notify, fail, openDialog, closeDialog, refresh, refreshAside, setDetailsOpen, setDetailsTab, setDetailsPart } = useDrive();
   return useMemo(() => {
     const actions = {
       create() {
@@ -30,6 +32,8 @@ export function useDriveActions() {
             action={t("dialog.create")}
             onSubmit={async (name) => {
               const made = await api.createDrive(name);
+              // Its page heads with it as it opens.
+              knowDrives([made]);
               refresh();
               go(`/drive/folders/${made.id}`);
             }}
@@ -40,41 +44,25 @@ export function useDriveActions() {
         openDialog(<Members drive={drive} start={page} />);
       },
       rename(drive: SharedDrive) {
-        openDialog(
-          <PromptDialog
-            title={t("drives.rename")}
-            wide
-            initial={drive.name}
-            action={t("dialog.ok")}
-            onSubmit={async (name) => {
-              if (name === drive.name) return;
-              await api.updateDrive(drive.id, { name });
-              notify(t("drives.renamed"));
-              refresh();
-            }}
-          />,
-        );
+        openDialog(<DriveRename drive={drive} />);
       },
       themes(drive: SharedDrive) {
         openDialog(<ThemeGallery drive={drive} />);
       },
       /** Writes to a drive's members, those of each role picked together. */
       email(drive: SharedDrive) {
-        void api.permissions(drive.id).then(
-          ({ permissions }) => openDialog(<LetterPage inDrive item={drive} people={permissions.filter((perm) => !perm.pendingInvite)} title={t("drives.emailTitle", { name: drive.name })} />),
-          fail,
-        );
+        openDialog(<LetterFor inDrive item={drive} title={t("drives.emailTitle", { name: drive.name })} />);
       },
       async hide(drive: SharedDrive, hidden: boolean) {
         try {
-          await api.hideDrive(drive.id, hidden);
-          refresh();
+          await hideDrive(drive, hidden);
           notify(t(hidden ? "drives.hiddenToast" : "drives.unhiddenToast"), [
-            { label: t("toast.undo"), run: () => void api.hideDrive(drive.id, !hidden).then(refresh, fail), redo: () => void actions.hide(drive, hidden) },
+            { label: t("toast.undo"), run: () => void hideDrive({ ...drive, hidden }, !hidden).catch(fail).finally(refreshAside), redo: () => void actions.hide(drive, hidden) },
           ]);
         } catch (error) {
           fail(error);
         }
+        refreshAside();
       },
       remove(drive: SharedDrive) {
         // As the original asks: 560 across, its gravest words in bold, a way to read more, and Delete a text button with the keyboard on it.
@@ -90,9 +78,12 @@ export function useDriveActions() {
                 <button
                   className="text-button"
                   autoFocus
-                  onClick={() =>
+                  onClick={(event) => {
+                    // Deleted once the server says so: the button shows it was pressed meanwhile.
+                    event.currentTarget.disabled = true;
                     void api.deleteDrive(drive.id).then(
                       () => {
+                        shownDrives.gone(drive.id);
                         closeDialog();
                         notify(t("drives.deleted", { name: drive.name }));
                         refresh();
@@ -102,8 +93,8 @@ export function useDriveActions() {
                         closeDialog();
                         fail(error);
                       },
-                    )
-                  }
+                    );
+                  }}
                 >
                   {t("drives.delete")}
                 </button>
@@ -134,7 +125,7 @@ export function useDriveActions() {
           { label: t("drives.settings"), icon: "settings", onSelect: () => actions.members(drive, "settings") },
           // A drive's labels are its managers' to manage, as the original greys them for everyone else.
           {
-            label: t("drives.labels"), icon: "tune", disabled: !hasLabels() || !can.canManageMembers, tip: can.canManageMembers ? undefined : t("drives.labelsRefused"),
+            label: t("drives.labels"), icon: "tune", disabled: !labelsMayBe() || !can.canManageMembers, tip: can.canManageMembers ? undefined : t("drives.labelsRefused"),
             onSelect: () => openDialog(<DriveLabels name={drive.name} />),
           },
           {
@@ -179,10 +170,5 @@ export function useDriveActions() {
       },
     };
     return actions;
-  }, [notify, fail, openDialog, closeDialog, refresh, setDetailsOpen, setDetailsTab, setDetailsPart]);
-}
-
-/** A shared drive's top folder as an item, for the dialogs that take one. */
-export function driveFolder(drive: SharedDrive) {
-  return { id: drive.id, name: drive.name, mimeType: FOLDER, driveId: drive.id };
+  }, [notify, fail, openDialog, closeDialog, refresh, refreshAside, setDetailsOpen, setDetailsTab, setDetailsPart]);
 }

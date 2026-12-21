@@ -11,6 +11,7 @@ type workspaceActivityTarget struct {
 	PageID   string `db:"page_id"`
 	SourceID string `db:"source_id"`
 	Title    string `db:"title"`
+	Spans    string `db:"title_spans"`
 }
 
 type workspaceActivityTargets struct {
@@ -18,6 +19,10 @@ type workspaceActivityTargets struct {
 	sources  map[string]string
 	// sourceNames are the databases' names now, as the feed names them.
 	sourceNames map[string]string
+	// sourceSpans are the mentions in those names.
+	sourceSpans map[string][]graphTextSpan
+	// names reads the lines' names for their reader (workspace_activity_names_as_read.go).
+	names *workspaceActivityNames
 	// shownJobs are the operations whose lines show: those done, but a copy
 	// holding a database (workspaceActivityQuietCopySQL).
 	shownJobs map[string]bool
@@ -35,7 +40,7 @@ type workspaceActivityTargets struct {
 // the existing page authority, cached within this one transaction.
 func loadWorkspaceActivityTargets(app core.App, rows []storedWorkspaceActivity) (workspaceActivityTargets, error) {
 	result := workspaceActivityTargets{entities: map[string]workspaceActivityTarget{}, sources: map[string]string{},
-		sourceNames: map[string]string{}, shownJobs: map[string]bool{}, copyJobs: map[string]string{}, onlyReader: workspaceActivityOnlyReader{}}
+		sourceNames: map[string]string{}, sourceSpans: map[string][]graphTextSpan{}, shownJobs: map[string]bool{}, copyJobs: map[string]string{}, onlyReader: workspaceActivityOnlyReader{}}
 	groups := map[string][]string{}
 	sources, jobs := []string{}, []string{}
 	for _, row := range rows {
@@ -88,13 +93,13 @@ func loadWorkspaceActivityTargets(app core.App, rows []storedWorkspaceActivity) 
 			return result, err
 		}
 		targets := []workspaceActivityTarget{}
-		if err = app.DB().NewQuery(`SELECT [[id]],[[page_id]],[[title]] FROM {{leafen_data_sources}}` +
+		if err = app.DB().NewQuery(`SELECT [[id]],[[page_id]],[[title]],COALESCE([[title_spans]],'') AS [[title_spans]] FROM {{leafen_data_sources}}` +
 			` WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))`).Bind(dbx.Params{"ids": string(encoded)}).All(&targets); err != nil {
 			return result, err
 		}
 		for _, target := range targets {
 			result.sources[target.ID] = target.PageID
-			result.sourceNames[target.ID] = target.Title
+			result.sourceNames[target.ID], result.sourceSpans[target.ID] = target.Title, workspaceActivityNameMentions(target.Spans)
 		}
 	}
 	if len(jobs) > 0 {

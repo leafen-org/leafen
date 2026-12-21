@@ -118,13 +118,14 @@ func (one outsideEditor) opens(found *wopi.Discovery) []string {
 	return endings
 }
 
-func (api *API) outsideResource(ctx context.Context, one outsideEditor, administrator, anew bool) map[string]any {
+func (api *API) outsideResource(ctx context.Context, one outsideEditor, administrator, anew bool) outsideEditorWire {
 	found, err := api.discovery(ctx, one.Address, anew)
-	answer := map[string]any{"kind": "drive#outsideEditor", "id": one.ID, "name": one.Name, "fileExtensions": one.opens(found)}
+	answer := outsideEditorWire{Kind: "drive#outsideEditor", ID: one.ID, Name: one.Name, FileExtensions: one.opens(found)}
 	if administrator {
-		answer["address"], answer["serverAddress"], answer["kinds"], answer["reachable"] = one.Address, one.ServerAddress, one.Kinds, err == nil
+		reachable := err == nil
+		answer.Address, answer.ServerAddress, answer.Kinds, answer.Reachable = one.Address, &one.ServerAddress, one.Kinds, &reachable
 		if err != nil {
-			answer["problem"] = err.Error()
+			answer.Problem = err.Error()
 		}
 	}
 	return answer
@@ -148,24 +149,17 @@ func (api *API) listOutsideEditors(response http.ResponseWriter, request *http.R
 		}
 	}
 	anew := administrator && request.URL.Query().Get("check") == "true"
-	answers := make([]any, len(list))
+	answers := make([]outsideEditorWire, len(list))
 	var asked sync.WaitGroup
 	for at, one := range list {
 		asked.Go(func() { answers[at] = api.outsideResource(ctx, one, administrator, anew) })
 	}
 	asked.Wait()
-	writeFields(response, "*", map[string]any{"kind": "drive#outsideEditorList", "outsideEditors": answers})
-}
-
-type outsideInput struct {
-	Name          *string   `json:"name"`
-	Address       *string   `json:"address"`
-	ServerAddress *string   `json:"serverAddress"`
-	Kinds         *[]string `json:"kinds"`
+	writeFields(response, "*", outsideEditorListWire{Kind: "drive#outsideEditorList", OutsideEditors: answers})
 }
 
 // take reads what an administrator gives of an editor into it.
-func (wanted outsideInput) take(one *outsideEditor) error {
+func (wanted outsideEditorChangeWire) take(one *outsideEditor) error {
 	if wanted.Name != nil {
 		one.Name = strings.TrimSpace(*wanted.Name)
 	}
@@ -215,7 +209,7 @@ func (api *API) updateOutsideEditor(response http.ResponseWriter, request *http.
 }
 
 func (api *API) keepOutsideEditor(response http.ResponseWriter, request *http.Request, one outsideEditor, act, statement string, more ...any) {
-	var wanted outsideInput
+	var wanted outsideEditorChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

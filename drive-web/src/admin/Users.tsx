@@ -11,7 +11,7 @@ import { downloadCsv } from "./csv";
 import { Filters, type Filter, type Filtered } from "./Filters";
 import { MoveDialog } from "./MoveDialog";
 import { called, ConsoleLink, Crumbs, PageFoot, Photo, UnitChooser } from "./parts";
-import { bareId, failed, shownBytes, unitAt, unitName, usePages, type ScreenProps } from "./useAdmin";
+import { bareId, failed, saidEach, shownBytes, unitAt, unitName, usePages, type ScreenProps } from "./useAdmin";
 
 /** What narrows the list, each by the field Google's search of people calls it. */
 const filters = (): Filter[] => [
@@ -42,10 +42,9 @@ export function Users({ data, reload, notify, open }: ScreenProps) {
   const move = async (to: string) => {
     const path = data.units.find((each) => bareId(each) === to)?.orgUnitPath ?? "/";
     setMoving(false);
-    const { failed: left } = await eachItem(picked, (user) => adminApi.moveUser(user.id, path));
-    if (left.length) failed(notify)(left[0].error);
-    else notify(t("admin.users.movedMany", { count: picked.length }));
-    setChosen(left.map(({ item }) => item.id));
+    const outcome = await eachItem(picked, (user) => adminApi.moveUser(user.id, path));
+    saidEach(notify, (count) => t("admin.users.movedMany", { count }), outcome);
+    setChosen(outcome.failed.map(({ item }) => item.id));
     pages.again();
     reload("overview");
   };

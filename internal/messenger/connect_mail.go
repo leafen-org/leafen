@@ -64,6 +64,10 @@ func (service *Service) connectLetter(ctx context.Context, item delivery.Queued,
 		if err != nil {
 			return delivery.Mail{}, err
 		}
+		secret, err := data.Unseal(invite.Secret)
+		if err != nil {
+			return delivery.Mail{}, err
+		}
 		channel, err := data.ChannelByPK(ctx, 0, invite.Conversation)
 		if err != nil {
 			return delivery.Mail{}, err
@@ -81,7 +85,7 @@ func (service *Service) connectLetter(ctx context.Context, item delivery.Queued,
 		if words == nil {
 			words = connectWords[delivery.English]
 		}
-		by, link := people[invite.InvitedBy].Name(), inviteLink(methods.issuer(), invite, private)
+		by, link := people[invite.InvitedBy].Name(), inviteLink(methods.issuer(), invite.ID, secret, private)
 		said := func(shape string) string {
 			return strings.Replace(strings.Replace(shape, "%s", by, 1), "%s", channel.Name, 1)
 		}

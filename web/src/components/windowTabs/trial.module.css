@@ -1,0 +1,38 @@
+/* The page the tabs are tried on (trial.tsx). */
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg-app);
+  color: var(--text-default);
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  padding: 40px 60px;
+  overflow: auto;
+}
+
+.places,
+.says,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 16px;
+}
+
+.places img {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
+.foot {
+  margin: 0;
+  padding: 8px;
+  border-block-start: 1px solid var(--border-subtle);
+}

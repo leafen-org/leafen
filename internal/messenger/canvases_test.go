@@ -293,6 +293,9 @@ func TestCanvasVersions(t *testing.T) {
 	const admin = "admin00000000001"
 	ok(t, call(t, routes, admin, "admin.teams.create", map[string]string{"team_name": "Team", "team_domain": "team"}), "admin.teams.create")
 	ok(t, call(t, routes, admin, "team.info", nil), "team.info")
+	// A canvas's edits in one minute are one version.
+	later := time.Now().Truncate(time.Minute).Add(5 * time.Second)
+	service.canvases.web.now = func() time.Time { return later }
 	made := ok(t, call(t, routes, admin, "canvases.create", map[string]string{"title": "Plan", "document_content": `{"type":"markdown","markdown":"first"}`}), "create")["canvas_id"].(string)
 	edit := func(words string) {
 		t.Helper()
@@ -302,10 +305,8 @@ func TestCanvasVersions(t *testing.T) {
 	content := func(id string) any {
 		return ok(t, call(t, routes, admin, "canvases.getContent", map[string]string{"canvas_id": id}), "getContent")["document_content"].(map[string]any)["markdown"]
 	}
-	later := time.Now()
-	service.canvases.web.now = func() time.Time { return later }
 	edit("second")
-	later = later.Add(time.Minute)
+	later = later.Add(30 * time.Second)
 	edit("third")
 	later = later.Add(time.Hour)
 	edit("fourth")

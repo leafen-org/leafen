@@ -458,7 +458,7 @@ func setInheritedWebLinkRole(
 	app core.App, authorization pageAuthorization, input publicMutationShareInheritanceInput, now time.Time,
 ) error {
 	workspaceID, pageID := authorization.Workspace.WorkspaceID, authorization.Page.Id
-	above, err := loadInheritedWebLink(context.Background(), app, workspaceID, pageID)
+	above, err := loadInheritedWebLink(context.Background(), app, authorization.Workspace.PrincipalID, workspaceID, pageID)
 	if err != nil {
 		return err
 	}

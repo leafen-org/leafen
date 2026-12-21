@@ -369,14 +369,14 @@ func listDatabaseRowTrashWindow(
 		item.UntitledName = location.UntitledRow
 		items = append(items, item)
 		if len(items) == window && (index+1 < len(stored) || more) {
-			return items, encodeTimeIDCursor(row.TrashedAt, row.RowID), nil
+			return databaseRowTrashItemsAsRead(app, principalID, items), encodeTimeIDCursor(row.TrashedAt, row.RowID), nil
 		}
 	}
 	if more && len(stored) > 0 {
 		last := stored[len(stored)-1]
-		return items, encodeTimeIDCursor(last.TrashedAt, last.RowID), nil
+		return databaseRowTrashItemsAsRead(app, principalID, items), encodeTimeIDCursor(last.TrashedAt, last.RowID), nil
 	}
-	return items, "", nil
+	return databaseRowTrashItemsAsRead(app, principalID, items), "", nil
 }
 
 var errDatabaseRowTrashCursor = errListWindowCursor

@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} er udgivet. Leafen, der er åbnet fra sit disk image eller direkte fra download, kan ikke opdatere sig selv: flyt den til Programmer, og åbn den igen.",
     "insideZip": "Leafen {{version}} er udkommet. Leafen, der er åbnet inde fra sin zip-fil, kan ikke opdatere sig selv: udpak zip-filen, og åbn derefter Leafen fra den udpakkede mappe.",
     "folderLocked": "Leafen {{version}} er udgivet. Denne bruger kan ikke ændre mappen, som Leafen ligger i, så download den nye version, og erstat Leafen med den.",
+    "byHand": "Leafen {{version}} er udkommet. Hent den fra downloadsiden, og installer den.",
+    "byHandSecurity": "En sikkerhedsopdatering til Leafen {{version}} er udkommet. Hent den fra downloadsiden, og installer den.",
     "update": "Opdater",
     "serverNewer": "Denne server kører Leafen {{version}}. Opdater appen for at følge med i dens nye funktioner og links.",
     "serverNewerHere": "Denne server kører Leafen {{version}}, der er nyere end denne app. Opdaterer du appen, åbnes denne adresse muligvis.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} er en anden Leafen-server. Angiv den nye adresse for denne server.",
         "unproven": "{{host}} viste ikke, at det er denne server, så dette faneblad sendte intet derhen. Tjek adressen med en administrator.",
         "locked": "Ændringer, der er låst med din adgangssætning på denne enhed, kan ikke komme med til {{host}}. Lås dem først op for at tage dem med, eller tryk igen for at fortsætte uden dem.",
-        "services": "Filer, der er ændret offline i denne browser, ligger ikke på serveren endnu. De bliver på denne adresse og kan ikke komme med til {{host}}. Tryk igen for at fortsætte uden dem.",
+        "services": "Noget, der er efterladt i Messenger, Drive eller Office i denne browser, er ikke på serveren endnu. Det bliver på denne adresse og kan ikke komme med til {{host}}. Tryk igen for at fortsætte uden det.",
+        "servicesUnknown": "Denne browsers lager svarede ikke, så det kunne ikke kontrolleres, om noget, der er efterladt her i Messenger, Drive eller Office, endnu ikke ligger på serveren. Noget sådant bliver på denne adresse og kan ikke komme med til {{host}}. Tryk igen for at fortsætte uden det.",
         "unsent": "Nogle af ændringerne i dette faneblad er endnu ikke nået frem til {{host}}. Prøv igen; indtil da bliver de i dette faneblad.",
         "failed": "Kunne ikke åbne denne side på {{host}}. Prøv igen."
       }

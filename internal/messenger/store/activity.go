@@ -33,6 +33,7 @@ const (
 	ActivityAllPosts = "channel_post"
 	ActivityListItem = "list_record_assigned"
 	ActivityComment  = "file_comment"
+	ActivityCanvas   = "canvas_mention"
 )
 
 // Activity is one item of a person's activity. At, its place in the list,

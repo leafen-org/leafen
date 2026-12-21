@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useContext, type CSSProperties, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -48,12 +49,12 @@ export function PropertyFilesGallery({ files, styleName, place, mode, addRef, ad
       {files.map((file) => (
         <div key={file.id} className={styles.tile} data-files-tile={file.id}>
           {mode === "preview" ? <span className={styles.open}><TileFace file={file} /></span> : (
-            <PropertyFileOpenLink file={file} className={styles.open} ariaLabel={t("propertyCell:open", { name: file.name })} place={place}>
+            <PropertyFileOpenLink file={file} className={styles.open} ariaLabel={t("propertyCell:open", { name: fileNameInLine(file.name) })} place={place}>
               <TileFace file={file} />
             </PropertyFileOpenLink>
           )}
           {mode === "edit" ? (
-            <button type="button" className={styles.more} aria-label={t("propertyCell:fileMenu", { name: file.name })} aria-haspopup="menu"
+            <button type="button" className={styles.more} aria-label={t("propertyCell:fileMenu", { name: fileNameInLine(file.name) })} aria-haspopup="menu"
               aria-expanded={menuFor === file.id} data-files-tile-more onClick={(event) => { event.stopPropagation(); onMenu?.(file, event.currentTarget); }}>
               <DotsHorizontal pixels={14} aria-hidden="true" />
             </button>
@@ -81,7 +82,7 @@ function TileFace({ file }: { file: FileAttachment }) {
   return (
     <span className={styles.file}>
       <FileBlank pixels={22} aria-hidden="true" />
-      <span className={styles.name} {...ownWords()}>{file.name}</span>
+      <span className={styles.name} {...ownWords()}>{shownFileName(file.name)}</span>
     </span>
   );
 }

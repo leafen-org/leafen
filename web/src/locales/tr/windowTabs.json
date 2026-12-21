@@ -1,0 +1,47 @@
+{
+  "tabs": "Sekmeler",
+  "home": "Giriş",
+  "newTab": "Yeni sekme",
+  "allTabs": "Tüm sekmeler",
+  "find": "Sekme ara",
+  "noneFound": "Eşleşen sekme yok",
+  "pin": "Sabitle",
+  "unpin": "Sabitlemeyi kaldır",
+  "duplicate": "Çoğalt",
+  "openOnWeb": "Web’de aç",
+  "close": "Kapat",
+  "closeOthers": "Diğer tüm sekmeleri kapat",
+  "reopen": "Kapatılan sekmeyi yeniden aç",
+  "closeName": "{{name}} sekmesini kapat",
+  "menuOf": "{{name}} sekmesinin menüsü",
+  "pinnedName": "{{name}}, sabitlenmiş",
+  "saving": "Kaydediliyor",
+  "unread_one": "{{count}} okunmamış",
+  "unread_other": "{{count}} okunmamış",
+  "offline": "Çevrimdışı · Yazdıklarınız bu bilgisayarda",
+  "failed": "Sunucuya bağlanılamıyor",
+  "again": "Tekrar deneyin",
+  "asks": {
+    "keep": "Açık bırakın",
+    "call": {
+      "title": "Aramadasınız",
+      "detail": "Sekmeyi kapatırsanız arama biter.",
+      "close": "Bitir ve kapat"
+    },
+    "upload": {
+      "title": "Dosyalar hâlâ yükleniyor",
+      "detail": "Kalan dosyalar yüklenmeyecek.",
+      "close": "Durdur ve kapat"
+    },
+    "unsaved": {
+      "title": "Burada kaydedilmemiş bir şey var",
+      "detail": "Sekmeyi kapatırsanız kaybolur.",
+      "close": "At ve kapat"
+    },
+    "ending": {
+      "title": "Burada kaydedilmemiş bir şey var",
+      "detail": "Uygulamadan çıkarsanız kaybolur.",
+      "close": "At ve çık"
+    }
+  }
+}

@@ -23,6 +23,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"leafen.org/leafen/internal/approoms"
+	"leafen.org/leafen/internal/roomclosing"
 )
 
 // Apps' realtime rooms (docs/app-platform.md 9): a shared Y.Doc, who is
@@ -50,23 +51,28 @@ func appRoomsOpenMax(realtime *appManifestRealtime) int {
 type appRoomGrant struct {
 	InstallID, Tenancy, Room, PersonID string
 	Expires                            time.Time
-	// GuestLink is the link a guest came by; SessionEnds is when the guest's
-	// session runs out.
-	GuestLink   string
-	SessionEnds time.Time
+	// GuestLink is the link a guest came by, GuestOf the person who made it;
+	// SessionEnds is when the guest's session runs out.
+	GuestLink, GuestOf string
+	SessionEnds        time.Time
 }
 
 type appRooms struct {
 	mu      sync.Mutex
 	server  *ygowebsocket.Server
-	tickets map[string]appRoomGrant
+	tickets *approoms.Tickets[appRoomGrant]
 	peers   map[string]int
 	guests  map[string]int
 	owners  map[string]appRoomGrant
+	// sockets are everyone's in the rooms, people's and guests', with what
+	// each came in by.
 	sockets map[*appRoomSocket]appRoomGrant
+	// inbox is where what the rooms send the server waits for the apps'
+	// workers (answerFromWorker).
+	inbox *approoms.Inbox
 }
 
-// appRoomSocket keeps the connection a guest's socket took over so it can be
+// appRoomSocket keeps the connection a room's socket took over so it can be
 // cut on its own.
 type appRoomSocket struct {
 	http.ResponseWriter
@@ -114,14 +120,17 @@ func newAppRooms() *appRooms {
 	server.MessageRateBurst = 100
 	server.MaxAwarenessClientsPerRoom = 400
 	server.MaxAwarenessBytesPerRoom = 4 << 20
+	server.PeerWriteQueueBytes = approoms.WaitingBytes
+	server.KeyWriteQueueBytes = approoms.WaitingBytesPerPerson
 	server.AwarenessExpiry = 30 * time.Second
 	// Where a socket may come from is asked as it comes in (serve).
 	server.AllowedOrigins = []string{"*"}
-	rooms := &appRooms{server: server, tickets: map[string]appRoomGrant{}, peers: map[string]int{}, guests: map[string]int{},
+	rooms := &appRooms{server: server, tickets: approoms.NewTickets[appRoomGrant](), peers: map[string]int{}, guests: map[string]int{},
 		owners: map[string]appRoomGrant{}, sockets: map[*appRoomSocket]appRoomGrant{}}
+	server.MessageByteRateLimit, server.MessageByteBurst = approoms.SocketBytesPerSecond, approoms.SocketByteBurst
 	server.Authorize = func(request *http.Request) (ygowebsocket.ConnectionConfig, bool) {
 		sender, ok := request.Context().Value(appRoomGrantKey{}).(appRoomSender)
-		return ygowebsocket.ConnectionConfig{Identity: sender}, ok
+		return ygowebsocket.ConnectionConfig{Identity: sender, WriteQueueKey: approoms.WaitingKey(sender.Person, sender.Guest)}, ok
 	}
 	return rooms
 }
@@ -173,23 +182,20 @@ func (rooms *appRooms) ticket(install storedAppInstall, tenancy, room, personID 
 // than its session.
 func (rooms *appRooms) guestTicket(install storedAppInstall, guest appGuestSession, guestToken string, now time.Time) (string, time.Time) {
 	return rooms.issue(appRoomGrant{InstallID: install.ID, Tenancy: guest.Tenancy, Room: guest.Room,
-		PersonID: approoms.GuestName(guestToken), GuestLink: guest.LinkID, SessionEnds: guest.Expires}, now)
+		PersonID: approoms.GuestName(guestToken), GuestLink: guest.LinkID, GuestOf: guest.MadeBy, SessionEnds: guest.Expires}, now)
 }
 
 func (rooms *appRooms) issue(grant appRoomGrant, now time.Time) (string, time.Time) {
-	rooms.mu.Lock()
-	defer rooms.mu.Unlock()
-	for key, kept := range rooms.tickets {
-		if !kept.Expires.After(now) {
-			delete(rooms.tickets, key)
-		}
-	}
 	ticket := "lrt_" + security.RandomString(40)
 	grant.Expires = now.Add(appRoomTicketSeconds * time.Second)
 	if grant.GuestLink != "" && grant.SessionEnds.Before(grant.Expires) {
 		grant.Expires = grant.SessionEnds
 	}
-	rooms.tickets[ticket] = grant
+	most := approoms.PersonTickets
+	if grant.GuestLink != "" {
+		most = approoms.GuestTickets
+	}
+	rooms.tickets.Keep(ticket, grant.InstallID+"\x00"+grant.PersonID, most, grant, now)
 	return ticket, grant.Expires
 }
 
@@ -202,9 +208,8 @@ func (rooms *appRooms) serve(app core.App) func(*core.RequestEvent) error {
 		if !socketOriginAllowed(request, appRoomOrigins) {
 			return apiError(event, http.StatusForbidden, errorCodeAppRoomRefused, "The room can't be opened from that page.")
 		}
-		rooms.mu.Lock()
-		grant, ok := rooms.tickets[request.URL.Query().Get("ticket")]
-		rooms.mu.Unlock()
+		ticket := request.URL.Query().Get("ticket")
+		grant, ok := rooms.tickets.Grant(ticket)
 		if !ok || !grant.Expires.After(time.Now()) {
 			return apiError(event, http.StatusUnauthorized, errorCodeAppRoomRefused, "The room ticket isn't valid.")
 		}
@@ -230,6 +235,11 @@ func (rooms *appRooms) serve(app core.App) func(*core.RequestEvent) error {
 		if guest && (manifest.Guests == nil || !appGuestsEnabled(app, install.ID)) {
 			return apiError(event, http.StatusForbidden, errorCodeAppGuestRefused, "The app isn't taking guests.")
 		}
+		if used, err := grant.holder().mayUse(app); err != nil {
+			return appPlatformFailure(event, err)
+		} else if !used {
+			return apiError(event, http.StatusForbidden, errorCodeAppRoomRefused, "The app isn't given to whom the ticket was for now.")
+		}
 		rooms.mu.Lock()
 		if code, reason := rooms.refusalLocked(name, install.ID, manifest, guest); code != "" {
 			rooms.mu.Unlock()
@@ -238,12 +248,16 @@ func (rooms *appRooms) serve(app core.App) func(*core.RequestEvent) error {
 		rooms.peers[name]++
 		first := rooms.peers[name] == 1
 		socket := &appRoomSocket{ResponseWriter: event.Response}
+		rooms.sockets[socket] = grant
 		if guest {
 			rooms.guests[name]++
-			rooms.sockets[socket] = grant
 		}
 		rooms.owners[name] = grant
 		rooms.mu.Unlock()
+		// A ticket ended while it was let in (end).
+		if _, held := rooms.tickets.Grant(ticket); !held {
+			socket.close()
+		}
 		// The room's loop starts with its first person.
 		if first {
 			rooms.startAppRoomLoop(app, install, manifest, name, grant)
@@ -251,13 +265,15 @@ func (rooms *appRooms) serve(app core.App) func(*core.RequestEvent) error {
 		if guest {
 			ends := time.AfterFunc(time.Until(grant.SessionEnds), socket.close)
 			defer ends.Stop()
+			appGuests.seen.Came(grant.PersonID, time.Now())
+			defer func() { appGuests.seen.Left(grant.PersonID, time.Now()) }()
 		}
 		defer func() {
 			rooms.mu.Lock()
 			rooms.peers[name]--
+			delete(rooms.sockets, socket)
 			if guest {
 				rooms.guests[name]--
-				delete(rooms.sockets, socket)
 				if rooms.guests[name] <= 0 {
 					delete(rooms.guests, name)
 				}
@@ -269,7 +285,7 @@ func (rooms *appRooms) serve(app core.App) func(*core.RequestEvent) error {
 			}
 			rooms.mu.Unlock()
 			if empty {
-				endAppRoomLoop(name)
+				rooms.endAppRoomLoop(name)
 			}
 		}()
 		request.SetPathValue("room", name)
@@ -287,20 +303,17 @@ func (rooms *appRooms) closeApp(installID string) error {
 			names = append(names, name)
 		}
 	}
-	for ticket, grant := range rooms.tickets {
-		if grant.InstallID == installID {
-			delete(rooms.tickets, ticket)
-		}
-	}
 	rooms.mu.Unlock()
+	rooms.tickets.Drop(func(grant appRoomGrant) bool { return grant.InstallID == installID })
 	var failures error
 	for _, name := range names {
-		if err := rooms.server.CloseRoom(name, true); err != nil && !errors.Is(err, ygowebsocket.ErrRoomNotFound) {
+		if err := roomclosing.Close(rooms.server, name); err != nil {
 			failures = errors.Join(failures, fmt.Errorf("room %s: %w", name, err))
 		}
 	}
 	if failures != nil {
-		// A room the server couldn't close still loses the app's sockets.
+		// A room the server couldn't close still loses the app's sockets,
+		// people's and guests' alike.
 		rooms.mu.Lock()
 		cut := []*appRoomSocket{}
 		for socket, grant := range rooms.sockets {
@@ -316,19 +329,17 @@ func (rooms *appRooms) closeApp(installID string) error {
 	return failures
 }
 
-// closeGuests cuts the guest sockets and drops the guest tickets of one link,
-// or of every link of an app; the people in the rooms stay.
-func (rooms *appRooms) closeGuests(installID, linkID string) {
+// end drops the tickets and cuts the sockets of those ends says; everyone
+// else stays. The tickets go first: one who comes in meanwhile by such a
+// ticket is in the room before its sockets are read here, or finds the
+// ticket gone once they are (serve).
+func (rooms *appRooms) end(ends func(appRoomGrant) bool) {
+	rooms.tickets.Drop(ends)
 	rooms.mu.Lock()
 	cut := []*appRoomSocket{}
 	for socket, grant := range rooms.sockets {
-		if grant.InstallID == installID && (linkID == "" || grant.GuestLink == linkID) {
+		if ends(grant) {
 			cut = append(cut, socket)
-		}
-	}
-	for ticket, grant := range rooms.tickets {
-		if grant.InstallID == installID && grant.GuestLink != "" && (linkID == "" || grant.GuestLink == linkID) {
-			delete(rooms.tickets, ticket)
 		}
 	}
 	rooms.mu.Unlock()
@@ -337,25 +348,17 @@ func (rooms *appRooms) closeGuests(installID, linkID string) {
 	}
 }
 
-// closeGuest cuts one guest's sockets in an app's rooms and drops its
-// tickets; everyone else stays.
+// closeGuests ends the guests of one link, or of every link of an app; the
+// people in the rooms stay.
+func (rooms *appRooms) closeGuests(installID, linkID string) {
+	rooms.end(func(grant appRoomGrant) bool {
+		return grant.InstallID == installID && grant.GuestLink != "" && (linkID == "" || grant.GuestLink == linkID)
+	})
+}
+
+// closeGuest ends one guest's sockets in an app's rooms and their tickets.
 func (rooms *appRooms) closeGuest(installID, holder string) {
-	rooms.mu.Lock()
-	cut := []*appRoomSocket{}
-	for socket, grant := range rooms.sockets {
-		if grant.InstallID == installID && grant.PersonID == holder {
-			cut = append(cut, socket)
-		}
-	}
-	for ticket, grant := range rooms.tickets {
-		if grant.InstallID == installID && grant.PersonID == holder {
-			delete(rooms.tickets, ticket)
-		}
-	}
-	rooms.mu.Unlock()
-	for _, socket := range cut {
-		socket.close()
-	}
+	rooms.end(func(grant appRoomGrant) bool { return grant.InstallID == installID && grant.PersonID == holder })
 }
 
 // answerFromWorker passes a message a room sent the server to the app's
@@ -372,7 +375,10 @@ func (rooms *appRooms) answerFromWorker(app core.App) ygowebsocket.StatelessHook
 		if !ok || queueAppRoomLoop(info.Room, appRoomMessage{text: info.Payload, from: sender}) {
 			return
 		}
-		go runGuarded(app, "app room message", func() {
+		// It waits its turn in the app's line as long as any call of the app
+		// waits for a worker (appWorkerSlotWait).
+		patience := appWorkers.patience(grant.InstallID, appWorkerSlotWait)
+		answer := func() {
 			install, err := loadAppInstall(app, grant.InstallID)
 			// dropped read: a room message is passed to the worker as it comes; unread, this one isn't, and the room goes on
 			if err != nil || install.Status != "active" {
@@ -391,7 +397,9 @@ func (rooms *appRooms) answerFromWorker(app core.App) ygowebsocket.StatelessHook
 				return
 			}
 			_ = rooms.server.BroadcastStateless(info.Room, string(output))
-		})
+		}
+		rooms.inbox.Take(approoms.Waiting{App: grant.InstallID, Room: info.Room, Bytes: len(info.Payload), Over: patience.over,
+			Answer: func() { runGuarded(app, "app room message", answer) }})
 	}
 }
 
@@ -429,6 +437,9 @@ func (rooms *appRooms) refusal(name, installID string, manifest appManifest, gue
 
 func registerAppRoomRoutes(event *core.ServeEvent) {
 	appRoomRegistry = newAppRooms()
+	appRoomRegistry.inbox = approoms.NewInbox(appWorkerLimits.perApp, func(installID string, messages int) {
+		event.App.Logger().Warn("leafen app room messages let go: they came faster than the app answers", "install", installID, "messages", messages)
+	})
 	appRoomRegistry.server.OnStateless = appRoomRegistry.answerFromWorker(event.App)
 	closeApp := func(installID string) {
 		if err := appRoomRegistry.closeApp(installID); err != nil {
@@ -437,6 +448,9 @@ func registerAppRoomRoutes(event *core.ServeEvent) {
 	}
 	appStopCleanups = append(appStopCleanups, closeApp)
 	appRemovalCleanups = append(appRemovalCleanups, closeApp)
+	appGrantCleanups = append(appGrantCleanups, func(installID string) {
+		runGuarded(event.App, "who stays in an app's rooms", func() { appRoomRegistry.closeUngranted(event.App, installID) })
+	})
 	event.Router.GET(appRoomSocketPath, appRoomRegistry.serve(event.App))
 	event.Router.POST(apiRoot+appPlatformRoomTicketPath, roomTicketRoute)
 }

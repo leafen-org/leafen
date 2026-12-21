@@ -5,7 +5,8 @@
 // whichever service kept it. A service that keeps something a person
 // put in it on the device writes it as a line of `kept` says, and needs
 // nothing more; what a screen remembers of its own look (a list's layout, a
-// band closed) isn't here. Nothing here asks the server.
+// band closed) isn't here. What a screen's first picture is drawn with of an
+// account (keptFirst.ts) goes the same ways. Nothing here asks the server.
 //
 // What a person writes that a service keeps on the device until its server
 // has it — the messenger's words in a box, a workbook's cells entered while
@@ -13,6 +14,7 @@
 // a service, an entry in it for each thing not sent yet. It is counted and
 // asked about as the changes are, goes with a sign-out by hand and stays for
 // its writer once the server ended the sign-in.
+import { forgetKeptFirst, forgetKeptFirstBut } from "./keptFirst";
 import { forgetWritten, writtenWaiting } from "./writtenHere";
 
 /** What a service keeps, in this browser's caches. */
@@ -31,7 +33,7 @@ type Kept = {
   workers: string[];
 };
 
-const kept: readonly Kept[] = [{
+export const kept: readonly Kept[] = [{
   holds: "leafen-drive-offline-files",
   list: "/drive/offline/v1/list",
   changes: "/drive/offline/v1/changes/",
@@ -41,7 +43,7 @@ const kept: readonly Kept[] = [{
 }];
 
 /** Whose a thing changed here is, an account's ID. */
-const OWNER = "X-Leafen-Owner";
+export const OWNER = "X-Leafen-Owner";
 
 type Listed = { owner?: string; files?: unknown[] };
 
@@ -63,9 +65,13 @@ async function changesOf(cache: Cache, under: string, userId: string): Promise<R
   return changes.filter((_, at) => owners[at] === userId);
 }
 
-/** How many things the account changed in the services here that their server may not have yet. */
+/**
+ * How many things the account changed in the services here that their server may not have yet; it rejects where what
+ * they write on this device couldn't be read in time, which a sign-out and a tab moving to the server's new address
+ * (web lib/addressCarry.ts) ask about as unknown, not as nothing.
+ */
 export async function unsentInServices(userId: string): Promise<number> {
-  let unsent = await writtenWaiting(userId).catch(() => 0);
+  let unsent = await writtenWaiting(userId);
   if (!canKeep()) return unsent;
   for (const { holds, changes } of kept) {
     if (await caches.has(holds)) unsent += (await changesOf(await caches.open(holds), changes, userId)).length;
@@ -79,6 +85,7 @@ export async function unsentInServices(userId: string): Promise<number> {
  * that first (unsentInServices). Another account's stays.
  */
 export async function forgetKeptByServices(userId: string): Promise<void> {
+  forgetKeptFirst(userId);
   await forgetWritten(userId);
   if (!canKeep()) return;
   await alone(async () => {
@@ -111,6 +118,7 @@ export async function forgetKeptByServices(userId: string): Promise<void> {
  * as they left them once the same person signs in again.
  */
 export function letGoOfEndedSignIns(signedIn: readonly string[]): Promise<void> {
+  forgetKeptFirstBut(signedIn);
   if (!canKeep()) return Promise.resolve();
   return alone(async () => {
     for (const { holds, list, changes, answers } of kept) {

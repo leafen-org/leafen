@@ -340,12 +340,7 @@ func (w *web) tellWatching(ctx context.Context, me caller, file store.File, even
 		}
 	}
 	// A shared channel's tab: the servers it is shared with tell theirs.
-	if servers, err := me.data.TabServers(ctx, file.ID); err == nil && w.federation != nil {
-		for _, server := range servers {
-			w.outbox.put(serverTarget+server, map[string]any{"op": "file.event", "file": file.ID, "event": event})
-			w.federation.send(server)
-		}
-	}
+	w.tellServers(ctx, me.data, file.ID, event)
 }
 
 // listObject is a list as Slack's methods answer it, with how many items it
@@ -406,12 +401,14 @@ func (w *web) listsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		return nil, err
 	}
 	users, channels := w.sharing(ctx, open.me, grants, people)
+	w.noteOpened(ctx, open.me, open.file)
+	object["viewers"] = w.viewers(ctx, open.me, open.file)
 	object["can_share"] = open.access != "read" && w.shareAllowed(ctx, open.me, open.file) == nil
-	return slackapi.Result{"list": object, "users": users, "channels": channels, "everyone": open.file.Everyone}, nil
+	return slackapi.Result{"list": object, "users": users, "channels": channels, "everyone": open.file.Everyone, "owner_shares": open.file.OwnerShares}, nil
 }
 
-// listsDelete deletes a list for good, as its owner or a workspace admin
-// may.
+// listsDelete deletes a list, as its owner or a workspace admin may; its
+// owner may put it back for a day.
 func (w *web) listsDelete(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	open, err := w.list(ctx, call, "list_id", "read")
 	if err != nil {
@@ -420,7 +417,7 @@ func (w *web) listsDelete(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if err := w.mayDelete(ctx, open.me, open.access); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{}, w.deleteFile(ctx, open.me, open.file)
+	return slackapi.Result{}, w.deleteForNow(ctx, open.me, open.file)
 }
 
 // listsColumnsEdit changes one of a list's columns: operation "add" (column,

@@ -9,9 +9,11 @@ import { useGivenCard, type GivenCard, type GivenLink } from "./givenLinks";
 import * as I from "./icons";
 import { KitPlaceContext } from "./kit/screen";
 import { fromMarkdown } from "./kit/Words";
+import { dayWords } from "./list/days";
 import { columnsOf, HOLDS, textOf, worded } from "./list/model";
 import { broadcast } from "./liveBus";
 import { MrkdwnText } from "./MessageText";
+import { ScreenBoundary } from "./ScreenBoundary";
 import type { Words } from "./words";
 import { WorkflowMark } from "./workflow/WorkflowMark";
 
@@ -41,8 +43,9 @@ function ListBegins({ t, language, card, names }: Shown & { card: Extract<GivenC
         {card.items.map((item) => (
           <tr key={item.id}>
             {columns.map((column, at) => {
-              let words = textOf(column, item, { users: names, channels: () => undefined });
-              if (words && HOLDS[column.type] === "date") words = new Intl.DateTimeFormat(language, { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(words));
+              const said = textOf(column, item, { users: names, channels: () => undefined });
+              // A day, or the first and last of several, as the list itself shows it.
+              const words = HOLDS[column.type] === "date" ? dayWords(language, said, column.options?.date_format) : said;
               return <td key={column.id} className={at === 0 && !words ? "m-dim" : undefined}>{words || (at === 0 ? t("untitledItem") : "")}</td>;
             })}
           </tr>
@@ -52,18 +55,24 @@ function ListBegins({ t, language, card, names }: Shown & { card: Extract<GivenC
   );
 }
 
+// One read as it is now: what can't be drawn of it is, once it has changed.
 function Card(props: Shown & { one: GivenLink }) {
-  const { t, one } = props;
+  const card = useGivenCard(props.one);
+  return card ? <ScreenBoundary t={props.t} card of={card}><CardOf {...props} card={card} /></ScreenBoundary> : null;
+}
+
+function CardOf(props: Shown & { one: GivenLink; card: GivenCard }) {
+  const { t, one, card } = props;
   const channels = useContext(KitPlaceContext)?.channels;
-  const card = useGivenCard(one);
   const [open, setOpen] = useState(true);
-  if (!card) return null;
   if ("workflow" in card) {
     return (
       <div className="m-given-card m-wf-shown m-wf-given">
         <WorkflowMark workflow={card} size={36} />
         <span><strong>{card.title}</strong><small>{card.description}</small></span>
-        <button type="button" className="m-green m-small" onClick={() => broadcast({ type: "start_workflow", workflow: card.workflow })}><I.Play size={12} /> {t("wfStart")}</button>
+        <button type="button" className="m-green m-small" onClick={() => broadcast(card.origin ? { type: "start_workflow", link: card.link, origin: card.origin, title: card.title } : { type: "start_workflow", workflow: card.workflow, title: card.title })}>
+          <I.Play size={12} /> {t("wfStart")}
+        </button>
       </div>
     );
   }

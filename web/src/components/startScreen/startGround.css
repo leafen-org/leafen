@@ -1,0 +1,10 @@
+/* The start screen's one colour along its top (StartWallpaper.module.css),
+   which the app window's home goes on into as each tab goes on into its page
+   (components/windowTabs/TabStrip.tsx): both read it from here. */
+:root {
+  --start-ground: #f4f2e9;
+}
+
+:root[data-theme="dark"] {
+  --start-ground: #1d2521;
+}

@@ -9,7 +9,7 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <div class="bar" id="bar" hidden><span class="status" id="status" role="status"></span><button class="edit" id="editInstead" type="button" hidden></button><button class="edit" id="save" type="button" hidden></button></div>
+  <div class="bar" id="bar" hidden><button class="step" id="undo" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4 4 0 0 1 0 8H8"/></svg></button><button class="step" id="redo" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4 4 0 0 0 0 8H12"/></svg></button><span class="status" id="status" role="status"></span><button class="edit" id="editInstead" type="button" hidden></button><button class="edit" id="save" type="button" hidden></button></div>
   <p class="state" id="state"></p>
   <div class="views">
     <div class="stage" id="stage" hidden><canvas id="engine"></canvas></div>

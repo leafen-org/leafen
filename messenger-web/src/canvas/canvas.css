@@ -11,29 +11,51 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 56px 0 96px;
+  padding: 52px 0 96px;
+  container-type: inline-size;
 }
+/* Slack's column: up to 800 wide, 96 before it and 94 after it; a narrow
+   pane keeps 96 before it and 51 after. */
 .m-canvas-page > * {
   flex: none;
-  width: min(100% - 112px, 720px);
+  width: min(100% - 190px, 800px);
   margin-inline: auto;
 }
-.m-canvas-cover {
-  height: 180px;
-  border-radius: 12px;
+@container (max-width: 480px) {
+  .m-canvas-page > * {
+    width: calc(100% - 147px);
+    margin-inline: 96px 51px;
+  }
+}
+/* The cover, as Slack's: across the whole pane at its very top, 200 high,
+   square-cornered, the title 24 under it. */
+.m-canvas-page > .m-canvas-cover {
+  width: 100%;
+  height: 200px;
+  margin: -52px 0 27px;
   object-fit: cover;
   background: var(--m-hover);
 }
-.m-canvas-cover-add {
+/* Over the title while the pointer is on it, as Slack's: an outlined button. */
+.m-canvas-page > .m-canvas-cover-add {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  width: auto;
   height: 28px;
-  color: var(--m-text-dim);
-  font-size: 13px;
+  margin-inline-start: max(96px, 50% - 400px);
+  margin-block-end: 20px;
+  padding: 0 8px 1px;
+  border: 1px solid var(--m-theme-line);
+  border-radius: 4px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  font: 700 13px var(--m-font);
   opacity: 0;
 }
-.m-canvas-page:hover > .m-canvas-cover-add,
+.m-canvas-page:has(h1[data-title]:hover) > .m-canvas-cover-add,
+.m-canvas-cover-add:hover,
 .m-canvas-cover-add:focus-visible {
   opacity: 1;
 }
@@ -45,8 +67,8 @@
 /* The words. */
 .m-canvas-words {
   outline: none;
-  font: 400 16px / 1.5 var(--m-font);
-  color: var(--m-text-bright);
+  font: 400 15px / 22px var(--m-font);
+  color: var(--m-canvas-text);
   overflow-wrap: anywhere;
 }
 .m-canvas-words :where(p, pre, blockquote, figure, h1, h2, h3) {
@@ -56,29 +78,30 @@
 .m-canvas-words [data-callout] > * + *,
 .m-canvas-words [data-column] > * + *,
 .m-canvas-words blockquote > * + * {
-  margin-top: 8px;
+  margin-top: 4px;
 }
+/* Slack's sizes: title 28, headings 22 · 18 · 15, words 15. */
 .m-canvas-words h1[data-title] {
-  margin: 0 0 16px;
-  font: 900 34px / 1.2 var(--m-font);
+  margin: 0 0 20px;
+  font: 900 28px / 34px var(--m-font);
 }
 .m-canvas-words h1:not([data-title]) {
-  margin-top: 24px;
-  font: 900 26px / 1.3 var(--m-font);
+  margin: 28px 0 6px;
+  font: 900 22px / 30px var(--m-font);
 }
 .m-canvas-words h2 {
-  margin-top: 20px;
-  font: 900 21px / 1.35 var(--m-font);
+  margin: 24px 0 2px;
+  font: 900 18px / 27px var(--m-font);
 }
 .m-canvas-words h3 {
-  margin-top: 16px;
-  font: 700 17px / 1.4 var(--m-font);
+  margin: 20px 0 2px;
+  font: 900 15px / 22px var(--m-font);
 }
 .m-canvas-words .m-blank::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: var(--m-text-dim);
+  color: var(--m-text-faint);
   pointer-events: none;
 }
 .m-canvas-words ul,
@@ -203,6 +226,11 @@
   border-bottom: 2px solid var(--m-mention-me);
   background: var(--m-choice-yellow);
   cursor: pointer;
+}
+
+.m-canvas-words .m-canvas-reacted {
+  padding-bottom: 1px;
+  border-bottom: 2px solid var(--m-mention-me);
 }
 
 /* Cards, pictures and what stands in a line. */
@@ -353,58 +381,8 @@
   color: var(--m-on-accent);
 }
 
-/* Its windows. */
-.m-canvas-versions {
-  width: min(960px, 94vw);
-}
-.m-canvas-versions-body {
-  display: flex;
-  gap: 16px;
-  height: 60vh;
-}
-.m-canvas-version {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-}
-.m-canvas-versions nav {
-  flex: 0 0 220px;
-  overflow-y: auto;
-}
-.m-canvas-versions nav > button {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 8px;
-  text-align: left;
-}
-.m-canvas-versions nav > button[aria-current="true"] {
-  background: var(--m-hover);
-}
-
-/* Printed, only the canvas's page. */
-@media print {
-  .m-canvas-top,
-  .m-canvas-bar,
-  .m-canvas-handle,
-  .m-canvas-cover-add,
-  .m-canvas-rest {
-    display: none;
-  }
-  .m-canvas-page {
-    overflow: visible;
-    padding: 0;
-  }
-}
-
 /* Its comments: how many at a block's right end, and the thread beside it. */
 .m-canvas-talk {
-  position: absolute;
-  right: 12px;
-  z-index: 3;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -479,7 +457,7 @@
   color: var(--m-link);
   font-style: normal;
 }
-.m-canvas-page > .m-canvas-talk {
+.m-canvas-page > .m-canvas-margin {
   width: auto;
   margin: 0;
 }
@@ -491,4 +469,28 @@
 }
 .m-canvas-names [aria-selected="true"] {
   background: var(--m-link-soft);
+}
+
+.m-canvas-aa {
+  font-size: 16px;
+}
+.m-canvas-aa:disabled {
+  opacity: 0.4;
+}
+/* Over the bar from its button on, each line's words at its start. */
+.m-menu-holder > .m-canvas-formats {
+  inset-inline: -24px auto;
+  min-inline-size: 300px;
+}
+.m-menu.m-canvas-formats > [role^="menuitem"] {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.m-canvas-formats .m-menu-check {
+  flex: none;
+  inline-size: 16px;
+}
+.m-canvas-formats [aria-checked="true"] {
+  color: var(--m-link);
 }

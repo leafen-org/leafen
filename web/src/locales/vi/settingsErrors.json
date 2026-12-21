@@ -11,6 +11,7 @@
   "unreachableSave": "Không thể lưu thay đổi: không thể kết nối với máy chủ.",
   "backend": {
     "groupNameTaken": "Đã có nhóm khác dùng tên này.",
+    "groupCompanyKept": "Đây là nhóm công ty, do danh bạ công ty hoặc quản trị viên máy chủ quản lý. Không thể thay đổi trong không gian làm việc.",
     "workspaceAdminRequired": "Cần có quyền quản trị viên không gian làm việc.",
     "workspaceOwnerRequired": "Cần có quyền chủ sở hữu không gian làm việc.",
     "onlyOwnersAssignAdmin": "Chỉ chủ sở hữu không gian làm việc mới có thể chỉ định vai trò quản trị viên.",

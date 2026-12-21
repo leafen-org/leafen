@@ -21,7 +21,9 @@ import (
 // the copy: the screen's connection comes here as any canvas's does, with a
 // ticket this server gave, and is passed through, message by message, to
 // the host's room, which the copy joined for that person with the host's
-// own ticket. The host keeps the document and decides what they may do.
+// own ticket. The host keeps the document and decides what they may do. A
+// canvas of a third server's (federation_tabs.go) is passed on twice: by
+// the copy to the host, by the host to that server.
 
 type canvasPass struct {
 	me             caller
@@ -104,10 +106,17 @@ func (w *web) dialerTo(ctx context.Context, data *store.Store, address string) *
 // either ends — or its person may no longer be here, which is asked as of
 // every other connection to a canvas.
 func (rooms *canvasRooms) pass(response http.ResponseWriter, request *http.Request, pass canvasPass) {
-	if !rooms.web.live.MayStay(pass.me.account) {
+	// One of another server's people is passed on for that server, which
+	// asked for them.
+	if pass.me.remote == "" && !rooms.web.live.MayStay(pass.me.account) {
 		http.Error(response, "invalid_auth", http.StatusUnauthorized)
 		return
 	}
+	leave := rooms.admit(response, pass.me)
+	if leave == nil {
+		return
+	}
+	defer leave()
 	known, err := pass.me.data.RemoteServerByID(request.Context(), pass.host)
 	if err != nil || !known.Connected() {
 		http.Error(response, "canvas_not_found", http.StatusNotFound)

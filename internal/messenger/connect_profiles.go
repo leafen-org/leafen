@@ -15,9 +15,10 @@ import (
 // What another organization sees of someone here (관리 › 설정 › Slack
 // Connect 멤버 프로필): their name and photo by default, or the standard work
 // details too — title, status, local time, pronouns and the name's
-// pronunciation. A server opening the profile of one of its people kept
-// elsewhere asks that server (people.profile), which answers only for those
-// in a conversation it shares with it, as far as their workspace lets.
+// pronunciation —, and whether its people may share their contact. A server
+// opening the profile of someone of another kept here asks their own server
+// (people.profile), which answers only for those in a conversation shared
+// with it or with its people, as far as their workspace lets.
 
 // profileFresh is how long a profile asked of another server is taken as
 // it is.
@@ -28,23 +29,28 @@ type profilesAsked struct {
 	when map[int64]time.Time
 }
 
+// due says whether someone's profile wasn't asked a while, and counts it
+// asked now.
+func (asked *profilesAsked) due(person int64) bool {
+	asked.mu.Lock()
+	defer asked.mu.Unlock()
+	if asked.when == nil {
+		asked.when = map[int64]time.Time{}
+	}
+	if at, ok := asked.when[person]; ok && time.Since(at) < profileFresh {
+		return false
+	}
+	asked.when[person] = time.Now()
+	return true
+}
+
 // refreshRemoteProfile asks a person's own server for their profile, when
 // it wasn't asked a while.
 func (w *web) refreshRemoteProfile(ctx context.Context, me caller, person store.Person) {
-	if person.Kind != "remote" || w.outsideOff() {
+	if person.Kind != "remote" || w.outsideRefused() != nil || !w.profiles.due(person.PK) {
 		return
 	}
-	w.profiles.mu.Lock()
-	if w.profiles.when == nil {
-		w.profiles.when = map[int64]time.Time{}
-	}
-	if asked, ok := w.profiles.when[person.PK]; ok && time.Since(asked) < profileFresh {
-		w.profiles.mu.Unlock()
-		return
-	}
-	w.profiles.when[person.PK] = time.Now()
-	w.profiles.mu.Unlock()
-	server, theirs, err := me.data.RemotePerson(ctx, person.ID)
+	server, theirs, err := me.data.HomeOf(ctx, person.PK)
 	if err != nil {
 		return
 	}
@@ -54,10 +60,47 @@ func (w *web) refreshRemoteProfile(ctx context.Context, me caller, person store.
 	}
 	asking, cancel := context.WithTimeout(ctx, lookupWait)
 	defer cancel()
-	answer, err := w.federate(asking, me.data, known.Address, "people.profile", map[string]any{"user": theirs})
+	_, _ = w.askProfile(asking, me, person, known, theirs)
+}
+
+// contactSharingNow is who may share the contact of someone of another
+// server, as their own server says when they are shared: a preference
+// changed there stops it at once, and one whose server can't be asked is
+// shared by no one until it can.
+func (w *web) contactSharingNow(ctx context.Context, me caller, person store.Person) (string, error) {
+	known, theirs, err := w.reachHome(ctx, me, person.PK)
+	if err != nil {
+		return "", err
+	}
+	_ = w.profiles.due(person.PK)
+	told, err := w.askProfile(ctx, me, person, known, theirs)
+	var refusal *slackapi.Error
+	switch {
+	case asRefusal(err, &refusal):
+		return "", refusal
+	case err != nil:
+		return "", slackapi.Refuse("user_server_unreachable")
+	case !told:
+		return "", slackapi.Refuse("user_not_found")
+	}
+	prefs, err := me.data.Prefs(ctx, person.PK)
+	if err != nil {
+		return "", err
+	}
+	return prefs[contactPref], nil
+}
+
+// askProfile asks a person's server for their profile and keeps what it
+// tells: false when it tells nothing of them, someone none of this server's
+// people are in a conversation with.
+func (w *web) askProfile(ctx context.Context, me caller, person store.Person, known store.RemoteServer, theirs string) (bool, error) {
+	answer, err := w.federate(ctx, me.data, known.Address, "people.profile", map[string]any{"user": theirs})
+	if err != nil {
+		return false, err
+	}
 	profile, _ := answer["profile"].(map[string]any)
-	if err != nil || profile == nil {
-		return
+	if profile == nil {
+		return false, nil
 	}
 	text := func(key string) *string {
 		value := mcpArg(profile, key)
@@ -69,12 +112,25 @@ func (w *web) refreshRemoteProfile(ctx context.Context, me caller, person store.
 	}
 	edit := store.ProfileEdit{RealName: text("real_name"), DisplayName: text("display_name"), Title: text("title"), Pronouns: text("pronouns"),
 		NamePronunciation: text("name_pronunciation"), StatusText: text("status_text"), StatusEmoji: text("status_emoji"), StatusExpires: &expires}
-	_ = me.data.Write(ctx, func(writer *store.Writer) error {
+	if err := me.data.Write(ctx, func(writer *store.Writer) error {
 		if err := writer.EditProfile(person.PK, me.workspace.Org, edit, w.now()); err != nil {
 			return err
 		}
+		// Whether people of other organizations may share their contact:
+		// a word not known is taken as the narrowest.
+		sharing := mcpArg(profile, contactPref)
+		if sharing != "" && sharing != "org" {
+			sharing = "nobody"
+		}
+		if err := writer.SetPref(person.PK, contactPref, sharing); err != nil {
+			return err
+		}
 		return writer.SetPref(person.PK, "tz", mcpArg(profile, "tz"))
-	})
+	}); err != nil {
+		return false, err
+	}
+	w.keepTheirPhoto(ctx, me, person, known.Address, profile["photo"])
+	return true, nil
 }
 
 // takeProfile answers a connected server's asking for the profile of
@@ -98,10 +154,19 @@ func (w *web) takeProfile(ctx context.Context, data *store.Store, _ string, key 
 	if err != nil {
 		return map[string]any{}, nil
 	}
-	if shares, err := data.SharesWith(ctx, server, person.PK); err != nil || !shares {
+	// One in a conversation shared with that server, or with its people met
+	// in a channel a third keeps.
+	shares, err := data.SharesWith(ctx, server, person.PK)
+	if err == nil && !shares {
+		shares, err = data.MeetsPeopleOf(ctx, server, person.PK)
+	}
+	if err != nil || !shares {
 		return map[string]any{}, nil
 	}
-	profile := map[string]any{"real_name": person.RealName}
+	profile := map[string]any{"real_name": person.RealName, "photo": photoShownOutside(person.Profile)}
+	if prefs, err := data.Prefs(ctx, person.PK); err == nil {
+		profile[contactPref] = prefs[contactPref]
+	}
 	if set, err := settingsOf(ctx, data, workspace.ID); err == nil && set.ConnectProfile == "standard" {
 		profile["display_name"], profile["title"], profile["pronouns"] = person.DisplayName, person.Profile.Title, person.Profile.Pronouns
 		profile["name_pronunciation"], profile["tz"] = person.Profile.NamePronunciation, person.Profile.TZ

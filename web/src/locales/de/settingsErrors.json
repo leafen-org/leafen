@@ -11,6 +11,7 @@
   "unreachableSave": "Änderung konnte nicht gespeichert werden: Der Server ist nicht erreichbar.",
   "backend": {
     "groupNameTaken": "Eine andere Gruppe verwendet diesen Namen bereits.",
+    "groupCompanyKept": "Dies ist eine Unternehmensgruppe, die vom Verzeichnis des Unternehmens oder einer Server-Administrator/-in verwaltet wird. Sie kann in einem Workspace nicht geändert werden.",
     "workspaceAdminRequired": "Zugriff als Workspace-Admin ist erforderlich.",
     "workspaceOwnerRequired": "Zugriff als Workspace-Besitzer/-in ist erforderlich.",
     "onlyOwnersAssignAdmin": "Nur Workspace-Besitzer/-innen können die Admin-Rolle zuweisen.",

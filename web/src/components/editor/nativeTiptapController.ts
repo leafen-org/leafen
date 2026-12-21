@@ -291,7 +291,9 @@ export function createNativeTiptapController(
       const start = held(startState), keyed = keySteps.joins(transaction, structural && !typing), joined = typedOver.joins(transaction, typing) ?? keyed;
       let ran = false; const once = () => { ran = true; change(); };
       if (joined) owner?.follow(joined, once, () => heldAfter(start, after));
-      if (!ran) { const made = owner?.run(once, structural, start, () => heldAfter(start, after), capture); typedOver.made(made, before, transaction); keySteps.made(made, transaction); }
+      if (ran) return;
+      const made = owner?.run(once, structural, start, () => heldAfter(start, after), capture, typedOver.composition(transaction));
+      typedOver.made(made, before, transaction); keySteps.made(made, transaction);
     },
     undo: historyStep,
   }) : null;

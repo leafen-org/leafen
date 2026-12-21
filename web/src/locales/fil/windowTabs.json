@@ -1,0 +1,47 @@
+{
+  "tabs": "Mga tab",
+  "home": "Home",
+  "newTab": "Bagong tab",
+  "allTabs": "Lahat ng tab",
+  "find": "Maghanap ng tab",
+  "noneFound": "Walang tumutugmang tab",
+  "pin": "I-pin",
+  "unpin": "I-unpin",
+  "duplicate": "I-duplicate",
+  "openOnWeb": "Buksan sa web",
+  "close": "Isara",
+  "closeOthers": "Isara ang lahat ng ibang tab",
+  "reopen": "Buksan muli ang isinarang tab",
+  "closeName": "Isara ang {{name}}",
+  "menuOf": "Menu ng tab na {{name}}",
+  "pinnedName": "{{name}}, naka-pin",
+  "saving": "Nagse-save",
+  "unread_one": "{{count}} hindi pa nabasa",
+  "unread_other": "{{count}} hindi pa nabasa",
+  "offline": "Offline · Nasa computer na ito ang sinulat mo.",
+  "failed": "Hindi makakonekta sa server.",
+  "again": "Subukan muli",
+  "asks": {
+    "keep": "Iwanang bukas",
+    "call": {
+      "title": "Nasa call ka",
+      "detail": "Kapag isinara ang tab, matatapos ang call.",
+      "close": "Tapusin at isara"
+    },
+    "upload": {
+      "title": "Nag-a-upload pa ang mga file",
+      "detail": "Hindi na ma-upload ang mga natitira.",
+      "close": "Ihinto at isara"
+    },
+    "unsaved": {
+      "title": "May hindi pa naka-save dito",
+      "detail": "Mawawala ito kapag isinara ang tab.",
+      "close": "Itapon at isara"
+    },
+    "ending": {
+      "title": "May hindi pa naka-save dito",
+      "detail": "Mawawala ito kapag umalis ka sa app.",
+      "close": "Itapon at lumabas"
+    }
+  }
+}

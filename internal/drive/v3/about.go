@@ -7,7 +7,8 @@ import (
 	"strconv"
 )
 
-// about answers about.get. As Google's, it asks for the fields wanted.
+// about answers about.get with its contract's record
+// (contracts/drive-about-wire.json). As Google's, it asks for the fields wanted.
 func (api *API) about(response http.ResponseWriter, request *http.Request, person member) {
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
@@ -30,13 +31,13 @@ func (api *API) about(response http.ResponseWriter, request *http.Request, perso
 		writeBackendError(response)
 		return
 	}
-	quota := map[string]any{"usage": strconv.FormatInt(usage, 10), "usageInDrive": strconv.FormatInt(usage, 10),
-		"usageInDriveTrash": strconv.FormatInt(trashed, 10)}
+	quota := storageQuotaWire{Usage: strconv.FormatInt(usage, 10), UsageInDrive: strconv.FormatInt(usage, 10),
+		UsageInDriveTrash: strconv.FormatInt(trashed, 10)}
 	if limit, _, limited, err := api.limitFor(request.Context(), api.store.DB(), "", person.UserID); err != nil {
 		writeBackendError(response)
 		return
 	} else if limited {
-		quota["limit"] = strconv.FormatInt(limit, 10)
+		quota.Limit = strconv.FormatInt(limit, 10)
 	}
 	canCreate, err := api.mayCreateDrives(request.Context(), person.UserID)
 	if err != nil {
@@ -44,6 +45,11 @@ func (api *API) about(response http.ResponseWriter, request *http.Request, perso
 		return
 	}
 	canAsk, err := api.signaturesAllowed(request.Context(), person.UserID)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	canTakeOut, err := api.takeoutAllowed(request.Context(), person.UserID)
 	if err != nil {
 		writeBackendError(response)
 		return
@@ -64,30 +70,24 @@ func (api *API) about(response http.ResponseWriter, request *http.Request, perso
 		writeBackendError(response)
 		return
 	}
-	writeFields(response, fields, map[string]any{
-		"kind": "drive#about",
-		// What the drive's organization is called — the server's name, one
-		// for every screen —, whether the person administers it, and whether
-		// the person is outside it, a guest, whom nothing of it is shown as theirs.
-		"leafenOrganization":  map[string]any{"name": organizationName, "administrator": administers, "outside": outside},
-		"domainSharingPolicy": sharing,
-		"user": map[string]any{
-			"kind": "drive#user", "displayName": person.Name, "emailAddress": person.Email,
-			"me": true, "permissionId": person.UserID,
-		},
-		"storageQuota":    quota,
-		"canCreateDrives": canCreate,
-		// Leafen's: whether the person may ask for signatures on PDFs.
-		"leafenCanRequestSignatures": canAsk,
-		"rootFolderId":               person.rootFolderID,
-		// The colors a folder may take; another given is kept as the nearest of them.
-		"folderColorPalette": folderColors,
-		"appInstalled":       true,
-		"maxUploadSize":      strconv.FormatInt(UploadMost, 10),
-		"exportFormats":      exportFormats(),
+	writeFields(response, fields, aboutWire{
+		Kind:                       "drive#about",
+		LeafenOrganization:         leafenOrganizationWire{Name: organizationName, Administrator: administers, Outside: outside},
+		DomainSharingPolicy:        sharing,
+		User:                       user(person.UserID, person.Name, person.Email, person),
+		StorageQuota:               quota,
+		CanCreateDrives:            canCreate,
+		LeafenCanRequestSignatures: canAsk,
+		// Whether the organization lets them export all of theirs (takeout.go).
+		LeafenCanTakeOut:   canTakeOut,
+		RootFolderID:       person.rootFolderID,
+		FolderColorPalette: folderColors,
+		AppInstalled:       true,
+		MaxUploadSize:      strconv.FormatInt(UploadMost, 10),
+		ExportFormats:      exportFormats(),
 		// Files keep their own formats: nothing is turned into another on its way in.
-		"importFormats": map[string]any{}, "maxImportSizes": map[string]any{},
-		"driveThemes": themes(),
+		ImportFormats: map[string][]string{}, MaxImportSizes: map[string]string{},
+		DriveThemes: themes(),
 	})
 }
 
@@ -106,21 +106,21 @@ func exports(mimeType, name string) bool {
 }
 
 // exportFormats are what files.export turns each type into.
-func exportFormats() map[string]any {
-	formats := map[string]any{}
+func exportFormats() map[string][]string {
+	formats := map[string][]string{}
 	for _, mimeType := range exportedTypes {
 		if exports(mimeType, "") {
-			formats[mimeType] = []any{"text/plain"}
+			formats[mimeType] = []string{"text/plain"}
 		}
 	}
 	return formats
 }
 
 // themes are the looks a shared drive may take.
-func themes() []any {
-	list := []any{}
+func themes() []driveThemeWire {
+	list := make([]driveThemeWire, 0, len(driveThemes))
 	for _, id := range slices.Sorted(maps.Keys(driveThemes)) {
-		list = append(list, map[string]any{"id": id, "colorRgb": driveThemes[id]})
+		list = append(list, driveThemeWire{ID: id, ColorRgb: driveThemes[id]})
 	}
 	return list
 }

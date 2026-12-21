@@ -11,7 +11,7 @@ import type { MarkdownToken } from "@tiptap/core";
 import { markdownInlineTokens } from "./markdownLexer";
 import { decodeCharacterReferences, normalizeInlineAutoLink, pastedLinkAddress } from "./markdownPasteSyntax";
 import { safeInlineEquationValue } from "./richtextEquationPolicy";
-import { bareNameLinks, writtenBare } from "./autoLinkRule";
+import { bareNameLinks, withoutEndStops, writtenBare } from "./autoLinkRule";
 
 const INLINE_AUTO_LINK_RE =
   /^(https?:\/\/[^\s<>()]+|mailto:[^\s<>()]+|localhost(?::\d+)?(?:[/?#][^\s<>()]*)?|(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>()]*)?)/i;
@@ -22,7 +22,7 @@ function findInlineAutoLink(text: string, offset: number) {
   const match = text.slice(offset).match(INLINE_AUTO_LINK_RE);
   if (!match) return null;
   const raw = match[1] ?? "";
-  const linkText = raw.replace(/[.,;:!?]+$/u, "");
+  const linkText = withoutEndStops(raw);
   // A bare name links only by its top-level domain: "2019-memo.md" does,
   // "notes.txt" stays words (bareNameLinks).
   if (!linkText || (writtenBare(linkText) && !bareNameLinks(linkText, "pasted"))) return null;

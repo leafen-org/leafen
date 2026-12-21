@@ -42,7 +42,7 @@ func appPersonGroupSubjects(app core.App, tenancyKey, userID string) ([]string, 
 		UNION
 		SELECT {:prefix} || [[link]].[[group_id]] FROM {{leafen_company_group_members}} [[link]]
 		JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]] = [[link]].[[group_id]]
-			AND [[link]].[[generation]] = [[group]].[[active_generation]] AND [[group]].[[deleted_at]] = 0
+			AND [[group]].[[deleted_at]] = 0 AND ` + companyGroupMemberNowSQL("[[link]]", "[[group]]") + `
 		JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[organization]] = {:organizationId}
 			AND [[membership]].[[user]] = [[link]].[[user_id]]
 		WHERE [[link]].[[user_id]] = {:userId} AND [[membership]].[[status]] = {:active}
@@ -55,7 +55,14 @@ func appPersonGroupSubjects(app core.App, tenancyKey, userID string) ([]string, 
 // granted to, by name from the cursor (the last one's normalized name and
 // id) on, with how many people each has now; next goes on, "" at the end.
 func appGrantGroupWindow(app core.App, tenancyKey, cursor string) ([]appGroupWire, string, error) {
-	organizationID := appTenancyOrganization(tenancyKey)
+	return organizationGroupWindow(app, appTenancyOrganization(tenancyKey), cursor, appGroupsWindow)
+}
+
+// organizationGroupWindow is a window, at most size long, of an
+// organization's groups, made in its settings or the company's its active
+// members are on, each with how many of its people are in it; none without
+// an organization.
+func organizationGroupWindow(app core.App, organizationID, cursor string, size int) ([]appGroupWire, string, error) {
 	groups := []appGroupWire{}
 	if organizationID == "" {
 		return groups, "", nil
@@ -88,7 +95,7 @@ func appGrantGroupWindow(app core.App, tenancyKey, cursor string) ([]appGroupWir
 				(SELECT COUNT(*) FROM {{leafen_company_group_members}} [[link]]
 					JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[user]] = [[link]].[[user_id]]
 						AND [[membership]].[[organization]] = {:organizationId} AND [[membership]].[[status]] = 'active'
-					WHERE [[link]].[[group_id]] = [[group]].[[id]] AND [[link]].[[generation]] = [[group]].[[active_generation]])
+					WHERE [[link]].[[group_id]] = [[group]].[[id]] AND ` + companyGroupMemberNowSQL("[[link]]", "[[group]]") + `)
 			FROM {{leafen_company_groups}} [[group]]
 			WHERE [[group]].[[deleted_at]] = 0 AND ` + organizationCompanyGroupSQL("[[group]].[[id]]", "{:organizationId}") + `
 				AND ([[group]].[[normalized_name]], [[group]].[[id]]) > ({:afterName}, {:afterID})
@@ -96,13 +103,13 @@ func appGrantGroupWindow(app core.App, tenancyKey, cursor string) ([]appGroupWir
 		)
 		ORDER BY [[sort_name]], [[id]] LIMIT {:limit}
 	`).Bind(dbx.Params{"organizationId": organizationID, "afterName": afterName, "afterID": afterID,
-		"limit": appGroupsWindow + 1}).All(&rows)
+		"limit": size + 1}).All(&rows)
 	if err != nil {
 		return nil, "", err
 	}
 	next := ""
-	if len(rows) > appGroupsWindow {
-		rows = rows[:appGroupsWindow]
+	if len(rows) > size {
+		rows = rows[:size]
 		last := rows[len(rows)-1]
 		next = base64.RawURLEncoding.EncodeToString([]byte(last.Key + "\x00" + last.ID))
 	}
@@ -118,9 +125,14 @@ func validAppGrantGroups(app core.App, tenancyKey string, groupIDs []string) (bo
 	if len(groupIDs) == 0 {
 		return true, nil
 	}
-	organizationID := appTenancyOrganization(tenancyKey)
+	return organizationHasGroups(app, appTenancyOrganization(tenancyKey), groupIDs)
+}
+
+// organizationHasGroups is whether every group named is one of the
+// organization's (organizationGroupWindow).
+func organizationHasGroups(app core.App, organizationID string, groupIDs []string) (bool, error) {
 	if organizationID == "" {
-		return false, nil
+		return len(groupIDs) == 0, nil
 	}
 	for _, id := range groupIDs {
 		var known bool

@@ -4,7 +4,7 @@
 // (authSessionStore.ts renewSessionToken). A page left open keeps its
 // sign-in as long as the person goes on using it, whichever app it is.
 import { authErrorCodes, type Session } from "./authWire.generated";
-import { loadSession, renewSessionToken } from "./authSessionStore";
+import { heldSignIn, loadSession, renewSessionToken, signInsUnread } from "./authSessionStore";
 import { leaveForSignIn } from "./commonSignIn";
 import { holdOpenOnServer } from "./openOnServer";
 import { serverPath } from "./serverOrigin";
@@ -30,6 +30,21 @@ export function signRequest(headers: Headers, session: Session | null | undefine
 export function keepRenewedSignIn(response: Response, session: Session | null | undefined): Promise<void> | null {
   const renewed = response.headers.get("x-leafen-session-token");
   return renewed && session ? renewSessionToken(session, renewed) : null;
+}
+
+/**
+ * The sign-in to ask again with, where the server refused (401) the token a
+ * request went with and the same sign-in is held with a newer one by now: a
+ * page drawn before the disk was read (signInsOnDisk.ts) may start with a
+ * token from before its renewal, which the server takes no more. The disk is
+ * heard out first. A request refused so did nothing, so it goes again as it
+ * went. Null where nothing newer is held.
+ */
+export async function renewedSince(status: number, session: Session | null | undefined, token: string | undefined): Promise<Session | null> {
+  if (status !== 401 || !session || !token) return null;
+  await signInsUnread();
+  const held = heldSignIn(session);
+  return held && held.token !== token ? held : null;
 }
 
 // What an app's page does once the server no longer takes the sign-in its
@@ -71,7 +86,8 @@ async function noteAnswer(response: Response, token: string): Promise<void> {
     taken ||= response.status !== 401 && response.status < 500;
     return;
   }
-  // Signed in anew or renewed meanwhile, here or in another tab: the page goes on with that.
+  // Signed in anew or renewed meanwhile, here or in another tab, or renewed on the disk: the page goes on with that.
+  await signInsUnread();
   if (!(taken && onceEnded === "leave-unless-used") && loadSession()?.token === token) leaveForSignIn();
 }
 
@@ -109,9 +125,15 @@ export async function fetchSignedIn(
   nameJSONBody(headers, init.body);
   signRequest(headers, session);
   const token = session?.token;
-  const response = await fetch(serverPath(path), { ...init, headers });
-  if (token) void noteAnswer(response, token);
-  await keepRenewedSignIn(response, session);
+  let response = await fetch(serverPath(path), { ...init, headers });
+  // A body given as a stream went with the first asking.
+  const renewed = init.body instanceof ReadableStream ? null : await renewedSince(response.status, session, token);
+  if (renewed) {
+    signRequest(headers, renewed);
+    response = await fetch(serverPath(path), { ...init, headers });
+  }
+  if (token) void noteAnswer(response, renewed?.token ?? token);
+  await keepRenewedSignIn(response, renewed ?? session);
   if (response.status === 503) lookAtServerStandingNow();
   return response;
 }

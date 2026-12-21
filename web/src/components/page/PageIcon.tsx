@@ -1,6 +1,7 @@
 import { DatabaseCylinderIcon, FileBlank, FileText, TableIcon } from "@/icons/leafen";
 import { createContext, useContext, useId, type CSSProperties, type ReactNode } from "react";
 import type { Page } from "@/types";
+import { AddressPicture } from "@/components/AddressPicture";
 import { useWorkspaceCustomEmojiFileId } from "@/lib/customEmojiIcon";
 import { filePreviewWidth, useWorkspaceFile } from "@/lib/fileUrls";
 import { useImageLoadFailure } from "@/lib/imageLoadFailure";
@@ -55,7 +56,7 @@ export function IconImage({ src, size, refused = 0, page }: {
   const failure = useImageLoadFailure(src, refused);
   const style = size === undefined ? undefined : page ? pageImageStyle(size, page.box, page.fill) : imageStyle(size);
   if (failure.failed) return <span style={style ?? { display: "inline-block", width: "1em", height: "1em" }} data-icon-failed="true" />;
-  return <img src={src} alt="" style={style} loading="lazy" onError={failure.fail} />;
+  return <AddressPicture src={src} alt="" style={style} loading="lazy" onFail={failure.fail} />;
 }
 
 /** Draws a People row's person (PERSON_ICON_PREFIX) as their picture where the list of people provides it. */

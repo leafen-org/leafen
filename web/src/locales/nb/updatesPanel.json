@@ -171,6 +171,8 @@
     "acknowledge": "Anerkjenne",
     "deadlineAcknowledged": "Anerkjent",
     "acknowledgeFailed": "Kunne ikke anerkjenne. Prøv på nytt.",
+    "appCallsLost_one": "{{count}} kall ble aldri kjørt",
+    "appCallsLost_other": "{{count}} kall ble aldri kjørt",
     "addressFixes": "Du forblir pålogget. Oppdater til den nye adressen: {{list}}",
     "quickAddressCut": "Kuttet: enheter og telefoner som er logget inn på den gamle adressen, invitasjoner og sidelinker sendt med den, og eksterne agenter. Send folk den nye adressen, og en enhetskode fra Server → Brukere til dem uten passord; agentene kobler seg til igjen. En fast adresse som er valgt i Server → Tilgang utenfra forblir den samme etter omstart.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Pålogging med <page>{{title}}</page> krever at serverens nye URI for omdirigering legges til hos leverandøren: inntil da går påloggingene via den gamle adressen",
       "appRevoked": "<page>{{title}}</page> ble tilbakekalt av katalogen sin og stoppet",
       "appStopped": "<page>{{title}}</page> overskred budsjettet sitt gjentatte ganger og ble stoppet",
+      "appCallsLost": "<page>{{title}}</page> ble stoppet i en uke, så webhook-kallene den hadde fått, ble aldri kjørt og ble fjernet",
       "appNotice": "<page>{{title}}</page> sendte deg et varsel",
       "system": "<page>{{title}}</page>",
       "appRequest": "Noen ba om <page>{{title}}</page>-appen",

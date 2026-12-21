@@ -1,10 +1,13 @@
 // Words written for a comment and not sent yet: closing the page would lose them, so the browser asks
 // first, as the original's page does and as over changes the drive hasn't (saves.ts).
 import { useEffect, useRef } from "react";
+import { losesTab } from "@leafen/shared-web/tabRest";
 import { onMac } from "./menus/keys";
 
 const held = new Set<object>();
 const leaving = (event: BeforeUnloadEvent) => event.preventDefault();
+
+losesTab(() => held.size > 0);
 
 /** Whether `who` holds words not sent. */
 export function holdDraft(who: object, holds: boolean) {

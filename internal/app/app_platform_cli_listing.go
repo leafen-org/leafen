@@ -87,7 +87,9 @@ func (listing appPublishListing) fill(entry map[string]any, manifest appManifest
 			missing = append(missing, "the devices it is made for (--devices)")
 		}
 		if manifest.License == "" {
-			missing = append(missing, "its source's license (the manifest's license, such as MIT)")
+			missing = append(missing, "its source's license (the manifest's license, such as MIT, or LicenseRef-<name> for your own)")
+		} else if problem := applisting.LicenseProblem(manifest.License); problem != "" {
+			missing = append(missing, fmt.Sprintf("its source's license in the form the list reads: %s (it says %q)", problem, manifest.License))
 		}
 		if icon == "" && iconLeftOut == "" {
 			missing = append(missing, "an icon (the manifest's icon)")

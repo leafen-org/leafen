@@ -2,19 +2,19 @@
 // address (Slack's workspace URL, /messenger/<domain>).
 import { useEffect, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { whyWords } from "../FailedLine";
 import { AdminHead, type AdminShared } from "./AdminPage";
 import { WorkspaceIconPart } from "./WorkspaceIconPart";
 
-export default function About({ t, say }: AdminShared) {
+export default function About({ t, say, place }: AdminShared) {
   const [was, setWas] = useState<{ name: string; description: string; domain: string; url: string } | null>(null);
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
   const [domain, setDomain] = useState("");
   const [why, setWhy] = useState("");
   useEffect(() => {
-    void callMethod("admin.teams.settings.info").then((answer) => {
+    void callMethod("admin.teams.settings.info", { team_id: place }).then((answer) => {
       if (!answer.ok) return setWhy(answer.error);
       const team = answer.team as { name: string; description: string; domain: string; url: string };
       setWas(team);
@@ -22,13 +22,13 @@ export default function About({ t, say }: AdminShared) {
       setAbout(team.description);
       setDomain(team.domain);
     });
-  }, []);
+  }, [place]);
   const save = async () => {
     setWhy("");
     const changes: [string, Record<string, string>][] = [];
-    if (name.trim() !== was?.name) changes.push(["admin.teams.settings.setName", { name: name.trim() }]);
-    if (about.trim() !== was?.description) changes.push(["admin.teams.settings.setDescription", { description: about.trim() }]);
-    if (domain.trim() !== was?.domain) changes.push(["admin.settings.setDomain", { domain: domain.trim() }]);
+    if (name.trim() !== was?.name) changes.push(["admin.teams.settings.setName", { team_id: place, name: name.trim() }]);
+    if (about.trim() !== was?.description) changes.push(["admin.teams.settings.setDescription", { team_id: place, description: about.trim() }]);
+    if (domain.trim() !== was?.domain) changes.push(["admin.settings.setDomain", { team_id: place, domain: domain.trim() }]);
     for (const [method, args] of changes) {
       const answer = await callMethod(method, args);
       if (!answer.ok) return setWhy(answer.error);
@@ -44,7 +44,7 @@ export default function About({ t, say }: AdminShared) {
         <form className="m-admin-about" onSubmit={(event) => (event.preventDefault(), void save())}>
           <div className="m-app-field">
             <span>{t("adminWorkspaceIcon")}</span>
-            <WorkspaceIconPart t={t} workspace={was.name} upload={t("uploadPhoto")} />
+            <WorkspaceIconPart t={t} place={place} workspace={was.name} upload={t("uploadPhoto")} />
           </div>
           <label className="m-app-field"><span>{t("adminWorkspaceName")}</span><input maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></label>
           <label className="m-app-field"><span>{t("adminWorkspaceAbout")}</span><input maxLength={250} value={about} onChange={(event) => setAbout(event.target.value)} /></label>

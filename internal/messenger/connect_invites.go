@@ -32,6 +32,7 @@ func (w *web) registerConnect(api *slackapi.API) {
 	w.registerConnectApproval(api)
 	w.registerConnectTeams(api)
 	w.registerShareLinks(api)
+	w.registerConnectIgnored(api)
 }
 
 func (w *web) inviteShared(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -83,28 +84,27 @@ func (w *web) inviteShared(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if _, given := call.Args["external_limited"]; given {
 		limited = flag(call, "external_limited")
 	}
-	made := w.now()
-	invite := store.ConnectInvite{ID: newSecret("I", 8), Conversation: channel.PK, Email: strings.ToLower(address.Address), InvitedBy: me.user.PK, Status: "pending",
-		CreatedAt: made.Unix(), MadeMs: made.UnixMilli(), Secret: newSecret("", 16), Limited: limited, Direction: "outgoing", Note: strings.TrimSpace(arg(call, "message"))}
-	// A workspace whose administrators look at invitations first keeps a
-	// member's waiting, with no link yet.
-	set, err := settingsOf(ctx, me.data, me.workspace.ID)
+	made, secret := w.now(), newSecret("", 16)
+	sealed, err := me.data.Seal(secret)
 	if err != nil {
 		return nil, err
 	}
-	if set.ConnectRequests && !w.isAdminCaller(ctx, me) {
-		invite.Requested = 1
+	invite := store.ConnectInvite{ID: newSecret("I", 8), Conversation: channel.PK, Email: strings.ToLower(address.Address), InvitedBy: me.user.PK, Status: "pending",
+		CreatedAt: made.Unix(), MadeMs: made.UnixMilli(), Secret: sealed, Limited: limited, Direction: "outgoing", Note: strings.TrimSpace(arg(call, "message"))}
+	// A workspace whose administrators look at invitations first keeps a
+	// member's waiting, with no link yet.
+	if invite.Requested, err = w.asksFirst(ctx, me); err != nil {
+		return nil, err
 	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddConnectInvite(invite) }); err != nil {
 		return nil, err
 	}
 	if invite.Requested == 1 {
-		w.tellInvite(ctx, me.data, invite.ID, "shared_channel_invite_requested", map[string]any{"actor": map[string]any{"id": me.user.ID, "name": me.account.Name},
-			"is_external_limited": limited, "target_users": []map[string]any{{"invite_id": invite.ID, "email": invite.Email}}})
+		w.tellAsked(ctx, me, invite, map[string]any{"invite_id": invite.ID, "email": invite.Email})
 		return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "requested": true}, nil
 	}
 	w.mailConnect(ctx, invite)
-	return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "url": inviteLink(w.issuer(), invite, private)}, nil
+	return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "url": inviteLink(w.issuer(), invite.ID, secret, private)}, nil
 }
 
 // mostInviteNote is how long a note to another organization's person is.
@@ -112,20 +112,17 @@ const mostInviteNote = 560
 
 // mayInviteOutside refuses whoever may invite nobody of another organization:
 // where the workspace shares nothing, or on a server nobody outside reaches
-// (a guest invites nobody — guests.go).
+// or reaches only in the clear (a guest invites nobody — guests.go).
 func (w *web) mayInviteOutside(ctx context.Context, me caller) error {
 	if err := w.refuseAcross(ctx, me, me.workspace.ID, "connect"); err != nil {
 		return err
 	}
-	if w.outsideOff() {
-		return slackapi.Refuse("outside_access_off")
-	}
-	return nil
+	return w.outsideRefused()
 }
 
 // inviteLink is the link an invitation travels as.
-func inviteLink(host string, invite store.ConnectInvite, private ed25519.PrivateKey) string {
-	return host + "/connect/" + invite.ID + "?" + url.Values{"s": {invite.Secret}, "fp": {fingerprint(private.Public().(ed25519.PublicKey))}}.Encode()
+func inviteLink(host, invite, secret string, private ed25519.PrivateKey) string {
+	return host + "/connect/" + invite + "?" + url.Values{"s": {secret}, "fp": {fingerprint(private.Public().(ed25519.PublicKey))}}.Encode()
 }
 
 // isAdminCaller says whether whoever calls looks after the workspace.
@@ -224,7 +221,7 @@ func (w *web) mayAccept(ctx context.Context, data *store.Store, key ed25519.Publ
 		}
 	case invite.Requested == 1 || invite.Requested == 3:
 		return refused("invite_not_found")
-	case invite.Direction != "outgoing" || invite.Secret == "" || invite.Secret != asked.Secret:
+	case invite.Direction != "outgoing" || !isSecret(data, invite.Secret, asked.Secret):
 		return refused("invalid_link")
 	case invite.Status != "pending" && !again:
 		return refused("invite_used")
@@ -312,13 +309,12 @@ func (w *web) takeAccepted(ctx context.Context, data *store.Store, from string, 
 		waits["invite_id"] = invite.ID
 		keep = func(writer *store.Writer) error { return writer.TakeByLink(invite, w.now()) }
 	}
+	aside := ""
 	if err := data.Write(ctx, func(writer *store.Writer) error {
-		// Read again where it is written: an organization cut off meanwhile,
-		// or the invitation taken by someone else, stays so.
-		if err := writer.MadeBeforeCut(server.ID, invite.MadeMs); err != nil {
-			return err
-		}
-		if err := writer.KnowServer(server); err != nil {
+		// One not known yet had its key fetched at the address it asks from
+		// (verify): it takes the place of another known there before.
+		var err error
+		if aside, err = writer.KnowServerInPlace(server, w.now()); err != nil {
 			return err
 		}
 		// Waiting on an administrator's approval, it is connected then.
@@ -327,6 +323,12 @@ func (w *web) takeAccepted(ctx context.Context, data *store.Store, from string, 
 			know = writer.MeetTeam
 		}
 		if err := know(asked.Team.ID, server.ID, asked.Team.Name, w.now()); err != nil {
+			return err
+		}
+		// Read again where it is written, its organization's cuts with it
+		// though it was another server's: an organization cut off meanwhile,
+		// or the invitation taken by someone else, stays so.
+		if err := writer.MadeBeforeCut(server.ID, invite.MadeMs); err != nil {
 			return err
 		}
 		if _, err := writer.RemoteUser(channel.Org, server.ID, asked.User.ID, asked.User.Name, "", w.now()); err != nil {
@@ -340,6 +342,7 @@ func (w *web) takeAccepted(ctx context.Context, data *store.Store, from string, 
 	} else if err != nil {
 		return nil, wordsRefused(err)
 	}
+	w.letGoSetAside(ctx, data, aside)
 	w.tellInvite(ctx, data, invite.ID, "shared_channel_invite_accepted", map[string]any{"approval_required": set.ConnectApproval,
 		"accepting_user": map[string]any{"id": asked.User.ID, "name": asked.User.Name, "team_id": asked.Team.ID}})
 	if set.ConnectApproval {

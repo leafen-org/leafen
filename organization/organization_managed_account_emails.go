@@ -73,7 +73,8 @@ func auditManagedEmailChange(app core.App, user *core.Record, email, action stri
 	if len(connections) == 0 {
 		return nil
 	}
-	return leafen.CompanyPeopleChanged(app, []string{user.Id}, time.Now().UTC().UnixMilli())
+	// An address moves no one on a company group.
+	return leafen.CompanyPeopleChanged(app, []string{user.Id}, nil, time.Now().UTC().UnixMilli())
 }
 
 // A managing organization cannot erase another domain's primary address.

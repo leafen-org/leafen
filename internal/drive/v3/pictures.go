@@ -26,15 +26,6 @@ import (
 // width when it isn't said. It is cut once and kept with the drive, so the
 // image may change or go after.
 
-// pictureInput is backgroundImageFile: the image, and the band's place in it
-// by the image's own size.
-type pictureInput struct {
-	ID string   `json:"id"`
-	X  *float64 `json:"xCoordinate"`
-	Y  *float64 `json:"yCoordinate"`
-	W  *float64 `json:"width"`
-}
-
 // themePicture is the picture cut, and the colour most like it, which the
 // drive's icon takes.
 type themePicture struct {
@@ -55,7 +46,7 @@ const (
 func picturePath(mark string) string { return Root + "pictures/" + mark }
 
 // cutPicture cuts a theme's picture from an image the person may open.
-func (api *API) cutPicture(ctx context.Context, person member, wanted pictureInput) (*themePicture, error) {
+func (api *API) cutPicture(ctx context.Context, person member, wanted backgroundImageFileWire) (*themePicture, error) {
 	db := api.store.DB()
 	item, role, err := api.find(ctx, db, person, wanted.ID, "reader")
 	if err != nil {

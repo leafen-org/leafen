@@ -265,5 +265,23 @@ var steps = []string{`
 		opened_at TEXT NOT NULL,
 		PRIMARY KEY (app_id, endpoint)
 	);`, `
-	ALTER TABLE asks ADD COLUMN organization TEXT NOT NULL DEFAULT '';`,
+	ALTER TABLE asks ADD COLUMN organization TEXT NOT NULL DEFAULT '';`, `
+	CREATE INDEX guest_sessions_ends ON guest_sessions (expires_at);
+	CREATE INDEX guest_links_ends ON guest_links (expires_at);`, `
+	CREATE INDEX hook_events_by_app ON hook_events (state, app_id, received_at);`, `
+	CREATE TABLE event_failures (
+		id INTEGER PRIMARY KEY,
+		app_id TEXT NOT NULL,
+		event TEXT NOT NULL,
+		error TEXT NOT NULL,
+		failed_at TEXT NOT NULL
+	);
+	CREATE INDEX event_failures_by_app ON event_failures (app_id, event, failed_at);
+	CREATE INDEX event_failures_at ON event_failures (failed_at);`, `
+	-- What a webhook's line counts, and a removed app's calls let go of, by
+	-- the app and its webhook; an app's calls out a window at a time, newest
+	-- first, by the app and their order.
+	CREATE INDEX hook_events_by_hook ON hook_events (app_id, hook, state, received_at);
+	DROP INDEX relay_calls_app;
+	CREATE INDEX relay_calls_by_app ON relay_calls (app_id);`,
 }

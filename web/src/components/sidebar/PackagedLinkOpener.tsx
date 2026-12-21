@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
+import { isSignOutAddress, signOutPressedHere } from "@/components/auth/commonSignIn";
 import { loadSession } from "@/lib/authSessionStore";
 import { listenForPackagedLinks, packagedLinkTarget, showWindowForLink, type PackagedLinkTarget, type WindowPlace } from "@/lib/packagedLinks";
 import { askBrowserSignIn, linkAsksBrowserSignIn } from "@/lib/openInApp";
@@ -10,6 +11,7 @@ import { openAccountOnServer, openProfile } from "@/lib/profileSwitch";
 import { returnAfterSignInTo } from "@/lib/reauthReturnPath";
 import { pushRoute } from "@/lib/router";
 import { serverIdentity, serverOrigin } from "@/lib/serverOrigin";
+import { markSignOutFrom } from "@/lib/signOutFrom";
 
 // A link to a sign-in screen's own step (an invitation, a device code, a
 // reset or email check, a provider's return, setup) opens as that step, as
@@ -35,8 +37,12 @@ function openSignInStep(path: string) {
  * here when it is this server's and this account's, else as that account on
  * its server, where the window starts over.
  */
-function openWindowPlace(place: WindowPlace, signedOut: boolean): void {
-  const here = !place.profile || place.profile === activeProfileId();
+function openWindowPlace(asked: WindowPlace, signedOut: boolean): void {
+  const here = !asked.profile || asked.profile === activeProfileId();
+  const signsOut = isSignOutAddress(new URL(asked.path, "http://leafen.invalid").pathname);
+  // Signed out here already: nothing to sign out of, now or once signed in.
+  if (signsOut && here && signedOut) return;
+  const place = signsOut && asked.pressed ? { ...asked, path: signOutPressedHere(asked.path) } : asked;
   if (here && !signedOut && (!place.user || place.user === loadSession()?.user.id)) {
     pushRoute(place.path);
     return;
@@ -45,6 +51,7 @@ function openWindowPlace(place: WindowPlace, signedOut: boolean): void {
     returnAfterSignInTo(place.path);
     return;
   }
+  if (signsOut) markSignOutFrom();
   if (!place.user) {
     openProfile(place.profile, "", place.path);
     return;

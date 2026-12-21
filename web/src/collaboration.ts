@@ -11,6 +11,7 @@ import { forgetYgoRecoveryPage, hearPageTextLeft, listYgoRecoveryLocalEdits, rep
 import { recoveryIntake, tryingRecoveryAgain } from "./lib/collaborationRecovery";
 import { keepPageCopy, type PageCopyFailureStage } from "./lib/pageCopyKeeping";
 import { keepRoomConnectionAsked } from "./lib/pageRoomLiveness";
+import { followRoomRefusal, roomReconnects, roomRefusal, type RoomRefusalFollow } from "./lib/roomRefusal";
 import { hearRoomAnnouncements } from "./lib/pageRoomAnnouncements";
 import { announceRoomReturn, awaitCommentReconnect } from "./lib/commentRefreshEvents";
 import { setPagePresenceSnapshot } from "./lib/pagePresenceStore";
@@ -222,10 +223,9 @@ export function usePageCollaboration(
     let disposed = false;
     const signIn = () => (signedIn.current?.user.id === session.user.id ? signedIn.current : session);
     const roomWait = new AbortController();
-    let stopAsking = () => {};
+    let stopAsking = () => {}, roomRefused: RoomRefusalFollow | null = null;
     let provider: WebsocketProvider | null = null;
-    let forgetTextDocument = () => {};
-    let sendHeldText = () => {};
+    let forgetTextDocument = () => {}, sendHeldText = () => {};
     let stopOnRestore = () => {}, stopHearingLeft = () => {};
     let stopConnectingOnSight = () => {};
     // A connection closed and coming back reads the page's comments; a return
@@ -320,7 +320,7 @@ export function usePageCollaboration(
 
       // The connection names the history the page's copy is from; a
       // restored server refuses it, so the copy can't carry that back.
-      provider = new WebsocketProvider(collaborationUrl(), pageId, ydoc, { connect: false, ...roomSignIn(signIn()), disableBc: true, maxBackoffTime: 2500 });
+      provider = new WebsocketProvider(collaborationUrl(), pageId, ydoc, { connect: false, ...roomSignIn(signIn()), disableBc: true, maxBackoffTime: 2500, shouldReconnect: roomReconnects });
       const roomMayLackOwnText = followRoomOwnText(ydoc, provider);
       // What is written here goes after the block changes made with it (lib/textBehindBlockChanges.ts), each connection's text behind
       // those kept here (lib/pageTextBehindKeptChanges.ts); the words read with the blocks go in as drawn (lib/pageWordsWithBlocks.ts).
@@ -366,8 +366,8 @@ export function usePageCollaboration(
       provider.messageHandlers[ROOM_GRAPH_CHANGE_FRAME] = (_encoder, decoder, room) => {
         if (!disposed) hearRoomGraphFrame(pageId, decoder, (words) => applyHeardText(ydoc, words, room), joinGate.current?.holdWords);
       };
-      // The connection is kept by asking it, and started again when it doesn't open (lib/pageRoomLiveness.ts).
-      stopAsking = keepRoomConnectionAsked(provider, () => disposed);
+      // The connection is kept by asking it, and started again when it doesn't open (lib/pageRoomLiveness.ts); refused, it waits (lib/roomRefusal.ts).
+      stopAsking = keepRoomConnectionAsked(provider, () => disposed); roomRefused = followRoomRefusal(provider, pageId, () => disposed);
       // Whether the connection closed since it last synced: what the person
       // may do may have changed meanwhile, unseen while away.
       let closedSinceSync = false;
@@ -400,7 +400,7 @@ export function usePageCollaboration(
       };
       window.document.addEventListener("visibilitychange", connectOnSight);
       stopConnectingOnSight = () => window.document.removeEventListener("visibilitychange", connectOnSight);
-      provider.on("connection-close", () => {
+      provider.on("connection-close", (event: CloseEvent | null) => {
         if (disposed) return;
         closedSinceSync = true;
         // A connection that had opened asks the page's state and what changed
@@ -408,7 +408,7 @@ export function usePageCollaboration(
         // of reach, ask nothing more and keep what the ask found: the visible
         // tab asked at each, every 0.2 to 2.5 seconds (2026-11-13: 5 state and
         // 7 change reads in a 12-second outage). The sync after reads both.
-        const asking = provider?.wsconnected === true || !breakAsked;
+        const asking = provider?.wsconnected === true && !roomRefusal(event?.code) || !breakAsked; // A refused room opened only to say so.
         setCollaborationState(asking ? nextCollaborationState("disconnected")
           : (current) => collaborationTransportState(current, "disconnected"));
         refreshPresence("disconnected");
@@ -504,7 +504,7 @@ export function usePageCollaboration(
         if (provider.shouldConnect && !provider.wsconnected) {
           provider.disconnect();
           provider.connect();
-        }
+        } else roomRefused?.signedInAgain();
       };
       forgetTextDocument = notePageTextDocument(pageId, ydoc, session.user.id);
       setDocument(ydoc);
@@ -536,7 +536,7 @@ export function usePageCollaboration(
       disposed = true;
       followSignIn.current = null;
       roomWait.abort();
-      stopAsking();
+      stopAsking(); roomRefused?.stop();
       stopOnRestore(); stopHearingLeft();
       stopConnectingOnSight();
       reconnectNotAwaited();

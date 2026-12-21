@@ -7,14 +7,12 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // defaultTemplateTools keep the organization's default templates, an
 // administrator's work; which unit or group has one is a setting
 // (drive-admin-set-setting).
 func defaultTemplateTools() []agenttools.Tool {
-	root := v3.Root + "defaultTemplates"
 	return []agenttools.Tool{
 		{
 			Name: "drive-admin-list-default-templates", Title: "List the default templates", Reads: true,
@@ -23,7 +21,7 @@ func defaultTemplateTools() []agenttools.Tool {
 				"(source), and whether that file changed since (changedSince). Which unit or group has one is the setting " +
 				"settings/drive_and_docs.default_templates (drive-admin-list-settings), its field presentation the template's id.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, root, url.Values{}, nil, "")
+				return toolRequest(ctx, defaultTemplatesListHTTPMethod, defaultTemplatesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -38,7 +36,7 @@ func defaultTemplateTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPost, root, url.Values{}, map[string]any{"fileId": id}, "")
+				return toolRequest(ctx, defaultTemplatesPublishHTTPMethod, defaultTemplatesPublishPath, url.Values{}, inOrder{defaultTemplateSourceWire{FileID: id}}, "")
 			},
 		},
 		{
@@ -51,7 +49,7 @@ func defaultTemplateTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPost, root+"/"+url.PathEscape(in.TemplateID)+"/sync", url.Values{}, nil, "")
+				return toolRequest(ctx, defaultTemplatesSyncHTTPMethod, routed(defaultTemplatesSyncPath, in.TemplateID), url.Values{}, nil, "")
 			},
 		},
 	}

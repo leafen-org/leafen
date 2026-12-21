@@ -4,7 +4,7 @@ import { api } from "@/api";
 import { authErrorCodes, type AuthMFAChallenge, type PasskeyCapability } from "@/authWire.generated";
 import { SignInWaiting } from "./SignInWaiting";
 import { markAppInteractiveForOfflineWarm } from "@/lib/appInteractive";
-import { saveSession } from "@/lib/authSessionStore";
+import { loadSession, saveSession } from "@/lib/authSessionStore";
 import { addAccountSession, serverAccountPath } from "@/lib/serverAccounts";
 import { completeAuthenticationOnce } from "@/lib/authCompletionService";
 import { authErrorLine, authLine, authWords, sayAuthLine, type AuthErrorContext, type AuthText } from "@/lib/authErrorPresentation";
@@ -28,6 +28,7 @@ import { invitedAccountGoesOnAt, takeSignupInvitationSigningIn } from "./takeSig
 import type { Session } from "@/types";
 import { AuthGateScreen, type AuthGateStep } from "./AuthGateScreen";
 import { useSignupInvitation } from "./useSignupInvitation";
+import { useInvitationJoin } from "./useInvitationJoin";
 import { useSignupAddress } from "./signupAddress";
 import { usePasskeyAuthentication } from "./usePasskeyAuthentication";
 import { browserPasskeysAvailable } from "@/lib/passkeys";
@@ -41,7 +42,6 @@ import { authEntryCredential, forgetSetupLinkCode, spendAuthEntry } from "./init
 import { type AuthGateControllerStep, startAuthGate } from "./authGateStart";
 import { tellSetUp } from "@/lib/agentStartRequest";
 import { passwordAcceptable } from "@/lib/passwordRule";
-import { markFreshAccount } from "@/lib/freshAccount";
 import { claimInput, type ClaimedSession, startFirstAdministrator } from "@/lib/firstAdministratorStart";
 import { authFailureCode, deadResetLink, EMAIL_RE, isMFAChallenge, isSessionCapacity, signInThroughBrowserRound } from "./authGateRounds";
 import { passkeyUnavailableKey } from "@/lib/passkeyUnavailable";
@@ -149,10 +149,10 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   useEffect(() => { if (step !== "checking") markAppInteractiveForOfflineWarm(); }, [step]);
 
   useEffect(() => startAuthGate({
-    onReturn, signedOut: !signedInAs && !addingAccount, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication: provider.finish,
+    onReturn, signedOut: !signedInAs && !addingAccount, saysAdministratorCode: !inWindow && !onReturn && !loadSession() && !deviceOwner.local,
+    invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication: provider.finish, setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
     setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
-    setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the screen opens
   }), []);
 
@@ -274,31 +274,6 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     );
   }
 
-  async function submitInvitationJoin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = displayName.trim() || suggestedName;
-    if (!name) {
-      setError(authWords("authGate:enterName"));
-      return;
-    }
-    await run(
-      () => completeAuthenticationOnce(`invitation:${signupInvitation}:${name}`, () => api.joinWithInvitation(signupInvitation, name)),
-      async (session) => {
-        invitation.leaveAddress();
-        markFreshAccount(session.user.id);
-        await acceptSession(session, true);
-      },
-      "auth.signUp",
-      (caught) => {
-        // The invitation's address has an account: it signs in to accept it.
-        if (authFailureCode(caught) !== authErrorCodes.accountExists) return false;
-        switchStep("email");
-        setNotice(authWords("authGate:invitationSignIn"));
-        return true;
-      },
-    );
-  }
-
   async function submitDeviceCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await joinWithCode(deviceCode.trim());
@@ -335,13 +310,12 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
         },
         "auth.signUp",
         (caught) => {
+          if (company.takeOver(caught, email)) return true;
           const refusal = signupRefusal(caught, signupPolicy.contact, signupPolicy.mail, () => authErrorLine(caught, "auth.signUp"));
-          if (refusal) {
-            // The refusal says it all: the step's line on who may sign up goes.
-            setNotice("");
-            setError(refusal);
-          }
-          return Boolean(refusal);
+          if (!refusal) return false;
+          setNotice(""); // The refusal says it all: the step's line on who may sign up goes.
+          setError(refusal);
+          return true;
         },
       );
       return;
@@ -472,6 +446,9 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     failure: (caught) => authErrorLine(caught, "auth.providerExchange"),
   });
 
+  const invited = useInvitationJoin({ invitation, name: displayName.trim() || suggestedName, run, accept: acceptSession,
+    toCompany: (caught) => company.takeOver(caught, invitation.email), toEmailSignIn: () => switchStep("email"), setNotice, setError });
+
   // The app signs in through the system's browser signed in to this server
   // (app_sign_in.go): one press of "register" there.
   function startBrowserSignIn() {
@@ -540,7 +517,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
       invitationEmail={invitation.email}
       invitationDetails={invitation.details}
       deviceOwner={deviceOwner}
-      submitInvitationJoin={(event) => void submitInvitationJoin(event)}
+      submitInvitationJoin={(event) => { event.preventDefault(); void invited.join(); }} joinInvitationAsNew={invited.joinAsNew}
       submitPassword={(event) => void submitPassword(event)}
       submitMfa={(event) => void submitMfa(event)}
       submitPasswordResetRequest={(event) => void submitPasswordResetRequest(event)}

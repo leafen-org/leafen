@@ -55,10 +55,10 @@ export const keep = { hideInSearch: false, showInApply: false };
 
 /** The up and down buttons, and the menu's, at the end of a field or an option. */
 export function RowTools({ name, first, last, move, items, children }: { name: string; first: boolean; last: boolean; move: (by: number) => void; items: MenuItem[]; children: ReactNode }) {
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ end: number; y: number } | null>(null);
   const open = (event: MouseEvent) => {
     const at = event.currentTarget.getBoundingClientRect();
-    setMenu({ x: at.right - 220, y: at.bottom + 2 });
+    setMenu({ end: at.right, y: at.bottom + 2 });
   };
   return (
     <span className="label-row-tools">
@@ -74,7 +74,7 @@ export function RowTools({ name, first, last, move, items, children }: { name: s
         <Icon name="more" size={18} />
       </button>
       {children}
-      {menu && <Menu items={items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
+      {menu && <Menu items={items} end={menu.end} y={menu.y} onClose={() => setMenu(null)} />}
     </span>
   );
 }

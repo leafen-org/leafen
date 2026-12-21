@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon, PlusIcon, TrashIcon } from "@leafen/shared-web/icons";
 import { together, type Call, type Control } from "./engineCalls";
+import { asOne } from "./pageEngine";
 import { entered } from "./entered";
 import { t } from "./i18n";
 import { Colours } from "./menus/Colours";
@@ -65,10 +66,34 @@ export function AlternatingPanel({ control, onClose }: { control: Control; onClo
   const rules = useCallback(async () => ((await control.execute("home.manageRules")) as { rules: Rule[] }).rules, [control]);
   /** The range coloured now: one drawn smaller or moved leaves nothing of this panel's where it was. */
   const painted = useRef("");
-  /** Colours a range, or with no style takes its colours away: this panel's rules gone from where they were and the new ones made, in a frame. */
+  /** The sheet the range is of. Another one shown, the panel goes to it and what is chosen there, as the original's; answers whether it did. */
+  const sheet = useRef<string | null>(null);
+  const follow = useCallback(async () => {
+    const { sheets, activeSheet, selection } = (await control.execute("document.inspect")) as { sheets: { name: string }[]; activeSheet: number; selection: string };
+    const before = sheet.current;
+    sheet.current = sheets[activeSheet].name;
+    if (before === null || before === sheet.current) return false;
+    painted.current = selection;
+    setRange(selection);
+    return true;
+  }, [control]);
+  useEffect(() => {
+    let timer = 0;
+    const look = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void follow().catch(() => undefined), 120);
+    };
+    for (const kind of ["pointerup", "keyup"]) document.addEventListener(kind, look, true);
+    return () => {
+      window.clearTimeout(timer);
+      for (const kind of ["pointerup", "keyup"]) document.removeEventListener(kind, look, true);
+    };
+  }, [follow]);
+  /** Colours a range, or with no style takes its colours away: this panel's rules gone from where they were and the new ones made, in a frame and undone at once. */
   const paint = useCallback(async (over: string, next: Banding | null, withHeader = false, withFooter = false) => {
     const [left, right, top, bottom] = columnsOf(over);
     if (!left || !right || !top || !bottom || bottom < top) throw new Said(t("alternate.badRange"));
+    if (await follow()) return;
     // Taken away by their places in the list as it is now, the last first so the others keep theirs.
     const gone = (await rules()).flatMap((rule, at) => (oursOver(rule, [over, ...(painted.current ? [painted.current] : [])]) ? [at] : [])).reverse();
     const calls: Call[] = gone.map((at) => ["home.manageRules", { delete: at }]);
@@ -82,9 +107,9 @@ export function AlternatingPanel({ control, onClose }: { control: Control; onClo
       add(`${left}${first}:${right}${last}`, `=MOD(ROW()-${first},2)=1`, next.second);
     }
     if (next && withFooter && bottom > top) add(`${left}${bottom}:${right}${bottom}`, `=ROW()=${bottom}`, next.footer);
-    await together(control, calls);
+    await together(asOne(control), calls);
     painted.current = next ? over : "";
-  }, [control, rules]);
+  }, [control, rules, follow]);
   /** One after another, as each reads the rules the one before it left; of those waiting only the last is done. */
   const doing = useRef<Promise<unknown>>(Promise.resolve());
   const wanted = useRef(0);

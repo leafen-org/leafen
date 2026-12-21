@@ -282,6 +282,9 @@ func createNotionPageWithContent(
 			if err == nil {
 				err = notionPageCreationRefused(status)
 			}
+			if err == nil {
+				err = grantConnectionTopLevelPage(txApp, identity, parentID, pageID)
+			}
 			if err != nil {
 				return pageAuthorization{}, err
 			}

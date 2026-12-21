@@ -4,6 +4,7 @@
 // with the file, as Google's API takes one (contentHints.thumbnail). One at
 // a time, and never in the way: without one, the kind's icon stands.
 import { api, type DriveFile } from "../api";
+import { personNow } from "../asPerson";
 import { drawPage, openPdf, type PdfDocument } from "../preview/pdf";
 import { drawUploaded } from "./officePictures";
 
@@ -51,14 +52,18 @@ function ofText(text: string): HTMLCanvasElement {
   return canvas;
 }
 
-async function give(file: DriveFile, canvas: HTMLCanvasElement | null): Promise<void> {
+async function give(person: string, file: DriveFile, canvas: HTMLCanvasElement | null): Promise<void> {
   if (!canvas) return;
   const image = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
-  if (image) await api.givePicture(file.id, image);
+  if (image) await api.givePicture(file.id, image, person);
 }
 
 let line: Promise<void> = Promise.resolve();
-const inLine = (work: () => Promise<void>) => void (line = line.then(work).catch(() => undefined));
+/** In its turn, as who is signed in as it joins the line (asPerson.ts). */
+const inLine = (work: (person: string) => Promise<void>) => {
+  const person = personNow();
+  line = line.then(() => work(person)).catch(() => undefined);
+};
 
 const lacks = (file: DriveFile) => !file.hasThumbnail && file.capabilities?.canEdit !== false && Number(file.size ?? 0) > 0;
 
@@ -67,17 +72,17 @@ export function pictureOfUpload(source: File, made: DriveFile, given: () => void
   if (!lacks(made)) return;
   const type = made.mimeType.split(";")[0];
   if (type === "application/pdf" && source.size <= PDF_MOST) {
-    inLine(async () => {
+    inLine(async (person) => {
       const { document, close } = await openPdf({ data: new Uint8Array(await source.arrayBuffer()) });
       try {
-        await give(made, await ofPdf(document));
+        await give(person, made, await ofPdf(document));
       } finally {
         close();
       }
       given();
     });
   } else if (type.startsWith("video/")) {
-    inLine(async () => {
+    inLine(async (person) => {
       const address = URL.createObjectURL(source);
       const film = document.createElement("video");
       try {
@@ -89,7 +94,7 @@ export function pictureOfUpload(source: File, made: DriveFile, given: () => void
           film.preload = "auto";
           film.src = address;
         });
-        await give(made, ofFilm(film));
+        await give(person, made, ofFilm(film));
       } finally {
         film.removeAttribute("src");
         film.load();
@@ -98,8 +103,8 @@ export function pictureOfUpload(source: File, made: DriveFile, given: () => void
       given();
     });
   } else if (isText(type)) {
-    inLine(async () => {
-      await give(made, ofText(await source.slice(0, 20_000).text()));
+    inLine(async (person) => {
+      await give(person, made, ofText(await source.slice(0, 20_000).text()));
       given();
     });
   } else drawUploaded(made);
@@ -111,5 +116,5 @@ export function pictureOfPreview(file: DriveFile, shown: { pdf: PdfDocument } | 
   if ("text" in shown && !isText(file.mimeType.split(";")[0])) return;
   // Once for a file while the preview stays open on it.
   file.hasThumbnail = true;
-  inLine(async () => give(file, "pdf" in shown ? await ofPdf(shown.pdf) : "film" in shown ? ofFilm(shown.film) : ofText(shown.text)));
+  inLine(async (person) => give(person, file, "pdf" in shown ? await ofPdf(shown.pdf) : "film" in shown ? ofFilm(shown.film) : ofText(shown.text)));
 }

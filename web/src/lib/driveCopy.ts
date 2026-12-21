@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../shared-web/src/fileNames";
 import i18next from "i18next";
 import type { Session } from "@/types";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
@@ -31,7 +32,7 @@ class DriveCopyRefusal extends Error {
 
 export function saveFileCopyToDrive(source: DriveCopySource) {
   const stack = appToastStack();
-  const saving = i18next.t("blockItem:file.savingCopyToDrive", { name: source.name });
+  const saving = i18next.t("blockItem:file.savingCopyToDrive", { name: fileNameInLine(source.name) });
   stack?.notify(saving, "default", undefined, "progress", undefined, undefined, true);
   void copy(source).then((made) => {
     stack?.dismissMessage(saving);

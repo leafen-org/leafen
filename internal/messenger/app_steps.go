@@ -55,7 +55,7 @@ func (w *web) appStepObjects(ctx context.Context, me caller) ([]map[string]any, 
 		return list
 	}
 	for _, one := range installed {
-		if one.installation.Org != me.workspace.Org || one.installation.Workspace != "" && one.installation.Workspace != me.workspace.ID {
+		if one.installation.Org != me.workspace.Org || !one.installation.Covers(me.workspace.ID) {
 			continue
 		}
 		names := []string{}
@@ -151,10 +151,17 @@ func (turn *turn) app(ctx context.Context, step workflowdoc.Step, app, callback 
 	if !ok {
 		return nil, slackapi.Refuse("app_not_installed")
 	}
-	if one.manifest.Settings.Events.URL == "" && !one.app.Socket {
+	hosted := one.manifest.Hosted()
+	if one.manifest.Settings.Events.URL == "" && !one.app.Socket && !hosted {
 		return nil, slackapi.Refuse("app_not_listening")
 	}
 	inputs := map[string]any{}
+	if turn.state.Definition.App != "" {
+		if inputs, err = turn.appInputs(ctx, one, step, function); err != nil {
+			return nil, err
+		}
+		function.Inputs = nil
+	}
 	for _, parameter := range function.Inputs {
 		if value := turn.typed(step, parameter); value != nil {
 			inputs[parameter.Name] = value
@@ -170,7 +177,13 @@ func (turn *turn) app(ctx context.Context, step workflowdoc.Step, app, callback 
 	if doing.ID, err = ids.Named("Fx", 11); err != nil {
 		return nil, err
 	}
-	if err := turn.me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddFunctionRun(doing) }); err != nil {
+	if err := turn.me.data.Write(ctx, func(writer *store.Writer) error {
+		if err := writer.AddFunctionRun(doing); err != nil || !hosted {
+			return err
+		}
+		// Its code runs from now until it ends: a server that stops in the midst of it fails the step as it starts again.
+		return writer.HostedRunning(doing.ID)
+	}); err != nil {
 		return nil, err
 	}
 	// The app has as long as its step's token works to answer; past it, or
@@ -180,8 +193,14 @@ func (turn *turn) app(ctx context.Context, step workflowdoc.Step, app, callback 
 		if err != nil {
 			return
 		}
-		turn.web.apps.tell(ctx, one, realtime.Event{"type": "function_executed", "function": functionObject(one, callback), "inputs": inputs, "function_execution_id": doing.ID,
-			"workflow_execution_id": "Wx" + turn.run.ID, "event_ts": store.TS(turn.web.now().UnixMicro()), "bot_access_token": token}, one.bot.ID, true)
+		event := realtime.Event{"type": "function_executed", "function": functionObject(one, callback), "inputs": inputs, "function_execution_id": doing.ID,
+			"workflow_execution_id": "Wx" + turn.run.ID, "event_ts": store.TS(turn.web.now().UnixMicro()), "bot_access_token": token}
+		if hosted {
+			// The function runs on the server, in place of the app being told.
+			turn.web.runHostedStep(one, doing, event, token)
+			return
+		}
+		turn.web.apps.tell(ctx, one, event, one.bot.ID, true)
 	}}, nil
 }
 
@@ -260,6 +279,10 @@ func (w *web) functionsDone(well bool) func(context.Context, *slackapi.Call) (sl
 					continue
 				}
 				kind := valueKind(parameter)
+				if state.Definition.App != "" {
+					// Its own workflow's steps take it as it is.
+					kind = workflowdoc.Raw
+				}
 				if kind == workflowdoc.Text {
 					if _, ok := value.(string); !ok {
 						encoded, _ := json.Marshal(value)

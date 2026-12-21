@@ -672,6 +672,8 @@
     "currentPasswordNext": "Hvis du har glemt det, logg ut og tilbakestill det fra innloggingssiden.",
     "code": "Koden er feil eller allerede brukt.",
     "codeNext": "Skriv inn koden autentiseringsappen din viser nå.",
+    "twoStepUnreadable": "Denne serveren kan ikke kontrollere 2-trinnskoder nå: innstillingsnøkkelen mangler eller er ikke den de ble lagret med.",
+    "twoStepUnreadableNext": "Logg inn med en gjenopprettingskode, eller si fra til serverens administrator – leafen lost-settings-key på serveren sier hva du skal gjøre.",
     "recoveryCode": "Gjenopprettingskoden er feil eller allerede brukt.",
     "recoveryCodeNext": "Skriv inn en gjenopprettingskode du ikke har brukt.",
     "accountDeactivated": "Denne kontoen er deaktivert av serverens administrator.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Bruk et annet navn, eller velg alternativet som allerede finnes.",
     "optionsInUseLeftOut": "Denne endringen utelater alternativer som sider bruker.",
     "keepOptionsOrDeleteOneByOne": "Behold disse alternativene, eller slett dem ett om gangen fra hvert alternativs meny.",
-    "optionsRefusedUntilKeptOrDeleted": "Å prøve på nytt uten endringer avvises av samme årsak."
+    "optionsRefusedUntilKeptOrDeleted": "Å prøve på nytt uten endringer avvises av samme årsak.",
+    "providerEmailUnverified": "Påloggingsleverandøren oppgir ikke at denne e-postadressen er verifisert.",
+    "providerEmailUnverifiedNext": "Be administratoren din om å få leverandøren til å sende den som verifisert, eller å legge deg til via bedriftskatalogen."
   }
 }

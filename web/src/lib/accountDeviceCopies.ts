@@ -9,7 +9,9 @@ import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCa
 import { logProductError } from "@/lib/safeErrorLog";
 import { countKeptTemplateDrafts, forgetTemplateDrafts, templateDraftsLockedAway } from "@/lib/templateDraftsKept";
 import { loadSession, otherSessions } from "@/lib/authSessionStore";
+import { forgetKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { forgetKeptByServices, letGoOfEndedSignIns } from "../../../shared-web/src/keptByServices";
+import { forgetInTabs } from "@/lib/windowTab";
 
 // What this device keeps of an account once its sign-in ends: a sign-out by
 // hand and one the server made — the device signed out from another, the
@@ -37,7 +39,7 @@ async function forgetPageCopiesBut(userId: string, kept: ReadonlySet<string>): P
 
 /**
  * Removes what this device keeps of the account, as a sign-out by hand or
- * its deletion does: its records, its page copies with the old page changes
+ * its deletion does: its records, the teamspaces it read, its page copies with the old page changes
  * and what the services keep of it. With `keptPages`, as a sign-in the
  * server ended does: the copies of the pages named, which hold edits still to
  * send, stay, and the services' go as that sign-in's do
@@ -47,7 +49,12 @@ export function forgetAccountOnDevice(userId: string, keptPages?: ReadonlySet<st
   const services = keptPages ? Promise.resolve() : forgetKeptByServices(userId).catch((error) => {
     logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.signOutForgetServices" });
   });
+  // By hand, or the account deleted: what its tabs in the app's window keep goes too, which stays after any other end.
+  if (!keptPages) void forgetInTabs(userId).catch((error) => {
+    logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.signOutForgetServices" });
+  });
   forgetTemplateDrafts(userId);
+  forgetKeptTeamspaces(userId);
   const records = recordCache.clear(userId).catch(() => undefined);
   // A shared device keeps no copy of the signed-out account's pages.
   const pages = forgetPageCopiesBut(userId, keptPages ?? new Set()).catch((error) => {

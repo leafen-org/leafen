@@ -5,7 +5,7 @@
 // delete something asks first.
 import { useEffect, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { Confirm } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import type { Word } from "../words";
@@ -31,17 +31,17 @@ export default function RulesPage(props: AdminShared) {
   // A change that deletes something, until it is meant.
   const [asking, setAsking] = useState<{ change: Partial<Rules>; done: (kept: boolean) => void } | null>(null);
   useEffect(() => {
-    void callMethod("admin.rules.get").then((answer) => (answer.ok ? setRules(answer.rules as Rules) : setWhy(answer.error)));
-    void callMethod("admin.settings.get").then((answer) => (answer.ok ? setSettings(answer.settings as Settings & Permits) : setWhy(answer.error)));
-    void callMethod("admin.teams.settings.info").then((answer) => (answer.ok ? setTeam(answer.team as Team) : setWhy(answer.error)));
-  }, []);
+    void callMethod("admin.rules.get", { team_id: props.place }).then((answer) => (answer.ok ? setRules(answer.rules as Rules) : setWhy(answer.error)));
+    void callMethod("admin.settings.get", { team_id: props.place }).then((answer) => (answer.ok ? setSettings(answer.settings as Settings & Permits) : setWhy(answer.error)));
+    void callMethod("admin.teams.settings.info", { team_id: props.place }).then((answer) => (answer.ok ? setTeam(answer.team as Team) : setWhy(answer.error)));
+  }, [props.place]);
   const answered = (answer: { ok: boolean; error?: string }) => {
     setWhy(answer.ok ? "" : answer.error ?? "");
     if (answer.ok) props.say(t("adminSaved"));
     return answer.ok;
   };
   const save = async (change: Partial<Rules>) => {
-    const answer = await callMethod("admin.rules.set", { rules: JSON.stringify(change) });
+    const answer = await callMethod("admin.rules.set", { team_id: props.place, rules: JSON.stringify(change) });
     if (answer.ok) setRules(answer.rules as Rules);
     return answered(answer);
   };
@@ -56,12 +56,12 @@ export default function RulesPage(props: AdminShared) {
   const saveAsking = (change: Partial<Rules>) =>
     deleting(change) ? new Promise<boolean>((done) => setAsking({ change, done })) : save(change);
   const saveSettings = async (change: Partial<Settings & Permits>) => {
-    const answer = await callMethod("admin.settings.set", { settings: JSON.stringify(change) });
+    const answer = await callMethod("admin.settings.set", { team_id: props.place, settings: JSON.stringify(change) });
     if (answer.ok) setSettings(answer.settings as Settings & Permits);
     return answered(answer);
   };
   const saveDefaults = async (channels: string[]) => {
-    const answer = await callMethod("admin.teams.settings.setDefaultChannels", { channel_ids: channels.join(",") });
+    const answer = await callMethod("admin.teams.settings.setDefaultChannels", { team_id: props.place, channel_ids: channels.join(",") });
     if (answer.ok) setTeam((now) => now && { ...now, default_channels: channels });
     return answered(answer);
   };

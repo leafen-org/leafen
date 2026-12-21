@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/google/uuid"
@@ -107,6 +108,30 @@ func serveNotionDatabaseCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 		}
 		return operations, err
 	}
+	// What follows the database once it is made on pageID, then its answer
+	// (notion_kept_write.go).
+	finish := func(pageID string) error {
+		followNotionWrite(event, "authorship", func() error {
+			return recordConnectionStoredMark(event.App, identity, connectionAuthoredDatabase, blockID, true, "")
+		})
+		// Its first view is no one's, as Notion's API leaves it (seen 2026-11-11).
+		followNotionWrite(event, "view-authors", func() error { return clearDatabaseViewAuthors(event.App, viewID) })
+		if input.DatabaseType != nil {
+			followNotionWrite(event, "database-type", func() error {
+				return finishNotionDatabaseType(event.App, identity.PrincipalID, databaseToolbarConfigAuthority{
+					OwnerID: workspace.Workspace.OwnerID, WorkspaceID: identity.WorkspaceID, PageID: pageID, DataSourceID: dataSourceID,
+				}, *input.DatabaseType)
+			})
+		}
+		parent := map[string]any{"type": "workspace", "workspace": true}
+		if input.Parent.PageID != "" {
+			parent = map[string]any{"type": "page_id", "page_id": notionDashedUUID(strings.TrimSpace(input.Parent.PageID))}
+		}
+		return answerNotionWrittenDatabase(event, identity, notionWrittenDatabase{
+			ID: blockID, WorkspaceID: identity.WorkspaceID, Title: notionWrittenTitle(input.Title),
+			Parent: parent, Inline: inline, DataSourceID: dataSourceID,
+		})
+	}
 	if inline {
 		_, err = ygo.applyContentGraphMutationContext(
 			event.Request.Context(), identity.PrincipalID, parentID,
@@ -131,22 +156,10 @@ func serveNotionDatabaseCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 				},
 			},
 		)
-		if err == nil {
-			err = recordConnectionStoredMark(event.App, identity, connectionAuthoredDatabase, blockID, true, "")
-		}
-		// Its first view is no one's, as Notion's API leaves it (seen 2026-11-11).
-		if err == nil {
-			err = clearDatabaseViewAuthors(event.App, viewID)
-		}
-		if err == nil && input.DatabaseType != nil {
-			err = finishNotionDatabaseType(event.App, identity.PrincipalID, databaseToolbarConfigAuthority{
-				OwnerID: workspace.Workspace.OwnerID, WorkspaceID: identity.WorkspaceID, PageID: parentID, DataSourceID: dataSourceID,
-			}, *input.DatabaseType)
-		}
 		if err != nil {
 			return notionDataSourceMutationError(event, err)
 		}
-		return serveNotionDatabaseObject(event, identity, blockID)
+		return finish(parentID)
 	}
 	// The new page's ID is not known before it is created, and planning uses
 	// it only to name the container, so the operations are planned first.
@@ -161,29 +174,14 @@ func serveNotionDatabaseCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 	if err != nil {
 		return notionPageCreateContentError(event, err)
 	}
-	if page, err := event.App.FindRecordById(pagesCollection, pageID); err == nil {
-		err = recordConnectionPage(event.App, identity, page, true, "")
-		if err == nil {
-			err = grantConnectionTopLevelPage(event.App, identity, parentID, pageID)
-		}
-		if err == nil {
-			err = recordConnectionStoredMark(event.App, identity, connectionAuthoredDatabase, blockID, true, "")
-		}
-		if err == nil {
-			err = clearDatabaseViewAuthors(event.App, viewID)
-		}
-		if err == nil && input.DatabaseType != nil {
-			err = finishNotionDatabaseType(event.App, identity.PrincipalID, databaseToolbarConfigAuthority{
-				OwnerID: workspace.Workspace.OwnerID, WorkspaceID: identity.WorkspaceID, PageID: pageID, DataSourceID: dataSourceID,
-			}, *input.DatabaseType)
-		}
+	followNotionWrite(event, "page-authorship", func() error {
+		page, err := event.App.FindRecordById(pagesCollection, pageID)
 		if err != nil {
-			return notionDataSourceMutationError(event, err)
+			return err
 		}
-	} else if storageFailure(err) {
-		return notionDataSourceMutationError(event, err)
-	}
-	return serveNotionDatabaseObject(event, identity, blockID)
+		return recordConnectionPage(event.App, identity, page, true, "")
+	})
+	return finish(pageID)
 }
 
 // notionDatabaseCreateSchema returns the new database's title and its first

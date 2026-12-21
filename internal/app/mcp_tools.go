@@ -163,8 +163,10 @@ func registerMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) 
 
 func mcpAuthorityFromContext(ctx context.Context) (mcpAuthority, error) {
 	authority, ok := ctx.Value(mcpAuthorityContextKey{}).(mcpAuthority)
+	// An agent's of a person in no workspace reaches the services beside the
+	// pages alone (agentReachesWithoutWorkspace): any other reaches one.
 	if !ok || authority.ConnectionID == "" || authority.Resource == "" || authority.PrincipalID == "" || authority.ClientID == "" ||
-		len(authority.ScopedWorkspaces) == 0 {
+		(len(authority.ScopedWorkspaces) == 0 && !(authority.Agent && authority.AllWorkspaces)) {
 		return mcpAuthority{}, errMCPAuthorityMissing
 	}
 	return authority, nil
@@ -211,10 +213,12 @@ func selectMCPWorkspace(
 		}
 		return workspaceAuthorization{}, mcpDenied("workspace %s isn't one this connection was given: %s", workspaceID, mcpWorkspacesListedOn(authority))
 	}
-	err = assertMCPClientApprovedForWorkspaces(app, []mcpGovernanceWorkspace{*scopedWorkspace}, mcpGovernanceContext{
-		ActorID: authority.PrincipalID, ClientID: authority.ClientID, ClientName: authority.ClientName,
-		ConnectionID: authority.ConnectionID, Stage: "hosted-tool-call",
-	})
+	if !authority.nativeCall {
+		err = assertMCPClientApprovedForWorkspaces(app, []mcpGovernanceWorkspace{*scopedWorkspace}, mcpGovernanceContext{
+			ActorID: authority.PrincipalID, ClientID: authority.ClientID, ClientName: authority.ClientName,
+			ConnectionID: authority.ConnectionID, Stage: "hosted-tool-call",
+		})
+	}
 	if errors.Is(err, errMCPClientNotApproved) {
 		authority.used.blockedByClient()
 		return workspaceAuthorization{}, errMCPClientNotApproved

@@ -164,6 +164,7 @@
     "access": "W wybranych przestrzeniach roboczych może robić wszystko, co Ty możesz, w Twoim imieniu: czytać, edytować, a jeśli jesteś administratorem — zarządzać. Niewybrane przestrzenie robocze pozostają ukryte.",
     "agentAccess": "Działa jako Ty, z wszystkimi uprawnieniami, które masz w Leafen, we wszystkich Twoich przestrzeniach roboczych — może czytać, edytować, a jeśli jesteś administratorem, zarządzać — a pod zmianami, których dokonuje, widnieje Twoje imię. Możesz je w każdej chwili odłączyć w ustawieniach Leafen.",
     "agentAccessGuest": "Działa jako Ty, gość w tej przestrzeni: tylko na stronach udostępnionych Ci, czytając i edytując w takim zakresie, w jakim możesz, a w zmianach widnieje Twoje imię. Połączenie możesz w każdej chwili rozłączyć w ustawieniach Leafen.",
+    "agentAccessNoWorkspace": "Działa jako Ty, z tym, co możesz robić w Leafen. Nie należysz jeszcze do żadnej przestrzeni roboczej, więc nie ma dostępu do żadnej strony: na dysku i w komunikatorze czyta i edytuje tylko to, co widzisz, a przy tym, co zmienia, widnieje Twoje imię. Możesz je w każdej chwili odłączyć w ustawieniach Leafen.",
     "agentMessenger": "W Messengerze agent pisze w twoim imieniu, także na kanałach z gośćmi lub połączonych ze Slackiem.",
     "agentRefusedGuest": "Jesteś tu gościem, a organizacja, która udostępniła Ci strony, wyłączyła agentów gości, więc Twój agent nie może się połączyć. Administrator w tej organizacji może ich ponownie włączyć.",
     "workspacesLegend": "Przestrzenie robocze do połączenia",
@@ -181,7 +182,7 @@
     "waitingFull": "Zbyt wiele zatwierdzonych połączeń wciąż czeka na swoich agentów. Spróbuj ponownie za kilka minut.",
     "appTitle": "Zatwierdź aplikację",
     "appAccess": {
-      "read": "Może czytać strony, bazy danych i komentarze w wybranych przestrzeniach roboczych w Twoim imieniu.",
+      "read": "Może odczytywać strony, bazy danych, komentarze i pliki w wybranych przestrzeniach roboczych w Twoim imieniu.",
       "content": "Może czytać i edytować strony, bloki, komentarze, pliki i wiersze baz danych w wybranych przestrzeniach roboczych w Twoim imieniu.",
       "structure": "Może także zmieniać bazy danych, widoki, automatyzacje, panel boczny i udostępnianie w wybranych przestrzeniach roboczych w Twoim imieniu.",
       "admin": "Może także zarządzać członkami i ustawieniami wybranych przestrzeni roboczych w Twoim imieniu."
@@ -319,6 +320,8 @@
   "invitationWorking": "Dołączanie…",
   "invitationHaveAccount": "Mam już tu konto",
   "invitationSignIn": "Na ten adres e-mail z zaproszenia istnieje już tutaj konto. Zaloguj się, a zaproszenie będzie Twoje.",
+  "invitationAddressUsed": "Konto z tym adresem e-mail już tu istnieje. Jeśli to Twoje, zaloguj się.",
+  "invitationJoinAsNew": "To nie moje konto — dołącz jako nowy",
   "deviceOwnerButton": "Zaloguj się jako właściciel urządzenia",
   "deviceOwnerHelp": "Touch ID, Face ID lub hasło urządzenia potwierdza, że to twoje urządzenie.",
   "deviceOwnerHelpWindows": "Windows Hello lub hasło Windows potwierdza, że to twoje urządzenie.",
@@ -396,6 +399,9 @@
     "deviceTitle": "Ten link loguje urządzenie",
     "deviceBody": "To jednorazowy link, który loguje jedno urządzenie do konta. Ta przeglądarka jest już zalogowana jako {{account}}, więc nie został tu użyty. Otwórz go na urządzeniu, które ma się zalogować, albo w innej przeglądarce lub w oknie prywatnym.",
     "deviceBodyApp": "To jednorazowy link, który loguje jedno urządzenie do konta. Ta aplikacja jest już zalogowana jako {{account}}, więc nie został tu użyty. Otwórz go na urządzeniu, które ma się zalogować, albo w prywatnym oknie przeglądarki.",
+    "addressUsedTitle": "Inne konto używa adresu e-mail z tego zaproszenia",
+    "addressUsedBody": "Jeśli to Twoje konto, zaloguj się na nie, aby przyjąć zaproszenie. Jeśli nie, możesz przyjąć je jako {{account}}, obecnie tu zalogowane.",
+    "takeHere": "Przyjmij z tego konta",
     "copy": "Kopiuj link",
     "close": "Zamknij",
     "copied": "Skopiowano link"

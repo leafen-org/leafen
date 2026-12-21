@@ -3,15 +3,19 @@
 // its webhook posts to; on the right what it can view and what it can do,
 // each scope in its own words in its group (scopeGroups.ts), and Allow or
 // Cancel — then back to it.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { serviceIconSrcSet, serviceIconUrl } from "@leafen/shared-web/serviceIcons";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { callMethod } from "../api";
+import { PlacePicker } from "../ChannelDialog";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { PeoplePicker, type Choice } from "../PeoplePicker";
 import { isWord, type Words } from "../words";
 import { AppMark } from "./AppPage";
+import type { Place } from "../sidebar";
 import { AskForApp } from "./AskForApp";
+import { AddNow, placesRead, useOrgPlaces } from "./OrgInstall";
 import { ACTIONS, BOT_GROUPS, VIEWS, YOU_GROUPS, type ScopeGroup } from "./scopeGroups";
 
 type Asked = {
@@ -19,9 +23,14 @@ type Asked = {
   bot_scopes: string[];
   user_scopes: string[];
   team: string;
+  // The workspace it is installed into: its webhook's channel is one of its.
+  team_id?: string;
   asks_channel?: boolean;
   bot_name?: string;
   unfurl_domains?: string[] | null;
+  // One that may be installed over the whole organization, to its administrators.
+  can_install_org?: boolean;
+  org_name?: string;
 };
 
 const ICONS: Record<ScopeGroup, typeof I.Person> = { uc: I.Person, cc: I.Bubbles, wc: I.Apps, ua: I.Person, ca: I.Bubbles, wa: I.Apps, aa: I.Gear };
@@ -51,7 +60,7 @@ function Group({ t, group, rows }: { t: Words; group: ScopeGroup; rows: string[]
   return (
     <div className="m-allow-group">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon size={16} /><span>{t(`scopeGroup_${group}`)}</span><I.CaretRight size={12} />
+        <Icon size={16} /><span>{t(`scopeGroup_${group}`)}</span><I.CaretRight size={12} filled />
       </button>
       {open && (
         <ul>
@@ -62,18 +71,42 @@ function Group({ t, group, rows }: { t: Words; group: ScopeGroup; rows: string[]
   );
 }
 
-export function Allow({ t, search, channels, onClose }: { t: Words; search: string; channels: Choice[]; onClose: () => void }) {
+type Channel = { id: string; name: string; places?: string[] };
+
+/** The channels a webhook may post in: those of the workspace the app goes
+ * into, as Slack's consent page lists only that workspace's (one of another
+ * workspace of the organization isn't there to post in). */
+function channelsIn(channels: Channel[], team: string | undefined): Choice[] {
+  return channels
+    .filter((one) => !team || !one.places?.length || one.places.includes(team))
+    .map(({ id, name }) => ({ id, name, icon: <I.Hash size={14} /> }));
+}
+
+export function Allow({ t, search, channels, onClose }: { t: Words; search: string; channels: Channel[]; onClose: () => void }) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const [why, setWhy] = useState("");
   const [channel, setChannel] = useState("");
   const [going, setGoing] = useState(false);
+  // Over the whole organization, as its administrators may install one that
+  // may be: the workspaces it is added to now.
+  const [org, setOrg] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  // Over the organization, the workspace its webhook posts in, chosen before its channel: where it goes, at first.
+  const [hookPlace, setHookPlace] = useState("");
   const args = Object.fromEntries(new URLSearchParams(search));
   useEffect(() => {
-    void callMethod("oauth.v2.ask", args).then((answer) => (answer.ok ? setAsked(answer as unknown as Asked) : setWhy(answer.error)));
+    void callMethod("oauth.v2.ask", args).then((answer) => {
+      if (!answer.ok) return setWhy(answer.error);
+      const read = answer as unknown as Asked;
+      setAsked(read);
+      setOrg(Boolean(read.can_install_org));
+    });
   }, [search]);
+  const places = useOrgPlaces(Boolean(asked?.can_install_org));
   const say = async (denied: boolean) => {
     setGoing(true);
-    const answer = await callMethod("oauth.v2.allow", { ...args, ...(channel ? { channel } : {}), ...(denied ? { denied: "true" } : {}) });
+    const over = org && !denied ? { is_enterprise_install: "true", ...(chosen.length ? { team_ids: chosen.join(",") } : {}) } : {};
+    const answer = await callMethod("oauth.v2.allow", { ...args, ...over, ...(channel ? { channel } : {}), ...(denied ? { denied: "true" } : {}) });
     if (answer.ok) window.location.assign(String(answer.redirect));
     else (setWhy(answer.error), setGoing(false));
   };
@@ -92,23 +125,39 @@ export function Allow({ t, search, channels, onClose }: { t: Words; search: stri
     return () => (sized.disconnect(), box.removeEventListener("scroll", look));
   }, [asked]);
   const groups = asked ? grouped(t, asked) : null;
-  const icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]')?.href;
+  const hookTeam = (org && hookPlace) || asked?.team_id;
+  const choices = useMemo(() => channelsIn(channels, hookTeam), [channels, hookTeam]);
+  // The organization's workspaces one may choose for it: those the person has channels in.
+  const hookPlaces = places.items.filter((one) => one.id === asked?.team_id || channels.some((channel) => channel.places?.includes(one.id)));
   return (
     <div className="m-allow-page" role="dialog" aria-label={asked ? t("appAsks", { app: asked.app.name }) : t("appInstall")}>
-      <header className="m-allow-top">{icon && <img src={icon} alt="" width={28} height={28} />}<strong>Leafen</strong></header>
+      <header className="m-allow-top"><img src={serviceIconUrl("messenger", 28)} srcSet={serviceIconSrcSet("messenger", 28)} alt="" width={28} height={28} /><strong>Leafen</strong></header>
       <div className="m-allow-body">
         <section className="m-allow-app">
           {asked ? (
             <>
               <AppMark app={asked.app} size={56} />
               <h1>{t("appAsks", { app: asked.app.name })}</h1>
-              <p className="m-dim">{t("appAsksMadeHere", { workspace: asked.team })}</p>
+              <p className="m-dim">{org ? t("appAsksMadeInOrg", { org: asked.org_name ?? "" }) : t("appAsksMadeHere", { workspace: asked.team })}</p>
               <h3>{t("appAsksWhere", { app: asked.app.name })}</h3>
-              <div className="m-allow-place">{asked.team}</div>
+              {asked.can_install_org ? (
+                <div className="m-allow-where" role="radiogroup" aria-label={t("appAsksWhere", { app: asked.app.name })}>
+                  <label className="m-org-where"><input type="radio" name="where" checked={org} onChange={() => setOrg(true)} /> {t("orgAnOrganization")}</label>
+                  {org && <div className="m-allow-place">{asked.org_name}</div>}
+                  <label className="m-org-where"><input type="radio" name="where" checked={!org}
+                    onChange={() => (setOrg(false), hookPlace && hookPlace !== asked.team_id && setChannel(""))} /> {t("orgAWorkspace")}</label>
+                  {!org && <div className="m-allow-place">{asked.team}</div>}
+                </div>
+              ) : <div className="m-allow-place">{asked.team}</div>}
+              {org && <AddNow t={t} places={places} chosen={chosen} onChange={setChosen} />}
               {asked.asks_channel && (
                 <>
                   <h3>{t("appAsksChannel")}</h3>
-                  <PeoplePicker t={t} label={t("appAsksChannel")} placeholder={t("appAsksChannelFind")} choices={channels} picked={channel ? [channel] : []}
+                  {/* Over the organization, the workspace its webhook posts in — any of the organization's the
+                      person is in, as Slack's page asks it first —, then the channel there. */}
+                  {org && <PlacePicker t={t} places={hookPlaces.length ? hookPlaces : [here(places.items, asked)]} place={hookTeam ?? ""} placeholder={t("appAsksHookPlaceFind")}
+                    onPick={(id) => id !== hookTeam && (setHookPlace(id), setChannel(""))} />}
+                  <PeoplePicker t={t} label={t("appAsksChannel")} placeholder={t("appAsksChannelFind")} choices={choices} picked={channel ? [channel] : []}
                     onPick={(ids) => setChannel(ids.at(-1) ?? "")} />
                   <p className="m-dim">{t("appAsksChannelWhy", { app: asked.app.name })}</p>
                 </>
@@ -123,6 +172,7 @@ export function Allow({ t, search, channels, onClose }: { t: Words; search: stri
         </section>
         {asked && groups && (
           <section className="m-allow-asks">
+            {org && <p className="m-allow-warn" role="note"><I.Warning size={20} /><span>{t("orgInstallUpdates")}</span></p>}
             <div className="m-allow-list" ref={list}>
               {([["appAsksBot", VIEWS], ["appAsksYou", ACTIONS]] as const).map(([title, part]) => part.some((group) => groups.has(group)) && (
                 <div key={title} className="m-allow-part">
@@ -137,13 +187,19 @@ export function Allow({ t, search, channels, onClose }: { t: Words; search: stri
               )}
             </div>
             <p className="m-dim m-allow-shares">{t("appAsksShares", { app: asked.app.name })}</p>
+            {org && <p className="m-dim m-allow-shares">{t("orgInstallApproves")}</p>}
             <div className="m-modal-buttons">
               <button type="button" className="m-plain" disabled={going} onClick={() => void say(true)}>{t("cancel")}</button>
-              <button type="button" className="m-green" disabled={going || (asked.asks_channel && !channel)} onClick={() => void say(false)}>{t("appAllow")}</button>
+              <button type="button" className="m-green" disabled={going || (asked.asks_channel && !channel) || (org && !placesRead(places))} onClick={() => void say(false)}>{t("appAllow")}</button>
             </div>
           </section>
         )}
       </div>
     </div>
   );
+}
+
+/** The workspace it goes into, as the organization's list has it, for its picture. */
+function here(places: Place[], asked: Asked): Place {
+  return places.find((one) => one.id === asked.team_id) ?? { id: asked.team_id ?? "", name: asked.team };
 }

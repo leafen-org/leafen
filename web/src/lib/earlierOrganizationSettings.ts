@@ -35,5 +35,6 @@ export function earlierSettingsWhole(snapshot: OrganizationSettingsSnapshot): Or
     memberCount: snapshot.members.length,
     membersNextCursor: null,
     adminRoleMembers: snapshot.members.filter((member) => member.adminRoles.length > 0),
+    adminGroups: [],
   };
 }

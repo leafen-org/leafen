@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/messenger/slackapi"
 )
 
 const (
@@ -119,7 +120,7 @@ func (hub *Hub) SetManualAway(accountID string, away bool) {
 	if away {
 		said = "away"
 	}
-	hub.Send([]string{accountID}, Event{"type": "manual_presence_change", "presence": said})
+	hub.Send([]string{accountID}, Event(slackapi.Fields(manualPresenceChangeWire{Type: manualPresenceChangeEvent, Presence: said})))
 	hub.settle(accountID)
 }
 
@@ -195,16 +196,16 @@ func (hub *Hub) Settle() {
 
 // presenceChange is Slack's event: "user" for one, "users" for more.
 func presenceChange(active bool, users []string) Event {
-	event := Event{"type": "presence_change", "presence": "away"}
+	event := presenceChangeWire{Type: presenceChangeEvent, Presence: "away"}
 	if active {
-		event["presence"] = "active"
+		event.Presence = "active"
 	}
 	if len(users) == 1 {
-		event["user"] = users[0]
+		event.User = users[0]
 	} else {
-		event["users"] = users
+		event.Users = users
 	}
-	return event
+	return Event(slackapi.Fields(event))
 }
 
 // follow makes a connection follow the people it named, instead of those it

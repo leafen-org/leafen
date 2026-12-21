@@ -1,9 +1,10 @@
 // The values a step may use ("변수"), and words written with them among: a
 // value shows as a chip with its name ({} 이름), and is {{its name}} in what
 // is kept.
+import { keyboardAnew } from "@leafen/shared-web/keyboardAnew";
 import { useContext, useEffect, useRef, useState, createContext } from "react";
 
-import { caretInto, escapeHTML, insertWhole } from "../editing";
+import { caretInto, choose, escapeHTML, insertWhole } from "../editing";
 import { variableSpan } from "../richtext";
 import { Under } from "../Under";
 import type { Words } from "../words";
@@ -111,11 +112,8 @@ export function VarText(props: { label: string; value: string; placeholder?: str
     const field = box.current;
     if (!field) return;
     field.focus();
-    const selection = window.getSelection();
-    if (at.current && selection) {
-      selection.removeAllRanges();
-      selection.addRange(at.current);
-    } else caretInto(field);
+    if (at.current) choose(at.current);
+    else caretInto(field);
     these.forEach((value, index) => {
       if (index > 0) document.execCommand(props.tall ? "insertLineBreak" : "insertText", false, " ");
       insertWhole(variableSpan(value.name, value.label));
@@ -137,7 +135,11 @@ export function VarText(props: { label: string; value: string; placeholder?: str
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.nativeEvent.isComposing) {
             event.preventDefault();
-            if (props.tall) document.execCommand("insertLineBreak");
+            // The field's own line break, which a phone's keyboard is told of (keyboardAnew.ts).
+            if (props.tall) {
+              document.execCommand("insertLineBreak");
+              keyboardAnew(box.current);
+            }
           }
         }}
         onPaste={(event) => {

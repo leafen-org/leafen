@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/appengine"
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Large bodies through an app's endpoints, as a page plugin's go through
@@ -29,7 +30,8 @@ import (
 const (
 	endpointFileBytes = 32 << 20
 	bodyReadBytes     = 1 << 20
-	// bodiesFolder holds the bodies of the runs under way, beside platform.db.
+	// bodiesFolder holds the bodies of the runs under way, the platform's own
+	// in the data folder's scratch folder, which no backup or replica carries.
 	bodiesFolder = "endpoint-bodies"
 )
 
@@ -44,7 +46,7 @@ type keptBody struct {
 // keepBody writes a body to a file of its own: first, what was read of it,
 // then the rest of the request.
 func (service *Service) keepBody(first []byte, rest io.Reader) (*keptBody, error) {
-	folder := filepath.Join(service.folder, bodiesFolder)
+	folder := datafiles.Scratch(service.folder, bodiesFolder)
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return nil, err
 	}
@@ -104,6 +106,13 @@ func (kept *keptBody) read() appengine.HostFunc {
 // noBody is leafen_body_read in a run that came with no body file.
 func noBody(context.Context, []byte) ([]byte, error) {
 	return nil, errors.New("leafen_body_read is for an endpoint's run told bodyFile")
+}
+
+// dropBodiesBeside removes the folder bodies were kept in before, beside the
+// data, where backups and the replica carried them: what a server stopped
+// mid-run left there. Nothing keeps a body there now.
+func dropBodiesBeside(dataDir string) {
+	_ = os.RemoveAll(filepath.Join(dataDir, bodiesFolder))
 }
 
 // sweepBodies removes the files of runs a stopped server left, a day on.

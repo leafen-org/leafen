@@ -32,6 +32,9 @@ type pageHistoryConnection struct {
 	ID   string
 	// AppRun is the app's run a key's call writes for (page_history_app_runs.go).
 	AppRun string
+	// App marks an app's connection — one registered with Leafen, granted the
+	// native API or installed here — rather than an agent's or a token's.
+	App bool
 }
 
 // pageHistoryConnectionName is the connection a request writes through: its
@@ -48,7 +51,7 @@ func pageHistoryConnectionName(app core.App, ctx context.Context) pageHistoryCon
 		return pageHistoryConnection{Name: pageHistoryConnectionLabel(authority.ClientName, "MCP"), ID: "mcp:" + authority.ConnectionID}
 	}
 	if key, ok := ctx.Value(userKeyContextKey{}).(userKeyAuthority); ok {
-		return pageHistoryConnection{Name: pageHistoryConnectionLabel(key.Name, "API"), ID: "mcp:" + key.ConnectionID, AppRun: appRunIDOf(ctx)}
+		return pageHistoryConnection{Name: pageHistoryConnectionLabel(key.Name, "API"), ID: "mcp:" + key.ConnectionID, AppRun: appRunIDOf(ctx), App: key.ofApp()}
 	}
 	if token, ok := ctx.Value(personalAccessTokenContextKey{}).(notionOAuthBearerIdentity); ok {
 		var name string
@@ -168,3 +171,6 @@ func (app userKeyApp) RunInTransaction(fn func(txApp core.App) error) error {
 		return fn(txApp)
 	})
 }
+
+// ofApp is whether the key is an app's, outside Leafen or installed in it.
+func (key userKeyAuthority) ofApp() bool { return key.OutsideApp || key.AppInstallID != "" }

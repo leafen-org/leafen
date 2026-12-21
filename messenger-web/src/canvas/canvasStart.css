@@ -1,0 +1,45 @@
+/* An empty canvas's dashed cards under its first line, two to a row as
+   Slack's. Colors only by the palette's names (palettes.css). */
+.m-canvas-page > .m-canvas-starts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-block-start: 64px;
+}
+.m-canvas-start {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 16px 16px 12px;
+  border: 1px dashed var(--m-theme-line);
+  border-radius: 10px;
+  background: var(--m-view);
+  color: var(--m-icon);
+  font: 400 15px / 22.5px var(--m-font);
+  text-align: start;
+}
+.m-canvas-start:hover {
+  background: var(--m-hover-faint);
+}
+.m-canvas-start-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--m-theme-glow);
+  color: var(--m-sidebar-text);
+}
+.m-canvas-start-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-canvas-start-words strong {
+  font-weight: 700;
+}
+.m-canvas-start-words small {
+  font: 400 13px / 20px var(--m-font);
+}

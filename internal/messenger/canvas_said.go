@@ -108,7 +108,7 @@ func (rooms *canvasRooms) sayUpdate(id string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	file, err := data.FileByID(ctx, id)
-	if err != nil || file.Deleted {
+	if err != nil || file.Deleted || file.Hidden {
 		return
 	}
 	state, err := data.CanvasState(ctx, file.PK)
@@ -136,6 +136,10 @@ func (rooms *canvasRooms) sayUpdate(id string) {
 			rooms.sayUpdateIn(ctx, data, file, tab.Conversation, edit.editors)
 		}
 	}
+	// The servers keeping channels it is a tab of say it there.
+	if fileKeeper(file) == "" {
+		rooms.tellUpdatedElsewhere(ctx, data, file, edit.editors)
+	}
 }
 
 // sayUpdateIn says a canvas's update in one conversation, as its first
@@ -162,7 +166,7 @@ func (rooms *canvasRooms) sayUpdateIn(ctx context.Context, data *store.Store, fi
 	if rules, err := data.RulesOfChannel(ctx, channel.PK); err != nil || rules.Post != nil {
 		return
 	}
-	me, err := w.callerOf(ctx, data, workspace, editors[0])
+	me, err := w.updaterOf(ctx, data, workspace, editors[0])
 	if err != nil {
 		return
 	}

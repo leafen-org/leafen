@@ -42,7 +42,9 @@
   display: inline-flex; flex: none; align-items: center; gap: 4px; height: 20px; margin-left: 6px; padding: 0 6px;
   border-radius: 4px; background: var(--fill); font-size: 11px; white-space: nowrap;
 }
-.icon-button.pv-move { width: 24px; height: 24px; color: inherit; }
+/* Before what opens it, as the original's: 40 across. */
+.icon-button.pv-move { flex: none; color: inherit; }
+.icon-button.pv-move:hover { background: var(--preview-hover); color: inherit; }
 .pv-menus { display: flex; height: 24px; }
 .pv-menu { height: 24px; padding: 0 9px; border-radius: 4px; font-size: 13px; }
 .pv-menu:hover, .pv-menu.on { background: var(--preview-hover); }
@@ -54,8 +56,11 @@
 .pv-split > .pv-split-more { padding: 0 10px; border-left: 1px solid var(--preview-line); border-radius: 0 19px 19px 0; }
 .pv-split > button:hover:not(:disabled) { background: var(--preview-hover); }
 .pv-split > button { position: relative; }
-.pv-dot { position: absolute; right: 4px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--accent); }
-.pv-split.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+/* "Open with" is its words alone, as the original's, but on a phone, where a button is its picture. */
+.pv-split-icon { display: inline-flex; }
+.pv-split-icon:empty, .pv-split-sign { display: none; }
+.pv-dot { position: absolute; right: 4px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--tonal); }
+.pv-split.primary { border-color: transparent; background: var(--tonal); color: var(--tonal-ink); }
 
 .pv-tools { display: flex; gap: 4px; height: 48px; margin: 0 16px; }
 .pv-tool-group { display: flex; align-items: center; gap: 12px; padding: 0 8px; border-radius: 16px; background: var(--preview-tool); }
@@ -92,9 +97,10 @@
 .menu.pv-comment-kinds .menu-item { height: 48px; }
 .menu.pv-comment-kinds .menu-icon { display: none; }
 .menu.pv-comment-kinds .menu-item:hover { background: color-mix(in srgb, var(--player-ink) 12%, transparent); }
-.pv-mode { display: inline-flex; height: 40px; border: 1px solid var(--preview-line); border-radius: 20px; overflow: hidden; }
-.pv-mode button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; }
-.pv-mode button.on { background: var(--accent); color: var(--on-accent); }
+/* As the original's: two pictures side by side, 42 by 40 each, round at the outer ends, the one not shown on the preview's own ground. */
+.pv-mode { display: inline-flex; flex: none; height: 40px; border-radius: 20px; overflow: hidden; }
+.pv-mode button { display: grid; place-items: center; width: 42px; background: var(--preview-ground); }
+.pv-mode button.on { background: var(--tonal); color: var(--tonal-ink); }
 .pv-risk {
   grid-row: 3; display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 10px 16px;
   border-radius: 8px; background: var(--amber-soft); color: var(--amber-ink); font-weight: 500;
@@ -142,6 +148,10 @@
 .pv-stage:has(> .pv-ground > .pv-doc > .pv-office) { scrollbar-gutter: stable; }
 .pv-ground:has(> .pv-doc > .pv-office) { min-width: max-content; padding-inline: 24px;
   grid-template-columns: minmax(var(--start), 1fr) auto minmax(var(--side), 1fr); }
+/* A PDF's, as there too: 8 before them and 24 after, and where its pages stand small beside them, in the middle of what those leave. */
+.pv-stage.paged { scrollbar-gutter: stable; }
+.pv-ground:has(> .pv-doc > .pv-pages) { min-width: max-content; padding-inline: calc(8px + var(--start)) 24px;
+  grid-template-columns: 1fr auto minmax(var(--side), 1fr); }
 .pv-doc { grid-column: 2; position: relative; min-width: 0; }
 /* What may be seen and not taken: its words aren't picked. */
 .pv-doc.seen { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -161,9 +171,6 @@
 .pv-card .pill-button { border-color: var(--preview-line); }
 
 .pv-pages { display: grid; gap: 16px; justify-items: center; }
-.pv-sheet-tabs { position: sticky; bottom: 0; justify-self: stretch; display: flex; gap: 2px; overflow-x: auto; padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); }
-.pv-sheet-tabs button { flex: none; height: 32px; padding: 0 16px; border: 0; border-radius: 4px 4px 0 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-.pv-sheet-tabs button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 .pv-page { position: relative; background: var(--paper); color: var(--paper-ink); scroll-margin-top: 16px; }
 .pv-page, .pv-office, .pv-paper, .pv-table { color-scheme: light; }
 .pv-page canvas { display: block; width: 100%; height: 100%; }
@@ -181,6 +188,10 @@
 .pv-words ::selection { background: var(--selected); }
 .pv-links { position: absolute; inset: 0; pointer-events: none; }
 .pv-links a { position: absolute; pointer-events: auto; }
+/* Over the stage's corner, as the original's: its ground lit while the small pages show. Where it would stand on the page it goes, their line in View left. */
+.preview .icon-button.pv-thumbs-button { position: absolute; z-index: 2; inset-block-start: 24px; inset-inline-start: 16px; width: 40px; height: 40px; }
+.pv-thumbs-button[aria-pressed="true"] { background: var(--preview-hover); } .preview .icon-button.pv-pane-button { inset-block: auto 18px; }
+@media (max-width: 950px) { .preview .icon-button.pv-thumbs-button { display: none; } }
 .pv-thumbs {
   position: absolute; z-index: 1; inset: 0 auto 0 0; width: 200px; margin: 0; padding: 23px 24px 24px 0;
   overflow: auto; list-style: none; display: grid; align-content: start; gap: 12px;
@@ -193,8 +204,9 @@
 .pv-image { display: block; user-select: none; box-shadow: 0 2px 8px var(--shade-30); }
 
 .pv-office .light, .pv-office .light.docx, .pv-office .light.pptx { overflow: visible; padding: 0; }
-.pv-office [data-slide-index] { margin-bottom: 16px !important; }
+.pv-office .light.pptx [data-slide-index] { margin-block-end: 16px !important; }
 .pv-office .light.docx .docx-wrapper > section.docx, .pv-office .light.docx .fit { margin-bottom: 16px; }
+.pv-office .light.docx .docx-wrapper > :last-child, .pv-office .light.pptx [data-slide-index]:last-child { margin-block-end: 0 !important; }
 .pv-office .hwp-page { margin: 0 0 16px; min-height: 200px; background: var(--paper); }
 .pv-sheet { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .pv-sheet .light { flex: 1; min-height: 0; }
@@ -206,20 +218,50 @@
 .pv-sheet .grid { background: none; color-scheme: light dark; }
 .pv-sheet .sheets .tabs { align-items: center; gap: 4px; }
 .pv-sheet .sheets [role="tab"], .pv-sheet .sheets [role="tab"][aria-selected="true"] {
-  height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--preview-tool);
+  height: 32px; padding: 0 8px; border: 0; border-radius: 16px; background: var(--preview-tool);
   color: var(--muted); font-size: 12px; font-weight: 400;
 }
 .pv-sheet .sheets [role="tab"][aria-selected="true"] { background: var(--preview-hover); color: var(--preview-ink); }
 .pv-sheet .sheets { height: 40px; align-items: center; padding: 0 16px 0 46px; background: var(--preview-ground); }
+/* One the server draws (PdfView.tsx): its pages one after another from the corner, over tabs like those. */
+.pv-sheet-pages { flex: 1; min-height: 0; overflow: auto; outline: none; }
+.pv-sheet-pages > .pv-page { box-shadow: none; }
+/* Its letters and numbers, copied from the picture (sheetBands.ts), keep their place over it. */
+.pv-band { display: block; }
+.pv-band.numbers { position: sticky; z-index: 1; inset-inline-start: 0; }
+.pv-sheet-letters { position: sticky; z-index: 2; inset-block-start: 0; width: max-content; pointer-events: none; }
+.pv-band.corner { position: sticky; inset-inline-start: 0; }
+.pv-sheet-tabs { flex: none; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px 0 46px; overflow-x: auto; background: var(--preview-ground); }
+.pv-sheet-tabs button { flex: none; height: 32px; padding: 0 8px; border-radius: 16px; background: var(--preview-tool); color: var(--muted); font-size: 12px; }
+.pv-sheet-tabs button.on { background: var(--preview-hover); color: var(--preview-ink); }
 
+/* A text's paper, as the original's: however few its lines, it ends 64 over the window's foot, and the stage, which starts where
+   the paper does, goes on 192 past it, so that a short text moves too, its paper's head going under the tools. */
+.pv-stage:has(> .pv-ground > .pv-doc > .pv-paper.pv-text) { margin-top: 16px; }
+.pv-ground:has(> .pv-doc > .pv-paper.pv-text) { padding-top: 0; padding-bottom: 192px; }
+/* What a pane beside it and a band over the head take of the window, which the paper leaves them. */
+@media (min-width: 901px) { .preview.with-details { --pane: 360px; } }
+.preview:has(> .sign-band) { --over: 48px; }
 .pv-paper {
-  width: clamp(320px, 77.4vw, 1102px); min-height: 530px; padding: 20px; background: var(--paper);
+  width: clamp(320px, calc((100vw - var(--pane, 0px)) * 0.765), 1102px); min-height: calc(100vh - 192px - var(--server-band, 0px) - var(--over, 0px)); padding: 20px; background: var(--paper);
   color: var(--paper-ink); box-shadow: 0 2px 8px var(--shade-30);
 }
 .pv-paper.pv-text { font-family: "Courier New", ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.2; }
 .pv-paper.pv-text [data-text] { white-space: pre-wrap; overflow-wrap: anywhere; }
 .pv-paper.pv-markdown { width: clamp(320px, 57vw, 812px); min-height: 0; padding: 40px; overflow-wrap: anywhere; line-height: 1.6; }
 .pv-paper.pv-markdown a { color: var(--paper-link); }
+/* As it is written, as the original's: a dark sheet of lines 21 high, their numbers in a band at its start with a line after it. */
+.pv-paper.pv-written { padding: 0; background: var(--preview-source); color: var(--preview-ink); font-size: 14px; line-height: 1.5; }
+.pv-written [data-text] {
+  --band: calc(var(--digits, 1) * 1ch + 25px);
+  position: relative; direction: ltr; padding-block: 20px; padding-inline: calc(var(--band) + 16px) 16px; white-space: pre-wrap; font-family: "Roboto Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  background: linear-gradient(to right, var(--preview-ground) calc(var(--band) - 1px), var(--preview-line) calc(var(--band) - 1px), var(--preview-line) var(--band), transparent var(--band));
+}
+.pv-line { display: block; min-height: 1.5em; }
+.pv-line::before {
+  content: attr(data-line); position: absolute; inset-inline-start: 0; box-sizing: border-box; width: var(--band); padding-inline-end: 13px;
+  text-align: end; color: var(--preview-number); user-select: none;
+}
 .pv-markdown [data-text] > :first-child { margin-top: 0; }
 .pv-markdown [data-text] > :last-child { margin-bottom: 0; }
 .pv-markdown h1 { font-size: 2em; } .pv-markdown h2 { font-size: 1.5em; } .pv-markdown h3 { font-size: 1.25em; }
@@ -271,6 +313,9 @@
   object-fit: contain; background: var(--preview-ground); box-shadow: 0 2px 8px var(--shade-30);
 }
 .pv-doc > .pv-film { margin-block-start: 10px; }
+/* Full screen, the film fills the screen in its own shape, on black, its bar over its foot as before. */
+.pv-film:fullscreen { inline-size: 100%; block-size: 100%; background: var(--player-full); }
+.pv-film:fullscreen > .pv-video { inline-size: 100%; block-size: 100%; min-inline-size: 0; box-shadow: none; background: var(--player-full); }
 /* The level the keys set, over the film's middle for a moment, as the original's round badge. */
 .pv-film { position: relative; }
 /* The film's player as the original's: a line of how far it has come and, 26 under it and 16 above the film's foot, a row of pills 56 high —
@@ -432,13 +477,23 @@
   /* The file's name keeps the room: moving it is in its File menu too. */
   .icon-button.pv-move { display: none; }
   .pv-name { padding: 0 4px; font-size: 16px; }
-  .pv-split > button { padding: 0 12px; }
-  /* The share button is its picture alone, its name read out. */
-  .pv-split-label { display: none; }
+}
+/* What opens it and who sees it are round pictures 40 wide, as the original's in a window narrower than 710. */
+@media (max-width: 709px) {
+  .pv-split > button:first-child { justify-content: center; width: 38px; padding: 0; }
+  .pv-split > .pv-split-more, .pv-split-icon, .pv-split-label { display: none; }
+  .pv-split-sign { display: inline-flex; }
 }
 @media print {
-  .frame, .toasts, .pv-head, .pv-tools, .pv-step, .pv-comments, .pv-thumbs, .pv-side, .pv-marks, .pv-find, .pv-hint, .pv-risk { display: none; }
+  .frame, .toasts, .pv-head, .pv-tools, .pv-step, .pv-comments, .pv-thumbs, .pv-side, .pv-marks, .pv-find, .pv-hint, .pv-risk, .preview .icon-button.pv-thumbs-button { display: none; }
   .preview { position: static; display: block; background: none; }
   .pv-stage, .pv-body, #root { display: block; height: auto; overflow: visible; }
-  .pv-ground { display: block; padding: 0; }
+  .pv-stage { scrollbar-gutter: auto !important; }
+  .pv-ground { display: block; min-width: 0 !important; padding: 0 !important; }
+  html, body, .pv-stage, .pv-ground { background: none !important; }
+  /* A Word file's pages as they are on paper, each a sheet of its own and of its size (OfficeView.tsx). */
+  .pv-office:has(.light.docx) { width: auto !important; }
+  .pv-office .light.docx section.docx { margin: 0 !important; transform: none !important; zoom: 1 !important; box-shadow: none !important; }
+  .pv-office .light.docx .fit { width: auto !important; height: auto !important; margin: 0 !important; }
+  .pv-office .light.docx :is(section.docx + section.docx, .fit + .fit) { break-before: page; }
 }

@@ -159,13 +159,14 @@ func webBuildGzipKept(name string, info fs.FileInfo) (compressed []byte, known b
 }
 
 // keepWebBuildGzip keeps a build file gzipped, or that gzip doesn't make it
-// smaller.
-func keepWebBuildGzip(name string, info fs.FileInfo, size int, gzipped []byte) {
+// smaller, and answers what it kept.
+func keepWebBuildGzip(name string, info fs.FileInfo, size int, gzipped []byte) []byte {
 	var compressed []byte
 	if len(gzipped) < size*9/10 {
 		compressed = gzipped
 	}
 	webBuildGzipped.Store(name, webBuildGzippedFile{size: info.Size(), modified: info.ModTime(), compressed: compressed})
+	return compressed
 }
 
 func acceptsGzip(request *http.Request) bool {

@@ -31,7 +31,7 @@ Linux; "Option" is Alt on Windows and Linux.
 | --- | --- | --- |
 | **New page** | Cmd+N | Ctrl+N |
 | **Search, or go back to a page you saw recently** | Cmd+K or Cmd+P | Ctrl+K or Ctrl+P |
-| **Copy page URL** | Cmd+Option+L in a browser; Cmd+L in the Mac app | Ctrl+Alt+L in a browser; Ctrl+Alt+L or Ctrl+L in the Windows app |
+| **Copy page URL** | Cmd+Option+L in a browser; Cmd+L in the Mac app | Ctrl+Alt+L in a browser; Ctrl+Alt+L or Ctrl+L in the Windows and Linux apps |
 | **Open the share menu** | Cmd+Shift+O | Ctrl+Shift+O |
 | **Go back a page** | Cmd+[ | Ctrl+[ |
 | **Go forward a page** | Cmd+] | Ctrl+] |

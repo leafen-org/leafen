@@ -35,22 +35,33 @@ var storageShimHash = func() string {
 
 // PagePolicy is a page's content security policy: no origin of its own,
 // everything from the endpoint's address (the page's 'self'), the storage
-// shim by its hash, WebAssembly, and nothing framing it.
-func PagePolicy() string {
+// shim by its hash, WebAssembly, and nothing framing it. folders are the
+// endpoint's own address at each of the server's addresses
+// (appframe.FolderSource), named beside 'self': to a page with no origin
+// WebKit's 'self' is none of them, and a WebKitGTK browser ran the page's
+// scripts but refused its requests to its own endpoint. They reach no other
+// endpoint, app or Leafen's API.
+func PagePolicy(folders ...string) string {
+	own := "'self'"
+	for _, folder := range folders {
+		if folder != "" && !strings.ContainsAny(folder, " ;,'") {
+			own += " " + folder
+		}
+	}
 	return strings.Join([]string{
 		"sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads",
-		"default-src 'self'",
-		"script-src 'self' 'wasm-unsafe-eval' " + storageShimHash,
-		"style-src 'self' 'unsafe-inline'",
-		"img-src 'self' data: blob:",
-		"font-src 'self' data:",
-		"media-src 'self' blob:",
-		"connect-src 'self'",
-		"worker-src 'self' blob:",
-		"frame-src 'self'",
+		"default-src " + own,
+		"script-src " + own + " 'wasm-unsafe-eval' " + storageShimHash,
+		"style-src " + own + " 'unsafe-inline'",
+		"img-src " + own + " data: blob:",
+		"font-src " + own + " data:",
+		"media-src " + own + " blob:",
+		"connect-src " + own,
+		"worker-src " + own + " blob:",
+		"frame-src " + own,
 		"object-src 'none'",
 		"base-uri 'self'",
-		"form-action 'self'",
+		"form-action " + own,
 		"frame-ancestors 'none'",
 	}, "; ")
 }
@@ -81,11 +92,11 @@ func PageCORS(header http.Header, request *http.Request, methods []string) bool 
 }
 
 // PageHeaders sets the headers of one of the site/ files, and says whether
-// it is a document (which gets the storage shim).
-func PageHeaders(header http.Header, name string) bool {
+// it is a document (which gets the storage shim). folders are PagePolicy's.
+func PageHeaders(header http.Header, name string, folders ...string) bool {
 	contentType := PageType(name)
 	header.Set("Content-Type", contentType)
-	header.Set("Content-Security-Policy", PagePolicy())
+	header.Set("Content-Security-Policy", PagePolicy(folders...))
 	// To a page with no origin its own files are another origin's.
 	header.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	return strings.HasPrefix(contentType, "text/html")

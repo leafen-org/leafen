@@ -36,6 +36,7 @@ var serviceBotNames = map[string]string{account.AppPages: "Pages", "drive": "Dri
 
 func (w *web) registerAccessAsks(api *slackapi.API) {
 	api.Handle("links.requests.decide", changing(w.requestsDecide))
+	api.Handle("files.access.request", changing(w.filesAccessRequest))
 }
 
 // HearRequest tells a request for access in the messenger, as the server's
@@ -177,7 +178,14 @@ func (w *web) requestsDecide(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, err
 	}
-	if !strings.HasPrefix(message.Bot, accessBotPrefix) || !strings.Contains(message.Blocks, value) {
+	if !strings.Contains(message.Blocks, value) {
+		return nil, slackapi.Refuse("message_not_found")
+	}
+	// A canvas's or a list's of the messenger's own, told by Slackbot.
+	if parts[0] == givenService {
+		return w.givenDecide(ctx, me, call, channel, message, parts[1], parts[2])
+	}
+	if !strings.HasPrefix(message.Bot, accessBotPrefix) {
 		return nil, slackapi.Refuse("message_not_found")
 	}
 	err = w.service.serviceLinks().Decide(ctx, me.account, parts[0], parts[1], parts[2] == "yes")

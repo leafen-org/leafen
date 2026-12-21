@@ -15,10 +15,19 @@ import (
 // from the log and its CSV: the way a change came in, what a query read, a
 // form's audience before and after.
 
+// connectionVia is the way in a connection's reads and changes are kept
+// under: an agent's connection or a token's (MCP), or an app's or a
+// Notion-compatible one's (API).
+func connectionVia(connection pageHistoryConnection) string {
+	if pageHistoryConnectionKind(connection.ID) == "agent" && !connection.App {
+		return contentReadViaMCP
+	}
+	return contentReadViaAPI
+}
+
 // auditConnectionMetadata names, on a line written while a change goes
-// through a connection — an agent's (MCP) or a Notion-compatible one's
-// (API) — that way in and the connection, as the read log's lines name
-// theirs ("via", "client"). A line that names its way already keeps it; a
+// through a connection, its way in (connectionVia) and the connection, as
+// the read log's lines name theirs ("via", "client"). A line that names its way already keeps it; a
 // change made in the app's own screens names none.
 func auditConnectionMetadata(app core.App, metadata map[string]any) {
 	if _, named := metadata["via"]; named {
@@ -28,11 +37,7 @@ func auditConnectionMetadata(app core.App, metadata map[string]any) {
 	if connection.Name == "" {
 		return
 	}
-	via := contentReadViaAPI
-	if pageHistoryConnectionKind(connection.ID) == "agent" {
-		via = contentReadViaMCP
-	}
-	metadata["via"] = via
+	metadata["via"] = connectionVia(connection)
 	if _, named := metadata["client"]; !named {
 		metadata["client"] = connection.Name
 	}

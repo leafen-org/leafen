@@ -3,7 +3,7 @@
 // they sign in with, which stays the account's.
 import { useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import type { AdminShared } from "./AdminPage";

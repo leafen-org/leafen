@@ -41,7 +41,8 @@ const workspaceActivityPageBlockKind = "page"
 // its window is its group written before, which the block's new line would
 // stand over.
 func recordWorkspacePageBlockDeleted(app core.App, page *core.Record, actor, origin string, at int64) error {
-	metadata := workspaceActivityMetadata{Name: page.GetString("title"), Kind: workspaceActivityPageBlockKind, SubjectPageID: page.Id}
+	metadata := workspaceActivityMetadata{Name: page.GetString("title"), Mentions: workspaceActivityPageNameMentions(app, page),
+		Kind: workspaceActivityPageBlockKind, SubjectPageID: page.Id}
 	return recordWorkspaceActivity(app, page, actor, origin, "block", page.Id, "delete", metadata, at-1)
 }
 

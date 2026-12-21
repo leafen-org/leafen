@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { Fragment, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -254,7 +255,7 @@ function LineFile({ comment, afterWords }: { comment: NativeComment; afterWords:
   return (
     <span className={styles.lineFile} data-after-words={afterWords || undefined} data-discussion-line-file>
       <Mark size="small" aria-hidden="true" />
-      <span className={styles.lineFileName}>{file.name}</span>
+      <span className={styles.lineFileName}>{shownFileName(file.name)}</span>
     </span>
   );
 }

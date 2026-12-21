@@ -18,45 +18,10 @@ import (
 // sees the plan first; then which files' bytes it needs; and at its end what
 // was said to be there and never came.
 
-// listedItem is an item as a list gives it: in the shape of Google Drive's
-// files, or as `rclone lsjson` writes one. JSON names are read in any case,
-// so one field reads both where they differ in case alone.
-type listedItem struct {
-	ID           string            `json:"id"`
-	ParentID     string            `json:"parentId"`
-	Path         string            `json:"path"`
-	Name         string            `json:"name"`
-	Folder       bool              `json:"folder"`
-	IsDir        bool              `json:"isDir"`
-	Size         *json.Number      `json:"size"`
-	MimeType     string            `json:"mimeType"`
-	CreatedTime  string            `json:"createdTime"`
-	ModifiedTime string            `json:"modifiedTime"`
-	ModTime      string            `json:"modTime"`
-	Owner        string            `json:"owner"`
-	Description  string            `json:"description"`
-	Starred      bool              `json:"starred"`
-	NoCopy       bool              `json:"copyRequiresWriterPermission"`
-	EditorsShare *bool             `json:"writersCanShare"`
-	Hashes       map[string]string `json:"hashes"`
-	MD5          string            `json:"md5Checksum"`
-	SHA256       string            `json:"sha256Checksum"`
-	Permissions  json.RawMessage   `json:"permissions"`
-	Metadata     map[string]string `json:"metadata"`
-	Versions     []listedVersion   `json:"versions"`
-	// Parents and Owners are Google's, of which an item has one each.
-	Parents []string `json:"parents"`
-	Owners  []struct {
-		EmailAddress string `json:"emailAddress"`
-	} `json:"owners"`
-}
-
-// listedVersion is an earlier version of a file's content.
-type listedVersion struct {
-	ID           string `json:"id"`
-	ModifiedTime string `json:"modifiedTime"`
-	KeepForever  bool   `json:"keepForever"`
-}
+// An item as a list gives it (listedItem) is in the shape of Google Drive's
+// files, or as `rclone lsjson` writes one, as contracts/drive-import-door-wire.json
+// writes it. JSON names are read in any case, so one field reads both where
+// they differ in case alone.
 
 // googleEndings are the endings Google's own documents come under, in the
 // formats their export gives.

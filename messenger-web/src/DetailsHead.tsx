@@ -1,7 +1,7 @@
 // The buttons under a details window's name, as Slack's: the star with its
 // sections' menu; a channel's and a group's notifications, or a person's
 // muting and hiding; and a huddle.
-import { act } from "./act";
+import { closeConversation } from "./channelDrawn";
 import { conversationName, type Channel, type Conversation, type FrameProps, type Group, type Person } from "./Frame";
 import { StarButton } from "./HeaderMenus";
 import { HuddleButton } from "./huddle/HuddleBits";
@@ -48,7 +48,7 @@ export function DetailsButtons(o: { t: Words; current: Conversation; head?: Head
           {!current.person.me && <VipButton t={t} id={current.person.id} />}
           {!current.person.me && (
             <button type="button" className="m-details-pill"
-              onClick={() => void act("conversations.close", { channel: current.id }).then((went) => went && o.onHidden?.())}>
+              onClick={() => void closeConversation(current.id).then((went) => went && o.onHidden?.())}>
               <I.EyeOff size={14} />
               <span>{t("dmHide")}</span>
             </button>

@@ -76,6 +76,9 @@ func (w *Writer) DeleteWorkspace(workspace Workspace, at time.Time) (DeletedWork
 	}
 	for _, change := range []string{
 		`DELETE FROM conversation_workspaces WHERE workspace = ?1 AND ?2 = ?2`,
+		`DELETE FROM idp_group_placed WHERE place = ?1 AND ?2 = ?2`,
+		`DELETE FROM idp_group_workspaces WHERE workspace = ?1 AND ?2 = ?2`,
+		`DELETE FROM app_installation_teams WHERE workspace = ?1 AND ?2 = ?2`,
 		// Its address is free for another at once.
 		`UPDATE workspaces SET deleted_at = ?2, domain = 'deleted-' || lower(id), icon_key = NULL WHERE id = ?1`,
 	} {

@@ -2,6 +2,7 @@
 // them and when they were last changed, all of them or those on hold;
 // deleted ones are found while they are kept. A search is saved by name, or
 // what it finds exported as it is, or as it was on a day.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useCallback, useEffect, useState } from "react";
 import { downloadFrom } from "../../api";
 import { Dialog } from "../../dialogs/Dialog";
@@ -161,7 +162,7 @@ export function MatterSearch({ data, matter, notify, exported }: ScreenProps & {
                     <td>{formatWhen(file.modifiedTime)}</td><td>{t(states[file.state])}</td>
                     <td>{file.held ? t("vault.onHold") : file.retainedUntil ? (file.retainedUntil.startsWith("9999") ? t("vault.forever") : t("vault.keptUntil", { date: formatWhen(file.retainedUntil) })) : ""}</td>
                     <td className="number">{shownBytes(Number(file.size))}</td>
-                    <td className="ac-row-acts"><button className="icon-button small" aria-label={t("vault.lookAt", { name: file.name })} onClick={() => void look(file)}><Icon name="download" size={18} /></button></td>
+                    <td className="ac-row-acts"><button className="icon-button small" aria-label={t("vault.lookAt", { name: fileNameInLine(file.name) })} onClick={() => void look(file)}><Icon name="download" size={18} /></button></td>
                   </tr>
                 ))}
               </tbody>

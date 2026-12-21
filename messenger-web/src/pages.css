@@ -127,6 +127,27 @@
   display: inline-flex;
   width: 18px;
 }
+/* 더 보기 over a list of people (PeopleKinds.tsx): its three rows, each with
+   its icon and a caret at the end, and the boxes of what is ticked. */
+.m-menu.m-pick-kinds {
+  width: 240px;
+  box-sizing: border-box;
+}
+.m-menu .m-kind-row > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--m-text-dim);
+}
+.m-menu .m-kind-tick {
+  align-items: center;
+}
+.m-kind-tick .m-row-tick {
+  border-color: var(--m-composer-border);
+}
+.m-kind-tick[aria-checked="true"] .m-row-tick {
+  border-color: var(--m-link);
+  background: var(--m-link);
+  color: var(--m-view);
+}
 .m-channel-list {
   margin: 0 34px;
   border: 1px solid var(--m-line);

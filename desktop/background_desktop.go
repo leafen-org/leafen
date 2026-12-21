@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -49,7 +49,8 @@ type Background struct {
 	// The Mac's menu items for the page its window shows, and that page's
 	// zoom; the main thread's (app_menu_page_darwin.go).
 	pageItems []*application.MenuItem
-	zoom      float64
+	// pagesItems are those of them the pages alone do.
+	pagesItems []*application.MenuItem
 	// The app runs its main thread, where the menu is drawn.
 	started bool
 	// awake is the computer kept from sleeping; awakeMu holds one change of
@@ -173,23 +174,31 @@ func (background *Background) start(desktop *application.App, window *applicatio
 	background.settings = loadBackgroundSettings()
 	background.wake = make(chan struct{}, 1)
 	background.mu.Unlock()
+	leavingServer = local
 	background.followLoginItem(window)
 	// Closing the window while the app keeps running in the background, or
 	// while a page opened in another window is still open (new_window.go),
 	// leaves the app running, the window hidden until it is opened again.
-	// The app ending closes it.
+	// The app ending closes it, once its page has gone.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if appEnding() {
+			if !pageGone() {
+				event.Cancel()
+			}
 			return
 		}
+		event.Cancel()
 		if background.keepsRunning() || anotherWindowOpen(window) {
-			event.Cancel()
 			window.Hide()
 			return
 		}
 		// Not kept in the background, closing the window ends the app (the
 		// app no longer ends by itself with its last window, which ended it
-		// even when that window was only hidden).
+		// even when that window was only hidden), as ⌘Q does: the window
+		// stays until its page has gone (pagesLeaveFirst). Closed at once,
+		// it took its page with it, whose going the app then waited for in
+		// vain, all of pageLeaveWait — twenty seconds with no window, the
+		// app opened again meanwhile showing none.
 		go desktop.Quit()
 	})
 	// The Dock icon pressed with no window of the app's on screen brings its

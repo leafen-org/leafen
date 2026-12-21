@@ -21,7 +21,11 @@ import (
 
 // inviteByName invites a person of another server, known here, to a channel.
 func (w *web) inviteByName(ctx context.Context, me caller, channel store.Channel, who string, call *slackapi.Call) (slackapi.Result, error) {
-	server, theirs, err := me.data.RemotePerson(ctx, who)
+	server, _, err := me.data.RemotePerson(ctx, who)
+	if err != nil {
+		return nil, slackapi.Refuse("user_not_found")
+	}
+	invitee, _, err := me.data.UserPK(ctx, who)
 	if err != nil {
 		return nil, slackapi.Refuse("user_not_found")
 	}
@@ -29,17 +33,72 @@ func (w *web) inviteByName(ctx context.Context, me caller, channel store.Channel
 	if _, given := call.Args["external_limited"]; given {
 		limited = flag(call, "external_limited")
 	}
+	sealed, err := me.data.Seal(newSecret("", 16))
+	if err != nil {
+		return nil, err
+	}
 	made := w.now()
 	invite := store.ConnectInvite{ID: newSecret("I", 8), Conversation: channel.PK, Server: server, InvitedBy: me.user.PK, Status: "pending", CreatedAt: made.Unix(),
-		MadeMs: made.UnixMilli(), Secret: newSecret("", 16), Limited: limited, Direction: "outgoing", Note: strings.TrimSpace(arg(call, "message"))}
+		MadeMs: made.UnixMilli(), Secret: sealed, Limited: limited, Direction: "outgoing", Note: strings.TrimSpace(arg(call, "message")), Invitee: invitee}
+	if invite.Requested, err = w.asksFirst(ctx, me); err != nil {
+		return nil, err
+	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddConnectInvite(invite) }); err != nil {
 		return nil, err
 	}
-	w.outbox.put(serverTarget+server, map[string]any{"op": "invite.direct", "invite_id": invite.ID, "secret": invite.Secret, "user": theirs, "message": invite.Note,
-		"channel":       map[string]any{"id": channel.ID, "name": channel.Name, "is_private": channel.Kind == "private"},
-		"inviting_team": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}, "inviting_user": map[string]any{"id": me.user.ID, "name": w.callerName(ctx, me)}})
-	w.federation.send(server)
-	return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false}, nil
+	if invite.Requested == 1 {
+		w.tellAsked(ctx, me, invite, map[string]any{"invite_id": invite.ID, "user_id": who})
+		return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false, "requested": true}, nil
+	}
+	return slackapi.Result{"invite_id": invite.ID, "is_legacy_shared_channel": false}, w.sendDirect(ctx, me.data, invite)
+}
+
+// asksFirst is what an invitation of the caller's begins as: waiting on the
+// workspace's administrators (1), with nothing sent yet, where they look at
+// a member's first; else nothing to wait for.
+func (w *web) asksFirst(ctx context.Context, me caller) (int, error) {
+	set, err := settingsOf(ctx, me.data, me.workspace.ID)
+	if err == nil && set.ConnectRequests && !w.isAdminCaller(ctx, me) {
+		return 1, nil
+	}
+	return 0, err
+}
+
+// tellAsked tells the workspace's apps an invitation waits on its
+// administrators, and whom it is for.
+func (w *web) tellAsked(ctx context.Context, me caller, invite store.ConnectInvite, target map[string]any) {
+	w.tellInvite(ctx, me.data, invite.ID, "shared_channel_invite_requested", map[string]any{"actor": map[string]any{"id": me.user.ID, "name": me.account.Name},
+		"is_external_limited": invite.Limited, "target_users": []map[string]any{target}})
+}
+
+// sendDirect sends an invitation made by name to its person's server, as its
+// inviter's.
+func (w *web) sendDirect(ctx context.Context, data *store.Store, invite store.ConnectInvite) error {
+	by, err := w.callerOfConversation(ctx, data, invite)
+	if err != nil {
+		return err
+	}
+	channel, err := data.ChannelByPK(ctx, 0, invite.Conversation)
+	if err != nil {
+		return err
+	}
+	people, err := data.PeopleByPK(ctx, by.workspace, []int64{invite.Invitee})
+	if err != nil {
+		return err
+	}
+	_, theirs, err := data.RemotePerson(ctx, people[invite.Invitee].ID)
+	if err != nil {
+		return found(err, "user_not_found")
+	}
+	secret, err := data.Unseal(invite.Secret)
+	if err != nil {
+		return err
+	}
+	w.outbox.putSealed(data, serverTarget+invite.Server, map[string]any{"op": "invite.direct", "invite_id": invite.ID, "secret": secret, "user": theirs, "message": invite.Note,
+		"channel":       sharedName(channel),
+		"inviting_team": map[string]any{"id": by.workspace.ID, "name": by.workspace.Name}, "inviting_user": map[string]any{"id": by.user.ID, "name": w.callerName(ctx, by)}})
+	w.federation.send(invite.Server)
+	return nil
 }
 
 // takeDirect is an invitation of another server's to someone here by name.
@@ -75,13 +134,26 @@ func (w *web) takeDirect(ctx context.Context, data *store.Store, from string, ke
 	if err != nil || kind == "remote" {
 		return nil, slackapi.Refuse("user_not_found")
 	}
-	if workspace, ok := w.personWorkspace(ctx, data, told.User); ok {
-		if set, err := settingsOf(ctx, data, workspace.ID); err != nil || !set.ConnectOn {
+	// A guest is sent none they couldn't answer; an app's bot hears of it.
+	var where store.Workspace
+	var ok bool
+	if kind == "bot" {
+		where, ok = w.personWorkspace(ctx, data, told.User)
+	} else if where, ok, err = w.connectingWorkspace(ctx, data, told.User); err != nil {
+		return nil, err
+	}
+	if ok {
+		if set, err := settingsOf(ctx, data, where.ID); err != nil || !set.ConnectOn {
 			return nil, slackapi.Refuse("restricted_action")
 		}
 	}
 	if !store.RemoteIDOK(told.Inviter.ID) {
 		return nil, slackapi.Refuse("invalid_arguments")
+	}
+	// One whose sender they blocked never reaches them, and its sender isn't
+	// told (connect_ignored.go).
+	if blocked, err := blocksInviter(ctx, data, pk, server, told.Inviter.ID); err != nil || blocked {
+		return map[string]any{}, err
 	}
 	about := map[string]any{"invite_id": told.Invite, "user": told.User,
 		"channel":       map[string]any{"id": told.Channel.ID, "name": store.RemoteName(told.Channel.Name), "is_private": told.Channel.Private},
@@ -93,8 +165,12 @@ func (w *web) takeDirect(ctx context.Context, data *store.Store, from string, ke
 	}
 	raw, _ := json.Marshal(about)
 	came := w.now()
+	secret, err := data.Seal(told.Secret)
+	if err != nil {
+		return nil, err
+	}
 	if err := data.Write(ctx, func(writer *store.Writer) error {
-		return writer.AddIncomingInvite(store.IncomingInvite{ID: told.Invite, Host: from, Server: server, Secret: told.Secret, User: pk, About: string(raw),
+		return writer.AddIncomingInvite(store.IncomingInvite{ID: told.Invite, Host: from, Server: server, Secret: secret, User: pk, About: string(raw),
 			CreatedAt: came.Unix(), MadeMs: came.UnixMilli()})
 	}); err != nil {
 		return nil, err
@@ -125,6 +201,14 @@ func (w *web) takeDirect(ctx context.Context, data *store.Store, from string, ke
 // incomingObjects are the invitations other servers sent to people here,
 // as listConnectInvites says them.
 func (w *web) incomingObjects(ctx context.Context, me caller, all bool) []map[string]any {
+	// A guest or a frontline member may answer none (connectingWorkspace), so
+	// is shown none, those sent before they were one too.
+	if !all {
+		person, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
+		if err != nil || isGuest(person.Role) || keptFromConnect(ctx, me.data, me.workspace.Org, me.user.PK) != nil {
+			return nil
+		}
+	}
 	invites, err := me.data.IncomingInvites(ctx, me.user.PK, all)
 	if err != nil {
 		return nil

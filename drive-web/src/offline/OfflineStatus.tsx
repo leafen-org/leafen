@@ -13,13 +13,13 @@ import "./offline.css";
 export function OfflineStatus() {
   const { on, away, list, progress, waiting } = useOffline();
   const button = useRef<HTMLButtonElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ end: number; y: number } | null>(null);
   if (!on) return null;
   const count = list?.files.length ?? 0;
   const label = away ? t("offline.away") : progress ? t("offline.keeping", { done: progress.done, of: progress.of }) : t("offline.ready");
   const open = () => {
     const at = button.current!.getBoundingClientRect();
-    setMenu({ x: at.right - 300, y: at.bottom + 4 });
+    setMenu({ end: at.right, y: at.bottom + 4 });
   };
   return (
     <>
@@ -36,7 +36,7 @@ export function OfflineStatus() {
             "separator",
             { label: t("offline.settings"), icon: "settings", onSelect: () => go("/drive/settings") },
           ]}
-          x={menu.x}
+          end={menu.end}
           y={menu.y}
           onClose={() => setMenu(null)}
         />

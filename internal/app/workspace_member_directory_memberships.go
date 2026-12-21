@@ -70,15 +70,7 @@ func withWorkspaceMemberMemberships(
 			WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[deleted_at]]=0
 				AND [[member]].[[principal_type]]='user'
 			UNION
-			SELECT [[member]].[[teamspace_id]], [[group_member]].[[user_id]]
-			FROM {{leafen_teamspace_members}} [[member]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]]
-				ON [[group]].[[id]]=[[member]].[[principal_id]] AND [[group]].[[workspace_id]]={:workspaceId}
-					AND [[group]].[[deleted_at]] IS NULL
-			JOIN {{leafen_workspace_permission_group_members}} [[group_member]]
-				ON [[group_member]].[[group_id]]=[[group]].[[id]]
-			WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[deleted_at]]=0
-				AND [[member]].[[principal_type]]='group'
+			` + teamspaceGroupPeopleSQL + `
 		),
 		[[visible]] AS (
 			SELECT [[teamspace]].[[id]], [[teamspace]].[[name]], [[teamspace]].[[icon]]
@@ -121,18 +113,26 @@ func withWorkspaceMemberMemberships(
 		return err
 	}
 	groups := []workspaceMemberDirectoryMembership{}
+	// Each group the listed people are in is counted once, however many of
+	// them are in it: counted for each person, a group of 10,000 was counted
+	// for every row of the directory.
 	if err := app.DB().NewQuery(`
+		WITH [[seats]] AS MATERIALIZED (` + workspaceGroupSeatsSQL("{:workspaceId}", func(_, user string) string {
+		return user + ` IN (SELECT [[value]] FROM json_each({:listed}))`
+	}) + `),
+		[[held_groups]] AS MATERIALIZED (
+			SELECT [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]], [[group]].[[normalized_name]],
+				(SELECT COUNT(*) FROM (` + workspaceGroupPeopleSQL("{:workspaceId}", "[[group]].[[id]]") + `)) AS [[members]]
+			FROM (` + workspaceGroupRowsSQL("{:workspaceId}", func(id, _ string) string {
+		return id + ` IN (SELECT [[group_id]] FROM [[seats]])`
+	}) + `) [[group]]
+		)
 		SELECT [[user_id]], [[id]], [[name]], [[icon]], [[members]], [[total]] FROM (
-			SELECT [[group_member]].[[user_id]], [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]],
-				(SELECT COUNT(*) FROM {{leafen_workspace_permission_group_members}} [[counted]]
-					WHERE [[counted]].[[group_id]]=[[group]].[[id]]) AS [[members]],
-				COUNT(*) OVER (PARTITION BY [[group_member]].[[user_id]]) AS [[total]],
-				ROW_NUMBER() OVER (PARTITION BY [[group_member]].[[user_id]]
+			SELECT [[seats]].[[user_id]], [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]], [[group]].[[members]],
+				COUNT(*) OVER (PARTITION BY [[seats]].[[user_id]]) AS [[total]],
+				ROW_NUMBER() OVER (PARTITION BY [[seats]].[[user_id]]
 					ORDER BY [[group]].[[normalized_name]], [[group]].[[id]]) AS [[ordinal]]
-			FROM {{leafen_workspace_permission_group_members}} [[group_member]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]]=[[group_member]].[[group_id]]
-			WHERE [[group]].[[workspace_id]]={:workspaceId} AND [[group]].[[deleted_at]] IS NULL
-				AND [[group_member]].[[user_id]] IN (SELECT [[value]] FROM json_each({:listed}))
+			FROM [[seats]] JOIN [[held_groups]] [[group]] ON [[group]].[[id]]=[[seats]].[[group_id]]
 		) WHERE [[ordinal]] <= {:kept}
 		ORDER BY [[user_id]], [[ordinal]]
 	`).Bind(params).All(&groups); err != nil {

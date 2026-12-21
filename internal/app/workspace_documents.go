@@ -82,7 +82,7 @@ func readWorkspaceDocumentPage(app core.App, principalID, workspaceID, pageID st
 			return workspaceDocumentPage{}, err
 		}
 		readThrough = authority.ContainerPageID
-		result.Title, result.Icon, result.IconType = databaseRowPageTitle(app, pageID), authority.Icon, authority.IconType
+		result.Title, result.Icon, result.IconType = rowTitleAsRead(app, principalID, pageID, databaseRowPageTitle(app, pageID)), authority.Icon, authority.IconType
 		result.ContainerPageID = authority.ContainerPageID
 		if result.Locked, err = databaseRowPageLockedFor(app, authority, principalID); err != nil {
 			return workspaceDocumentPage{}, err
@@ -92,7 +92,7 @@ func readWorkspaceDocumentPage(app core.App, principalID, workspaceID, pageID st
 		if err != nil {
 			return workspaceDocumentPage{}, err
 		}
-		result.Title, result.Icon, result.IconType = page.GetString("title"), page.GetString("icon"), page.GetString("icon_type")
+		result.Title, result.Icon, result.IconType = pageTitleAsRead(app, principalID, page), page.GetString("icon"), page.GetString("icon_type")
 		if result.Locked, err = pageLockedFor(app, page, principalID); err != nil {
 			return workspaceDocumentPage{}, err
 		}
@@ -175,15 +175,30 @@ func listWorkspaceDocumentsRoute(event *core.RequestEvent) error {
 	result := workspaceDocumentsWire{Documents: []workspaceDocumentWire{}, Actors: []workspaceDocumentActorWire{}}
 	creators := []string{}
 	scanned, finished := 0, false
+	var tree *workspaceDocumentsTree
+	if filter.PageID != "" {
+		tree = newWorkspaceDocumentsTree(event.App, workspaceID, filter.PageID)
+	}
 	for len(result.Documents) < limit && scanned < workspaceDocumentsScanBudget && !finished {
-		batch, err := scanWorkspaceDocuments(event.App, workspaceID, filter, after)
+		byIndex := tree != nil && tree.byIndex
+		batch, err := scanWorkspaceDocuments(event.App, workspaceID, filter, after, tree != nil && !byIndex)
 		if err != nil {
 			return workspaceDocumentsFailure(event, err)
 		}
+		if byIndex {
+			if err := tree.pagesAbove(batch); err != nil {
+				return workspaceDocumentsFailure(event, err)
+			}
+		}
 		finished = len(batch) < workspaceDocumentsScanBatch
+		found := 0
 		for index, stored := range batch {
 			scanned++
 			after = workspaceDocumentsCursor{Updated: stored.Updated, Name: stored.NameKey, BlockID: stored.BlockID}
+			if byIndex && !tree.holds(stored.PageID) {
+				continue
+			}
+			found++
 			page, known := pages[stored.PageID]
 			if !known {
 				if page, err = readWorkspaceDocumentPage(event.App, user.Id, workspaceID, stored.PageID); err != nil {
@@ -211,6 +226,9 @@ func listWorkspaceDocumentsRoute(event *core.RequestEvent) error {
 				finished = finished && index == len(batch)-1
 				break
 			}
+		}
+		if byIndex {
+			tree.judge(found, len(batch))
 		}
 	}
 	if !finished {

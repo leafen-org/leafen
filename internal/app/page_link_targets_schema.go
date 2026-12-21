@@ -26,9 +26,11 @@ const (
 	pageReferenceSourceView      = "leafen_block_page_reference_source"
 )
 
-// pageLinkTargetTriggers are the triggers that read links, remade with the view.
+// pageLinkTargetTriggers are the triggers that read links, remade with the
+// view; the relation property's was remade since, reading no link
+// (relation_backlinks_two_way_schema.go).
 var pageLinkTargetTriggers = []string{
-	"leafen_page_backlinks_cell_insert", "leafen_page_backlinks_cell_update", "leafen_page_backlinks_relation_property",
+	"leafen_page_backlinks_cell_insert", "leafen_page_backlinks_cell_update", relationPropertyBacklinksTrigger,
 	"leafen_page_backlinks_title_insert", "leafen_page_backlinks_title_update",
 }
 
@@ -67,7 +69,7 @@ func pageLinkPartTargetSQL(part string) string {
 
 // pageLinkPartSQL is the last part of a page's address in a link, a SQL
 // expression: what follows leafen://page/, or the first /p/ or /pages/ in
-// it, up to the next part, query or anchor; ” for a link naming no page. One
+// it, up to the next part, query or anchor; an empty string for a link naming no page. One
 // of the pages' words right after /pages/ (pagesWord) is taken as any part:
 // no page answers to it, and the words' list stays the code's, not the
 // schema's.
@@ -120,16 +122,26 @@ func relationTwoWaySQL(property string) string {
 // pageFieldCellReferencesSQL selects the reference rows of cells: those of
 // NEW in a trigger (from ""), or of the cells a FROM and WHERE name.
 func pageFieldCellReferencesSQL(cell, from, where string) string {
-	columns := cell + `.[[workspace_id]] AS [[workspace_id]], ` + cell + `.[[row_id]] AS [[source_page_id]], ` +
+	return pageFieldReferencesSQL(spanTargetsSQL(pageFieldCellColumnsSQL(cell), from, cell+`.[[spans]]`, where+` AND `+cell+`.[[type]] IN ('title', 'rich_text')`) + `
+			UNION ALL` + relationCellTargetsSQL(cell, from, where))
+}
+
+// pageFieldCellColumnsSQL are a cell's reference row's columns but its target.
+func pageFieldCellColumnsSQL(cell string) string {
+	return cell + `.[[workspace_id]] AS [[workspace_id]], ` + cell + `.[[row_id]] AS [[source_page_id]], ` +
 		pageFieldCellKeySQL(cell) + ` AS [[block_id]], '0' AS [[source_position]]`
-	return pageFieldReferencesSQL(spanTargetsSQL(columns, from, cell+`.[[spans]]`, where+` AND `+cell+`.[[type]] IN ('title', 'rich_text')`) + `
-			UNION ALL
-			SELECT ` + columns + `, trim(CAST([[item]].[[value]] AS TEXT)) AS [[target_page_id]]
+}
+
+// relationCellTargetsSQL selects, as target_page_id, the pages the relation
+// cells a FROM and WHERE name hold while their property relates one way.
+func relationCellTargetsSQL(cell, from, where string) string {
+	return `
+			SELECT ` + pageFieldCellColumnsSQL(cell) + `, trim(CAST([[item]].[[value]] AS TEXT)) AS [[target_page_id]]
 			FROM ` + from + `json_each(` + jsonArraySQL(cell+`.[[value]]`) + `) [[item]]
 			WHERE ` + where + ` AND ` + cell + `.[[type]] = 'relation' AND [[item]].[[type]] = 'text'
 				AND NOT EXISTS (SELECT 1 FROM {{leafen_database_properties}} [[pair_property]]
 			WHERE [[pair_property]].[[id]] = ` + cell + `.[[property_id]]
-				AND ` + relationTwoWaySQL("[[pair_property]]") + `)`)
+				AND ` + relationTwoWaySQL("[[pair_property]]") + `)`
 }
 
 // pageFieldReferencesSQL adds the targets a select gives to the reference
@@ -239,8 +251,14 @@ func ensureNativePageLinkTargetsSchema(app core.App) error {
 }
 
 // validateNativePageLinkTargetsSchema says each of them reads a page's
-// address in both forms, and its ID by its digits.
+// address in both forms, and its ID by its digits: of the relation
+// property's trigger, until its own migration remade it to read no link
+// (relation_backlinks_two_way_schema.go).
 func validateNativePageLinkTargetsSchema(app core.App) error {
+	remade, err := productMigrationRecorded(app, nativeRelationBacklinksTwoWayVersion, nativeRelationBacklinksTwoWayName)
+	if err != nil {
+		return err
+	}
 	held := []struct {
 		Name string `db:"name"`
 		SQL  string `db:"sql"`
@@ -254,7 +272,7 @@ func validateNativePageLinkTargetsSchema(app core.App) error {
 			strings.Contains(object.SQL, "'*[^0-9a-f]*'")
 	}
 	for _, name := range append([]string{pageReferenceSourceView}, pageLinkTargetTriggers...) {
-		if !reads[name] {
+		if !reads[name] && !(remade && name == relationPropertyBacklinksTrigger) {
 			return fmt.Errorf("%w: %s doesn't read a page's address under /pages/ and by its digits", errors.New(errorCodeSchemaMigrationHistoryInvalid), name)
 		}
 	}

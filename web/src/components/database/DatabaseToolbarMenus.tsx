@@ -16,7 +16,7 @@ import { isDashboardWidget } from "@/lib/dashboardLayout";
 import type { DbProperty, DbView, FilterGroup, Page, ViewFilter } from "@/lib/types";
 import { NativeChoiceGrid } from "@/lib/nativeChoiceGrid";
 import { CenterPeekIcon, CheckIcon, FullPagePeekIcon, SidePeekIcon, X } from "@/icons/leafen";
-import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
+import { databaseDisplayTitle } from "../editor/databaseTitles";
 import { DatabaseAutomationPanel } from "./DatabaseAutomationPanel";
 import { useSettingsFirstAutomation } from "./settingsFirstAutomation";
 import { advancedFilterParts } from "./DatabaseAdvancedFilter";
@@ -284,7 +284,7 @@ export function DatabaseToolbarMenus({
     <DatabaseAutomationPanel {...automation} phone={phone} {...exits} dockRef={toolbarRef} deletedProperties={deletedProperties}
       databaseIcon={automation.databaseIcon ?? (dataSource.icon && dataSource.iconType !== "none"
         ? <PageIconGlyph page={{ icon: dataSource.icon, iconType: dataSource.iconType ?? "none" }} size={16} emojiBox={18} box={18} fallback="database" /> : undefined)}
-      databaseName={dataSource.title.trim() || inlineDatabasePlaceholderTitle()} />
+      databaseName={databaseDisplayTitle(dataSource.title)} />
   ) : null;
   if (openMenu === "automations") {
     const panel = automationPanel({ onClose, onBack: onBackToSettings, onSettings: onShowSettings, wideSheet: wideSheets });

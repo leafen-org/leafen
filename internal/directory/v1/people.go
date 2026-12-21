@@ -126,7 +126,7 @@ func (api *API) emails(ctx context.Context, people []account.Account) (map[strin
 // unit and, where the company's directory sends it, their place: title,
 // department, cost center and company in organizations, their manager's
 // address in relations and their employee number in externalIds.
-func (api *API) personResources(ctx context.Context, people []account.Account) ([]map[string]any, error) {
+func (api *API) personResources(ctx context.Context, people []account.Account) ([]userWire, error) {
 	organization, err := api.directory.Organization(ctx)
 	if err != nil {
 		return nil, err
@@ -139,7 +139,7 @@ func (api *API) personResources(ctx context.Context, people []account.Account) (
 	if err != nil {
 		return nil, err
 	}
-	resources := []map[string]any{}
+	resources := []userWire{}
 	for _, person := range people {
 		id, err := api.directory.UnitOfAccount(ctx, person)
 		if err != nil {
@@ -149,52 +149,38 @@ func (api *API) personResources(ctx context.Context, people []account.Account) (
 		if !found {
 			unit = units.Top()
 		}
-		resource := map[string]any{"kind": "admin#directory#user", "id": person.UserID, "primaryEmail": person.Email,
-			"name": map[string]any{"fullName": person.Name}, "isAdmin": person.Administrator, "isDelegatedAdmin": false,
-			"suspended": person.Suspended, "creationTime": person.Created.Format(time.RFC3339), "customerId": organization.ID, "orgUnitPath": unit.Path}
+		resource := userWire{CreationTime: person.Created.Format(time.RFC3339), CustomerID: organization.ID, ID: person.UserID,
+			IsAdmin: person.Administrator, Kind: "admin#directory#user", Name: userNameWire{FullName: person.Name}, OrgUnitPath: unit.Path,
+			PrimaryEmail: person.Email, Suspended: person.Suspended, ThumbnailPhotoURL: person.Photo}
 		if person.Email != "" {
 			// Whether the server has proven each theirs is Leafen's beside
 			// Google's, whose addresses are its own.
-			emails := []any{map[string]any{"address": person.Email, "primary": true, "verified": person.Proven}}
+			resource.Emails = []userEmailWire{{Address: person.Email, Primary: true, Verified: person.Proven}}
 			for _, address := range person.Addresses {
-				emails = append(emails, map[string]any{"address": address, "verified": true})
+				resource.Emails = append(resource.Emails, userEmailWire{Address: address, Verified: true})
 			}
-			resource["emails"] = emails
-		}
-		if person.Photo != "" {
-			resource["thumbnailPhotoUrl"] = person.Photo
 		}
 		hidden, err := api.directory.IsHidden(ctx, person.UserID)
 		if err != nil {
 			return nil, err
 		}
-		resource["includeInGlobalAddressList"] = !hidden
+		resource.IncludeInGlobalAddressList = !hidden
 		place := person.Place
-		if work := given(map[string]string{"title": place.Title, "department": place.Department, "costCenter": place.CostCenter,
-			"name": place.Organization}); len(work) > 0 {
-			work["primary"], work["type"] = true, "work"
-			resource["organizations"] = []any{work}
+		// The fields of their place that say something.
+		if work := (userOrganizationWire{CostCenter: place.CostCenter, Department: place.Department, Name: place.Organization,
+			Title: place.Title}); work != (userOrganizationWire{}) {
+			work.Primary, work.Type = true, "work"
+			resource.Organizations = []userOrganizationWire{work}
 		}
 		if email := managers[place.Manager]; email != "" {
-			resource["relations"] = []any{map[string]any{"type": "manager", "value": email}}
+			resource.Relations = []userRelationWire{{Type: "manager", Value: email}}
 		}
 		if place.EmployeeNumber != "" {
-			resource["externalIds"] = []any{map[string]any{"type": "organization", "value": place.EmployeeNumber}}
+			resource.ExternalIDs = []userExternalIDWire{{Type: "organization", Value: place.EmployeeNumber}}
 		}
 		resources = append(resources, resource)
 	}
 	return resources, nil
-}
-
-// given are the fields that say something.
-func given(fields map[string]string) map[string]any {
-	said := map[string]any{}
-	for field, value := range fields {
-		if value != "" {
-			said[field] = value
-		}
-	}
-	return said
 }
 
 // peopleFields are the fields people are searched by.
@@ -310,11 +296,7 @@ func (api *API) listUsers(response http.ResponseWriter, request *http.Request) {
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "admin#directory#users", "users": users}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, usersWire{Kind: "admin#directory#users", NextPageToken: next, Users: users})
 }
 
 func (api *API) answerPerson(response http.ResponseWriter, request *http.Request, person account.Account) {
@@ -338,14 +320,11 @@ func (api *API) getUser(response http.ResponseWriter, request *http.Request) {
 // patchUser moves a person to another unit, or hides them from what others
 // find, by their ID or address.
 func (api *API) patchUser(response http.ResponseWriter, request *http.Request) {
-	var wanted struct {
-		OrgUnitPath *string `json:"orgUnitPath"`
-		Found       *bool   `json:"includeInGlobalAddressList"`
-	}
+	var wanted userChangeWire
 	if !readJSON(response, request, &wanted) {
 		return
 	}
-	if wanted.OrgUnitPath == nil && wanted.Found == nil {
+	if wanted.OrgUnitPath == nil && wanted.IncludeInGlobalAddressList == nil {
 		writeInvalid(response, "Only a person's orgUnitPath and includeInGlobalAddressList can be changed here.")
 		return
 	}
@@ -367,8 +346,8 @@ func (api *API) patchUser(response http.ResponseWriter, request *http.Request) {
 	if err == nil && wanted.OrgUnitPath != nil {
 		err = api.directory.MovePerson(ctx, person.UserID, unit.ID)
 	}
-	if err == nil && wanted.Found != nil {
-		err = api.directory.Hide(ctx, person.UserID, !*wanted.Found)
+	if err == nil && wanted.IncludeInGlobalAddressList != nil {
+		err = api.directory.Hide(ctx, person.UserID, !*wanted.IncludeInGlobalAddressList)
 	}
 	if err != nil {
 		writePersonRefusal(response, err)

@@ -20,6 +20,7 @@ import { keepUploadedFile } from "./mediaBlockUrl";
 import { copyFileToPage, takeBroughtFile, type BroughtFile } from "./pastedFileCopies";
 import { nativeEditorScope, nativeEditorScopeKey } from "./nativeEditorUndoScopes";
 import type { Session } from "@/types";
+import { tellTab } from "../../../../shared-web/src/tabState";
 
 // An image, video, audio, PDF or file block holds an uploaded file as its
 // managed content (file ID, name, size, type and digest). Files dropped or
@@ -127,6 +128,7 @@ function syncLeaveWarning() {
   const running = [...jobs.values()].some((job) => !job.uploaded && !job.error);
   if (running === warningOnLeave) return;
   warningOnLeave = running;
+  tellTab({ uploading: running });
   if (running) window.addEventListener("beforeunload", askBeforeLeaving);
   else window.removeEventListener("beforeunload", askBeforeLeaving);
 }

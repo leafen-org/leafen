@@ -9,20 +9,22 @@ import (
 
 // A database automation's run records its page's change with what it changed
 // there, as a person's change of the same operations says it
-// (graphChangeParts): the rows it wrote and whether it wrote the page's
-// blocks. The page's open reader then reads those rows (and its blocks)
-// again, and a page linking its database those rows alone. Before, the run's
-// change said nothing: on a page holding a database of 5,000 rows, each value
-// an automation set had the open table and every page linking it read their
-// 51 windows again, some 7.5 seconds on a NAS-class server (2026-11-25). A
-// chunk of a run gathers what each automation it ran changed; one that
-// doesn't say has the chunk's change say nothing, and its readers read whole.
+// (graphChangeParts): the rows and the page's blocks it wrote. The page's
+// open reader then reads those rows and blocks again, and a page linking its
+// database those rows alone. Before, the run's change said nothing: on a page
+// holding a database of 5,000 rows, each value an automation set had the open
+// table and every page linking it read their 51 windows again, some 7.5
+// seconds on a NAS-class server (2026-11-25). A chunk of a run gathers what
+// each automation it ran changed; one that doesn't say has the chunk's change
+// say nothing, and its readers read whole.
 
 // databaseAutomationGraphChange is what a chunk of a run changed in its
 // page's graph so far.
 type databaseAutomationGraphChange struct {
 	parts  graphChangedParts
 	unsaid bool
+	// blocks are those named so far (graphChangedParts.gatherBlocks).
+	blocks map[string]struct{}
 }
 
 // add takes in what one automation's change of the page changed; a change
@@ -35,6 +37,10 @@ func (change *databaseAutomationGraphChange) add(parts graphChangedParts) {
 	change.parts.OnlyRows = append(change.parts.OnlyRows, parts.OnlyRows...)
 	change.parts.Databases = change.parts.Databases || parts.Databases
 	change.parts.PageBlocks = change.parts.PageBlocks || parts.PageBlocks
+	if change.blocks == nil {
+		change.blocks = map[string]struct{}{}
+	}
+	change.parts.gatherBlocks(parts, change.blocks)
 }
 
 // receipt is the receipt the chunk's change is kept with: what it changed,
@@ -58,6 +64,7 @@ func (change *databaseAutomationGraphChange) receipt() storedGraphMutationReceip
 	sort.Strings(rows)
 	parts := change.parts
 	parts.OnlyRows = rows
+	sort.Strings(parts.OnlyBlocks)
 	return storedGraphMutationReceipt{graphChangedParts: parts}
 }
 

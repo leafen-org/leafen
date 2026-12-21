@@ -160,6 +160,7 @@
     "access": "Sa mga napiling workspace, kaya nitong gawin ang lahat ng kaya mo, bilang ikaw: magbasa, mag-edit at, kung administrator ka, mamahala. Mananatiling nakatago ang mga workspace na hindi mo pipiliin.",
     "agentAccess": "Gumagana ito bilang ikaw, kasama ang lahat ng kaya mong gawin sa Leafen, sa lahat ng workspace mo — pagbasa, pag-edit at, kung administrator ka, pamamahala — at nakalagay ang pangalan mo sa mga binabago nito. Maaari mo itong idiskonekta anumang oras sa mga setting ng Leafen.",
     "agentAccessGuest": "Gumagana ito bilang ikaw, isang guest dito: sa mga pahinang ibinahagi lamang sa iyo, nagbabasa at nag-e-edit hangga’t pinapayagan ka, at nakalagay ang pangalan mo sa mga binabago nito. Maaari mo itong idiskonekta anumang oras sa mga setting ng Leafen.",
+    "agentAccessNoWorkspace": "Gumagana ito bilang ikaw, gamit ang anumang kaya mong gawin sa Leafen. Wala ka pang workspace, kaya wala itong naaabot na page: sa drive at messenger, ang mga nakikita mo lang ang binabasa at binabago nito, at nakalagay ang pangalan mo sa mga binabago nito. Maaari mo itong idiskonekta anumang oras sa mga setting ng Leafen.",
     "agentMessenger": "Sa Messenger, nagsusulat ang agent sa pangalan mo, kabilang ang mga channel na may guest o naka-link sa Slack.",
     "agentRefusedGuest": "Bisita ka rito, at pinatay ng organisasyong nagbahagi sa iyo ng mga pahina ang mga agent ng bisita, kaya hindi makakonekta ang agent mo. Maaaring i-on muli ng administrator doon ang mga ito.",
     "workspacesLegend": "Mga workspace na kokonektahin",
@@ -175,7 +176,7 @@
     "waitingFull": "Napakaraming aprubadong koneksyon ang naghihintay pa sa kanilang mga agent. Subukan muli pagkalipas ng ilang minuto.",
     "appTitle": "Aprubahan ang app",
     "appAccess": {
-      "read": "Maaari nitong basahin ang mga page, database at comment sa mga napiling workspace, bilang ikaw.",
+      "read": "Mababasa nito ang mga pahina, database, komento at file sa mga napiling workspace, bilang ikaw.",
       "content": "Maaari nitong basahin at i-edit ang mga page, block, comment, file at row ng database sa mga napiling workspace, bilang ikaw.",
       "structure": "Maaari rin nitong baguhin ang mga database, view, automation, sidebar at pagbabahagi sa mga napiling workspace, bilang ikaw.",
       "admin": "Maaari rin nitong pamahalaan ang mga miyembro at setting ng mga napiling workspace, bilang ikaw."
@@ -307,6 +308,8 @@
   "invitationWorking": "Sumasali…",
   "invitationHaveAccount": "May account na ako dito",
   "invitationSignIn": "May account na rito ang email ng imbitasyong ito. Mag-log in, at sa iyo na ang imbitasyon.",
+  "invitationAddressUsed": "May account na dito na gumagamit ng email na ito. Kung sa iyo ito, mag-log in.",
+  "invitationJoinAsNew": "Hindi ko account — sumali bilang bago",
   "deviceOwnerButton": "Mag-log in bilang may-ari ng device",
   "deviceOwnerHelp": "Ang Touch ID, Face ID, o password ng device ang nagpapatunay na ikaw ang may-ari ng device na ito.",
   "deviceOwnerHelpWindows": "Ang Windows Hello o password ng Windows ang nagpapatunay na ikaw ang may-ari ng device na ito.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Naglala-log in ang link na ito ng isang device",
     "deviceBody": "Ito ay one-time na link na nagla-log in ng isang device sa isang account. Naka-log in na ang browser na ito bilang {{account}}, kaya hindi ito ginamit dito. Buksan ito sa device na dapat mag-log in, o sa ibang browser o private window.",
     "deviceBodyApp": "Ito ay one-time na link na nagla-log in ng isang device sa isang account. Naka-log in na ang app na ito bilang {{account}}, kaya hindi ito ginamit dito. Buksan ito sa device na dapat mag-log in, o sa private window ng isang browser.",
+    "addressUsedTitle": "Ibang account ang gumagamit ng email ng imbitasyong ito",
+    "addressUsedBody": "Kung sa iyo ang account na iyon, mag-log in sa account na iyon para tanggapin ang imbitasyon. Kung hindi, maaari mo itong tanggapin bilang {{account}}, na naka-log in dito ngayon.",
+    "takeHere": "Tanggapin gamit ang account na ito",
     "copy": "Kopyahin ang link",
     "close": "Isara",
     "copied": "Nakopya ang link"

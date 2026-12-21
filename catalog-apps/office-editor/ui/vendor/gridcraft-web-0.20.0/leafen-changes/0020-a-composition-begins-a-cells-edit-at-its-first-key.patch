@@ -1,0 +1,85 @@
+diff --git a/crates/ui-egui/src/grid/keyboard.rs b/crates/ui-egui/src/grid/keyboard.rs
+index 305bef1..e81f760 100644
+--- a/crates/ui-egui/src/grid/keyboard.rs
++++ b/crates/ui-egui/src/grid/keyboard.rs
+@@ -54,12 +54,18 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
+             return;
+         }
+         let ev = ev.clone();
+-        // IME events are handled outside the match to keep this loop's complexity down. Any
+-        // non-commit IME event (preedit, delete-surrounding) falls through to `_ => {}` below.
++        // IME events are handled outside the match to keep this loop's complexity down. A
++        // commit opens the edit with its text, a preedit opens it empty; any other IME event
++        // (delete-surrounding) falls through to `_ => {}` below.
+         if handle_ime_commit(app, &ev, shortcut_pressed, shortcut_ran) {
+             keys_to_the_editor(app, ctx, &events[n + 1..], shortcut_ran);
+             return;
+         }
++        // The composition itself goes on in the edit it began.
++        if begin_edit_for_composition(app, &ev, shortcut_pressed, shortcut_ran) {
++            keys_to_the_editor(app, ctx, &events[n..], shortcut_ran);
++            return;
++        }
+         match ev {
+             egui::Event::Copy => {
+                 app.copy_to_clipboard(ctx, "edit.copy");
+@@ -215,6 +221,20 @@ fn handle_ime_commit(app: &mut SheetApp, ev: &egui::Event, shortcut_pressed: boo
+     true
+ }
+ 
++/// A composition begun on the grid begins the cell's edit at its first key, replacing what the
++/// cell holds as typing does, so that it is drawn in the cell (and the formula bar) as it is put
++/// together, as Excel and Google Sheets draw it; the composition stays a preedit, and only its
++/// commit is text. Before, nothing was drawn until the first syllable was finished (한 typed
++/// on a cell showed nothing at ㅎ and 하). Whether an edit began.
++fn begin_edit_for_composition(app: &mut SheetApp, ev: &egui::Event, shortcut_pressed: bool, shortcut_ran: bool) -> bool {
++    let egui::Event::Ime(egui::ImeEvent::Preedit { text, .. }) = ev else { return false };
++    if shortcut_pressed || shortcut_ran || text.is_empty() {
++        return false;
++    }
++    app.begin_edit(Some(String::new()), false);
++    app.editor.is_some()
++}
++
+ /// Ask the OS to route keystrokes through the input method while the grid owns keyboard input.
+ ///
+ /// egui enables IME only for a widget that publishes `PlatformOutput::ime` in that frame. The
+diff --git a/crates/ui-egui/tests/it/ime_composition.rs b/crates/ui-egui/tests/it/ime_composition.rs
+index bedd2e0..78b53e2 100644
+--- a/crates/ui-egui/tests/it/ime_composition.rs
++++ b/crates/ui-egui/tests/it/ime_composition.rs
+@@ -121,16 +121,27 @@ fn ime_commit_opens_editor_with_committed_text() {
+     assert_eq!(ed.caret, ed.text.chars().count(), "the caret should sit after the committed text");
+ }
+ 
+-/// A preedit is not text yet: it must not open the editor on its own, only the commit does.
++/// A preedit is not text yet: its first key opens the editor empty, replacing what the cell holds
++/// as typing does, and the editor draws it as a composition until the commit gives the text.
+ #[test]
+-fn ime_preedit_does_not_seed_editor() {
+-    let mut h = fixture();
+-    h.input_mut().events.push(Event::Ime(ImeEvent::Preedit { text: "zh".into(), active_range_chars: Some(0..2) }));
++fn ime_preedit_opens_the_editor_and_is_drawn_in_it() {
++    let mut s = crate::support::blank_session();
++    s.execute("cell.set", json!({"cell": "A1", "input": "80"})).unwrap();
++    s.execute("selection.set", json!({"cell": "A1"})).unwrap();
++    let mut h = fixture_with(s);
++    h.input_mut().events.push(Event::Ime(ImeEvent::Preedit { text: "ㅎ".into(), active_range_chars: None }));
+     h.run_steps(2);
+-    assert!(h.state().editor.is_none(), "a preedit must not seed the editor on its own");
+-    h.input_mut().events.push(Event::Ime(ImeEvent::Commit("张".into())));
++    assert_eq!(editor_text(&h).as_deref(), Some("ㅎ"), "the first key of a composition is drawn in the cell, over what it held");
++    assert!(h.state().editor.as_ref().is_some_and(|ed| ed.enter_mode), "an edit begun by typing, whose arrows end it");
++    h.input_mut().events.push(Event::Ime(ImeEvent::Preedit { text: "하".into(), active_range_chars: None }));
++    h.run_steps(2);
++    assert_eq!(editor_text(&h).as_deref(), Some("하"), "the composition goes on in the edit");
++    h.input_mut().events.push(Event::Ime(ImeEvent::Commit("한".into())));
+     h.run_steps(2);
+-    assert_eq!(editor_text(&h).as_deref(), Some("张"), "the commit after a preedit opens the editor");
++    assert_eq!(editor_text(&h).as_deref(), Some("한"), "the commit gives the text");
++    h.input_mut().events.extend(key(egui::Key::Enter));
++    h.run_steps(4);
++    assert_eq!(input(&h, "A1"), "한");
+ }
+ 
+ /// Plain ASCII never composes, so `Event::Text` still seeds the editor exactly as before.

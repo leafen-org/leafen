@@ -3,7 +3,7 @@
 // it comes (firstLook.ts), and this small mark says why it can't be edited
 // yet — the editor is coming, once for this browser, so much of it so far —
 // and that it can be as soon as the editor is here, which it then says for a
-// moment and goes. Keys pressed meanwhile are held (holdKeys.ts): the mark
+// moment and goes. Keys pressed meanwhile are held (keptKeys.ts): the mark
 // says so beside itself instead of letting them go nowhere. Where nothing
 // comes for a while it says the line stopped, and where it broke off that it
 // didn't come, and offers to try again. An editor that comes at once (the
@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { megabytes, percentOf } from "./engine";
 import { t } from "./i18n";
+import type { Told } from "./keptKeys";
 import "./coming.css";
 
 /** Bytes come of how many there are; `there` is 0 where the line doesn't say. */
@@ -42,8 +43,8 @@ export type Coming = {
   editable: () => void;
   /** The editor didn't start: where that was its bytes stopping coming, the mark says so. */
   failed: () => void;
-  /** A key was pressed (or something pasted or dropped) before the file could be edited. */
-  held: () => void;
+  /** A key was pressed (or something pasted or dropped) before the file could be edited, and what became of it. */
+  held: (what: Told) => void;
   /** The mark, for the head. */
   mark: ReactNode;
 };
@@ -58,7 +59,7 @@ export function useComing(): Coming {
   // Whether anything was said: only then is the file said to be editable once it is.
   const said = useRef(false);
   const [done, setDone] = useState(false);
-  const [why, setWhy] = useState(false);
+  const [why, setWhy] = useState<Told | null>(null);
   const coming = (engine !== null && engine.come < engine.there) || (fonts !== null && fonts.come < fonts.there);
   // How much of each had come when it was last weighed, and which are shown.
   const weighed = useRef(new Map<(now: Come | null) => void, { at: number; come: number; began: number }>());
@@ -93,7 +94,7 @@ export function useComing(): Coming {
   }, [done]);
   useEffect(() => {
     if (!why) return;
-    const timer = window.setTimeout(() => setWhy(false), WHY_MS);
+    const timer = window.setTimeout(() => setWhy(null), WHY_MS);
     return () => window.clearTimeout(timer);
   }, [why]);
   const editable = useCallback(() => {
@@ -105,7 +106,7 @@ export function useComing(): Coming {
     said.current = false;
   }, []);
   const failed = useCallback(() => setBroke((now) => now || said.current), []);
-  const held = useCallback(() => setWhy(true), []);
+  const held = useCallback((what: Told) => setWhy(what), []);
   const engineHeard = useCallback((come: number, there: number) => told(setEngine, come, there), [told]);
   const fontsHeard = useCallback((come: number, there: number) => told(setFonts, come, there), [told]);
   const shown = engine && (engine.there === 0 || engine.come < engine.there) ? engine : null;
@@ -119,7 +120,7 @@ export function useComing(): Coming {
       {words !== null && <span className="coming-words" role="status" title={stopped || done ? undefined : t("editor.comingWhy")}>{words}</span>}
       {words !== null && !stopped && !done && <span className="coming-then">{t("editor.comingThen")}</span>}
       {stopped && <button className="coming-again" onClick={() => window.location.reload()}>{t("editor.comeAgain")}</button>}
-      {why && <span className="coming-bubble" role="alert">{t(coming || stopped ? "editor.comingWhy" : "editor.openingWhy")}</span>}
+      {why && <span className="coming-bubble" role="alert">{t(why === "where" ? "editor.pressWhere" : why === "kept" ? "editor.keysKept" : coming || stopped ? "editor.comingWhy" : "editor.openingWhy")}</span>}
     </span>
   );
   return { engine: engineHeard, fonts: fontsHeard, editable, failed, held, mark };

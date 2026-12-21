@@ -84,14 +84,14 @@ func (api *API) importFolders(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	defer rows.Close()
-	folders := []any{}
+	folders := []importFolderWire{}
 	for rows.Next() {
 		var id, name, created string
 		if err := rows.Scan(&id, &name, &created); err != nil {
 			writeBackendError(response)
 			return
 		}
-		folders = append(folders, map[string]any{"id": id, "name": name, "createdTime": created})
+		folders = append(folders, importFolderWire{ID: id, Name: name, CreatedTime: created})
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#importFolderList", "folders": folders})
+	writeJSON(response, http.StatusOK, written(importFolderListWire{Kind: "drive#importFolderList", Folders: folders}))
 }

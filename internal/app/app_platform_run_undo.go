@@ -334,14 +334,14 @@ func appRunPagesWindow(app core.App, userID string, row storedAppRunHistory, thr
 		// that holds the database (2026-10-16): the first few by name, and
 		// how many there are.
 		ids := named.of(page.PageID)
-		rows := appRunChangedRowNames(app, ids)
-		wire := appRunPageWire{PageID: page.PageID, Title: page.Title, VersionID: page.Version, Through: through, Rows: rows,
+		rows := appRunChangedRowNames(app, userID, ids)
+		wire := appRunPageWire{PageID: page.PageID, Title: rowTitleAsRead(app, userID, page.PageID, page.Title), VersionID: page.Version, Through: through, Rows: rows,
 			Reverted: pageHistoryVersionRevertedBy(app, userID, page.PageID, page.Version)}
 		if count := len(ids); count > len(rows) {
 			wire.RowCount = &count
 		}
 		// Its kind names it while untitled (page_name_kind.go).
-		kinds, err := loadPageNameKinds(app, []string{page.PageID})
+		kinds, err := loadPageNameKinds(app, readerCloser(app, userID), []string{page.PageID})
 		if err != nil {
 			return nil, "", err
 		}

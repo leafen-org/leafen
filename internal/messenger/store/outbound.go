@@ -30,12 +30,20 @@ type Outgoing struct {
 	Target, Job string
 	Tries       int
 	LastError   string
+	// Sealed is Job where it carries a secret: kept sealed whole, and read
+	// back as Job. Unread is why it couldn't be opened.
+	Sealed Secret
+	Unread error
 }
 
 // AddOutgoing keeps things to go out, in their order.
 func (w *Writer) AddOutgoing(list []Outgoing, at time.Time) error {
 	for _, one := range list {
-		if _, err := w.exec(`INSERT INTO outbound (target, job, created_at) VALUES (?, ?, ?)`, one.Target, one.Job, at.Unix()); err != nil {
+		job := any(one.Job)
+		if one.Sealed.Kept() {
+			job = one.Sealed
+		}
+		if _, err := w.exec(`INSERT INTO outbound (target, job, created_at) VALUES (?, ?, ?)`, one.Target, job, at.Unix()); err != nil {
 			return err
 		}
 	}
@@ -52,9 +60,11 @@ func (store *Store) OutgoingTo(ctx context.Context, target string, limit int) ([
 	found := []Outgoing{}
 	for rows.Next() {
 		one := Outgoing{}
-		if err := rows.Scan(&one.Seq, &one.Target, &one.Job, &one.Tries, &one.LastError); err != nil {
+		job := Secret{}
+		if err := rows.Scan(&one.Seq, &one.Target, &job, &one.Tries, &one.LastError); err != nil {
 			return nil, err
 		}
+		one.Job, one.Unread = store.Unseal(job)
 		found = append(found, one)
 	}
 	return found, rows.Err()

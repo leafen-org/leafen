@@ -27,7 +27,7 @@ import (
 // trashedDataSourcesCTE names, for a WITH clause, a workspace's data sources
 // in the trash as [[trashed_source]], each with when it went there, how many
 // sources its database holds (an untitled one is called after that,
-// databaseTitles.ts) and who sent it there (” where the trash kept no name);
+// databaseTitles.ts) and who sent it there (an empty string where the trash kept no name);
 // a source in two of them lists twice. A page sent to
 // the trash takes the databases in it, and in the pages under it, there with
 // it, the trash then listing their pages ("K row 1 · … / K one" beside "K
@@ -230,7 +230,7 @@ func trashedSourceRowContainer(
 }
 
 // trashedSourceLatestBySQL is who sent the data source the expression names
-// to the trash the last time [[trashed_source]] lists, ” for no name.
+// to the trash the last time [[trashed_source]] lists, an empty string for no name.
 func trashedSourceLatestBySQL(source string) string {
 	return `COALESCE((SELECT [[latest_sent]].[[deleted_by]] FROM [[trashed_source]] AS [[latest_sent]]
 		WHERE [[latest_sent]].[[data_source_id]] = ` + source + ` ORDER BY [[latest_sent]].[[deleted_at]] DESC LIMIT 1), '')`

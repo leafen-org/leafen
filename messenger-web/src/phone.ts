@@ -8,11 +8,19 @@ const told = new Set<() => void>();
 let inside = false;
 // The step just added for what is being opened, whose address comes next.
 let fresh = false;
+// Whether the page was inside something when it was loaded anew.
+let left = false;
+
+type Step = { inside?: boolean; over?: boolean };
 
 // A page loaded anew (reloaded, or reopened by the browser) starts at its
 // list: the step it was on had gone into something, and kept so, the way
-// back would stay where it is.
-if ((window.history.state as { inside?: boolean } | null)?.inside) window.history.replaceState(null, "");
+// back would stay where it is. What was open there stays with it (address.ts).
+if ((window.history.state as Step | null)?.inside) {
+  const { inside: _, over: __, ...spot } = window.history.state as Step;
+  window.history.replaceState(spot, "");
+  left = true;
+}
 
 function set(next: boolean): void {
   if (inside === next) return;
@@ -22,6 +30,20 @@ function set(next: boolean): void {
 
 /** Whether the screen is a phone's width now. */
 export const narrow = () => PHONE.matches;
+
+// Whether a computer's screen shows one thing at a time too (oneAtATime.ts).
+let simple = false;
+const single = () => narrow() || simple;
+
+/** Has a computer's screen show one thing at a time, or everything again. */
+export function oneAtATime(on: boolean): void {
+  if (simple === on) return;
+  simple = on;
+  // A computer's page loaded anew is where it was.
+  if (on && left) (window.history.replaceState({ ...(window.history.state as object | null), inside: true }, ""), set(true));
+  left = false;
+  if (!single()) set(false);
+}
 
 export const useNarrow = () =>
   useSyncExternalStore((tell) => {
@@ -38,7 +60,7 @@ export const useInside = () =>
 
 /** From the list into what it opens. */
 export function goIn(): void {
-  if (!narrow() || inside) return;
+  if (!single() || inside) return;
   window.history.pushState({ inside: true }, "");
   fresh = true;
   set(true);
@@ -50,14 +72,21 @@ export function goOut(): void {
   else set(false);
 }
 
-/** Whether a step back on a phone came to the list. */
-export const backAtList = () => narrow() && !(window.history.state as { inside?: boolean } | null)?.inside;
+/** A step to what is inside nothing, with what is kept beside it (spot). */
+export function stepOut(spot: object): void {
+  window.history.pushState(spot, "");
+  set(false);
+}
 
-/** Keeps the address with what is open: a new step, but for the first and
- * for the step just taken from the list. */
-export function keepAddress(path: string, first: boolean): void {
-  if (first || fresh) window.history.replaceState(window.history.state, "", path);
-  else window.history.pushState(inside && narrow() ? { inside: true } : null, "", path);
+/** Whether a step back on a phone came to the list. */
+export const backAtList = () => single() && !(window.history.state as { inside?: boolean } | null)?.inside;
+
+/** Keeps the address with what is open, and what is kept beside it (spot):
+ * a new step, but for the first and for the step just taken from the list. */
+export function keepAddress(path: string, first: boolean, spot: object): void {
+  const step = window.history.state as Step | null;
+  if (first || fresh) window.history.replaceState({ ...(step?.inside && { inside: true }), ...(step?.over && { over: true }), ...spot }, "", path);
+  else window.history.pushState({ ...(inside && single() && { inside: true }), ...spot }, "", path);
   fresh = false;
 }
 
@@ -88,6 +117,15 @@ window.addEventListener("popstate", (event) => {
   set(Boolean((event.state as { inside?: boolean } | null)?.inside));
 });
 
+// The step just added is the address of the move that added it alone: what
+// was open already, chosen again, keeps its address, and the next move is a
+// step of its own — the way back goes through it.
+for (const kind of ["pointerdown", "keydown"] as const) document.addEventListener(kind, () => void (fresh = false), true);
+
+/** Whether the keys are a phone's: its return starts a new line, as Slack's
+ * app, and its send button sends. */
+export const phoneKeys = () => narrow() && window.matchMedia("(pointer: coarse)").matches;
+
 // A row that leads somewhere leads there on a phone too, the place already
 // open behind the list among them.
 document.addEventListener(
@@ -105,7 +143,7 @@ export function useLayer(open: boolean, close: () => void): void {
   const now = useRef(close);
   now.current = close;
   useEffect(() => {
-    if (!open || !narrow()) return;
+    if (!open || !single()) return;
     let gone = false;
     const back = () => {
       gone = true;

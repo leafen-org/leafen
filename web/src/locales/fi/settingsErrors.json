@@ -11,6 +11,7 @@
   "unreachableSave": "Muutosta ei voitu tallentaa: palvelimeen ei saada yhteyttä.",
   "backend": {
     "groupNameTaken": "Tämä nimi on jo toisella ryhmällä.",
+    "groupCompanyKept": "Tämä on yritysryhmä, jota ylläpitää yrityksen hakemisto tai palvelimen ylläpitäjä. Sitä ei voi muuttaa työtilassa.",
     "workspaceAdminRequired": "Työtilan ylläpitäjän käyttöoikeus vaaditaan.",
     "workspaceOwnerRequired": "Työtilan omistajan käyttöoikeus vaaditaan.",
     "onlyOwnersAssignAdmin": "Vain työtilan omistajat voivat määrittää ylläpitäjän roolin.",

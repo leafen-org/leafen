@@ -16,10 +16,10 @@ import (
 // the strict API and MCP convert cells the same way, but for the API's change
 // to a select or multi-select, which reads cells by the options it lists
 // (database_property_conversion_listed.go). Option types move by
-// option ID, and every other pair goes through the source's display text and
-// the target's reading of that text, on the screen and through the API
-// alike (a number made a checkbox is unchecked, 1 and 3 too, and a checkbox
-// made a number empty).
+// option ID, and every other pair goes through the source's display text, less
+// what it mentions (databasePropertyConversionOwnWords), and the target's
+// reading of that text, on the screen and through the API alike (a number made
+// a checkbox is unchecked, and a checkbox made a number empty).
 // A value the target cannot read becomes empty; the conversion owner keeps
 // the original cells recoverable.
 
@@ -134,16 +134,11 @@ func databasePropertyTypeChangeAllowed(from, to string) bool {
 type databasePropertyConversionNames struct {
 	Person func(id string) string
 	Page   func(id string) string
-	// Rows gives a data source's rows out of trash with their titles, in their order.
-	Rows func(dataSourceID string) []databasePropertyConversionRow
+	// Rows finds, of a data source's rows out of trash, those of the ids and
+	// titles asked (databasePropertyConversionRowsNamed).
+	Rows func(dataSourceID string, ids, titles []string) databasePropertyConversionNamedRows
 	// Zone is the time zone of the person changing the type, by name, or "".
 	Zone func() string
-}
-
-// databasePropertyConversionRow is a row a relation may take, by its title.
-type databasePropertyConversionRow struct {
-	ID    string `db:"id"`
-	Title string `db:"title"`
 }
 
 type databasePropertyConversion struct {
@@ -153,9 +148,10 @@ type databasePropertyConversion struct {
 	optionByName  map[string]string
 	names         databasePropertyConversionNames
 	newOptionID   func() string
-	// The data source a relation target points at, and its rows once read.
+	// The data source a relation target points at, and of its rows those
+	// found by id and by title so far, a row named by none found as "".
 	relationSource string
-	relationRows   map[string]struct{}
+	relationRows   map[string]bool
 	relationTitles map[string]string
 	// listed reads cells by the options the target lists alone
 	// (newDatabasePropertyListedConversion).
@@ -368,7 +364,7 @@ func (conversion *databasePropertyConversion) sourceText(raw json.RawMessage) (s
 	case graphValueTypePerson:
 		return conversion.peopleText(raw)
 	case graphValueTypeRelation:
-		return strings.Join(conversion.relatedPages(raw), ", "), nil
+		return conversion.relationText(raw), nil
 	case graphValueTypeFiles:
 		items, ok := databasePropertyConversionFiles(raw)
 		if !ok {

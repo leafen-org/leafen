@@ -374,7 +374,9 @@
 }
 .m-wf-start .m-dialog-head h2 {
   flex: 1;
-  margin-left: 12px;
+}
+.m-wf-start .m-dialog-head h2:not(:first-child) {
+  margin-inline-start: 12px;
 }
 .m-wf-pills {
   position: fixed;
@@ -436,4 +438,46 @@
 }
 .m-wf-stands[data-status="failed"] {
   color: var(--m-danger);
+}
+/* A channel's list of workflows while it is empty: what it is for, in a box
+   (ChannelWorkflows.tsx), and where to begin under the lists. */
+.m-wf-offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-wf-offer-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-hover-faint);
+}
+.m-wf-offer > span:not(.m-wf-offer-mark) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.m-wf-offer small {
+  color: var(--m-text-dim);
+  font: 400 13px/18px var(--m-font);
+}
+.m-wf-offer > button {
+  flex: none;
+}
+.m-wf-offer-more .m-link-button {
+  font-weight: 400;
+}
+.m-wf-offer-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 20px 0 0;
 }

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
-import { appFilesAgain } from "../shared-web/build/appFiles.mjs";
+import { servicePage } from "../shared-web/build/servicePage.mjs";
 
 // The platform's frame — the page every installed app's address opens
 // (internal/platform), which draws the app's screen in a sealed frame and
@@ -27,8 +27,9 @@ export default defineConfig({
     name: "leafen-platform-icon",
     transformIndexHtml: (html) => html.replace("<!-- leafen icon -->", `<link rel="icon" href="${favicon}" />`),
   },
-  // Its files kept whole in a browser: one that came cut short is fetched anew
-  // (shared-web appFiles.ts). The frame drew once #place holds more than the
-  // line it waits with, still empty: its first words, or the app's screen.
-  appFilesAgain({ drawn: "#place > :not(#note:empty)" })],
+  // Drawn in the pages' look from the first, and its files kept whole in a
+  // browser: one that came cut short is fetched anew (shared-web
+  // servicePage.mjs). The frame drew once #place holds more than the line it
+  // waits with, still empty: its first words, or the app's screen.
+  servicePage({ ground: [resolve(__dirname, "src/styles.css")], drawn: "#place > :not(#note:empty)" })],
 });

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { shownFileName } from "@leafen/shared-web/fileNames";
 import type { Leaving } from "./AccountMenu";
 import { Band } from "./Band";
 import { EditorHead } from "./EditorHead";
@@ -23,6 +24,7 @@ import { tellUnsaved } from "./unsaved";
 import { askForAccess, driveFacts, host, openForEditing, type DriveFacts, type Opened } from "./wopi";
 import { saidOf } from "./refusals";
 import type { FileResource } from "./filesWire.generated";
+import { losesTab } from "@leafen/shared-web/tabRest";
 
 /** How long the editor's page may say nothing before its being away is told of. */
 const silentFor = 15_000;
@@ -89,7 +91,7 @@ export function OutsideEditor({ editorId, fileId, session, language }: { editorI
       if (named.status === 404) return askForAccess(fileId);
       if (!named.ok) return setFailed(t("editor.notFound"));
       setFacts(known);
-      called(((await named.json()) as Pick<FileResource, "name">).name);
+      called(shownFileName(((await named.json()) as Pick<FileResource, "name">).name));
       const answer = await openForEditing(fileId, { outside: editorId, language });
       if (!live) return;
       if (!answer.actionUrl) return setFailed(t("outside.failed", { message: "" }));
@@ -175,9 +177,13 @@ export function OutsideEditor({ editorId, fileId, session, language }: { editorI
     if (state !== "failed" && !shut) return;
     const ask = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
+    const known = losesTab(() => true);
+    return () => {
+      window.removeEventListener("beforeunload", ask);
+      known();
+    };
   }, [state, shut]);
-  const leaving = useCallback((): Leaving | null => line.current && { settle: line.current.settle, letGo: async () => undefined }, []);
+  const leaving = useCallback((): Leaving | null => line.current && { settle: line.current.settle, finish: line.current.settle, letGo: async () => undefined }, []);
   const kind = facts ? homeOf(facts.mimeType) : null;
   const ending = /\.([a-z0-9]{1,5})$/iu.exec(name)?.[1] ?? "";
   const own = kind ? editorAddress(kind, fileId) : `/drive/file/d/${encodeURIComponent(fileId)}/view`;

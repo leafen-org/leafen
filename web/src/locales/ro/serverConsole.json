@@ -21,8 +21,7 @@
     "tunnel": "Acces din exterior",
     "general": "General",
     "standby": "Server de rezervă",
-    "restore": "Restaurare și mutare",
-    "services": "Servicii"
+    "restore": "Restaurare și mutare"
   },
   "page": {
     "title": "Administrare server",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Introdu ID-ul clientului de la furnizor",
     "oidcSecretRequired": "Introdu secretul clientului de la furnizor",
     "oidcScopesRequired": "Include openid în scope-uri, separate prin spații",
-    "issuerRequired": "Introdu adresa furnizorului, de exemplu https://login.example.com."
+    "issuerRequired": "Introdu adresa furnizorului, de exemplu https://login.example.com.",
+    "connections": "Autentificare companie",
+    "connectionsRow": "Autentificare OIDC și SAML",
+    "connectionsHelp": "Autentificarea prin furnizorul de identitate propriu al unei companii se configurează într-o conexiune SSO.",
+    "connectionsOpen": "Deschide conexiunile SSO"
   },
   "users": {
     "title": "Utilizatori server",
@@ -315,6 +318,8 @@
     "appAutoUpdate": "Actualizare automată a aplicației Leafen",
     "appAutoUpdateHelp": "Descarcă o versiune mai nouă în fundal, verifică cine a creat-o și comută la ea la repornirea aplicației. Se păstrează o copie a datelor, iar o versiune care nu pornește revine la versiunea anterioară.",
     "appAutoUpdateManaged": "Organizația ta a dezactivat actualizarea pentru această aplicație (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Anunță-mă despre versiunile noi",
+    "appUpdateNoticeHelp": "Anunță când apare o versiune mai nouă. Instalarea o faci tu.",
     "meta": "Versiunea acestui server și verificarea noilor versiuni.",
     "currentTitle": "Versiunea actuală",
     "securityBand": "A apărut actualizarea de securitate {{version}}. Actualizează acest server.",
@@ -642,6 +647,7 @@
     "title": "Datele serviciilor",
     "meta": "Fiecare serviciu își păstrează datele într-un fișier propriu. Datele unui singur serviciu pot fi restaurate dintr-o copie de rezervă, iar restul serverului rămâne neschimbat.",
     "open": "Deschis normal la pornirea serverului.",
+    "damaged": "S-a deschis, dar verificarea făcută după pornirea serverului l-a găsit deteriorat. Ceea ce se află în partea sa deteriorată nu poate fi deschis sau salvat. Restaurează-l dintr-o copie de rezervă făcută înainte de deteriorare.",
     "maintenance": "În mentenanță; restul serverului funcționează ca de obicei. {{reason}}",
     "reason": {
       "no-room": "Nu a fost suficient spațiu pe discul serverului pentru a aduce datele la această versiune.",
@@ -663,20 +669,29 @@
       "app": "Aplicația {{app}}"
     }
   },
+  "damage": {
+    "title": "Fișiere de date deteriorate",
+    "notice": "Un fișier din datele serverului este deteriorat: {{files}}. Ceea ce se află în partea sa deteriorată nu poate fi deschis sau salvat.",
+    "open": "Restaurează și mută",
+    "documents": "Fișierul cu conturile, setările și paginile serverului. Ceea ce se află în partea sa deteriorată nu poate fi deschis sau salvat; restul funcționează ca înainte. Restaurează serverul dintr-o copie de rezervă făcută înainte de deteriorare.",
+    "service": "Fișierul cu datele serviciului {{service}}. Ceea ce se află în partea sa deteriorată nu poate fi deschis sau salvat; restul funcționează ca înainte. Doar datele acestui serviciu pot reveni la o copie de rezervă făcută înainte de deteriorare (Datele serviciilor).",
+    "log": "Fișierul cu jurnalul cererilor serverului. Nu conține nici paginile, nici datele serviciilor, iar copiile de rezervă nu îl includ. Cu serverul oprit, dacă îl muți din dosarul de date, la următoarea pornire se creează unul nou.",
+    "found": "Verificarea SQLite a găsit: {{found}}"
+  },
   "apps": {
     "title": "Aplicații",
-    "meta": "Răsfoiește și instalează aplicații din Leafen și din cataloagele în care acest server are încredere și administrează într-un singur loc aplicațiile instalate pe acest server. O aplicație accesează datele oamenilor și adresele externe doar în limitele permisiunilor pe care le aprobi.",
     "installFile": "Instalează din fișier",
-    "empty": "Nicio aplicație instalată",
     "loading": "Se încarcă aplicațiile…",
     "more": "Afișează mai multe",
     "readFailed": "Nu s-au putut citi aplicațiile",
+    "readFailed_plugin": "Nu am putut citi pluginurile.",
     "uploadFailed": "Nu s-a putut citi fișierul aplicației.",
     "unsignedRefused": "Acest server instalează doar aplicații semnate, așa că nu a acceptat acest fișier. Pentru a-l instala, activează „Permite fișiere de aplicație nesemnate” în politicile de aplicații de mai jos.",
     "packageTooLarge": "Acest fișier de aplicație este mai mare decât cel mai mare fișier de aplicație pe care îl acceptă acest server.",
-    "workerModuleTooLarge": "Unul dintre modulele worker ale acestei aplicații este mai mare decât {{limit}}, dimensiunea maximă pe care o rulează Leafen. Cine a creat aplicația trebuie să îl micșoreze înainte ca aceasta să poată fi instalată.",
+    "workerModuleTooLarge": "Unul dintre modulele worker ale acestui plugin este mai mare decât {{limit}}, valoarea maximă pe care o rulează Leafen. Cine a creat pluginul trebuie să îl micșoreze înainte ca acesta să poată fi instalat.",
     "uploadRefused": "Leafen a respins fișierul aplicației: ceva din el nu este valid. Rulează leafen app validate în folderul aplicației ca să vezi ce.",
     "changeFailed": "Nu s-a putut modifica aplicația",
+    "changeFailed_plugin": "Nu am putut modifica pluginul.",
     "saved": "Salvat.",
     "version": "Versiunea {{version}}",
     "by": "De {{developer}}",
@@ -703,6 +718,7 @@
     "serverTenancy": "spații de lucru din afara unei organizații",
     "remove": "Elimină",
     "removeConfirmTitle": "Elimini {{name}}?",
+    "removeConfirmTitle_plugin": "Ștergi {{name}}?",
     "removeConfirmBody": "Se oprește pe acest server și este eliminată din listă.",
     "review": {
       "title": "Instalează {{name}}",
@@ -878,7 +894,7 @@
       "fullscreen": "ecran complet"
     },
     "removal": {
-      "intro": "Datele aplicației:",
+      "intro": "Datele pluginului:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} pagină",
       "pagesCount_few": "{{count}} pagini",
@@ -891,9 +907,9 @@
       "peopleCount_other": "{{count}} de persoane",
       "held": "sub reținere legală",
       "legalHold": "O reținere legală păstrează aceste date, așa că nu pot fi mutate în Coșul de gunoi; sunt păstrate ca spații de lucru obișnuite.",
-      "trash_one": "Mută aplicația și datele acesteia în Coș (șterse definitiv după {{count}} zi)",
-      "trash_few": "Mută aplicația și datele acesteia în Coș (șterse definitiv după {{count}} zile)",
-      "trash_other": "Mută aplicația și datele acesteia în Coș (șterse definitiv după {{count}} de zile)",
+      "trash_one": "Mută pluginul și datele lui în Coș (șterse definitiv după {{count}} zi)",
+      "trash_few": "Mută pluginul și datele lui în Coș (șterse definitiv după {{count}} zile)",
+      "trash_other": "Mută pluginul și datele lui în Coș (șterse definitiv după {{count}} de zile)",
       "keep": "Păstrează datele ca spații de lucru obișnuite",
       "exportButton": "Exportă"
     },
@@ -916,6 +932,7 @@
       "needsEntry": "Acest server nu poate deschide valoarea salvată (a fost criptată cu altă cheie, ca după o restaurare în altă parte). Introdu-o din nou.",
       "open": "Secrete",
       "meta": "Când aplicația se conectează la adresele de mai jos, acest server completează valoarea. Aplicația nu o poate vedea, iar aici apar doar ultimele patru caractere.",
+      "meta_plugin": "Când pluginul se conectează la adresele de mai jos, acest server completează valoarea. Pluginul nu o poate vedea, iar aici apar doar ultimele patru caractere.",
       "set": "Setat · se termină cu {{last4}}",
       "empty": "Nesetat",
       "usedBy": "pentru {{hosts}}",
@@ -938,6 +955,12 @@
       "waiting_one": "{{count}} apel în așteptare",
       "waiting_few": "{{count}} apeluri în așteptare",
       "waiting_other": "{{count}} de apeluri în așteptare",
+      "waitingStopped_one": "{{count}} apel care așteaptă ca aplicația să fie pornită din nou",
+      "waitingStopped_few": "{{count}} apeluri care așteaptă ca aplicația să fie pornită din nou",
+      "waitingStopped_other": "{{count}} de apeluri care așteaptă ca aplicația să fie pornită din nou",
+      "failed_one": "{{count}} apel eșuat în ultimele 7 zile: {{reason}}",
+      "failed_few": "{{count}} apeluri eșuate în ultimele 7 zile. Ultimul: {{reason}}",
+      "failed_other": "{{count}} de apeluri eșuate în ultimele 7 zile. Ultimul: {{reason}}",
       "last": "ultimul {{date}}",
       "make": "Creează secret",
       "remake": "Înlocuiește secretul",
@@ -968,7 +991,7 @@
       "events": "Rulează la modificări",
       "whereEmpty": "{{property}} este gol",
       "whereNotEmpty": "{{property}} nu este gol",
-      "none": "Această aplicație nu are programări sau declanșatoare de modificări",
+      "none": "Acest plugin nu are programări sau declanșatoare de modificare.",
       "runs": "Executări recente",
       "noRuns": "Încă nu există executări.",
       "duration": "{{ms}} ms",
@@ -989,19 +1012,24 @@
         "ok": "finalizat",
         "failed": "eșuat",
         "running": "în execuție",
-        "halted": "întrerupt la oprirea aplicației"
+        "halted": "s-a încheiat când pluginul a fost oprit"
       },
       "failure": {
         "serverRestarted": "S-a încheiat la repornirea serverului",
         "pastLimit": "A depășit limita de timp de {{limit}}",
         "busy": "Aplicația a fost prea ocupată pentru a rula această operațiune",
+        "busy_plugin": "Pluginul a fost prea ocupat ca să ruleze asta.",
         "outputTooLarge_one": "Rezultatul a depășit {{bytes}} octet",
         "outputTooLarge_few": "Rezultatul a depășit {{bytes}} octeți",
         "outputTooLarge_other": "Rezultatul a depășit {{bytes}} de octeți",
         "workerStopped": "Executorul aplicației s-a oprit înainte de a termina",
+        "workerStopped_plugin": "Executorul pluginului s-a oprit înainte să termine.",
         "moduleTooLarge": "Modulul worker al aplicației este mai mare decât {{limit}}, dimensiunea maximă pe care o rulează Leafen",
+        "moduleTooLarge_plugin": "Modulul worker al pluginului este mai mare decât {{limit}}, valoarea maximă pe care o rulează Leafen.",
         "moduleNotLoaded": "Leafen nu a putut deschide modulul worker al aplicației",
-        "other": "Aplicația nu a putut finaliza această operațiune"
+        "moduleNotLoaded_plugin": "Leafen nu a putut deschide modulul worker al pluginului.",
+        "other": "Aplicația nu a putut finaliza această operațiune",
+        "other_plugin": "Pluginul nu a putut termina asta."
       },
       "longRuns": "Procese de durată",
       "longStatus": {
@@ -1015,7 +1043,7 @@
       "restarts_few": "{{count}} eșecuri la rând",
       "restarts_other": "{{count}} de eșecuri la rând",
       "approvals": "Aprobări",
-      "screen": "ecranul aplicației",
+      "screen": "ecranul pluginului",
       "forHour": "pentru o oră",
       "allowance": "{{person}} a permis {{action}} pe {{way}} până la {{date}}",
       "approval": {
@@ -1031,7 +1059,7 @@
       "optedOut_other": "{{count}} l-au oprit",
       "zone": {
         "label": "Fus orar",
-        "default": "Implicitul aplicației ({{zone}})",
+        "default": "Implicitul pluginului ({{zone}})",
         "server": "Ora serverului ({{offset}})",
         "eachPerson": "fusul orar al fiecărei persoane"
       },
@@ -1042,9 +1070,9 @@
     "guests": {
       "open": "Invitați",
       "title": "Invitați: {{name}}",
-      "body_one": "Persoanele care folosesc aplicația pot crea un link prin care oricine poate intra fără să se conecteze. Fiecare cameră găzduiește până la {{count}} oaspete. Oaspeții folosesc doar acea cameră și stocarea temporară a aplicației și nu văd niciun fel de date.",
-      "body_few": "Persoanele care folosesc aplicația pot crea un link prin care oricine poate intra fără să se conecteze. Fiecare cameră găzduiește până la {{count}} oaspeți. Oaspeții folosesc doar acea cameră și stocarea temporară a aplicației și nu văd niciun fel de date.",
-      "body_other": "Persoanele care folosesc aplicația pot crea un link prin care oricine poate intra fără să se conecteze. Fiecare cameră găzduiește până la {{count}} de oaspeți. Oaspeții folosesc doar acea cameră și stocarea temporară a aplicației și nu văd niciun fel de date.",
+      "body_one": "Persoanele care folosesc pluginul pot crea un link prin care oricine intră fără să se autentifice. Fiecare cameră ține până la {{count}} oaspete. Oaspeții folosesc doar acea cameră și stocarea temporară a pluginului și nu văd nicio dată.",
+      "body_few": "Persoanele care folosesc pluginul pot crea un link prin care oricine intră fără să se autentifice. Fiecare cameră ține până la {{count}} oaspeți. Oaspeții folosesc doar acea cameră și stocarea temporară a pluginului și nu văd nicio dată.",
+      "body_other": "Persoanele care folosesc pluginul pot crea un link prin care oricine intră fără să se autentifice. Fiecare cameră ține până la {{count}} de oaspeți. Oaspeții folosesc doar acea cameră și stocarea temporară a pluginului și nu văd nicio dată.",
       "enabled": "Permite crearea de linkuri pentru invitați",
       "enabledBody": "Dezactivată implicit. Dezactivarea încheie imediat toate sesiunile invitaților.",
       "links": "Linkuri active",
@@ -1093,7 +1121,7 @@
         "installed": "Instalată",
         "needsLeafen": "Necesită Leafen {{version}}"
       },
-      "fetchFailed": "Nu s-a putut prelua aplicația din catalogul ei"
+      "fetchFailed": "Nu am putut prelua pluginul din catalogul său."
     },
     "catalogs": {
       "title": "Cataloage de aplicații",
@@ -1131,18 +1159,18 @@
       "invalid": "Catalogul respectiv nu poate fi citit sau nu se potrivește cu cheia. Verifică cheia și adresa.",
       "refreshFailed": "Nu s-a putut reîncărca catalogul"
     },
-    "pausedBudget": "Oprită pentru că a apelat Leafen prea des și prea mult timp. Pornește-o din nou după ce aplicația este reparată.",
+    "pausedBudget": "Oprit pentru că a apelat Leafen prea des și prea mult timp. Pornește-l din nou după ce pluginul este reparat.",
     "usage": {
       "open": "Utilizare",
       "title": "Utilizarea {{name}}",
-      "body": "Ultimele 24 de ore. Apelurile către Leafen provin din ecranul aplicației, din workerii acesteia și din agenții care îi folosesc instrumentele.",
+      "body": "Ultimele 24 de ore. Apelurile către Leafen vin din ecranul pluginului, din workerii săi și de la agenții care îi folosesc uneltele.",
       "calls": "Apeluri către Leafen",
       "reads": "Citiri",
       "writes": "Scrieri",
       "delayed": "Limitate",
       "refused": "Refuzate peste limită",
       "limit": "Limită",
-      "limitValue": "{{callsText}} și {{writesText}} pe minut pentru fiecare persoană, și tot atâtea pentru aplicația în sine",
+      "limitValue": "{{callsText}} și {{writesText}} pe minut pentru fiecare persoană, și tot atât pentru pluginul în sine",
       "callsCount_one": "{{count}} apel",
       "callsCount_few": "{{count}} apeluri",
       "callsCount_other": "{{count}} de apeluri",
@@ -1180,12 +1208,12 @@
       "endpointPerMinute": "Cereri pe minut, per utilizator",
       "endpointConcurrent": "Cereri simultane",
       "endpointPersonStorage": "Stocare pentru fiecare utilizator (MiB, 0 dacă nu are limită proprie)",
-      "endpointLimitsNote": "În mod implicit, {{perMinute}} pe minut și {{concurrent}} simultan, fără nicio limită de stocare proprie a aplicației; limita de stocare a organizației se aplică întotdeauna.",
+      "endpointLimitsNote": "În mod implicit, {{perMinute}} pe minut și {{concurrent}} simultan, fără o limită de stocare proprie a pluginului; limita de stocare a organizației se aplică întotdeauna.",
       "endpointLimitsSave": "Salvează limitele",
       "endpointLimitsSaved": "Salvat.",
       "endpointLimitsFailed": "Nu s-au putut salva limitele",
       "endpointPublic": "Deschis fără autentificare",
-      "endpointPublicNote": "Aplicația declară acest endpoint public. Odată deschis, oricine poate accesa aplicația la această adresă fără autentificare; o actualizare care modifică permisiunile aplicației îl închide din nou.",
+      "endpointPublicNote": "Pluginul declară acest endpoint ca fiind public. Odată deschis, oricine poate accesa pluginul la această adresă fără să se autentifice; o actualizare care modifică permisiunile pluginului îl închide din nou.",
       "endpointPublicFailed": "Nu s-a putut modifica endpointul"
     },
     "revokedNote": "Revocat de catalogul său: {{reason}}",
@@ -1193,15 +1221,19 @@
       "open": "Setări",
       "title": "Setările pentru {{name}}",
       "meta": "Aplicația se conectează numai la aceste adrese și numai după ce le setezi. Adaugă un port după două puncte dacă nu este cel obișnuit.",
+      "meta_plugin": "Pluginul se conectează doar la aceste adrese și doar după ce le setezi. Adaugă un port după două puncte dacă nu este cel obișnuit.",
       "set": "Setat",
       "empty": "Nesetat — aplicația nu se poate conecta încă",
+      "empty_plugin": "Neconfigurat — pluginul nu se poate conecta încă",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Introdu un nume de gazdă sau o adresă IP, cu un port după două puncte dacă este necesar."
     },
     "credentials": {
       "title": "Credențialele utilizatorilor",
-      "enabled": "Permite persoanelor să dea acestui plugin datele lor de autentificare",
-      "meta": "Fiecare persoană le introduce într-o fereastră Leafen; pluginul nu le vede niciodată. Persoanele le pot șterge oricând.",
+      "enabled": "Permite oamenilor să ofere acestei aplicații datele lor de autentificare",
+      "enabled_plugin": "Permite oamenilor să ofere acestui plugin datele lor de autentificare",
+      "meta": "Fiecare persoană își introduce datele într-o fereastră Leafen; aplicația nu le vede niciodată. Oamenii le pot elimina oricând.",
+      "meta_plugin": "Fiecare persoană își introduce datele într-o fereastră Leafen; pluginul nu le vede niciodată. Oamenii le pot elimina oricând.",
       "people_one": "{{count}} persoană și-a introdus datele",
       "people_few": "{{count}} persoane și-au introdus datele",
       "people_other": "{{count}} de persoane și-au introdus datele",
@@ -1210,16 +1242,16 @@
       "revokeConfirmDetail": "Vor trebui să le introducă din nou."
     },
     "data": {
-      "title": "Ce modifică actualizarea în datele aplicației",
+      "title": "Ce schimbă actualizarea în datele pluginului",
       "add": "Adaugă {{name}}",
       "remove": "Mută {{name}} în coșul de gunoi",
       "kept": "{{name}}: setările modificate nu se aplică — este posibil ca persoanele să le fi modificat",
       "columnsAdded": "adaugă {{names}}",
       "columnsConverted": "convertește {{names}}",
       "columnsRemoved": "mută {{names}} în coșul de gunoi",
-      "accept": "Ce ajunge în coșul de gunoi iese din datele aplicației în fiecare organizație; persoanele îl pot restabili din coșul de gunoi. Am înțeles.",
+      "accept": "Ce ajunge în Coșul de gunoi dispare din datele pluginului în fiecare organizație; oamenii îl pot restaura din Coșul de gunoi. Am înțeles.",
       "left": "{{name}}: rămâne așa — nu se mai folosește în noua versiune",
-      "leftRows": "Rândurile pe care aplicația le-a pus în {{name}}: rămân așa",
+      "leftRows": "Rândurile pe care pluginul le-a pus în {{name}}: lăsate așa cum sunt",
       "behind": "{{line}} — unde o actualizare anterioară nu s-a finalizat"
     },
     "agentWords": {
@@ -1231,7 +1263,7 @@
         "description": "{{name}}: descriere",
         "input": "{{name}}: intrare"
       },
-      "summary": "Rezumatul aplicației",
+      "summary": "Rezumatul pluginului",
       "instructions": "Instrucțiuni pentru agenți",
       "resource": {
         "add": "Resursă nouă: {{name}}",
@@ -1292,32 +1324,38 @@
     "packageLimit": {
       "title": "Cel mai mare fișier de aplicație"
     },
-    "dataFailure": "Nu s-a putut finaliza crearea datelor acestei aplicații. Se continuă la următoarea deschidere a aplicației. Motiv: {{reason}}",
-    "dataUpdateFailure": "Nu s-a putut finaliza actualizarea datelor acestei aplicații la versiunea nouă. Va continua data viitoare când cineva deschide aplicația. Motiv: {{reason}}",
-    "personDataFailure_one": "Nu s-a putut finaliza generarea datelor proprii ale unei persoane pentru această aplicație. Procesul continuă data viitoare când persoana respectivă folosește aplicația. Motiv: {{reason}}",
-    "personDataFailure_few": "Nu s-a putut finaliza generarea datelor proprii ale {{count}} persoane pentru această aplicație. Procesul continuă data viitoare când fiecare dintre ele folosește aplicația. Motiv: {{reason}}",
-    "personDataFailure_other": "Nu s-a putut finaliza generarea datelor proprii ale {{count}} de persoane pentru această aplicație. Procesul continuă data viitoare când fiecare dintre ele folosește aplicația. Motiv: {{reason}}",
+    "dataFailure": "Nu am putut finaliza crearea datelor acestui plugin. Se reia data viitoare când cineva deschide pluginul. Motiv: {{reason}}",
+    "dataUpdateFailure": "Nu am putut finaliza actualizarea datelor acestui plugin la noua versiune. Se reia data viitoare când cineva deschide pluginul. Motiv: {{reason}}",
+    "personDataFailure_one": "Nu am putut finaliza crearea datelor proprii pentru o persoană în acest plugin. Se reia data viitoare când persoana folosește pluginul. Motiv: {{reason}}",
+    "personDataFailure_few": "Nu am putut finaliza crearea datelor proprii pentru {{count}} persoane în acest plugin. Se reia data viitoare când fiecare dintre ele folosește pluginul. Motiv: {{reason}}",
+    "personDataFailure_other": "Nu am putut finaliza crearea datelor proprii pentru {{count}} de persoane în acest plugin. Se reia data viitoare când fiecare dintre ele folosește pluginul. Motiv: {{reason}}",
     "policiesTitle": "Politici aplicații",
     "nobodyYet": "Încă nu îl poate folosi nimeni.",
     "statusHint": {
       "active": "Oamenii pot folosi aplicația.",
-      "stopped": "Lucrările în curs se termină, apoi aplicația se oprește.",
-      "emergency": "Lucrările în curs sunt întrerupte, iar aplicația se oprește imediat."
+      "active_plugin": "Oamenii pot folosi pluginul.",
+      "stopped": "Lucrările în curs se termină, apoi pluginul se oprește.",
+      "emergency": "Lucrările în curs sunt întrerupte și pluginul se oprește imediat."
     },
     "rowMenu": "Mai multe pentru {{name}}",
     "installedToast": "S-a instalat {{name}}",
+    "installedToast_plugin": "Ai instalat {{name}}",
     "updatedToast": "S-a actualizat {{name}} la versiunea {{version}}",
+    "updatedToast_plugin": "Ai actualizat {{name}} la versiunea {{version}}",
     "reinstalledToast": "S-a reinstalat {{name}}",
+    "reinstalledToast_plugin": "Ai reinstalat {{name}}",
     "downgradedToast": "S-a revenit la versiunea {{version}} pentru {{name}}",
+    "downgradedToast_plugin": "Ai trecut {{name}} înapoi la versiunea {{version}}",
     "removedToast": "S-a eliminat {{name}}.",
+    "removedToast_plugin": "Ai eliminat {{name}}.",
     "trashedToast": "S-a mutat {{name}} la coșul de gunoi",
     "restoredToast": "S-a restaurat {{name}}. Activeaz-o pentru a o folosi din nou.",
     "updateTo": "Actualizează la {{version}}",
-    "removeConfirmTrash_one": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} zi.",
-    "removeConfirmTrash_few": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} zile.",
-    "removeConfirmTrash_other": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} de zile.",
+    "removeConfirmTrash_one": "Pluginul se oprește și se mută în Coșul de gunoi. Îl poți restaura în {{count}} zi.",
+    "removeConfirmTrash_few": "Pluginul se oprește și se mută în Coșul de gunoi. Îl poți restaura în {{count}} zile.",
+    "removeConfirmTrash_other": "Pluginul se oprește și se mută în Coșul de gunoi. Îl poți restaura în {{count}} de zile.",
     "reachOpen": "Membrii fiecărei organizații (nu invitații). Proprietarul fiecărei organizații sau administratorul IT o poate dezactiva în Setări → Organizație → Pluginuri de pagină.",
-    "reachChosen": "Doar organizațiile care au activat-o: a fost instalată înainte ca aplicațiile noi să fie disponibile tuturor organizațiilor. Proprietarul organizației sau administratorul IT o activează în Setări → Organizație → Pluginuri de pagină.",
+    "reachChosen": "Doar organizațiile care l-au activat: a fost instalat înainte ca pluginurile noi să fie deschise tuturor organizațiilor. Proprietarul organizației sau administratorul IT îl activează din Setări → Organizație → Pluginuri de pagină.",
     "kind": {
       "service-app": "Aplicație",
       "page-plugin": "Plugin de pagină"
@@ -1355,6 +1393,7 @@
       "pausedByYou": "În pauză: nu rulează nimic, iar persoanele care o folosesc văd că este în pauză. Datele și cine o poate folosi rămân la fel.",
       "pausedForRefusals": "Oprită de server: a fost refuzată de peste 100 de ori pe minut timp de zece minute la rând. Datele și cine o poate folosi rămân la fel.",
       "pausedRevoked": "Oprită: un catalog în care acest server are încredere a revocat cheia de semnare sau pachetul acestei aplicații. {{reason}}",
+      "pausedSinceRevoked": "Oprit: un catalog în care acest server are încredere l-a revocat în trecut. Această versiune nu este revocată, așa că îl poți activa din nou.",
       "unavailable": "Datele acestei aplicații nu pot fi folosite acum, așa că aplicația nu rulează.",
       "failedRun": "O rulare la ore fixe a eșuat: {{name}} · {{date}}",
       "trouble": "{{name}} în ultima zi: {{skipped}} omise, {{failed}} eșuate",
@@ -1369,9 +1408,7 @@
       "callBy": "Cine",
       "callWhat": "Cerere",
       "callAnswer": "Răspuns",
-      "removeAsk": "Aplicația dispare, împreună cu ce i-au permis oamenii. Datele rămân până le ștergi, iar reinstalarea aceleiași aplicații le preia.",
       "removedNote": "Eliminată {{date}} · {{size}} de date păstrate",
-      "empty": "Șterge datele",
       "emptyTitle": "Ștergi datele lăsate de {{name}}?",
       "emptyAsk": "Tot ce a păstrat această aplicație se șterge și nu mai poate fi recuperat.",
       "audienceLabel": "Cine poate folosi {{name}}",
@@ -1484,7 +1521,8 @@
       "reviewWebRTC": "Ecranul aplicației păstrează conexiuni peer-to-peer (WebRTC), care nu trec prin acest server",
       "reviewGuests_one": "Permite persoanelor fără cont să intre în camerele sale printr-un link, până la {{count}} persoană pe cameră, odată ce îi permiți să accepte oaspeți",
       "reviewGuests_few": "Permite persoanelor fără cont să intre în camerele sale printr-un link, până la {{count}} persoane pe cameră, odată ce îi permiți să accepte oaspeți",
-      "reviewGuests_other": "Permite persoanelor fără cont să intre în camerele sale printr-un link, până la {{count}} de persoane pe cameră, odată ce îi permiți să accepte oaspeți"
+      "reviewGuests_other": "Permite persoanelor fără cont să intre în camerele sale printr-un link, până la {{count}} de persoane pe cameră, odată ce îi permiți să accepte oaspeți",
+      "gone": "Această aplicație nu este instalată pe acest server."
     },
     "market": {
       "title": "Adaugă aplicație",
@@ -1527,7 +1565,7 @@
         "mayRead": "Citire",
         "mayChange": "Citire · modificare",
         "pluginUses": "În interiorul paginilor, în limitele permisiunilor verificate la instalare.",
-        "license": "Licență open-source: {{license}}",
+        "license": "Licență: {{license}}",
         "desktopOnly": "Doar pe desktop",
         "reviewed": "Verificată de Leafen",
         "shot_one": "{{name}} — ecranul {{count}}",
@@ -1595,17 +1633,24 @@
         "stillUnread": "Am încercat din nou, dar tot nu l-am putut citi."
       },
       "sample": "Mostră",
+      "englishApps": "Arată și aplicațiile în engleză",
+      "inEnglish": "În engleză",
       "publish": {
         "title": "Publică aplicația pentru alte servere Leafen",
         "lead": "Această aplicație a fost creată pentru acest server și instalată aici. Odată ce se află în lista de aplicații a Leafen, administratorii altor servere Leafen o găsesc în Adaugă aplicație și o instalează și ei.",
-        "openSource": "Lista acceptă aplicații open source cu cod pe care oamenii îl pot citi.",
+        "openSource": "Lista acceptă aplicații al căror cod poate fi citit de oricine, sub orice licență: open source sau una proprie, inclusiv comercială.",
         "english": "Numele și descrierea aplicației sunt și în engleză, cu cel puțin două capturi de ecran pentru fiecare dispozitiv.",
-        "reviewed": "Leafen verifică fiecare versiune înainte ca lista să o afișeze.",
+        "reviewed": "Leafen pune un agent să verifice fiecare versiune din sursa ei înainte ca lista să o afișeze, de aceea sursa trebuie să fie publică.",
+        "copies": "A cere un loc pe listă îi permite lui Leafen să construiască aplicația pentru a o verifica, să păstreze copii ale pachetului și ale capturilor de ecran și să le servească altor servere Leafen.",
+        "versions": "Fiecare versiune ajunge în listă ca un pull request: prima adaugă linia aplicației, iar fiecare dintre celelalte schimbă doar eticheta de lansare a acelei linii. Simpla creare a unei lansări sau deschiderea unui issue nu o adaugă în listă.",
         "copy": "Pune un agent să o pregătească",
         "copyHint": "Copiază textul de lipit în conversația agentului AI care a creat aplicația",
         "guide": "Cum ajunge o aplicație în listă (ghid pentru dezvoltatori)"
       }
-    }
+    },
+    "pluginsHeading": "Pluginuri pentru pagini",
+    "pluginsMeta": "Pluginuri care lucrează în pagini. Ajung la datele oamenilor și la adresele publice doar în limitele permisiunilor pe care le aprobi.",
+    "pluginsEmpty": "Nu ai instalat niciun plugin pentru pagini"
   },
   "placeSearch": {
     "title": "Căutare locuri",
@@ -1627,6 +1672,7 @@
     "apiKeyIdRequired": "Introdu ID-ul cheii API de la furnizorul tău."
   },
   "tunnel": {
+    "plainAddress": "Adresa acestui server, {{address}}, este http simplu, așa că nu se conectează cu serverele altor organizații: ceea ce își trimit serverele între ele s-ar putea citi pe drum. Activează mai jos adresa https proprie a Leafen (un tunel rapid sau Tailscale) și se conectează.",
     "configuredUnreached": "{{address}} nu mai ajunge la acest server, așa că linkurile, invitațiile și codurile QR create cu ea nu duc nicăieri. Schimbă LEAFEN_PUBLIC_URL cu adresa pe care o deschizi acum acolo unde pornește serverul (pe Railway, în Variables ale serviciului) și implementează din nou.",
     "title": "Acces din exterior",
     "meta": "Permite persoanelor și agenților din afara rețelei tale (cum ar fi ChatGPT sau Claude pe web) să ajungă la acest server fără domeniu, redirecționare de porturi sau certificat. Doar administratorii îl pot activa.",
@@ -2244,34 +2290,16 @@
     "unreachableOff": "Lista licențelor revocate nu poate fi citită aici: conexiunile externe sunt oprite sau această versiune nu indică nicio adresă pentru ea. Licența este valabilă prin semnătură."
   },
   "services": {
-    "meta": "Serviciile pe care le rulează acest server, câte unul pe linie. Mesagerul, Drive și Office se pornesc sau se opresc pentru toți cei de pe server. Conținutul unui serviciu este gestionat de administratorii săi, chiar în cadrul serviciului.",
-    "state": {
-      "running": "Rulează",
-      "other": "Nu rulează",
-      "off": "Oprit"
-    },
     "people_one": "{{count}} persoană",
     "people_few": "{{count}} persoane",
     "people_other": "{{count}} de persoane",
     "storage": "{{size}} ocupați",
-    "open": "Deschide",
-    "openNamed": "Deschide {{name}}",
     "readFailed": "Nu am putut încărca serviciile.",
-    "platform": "Gestionează aplicații",
     "switch": {
-      "named": "Starea serviciului {{name}}",
       "locked": "Setarea LEAFEN_SERVICES a serverului, dată la pornire, stabilește ce servicii sunt pornite. Pentru a le schimba, schimbă setarea respectivă și repornește serverul.",
-      "needs": "Disponibil doar cât timp serviciul {{needs}} este pornit.",
       "offTitle": "Oprești {{name}} pentru toți?",
-      "offBody": "{{name}} dispare pentru toți cei de pe server: iese din ecranul de pornire și din aplicația desktop, iar paginile, API-ul, WebDAV și instrumentele pentru agenți și MCP răspund ca și cum nu ar exista. Datele sale rămân așa cum sunt și revin când îl pornești din nou.",
-      "officeFiles": "Fișierele Word, Excel și PowerPoint atașate paginilor se deschid în previzualizare, iar fișierele Hangul se descarcă.",
-      "driveOffice": "Office se oprește odată cu el.",
       "onTitle": "Pornești {{name}} pentru toți?",
-      "onBody": "{{name}} revine pentru toți cei de pe server, împreună cu datele pe care le-a păstrat cât timp a fost oprit.",
-      "restartManual": "Se schimbă când Leafen își repornește serverul. După aceea, apasă „Repornește acum” sau închide aplicația și deschide-o din nou.",
       "waiting": "Noua stare a serviciului se aplică la următoarea pornire a serverului sau a aplicației.",
-      "turnOff": "Oprește",
-      "turnOn": "Pornește",
       "failed": "Nu am putut schimba starea serviciului."
     }
   },

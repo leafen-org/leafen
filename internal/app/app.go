@@ -340,6 +340,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		startOrganizationComponents()
 		// What requests left to do when the server last stopped goes on (product_afterwork_kept.go).
 		resumeProductAfterwork(event.App)
+		// Its data files are checked behind it, once (data_damage.go).
+		startDataDamageCheck(event.App)
 		return nil
 	})
 
@@ -453,10 +455,13 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 			// The replica stops last, once nothing else writes, so the last
 			// changes go out before the database closes: the database's, then
 			// the files' (replica_session_stop.go).
+			// The database's log stays for the replica's next start (replica_log_kept.go).
+			closeKeptLog := keepReplicaLog(event.App)
 			replicationCtx, cancelReplication := context.WithTimeout(context.Background(), 5*time.Second)
 			replicationErr := replication.Shutdown(replicationCtx)
 			cancelReplication()
 			nextErr := event.Next()
+			closeKeptLog()
 			return errors.Join(
 				organizationErr,
 				shutdownErr,

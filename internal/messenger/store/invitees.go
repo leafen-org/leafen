@@ -72,13 +72,19 @@ func (w *Writer) ClaimInvitee(invitee, person int64, workspace Workspace) error 
 		invitee, person).Scan(&from, &to, &since); err != nil {
 		return err
 	}
-	// The workspace's conversations and the organization's direct messages,
-	// read by their numbers and times from when the invitation was made.
-	if _, err := w.exec(`UPDATE messages SET text = replace(text, ?1, ?2), blocks = replace(blocks, ?3, ?4)
-		WHERE ts >= ?5 AND (instr(text, ?1) > 0 OR instr(blocks, ?3) > 0)
+	// The messages that call on them, found by the words index — their ID is
+	// a word of each, as a message's words name whoever its blocks do —, of
+	// the workspace's conversations and the organization's direct messages
+	// since the invitation was made: an arrival reads what named them, never
+	// all the workspace said meanwhile, in the one write it holds.
+	// No index of messages but their numbers: never the workspace's by time.
+	if _, err := w.exec(`UPDATE messages NOT INDEXED SET text = replace(text, ?1, ?2), blocks = replace(blocks, ?3, ?4)
+		WHERE id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?8)
+			AND ts >= ?5 AND (instr(text, ?1) > 0 OR instr(blocks, ?3) > 0)
 			AND conversation IN (SELECT conversation FROM conversation_workspaces WHERE workspace = ?6
 				UNION SELECT pk FROM conversations WHERE org = ?7 AND kind IN ('im', 'mpim'))`,
-		"<@"+from+">", "<@"+to+">", `"`+from+`"`, `"`+to+`"`, time.Unix(since, 0).UnixMicro(), workspace.ID, workspace.Org); err != nil {
+		"<@"+from+">", "<@"+to+">", `"`+from+`"`, `"`+to+`"`, time.Unix(since, 0).UnixMicro(), workspace.ID, workspace.Org,
+		`text : "`+from+`"`); err != nil {
 		return err
 	}
 	return w.DropInvitee(invitee)

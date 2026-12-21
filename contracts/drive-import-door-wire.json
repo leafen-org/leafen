@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-import-door",
+  "methods": [
+    {"goName": "doorArchiveState", "tsName": "archiveState", "name": "door.archives.get", "http": {"method": "GET", "path": "/drive/import/v1/in/{importId}/archives/{seq}"}},
+    {"goName": "doorArchive", "tsName": "archive", "name": "door.archives.put", "http": {"method": "PUT", "path": "/drive/import/v1/in/{importId}/archives/{seq}"}},
+    {"goName": "doorList", "tsName": "list", "name": "door.list", "http": {"method": "PUT", "path": "/drive/import/v1/in/{importId}/list"}, "request": "ListedItem"},
+    {"goName": "doorListPost", "tsName": "listPost", "name": "door.list.post", "http": {"method": "POST", "path": "/drive/import/v1/in/{importId}/list"}, "request": "ListedItem"},
+    {"goName": "doorNeeded", "tsName": "needed", "name": "door.needed", "http": {"method": "GET", "path": "/drive/import/v1/in/{importId}/needed"}, "answer": "NeededFile"},
+    {"goName": "doorDav", "tsName": "dav", "name": "door.dav", "http": {"method": "PUT", "path": "/drive/import/v1/in/{importId}/dav/{path...}"}}
+  ],
+  "records": [
+    {
+      "goName": "listedItem",
+      "tsName": "ListedItem",
+      "about": "An item as an agent's list of all there is at the source gives it, a JSON line\nor one of an array: in the shape of Google Drive's files, or as rclone lsjson\nwrites one, its names read in any case. Each gives what its source has.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string"},
+        {"goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "Folder", "jsonName": "folder", "goType": "bool", "tsType": "boolean"},
+        {"goName": "IsDir", "jsonName": "isDir", "goType": "bool", "tsType": "boolean"},
+        {"goName": "Size", "jsonName": "size", "goType": "*json.Number", "tsType": "number | string"},
+        {"goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string"},
+        {"goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string"},
+        {"goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string"},
+        {"goName": "ModTime", "jsonName": "modTime", "goType": "string", "tsType": "string"},
+        {"goName": "Owner", "jsonName": "owner", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string"},
+        {"goName": "Starred", "jsonName": "starred", "goType": "bool", "tsType": "boolean"},
+        {"goName": "NoCopy", "jsonName": "copyRequiresWriterPermission", "goType": "bool", "tsType": "boolean"},
+        {"goName": "EditorsShare", "jsonName": "writersCanShare", "goType": "*bool", "tsType": "boolean | null"},
+        {"goName": "Hashes", "jsonName": "hashes", "goType": "map[string]string", "tsType": "Record<string, string>"},
+        {"goName": "MD5", "jsonName": "md5Checksum", "goType": "string", "tsType": "string"},
+        {"goName": "SHA256", "jsonName": "sha256Checksum", "goType": "string", "tsType": "string"},
+        {"goName": "Permissions", "jsonName": "permissions", "goType": "json.RawMessage", "tsType": "unknown", "about": "Its permissions at the source, as Google Drive's are."},
+        {"goName": "Metadata", "jsonName": "metadata", "goType": "map[string]string", "tsType": "Record<string, string>"},
+        {"goName": "Versions", "jsonName": "versions", "goType": "[]listedVersion", "tsType": "ListedVersion[]"},
+        {"goName": "Parents", "jsonName": "parents", "goType": "[]string", "tsType": "string[]", "about": "parents and owners are Google's, of which an item has one each."},
+        {"goName": "Owners", "jsonName": "owners", "goType": "[]listedOwner", "tsType": "ListedOwner[]"}
+      ]
+    },
+    {
+      "goName": "listedOwner",
+      "tsName": "ListedOwner",
+      "fields": [
+        {"goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "listedVersion",
+      "tsName": "ListedVersion",
+      "about": "An earlier version of a file's content.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string"},
+        {"goName": "KeepForever", "jsonName": "keepForever", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "neededFile",
+      "tsName": "NeededFile",
+      "about": "A file an import needs, a JSON line of what door.needed answers with as=json\n(without it, a path a line): its current content, or the earlier versions its\nlist names that haven't come.",
+      "fields": [
+        {"goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string"},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Size", "jsonName": "size", "goType": "int64", "tsType": "number"},
+        {"goName": "Content", "jsonName": "content", "goType": "bool", "tsType": "boolean"},
+        {"goName": "Versions", "jsonName": "versions", "goType": "[]listedVersion", "tsType": "ListedVersion[]", "optional": true}
+      ]
+    }
+  ]
+}

@@ -9,10 +9,13 @@ export type Values = Record<string, unknown>;
 
 export type Option = { value: string; label: MessageKey; body?: MessageKey; fields?: Field[]; allowlist?: boolean };
 
-type Common = { key: string; body?: MessageKey; when?: (values: Values) => boolean };
+/** `needs` is the choice a field rests on: dimmed while another is made, as the original's are. */
+type Common = { key: string; body?: MessageKey; when?: (values: Values) => boolean; needs?: { key: string; value: unknown } };
 export type Field =
   | (Common & { kind: "radio"; label?: MessageKey; options: Option[] })
   | (Common & { kind: "check"; label: MessageKey; invert?: boolean; fields?: Field[] })
+  /** A setting turned on or off by a choice of the two, under its words. */
+  | (Common & { kind: "onoff"; label: MessageKey })
   /** An amount of storage, beside whether there is one: off, or on with it. */
   | (Common & { kind: "limit"; amount: string; off: MessageKey; on: MessageKey })
   /** One of the organization's units, the top one's for none. */
@@ -111,10 +114,16 @@ export const sections: Section[] = [
                 fields: [
                   { kind: "check", key: "warnForExternalSharing", label: "admin.sharing.warn" },
                   { kind: "check", key: "allowNonGoogleInvites", label: "admin.sharing.visitors" },
-                  { kind: "check", key: "allowPublishingFiles", label: "admin.sharing.publish" },
                 ],
               },
             ],
+          },
+          // Under the three, as the original's: it holds only while sharing outside is on.
+          { kind: "check", key: "allowPublishingFiles", label: "admin.sharing.publish", needs: { key: "externalSharingMode", value: "ALLOWED" } },
+          {
+            kind: "radio", key: "accessCheckerSuggestions", label: "admin.sharing.checker", body: "admin.sharing.checkerBody",
+            options: [{ value: "RECIPIENTS_OR_AUDIENCE_OR_PUBLIC", label: "admin.sharing.checkerPublic" }, { value: "RECIPIENTS_OR_AUDIENCE", label: "admin.sharing.checkerAudience" },
+              { value: "RECIPIENTS_ONLY", label: "admin.sharing.checkerRecipients" }],
           },
         ],
       },
@@ -123,9 +132,9 @@ export const sections: Section[] = [
         fields: [{ kind: "audiences", key: "targetAudiences" }],
       },
       {
-        type: "drive_and_docs.general_access_default", title: "admin.access.title", body: "admin.access.body",
+        type: "drive_and_docs.general_access_default", title: "admin.access.title",
         fields: [{
-          kind: "radio", key: "defaultFileAccess",
+          kind: "radio", key: "defaultFileAccess", label: "admin.access.body",
           options: [{ value: "PRIVATE_TO_OWNER", label: "admin.access.owner" }, { value: "PRIMARY_AUDIENCE_WITH_LINK", label: "admin.access.organization" },
             { value: "PRIMARY_AUDIENCE_WITH_LINK_OR_SEARCH", label: "admin.access.organizationSearch" }],
         }],
@@ -165,8 +174,8 @@ export const sections: Section[] = [
     groups: [{
       type: "drive_and_docs.approvals", title: "admin.approvals.title",
       fields: [
-        { kind: "check", key: "allowApprovalsOnOwnedFiles", label: "admin.approvals.owned" },
-        { kind: "check", key: "allowRequestingApprovalsOnOtherFiles", label: "admin.approvals.other" },
+        { kind: "onoff", key: "allowApprovalsOnOwnedFiles", label: "admin.approvals.owned", body: "admin.approvals.ownedBody" },
+        { kind: "onoff", key: "allowRequestingApprovalsOnOtherFiles", label: "admin.approvals.other", body: "admin.approvals.otherBody" },
       ],
     }],
   },
@@ -285,12 +294,22 @@ export const apiControls: Section = {
   }],
 };
 
+/** Takeout, as the original's under Data: whether people export all they keep in My Drive at once. */
+export const takeout: Section = {
+  id: "takeout", title: "admin.takeout.title", body: "admin.takeout.about",
+  groups: [{
+    type: "drive_and_docs.user_takeout", title: "admin.takeout.access", body: "admin.takeout.accessBody",
+    fields: [{ kind: "radio", key: "takeoutStatus", label: "admin.takeout.permission", options: [{ value: "ENABLED", label: "admin.takeout.allow" }, { value: "DISABLED", label: "admin.takeout.deny" }] }],
+  }],
+};
+
 /** Every section, each with where it opens. */
 export const everySection: { section: Section; path: string }[] = [
   ...sections.map((section) => ({ section, path: `managedsettings/${section.id}` })),
   { section: storageSection, path: "storage/settings" },
   { section: classification, path: "dc/classification" },
   { section: apiControls, path: "security/apicontrols" },
+  { section: takeout, path: "data/takeout" },
   ...directorySections.map((section) => ({ section, path: `directorysettings/${section.id}` })),
 ];
 

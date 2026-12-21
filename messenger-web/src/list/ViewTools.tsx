@@ -3,7 +3,7 @@
 // sorts by, hides and groups by, its layout and whether done items show;
 // each used one stands as a chip beside it. Changed here for the reader
 // alone until it is saved for everyone, as Slack's.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Confirm, Over } from "../Confirm";
 import * as I from "../icons";
@@ -30,6 +30,8 @@ export function ViewTools(props: {
   onSave: () => void;
   onReset: () => void;
   onEdit: (operation: string, view: Partial<View>) => Promise<View | null>;
+  // A chip asked for from elsewhere (a field's "필터링"), opened each time it is asked.
+  asking?: { chip: Chip; turn: number } | null;
 }) {
   const list = useList();
   const { t } = list;
@@ -56,6 +58,7 @@ export function ViewTools(props: {
     if (!on) setAsked((now) => now.filter((one) => one !== chip));
   };
   const ask = (chip: Chip) => (setAsked((now) => (now.includes(chip) ? now : [...now, chip])), setOpen(chip));
+  useEffect(() => void (props.asking && ask(props.asking.chip)), [props.asking?.turn]);
   const chipProps = (chip: Chip) => ({ view, columns, visible: props.visible, open: open === chip, onOpen: (on: boolean) => openChip(chip, on), onChange: props.onChange, onShown: props.onShown });
   const editLine = (chip: Chip, word: Word, Icon: typeof I.Filter) => (
     <button type="button" role="menuitem" onClick={() => ask(chip)}><Icon size={16} /> <span>{t(word)}</span></button>

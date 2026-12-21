@@ -1,3 +1,4 @@
+import { lineWithClosedMentions, titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -144,10 +145,10 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
     : t(`appHost.did.via.${run.trigger}`, { defaultValue: run.trigger });
   // A database's changed rows by their names; another page by its title.
   const changed = (page: AppRunPage) => {
-    if (!page.rows.length) return page.title || untitledPageDisplayTitle(listedPageNameKind(page));
+    if (!page.rows.length) return titleWithClosedMentions(page.title) || untitledPageDisplayTitle(listedPageNameKind(page));
     const named = page.rows.slice(0, 3).map((row) => {
-      const title = row.title || untitledPageDisplayTitle("page");
-      return row.database ? `${row.database} › ${title}` : title;
+      const title = titleWithClosedMentions(row.title) || untitledPageDisplayTitle("page");
+      return row.database ? `${titleWithClosedMentions(row.database)} › ${title}` : title;
     });
     // Every row it changed is counted, past the few named, grouped as a count (countText).
     const count = page.rowCount ?? page.rows.length;
@@ -172,7 +173,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
                     const key = `${run.id}/${page.pageId}`;
                     return (
                       <span key={page.pageId} className={styles.page} data-app-run-page={page.pageId}>
-                        <span className={styles.pageTitle} title={page.rows.length ? page.title : undefined}>{changed(page)}</span>
+                        <span className={styles.pageTitle} title={page.rows.length ? titleWithClosedMentions(page.title) : undefined}>{changed(page)}</span>
                         {done[key] ? <span className={styles.done} role="status">{done[key]}</span>
                           // Taken back by this person before: said so, not offered again.
                           : page.reverted ? <span className={styles.done} data-app-run-reverted>{t("appHost.did.reverted")}</span> : (
@@ -188,7 +189,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
                     return (
                       <span key={comment.commentId} className={styles.page} data-app-run-comment={comment.commentId}>
                         <span className={styles.pageTitle}>{t(comment.text ? "appHost.did.comment" : "appHost.did.commentNoText", {
-                          page: comment.pageTitle || untitledPageDisplayTitle("page"), text: comment.text })}</span>
+                          page: titleWithClosedMentions(comment.pageTitle) || untitledPageDisplayTitle("page"), text: lineWithClosedMentions(comment.text) })}</span>
                         {done[key] ? <span className={styles.done} role="status">{done[key]}</span> : comment.deletable ? (
                           <button type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} data-app-run-comment-delete
                             onClick={() => void deleteComment(run, comment)}>{t("appHost.did.commentDelete")}</button>

@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { DriveFile } from "../api";
 import { ConfirmDialog } from "../dialogs/ConfirmDialog";
+import { eachShown } from "../files/doing";
+import { edited, fileEdits } from "../files/shown";
 import { initials } from "../format";
 import { language, t } from "../i18n";
 import { Icon } from "../icons";
@@ -64,6 +66,10 @@ function LabelCards({ file, labels }: { file: DriveFile; labels: Label[] }) {
       live = false;
     };
   }, [file.id, file.version, tick]);
+  // What is done to them shows here as in the lists, before the server has it.
+  useEffect(() => fileEdits.listen((edit) => setCarried((now) => now && (edited({ ...file, labelInfo: { labels: now } }, edit).labelInfo?.labels ?? now))), [file]);
+  // The file with every label it carries, as they show here.
+  const whole = { ...file, labelInfo: { labels: carried ?? [] } };
   const may = file.capabilities?.canModifyLabels === true;
   const shown = shownOf(carried ?? undefined, labels);
   const left = labels.filter((label) => label.appliedCapabilities.canApply && !shown.some((each) => each.label.id === label.id));
@@ -87,7 +93,7 @@ function LabelCards({ file, labels }: { file: DriveFile; labels: Label[] }) {
         </button>
       )}
       {shown.map(({ label, on }) => (
-        <LabelCard key={label.id} file={file} label={label} on={on} may={may} />
+        <LabelCard key={label.id} file={whole} label={label} on={on} may={may} />
       ))}
     </>
   );
@@ -142,9 +148,12 @@ function LabelCard({ file, label, on, may }: { file: DriveFile; label: Label; on
 }
 
 function RemoveLabel({ file, label }: { file: DriveFile; label: Label }) {
-  const { refresh } = useDrive();
+  const { refresh, fail } = useDrive();
+  const without = { id: file.id, labelInfo: { labels: file.labelInfo?.labels.filter((each) => each.id !== label.id) ?? [] } };
+  const remove = () => void eachShown([file], () => without, () => labelsApi.modify(file.id, [{ labelId: label.id, removeLabel: true }]), { refused: refresh })
+    .then(({ failed }) => (failed.length ? fail(failed[0].error) : refresh()));
   return (
-    <ConfirmDialog danger title={t("labels.removeAsk", { name: label.properties.title })} action={t("labels.remove")} onConfirm={() => labelsApi.modify(file.id, [{ labelId: label.id, removeLabel: true }]).then(refresh)}>
+    <ConfirmDialog danger title={t("labels.removeAsk", { name: label.properties.title })} action={t("labels.remove")} onConfirm={remove}>
       {t("labels.removeWhat")}
     </ConfirmDialog>
   );

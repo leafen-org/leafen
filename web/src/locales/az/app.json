@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} mövcuddur. Disk obrazından və ya yüklədiyi yerdən açılan Leafen özünü yeniləyə bilməz: onu Proqramlar qovluğuna köçürün və yenidən açın.",
     "insideZip": "Leafen {{version}} versiyası çıxdı. zip-in içindən açılan Leafen özünü yeniləyə bilməz: zip faylını çıxarın, sonra Leafen-i çıxarılmış qovluqdan açın.",
     "folderLocked": "Leafen {{version}} mövcuddur. Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, ona görə yeni versiyanı yükləyin və onunla əvəz edin.",
+    "byHand": "Leafen {{version}} versiyası çıxıb. Onu yükləmə səhifəsindən alıb quraşdırın.",
+    "byHandSecurity": "Təhlükəsizlik yeniləməsi, Leafen {{version}}, çıxıb. Onu yükləmə səhifəsindən alıb quraşdırın.",
     "update": "Yenilə",
     "serverNewer": "Bu server Leafen {{version}} versiyasında işləyir. Onun yeni funksiyaları və linkləri ilə ayaqlaşmaq üçün tətbiqi yeniləyin.",
     "serverNewerHere": "Bu server bu tətbiqdən daha yeni olan Leafen {{version}} versiyasında işləyir. Tətbiqi yeniləmək bu ünvanı aça bilər.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} başqa bir Leafen serveridir. Bu serverin yeni ünvanını daxil edin.",
         "unproven": "{{host}} ünvanının bu server olduğunu göstərmədi, ona görə də bu tab ora heç nə göndərmədi. Ünvanı administratorla yoxlayın.",
         "locked": "Bu cihazda parol ifrənizlə kilidlənmiş dəyişikliklər {{host}} ünvanına keçə bilməz. Onları aparmaq üçün əvvəlcə onların kilidini açın, ya da onlarsız davam etmək üçün yenidən basın.",
-        "services": "Bu brauzerdə oflayn dəyişdirilmiş fayllar hələ serverdə deyil. Onlar bu ünvanda qalır və {{host}} ünvanına keçə bilməz. Onlarsız davam etmək üçün yenidən basın.",
+        "services": "Bu brauzerdə Messenger, Drive və ya Office-də qalan bəzi şeylər hələ serverdə deyil. O, bu ünvanda qalır və {{host}} ünvanına keçə bilmir. Onsuz davam etmək üçün yenidən basın.",
+        "servicesUnknown": "Bu brauzerin yaddaşı cavab vermədi, ona görə də Messencer, Disk və ya Office-də burada qalmış hər hansı şeyin hələ serverdə olub-olmadığını yoxlamaq mümkün olmadı. Belə bir şey varsa, o, bu ünvanda qalır və {{host}} ünvanına keçə bilmir. Onsuz davam etmək üçün yenidən basın.",
         "unsent": "Bu tabdakı dəyişikliklərin bəziləri hələ {{host}} ünvanına çatmayıb. Yenidən cəhd edin; o vaxta qədər onlar bu tabda qalır.",
         "failed": "Bu səhifəni {{host}} ünvanında açmaq mümkün olmadı. Yenidən cəhd edin."
       }

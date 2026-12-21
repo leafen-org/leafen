@@ -48,21 +48,36 @@ type workspaceMoveTeamspaceSettings struct {
 	OwnersOnlyCreate    bool     `json:"ownersOnlyCreate,omitempty"`
 }
 
+// workspaceMoveGroupsSQL selects the groups that go: the workspace's own,
+// and of the company's the ones a share, a teamspace or a property's rule
+// there names. The new server has no such company group, so one is made there
+// as the workspace's own, with the people it had when the workspace moved.
+var workspaceMoveGroupsSQL = workspaceGroupRowsSQL("{:workspace}", func(id, _ string) string {
+	return `(EXISTS (SELECT 1 FROM {{leafen_workspace_permission_groups}} [[kept]] WHERE [[kept]].[[id]] = ` + id + `)
+		OR ` + id + ` IN (SELECT [[principal_id]] FROM {{leafen_page_permissions}}
+				WHERE [[workspace_id]] = {:workspace} AND [[principal_type]] = 'group'
+			UNION SELECT [[principal_id]] FROM {{leafen_database_shares}}
+				WHERE [[workspace_id]] = {:workspace} AND [[principal_type]] = 'group'
+			UNION SELECT [[principal_id]] FROM {{leafen_teamspace_members}}
+				WHERE [[workspace_id]] = {:workspace} AND [[principal_type]] = 'group' AND [[deleted_at]] = 0
+			UNION SELECT [[principal_id]] FROM {{leafen_database_property_access_exceptions}}
+				WHERE [[workspace_id]] = {:workspace} AND [[principal_type]] = 'group'))`
+})
+
 // collectWorkspaceMoveGroups reads them on the old server; the groups are
 // few, each with its people.
 func collectWorkspaceMoveGroups(app core.App, workspaceID string, access *workspaceMoveAccess) error {
 	params := dbx.Params{"workspace": workspaceID}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[name]], [[icon]] FROM {{leafen_workspace_permission_groups}}
-		WHERE [[workspace_id]] = {:workspace} AND [[deleted_at]] IS NULL ORDER BY [[created_at]], [[id]]`).
+		SELECT [[id]], [[name]], [[icon]] FROM (` + workspaceMoveGroupsSQL + `) ORDER BY [[created_at]], [[id]]`).
 		Bind(params).All(&access.Groups); err != nil {
 		return err
 	}
 	members := []workspaceMoveGroupMember{}
 	if err := app.DB().NewQuery(`
-		SELECT m.[[group_id]] AS group_id, m.[[user_id]] AS user_id, m.[[role]] AS role
-		FROM {{leafen_workspace_permission_group_members}} m JOIN {{leafen_workspace_permission_groups}} g ON g.[[id]] = m.[[group_id]]
-		WHERE g.[[workspace_id]] = {:workspace} AND g.[[deleted_at]] IS NULL ORDER BY m.[[group_id]], m.[[user_id]]`).
+		SELECT [[group_id]], [[user_id]], [[role]] FROM (` + workspaceGroupSeatsSQL("{:workspace}", func(group, _ string) string {
+		return group + ` IN (SELECT [[id]] FROM (` + workspaceMoveGroupsSQL + `))`
+	}) + `) ORDER BY [[group_id]], [[user_id]]`).
 		Bind(params).All(&members); err != nil {
 		return err
 	}
@@ -100,6 +115,12 @@ func applyWorkspaceMoveGroup(app core.App, workspaceID, ownerID string, group wo
 	name := strings.TrimSpace(group.Name)
 	if len(group.ID) != 15 || name == "" || utf8.RuneCountInString(name) > 200 {
 		return nil
+	}
+	// This server has the company group itself: what names it holds as it did.
+	var company bool
+	if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_company_groups}} WHERE [[id]] = {:id})`).
+		Bind(dbx.Params{"id": group.ID}).Row(&company); err != nil || company {
+		return err
 	}
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_workspace_permission_groups}}
@@ -164,8 +185,7 @@ func applyWorkspaceMoveOwner(app core.App, authorization workspaceAuthorization,
 // workspaceMoveGroupHere is an SQL expression, true when the group the
 // given expression names is one of the workspace's here.
 func workspaceMoveGroupHere(group string) string {
-	return `EXISTS (SELECT 1 FROM {{leafen_workspace_permission_groups}} [[moved_group]] WHERE [[moved_group]].[[id]] = ` + group +
-		` AND [[moved_group]].[[workspace_id]] = {:workspace} AND [[moved_group]].[[deleted_at]] IS NULL)`
+	return workspaceGroupSQL("{:workspace}", group)
 }
 
 // applyWorkspaceMoveTeamspaceSettings puts the workspace's default

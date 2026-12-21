@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -15,7 +15,7 @@ import (
 )
 
 // The browser the app opens on a server's page — from its title bar
-// (local_browser.go, service_visit_press.go), a notice pressed, a command
+// (local_browser.go), a notice pressed, a command
 // search's pick or a link the app was handed, which open there unless the
 // app's window shows a service (windowTakesPlaces) — carries the app's mark for this computer on that
 // server (noticePageAddress), so that browser leaves the notices the menu
@@ -40,9 +40,13 @@ func markedPage(profile, address string) string {
 
 // openNoticePage opens a notice's page — or a command search's pick — in the
 // person's browser, signed in as the notice's account (user) on its server
-// (profile); in the app's window while it shows a service the person opened
-// in it (windowTakesPlaces, service_window.go).
+// (profile); in a tab of the app's window, where it has tabs, else in the
+// window while it shows a service the person opened in it
+// (windowTakesPlaces, service_window.go).
 func openNoticePage(profile, user, address string) {
+	if openAsTab(profile, user, address) {
+		return
+	}
 	go func() {
 		if windowTakesPlaces() && openInAppWindow(profile, user, address) {
 			return
@@ -130,21 +134,28 @@ func outsideOrigin(ctx context.Context, origin, identity string) string {
 // makeDeviceCode makes a one-time device code for the signed-in account on a
 // server, "" where it can't.
 func makeDeviceCode(ctx context.Context, origin, identity, token string) string {
+	code, _ := deviceCodeOrRefused(ctx, origin, identity, token)
+	return code
+}
+
+// deviceCodeOrRefused is makeDeviceCode's code, and whether the server
+// refused the sign-in it was asked with as over (401).
+func deviceCodeOrRefused(ctx context.Context, origin, identity, token string) (code string, refused bool) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, origin+"/api/leafen/v1/account/device-codes", strings.NewReader(""))
 	if err != nil {
-		return ""
+		return "", false
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	response, err := askServer(origin, identity, request)
 	if err != nil {
-		return ""
+		return "", false
 	}
 	defer response.Body.Close()
 	made := struct {
 		Code string `json:"code"`
 	}{}
 	if response.StatusCode != http.StatusCreated || json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&made) != nil {
-		return ""
+		return "", response.StatusCode == http.StatusUnauthorized
 	}
-	return made.Code
+	return made.Code, false
 }

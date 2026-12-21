@@ -312,7 +312,7 @@ func moveDatabaseDataSourceBack(event *core.RequestEvent, ygo *pocketBaseYgoPers
 		if ask.MutationID != "" {
 			mutationID = ask.MutationID
 		}
-		err := applyNotionDataSourceMutationReach(
+		_, err := applyNotionDataSourceMutationReach(
 			event.Request.Context(), ygo, current, mutationID,
 			func(txApp core.App, now notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error) {
 				if again, err := authorizeDataSourceMoveContainer(txApp, now.Identity, origin.ContainerID); err != nil || again != origin {

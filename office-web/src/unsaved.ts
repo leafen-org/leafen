@@ -4,6 +4,8 @@
 // page goes on as whoever is signed in.
 import { useSyncExternalStore } from "react";
 
+import { tellTab } from "@leafen/shared-web/tabState";
+
 const waiting = new Set<object>();
 const heard = new Set<() => void>();
 // Whether anything was ever unsaved on this page: a file changed here at all (untouchedNew.ts).
@@ -15,6 +17,7 @@ export function tellUnsaved(who: object, unsaved: boolean): void {
   if (unsaved) ever = true;
   if (unsaved) waiting.add(who);
   else waiting.delete(who);
+  tellTab({ saving: waiting.size > 0 });
   for (const tell of heard) tell();
 }
 

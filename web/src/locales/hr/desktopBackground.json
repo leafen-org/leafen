@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Prečac mora sadržavati Option, Control ili Command",
   "shortcutModifierWindows": "Prečac mora sadržavati Control ili Alt",
   "shortcutTaken": "{{shortcut}} se već koristi",
+  "shortcutRefusedLinux": "{{shortcut}} se ne može koristiti: zauzela ga je druga aplikacija ili ga ovo radno okruženje nije dodijelilo Leafenu. Odaberite drugi prečac ili otvorite pretragu iz Leafenove ikone u sistemskoj traci.",
   "failed": "Nije moguće promijeniti postavku. Pokušajte ponovno.",
   "finishSkipped": "Dovrši ono što je preskočeno pri instalaciji",
   "finishSkippedSection": "Instalacija",

@@ -119,6 +119,22 @@ func Files(canvas Canvas) []string {
 var sectionBlocks = map[string]bool{Paragraph: true, Heading: true, BulletList: true, OrderedList: true, TaskList: true, ListItem: true, TaskItem: true,
 	Quote: true, Callout: true, Code: true, Rule: true, Table: true, Columns: true, Image: true, File: true, UserCard: true, Message: true, Bookmark: true}
 
+// Sections are the IDs of a canvas's sections, those within others too.
+func Sections(blocks []Node) map[string]bool {
+	found := map[string]bool{}
+	var gather func(blocks []Node)
+	gather = func(blocks []Node) {
+		for _, block := range blocks {
+			if id := block.Attr("id"); id != "" {
+				found[id] = true
+			}
+			gather(block.Content)
+		}
+	}
+	gather(blocks)
+	return found
+}
+
 // newID makes a section's ID, the letters the editor makes its own of.
 func newID() string {
 	const letters = "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -145,10 +161,7 @@ func New(canvas Canvas) ([]byte, error) {
 		blocks = []Node{{Type: Paragraph}}
 	}
 	doc.Transact(func(txn *crdt.Transaction) {
-		fragment.InsertElement(txn, 0, element(txn, titleNode(canvas)))
-		for i, block := range blocks {
-			fragment.InsertElement(txn, i+1, element(txn, block))
-		}
+		insert(txn, fragment, 0, append([]Node{titleNode(canvas)}, blocks...))
 	})
 	return crdt.EncodeStateAsUpdateV1(doc, nil), nil
 }
@@ -176,11 +189,11 @@ func element(txn *crdt.Transaction, node Node) *crdt.YXmlElement {
 		}
 		made.SetAttributeValue(txn, "id", id)
 	}
-	at := 0
+	within := []any{}
 	for i := 0; i < len(node.Content); {
 		if child := node.Content[i]; child.Type != Text {
-			made.InsertElement(txn, at, element(txn, child))
-			at, i = at+1, i+1
+			within = append(within, element(txn, child))
+			i++
 			continue
 		}
 		// The texts next to one another are one shared text, each run with
@@ -198,9 +211,9 @@ func element(txn *crdt.Transaction, node Node) *crdt.YXmlElement {
 		}
 		words := crdt.NewYXmlText()
 		words.ApplyDelta(txn, runs)
-		made.InsertText(txn, at, words)
-		at++
+		within = append(within, words)
 	}
+	insertMade(made.Insert, txn, 0, within)
 	return made
 }
 

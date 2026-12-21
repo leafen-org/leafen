@@ -27,11 +27,16 @@ const (
 	appCallWait = 10 * time.Second
 )
 
+// BuildFiles is the folder the platform's own screens are answered from.
+const BuildFiles = ownPrefix + "web/"
+
 // Routes makes the platform's handler, given the server's checks about a person.
 func (service *Service) Routes(checks account.Checks) http.Handler {
 	service.checks = checks
+	// What runs at once follows the memory the server plans for (memory.go).
+	service.plan(checks)
 	service.startSchedules()
-	screens := webscreens.Screens{Prefix: ownPrefix + "web/", Dist: platformweb.Dist(), Missing: platformweb.MissingBuildPage}
+	screens := webscreens.Screens{Prefix: BuildFiles, Dist: platformweb.Dist(), Missing: platformweb.MissingBuildPage}
 	// A place an app has in a page is framed by the phone app's page too; an
 	// app's own page, where a person lets it act as them, by the server's alone.
 	places := screens
@@ -73,6 +78,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/oauth/{key}", service.startOAuth)
 	mux.HandleFunc("DELETE "+Prefix+"{slug}/_/oauth/{key}", service.disconnectOAuth)
 	mux.HandleFunc("GET "+oauthCallbackPath, service.oauthCallback)
+	mux.HandleFunc("POST "+oauthCallbackPath, service.oauthCallback)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/hooks/{key}", service.receiveHook)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/rooms/{room}", service.roomTicket)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/guests", service.makeGuestLink)
@@ -99,7 +105,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 			return
 		}
 		page := request.Clone(request.Context())
-		page.URL.Path = ownPrefix + "web/"
+		page.URL.Path = BuildFiles
 		if strings.HasPrefix(request.PathValue("rest"), "_/place/") {
 			places.ServeHTTP(response, page)
 			return
@@ -173,7 +179,7 @@ type card struct {
 	Unseen int `json:"unseen,omitempty"`
 }
 
-// cards are the apps a person may open (audience.go), for the service
+// cards are the apps a person may open (openable), for the service
 // chooser.
 func (service *Service) cards(response http.ResponseWriter, request *http.Request) {
 	identity, ok := service.person(response, request)
@@ -181,11 +187,8 @@ func (service *Service) cards(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	language := service.language(request.Context(), identity.UserID)
-	cards, usable := []card{}, service.usable(request.Context(), identity.UserID)
-	for _, app := range service.installedApps() {
-		if !usable(app) {
-			continue
-		}
+	cards := []card{}
+	for _, app := range service.openable(request.Context(), identity.UserID) {
 		slug := app.manifest.Slug
 		cards = append(cards, card{ID: app.manifest.ID, Slug: slug, Name: app.manifest.NameIn(language), Path: Prefix + slug + "/", Icon: service.screenAddress(slug, identity.UserID, app.manifest.Icon),
 			Unseen: service.unseen(request.Context(), app, identity.UserID)})

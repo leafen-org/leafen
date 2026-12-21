@@ -90,7 +90,7 @@ func keepGivenUpBlockMoveInSight(app core.App, job storedBlockMoveJob) error {
 			leaving[parentID] = map[string]struct{}{}
 		}
 		leaving[parentID][id] = struct{}{}
-		document.reachesPastPage = document.reachesPastPage || graphBlockReachesPastPage(entries[id].Type)
+		document.note(id, entries[id].Type)
 	}
 	parents := make([]string, 0, len(leaving))
 	for parentID := range leaving {
@@ -125,9 +125,7 @@ func keepGivenUpBlockMoveInSight(app core.App, job storedBlockMoveJob) error {
 	if err := placeBlockMoveStraysOnTop(app, job, strays); err != nil {
 		return err
 	}
-	if err := publishStructuralOrderProjection(
-		app, batch.doc, job.OwnerID, job.DestinationPageID, "", job.ActorID,
-	); err != nil {
+	if err := document.publishOrder(app, job.OwnerID, job.DestinationPageID, ""); err != nil {
 		return err
 	}
 	if err := refreshDatabaseContainerPlacements(app, job.OwnerID, job.DestinationPageID); err != nil {
@@ -146,7 +144,7 @@ func keepGivenUpBlockMoveInSight(app core.App, job storedBlockMoveJob) error {
 	if err := recordBlockMoveGraphChange(
 		app, job, job.DestinationPageID, update, true, "in-sight", storedGraphMutationReceipt{
 			graphMutationCounts: graphMutationCounts{Blocks: len(strays)},
-			graphChangedParts:   graphChangedParts{PageBlocks: !document.reachesPastPage},
+			graphChangedParts:   document.blocks.parts(),
 		},
 	); err != nil {
 		return err

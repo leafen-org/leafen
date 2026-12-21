@@ -50,6 +50,7 @@ func listDatabaseAutomationDefinitions(
 		}
 		response.Items = append(response.Items, definition)
 	}
+	automationsAsRead(app, actorID, response.Items)
 	return response, nil
 }
 

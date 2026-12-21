@@ -6,7 +6,8 @@ import { readShownText } from "@leafen/shared-web/readText";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer, ApiError, call, type DriveFile } from "../api";
-import type { PdfDocument, PdfPage, PdfViewport, SeenSheet } from "./pdf";
+import type { SeenPages, SeenStream, SeenText } from "../previewWire.generated";
+import type { PdfDocument, PdfPage, PdfViewport } from "./pdf";
 
 /** Whether the person may see a file and not take it. */
 export const onlySeen = (file: DriveFile | null): boolean => file?.capabilities?.canDownload === false;
@@ -30,13 +31,11 @@ export async function seenPicture(file: DriveFile): Promise<string> {
 }
 
 export async function seenText(file: DriveFile): Promise<{ text: string; cut: boolean }> {
-  const { data, cut } = await call<{ data: string; cut: boolean }>(at(file, "text")).catch(plain);
+  const { data, cut } = await call<SeenText>(at(file, "text")).catch(plain);
   return { text: readShownText(Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)), cut).text, cut };
 }
 
-export const seenStream = (file: DriveFile): Promise<string> => call<{ url: string }>(at(file, "stream")).catch(plain).then(({ url }) => serverPath(url));
-
-type Drawn = { pages: { width: number; height: number }[]; sheets?: SeenSheet[]; cut?: { pages?: number; sheets?: number } };
+export const seenStream = (file: DriveFile): Promise<string> => call<SeenStream>(at(file, "stream")).catch(plain).then(({ url }) => serverPath(url));
 
 /**
  * How long an office file's pages not made yet are waited for, asked again a little later each time, before the
@@ -44,10 +43,10 @@ type Drawn = { pages: { width: number; height: number }[]; sheets?: SeenSheet[];
  */
 const pendingWaits = [2_000, 4_000, 6_000, 8_000];
 
-async function drawnPages(file: DriveFile): Promise<Drawn> {
+async function drawnPages(file: DriveFile): Promise<SeenPages> {
   for (let tried = 0; ; tried++) {
     try {
-      return await call<Drawn>(at(file, "pages"));
+      return await call<SeenPages>(at(file, "pages"));
     } catch (error) {
       if (!(error instanceof ApiError) || error.reason !== "previewPending" || tried >= pendingWaits.length) return plain(error);
       await new Promise((done) => window.setTimeout(done, pendingWaits[tried]));

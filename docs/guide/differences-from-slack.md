@@ -4,6 +4,9 @@
 messenger-web/src/locales/en/messenger.json
 messenger-web/src/themes-light.css
 messenger-web/src/themes-dark.css
+messenger-web/src/themes-paired-light.css
+messenger-web/src/themes-paired-dark.css
+messenger-web/src/ownColors.ts
 messenger-web/src/admin/DeleteWorkspace.tsx
 internal/messenger/slack_mcp.go
 internal/messenger/rtm.go
@@ -21,9 +24,8 @@ pages' in [Differences from Notion](differences-from-notion.md).
 ## Where it runs
 
 - **On your own server, in the browser.** The messenger has no desktop app of
-  its own. The Leafen desktop app's start screen has a **Messenger** card that
-  opens it in your browser, logged in. The server is the app, and one window
-  per server is enough.
+  its own. The Leafen desktop app's start screen has a **Messenger** icon that
+  opens it in a tab of the app's window, or in your browser, logged in.
 - **Signing in and your account are the server's.** There is no workspace
   address to type first and no Slack account pages: logging in, passwords,
   passkeys, two-step verification, single sign-on and your account settings
@@ -45,13 +47,22 @@ pages' in [Differences from Notion](differences-from-notion.md).
 - **Company groups come from the server.** The server's company groups, sent
   by SCIM or made by hand by a server administrator for a team without SCIM,
   show as IdP groups, and a workspace administrator can use one as a user
-  group whose members follow the server.
+  group whose members follow the server ([Company
+  groups](messenger.md#company-groups)). An organization sees only the groups
+  its own people are in, because one server may hold several companies. A
+  group deleted on the server takes nobody out of a workspace.
 - **Add a workspace looks at this server.** The switcher's **Add a
   workspace** has Slack's three rows: **Sign in to another workspace** adds
   another Leafen server, **Find workspaces** lists the workspaces of this
   server you may join, and **Create a new workspace** is for the server's
   administrators. Nothing looks your email up across other servers, because no
   central service knows them.
+- **Other organizations are other servers, reached over https.** A channel or
+  a direct message shared with another organization passes between your
+  server and theirs, so a server at a plain `http://` address on the internet
+  shares nothing: **Connections** shows such an organization **Stopped** and
+  says why, with the way to an https address of Leafen's own
+  ([Channels with other organizations](messenger.md#channels-with-other-organizations)).
 
 ## What it leaves out
 
@@ -92,15 +103,19 @@ pages' in [Differences from Notion](differences-from-notion.md).
   shapes, behaviour and words are Slack's. The logo, icons, pictures and the
   service's name are Leafen's, one set shared with the rest of Leafen.
 - **Themes under Leafen's names, gray by default.** **Preferences** →
-  **Appearance** → **Theme** offers Slack's eight single-colour themes —
-  **Purple**, **Orange**, **Yellow**, **Green**, **Teal**, **Pink**, **Gray**
-  and **Indigo** — with the messenger's own **Navy**, and Slack's two themes
-  for colour vision, **Blue-yellow assist** and **Red-green assist**. Slack's
-  themes drawn with its own artwork aren't offered. No window asks for a theme
-  on a first visit. Your theme is kept with your account, the same on every
-  browser and app; an administrator sets the workspace's **Default theme**
-  under **Settings & permissions** for those who chose none, and gray is the
-  default before that.
+  **Appearance** has Slack's two tabs. **Leafen themes** groups them as Slack
+  does: its eight single colours — **Purple**, **Orange**, **Yellow**,
+  **Green**, **Teal**, **Pink**, **Gray** and **Indigo** — with the
+  messenger's own **Navy**; its two themes for colour vision, **Blue-yellow
+  assist** and **Red-green assist**; and its two-colour themes, **Fun and
+  new** and **Updated classics**, each under a Leafen name. **Custom theme**
+  makes a theme of four colours of your own, as Slack's does — share them,
+  import them, or take a surprise — and where a colour you pick is light, the
+  words and marks on it turn dark so they read, which Slack's don't. No
+  window asks for a theme on a first visit. Your theme is kept with your
+  account, the same on every browser and app; an administrator sets the
+  workspace's **Default theme** under **Settings & permissions** for those
+  who chose none, and gray is the default before that.
 - **Slack's pictures and customer quotes aren't copied.** The directory's
   empty **External** tab keeps Slack's cards and steps in Leafen's words, and
   the huddles page's band has no picture.

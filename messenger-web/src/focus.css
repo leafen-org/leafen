@@ -65,10 +65,13 @@
 :root[data-focus="on"] .m-row.m-unread {
   font-weight: 400;
 }
+/* As Slack's: the day across the window, the time on a line of its own under its label. */
 .m-pause-until {
   display: grid;
-  grid-template-columns: 1fr 140px;
-  gap: 12px;
+  gap: 8px;
+}
+.m-pause-until > .m-field-label {
+  margin: 8px 0 0;
 }
 .m-pause-until .m-pick-field {
   height: 36px;
@@ -111,11 +114,24 @@
 .m-theme-head {
   margin-top: 32px;
 }
+/* Slack's groups: a heading 13/19.5 bold, its cards 12 under it, the next
+   heading 8 under the last row. */
+.m-themes-all {
+  margin-block-end: 16px;
+}
+.m-themes-group > .m-themes-head {
+  margin: 12px 0 0;
+  color: var(--m-text);
+  font: 700 13px/19.5px var(--m-font);
+}
+.m-themes-group + .m-themes-group > .m-themes-head {
+  margin-block-start: 8px;
+}
 .m-themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, 164px);
   gap: 8px;
-  margin: 12px 0 16px;
+  margin-block-start: 12px;
 }
 .m-theme {
   display: flex;

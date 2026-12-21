@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-drafts",
+  "methods": [
+    { "goName": "draftsList", "tsName": "list", "name": "drafts.list", "answer": "DraftsListAnswer" },
+    { "goName": "draftsCreate", "tsName": "create", "name": "drafts.create", "answer": "DraftAnswer" },
+    { "goName": "draftsUpdate", "tsName": "update", "name": "drafts.update", "answer": "DraftAnswer" },
+    { "goName": "draftsDelete", "tsName": "delete", "name": "drafts.delete" }
+  ],
+  "events": [
+    { "goName": "draftUpdate", "type": "draft_update", "record": "DraftUpdateEvent" },
+    { "goName": "draftDelete", "type": "draft_delete", "record": "DraftDeleteEvent" },
+    { "goName": "draftsChanged", "type": "drafts_changed", "record": "DraftsChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "draftDestinationWire",
+      "tsName": "DraftDestination",
+      "about": "Where a draft goes: a conversation, and a thread in it.",
+      "fields": [
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "draftWire",
+      "tsName": "DraftObject",
+      "about": "A draft as Slack's own client keeps one (drafts.list and the rest): its\nplace, its words as rich text blocks and the uploads waiting in its box.\nIts fields in name order, as a map's.",
+      "fields": [
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "json.RawMessage", "tsType": "unknown[]", "about": "Rich text blocks; words kept as text alone come as the rich text they say." },
+        { "goName": "Destinations", "jsonName": "destinations", "goType": "[]draftDestinationWire", "tsType": "DraftDestination[]", "about": "One place." },
+        { "goName": "Files", "jsonName": "files", "goType": "json.RawMessage", "tsType": "unknown[]", "optional": true, "about": "The uploads waiting in its box, each its upload and what its card says; none when there are none." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IsDeleted", "jsonName": "is_deleted", "goType": "bool", "tsType": "false" },
+        { "goName": "IsSent", "jsonName": "is_sent", "goType": "bool", "tsType": "false" },
+        { "goName": "LastUpdatedTS", "jsonName": "last_updated_ts", "goType": "string", "tsType": "string" },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "draftsListAnswer",
+      "tsName": "DraftsListAnswer",
+      "about": "The reader's drafts, one a place.",
+      "fields": [
+        { "goName": "Drafts", "jsonName": "drafts", "goType": "[]draftWire", "tsType": "DraftObject[]" }
+      ]
+    },
+    {
+      "goName": "draftAnswer",
+      "tsName": "DraftAnswer",
+      "about": "A draft saved.",
+      "fields": [
+        { "goName": "Draft", "jsonName": "draft", "goType": "draftWire", "tsType": "DraftObject" }
+      ]
+    },
+    {
+      "goName": "draftUpdateEventWire",
+      "tsName": "DraftUpdateEvent",
+      "about": "The live line's word, to the person's own devices, that a draft of\ntheirs was saved.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"draft_update\"" },
+        { "goName": "Draft", "jsonName": "draft", "goType": "draftWire", "tsType": "DraftObject" }
+      ]
+    },
+    {
+      "goName": "draftDeleteEventWire",
+      "tsName": "DraftDeleteEvent",
+      "about": "The live line's word, to the person's own devices, that a draft of\ntheirs went: deleted, or its words sent.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"draft_delete\"" },
+        { "goName": "DraftID", "jsonName": "draft_id", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "draftsChangedEventWire",
+      "tsName": "DraftsChangedEvent",
+      "about": "The live line's word, to the person's own devices, that their drafts\nchanged otherwise (a scheduled message that couldn't go made one): their\nscreens read them anew.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"drafts_changed\"" }
+      ]
+    }
+  ]
+}

@@ -41,3 +41,17 @@ export async function serverHoldsText(session: Session, pageId: string, document
   }
   return false;
 }
+
+/**
+ * Whether the server's stored copy still lacks some of an update once the
+ * same waits are over: false as soon as it holds it all, true when `stopped`.
+ * A room that took text a moment ago stores it a moment later.
+ */
+export async function serverStillLacks(session: Session, pageId: string, update: Uint8Array, stopped: () => boolean): Promise<boolean> {
+  for (const wait of [0, ...STORED_TEXT_WAITS_MS]) {
+    if (wait) await new Promise((resolve) => window.setTimeout(resolve, wait));
+    if (stopped()) return true;
+    if (!await serverLacks(session, pageId, update)) return false;
+  }
+  return true;
+}

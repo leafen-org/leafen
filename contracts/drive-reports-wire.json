@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-reports",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "reportsList", "tsName": "list", "name": "reports.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/reports" }, "answer": "AbuseReportList" },
+    { "goName": "reportsDelete", "tsName": "delete", "name": "reports.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/reports/{id}" } },
+    { "goName": "reportsSend", "tsName": "send", "name": "reports.send", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/leafenReport" }, "request": "AbuseReportSent" },
+    { "goName": "reportsSendPublished", "tsName": "sendPublished", "name": "reports.sendPublished", "http": { "method": "POST", "path": "/drive/published/{token}/report" }, "request": "AbuseReportSent" }
+  ],
+  "records": [
+    {
+      "goName": "abuseReportWire",
+      "tsName": "AbuseReport",
+      "about": "A file reported to the server's administrators as abuse, as the admin\nconsole lists it, Leafen's: what was reported, why, and by whom.",
+      "fields": [
+        { "goName": "ReportID", "jsonName": "reportId", "goType": "string", "tsType": "string" },
+        { "goName": "CreateTime", "jsonName": "createTime", "goType": "string", "tsType": "string" },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "about": "The file's name as it was reported." },
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string", "about": "What the reporter wrote." },
+        { "goName": "Owner", "jsonName": "owner", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
+        { "goName": "Reporter", "jsonName": "reporter", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true, "about": "Who reported it; none for someone with only its link." }
+      ]
+    },
+    {
+      "goName": "abuseReportListWire",
+      "tsName": "AbuseReportList",
+      "about": "The reports, the newest first, a page at a time.",
+      "fields": [
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Reports", "jsonName": "reports", "goType": "[]abuseReportWire", "tsType": "AbuseReport[]" }
+      ]
+    },
+    {
+      "goName": "abuseReportSentWire",
+      "tsName": "AbuseReportSent",
+      "about": "What someone reports a file for, from its link too.",
+      "fields": [
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "\"spam\" | \"intimate\" | \"offensive\" | \"harmful\" | \"illegal\"" },
+        { "goName": "Words", "jsonName": "words", "goType": "string", "tsType": "string", "optional": true, "about": "What they write of it, at most 1000 letters." }
+      ]
+    }
+  ]
+}

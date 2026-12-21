@@ -171,6 +171,8 @@
     "acknowledge": "Bekräfta",
     "deadlineAcknowledged": "Bekräftad",
     "acknowledgeFailed": "Det gick inte att bekräfta. Försök igen.",
+    "appCallsLost_one": "{{count}} anrop kördes aldrig",
+    "appCallsLost_other": "{{count}} anrop kördes aldrig",
     "addressFixes": "Du förblir inloggad. Uppdatera till den nya adressen: {{list}}",
     "quickAddressCut": "Frånkopplat: enheter och telefoner som loggat in på den gamla adressen, inbjudningar och sidlänkar som skickats med den, och externa agenter. Skicka den nya adressen till folk, och en enhetskod från Server → Användare till dem utan lösenord; agenterna ansluter igen. En fast adress som valts i Server → Åtkomst utifrån behålls vid omstarter.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Inloggning med <page>{{title}}</page> kräver att serverns nya omdirigerings-URI läggs till hos leverantören: tills dess går inloggningar via den gamla adressen",
       "appRevoked": "<page>{{title}}</page> återkallades av sin katalog och stoppades",
       "appStopped": "<page>{{title}}</page> överskred gång på gång sin budget och stoppades",
+      "appCallsLost": "<page>{{title}}</page> stoppades i en vecka, så de webhook-anrop den hade tagit emot kördes aldrig och rensades bort",
       "appNotice": "<page>{{title}}</page> skickade ett meddelande till dig",
       "system": "<page>{{title}}</page>",
       "appRequest": "Någon har begärt appen <page>{{title}}</page>",

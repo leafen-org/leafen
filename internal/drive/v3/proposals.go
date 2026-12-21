@@ -16,16 +16,6 @@ import (
 // owner to share it with others — which here is Leafen's POST on the same
 // collection.
 
-type proposalInput struct {
-	Role    string `json:"role"`
-	Message string `json:"message"`
-	// Recipients are whom the item is to be shared with; none is whoever asks.
-	Recipients []struct {
-		EmailAddress string `json:"emailAddress"`
-		GroupID      string `json:"groupId"`
-	} `json:"recipients"`
-}
-
 // proposal is a request as it is kept: who asks, for what role, and for whom
 // when it isn't themselves — an account, someone at an address, or a group.
 type proposal struct {
@@ -103,7 +93,7 @@ func (p proposal) resource() accessProposalWire {
 // one they can't open or can open with less than they ask, or for others, to
 // one they can open themselves.
 func (api *API) requestAccess(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted proposalInput
+	var wanted createAccessProposalRequestWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -139,7 +129,7 @@ func (api *API) requestAccess(response http.ResponseWriter, request *http.Reques
 	writeFields(response, "*", createAccessProposalResponseWire{FileID: id, ProposalID: made[0], ProposalIDs: made})
 }
 
-func (api *API) ask(ctx context.Context, q querier, person member, id string, wanted proposalInput) ([]string, error) {
+func (api *API) ask(ctx context.Context, q querier, person member, id string, wanted createAccessProposalRequestWire) ([]string, error) {
 	item, err := loadFile(ctx, q, person, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errNotFound
@@ -290,20 +280,9 @@ func (api *API) getProposal(response http.ResponseWriter, request *http.Request,
 	writeFields(response, fields, one.resource())
 }
 
-// resolution is how a request is answered.
-type resolution struct {
-	Role   []string `json:"role"`
-	Action string   `json:"action"`
-	// Whether the requester is told, as they are unless said otherwise, and
-	// Leafen's words to them.
-	SendNotification *bool  `json:"sendNotification"`
-	Message          string `json:"leafenMessage"`
-	// WarnOutside asks to be warned first when it would share the item
-	// outside the organization (permissionInput.warn).
-	WarnOutside bool `json:"leafenWarnOutside"`
-}
-
-func (wanted resolution) tells() bool {
+// tells says whether whoever asked is told of an answer: unless it says
+// otherwise. A warning first (WarnOutside) is permissionInput.warn.
+func (wanted resolveAccessProposalRequestWire) tells() bool {
 	return wanted.SendNotification == nil || *wanted.SendNotification
 }
 
@@ -317,7 +296,7 @@ func (api *API) resolveProposal(response http.ResponseWriter, request *http.Requ
 		writeError(response, http.StatusNotFound, "notFound", "Not Found")
 		return
 	}
-	var wanted resolution
+	var wanted resolveAccessProposalRequestWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -341,7 +320,7 @@ func (api *API) resolveProposal(response http.ResponseWriter, request *http.Requ
 }
 
 // resolveOn grants or denies an open request for the item id names.
-func (api *API) resolveOn(ctx context.Context, q querier, person member, id, proposalID string, wanted resolution) error {
+func (api *API) resolveOn(ctx context.Context, q querier, person member, id, proposalID string, wanted resolveAccessProposalRequestWire) error {
 	item, role, err := api.find(ctx, q, person, id, "reader")
 	if err != nil {
 		return err
@@ -356,7 +335,8 @@ func (api *API) resolveOn(ctx context.Context, q querier, person member, id, pro
 	outcome, message := "denied", strings.TrimSpace(wanted.Message)
 	switch wanted.Action {
 	case "ACCEPT":
-		given := permissionInput{Type: "user", Role: asked.role, EmailAddress: asked.requesterEmail, account: asked.requester, notify: wanted.tells(), message: message, warn: wanted.WarnOutside}
+		given := permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", Role: asked.role, EmailAddress: asked.requesterEmail},
+			account: asked.requester, notify: wanted.tells(), message: message, warn: wanted.WarnOutside}
 		if len(wanted.Role) > 0 {
 			given.Role = wanted.Role[0]
 		}

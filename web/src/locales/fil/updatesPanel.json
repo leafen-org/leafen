@@ -171,6 +171,8 @@
     "acknowledge": "Kumpirmahin",
     "deadlineAcknowledged": "Nakumpirma",
     "acknowledgeFailed": "Hindi makumpirma. Subukan muli.",
+    "appCallsLost_one": "{{count}} call ang hindi tumakbo",
+    "appCallsLost_other": "{{count}} na call ang hindi tumakbo",
     "addressFixes": "Mananatili kang naka-log in. I-update sa bagong address: {{list}}",
     "quickAddressCut": "Naputol: mga device at phone na naka-log in sa lumang address, mga imbitasyon at page link na ipinadala gamit ito, at mga agent sa labas. Ipadala sa mga tao ang bagong address, at device code mula sa Server → Mga User sa mga walang password; kokonekta muli ang mga agent. Ang fixed address na pinili sa Server → Access mula sa labas ay nananatiling pareho sa mga restart.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Kailangang idagdag sa provider ang bagong redirect URI ng server para sa login gamit ang <page>{{title}}</page>: hanggang hindi ito naidagdag, sa lumang address dumadaan ang mga login.",
       "appRevoked": "Binawi ng catalog nito ang <page>{{title}}</page> at huminto ito",
       "appStopped": "Patuloy na lumampas sa budget ang <page>{{title}}</page> kaya itinigil ito",
+      "appCallsLost": "<page>{{title}}</page> ay napatigil nang isang linggo, kaya ang mga webhook call na tinanggap nito ay hindi tumakbo at tinanggal",
       "appNotice": "Nagpadala ng abiso sa iyo ang <page>{{title}}</page>",
       "system": "<page>{{title}}</page>",
       "appRequest": "May humiling ng app na <page>{{title}}</page>",

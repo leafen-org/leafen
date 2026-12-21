@@ -3,15 +3,17 @@
 // in nowhere else, and each takes the same sign-in, its renewals and its end.
 import type { Session } from "./authWire.generated";
 import { changeKeptSignIn, followKeptSignIn } from "./keptSignIns";
-import { serverScopedName, serverScopedNameFor } from "./serverOrigin";
+import { serverScopedName } from "./serverOrigin";
 import { publishSessionGenerationReset } from "./sessionGeneration";
+import { OTHER_SESSIONS_KEY, SESSION_KEY } from "./sessionsOfProfiles";
+import { settleSignInsNotKept, standsIn, watchSignInsNotKept } from "./signInsNotKept";
 import { sameSessionSignIn, sameSignIn, sessionFromStored, tokenGeneration } from "./signInTokens";
-import { signInsFromDisk, signInsOffDisk, signInsToDisk } from "./signInsOnDisk";
+import { endSignInsLeftOpen } from "./signInsEnding";
+import { signInsFromDisk, signInsOffDisk, signInsToDisk, signInsUnread } from "./signInsOnDisk";
 
+export { signInsUnread } from "./signInsOnDisk";
+export { forgetSessionOf, OTHER_SESSIONS_KEY, SESSION_KEY, storedSessionOf } from "./sessionsOfProfiles";
 export { sameSessionSignIn, sessionFromStored, tokenSessionId } from "./signInTokens";
-
-const SESSION_KEY = "leafen:v2:session";
-const OTHER_SESSIONS_KEY = "leafen:v2:other-sessions";
 
 // The active server's sign-in, and the other accounts signed in on that server
 // beside it, the one used last at the end (the documents' lib/serverAccounts.ts).
@@ -23,7 +25,9 @@ const otherSessionsKey = () => serverScopedName(OTHER_SESSIONS_KEY);
 // page's storage. There `kept` names the profile the window's sign-ins are kept for and what the window last read or
 // wrote there.
 let memory: Map<string, string> | null = null;
-let kept: { profile: string; known: string } | null = null;
+let kept: KeptFor | null = null;
+/** `known`: undefined until what is kept there could be read. */
+type KeptFor = { profile: string; known: string | undefined };
 
 /** The other accounts a sign-in the app kept holds beside it. */
 export function otherSessionsIn(kept: Session | null): Session[] {
@@ -31,10 +35,16 @@ export function otherSessionsIn(kept: Session | null): Session[] {
   return Array.isArray(others) ? others.flatMap((other) => sessionFromStored(JSON.stringify(other)) ?? []) : [];
 }
 
+/** The sign-ins a value the app keeps holds: those beside the first, then the first. */
+function keptIn(value: string | null | undefined) {
+  const held = sessionFromStored(value ?? null);
+  return held ? [...otherSessionsIn(held), { ...held, otherSessions: undefined }] : [];
+}
+
 /**
  * Keeps the active server's sign-in in this window's memory only, starting from one the app kept, and, given the
- * profile the app keeps it for (with what it read there), each change goes back there (keptSignIns.ts) and the
- * window takes the accounts its other windows sign in or out beside its own. It starts in the one used last.
+ * profile the app keeps it for (with what it read there, none where it couldn't), each change goes back there
+ * (keptSignIns.ts) and the window takes the accounts its other windows sign in or out beside its own. It starts in the one used last.
  */
 export function keepSessionsInMemory(options: { initial?: Session | null; profile?: string; kept?: string } = {}): void {
   if (memory) return;
@@ -45,7 +55,7 @@ export function keepSessionsInMemory(options: { initial?: Session | null; profil
     memory.set(sessionKey(), JSON.stringify(first));
     if (others.length) memory.set(otherSessionsKey(), JSON.stringify(others));
   }
-  kept = options.profile ? { profile: options.profile, known: options.kept ?? "" } : null;
+  kept = options.profile ? { profile: options.profile, known: options.kept } : null;
   if (kept) followKeptChanges(kept);
   try {
     localStorage.removeItem(sessionKey());
@@ -56,9 +66,15 @@ export function keepSessionsInMemory(options: { initial?: Session | null; profil
 }
 
 let fromDisk: Promise<void> | null = null;
-/** The sign-ins this page starts with, taken from the disk where its storage lost them (signInsOnDisk.ts): once a page, before the first is read. */
-export function signInsRead(): Promise<void> {
-  return (fromDisk ??= memory ? Promise.resolve() : signInsFromDisk(sessionKey(), otherSessionsKey()).catch(() => undefined));
+/**
+ * The sign-ins this page starts with, taken from the disk where its storage lost them (signInsOnDisk.ts): once a page,
+ * before the first is read. A disk that keeps it waiting is waited for a moment; with `whole`, till it answers. Then
+ * the sign-outs here whose end the server didn't hear go to it (signInsEnding.ts).
+ */
+export function signInsRead(whole = false): Promise<void> {
+  fromDisk ??= (memory ? Promise.resolve() : signInsFromDisk(sessionKey(), otherSessionsKey()))
+    .finally(() => void endSignInsLeftOpen(() => [loadSession(), ...otherSessions()].flatMap((one) => one ?? [])));
+  return whole ? fromDisk.then(() => signInsUnread() ?? undefined) : fromDisk;
 }
 
 function storedValue(): string | null {
@@ -91,30 +107,35 @@ function storeOthers(others: Session[]): void {
   storeNamed(otherSessionsKey(), others.length ? JSON.stringify(others) : null);
 }
 
-// The app keeps a server's sign-ins as one secret: the active one's, with
-// the others in it (one used last stands in for an active one signed out).
-function keptValue(): string | null {
+// What the app keeps of this window's sign-ins: the account used last, with the others in it, the one used before it at
+// their end. That is this window's own (one used last stands in for an active one signed out), or the one given, where a
+// change is no switch: a window whose sign-in is only renewed leaves whose the server is, for the next start, as it was.
+// One standing in for its account's sign-in kept in `now` leaves that one there (signInsNotKept.ts).
+function keptValue(usedLast?: string, now?: string): string | null {
   const active = loadSession();
-  const others = otherSessions();
-  const first = active ?? others.at(-1);
+  const all = [...otherSessions(), ...(active ? [active] : [])].map((one) => (standsIn(one) && keptIn(now).find(({ user }) => user.id === one.user.id)) || one);
+  const first = all.find(({ user }) => user.id === usedLast) ?? all.at(-1);
   if (!first) return null;
-  const beside = active ? others : others.slice(0, -1);
+  const beside = all.filter((one) => one !== first);
   return JSON.stringify(beside.length ? { ...first, otherSessions: beside } : first);
 }
 
 // What the app keeps changed elsewhere — in another of its tabs, or by an agent's sign-in: this window goes on in its
-// own account, with every account kept there beside it.
-function takeKept(now: string): void {
-  const held = sessionFromStored(now);
+// own account, with every account kept there beside it. Read for the `first` time only now, the accounts this window was
+// signed in to meanwhile stay beside those too: it says whether there are any, which aren't kept yet.
+function takeKept(now: string, first: boolean): boolean {
   const active = loadSession();
-  const all = held ? [...otherSessionsIn(held), { ...held, otherSessions: undefined }] : [];
-  storeOthers(all.filter((other) => other.user.id !== active?.user.id));
+  const all = keptIn(now);
+  const meanwhile = first ? otherSessions().filter((other) => !all.some(({ user }) => user.id === other.user.id)) : [];
+  storeOthers([...all, ...meanwhile].filter((other) => other.user.id !== active?.user.id));
   // Its own sign-in renewed in another window takes the newer token, as a browser's tabs do (followSessionRenewals):
   // the server stops taking the older one a short while after the newer one is used.
   const renewed = active && all.find((other) => sameSignIn(other, active) && tokenGeneration(other.token) > tokenGeneration(active.token));
-  if (!active || !renewed) return;
-  storeValue(JSON.stringify({ ...active, token: renewed.token }));
-  window.dispatchEvent(new CustomEvent<Session>(SESSION_RENEWED_EVENT, { detail: { ...active, token: renewed.token } }));
+  if (active && renewed) {
+    storeValue(JSON.stringify({ ...active, token: renewed.token }));
+    window.dispatchEvent(new CustomEvent<Session>(SESSION_RENEWED_EVENT, { detail: { ...active, token: renewed.token } }));
+  }
+  return meanwhile.length > 0 || (first && active !== null && !all.some(({ user }) => user.id === active.user.id));
 }
 
 const othersWatchers = new Set<() => void>();
@@ -125,18 +146,33 @@ export function followOtherSessions(change: () => void): () => void {
   return () => { othersWatchers.delete(change); };
 }
 
+const usedWatchers = new Set<(userId: string) => void>();
+
+/** Calls `used` with the account another tab or window of the app switched to or added, where it isn't this window's own; returns the way to stop. */
+export function followAccountUsed(used: (userId: string) => void): () => void {
+  usedWatchers.add(used);
+  return () => { usedWatchers.delete(used); };
+}
+
 // Another tab or window of the app changed what it keeps: this window takes the accounts kept beside its own, read in
 // turn with its own changes, and the menu shows them when they are others than it showed.
-function followKeptChanges(into: { profile: string; known: string }): void {
+function followKeptChanges(into: KeptFor): void {
+  watchSignInsNotKept({ profile: into.profile, held: () => [loadSession(), ...otherSessions()].flatMap((one) => one ?? []), known: () => into.known, signInsIn: keptIn });
   followKeptSignIn(into.profile, () => {
     const before = otherSessions().map((other) => other.user.id).join(" ");
+    let used = "";
+    let read: string | undefined;
     void changeKeptSignIn(into.profile, (now) => {
-      if (kept === into && now !== undefined && now !== into.known) {
-        takeKept(now);
-        into.known = now;
-      }
-      return undefined;
-    }).then(() => {
+      if (kept !== into || now === undefined || now === into.known) return undefined;
+      const first = sessionFromStored(now)?.user.id ?? "";
+      if (into.known !== undefined && first !== sessionFromStored(into.known)?.user.id) used = first;
+      const more = takeKept(now, into.known === undefined);
+      into.known = read = now;
+      return more ? keptValue(undefined, now) : undefined;
+    }).then((after) => {
+      if (kept === into && after !== undefined) into.known = after;
+      settleSignInsNotKept(read, after);
+      if (used && used !== loadSession()?.user.id) for (const take of [...usedWatchers]) take(used);
       if (otherSessions().map((other) => other.user.id).join(" ") === before) return;
       for (const change of [...othersWatchers]) change();
     }, () => undefined);
@@ -144,27 +180,33 @@ function followKeptChanges(into: { profile: string; known: string }): void {
 }
 
 // In the app a change of the window's sign-ins starts from what the app keeps now and goes back there in one write,
-// after the changes before it (keptSignIns.ts). One whose write fails stays in the window, and its next change
-// writes it again; one that must be kept rejects instead.
+// after the changes before it (keptSignIns.ts). One whose write fails, or that couldn't read what is there, stays in the
+// window, and its next change writes it again; one that must be kept rejects instead.
 async function writeKept(apply: () => boolean, mustKeep = false): Promise<boolean> {
   const into = kept;
   if (!into) return apply();
   let applied = false;
   let failed = false;
+  let read: string | undefined;
+  let after: string | undefined;
   try {
-    const after = await changeKeptSignIn(into.profile, (now) => {
-      if (now !== undefined && now !== into.known) takeKept(now);
+    after = await changeKeptSignIn(into.profile, (now) => {
+      read = now;
+      if (now !== undefined && now !== into.known) takeKept(now, into.known === undefined);
+      const own = loadSession()?.user.id;
       try {
         applied = apply();
       } catch (error) {
         failed = true;
         throw error;
       }
-      return applied ? keptValue() : undefined;
+      return applied ? keptValue(now && own === loadSession()?.user.id ? sessionFromStored(now)?.user.id : undefined, now) : undefined;
     });
     if (after !== undefined) into.known = after;
   } catch (error) {
     if (failed || mustKeep) throw error;
+  } finally {
+    settleSignInsNotKept(read, after);
   }
   return applied;
 }
@@ -175,29 +217,6 @@ export function loadSession(): Session | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Another server profile's sign-in a packaged client keeps in the page's
- * storage, as that server's own page would, or null.
- */
-export function storedSessionOf(identity: string): Session | null {
-  try {
-    const value = localStorage.getItem(serverScopedNameFor(SESSION_KEY, identity));
-    return value ? (JSON.parse(value) as Session) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Forgets another server profile's sign-in kept in the page's storage. */
-export function forgetSessionOf(identity: string): void {
-  try {
-    localStorage.removeItem(serverScopedNameFor(SESSION_KEY, identity));
-  } catch {
-    // Nothing kept there to forget.
-  }
-  void signInsOffDisk(serverScopedNameFor(SESSION_KEY, identity));
 }
 
 function saveSessionValue(signedIn: Session | null): void {
@@ -235,19 +254,21 @@ async function withSessionWrite(write: () => boolean): Promise<boolean> {
   const scope = sessionKey();
   const applied = () => sessionKey() === scope && write();
   if (memory) return writeKept(applied);
-  // Answered once on the disk, which localStorage may not be for a minute (signInsOnDisk.ts).
-  const apply = async () => applied() && (await signInsToDisk(scope, otherSessionsKey()), true);
+  // Answered once on the disk, which localStorage may not be for a minute; told what was held before (signInsOnDisk.ts).
+  const held = () => [loadSession(), ...otherSessions()].flatMap((one) => one ?? []);
+  const toDisk = (before: Session[]) => signInsToDisk(scope, otherSessionsKey(), before);
+  const apply = async (before = held()) => applied() && (await toDisk(before), true);
   // Holders run without pausing, so the lock comes quickly; one that doesn't within the wait (a tab frozen holding
   // it) doesn't hold sign-in up: the write goes ahead (2026-10-17).
   if (window.navigator.locks) {
     const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(3_000) : undefined;
-    return window.navigator.locks.request(scope, signal ? { signal } : {}, apply)
+    return window.navigator.locks.request(scope, signal ? { signal } : {}, () => apply())
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "TimeoutError") return apply();
         throw error;
       });
   }
-  const database = await sessionWriteDatabase();
+  const database = await sessionWriteDatabase(), before = held();
   const done = await new Promise<boolean>((resolve, reject) => {
     const transaction = database.transaction("write", "readwrite");
     let result = false;
@@ -259,7 +280,7 @@ async function withSessionWrite(write: () => boolean): Promise<boolean> {
     transaction.oncomplete = () => resolve(result);
     transaction.onabort = () => reject(transaction.error ?? new Error("Session storage unavailable."));
   });
-  return done && (await signInsToDisk(scope, otherSessionsKey()), true);
+  return done && (await toDisk(before), true);
 }
 
 export function saveSession(session: Session | null, isCurrent: () => boolean = () => true): Promise<boolean> {
@@ -305,8 +326,7 @@ export async function keepSignInFor(profile: string, next: Session): Promise<Ses
   }
   await changeKeptSignIn(profile, (now) => {
     if (now === undefined) throw new Error("What the app keeps couldn't be read.");
-    const held = sessionFromStored(now);
-    const all = held ? [...otherSessionsIn(held), { ...held, otherSessions: undefined }] : [];
+    const all = keptIn(now);
     const others = all.filter((other) => other.user.id !== next.user.id);
     replaced = all.filter((other) => other.user.id === next.user.id && !sameSessionSignIn(other, next));
     return JSON.stringify(others.length ? { ...next, otherSessions: others } : next);

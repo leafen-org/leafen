@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AdministratorWorkspaceFile, AdministratorWorkspaceStoragePerson } from "@/administratorWire.generated";
@@ -92,7 +93,7 @@ export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }:
 
   async function remove(file: AdministratorWorkspaceFile) {
     const confirmed = await confirmAction({
-      message: t("workspaceContent.files.deleteMessage", { name: file.name }),
+      message: t("workspaceContent.files.deleteMessage", { name: fileNameInLine(file.name) }),
       detail: t(file.historyOnly ? "workspaceContent.files.deleteHistoryOnlyDetail" : "workspaceContent.files.deleteDetail"),
       confirmLabel: t("workspaceContent.files.delete"),
       danger: true,
@@ -125,7 +126,7 @@ export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }:
             <div key={file.id} className={own.item} data-admin-file={file.id}>
               <span className={own.itemText}>
                 {/* Its size stays whole however long its name (own.itemName). */}
-                <strong className={own.itemName}><span {...ownWords()}>{file.name}</span><span>{` · ${formatFileSize(file.size)}`}</span></strong>
+                <strong className={own.itemName}><span {...ownWords()}>{shownFileName(file.name)}</span><span>{` · ${formatFileSize(file.size)}`}</span></strong>
                 {/* Its page by name, an untitled one by what its kind is called (untitledPageDisplayTitle). */}
                 <span>{[file.createdByName, file.pageId ? titleWithClosedMentions(file.pageTitle, file.pageTitleSpans)
                   || untitledPageDisplayTitle(listedPageNameKind(file)) : "", date(file.createdAt)].filter(Boolean).join(" · ")}</span>

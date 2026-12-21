@@ -36,7 +36,7 @@ func (w *web) oauthClient(ctx context.Context, call *slackapi.Call) (store.App, 
 	if err != nil {
 		return app, found(err, "invalid_client_id")
 	}
-	if store.HashToken(secret) != store.HashToken(app.ClientSecret) {
+	if !app.ProvedBy(secret) {
 		return app, slackapi.Refuse("bad_client_secret")
 	}
 	return app, nil
@@ -132,7 +132,7 @@ func (w *web) rotationAnswer(ctx context.Context, data *store.Store, app store.A
 // secret — for a new pair; its first use also lets go the long-lived token it
 // was exchanged for.
 func (w *web) refreshAccess(ctx context.Context, call *slackapi.Call, app store.App, secret, unproved string) (slackapi.Result, error) {
-	if secret == "" || store.HashToken(secret) != store.HashToken(app.ClientSecret) {
+	if !app.ProvedBy(secret) {
 		return nil, slackapi.Refuse(unproved)
 	}
 	data := w.service.Data()
@@ -143,6 +143,9 @@ func (w *web) refreshAccess(ctx context.Context, call *slackapi.Call, app store.
 	kept, err := data.RefreshByValue(ctx, given)
 	if err != nil || kept.Token.App != app.ID {
 		return nil, slackapi.Refuse("invalid_refresh_token")
+	}
+	if kept.AppLevel {
+		return w.refreshAppLevel(ctx, data, app, given, kept)
 	}
 	access, refresh, err := w.rotate(ctx, data, kept.Token, kept.Bot, "", func(writer *store.Writer) error {
 		if taken, err := writer.RevokeToken(given, w.now()); err != nil {
@@ -162,8 +165,9 @@ func (w *web) refreshAccess(ctx context.Context, call *slackapi.Call, app store.
 	return w.rotationAnswer(ctx, data, app, kept.Token, kept.Bot, access, refresh)
 }
 
-// oauthExchange is oauth.v2.exchange: a rotating app's long-lived token
-// exchanged, once, for a rotating one and its refresh token.
+// oauthExchange is oauth.v2.exchange: a rotating app's long-lived token —
+// its bot's, a person's, or an app-level one — exchanged, once, for a
+// rotating one and its refresh token.
 func (w *web) oauthExchange(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	app, err := w.oauthClient(ctx, call)
 	if err != nil {
@@ -178,7 +182,7 @@ func (w *web) oauthExchange(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, slackapi.Refuse("missing_argument")
 	}
 	manifest := appdoc.Manifest{}
-	if json.Unmarshal([]byte(app.Manifest), &manifest) != nil || !manifest.Settings.Rotation {
+	if json.Unmarshal([]byte(app.Manifest), &manifest) != nil {
 		return nil, slackapi.Refuse("token_rotation_not_enabled")
 	}
 	kept, err := data.TokenByValue(ctx, legacy)
@@ -187,8 +191,10 @@ func (w *web) oauthExchange(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, slackapi.Refuse("invalid_token")
 	case kept.Revoked:
 		return nil, slackapi.Refuse("token_revoked")
-	case kept.Kind != "bot" && kept.Kind != "user":
+	case kept.Kind != "bot" && kept.Kind != "user" && kept.Kind != "app":
 		return nil, slackapi.Refuse("not_allowed_token_type")
+	case kept.Kind != "app" && !manifest.Settings.Rotation:
+		return nil, slackapi.Refuse("token_rotation_not_enabled")
 	case kept.Expires != 0:
 		return nil, slackapi.Refuse("token_already_exchanged")
 	}
@@ -196,6 +202,10 @@ func (w *web) oauthExchange(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, err
 	} else if done {
 		return nil, slackapi.Refuse("token_already_exchanged")
+	}
+	// An app's own long-lived token, as one that rotates its app-level tokens.
+	if kept.Kind == "app" {
+		return w.exchangeAppLevel(ctx, data, app, manifest, legacy, kept)
 	}
 	access, refresh, err := w.rotate(ctx, data, kept, kept.Kind == "bot", store.HashToken(legacy), nil)
 	if err != nil {

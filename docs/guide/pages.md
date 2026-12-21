@@ -33,9 +33,19 @@ are in [Page history](page-history.md).
 
 A new page opens with its title field ready and reads **New page** until it
 has a title. One made with **New** › **Page**, or with a **New page** shortcut
-that opens it in full, goes as you open another page if nothing was written
-in it or done to it (shared, moved, its link copied, commented on, given an
-icon or a cover) and no one else has it open; a page made any other way stays.
+that opens it in full, is a draft until you put something in it: your own
+sidebars list it under **Private**, but search, other people and connected
+agents don't see it yet. The first words you type in it, or an icon, a cover,
+a page inside it, a comment, a favorite or sharing, keep it. Opened another
+page while it still holds nothing — copying its link or opening its share
+window doesn't count — it goes and is listed nowhere, not even in the trash,
+unless you also opened it on another device you're signed in on, which may
+hold words it hasn't sent yet: then it goes to the trash, for its 30 days
+there, and what that device wrote while away from the server still reaches it
+there, to be seen when you restore it. A page made any other way stays. One
+left open in a tab that was closed, or written in while your device was away
+from the server, stays: a day later it counts as a page like any other.
+Leafen never deletes a draft on its own.
 
 ## Title, icon and cover
 
@@ -225,8 +235,9 @@ section in a new tab.
   `leafen_update_page` is the native endpoint's version.
 - `notion-move-pages` moves 1 to 100 pages; `notion-duplicate-page` copies
   one, and `notion-get-async-task` follows the copy.
-- `notion-fetch` and `leafen_fetch` read a page; `notion-page-view` gives the
-  address that opens it.
+- `notion-fetch` and `leafen_fetch` read a page, and a script reads its text
+  with `GET /pages/{pageId}/markdown`; `notion-page-view` gives the address that
+  opens it.
 - `notion-update-page-favorites` stars or unstars pages.
 - See the [MCP reference](../../MCP.md).
 

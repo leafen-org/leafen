@@ -9,15 +9,27 @@ import { keepView, keptView } from "./viewKept";
 import { importLine } from "./sheetImport";
 import { columnLines, deleteColumnLine, deleteRowLine, filterLine, freezeLines, rowLines, sortSheetLines } from "./sheetPlaces";
 import { showsLine } from "./sheetShows";
+import { sheetPagesDo } from "./sheetPages";
+import { sheetFormats } from "./sheetLocale";
 
 const is = (what: keyof Here) => (here: Here) => Boolean(here[what]);
 export const link: Do = (doing) => doing.link();
 const picture = (placement: "cell" | "overCells"): Do => (doing) =>
   doing.picture(({ base64, mime, name }) => doing.run("insert.picture", { base64, mime, alt: name, placement }));
 export const comment: Do = (doing) =>
-  doing.ask({ title: "insert.comment", fields: [{ name: "text", label: "ask.comment", kind: "lines" }], press: "ask.add", then: ({ text }) => doing.run("review.newComment", { text }) });
+  doing.ask({ title: "insert.comment", runs: "review.newComment", fields: [{ name: "text", label: "ask.comment", kind: "lines" }], press: "ask.add", then: ({ text }) => doing.run("review.newComment", { text }) });
 export const note: Do = (doing) => doing.note();
 
+
+/**
+ * Excel's keys for a chart, a table and a comment, which the engine answers by itself: the page does, as it does the
+ * lines for them, so that a protected sheet refuses them too (protectedSheet.ts). On a Mac it hears Control as Command.
+ */
+export const sheetKeys: { keys: string; do: Do }[] = [
+  { keys: "Alt+F1", do: (doing) => doing.run("insert.chart") },
+  ...["Mod+T", "Mod+L", "Ctrl+T", "Ctrl+L"].map((keys) => ({ keys, do: ((doing) => doing.run("insert.table")) as Do })),
+  ...["Mod+Shift+F2", "Ctrl+Shift+F2"].map((keys) => ({ keys, do: comment })),
+];
 
 /** A rule for the cells picked: which of them, and in what colour. */
 const rules: [MessageKey, object, boolean?][] = [
@@ -28,7 +40,7 @@ export const conditional: Line[] = [
   ...rules.map(([label, rule, asks]): Line => ({
     label,
     do: (doing) => doing.ask({
-      title: label,
+      title: label, runs: "home.conditionalFormat",
       fields: [
         ...(asks ? [{ name: "value", label: "ask.value" as const }] : []),
         { name: "preset", label: "ask.colour", kind: "choice", value: "lightRedFillDarkRedText", choices: (["lightRedFillDarkRedText", "yellowFill", "greenFill", "redText"] as const).map((value) => ({ value, label: t(`preset.${value}`) })) },
@@ -50,30 +62,34 @@ const splits = ([["split.comma", ","], ["split.semicolon", ";"], ["split.space",
 
 const number = (label: MessageKey, format: string, hint: string): Line =>
   runs(label, "home.numberFormat", format.startsWith("=") ? { code: format.slice(1) } : { format }, { hint, on: (here) => here.style === (format.startsWith("=") ? format.slice(1) : format) });
-const numbers: Line[] = [
-  number("number.automatic", "General", ""),
-  number("number.text", "Text", ""),
-  "line",
-  number("number.number", "=#,##0.00", "1,000.12"),
-  number("number.percent", "=0.00%", "10.12%"),
-  number("number.scientific", "=0.00E+00", "1.01E+03"),
-  "line",
-  number("number.accounting", "Accounting", "(1,000.12)"),
-  number("number.financial", "=#,##0.00;(#,##0.00)", "(1,000.12)"),
-  number("number.currency", '="₩"#,##0.00', "₩1,000.12"),
-  number("number.currencyRounded", '="₩"#,##0', "₩1,000"),
-  "line",
-  number("number.date", "=yyyy. m. d", "2008. 9. 26"),
-  number("number.time", "=h:mm:ss AM/PM", "3:59:00 PM"),
-  number("number.dateTime", "=yyyy. m. d h:mm:ss", "2008. 9. 26 15:59:00"),
-  number("number.duration", "=[h]:mm:ss", "24:01:00"),
-  "line",
-  {
-    label: "number.custom",
-    do: (doing) => doing.ask({ title: "number.custom", fields: [{ name: "code", label: "ask.numberFormat", placeholder: "#,##0.0" }], press: "ask.apply", then: ({ code }) => doing.run("home.numberFormat", { code }) }),
-  },
-  runs("number.more", "home.formatCells", undefined, { keys: "Mod+1" }),
-];
+// The lines' samples, and the accounting, currency, date and time formats, as the workbook's locale writes them (sheetLocale.ts), whatever language the screens speak.
+const numbers = (): Line[] => {
+  const { accounting, currency, currencyRounded, date, time, dateTime, samples } = sheetFormats();
+  return [
+    number("number.automatic", "General", ""),
+    number("number.text", "Text", ""),
+    "line",
+    number("number.number", "=#,##0.00", samples.number),
+    number("number.percent", "=0.00%", samples.percent),
+    number("number.scientific", "=0.00E+00", samples.scientific),
+    "line",
+    number("number.accounting", `=${accounting}`, samples.accounting),
+    number("number.financial", "=#,##0.00;(#,##0.00)", samples.financial),
+    number("number.currency", `=${currency}`, samples.currency),
+    number("number.currencyRounded", `=${currencyRounded}`, samples.currencyRounded),
+    "line",
+    number("number.date", `=${date}`, samples.date),
+    number("number.time", `=${time}`, samples.time),
+    number("number.dateTime", `=${dateTime}`, samples.dateTime),
+    number("number.duration", "=[h]:mm:ss", "24:01:00"),
+    "line",
+    {
+      label: "number.custom",
+      do: (doing) => doing.ask({ title: "number.custom", fields: [{ name: "code", label: "ask.numberFormat", placeholder: "#,##0.0" }], press: "ask.apply", then: ({ code }) => doing.run("home.numberFormat", { code }) }),
+    },
+    runs("number.more", "home.formatCells", undefined, { keys: "Mod+1" }),
+  ];
+};
 const aligns: Line[] = [
   runs("format.left", "home.alignLeft", undefined, { on: (here) => here.align === "Left" }),
   runs("format.center", "home.alignCenter", undefined, { on: (here) => here.align === "Center" }),
@@ -124,8 +140,12 @@ export const sheetMenus: Menu[] = [
     blank: "kind.spreadsheets",
     formats: [
       { label: "format.xlsx", do: ({ page }) => page.download() },
+      // As the original's: the workbook as an OpenDocument spreadsheet, made of it here (ods/odsOf.ts).
+      { label: "format.ods", do: ({ page }) => page.download("ods") },
       { label: "format.pdfSheet", do: ({ asPdf }) => asPdf("keep") },
-      ...(["html", "csv", "tsv"] as const).map((format): Line => ({ label: `format.${format}`, do: ({ keep }) => keep("file.saveBytes", { format }, format) })),
+      // As the original's: the web page a zip of every sheet's page (sheetPages.ts); the values the sheet shown's.
+      { label: "format.html", do: sheetPagesDo },
+      ...(["csv", "tsv"] as const).map((format): Line => ({ label: `format.${format}`, do: ({ keep }) => keep("file.saveBytes", { format }, format) })),
     ],
     setup: runs("menu.pageSetup", "pageLayout.pageSetup"),
     // New › Table, as the original's: a new spreadsheet with a table in it.
@@ -288,7 +308,8 @@ export const sheetTools: Tool[] = [
   { icon: "paint", label: "tool.paint", do: (doing) => doing.run("edit.formatPainter") },
   { shown: (here) => `${typeof here.view.zoom === "number" ? here.view.zoom : 100}%`, label: "view.zoom", width: 75, lines: zooms },
   "line",
-  { icon: "currency", label: "number.currency", do: (doing) => doing.run("home.numberFormat", { code: '"₩"#,##0' }) },
+  // As the original's button: the locale's currency, as Format › Number › Currency puts it in.
+  { icon: "currency", label: "number.currency", do: (doing) => doing.run("home.numberFormat", { code: sheetFormats().currency }) },
   { icon: "percent", label: "number.percent", do: (doing) => doing.run("home.percent") },
   { icon: "fewer", label: "number.fewer", do: (doing) => doing.run("home.decreaseDecimal") },
   { icon: "further", label: "number.further", do: (doing) => doing.run("home.increaseDecimal") },

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-storage",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["storage.users"] }
+  ],
+  "methods": [
+    { "goName": "storageGet", "tsName": "get", "name": "storage.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/storage" }, "answer": "StorageUse" },
+    { "goName": "storageUsers", "tsName": "users", "name": "storage.users", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/storage/users" }, "answer": "StorageUserList" }
+  ],
+  "records": [
+    {
+      "goName": "storageUseWire",
+      "tsName": "StorageUse",
+      "about": "What the drive takes of the storage, as the admin console's storage page\nsays it, Leafen's: all of it, people's own files and shared drives'.",
+      "fields": [
+        { "goName": "UsageBytes", "jsonName": "usageBytes", "goType": "int64", "tsType": "number" },
+        { "goName": "UserBytes", "jsonName": "userBytes", "goType": "int64", "tsType": "number" },
+        { "goName": "SharedDriveBytes", "jsonName": "sharedDriveBytes", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "storageUserListWire",
+      "tsName": "StorageUserList",
+      "about": "The people whose files take the most first, a page at a time, or those\nasked for by userId; written field by field in this order.",
+      "fields": [
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Users", "jsonName": "users", "goType": "[]storageUserWire", "tsType": "StorageUser[]" }
+      ]
+    },
+    {
+      "goName": "storageUserWire",
+      "tsName": "StorageUser",
+      "about": "What one person's own files take, and the most they may where their\nunit limits it; written field by field in this order.",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "emailAddress", "goType": "string", "tsType": "string" },
+        { "goName": "Photo", "jsonName": "photoLink", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Usage", "jsonName": "usageBytes", "goType": "int64", "tsType": "number" },
+        { "goName": "Items", "jsonName": "itemCount", "goType": "int64", "tsType": "number" },
+        { "goName": "Limit", "jsonName": "limitBytes", "goType": "*int64", "tsType": "number", "optional": true }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 package store
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Within is the file as a call confined to one workspace of an organization
 // reads it: an app's token is of the workspace the app was installed in, as
@@ -12,11 +15,31 @@ import "strings"
 // (readableSet, readableCheck) keeps to it, so every way to a conversation,
 // its messages and its files does. "" is the whole file, as it is.
 func (store *Store) Within(workspace string) *Store {
-	if workspace == "" || workspace == store.within {
+	if workspace == "" {
+		return store
+	}
+	return store.WithinAny([]string{workspace})
+}
+
+// WithinAny is the file as a call confined to some workspaces of an
+// organization reads it — those an installation over the whole of it is
+// added to (Installation.Teams) —, as Within one of them; of none, it finds
+// only what is placed in none or in the whole organization.
+func (store *Store) WithinAny(workspaces []string) *Store {
+	quoted := []string{}
+	for _, one := range slices.Sorted(slices.Values(workspaces)) {
+		quoted = append(quoted, "'"+strings.ReplaceAll(one, "'", "''")+"'")
+	}
+	// No workspace is named '': a list of none matches none.
+	list := strings.Join(quoted, ", ")
+	if list == "" {
+		list = "''"
+	}
+	if list == store.within {
 		return store
 	}
 	view := *store
-	view.within = workspace
+	view.within = list
 	return &view
 }
 
@@ -26,10 +49,9 @@ func (store *Store) placedWithin(alias string) string {
 	if store.within == "" {
 		return ""
 	}
-	place := "'" + strings.ReplaceAll(store.within, "'", "''") + "'"
 	return ` AND (` + alias + `.org_wide = 1
 		OR NOT EXISTS (SELECT 1 FROM conversation_workspaces AS pw WHERE pw.conversation = ` + alias + `.pk)
-		OR EXISTS (SELECT 1 FROM conversation_workspaces AS pw WHERE pw.conversation = ` + alias + `.pk AND pw.workspace = ` + place + `))`
+		OR EXISTS (SELECT 1 FROM conversation_workspaces AS pw WHERE pw.conversation = ` + alias + `.pk AND pw.workspace IN (` + store.within + `)))`
 }
 
 // readableHere is readableCheck as the file is read: of the conversation at

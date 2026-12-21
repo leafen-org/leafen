@@ -26,6 +26,7 @@ var unenforcedOrganizationPolicyQueries = []struct{ key, table, where string }{
 	{"guestTwoStep", "leafen_organization_guest_mfa_workspaces", "1 = 1"},
 	{"passwordTwoStep", "leafen_organization_sign_in_policies", "1 = 1"},
 	{"singleSignOn", "leafen_saml_providers", "[[enabled]] = 1 AND [[enforcement]] != 'optional'"},
+	{"singleSignOn", oidcProvidersTable, "[[enabled]] = 1 AND [[enforcement]] != 'optional'"},
 	{"managedAccounts", "leafen_managed_user_policies",
 		"([[profile_changes]] = 0 OR [[external_workspaces]] = 0 OR [[session_duration_hours]] < 4320) AND " +
 			"EXISTS (" + ssoConnectionDomainsSQL("{{leafen_managed_user_policies}}.[[connection_id]]") + ")"},
@@ -55,7 +56,9 @@ func unenforcedOrganizationPolicies(app core.App) ([]administratorUnenforcedPoli
 		if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{` + query.table + `}} WHERE ` + query.where).Row(&count); err != nil {
 			return nil, err
 		}
-		if count > 0 {
+		if last := len(policies) - 1; count > 0 && last >= 0 && policies[last].Key == query.key {
+			policies[last].Count += count
+		} else if count > 0 {
 			policies = append(policies, administratorUnenforcedPolicy{Key: query.key, Count: count})
 		}
 	}

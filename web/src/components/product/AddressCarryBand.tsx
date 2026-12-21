@@ -15,6 +15,7 @@ const FAILURE_KEYS = {
   unproven: "serverMoved.carry.failure.unproven",
   locked: "serverMoved.carry.failure.locked",
   services: "serverMoved.carry.failure.services",
+  "services-unknown": "serverMoved.carry.failure.servicesUnknown",
   unsent: "serverMoved.carry.failure.unsent",
   failed: "serverMoved.carry.failure.failed",
 } as const;

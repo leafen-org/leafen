@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listedPageIcon, PageIconGlyph } from "@/components/page/PageIcon";
@@ -48,7 +49,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
                 </span>
                 <span className={styles.activityPage}>
                   <PageIconGlyph page={listedPageIcon(pagesById[row.pageId], row.label)} size={16} emojiBox={18} />
-                  <span className={styles.activityTitle}>{row.label.title || untitledPageDisplayTitle(listedPageNameKind(row.label))}</span>
+                  <span className={styles.activityTitle}>{titleWithClosedMentions(row.label.title) || untitledPageDisplayTitle(listedPageNameKind(row.label))}</span>
                 </span>
                 <span className={styles.activityTime}>{shortAgo(row.at, t)}</span>
               </button>
@@ -75,7 +76,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
               <button key={page.pageId} type="button" className={styles.galleryCard} data-person-page={page.pageId}
                 onClick={() => pushRoute(pageHref(page.pageId))}>
                 <span className={styles.galleryPreview}><PageIconGlyph page={listedPageIcon(pagesById[page.pageId], page)} size={22} emojiBox={24} /></span>
-                <span className={styles.galleryTitle}>{page.title || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
+                <span className={styles.galleryTitle}>{titleWithClosedMentions(page.title) || untitledPageDisplayTitle(listedPageNameKind(page))}</span>
                 <span className={styles.galleryFoot}>
                   <PersonAvatar userId={profile.userId} avatar={profile.avatar} name={profile.displayName} size={16} />
                   {relativeAgoLabel(page.editedAt)}

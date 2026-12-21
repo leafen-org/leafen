@@ -181,6 +181,9 @@
     "acknowledge": "Reconhecer",
     "deadlineAcknowledged": "Confirmado",
     "acknowledgeFailed": "Não foi possível confirmar. Tente novamente.",
+    "appCallsLost_one": "{{count}} chamada não executada",
+    "appCallsLost_many": "{{count}} chamadas não executadas",
+    "appCallsLost_other": "{{count}} chamadas não executadas",
     "addressFixes": "Você continua conectado. Atualize para o novo endereço: {{list}}",
     "quickAddressCut": "Desconectado: dispositivos e celulares conectados no endereço antigo, convites e links de páginas enviados com ele, e agentes externos. Envie o novo endereço às pessoas e, para quem não tem senha, um código de dispositivo em Servidor → Usuários; os agentes se conectam novamente. Um endereço fixo escolhido em Servidor → Acesso de fora continua o mesmo entre reinicializações.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "O login com <page>{{title}}</page> precisa que o novo URI de redirecionamento do servidor seja adicionado no provedor: até lá, os logins passam pelo endereço antigo",
       "appRevoked": "<page>{{title}}</page> foi revogado pelo seu catálogo e interrompido",
       "appStopped": "<page>{{title}}</page> continuou excedendo seu orçamento e foi interrompido",
+      "appCallsLost": "<page>{{title}}</page> ficou parada por uma semana, então as chamadas de webhook que ela havia recebido nunca foram executadas e foram removidas",
       "appNotice": "<page>{{title}}</page> enviou um aviso para você",
       "system": "<page>{{title}}</page>",
       "appRequest": "Alguém solicitou o app <page>{{title}}</page>",

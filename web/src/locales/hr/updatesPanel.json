@@ -181,6 +181,9 @@
     "acknowledge": "Potvrdi",
     "deadlineAcknowledged": "Potvrđeno",
     "acknowledgeFailed": "Nije moguće potvrditi. Pokušajte ponovno.",
+    "appCallsLost_one": "{{count}} poziv nije izvršen",
+    "appCallsLost_few": "{{count}} poziva nisu izvršena",
+    "appCallsLost_other": "{{count}} poziva nije izvršeno",
     "addressFixes": "Ostat ćete prijavljeni. Ažurirajte na novu adresu: {{list}}",
     "quickAddressCut": "Prekinuto: uređaji i telefoni prijavljeni na staroj adresi, pozivnice i poveznice na stranice poslane s njom te vanjski agenti. Pošaljite ljudima novu adresu, a onima bez lozinke kôd uređaja iz odjeljka Poslužitelj → Korisnici; agenti se ponovno povezuju. Fiksna adresa odabrana u odjeljku Poslužitelj → Pristup izvana ostaje ista kroz ponovna pokretanja.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "Prijava putem <page>{{title}}</page> zahtijeva da se novi URI za preusmjeravanje poslužitelja doda kod pružatelja: do tada prijave idu preko stare adrese",
       "appRevoked": "Aplikacija <page>{{title}}</page> opozvana je od strane svog kataloga i zaustavljena",
       "appStopped": "Aplikacija <page>{{title}}</page> stalno je premašivala svoj proračun i zaustavljena je",
+      "appCallsLost": "Stranica <page>{{title}}</page> bila je zaustavljena na tjedan dana, pa webhook pozivi koje je primila nikad nisu izvršeni i izbrisani su",
       "appNotice": "Aplikacija <page>{{title}}</page> poslala vam je obavijest",
       "system": "<page>{{title}}</page>",
       "appRequest": "Netko je zatražio aplikaciju <page>{{title}}</page>",

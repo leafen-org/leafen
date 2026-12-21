@@ -22,7 +22,8 @@ export function dates(from: string, to: string) {
   return { value: `${from}/${to}`, shown: from && to ? `${day(from)} – ${day(to)}` : from ? t("admin.filter.after", { date: day(from) }) : t("admin.filter.before", { date: day(to) }) };
 }
 
-export function Filters({ filters, on, change, notify }: { filters: Filter[]; on: Filtered; change: (on: Filtered) => void; notify: Notify }) {
+/** `menu`: the original's other look, a "Add a filter ▾" text button over its page's table, not a chip inside a box. */
+export function Filters({ filters, on, change, notify, menu }: { filters: Filter[]; on: Filtered; change: (on: Filtered) => void; notify: Notify; menu?: boolean }) {
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const open = filters.find((filter) => filter.id === editing);
@@ -31,7 +32,7 @@ export function Filters({ filters, on, change, notify }: { filters: Filter[]; on
   // A choice is said by its option's name once the options are read, as a filter that came with the page before them.
   const said = (filter: Filter) => (filter.kind === "choice" && filter.options.find((option) => option.value === on[filter.id].value)?.label) || on[filter.id].shown;
   return (
-    <div className="ac-filters">
+    <div className={`ac-filters${menu ? " bare" : ""}`}>
       {filters.filter((filter) => on[filter.id] || filter.id === editing).map((filter) => (
         <span key={filter.id} className="ac-filter">
           <button aria-expanded={editing === filter.id} onClick={() => setEditing(filter.id)}>{t(filter.label)}{on[filter.id] && `: ${said(filter)}`}</button>
@@ -43,10 +44,10 @@ export function Filters({ filters, on, change, notify }: { filters: Filter[]; on
         </span>
       ))}
       {left.length > 0 && (
-        <button className="ac-filter add" aria-haspopup="menu" onClick={(event) => {
+        <button className={menu ? "text-button ac-filter-menu" : "ac-filter add"} aria-haspopup="menu" onClick={(event) => {
           const at = event.currentTarget.getBoundingClientRect();
           setAdding({ x: at.left, y: at.bottom + 4 });
-        }}><Icon name="plus" size={16} />{t("admin.filter.add")}</button>
+        }}>{menu ? <>{t("admin.filter.add")}<Icon name="drop" size={20} /></> : <><Icon name="plus" size={16} />{t("admin.filter.add")}</>}</button>
       )}
       <span className="grow" />
       {Object.keys(on).length > 0 && <button className="text-button" onClick={() => (change({}), setEditing(null))}>{t("admin.filter.clear")}</button>}

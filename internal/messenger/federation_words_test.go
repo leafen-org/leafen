@@ -209,7 +209,7 @@ func serverOf(t *testing.T, service *Service) string {
 // through the same door as every request to it.
 func TestCanvasPassAddress(t *testing.T) {
 	_, service := serverWith(t)
-	service.web.seenOrigin.Store("http://here.test")
+	service.web.seenOrigin.Store("https://here.test")
 	var asked []string
 	service.web.appClient = newAppClient(func(address netip.Addr) bool {
 		asked = append(asked, address.String())

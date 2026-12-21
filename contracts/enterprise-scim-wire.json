@@ -5,10 +5,15 @@
     { "goName": "scimMaxBodyBytes", "tsName": "bodyBytes", "value": 1048576 },
     { "goName": "scimMaxPageSize", "tsName": "pageSize", "value": 100 },
     { "goName": "scimMaxPatchOperations", "tsName": "patchOperations", "value": 50 },
-    { "goName": "scimMaxTokenLabelRunes", "tsName": "tokenLabelRunes", "value": 128 }
+    { "goName": "scimMaxTokenLabelRunes", "tsName": "tokenLabelRunes", "value": 128 },
+    { "goName": "ssoGroupsClaimNameRunes", "tsName": "claimNameRunes", "value": 200 },
+    { "goName": "ssoGroupsClaimPrefixRunes", "tsName": "claimPrefixRunes", "value": 200 },
+    { "goName": "ssoGroupsClaimValidDaysDefault", "tsName": "claimValidDaysDefault", "value": 180 },
+    { "goName": "ssoGroupsClaimValidDaysMost", "tsName": "claimValidDaysMost", "value": 365 }
   ],
   "errors": [
     { "goName": "errorCodeSCIMConfigurationInvalid", "tsName": "configurationInvalid", "value": "LEAFEN_SCIM_CONFIGURATION_INVALID" },
+    { "goName": "errorCodeSSOGroupsClaimInvalid", "tsName": "groupsClaimInvalid", "value": "LEAFEN_SSO_GROUPS_CLAIM_INVALID" },
     { "goName": "errorCodeSCIMTokenInvalid", "tsName": "tokenInvalid", "value": "LEAFEN_SCIM_TOKEN_INVALID" },
     { "goName": "errorCodeSCIMTokenNotFound", "tsName": "tokenNotFound", "value": "LEAFEN_SCIM_TOKEN_NOT_FOUND" },
     { "goName": "errorCodeSCIMOperationConflict", "tsName": "operationConflict", "value": "LEAFEN_SCIM_OPERATION_CONFLICT" },
@@ -35,6 +40,45 @@
       "tsValuesName": "scimDeprovisionActionValues",
       "values": [
         { "goName": "scimDeprovisionDeactivate", "tsName": "deactivate", "value": "deactivate" }
+      ]
+    },
+    {
+      "tsName": "SSODirectoryProblemCode",
+      "tsValuesName": "ssoDirectoryProblemCodeValues",
+      "values": [
+        { "goName": "ssoProblemRequestRefused", "tsName": "requestRefused", "value": "request_refused" },
+        { "goName": "ssoProblemTokenRevoked", "tsName": "tokenRevoked", "value": "token_revoked" },
+        { "goName": "ssoProblemTokenExpired", "tsName": "tokenExpired", "value": "token_expired" },
+        { "goName": "ssoProblemSCIMOff", "tsName": "scimOff", "value": "scim_off" },
+        { "goName": "ssoProblemClaimMissing", "tsName": "claimMissing", "value": "claim_missing" },
+        { "goName": "ssoProblemClaimOverage", "tsName": "claimOverage", "value": "claim_overage" },
+        { "goName": "ssoProblemClaimUnreadable", "tsName": "claimUnreadable", "value": "claim_unreadable" },
+        { "goName": "ssoProblemClaimNameTaken", "tsName": "claimNameTaken", "value": "claim_name_taken" },
+        { "goName": "ssoProblemUserinfoUnanswered", "tsName": "userinfoUnanswered", "value": "userinfo_unanswered" },
+        { "goName": "ssoProblemUserinfoUnreadable", "tsName": "userinfoUnreadable", "value": "userinfo_unreadable" },
+        { "goName": "ssoProblemUserinfoOther", "tsName": "userinfoOther", "value": "userinfo_other_person" }
+      ]
+    },
+    {
+      "tsName": "CompanyGroupChangeKind",
+      "tsValuesName": "companyGroupChangeKindValues",
+      "values": [
+        { "goName": "companyGroupMade", "tsName": "made", "value": "made" },
+        { "goName": "companyGroupRenamed", "tsName": "renamed", "value": "renamed" },
+        { "goName": "companyGroupDeleted", "tsName": "deleted", "value": "deleted" },
+        { "goName": "companyGroupJoined", "tsName": "joined", "value": "joined" },
+        { "goName": "companyGroupLeft", "tsName": "left", "value": "left" },
+        { "goName": "companyGroupTakenOver", "tsName": "takenOver", "value": "taken_over" }
+      ]
+    },
+    {
+      "tsName": "CompanyGroupChangeSource",
+      "tsValuesName": "companyGroupChangeSourceValues",
+      "values": [
+        { "goName": "companyGroupChangeBySCIM", "tsName": "directory", "value": "scim" },
+        { "goName": "companyGroupChangeByClaim", "tsName": "signIn", "value": "claim" },
+        { "goName": "companyGroupChangeByAdmin", "tsName": "administrator", "value": "admin" },
+        { "goName": "companyGroupChangeByExpiry", "tsName": "expiry", "value": "expiry" }
       ]
     },
     {
@@ -77,6 +121,79 @@
       ]
     },
     {
+      "goName": "ssoDirectoryProblemResponse",
+      "tsName": "SSODirectoryProblem",
+      "fields": [
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "SSODirectoryProblemCode" },
+        { "goName": "Operation", "jsonName": "operation", "goType": "string", "tsType": "string" },
+        { "goName": "Detail", "jsonName": "detail", "goType": "string", "tsType": "string" },
+        { "goName": "Times", "jsonName": "times", "goType": "int", "tsType": "number" },
+        { "goName": "FirstAt", "jsonName": "firstAt", "goType": "int64", "tsType": "number" },
+        { "goName": "LastAt", "jsonName": "lastAt", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "scimCheckResponse",
+      "tsName": "SCIMCheck",
+      "fields": [
+        { "goName": "LastReceivedAt", "jsonName": "lastReceivedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "People", "jsonName": "people", "goType": "int", "tsType": "number" },
+        { "goName": "PeopleOff", "jsonName": "peopleOff", "goType": "int", "tsType": "number" },
+        { "goName": "Groups", "jsonName": "groups", "goType": "int", "tsType": "number" },
+        { "goName": "Problems", "jsonName": "problems", "goType": "[]ssoDirectoryProblemResponse", "tsType": "SSODirectoryProblem[]" }
+      ]
+    },
+    {
+      "goName": "ssoGroupsClaimInput",
+      "tsName": "SSOGroupsClaimInput",
+      "fields": [
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Claim", "jsonName": "claim", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Prefix", "jsonName": "prefix", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ValidDays", "jsonName": "validDays", "goType": "*int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "ssoGroupsClaimResponse",
+      "tsName": "SSOGroupsClaim",
+      "fields": [
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "InUse", "jsonName": "inUse", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Claim", "jsonName": "claim", "goType": "string", "tsType": "string" },
+        { "goName": "Prefix", "jsonName": "prefix", "goType": "string", "tsType": "string" },
+        { "goName": "ValidDays", "jsonName": "validDays", "goType": "int", "tsType": "number" },
+        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
+        { "goName": "LastReceivedAt", "jsonName": "lastReceivedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "Groups", "jsonName": "groups", "goType": "int", "tsType": "number" },
+        { "goName": "Problems", "jsonName": "problems", "goType": "[]ssoDirectoryProblemResponse", "tsType": "SSODirectoryProblem[]" }
+      ]
+    },
+    {
+      "goName": "companyGroupChangeResponse",
+      "tsName": "CompanyGroupChange",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Change", "jsonName": "change", "goType": "string", "tsType": "CompanyGroupChangeKind" },
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "CompanyGroupChangeSource" },
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UserName", "jsonName": "userName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "UserEmail", "jsonName": "userEmail", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ActorID", "jsonName": "actorId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ActorName", "jsonName": "actorName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ActorEmail", "jsonName": "actorEmail", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Detail", "jsonName": "detail", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "companyGroupChangeListResponse",
+      "tsName": "CompanyGroupChangeList",
+      "fields": [
+        { "goName": "Changes", "jsonName": "changes", "goType": "[]companyGroupChangeResponse", "tsType": "CompanyGroupChange[]" },
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
       "goName": "scimConfigurationResponse",
       "tsName": "SCIMConfiguration",
       "fields": [
@@ -84,7 +201,8 @@
         { "goName": "ProvisioningMode", "jsonName": "provisioningMode", "goType": "string", "tsType": "SCIMProvisioningMode" },
         { "goName": "DeprovisionAction", "jsonName": "deprovisionAction", "goType": "string", "tsType": "SCIMDeprovisionAction" },
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
-        { "goName": "Tokens", "jsonName": "tokens", "goType": "[]scimTokenMetadata", "tsType": "SCIMTokenMetadata[]" }
+        { "goName": "Tokens", "jsonName": "tokens", "goType": "[]scimTokenMetadata", "tsType": "SCIMTokenMetadata[]" },
+        { "goName": "Check", "jsonName": "check", "goType": "scimCheckResponse", "tsType": "SCIMCheck" }
       ]
     },
     {

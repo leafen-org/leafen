@@ -1,0 +1,214 @@
+/* A channel's Workflows tab (ChannelWorkflows.tsx), as Slack's: each list
+   under its heading — 13 bold over what it is for, its "add" at the right —
+   its lines one box of rows 72 high, 16 in, rounded 12, a line between them;
+   ▷ and ⋮ of 32 in a box of their own at each line's end. The cards while a
+   list is empty — both with neither — are workflow.css's (.m-wf-offer), 24
+   apart. */
+.m-wf-page.m-wf-channel {
+  padding-inline: 34px;
+}
+.m-wf-section {
+  margin-top: 28px;
+}
+.m-wf-channel .m-wf-section + .m-wf-section,
+.m-wf-channel .m-wf-section + .m-wf-offer,
+.m-wf-channel .m-wf-offer + .m-wf-section,
+.m-wf-channel .m-wf-offer + .m-wf-offer {
+  margin-top: 24px;
+}
+.m-wf-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: var(--m-icon);
+  font: 400 13px/16.25px var(--m-font);
+}
+.m-wf-section-head > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.m-wf-section-head strong {
+  font-weight: 700;
+}
+.m-wf-section-head small {
+  font: inherit;
+}
+.m-wf-section-head > .m-link-button {
+  flex: none;
+  color: var(--m-action-link);
+  font: 700 13px/16.25px var(--m-font);
+}
+.m-wf-section-lines {
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-wf-listed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+.m-wf-listed + .m-wf-listed {
+  border-top: 1px solid var(--m-line);
+}
+.m-wf-listed .m-wf-picture,
+.m-wf-listed .m-avatar {
+  border-radius: 12px;
+}
+.m-wf-listed-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+}
+.m-wf-listed-words strong {
+  overflow: hidden;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-wf-listed-words small {
+  overflow: hidden;
+  color: var(--m-text-dim);
+  font: 400 13px/16.25px var(--m-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-wf-listed-tools {
+  display: flex;
+  flex: none;
+  padding: 4px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--m-line);
+}
+.m-wf-listed-tools .m-icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.m-wf-channel .m-wf-offer {
+  margin-top: 28px;
+}
+.m-wf-channel .m-wf-offer-mark {
+  border-radius: 12px;
+  background: var(--m-raised);
+}
+.m-wf-channel .m-wf-offer small {
+  line-height: 16.25px;
+}
+.m-wf-channel .m-wf-offer > .m-outline {
+  border-color: var(--m-divider);
+}
+
+/* The message box while the conversation features workflows (FeaturedBox.tsx),
+   as Slack's: in its place a box 12 in, rounded 12, 24 above the pane's foot
+   as the box to write in, its buttons 36 high 8 apart — one alone green — and
+   "메시지 보내기" at its end; opened, the buttons in a row above the box to
+   write in, with ✕. */
+.m-featured-box {
+  flex: none;
+  margin: 0 20px 24px;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-raised);
+}
+.m-featured-writing {
+  flex: none;
+  margin: 0 20px 24px;
+}
+.m-featured-strip {
+  padding: 12px;
+  border: 1px solid var(--m-row-line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--m-view);
+}
+.m-featured-writing > .m-composer {
+  margin: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.m-featured-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.m-featured-row > .m-green,
+.m-featured-row > .m-outline {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 320px;
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px;
+  font: 700 15px var(--m-font);
+}
+.m-featured-row > .m-green {
+  background: var(--m-primary);
+}
+.m-featured-row > .m-outline {
+  border-color: var(--m-divider);
+  background: var(--m-view);
+}
+.m-featured-row > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-featured-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding-inline: 4px;
+  color: var(--m-text);
+}
+.m-featured-count > span {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--m-sidebar-selected);
+  color: var(--m-on-accent);
+  font: 700 12px var(--m-font);
+}
+.m-menu.m-featured-past {
+  box-sizing: border-box;
+  width: 300px;
+}
+.m-featured-past button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-featured-tail {
+  display: flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+.m-featured-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px;
+  color: var(--m-icon);
+  font: 700 15px var(--m-font);
+}
+.m-featured-write:hover {
+  background: var(--m-hover);
+}
+.m-featured-strip .m-icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}

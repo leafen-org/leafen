@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-presence",
+  "methods": [
+    { "goName": "usersGetPresence", "tsName": "getPresence", "name": "users.getPresence", "answer": "PresenceAnswer" },
+    { "goName": "usersSetPresence", "tsName": "setPresence", "name": "users.setPresence" },
+    { "goName": "usersSetActive", "tsName": "setActive", "name": "users.setActive" }
+  ],
+  "records": [
+    {
+      "goName": "presenceAnswer",
+      "tsName": "PresenceAnswer",
+      "about": "Whether someone is active or away, as Slack's users.getPresence: of\nthe reader, with how their line stands too; an app's bot is active.",
+      "fields": [
+        { "goName": "Presence", "jsonName": "presence", "goType": "string", "tsType": "\"active\" | \"away\"" },
+        { "goName": "Online", "jsonName": "online", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether a window of theirs is on the live line." },
+        { "goName": "AutoAway", "jsonName": "auto_away", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "ManualAway", "jsonName": "manual_away", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether they set themselves away (users.setPresence away)." },
+        { "goName": "ConnectionCount", "jsonName": "connection_count", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "LastActivity", "jsonName": "last_activity", "goType": "int64", "tsType": "number", "optional": true, "about": "Unix seconds." }
+      ]
+    }
+  ]
+}

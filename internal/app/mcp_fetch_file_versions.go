@@ -48,17 +48,17 @@ func mcpFetchFileFacts(ctx context.Context, app core.App, output *notionMCPFetch
 	if output.Metadata.Type == "page" {
 		pageID = mcpLocalID(app, id)
 	}
-	output.FileVersions, err = mcpFetchFileVersions(ctx, app, output.Text, pageID)
+	authority, err := mcpAuthorityFromContext(ctx)
+	if err != nil {
+		return err
+	}
+	output.FileVersions, err = mcpFetchFileVersions(app, authority, output.Text, pageID)
 	return err
 }
 
 // mcpFetchFileVersions are the stored files of a read's text, then of the
 // database page pageID names, if it is one ("" for none).
-func mcpFetchFileVersions(ctx context.Context, app core.App, text, pageID string) ([]mcpFetchedFileVersion, error) {
-	authority, err := mcpAuthorityFromContext(ctx)
-	if err != nil {
-		return nil, err
-	}
+func mcpFetchFileVersions(app core.App, authority mcpAuthority, text, pageID string) ([]mcpFetchedFileVersion, error) {
 	versions, err := mcpFetchBlockFileVersions(app, authority, mcpFetchNamedFileBlocks(text))
 	if err != nil || pageID == "" {
 		return versions, err

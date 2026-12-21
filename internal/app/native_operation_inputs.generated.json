@@ -605,6 +605,7 @@
    ]
   }
  },
+ "answerPageDraft": {},
  "answerPersonProfile": {
   "query": [
    {
@@ -733,7 +734,8 @@
   "query": [
    {
     "name": "code",
-    "type": "string"
+    "type": "string",
+    "required": true
    },
    {
     "name": "state",
@@ -914,6 +916,28 @@
   },
   "answer": "mcpDeviceConnectionStart"
  },
+ "askOutsidePictures": {
+  "record": "outsidePicturesAsk",
+  "records": {
+   "outsidePictureAsked": [
+    {
+     "name": "url",
+     "type": "string"
+    },
+    {
+     "name": "t",
+     "type": "string"
+    }
+   ],
+   "outsidePicturesAsk": [
+    {
+     "name": "pictures",
+     "type": "outsidePictureAsked[]",
+     "required": true
+    }
+   ]
+  }
+ },
  "askedShareWindowRead": {
   "query": [
    {
@@ -1011,6 +1035,10 @@
     "type": "string"
    },
    {
+    "name": "here",
+    "type": "string"
+   },
+   {
     "name": "place",
     "type": "string"
    }
@@ -1093,6 +1121,9 @@
    }
   ]
  },
+ "beginOIDCTrialRoute": {
+  "answer": "OIDCTrialStart"
+ },
  "beginPasskeyLogin": {
   "record": "PasskeyLoginBeginInput",
   "records": {
@@ -1164,6 +1195,10 @@
    },
    {
     "name": "app_return",
+    "type": "string"
+   },
+   {
+    "name": "here",
     "type": "string"
    },
    {
@@ -2348,6 +2383,19 @@
     }
    ]
   }
+ },
+ "completeOIDCTrial": {
+  "query": [
+   {
+    "name": "code",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "state",
+    "type": "string"
+   }
+  ]
  },
  "completeProductFileUpload": {
   "record": "FileUploadCompleteInput",
@@ -3544,6 +3592,10 @@
     {
      "name": "message",
      "type": "string"
+    },
+    {
+     "name": "databaseId",
+     "type": "string"
     }
    ]
   },
@@ -4111,6 +4163,10 @@
     },
     {
      "name": "atEnd",
+     "type": "bool"
+    },
+    {
+     "name": "draft",
      "type": "bool"
     }
    ]
@@ -6178,6 +6234,18 @@
   },
   "answer": "setupRestoreAgentScreen"
  },
+ "endSignInByItsHalf": {
+  "record": "AuthSignInEndInput",
+  "records": {
+   "AuthSignInEndInput": [
+    {
+     "name": "proof",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "none"
+ },
  "enrollTOTPFactor": {
   "answer": "AuthMFAEnrollment"
  },
@@ -6472,7 +6540,8 @@
      "type": "string"
     }
    ]
-  }
+  },
+  "answer": "SSOFind"
  },
  "finishPasskeyLogin": {
   "record": "PasskeyLoginFinishInput",
@@ -6637,6 +6706,10 @@
     "type": "string"
    },
    {
+    "name": "here",
+    "type": "string"
+   },
+   {
     "name": "place",
     "type": "string"
    }
@@ -6650,6 +6723,10 @@
    },
    {
     "name": "app_return",
+    "type": "string"
+   },
+   {
+    "name": "here",
     "type": "string"
    },
    {
@@ -7424,6 +7501,10 @@
      "name": "name",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "withoutEmail",
+     "type": "bool"
     }
    ]
   },
@@ -7626,6 +7707,15 @@
     "type": "string"
    }
   ]
+ },
+ "listCompanyGroupChangesRoute": {
+  "query": [
+   {
+    "name": "cursor",
+    "type": "string"
+   }
+  ],
+  "answer": "CompanyGroupChangeList"
  },
  "listCompanyGroupsRoute": {
   "query": [
@@ -7989,6 +8079,9 @@
    }
   ],
   "answer": "OrganizationList"
+ },
+ "listOwnConnectionWorkspaces": {
+  "answer": "mcpOwnWorkspacesView"
  },
  "listPageGuestLinksRoute": {
   "query": [
@@ -8527,11 +8620,8 @@
   "query": [
    {
     "name": "code",
-    "type": "string"
-   },
-   {
-    "name": "iss",
-    "type": "string"
+    "type": "string",
+    "required": true
    },
    {
     "name": "state",
@@ -9191,6 +9281,8 @@
      "name": "action",
      "type": "string",
      "values": [
+      "admin_group_add",
+      "admin_group_remove",
       "admin_role_add",
       "admin_role_remove",
       "analytics_retention",
@@ -10389,6 +10481,10 @@
     {
      "name": "earlyAccessCardClosedAt",
      "type": "int64"
+    },
+    {
+     "name": "englishAppsShown",
+     "type": "bool"
     }
    ],
    "closedLandingBand": [
@@ -10446,6 +10542,29 @@
     },
     {
      "name": "avatar",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "patchAccountStartScreen": {
+  "record": "accountStartScreenInput",
+  "records": {
+   "accountStartScreenInput": [
+    {
+     "name": "order",
+     "type": "string[]"
+    },
+    {
+     "name": "hide",
+     "type": "string[]"
+    },
+    {
+     "name": "show",
+     "type": "string[]"
+    },
+    {
+     "name": "setAside",
      "type": "string"
     }
    ]
@@ -15128,6 +15247,17 @@
    ]
   }
  },
+ "postAdminSsoConnectionsOidcReturn": {
+  "record": "SAMLServiceReturnInput",
+  "records": {
+   "SAMLServiceReturnInput": [
+    {
+     "name": "added",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "postAdminSsoConnectionsSamlReturn": {
   "record": "SAMLServiceReturnInput",
   "records": {
@@ -15648,6 +15778,10 @@
      "name": "name",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "withoutEmail",
+     "type": "bool"
     }
    ]
   }
@@ -15659,6 +15793,10 @@
     {
      "name": "token",
      "type": "string"
+    },
+    {
+     "name": "withoutEmail",
+     "type": "bool"
     }
    ]
   }
@@ -15827,6 +15965,19 @@
    ]
   }
  },
+ "postAuthProvidersCallback": {
+  "query": [
+   {
+    "name": "code",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "state",
+    "type": "string"
+   }
+  ]
+ },
  "postAuthProvidersExchange": {
   "record": "AuthProviderSignInExchangeInput",
   "records": {
@@ -15873,6 +16024,10 @@
     {
      "name": "invitation",
      "type": "string"
+    },
+    {
+     "name": "withoutEmail",
+     "type": "bool"
     }
    ]
   }
@@ -15908,6 +16063,17 @@
    "samlFindInput": [
     {
      "name": "email",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "postAuthSessionsEnd": {
+  "record": "AuthSignInEndInput",
+  "records": {
+   "AuthSignInEndInput": [
+    {
+     "name": "proof",
      "type": "string"
     }
    ]
@@ -18218,6 +18384,8 @@
      "name": "action",
      "type": "string",
      "values": [
+      "admin_group_add",
+      "admin_group_remove",
       "admin_role_add",
       "admin_role_remove",
       "analytics_retention",
@@ -18256,6 +18424,29 @@
     }
    ]
   }
+ },
+ "postOutsideImageAddresses": {
+  "record": "outsidePicturesAsk",
+  "records": {
+   "outsidePictureAsked": [
+    {
+     "name": "url",
+     "type": "string"
+    },
+    {
+     "name": "t",
+     "type": "string"
+    }
+   ],
+   "outsidePicturesAsk": [
+    {
+     "name": "pictures",
+     "type": "outsidePictureAsked[]",
+     "required": true
+    }
+   ]
+  },
+  "answer": "outsidePicturesAnswer"
  },
  "postPageAnalytics": {
   "record": "PageAnalyticsActionEnvelope",
@@ -18600,6 +18791,10 @@
     },
     {
      "name": "atEnd",
+     "type": "bool"
+    },
+    {
+     "name": "draft",
      "type": "bool"
     }
    ]
@@ -21591,6 +21786,12 @@
    ]
   }
  },
+ "postPagesDraftKeep": {
+  "answer": "pageDraftAnswer"
+ },
+ "postPagesDraftLeave": {
+  "answer": "pageDraftAnswer"
+ },
  "postPagesDuplicate": {
   "record": "PageDuplicationInput",
   "records": {
@@ -21679,6 +21880,10 @@
     },
     {
      "name": "message",
+     "type": "string"
+    },
+    {
+     "name": "databaseId",
      "type": "string"
     }
    ]
@@ -26608,6 +26813,72 @@
    ]
   }
  },
+ "putAdminSsoConnectionsGroupsClaim": {
+  "record": "SSOGroupsClaimInput",
+  "records": {
+   "SSOGroupsClaimInput": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "claim",
+     "type": "string"
+    },
+    {
+     "name": "prefix",
+     "type": "string"
+    },
+    {
+     "name": "validDays",
+     "type": "int"
+    }
+   ]
+  }
+ },
+ "putAdminSsoConnectionsOidc": {
+  "record": "OIDCConfigurationInput",
+  "records": {
+   "OIDCConfigurationInput": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "issuer",
+     "type": "string"
+    },
+    {
+     "name": "clientId",
+     "type": "string"
+    },
+    {
+     "name": "clientSecret",
+     "type": "string"
+    },
+    {
+     "name": "scopes",
+     "type": "string[]"
+    },
+    {
+     "name": "people",
+     "type": "string"
+    },
+    {
+     "name": "enforcement",
+     "type": "string"
+    },
+    {
+     "name": "accountCreation",
+     "type": "string"
+    }
+   ]
+  }
+ },
  "putAdminSsoConnectionsSaml": {
   "record": "SAMLConfigurationInput",
   "records": {
@@ -28633,6 +28904,15 @@
  "readAccountProfile": {
   "answer": "AccountProfile"
  },
+ "readAccountStartScreen": {
+  "query": [
+   {
+    "name": "unread",
+    "type": "string"
+   }
+  ],
+  "answer": "accountStartScreen"
+ },
  "readAccountWorkspaceOrder": {
   "answer": "accountWorkspaceOrder"
  },
@@ -29385,6 +29665,9 @@
    ]
   },
   "answer": "notionOAuthRequestResponse"
+ },
+ "readOIDCTrialRoute": {
+  "answer": "OIDCTrial"
  },
  "readOfflinePageMarks": {
   "record": "offlinePageMarksInput",
@@ -30762,6 +31045,10 @@
     {
      "name": "invitation",
      "type": "string"
+    },
+    {
+     "name": "withoutEmail",
+     "type": "bool"
     }
    ]
   },
@@ -31795,6 +32082,10 @@
     {
      "name": "earlyAccessCardClosedAt",
      "type": "int64"
+    },
+    {
+     "name": "englishAppsShown",
+     "type": "bool"
     }
    ],
    "closedLandingBand": [
@@ -31884,6 +32175,30 @@
    ]
   },
   "answer": "AccountLanguageState"
+ },
+ "saveAccountStartScreen": {
+  "record": "accountStartScreenInput",
+  "records": {
+   "accountStartScreenInput": [
+    {
+     "name": "order",
+     "type": "string[]"
+    },
+    {
+     "name": "hide",
+     "type": "string[]"
+    },
+    {
+     "name": "show",
+     "type": "string[]"
+    },
+    {
+     "name": "setAside",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "accountStartScreen"
  },
  "saveAccountWorkspaceOrder": {
   "record": "accountWorkspaceOrder",
@@ -33050,6 +33365,17 @@
    }
   ],
   "answer": "DatabaseUniqueIDState"
+ },
+ "serveEnterpriseSCIM": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "detail",
+     "type": "string"
+    }
+   ]
+  }
  },
  "serveFormDocument": {
   "query": [
@@ -35428,6 +35754,9 @@
    ]
   }
  },
+ "servePageMarkdown": {
+  "answer": "PageMarkdownResponse"
+ },
  "servePersonOpenSocket": {
   "query": [
    {
@@ -35968,6 +36297,30 @@
   },
   "answer": "CompanyGroup"
  },
+ "setConnectionGroupsClaimRoute": {
+  "record": "SSOGroupsClaimInput",
+  "records": {
+   "SSOGroupsClaimInput": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "claim",
+     "type": "string"
+    },
+    {
+     "name": "prefix",
+     "type": "string"
+    },
+    {
+     "name": "validDays",
+     "type": "int"
+    }
+   ]
+  },
+  "answer": "SSOGroupsClaim"
+ },
  "setDatabaseAutomationEnabled": {
   "record": "databaseAutomationMutationInput",
   "records": {
@@ -36243,6 +36596,18 @@
    ]
   },
   "answer": "MCPServiceToolSetting"
+ },
+ "setOIDCReturn": {
+  "record": "SAMLServiceReturnInput",
+  "records": {
+   "SAMLServiceReturnInput": [
+    {
+     "name": "added",
+     "type": "bool"
+    }
+   ]
+  },
+  "answer": "SSOManagementSnapshot"
  },
  "setOrganizationAppGrantRoute": {
   "record": "OrganizationAppGrant",
@@ -36526,6 +36891,19 @@
    ]
   },
   "answer": "AdministratorSession"
+ },
+ "signInCameBack": {
+  "query": [
+   {
+    "name": "code",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "state",
+    "type": "string"
+   }
+  ]
  },
  "signInMCPServiceRoute": {
   "answer": "mcpServiceAnswer"
@@ -36951,6 +37329,10 @@
     {
      "name": "token",
      "type": "string"
+    },
+    {
+     "name": "withoutEmail",
+     "type": "bool"
     }
    ]
   },
@@ -38498,6 +38880,50 @@
    ]
   },
   "answer": "notificationSettingsResponse"
+ },
+ "updateOIDCConfiguration": {
+  "record": "OIDCConfigurationInput",
+  "records": {
+   "OIDCConfigurationInput": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "issuer",
+     "type": "string"
+    },
+    {
+     "name": "clientId",
+     "type": "string"
+    },
+    {
+     "name": "clientSecret",
+     "type": "string"
+    },
+    {
+     "name": "scopes",
+     "type": "string[]"
+    },
+    {
+     "name": "people",
+     "type": "string"
+    },
+    {
+     "name": "enforcement",
+     "type": "string"
+    },
+    {
+     "name": "accountCreation",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "OIDCProvider"
  },
  "updateOrganizationAuditRetentionRoute": {
   "record": "AuditRetentionUpdateInput",

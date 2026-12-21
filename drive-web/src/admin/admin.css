@@ -56,12 +56,19 @@
 .ac-everyone { display: block; width: calc(100% - 12px); margin: 6px; padding: 10px; text-align: start; }
 .ac-everyone:hover, .ac-unit-row:hover { background: var(--hover); }
 .ac-everyone.current, .ac-unit-row.current { background: var(--selected); }
-.ac-part { border-top: 1px solid var(--line); }
-.ac-part-head { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 16px 0 24px; color: var(--muted); text-align: start; }
-.ac-part-head:disabled { background: var(--fill); opacity: 1; }
+/* Under the name, as the original's: a well the card's width down to its foot, the open part's choices in a deeper one. */
+.ac-side:has(> .ac-parts) { display: flex; flex-direction: column; height: calc(100dvh - 145px); }
+.ac-parts { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 12px; border-radius: 16px 16px 0 0; background: var(--fill); }
+.ac-part-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 16px 0 24px; color: var(--text); text-align: start; }
+.ac-part-head:disabled { opacity: 1; }
 .ac-part-body { display: grid; gap: 12px; padding: 0 16px 16px 24px; }
+.ac-parts .ac-part-body { margin: 0 12px; padding: 12px; border-radius: 12px; background: var(--search); }
 .ac-tree { display: grid; min-width: 0; overflow-x: auto; }
-.ac-line-search, .ac-part-body .ac-find input { box-sizing: border-box; width: 100%; min-height: 32px; margin-bottom: 8px; border: 0; border-bottom: 1px solid var(--line);
+.ac-pill-search { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 40px; margin-bottom: 8px; padding: 0 16px;
+  border: 1px solid var(--outline); border-radius: 20px; color: var(--text); }
+.ac-pill-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+.ac-pill-search:focus-within { box-shadow: 0 0 0 1px var(--accent); border-color: var(--accent); }
+.ac-part-body .ac-find input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 20px;
   background: none; color: var(--text); font: inherit; }
 .ac-unit-row { display: flex; align-items: center; width: max-content; min-width: 100%; box-sizing: border-box; }
 .ac-unit { flex: 1; padding: 8px 8px 8px 2px; text-align: start; }
@@ -112,6 +119,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-note .icon { flex: none; color: var(--accent); }
 .ac-field { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .ac-field legend { margin-bottom: 4px; padding: 0; font-weight: 500; }
+.ac-onoff + .ac-onoff { margin-top: 24px; }
 .ac-choice { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; }
 .ac-choice input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); }
 .ac-choice:has(input:disabled) { color: var(--muted); }
@@ -247,7 +255,7 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
   .ac-frame.folded { grid-template-columns: minmax(0, 1fr); }
   .ac-nav { max-height: 60vh; padding: 0; border-bottom: 1px solid var(--line); }
   .ac-columns { grid-template-columns: minmax(0, 1fr); }
-  .ac-side { position: static; max-height: none; }
+  .ac-side, .ac-side:has(> .ac-parts) { position: static; height: auto; max-height: none; }
   .ac-setting, .ac-setting.open { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 .ac-chosen { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -305,3 +313,41 @@ button.ac-turn:hover { background: var(--hover); color: var(--text); }
 .ac-source { display: flex; align-items: center; gap: 16px; min-height: 48px; }
 .ac-source .grow { display: grid; }
 .ac-example { display: grid; gap: 8px; padding: 12px 16px; border-radius: 8px; background: var(--fill); }
+
+/* Managing shared drives, as the original's page: a well on the left the window's height, the title over the filters and a table that keeps its foot at the bottom. */
+.ac-sd-side { display: flex; flex-direction: column; gap: 4px; height: calc(100dvh - 145px); box-sizing: border-box; padding: 16px; border-radius: 16px;
+  background: var(--fill); box-shadow: none; }
+.ac-sd-subject { display: flex; align-items: center; gap: 16px; min-height: 32px; margin-bottom: 12px; font-size: 22px; }
+.ac-sd-side h3 { margin: 0 0 8px; font-size: 15px; }
+.ac-sd-side > .ac-choice { align-items: center; min-height: 44px; padding-inline-start: 8px; gap: 20px; }
+.ac-sd-side .ac-tree { flex: 1; align-content: start; margin-top: 8px; }
+.ac-split { display: flex; margin-bottom: 8px; }
+.ac-split button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--outline); color: var(--text); }
+.ac-split button:first-child { border-radius: 20px 0 0 20px; }
+.ac-split button:last-child { margin-inline-start: -1px; border-radius: 0 20px 20px 0; }
+.ac-split button[aria-pressed="true"] { background: var(--picked); }
+.ac-split button:disabled { opacity: 1; }
+.ac-sd-manage { align-self: center; padding: 8px; }
+.ac-sd { display: flex; flex-direction: column; min-width: 0; height: calc(100dvh - 145px); }
+.ac-frame .ac-sd h1 { margin: 2px 0 0; font-size: 24px; font-weight: 400; }
+.ac-sd-showing { margin: 2px 0 14px; color: var(--muted); font-size: 15px; }
+.ac-filters.bare { min-height: 48px; padding: 0; border: 0; }
+.ac-filter-menu { display: inline-flex; align-items: center; gap: 2px; }
+.ac-sd-box { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; border: 1px solid var(--row-line); border-radius: 8px; background: var(--panel); }
+.ac-sd-box > .ac-picked { position: absolute; z-index: 2; inset: 0 0 auto 56px; min-height: 56px; box-sizing: border-box; padding-inline-start: 0; border-radius: 0 8px 0 0; }
+.ac-sd-box > .ac-wide { flex: 1; min-height: 0; overflow: auto; }
+.ac-sd-box > .ac-foot { border-top: 1px solid var(--line); }
+.ac-sd-table th { height: 56px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.ac-sd-table td { height: 52px; border-bottom-color: var(--row-line); }
+.ac-sd-table :is(th, td).ac-pick { width: 24px; padding-inline: 20px 12px; }
+.ac-sd-table tr.picked td { background: var(--selected); }
+.ac-sd-name { display: inline-flex; align-items: center; gap: 12px; }
+.ac-help { display: inline-grid; vertical-align: middle; margin-inline-start: 8px; color: var(--muted); cursor: help; }
+.ac-copy-id { display: inline-flex; align-items: center; gap: 8px; }
+.ac-act { display: inline-flex; align-items: center; gap: 2px; }
+/* Its actions scroll with the rest of a row, as the original's, not held at the edge. */
+.ac-sd-table .ac-row-acts { position: static; background: none; }
+@media (max-width: 900px) {
+  .ac-sd-side, .ac-sd { height: auto; }
+  .ac-sd-box > .ac-wide { max-height: none; }
+}

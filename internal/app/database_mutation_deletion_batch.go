@@ -27,6 +27,11 @@ type databaseMutationFileReference struct {
 	FileID     string `db:"file_id" json:"fileId"`
 }
 
+// databaseMutationCellKeysSQL lists the row and property of each cell in
+// {:cells}, the JSON of databaseMutationCellKeys.
+const databaseMutationCellKeysSQL = `SELECT json_extract([[cell]].[[value]], '$.rowId'),
+	json_extract([[cell]].[[value]], '$.propertyId') FROM json_each({:cells}) AS [[cell]]`
+
 func databaseMutationCellKeys(cells []databaseMutationCell) []databaseMutationCellKey {
 	keys := make([]databaseMutationCellKey, 0, len(cells))
 	for _, cell := range cells {
@@ -47,20 +52,17 @@ func deleteDatabaseMutationCellProjections(
 	params := dbx.Params{
 		"owner": job.OwnerID, "pageId": job.PageID, "cells": string(encoded),
 	}
+	// Each batch finds its cells by their keys: matched against every cell of
+	// the database, a batch of a big one held the one write connection for
+	// seconds, for each of its turns.
 	if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_relation_items}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} AND EXISTS (
-			SELECT 1 FROM json_each({:cells}) AS [[cell]]
-			WHERE json_extract([[cell]].[[value]], '$.rowId')={{leafen_database_relation_items}}.[[row_id]]
-				AND json_extract([[cell]].[[value]], '$.propertyId')={{leafen_database_relation_items}}.[[property_id]]
-		)`).Bind(params).Execute(); err != nil {
+		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId}
+			AND ([[row_id]],[[property_id]]) IN (` + databaseMutationCellKeysSQL + `)`).Bind(params).Execute(); err != nil {
 		return err
 	}
 	result, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_row_values}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} AND EXISTS (
-			SELECT 1 FROM json_each({:cells}) AS [[cell]]
-			WHERE json_extract([[cell]].[[value]], '$.rowId')={{leafen_database_row_values}}.[[row_id]]
-				AND json_extract([[cell]].[[value]], '$.propertyId')={{leafen_database_row_values}}.[[property_id]]
-		)`).Bind(params).Execute()
+		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId}
+			AND ([[row_id]],[[property_id]]) IN (` + databaseMutationCellKeysSQL + `)`).Bind(params).Execute()
 	if err != nil {
 		return err
 	}
@@ -125,10 +127,8 @@ func rewriteDatabaseMutationIncomingCellBatch(
 			WHERE [[row_id]]={{leafen_database_row_values}}.[[row_id]]
 				AND [[property_id]]={{leafen_database_row_values}}.[[property_id]]),
 			[[updated]]={:now}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} AND EXISTS (
-			SELECT 1 FROM [[updates]] WHERE [[row_id]]={{leafen_database_row_values}}.[[row_id]]
-				AND [[property_id]]={{leafen_database_row_values}}.[[property_id]]
-		)`).Bind(params).Execute()
+		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId}
+			AND ([[row_id]],[[property_id]]) IN (SELECT [[row_id]],[[property_id]] FROM [[updates]])`).Bind(params).Execute()
 	if err != nil {
 		return err
 	}
@@ -137,11 +137,9 @@ func rewriteDatabaseMutationIncomingCellBatch(
 		return graphStructureAuthorityError()
 	}
 	if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_relation_items}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} AND EXISTS (
-			SELECT 1 FROM json_each({:updates}) AS [[entry]]
-			WHERE json_extract([[entry]].[[value]], '$.rowId')={{leafen_database_relation_items}}.[[row_id]]
-				AND json_extract([[entry]].[[value]], '$.propertyId')={{leafen_database_relation_items}}.[[property_id]]
-		)`).Bind(params).Execute(); err != nil {
+		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId}
+			AND ([[row_id]],[[property_id]]) IN (SELECT json_extract([[entry]].[[value]], '$.rowId'),
+				json_extract([[entry]].[[value]], '$.propertyId') FROM json_each({:updates}) AS [[entry]])`).Bind(params).Execute(); err != nil {
 		return err
 	}
 	_, err = app.DB().NewQuery(`INSERT INTO {{leafen_database_relation_items}}
@@ -203,13 +201,11 @@ func deleteDatabaseMutationFileReferences(
 	}
 	result, err := app.DB().NewQuery(`DELETE FROM {{leafen_file_references}}
 		WHERE [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId}
-			AND [[owner_kind]] IN ({:rowOwnerKind},{:iconOwnerKind}) AND EXISTS (
-				SELECT 1 FROM json_each({:references}) AS [[reference]]
-				WHERE json_extract([[reference]].[[value]], '$.ownerKind')={{leafen_file_references}}.[[owner_kind]]
-					AND json_extract([[reference]].[[value]], '$.rowId')={{leafen_file_references}}.[[owner_id]]
-					AND json_extract([[reference]].[[value]], '$.propertyId')={{leafen_file_references}}.[[property_id]]
-					AND json_extract([[reference]].[[value]], '$.fileId')={{leafen_file_references}}.[[file_id]]
-			)`).Bind(dbx.Params{
+			AND [[owner_kind]] IN ({:rowOwnerKind},{:iconOwnerKind})
+			AND ([[owner_kind]],[[owner_id]],[[property_id]],[[file_id]]) IN (
+				SELECT json_extract([[reference]].[[value]], '$.ownerKind'), json_extract([[reference]].[[value]], '$.rowId'),
+					json_extract([[reference]].[[value]], '$.propertyId'), json_extract([[reference]].[[value]], '$.fileId')
+				FROM json_each({:references}) AS [[reference]])`).Bind(dbx.Params{
 		"workspaceId": job.WorkspaceID, "pageId": job.PageID,
 		"rowOwnerKind":  productFileReferenceOwnerRow,
 		"iconOwnerKind": productFileReferenceOwnerDatabaseRowPageIcon,

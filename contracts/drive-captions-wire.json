@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-captions",
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "captionsList", "tsName": "list", "name": "captions.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/captions" }, "answer": "CaptionList" },
+    { "goName": "captionsGet", "tsName": "get", "name": "captions.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/captions/{captionId}" }, "answer": "Caption" },
+    { "goName": "captionsCreate", "tsName": "create", "name": "captions.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/captions" }, "request": "CaptionChange", "answer": "Caption" },
+    { "goName": "captionsUpdate", "tsName": "update", "name": "captions.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/captions/{captionId}" }, "request": "CaptionChange", "answer": "Caption" },
+    { "goName": "captionsDelete", "tsName": "delete", "name": "captions.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}/captions/{captionId}" } }
+  ],
+  "records": [
+    {
+      "goName": "captionWire",
+      "tsName": "Caption",
+      "about": "A film's caption track, Leafen's resource beside Google's (Google Drive\nhas them, its API doesn't), kept beside the film. Read by a link, with no\nsign-in, a track says its words alone: its file, its format, who gave it\nand when are left out.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#caption\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Language", "jsonName": "language", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "FileName", "jsonName": "fileName", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Format", "jsonName": "format", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean", "about": "Whether viewers' players show it, as the original's \"Enabled\"." },
+        { "goName": "Author", "jsonName": "author", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "captionListWire",
+      "tsName": "CaptionList",
+      "about": "A film's caption tracks, the first given first; by a link, those\nviewers see.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#captionList\"" },
+        { "goName": "Captions", "jsonName": "captions", "goType": "[]captionWire", "tsType": "Caption[]" }
+      ]
+    },
+    {
+      "goName": "captionChangeWire",
+      "tsName": "CaptionChange",
+      "about": "A track as it is given or changed: its language, its title, whether\nviewers see it, and its file — one in the drive the person may take, or\nits text with its name.",
+      "fields": [
+        { "goName": "Language", "jsonName": "language", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "SourceFileID", "jsonName": "sourceFileId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Content", "jsonName": "content", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "FileName", "jsonName": "fileName", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    }
+  ]
+}

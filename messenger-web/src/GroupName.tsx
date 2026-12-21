@@ -5,6 +5,7 @@
 import { Fragment, useState } from "react";
 
 import { callMethod } from "./api";
+import { drawAbout } from "./channelDrawn";
 import { Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
 import type { Person } from "./Frame";
@@ -33,12 +34,18 @@ export function GroupNameDialog(props: { t: Words; id: string; name: string; peo
   const { t } = props;
   const [value, setValue] = useState(props.name);
   const [refusal, setRefusal] = useState("");
+  const [sent, setSent] = useState(false);
   async function save() {
+    setSent(true);
+    drawAbout(props.id, "name", value.trim());
     const answer = await callMethod("conversations.rename", { channel: props.id, name: value.trim() });
-    if (answer.ok) props.onClose();
-    else setRefusal(whyWords(t, answer.error));
+    if (answer.ok) return props.onClose();
+    drawAbout(props.id, "name", props.name);
+    setRefusal(whyWords(t, answer.error));
+    setSent(false);
   }
   const [before, after] = t("groupNameHelp", { people: "\u0000" }).split("\u0000");
+  if (sent) return null;
   return (
     <Over onClose={props.onClose}>
       <form

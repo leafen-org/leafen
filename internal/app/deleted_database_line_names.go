@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -25,8 +26,9 @@ type deletedDatabaseCandidate struct {
 	ownSources  int
 }
 
-// nameDeletedDatabaseLines names the lines kept by their databases.
-func nameDeletedDatabaseLines(app core.App, kept []deletedDatabaseCandidate) ([]deletedDatabase, error) {
+// nameDeletedDatabaseLines names the lines kept by their databases, as
+// readerID reads their names.
+func nameDeletedDatabaseLines(app core.App, readerID string, kept []deletedDatabaseCandidate) ([]deletedDatabase, error) {
 	containers, deleted := []string{}, []string{}
 	for _, entry := range kept {
 		if entry.container {
@@ -43,6 +45,7 @@ func nameDeletedDatabaseLines(app core.App, kept []deletedDatabaseCandidate) ([]
 	if err != nil {
 		return nil, err
 	}
+	closer := readerCloser(app, readerID)
 	items := make([]deletedDatabase, 0, len(kept))
 	for _, entry := range kept {
 		item := entry.item
@@ -51,8 +54,15 @@ func nameDeletedDatabaseLines(app core.App, kept []deletedDatabaseCandidate) ([]
 			names = live
 		}
 		if name, found := names[entry.containerID]; found {
-			title := strings.TrimSpace(name.Title)
-			sources := databaseSourceTitlesOf(name.Sources)
+			title := strings.TrimSpace(databaseNameAsRead(closer, name.Title, name.Spans))
+			// A source kept in its database goes by its own name (Title).
+			closedNameWords(closer, name.Spans, &item.Title)
+			named := slices.Clone(name.Sources)
+			for index, source := range named {
+				closedNameWords(closer, source.Spans, &item.Title)
+				named[index].Title = databaseNameAsRead(closer, source.Title, source.Spans)
+			}
+			sources := databaseSourceTitlesOf(named)
 			if len(sources) < 2 {
 				sources = nil
 			}

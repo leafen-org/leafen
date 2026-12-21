@@ -217,7 +217,7 @@ func resolvedNotionAdminAgentPermissionRoles(
 		return resolved, nil
 	}
 	params := dbx.Params{"agentId": agentID, "workspaceId": workspaceID}
-	in := notionAdminAgentInClause("[[member]].[[user_id]]", "resolvedUser", userIDs, params)
+	in := notionAdminAgentInClause("[[user]].[[id]]", "resolvedUser", userIDs, params)
 	type effectiveGroupRole struct {
 		UserID            string `db:"user_id"`
 		IsWorkspaceMember int    `db:"is_workspace_member"`
@@ -236,14 +236,9 @@ func resolvedNotionAdminAgentPermissionRoles(
 			AS [[rank]]
 		FROM {{users}} [[user]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = {:workspaceId}
-		LEFT JOIN {{leafen_workspace_permission_group_members}} [[member]]
-			ON [[member]].[[user_id]] = [[user]].[[id]]
-		LEFT JOIN {{leafen_workspace_permission_groups}} [[group]]
-			ON [[group]].[[id]] = [[member]].[[group_id]] AND [[group]].[[workspace_id]] = {:workspaceId}
-			AND [[group]].[[deleted_at]] IS NULL
 		LEFT JOIN {{leafen_notion_agent_permissions}} [[permission]]
 			ON [[permission]].[[agent_id]] = {:agentId} AND [[permission]].[[principal_type]] = 'group'
-			AND [[permission]].[[principal_id]] = [[group]].[[id]]
+			AND [[permission]].[[principal_id]] IN (` + leafen.WorkspaceGroupsOfSQL("{:workspaceId}", "[[user]].[[id]]") + `)
 		WHERE ` + in + ` GROUP BY [[user]].[[id]], [[workspace]].[[workspace_owner]]
 	`).WithContext(ctx).Bind(params).All(&effective); err != nil {
 		return nil, err

@@ -160,6 +160,7 @@
     "access": "Valituissa työtiloissa se voi tehdä kaiken, mitä sinäkin, sinuna: lukea, muokata ja, jos olet ylläpitäjä, hallinnoida. Työtilat, joita et valitse, pysyvät piilossa.",
     "agentAccess": "Se toimii sinuna: se voi tehdä kaiken, mitä sinä voit tehdä Leafenissä kaikissa työtiloissasi – lukea, muokata ja, jos olet ylläpitäjä, hallinnoida – ja nimesi näkyy siinä, mitä se muuttaa. Voit katkaista yhteyden milloin tahansa Leafenin asetuksissa.",
     "agentAccessGuest": "Se toimii sinuna, vieraana täällä: vain sinulle jaetuilla sivuilla, lukee ja muokkaa niin laajasti kuin sinulla on oikeus, ja nimesi näkyy sen muutoksissa. Voit katkaista yhteyden milloin tahansa Leafenin asetuksissa.",
+    "agentAccessNoWorkspace": "Se toimii sinuna ja sillä, mitä voit tehdä Leafenissä. Et ole vielä yhdessäkään työtilassa, joten se ei pääse mihinkään sivuun: Drivessä ja viestisovelluksessa se lukee ja muokkaa vain sitä, mitä sinä näet, ja muuttamiinsa asioihin merkitään sinun nimesi. Voit katkaista yhteyden milloin tahansa Leafenin asetuksista.",
     "agentMessenger": "Messengerissä palvelija kirjoittaa nimissäsi, myös kanavissa, joissa on vieraita tai jotka on liitetty Slackiin.",
     "agentRefusedGuest": "Olet täällä vieras, ja organisaatio, joka jakoi sivuja kanssasi, on poistanut vieraiden palvelijat käytöstä, joten palvelijasi ei voi muodostaa yhteyttä. Organisaation ylläpitäjä voi ottaa ne uudelleen käyttöön.",
     "workspacesLegend": "Yhdistettävät työtilat",
@@ -175,7 +176,7 @@
     "waitingFull": "Liian moni hyväksytty yhteys odottaa yhä palvelijaansa. Yritä uudelleen muutaman minuutin kuluttua.",
     "appTitle": "Hyväksy sovellus",
     "appAccess": {
-      "read": "Se voi lukea valittujen työtilojen sivuja, tietokantoja ja kommentteja sinuna.",
+      "read": "Se voi lukea sivuja, tietokantoja, kommentteja ja tiedostoja valituissa työtiloissa puolestasi.",
       "content": "Se voi lukea ja muokata valittujen työtilojen sivuja, lohkoja, kommentteja, tiedostoja ja tietokantarivejä sinuna.",
       "structure": "Se voi myös muuttaa valittujen työtilojen tietokantoja, näkymiä, automaatioita, sivuvalikkoa ja jakamista sinuna.",
       "admin": "Se voi myös hallita valittujen työtilojen jäseniä ja asetuksia sinuna."
@@ -307,6 +308,8 @@
   "invitationWorking": "Liitytään…",
   "invitationHaveAccount": "Minulla on jo tili täällä",
   "invitationSignIn": "Tämän kutsun sähköpostiosoitteella on jo käyttäjätili täällä. Kirjaudu sisään, niin saat kutsun.",
+  "invitationAddressUsed": "Tällä sähköpostilla on jo käyttäjätili. Jos se on sinun, kirjaudu sisään.",
+  "invitationJoinAsNew": "Ei oma tilini – liity uutena",
   "deviceOwnerButton": "Kirjaudu tämän laitteen omistajana",
   "deviceOwnerHelp": "Touch ID, Face ID tai laitteen salasana osoittaa, että omistat tämän laitteen.",
   "deviceOwnerHelpWindows": "Windows Hello tai Windows-salasanasi osoittaa, että omistat tämän laitteen.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Tämä linkki kirjaa laitteen sisään",
     "deviceBody": "Tämä on kertakäyttöinen linkki, joka kirjaa yhden laitteen sisään käyttäjätilille. Tämä selain on jo kirjautuneena tilillä {{account}}, joten linkkiä ei käytetty tässä. Avaa se laitteella, jonka pitäisi kirjautua, tai toisessa selaimessa tai yksityisessä ikkunassa.",
     "deviceBodyApp": "Tämä on kertakäyttöinen linkki, joka kirjaa yhden laitteen sisään käyttäjätilille. Tässä sovelluksessa on jo kirjauduttu tilillä {{account}}, joten linkkiä ei käytetty tässä. Avaa se laitteella, jonka pitäisi kirjautua, tai selaimen yksityisessä ikkunassa.",
+    "addressUsedTitle": "Kutsuviestin sähköpostia käyttää toinen tili",
+    "addressUsedBody": "Jos se tili on sinun, kirjaudu siihen hyväksyäksesi kutsun. Jos se ei ole sinun, voit hyväksyä kutsun tilillä {{account}}, jolla olet nyt kirjautuneena.",
+    "takeHere": "Hyväksy tällä käyttäjätilillä",
     "copy": "Kopioi linkki",
     "close": "Sulje",
     "copied": "Linkki kopioitu"

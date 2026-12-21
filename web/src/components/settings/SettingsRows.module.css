@@ -379,6 +379,22 @@ section.dialogWide {
   overflow-wrap: anywhere;
 }
 
+/* What a trial of a login received from its provider, shown on asking. */
+.received {
+  margin-block-start: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.received pre {
+  margin: 4px 0 0;
+  max-block-size: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .moved {
   margin: 0 0 16px;
   color: var(--text-secondary);

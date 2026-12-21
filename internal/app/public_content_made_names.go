@@ -23,10 +23,12 @@ import (
 // reads it — on the sign-up screen, in the invitation email — every
 // database closed to them: none for a page named only by the name its
 // linked database was made with (madeNameUnreadPages), which the screen
-// and the email then call as an untitled page.
-func inviteeTitle(app core.App, pageID, title string) string {
-	if title == "" || !pageMadeNameUnread(app, func() searchMentionCloser { return everyMentionClosed() }, pageID) {
-		return title
+// and the email then call as an untitled page. A page its name mentions is
+// closed to them too, said as any title says one (closedMentionsInTitle).
+func inviteeTitle(app core.App, pageID, title, language string) string {
+	closer := func() searchMentionCloser { return everyMentionClosed() }
+	if title == "" || !pageMadeNameUnread(app, closer, pageID) {
+		return closedMentionsInTitle(pageTitleAsReadBy(app, closer, pageID, title), language)
 	}
 	return ""
 }
@@ -96,12 +98,14 @@ func publicSearchNamed(app core.App, closer func() searchMentionCloser, summarie
 // page without a name, which leaves no title to leave.
 func graphMadeNameAsRead(app core.App, closer func() searchMentionCloser, pageID string, items []graphReadItem) {
 	name, found := linkedPageNames(app, []string{pageID})[pageID]
-	if !found || !name.goesByMadeName() {
+	if !found {
 		return
 	}
 	read := ""
 	if name.opensTo(closer) {
-		read = name.madeNameNow(madeNameLanguages(app))
+		if read = name.asRead(closer, true).Made; name.goesByMadeName() {
+			read = name.asRead(closer, true).madeNameNow(madeNameLanguages(app))
+		}
 	}
 	for _, item := range items {
 		content, ok := item.Value["content"].(map[string]any)

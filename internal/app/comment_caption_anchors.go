@@ -202,6 +202,8 @@ func (marks *commentCaptionMarks) write(
 			})
 		})
 		marks.view.set(change.blockID, entry)
+		marks.batch.blocks.add(change.blockID)
+		marks.batch.blocks.reachesPastPage = marks.batch.blocks.reachesPastPage || graphBlockReachesPastPage(entry.Type)
 		if _, err := app.DB().NewQuery(`
 			UPDATE {{leafen_blocks}} SET [[content]] = {:content}, [[updated]] = {:updated}
 			WHERE [[page_id]] = {:pageId} AND [[id]] = {:id}

@@ -17,11 +17,13 @@ export type KeptSignInChange = (now: string | undefined) => string | null | unde
  * the changes asked before it, and answers what is kept after ("" for
  * nothing; undefined when it was left and couldn't be read); `follow` calls
  * `changed` when another tab or window of the app changes it, and answers the
- * way to stop.
+ * way to stop; `hold` holds the page's going, where the app waits for it,
+ * till what it was given settles.
  */
 export type KeptSignIns = {
   change(profile: string, change: KeptSignInChange): Promise<string | undefined>;
   follow(profile: string, changed: () => void): () => void;
+  hold?(going: Promise<unknown>): void;
 };
 
 let keeper: KeptSignIns | null = null;
@@ -39,4 +41,9 @@ export function changeKeptSignIn(profile: string, change: KeptSignInChange): Pro
 /** Calls `changed` when another tab or window of the app changes what it keeps for a profile; returns the way to stop. */
 export function followKeptSignIn(profile: string, changed: () => void): () => void {
   return keeper ? keeper.follow(profile, changed) : () => undefined;
+}
+
+/** Holds the page's going, as it goes, till `going` settles (KeptSignIns.hold). */
+export function holdPageGoingFor(going: Promise<unknown>): void {
+  keeper?.hold?.(going);
 }

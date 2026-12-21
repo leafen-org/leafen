@@ -128,9 +128,9 @@ func readAllInheritedSharePeople(
 // share window: the page's own shares, those above it and its owner, but for
 // whoever reads it, under the page's title, at the widest of their roles.
 func databasePageShareGroup(
-	page *core.Record, holder publicMutationState, readerID string,
+	app core.App, page *core.Record, holder publicMutationState, readerID string,
 ) (publicMutationInheritedGroup, bool) {
-	group := publicMutationInheritedGroup{PageID: page.Id, PageTitle: pageResponseTitle(page), People: []publicMutationInheritedPerson{}}
+	group := publicMutationInheritedGroup{PageID: page.Id, PageTitle: strings.TrimSpace(pageTitleAsRead(app, readerID, page)), People: []publicMutationInheritedPerson{}}
 	seen := map[string]bool{readerID: true}
 	add := func(person publicMutationInheritedPerson) {
 		key := person.PrincipalType + "\x00" + person.PrincipalID
@@ -189,7 +189,7 @@ func readDatabasePageShareRow(
 	if err := readDatabasePageSharePeople(ctx, app, page, &holder); err != nil {
 		return pageAuthorization{}, publicMutationState{}, publicMutationInheritedGroup{}, false, err
 	}
-	group, grouped := databasePageShareGroup(page.Page, holder, authorization.Workspace.PrincipalID)
+	group, grouped := databasePageShareGroup(app, page.Page, holder, authorization.Workspace.PrincipalID)
 	return page, holder, group, grouped, nil
 }
 

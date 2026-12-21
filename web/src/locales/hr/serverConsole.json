@@ -21,8 +21,7 @@
     "tunnel": "Pristup izvana",
     "general": "Općenito",
     "standby": "Rezervni poslužitelj",
-    "restore": "Vraćanje i premještanje",
-    "services": "Usluge"
+    "restore": "Vraćanje i premještanje"
   },
   "page": {
     "title": "Administracija poslužitelja",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Unesite ID klijenta svojeg pružatelja.",
     "oidcSecretRequired": "Unesite tajnu klijenta svojeg pružatelja.",
     "oidcScopesRequired": "Uključite openid u opsege, odvojene razmacima.",
-    "issuerRequired": "Unesite adresu svojeg pružatelja, npr. https://login.example.com."
+    "issuerRequired": "Unesite adresu svojeg pružatelja, npr. https://login.example.com.",
+    "connections": "Prijava tvrtke",
+    "connectionsRow": "Prijava putem OIDC-a i SAML-a",
+    "connectionsHelp": "Prijava putem vlastitog pružatelja identiteta tvrtke postavlja se na SSO vezi.",
+    "connectionsOpen": "Otvori SSO veze"
   },
   "users": {
     "title": "Korisnici poslužitelja",
@@ -315,6 +318,8 @@
     "appAutoUpdate": "Automatsko ažuriranje aplikacije Leafen",
     "appAutoUpdateHelp": "Preuzima noviju verziju u pozadini, provjerava tko ju je izradio i prebacuje se pri ponovnom pokretanju aplikacije. Čuva se kopija podataka, a verzija koja se ne uspije pokrenuti vraća se na prethodnu.",
     "appAutoUpdateManaged": "Vaša organizacija isključila je ažuriranje za ovu aplikaciju (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Obavijestite me o novim verzijama",
+    "appUpdateNoticeHelp": "Javlja kada izađe novija verzija. Instalaciju obavljate sami.",
     "meta": "Verzija ovog poslužitelja i provjera novih verzija.",
     "currentTitle": "Trenutačna verzija",
     "securityBand": "Sigurnosno ažuriranje {{version}} je dostupno. Ažurirajte ovaj poslužitelj.",
@@ -642,6 +647,7 @@
     "title": "Podaci servisa",
     "meta": "Svaki servis čuva podatke u vlastitoj datoteci. Podaci jednog servisa mogu se zasebno vratiti iz sigurnosne kopije, dok ostatak poslužitelja ostaje kakav jest.",
     "open": "Normalno otvoreno pri pokretanju poslužitelja.",
+    "damaged": "Podaci su otvoreni, ali je provjera nakon pokretanja poslužitelja otkrila da su oštećeni. Ono što je u oštećenom dijelu ne može se otvoriti ni spremiti. Vratite ih iz sigurnosne kopije napravljene prije oštećenja.",
     "maintenance": "U održavanju; ostatak poslužitelja radi kao i obično. {{reason}}",
     "reason": {
       "no-room": "Nije bilo dovoljno mjesta na disku poslužitelja da se njegovi podaci ažuriraju na ovu verziju.",
@@ -663,20 +669,29 @@
       "app": "Aplikacija {{app}}"
     }
   },
+  "damage": {
+    "title": "Oštećene datoteke podataka",
+    "notice": "Datoteka s podacima poslužitelja je oštećena: {{files}}. Ono što je u njezinu oštećenom dijelu ne može se otvoriti ni spremiti.",
+    "open": "Vrati i premjesti",
+    "documents": "Datoteka s računima, postavkama i stranicama poslužitelja. Ono što je u njezinu oštećenom dijelu ne može se otvoriti ni spremiti; ostatak radi kao prije. Vratite poslužitelj iz sigurnosne kopije napravljene prije oštećenja.",
+    "service": "Datoteka s podacima usluge {{service}}. Ono što je u njezinu oštećenom dijelu ne može se otvoriti ni spremiti; ostatak radi kao prije. Samo se podaci ove usluge mogu vratiti iz sigurnosne kopije napravljene prije oštećenja (Podaci usluge).",
+    "log": "Datoteka sa zapisnikom zahtjeva poslužitelja. Ne sadrži podatke stranica ni usluga, a sigurnosne kopije ga izostavljaju. Kad je poslužitelj zaustavljen, premještanje ove datoteke izvan mape s podacima znači da će sljedeće pokretanje stvoriti novu.",
+    "found": "SQLiteova provjera pronašla je: {{found}}"
+  },
   "apps": {
     "title": "Aplikacije",
-    "meta": "Pregledajte i instalirajte aplikacije iz Leafena i kataloga kojima ovaj poslužitelj vjeruje te na jednom mjestu upravljajte aplikacijama instaliranima na ovom poslužitelju. Aplikacija pristupa podacima korisnika i vanjskim adresama samo u okviru dopuštenja koja odobrite.",
     "installFile": "Instalirajte iz datoteke",
-    "empty": "Nema instaliranih aplikacija",
     "loading": "Učitavanje aplikacija…",
     "more": "Prikaži više",
     "readFailed": "Nije moguće učitati aplikacije",
+    "readFailed_plugin": "Nije moguće učitati dodatke",
     "uploadFailed": "Nije moguće pročitati datoteku aplikacije.",
     "unsignedRefused": "Ovaj poslužitelj instalira samo potpisane aplikacije pa nije prihvatio ovu datoteku. Da biste je instalirali, uključite „Dopusti nepotpisane datoteke aplikacija“ u pravilima za aplikacije u nastavku.",
     "packageTooLarge": "Ova je datoteka aplikacije veća od najveće datoteke aplikacije koju ovaj poslužitelj prihvaća.",
-    "workerModuleTooLarge": "Jedan od radnih modula ove aplikacije veći je od {{limit}}, što je najveća veličina koju Leafen izvršava. Onaj tko je izradio aplikaciju mora ga smanjiti prije instalacije.",
+    "workerModuleTooLarge": "Jedan od radnih modula ovog dodatka veći je od {{limit}}, najveće veličine koju Leafen izvršava. Onaj tko je napravio dodatak mora ga smanjiti prije nego što se može instalirati.",
     "uploadRefused": "Leafen je odbio datoteku aplikacije: nešto u njoj nije valjano. Pokrenite leafen app validate u njezinoj mapi da biste vidjeli o čemu se radi.",
     "changeFailed": "Nije moguće promijeniti aplikaciju",
+    "changeFailed_plugin": "Nije moguće promijeniti dodatak",
     "saved": "Spremljeno.",
     "version": "Verzija {{version}}",
     "by": "Autor: {{developer}}",
@@ -703,6 +718,7 @@
     "serverTenancy": "radni prostori izvan organizacije",
     "remove": "Ukloni",
     "removeConfirmTitle": "Ukloniti {{name}}?",
+    "removeConfirmTitle_plugin": "Ukloniti {{name}}?",
     "removeConfirmBody": "Zaustavlja se na ovom poslužitelju i uklanja se s popisa.",
     "review": {
       "title": "Instalacija: {{name}}",
@@ -878,7 +894,7 @@
       "fullscreen": "Cijeli zaslon"
     },
     "removal": {
-      "intro": "Podaci aplikacije:",
+      "intro": "Podaci dodatka:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} stranica",
       "pagesCount_few": "{{count}} stranice",
@@ -891,9 +907,9 @@
       "peopleCount_other": "{{count}} osoba",
       "held": "pod pravnim zadržavanjem",
       "legalHold": "Pravno zadržavanje čuva ove podatke pa se ne mogu premjestiti u smeće; čuvaju se kao uobičajeni radni prostori.",
-      "trash_one": "Premjesti aplikaciju i njezine podatke u smeće (trajno se briše za {{count}} dan)",
-      "trash_few": "Premjesti aplikaciju i njezine podatke u smeće (trajno se briše za {{count}} dana)",
-      "trash_other": "Premjesti aplikaciju i njezine podatke u smeće (trajno se briše za {{count}} dana)",
+      "trash_one": "Premjestite dodatak i njegove podatke u smeće (trajno brisanje nakon {{count}} dana)",
+      "trash_few": "Premjestite dodatak i njegove podatke u smeće (trajno brisanje nakon {{count}} dana)",
+      "trash_other": "Premjestite dodatak i njegove podatke u smeće (trajno brisanje nakon {{count}} dana)",
       "keep": "Zadrži podatke kao uobičajene radne prostore",
       "exportButton": "Izvezi"
     },
@@ -916,6 +932,7 @@
       "needsEntry": "Ovaj poslužitelj ne može otvoriti spremljenu vrijednost (šifrirana je drugim ključem, kao nakon vraćanja na drugom mjestu). Unesite je ponovno.",
       "open": "Tajne",
       "meta": "Kada se aplikacija poveže s adresama u nastavku, ovaj poslužitelj upisuje vrijednost. Aplikacija je ne vidi, a ovdje se prikazuju samo posljednja četiri znaka.",
+      "meta_plugin": "Kad se dodatak poveže s adresama u nastavku, ovaj poslužitelj upisuje vrijednost. Dodatak je ne može vidjeti, a ovdje se prikazuju samo njezina posljednja četiri znaka.",
       "set": "Postavljeno · završava s {{last4}}",
       "empty": "Nije postavljeno",
       "usedBy": "za {{hosts}}",
@@ -938,6 +955,12 @@
       "waiting_one": "{{count}} poziv na čekanju",
       "waiting_few": "{{count}} poziva na čekanju",
       "waiting_other": "{{count}} poziva na čekanju",
+      "waitingStopped_one": "{{count}} poziv čeka da se aplikacija ponovno uključi",
+      "waitingStopped_few": "{{count}} poziva čekaju da se aplikacija ponovno uključi",
+      "waitingStopped_other": "{{count}} poziva čeka da se aplikacija ponovno uključi",
+      "failed_one": "{{count}} poziv nije uspio u posljednjih 7 dana: {{reason}}",
+      "failed_few": "{{count}} poziva nisu uspjela u posljednjih 7 dana. Posljednji: {{reason}}",
+      "failed_other": "{{count}} poziva nije uspjelo u posljednjih 7 dana. Posljednji: {{reason}}",
       "last": "zadnji put {{date}}",
       "make": "Stvori tajnu",
       "remake": "Zamijeni tajnu",
@@ -968,7 +991,7 @@
       "events": "Pokreće se na promjene",
       "whereEmpty": "{{property}} je prazno",
       "whereNotEmpty": "{{property}} nije prazno",
-      "none": "Ova aplikacija nema rasporede ni okidače promjena",
+      "none": "Ovaj dodatak nema rasporede ni okidače promjena",
       "runs": "Nedavna izvršavanja",
       "noRuns": "Još nema izvršavanja.",
       "duration": "{{ms}} ms",
@@ -989,19 +1012,24 @@
         "ok": "dovršeno",
         "failed": "neuspješno",
         "running": "u tijeku",
-        "halted": "završeno jer je aplikacija zaustavljena"
+        "halted": "završeno jer je dodatak zaustavljen"
       },
       "failure": {
         "serverRestarted": "Završeno jer se poslužitelj ponovno pokrenuo",
         "pastLimit": "Prekoračeno je vremensko ograničenje ({{limit}})",
         "busy": "Aplikacija je bila previše zauzeta da bi to pokrenula",
+        "busy_plugin": "Dodatak je bio previše zauzet da bi ovo izvršio",
         "outputTooLarge_one": "Izlaz je premašio {{bytes}} bajt",
         "outputTooLarge_few": "Izlaz je premašio {{bytes}} bajta",
         "outputTooLarge_other": "Izlaz je premašio {{bytes}} bajtova",
         "workerStopped": "Izvršitelj aplikacije zaustavio se prije dovršetka",
+        "workerStopped_plugin": "Izvršitelj dodatka zaustavio se prije nego što je završio",
         "moduleTooLarge": "Radni modul aplikacije veći je od {{limit}}, što je najveća veličina koju Leafen izvršava",
+        "moduleTooLarge_plugin": "Radni modul dodatka veći je od {{limit}}, najveće veličine koju Leafen izvršava",
         "moduleNotLoaded": "Leafen nije mogao otvoriti radni modul aplikacije",
-        "other": "Aplikacija nije mogla dovršiti ovo"
+        "moduleNotLoaded_plugin": "Leafen nije mogao otvoriti radni modul dodatka",
+        "other": "Aplikacija nije mogla dovršiti ovo",
+        "other_plugin": "Dodatak nije uspio završiti ovo"
       },
       "longRuns": "Dugotrajni radni procesi",
       "longStatus": {
@@ -1015,7 +1043,7 @@
       "restarts_few": "{{count}} neuspjeha zaredom",
       "restarts_other": "{{count}} neuspjeha zaredom",
       "approvals": "Odobrenja",
-      "screen": "zaslon aplikacije",
+      "screen": "zaslon dodatka",
       "forHour": "na sat vremena",
       "allowance": "{{person}} ima dopuštenje za {{action}} ({{way}}) do {{date}}",
       "approval": {
@@ -1031,7 +1059,7 @@
       "optedOut_other": "{{count}} ih je isključilo",
       "zone": {
         "label": "Vremenska zona",
-        "default": "Zadano za aplikaciju ({{zone}})",
+        "default": "Zadano dodatka ({{zone}})",
         "server": "Vrijeme poslužitelja ({{offset}})",
         "eachPerson": "vremenska zona svake osobe"
       },
@@ -1042,9 +1070,9 @@
     "guests": {
       "open": "Gosti",
       "title": "Gosti: {{name}}",
-      "body_one": "Osobe koje koriste aplikaciju mogu stvoriti poveznicu preko koje bilo tko može ući bez prijave. Svaka soba prima najviše {{count}} gost. Gosti koriste samo tu sobu i privremenu pohranu aplikacije i ne vide nikakve podatke.",
-      "body_few": "Osobe koje koriste aplikaciju mogu stvoriti poveznicu preko koje bilo tko može ući bez prijave. Svaka soba prima najviše {{count}} gosta. Gosti koriste samo tu sobu i privremenu pohranu aplikacije i ne vide nikakve podatke.",
-      "body_other": "Osobe koje koriste aplikaciju mogu stvoriti poveznicu preko koje bilo tko može ući bez prijave. Svaka soba prima najviše {{count}} gostiju. Gosti koriste samo tu sobu i privremenu pohranu aplikacije i ne vide nikakve podatke.",
+      "body_one": "Ljudi koji koriste dodatak mogu stvoriti poveznicu koja omogućuje svakome ulazak bez prijave. Svaka soba prima najviše {{count}} gost. Gosti koriste samo tu sobu i privremenu pohranu dodatka i ne vide nikakve podatke.",
+      "body_few": "Ljudi koji koriste dodatak mogu stvoriti poveznicu koja omogućuje svakome ulazak bez prijave. Svaka soba prima najviše {{count}} gosta. Gosti koriste samo tu sobu i privremenu pohranu dodatka i ne vide nikakve podatke.",
+      "body_other": "Ljudi koji koriste dodatak mogu stvoriti poveznicu koja omogućuje svakome ulazak bez prijave. Svaka soba prima najviše {{count}} gostiju. Gosti koriste samo tu sobu i privremenu pohranu dodatka i ne vide nikakve podatke.",
       "enabled": "Dopusti stvaranje poveznica za goste",
       "enabledBody": "Prema zadanim postavkama isključeno. Ako to isključite, sve sesije gostiju odmah završavaju.",
       "links": "Otvorene poveznice",
@@ -1093,7 +1121,7 @@
         "installed": "Instalirano",
         "needsLeafen": "Potreban Leafen {{version}}"
       },
-      "fetchFailed": "Nije moguće dohvatiti aplikaciju iz njezina kataloga."
+      "fetchFailed": "Nije moguće dohvatiti dodatak iz kataloga"
     },
     "catalogs": {
       "title": "Katalozi aplikacija",
@@ -1131,18 +1159,18 @@
       "invalid": "Taj se katalog ne može pročitati ili se ne podudara s ključem. Provjerite ključ i adresu.",
       "refreshFailed": "Nije moguće osvježiti katalog"
     },
-    "pausedBudget": "Zaustavljeno zbog prečestog pozivanja Leafena tijekom predugog razdoblja. Ponovno ga uključite nakon što popravite aplikaciju.",
+    "pausedBudget": "Zaustavljeno je zbog prečestog i predugotrajnog pozivanja Leafena. Ponovno ga uključite nakon što se dodatak popravi.",
     "usage": {
       "open": "Korištenje",
       "title": "Korištenje: {{name}}",
-      "body": "Posljednja 24 sata. Pozivi Leafenu dolaze sa zaslona aplikacije, iz njezinih radnih procesa i agenata koji koriste njezine alate.",
+      "body": "Posljednja 24 sata. Pozivi Leafenu dolaze sa zaslona dodatka, od njegovih radnika i agenata koji koriste njegove alate.",
       "calls": "Pozivi Leafenu",
       "reads": "Čitanja",
       "writes": "Pisanja",
       "delayed": "Ograničeno",
       "refused": "Odbijeno zbog prekoračenja ograničenja",
       "limit": "Ograničenje",
-      "limitValue": "{{callsText}} i {{writesText}} u minuti po osobi, a isto toliko i za samu aplikaciju",
+      "limitValue": "{{callsText}} i {{writesText}} u minuti za svaku osobu, te isto toliko za sam dodatak",
       "callsCount_one": "{{count}} poziv",
       "callsCount_few": "{{count}} poziva",
       "callsCount_other": "{{count}} poziva",
@@ -1180,12 +1208,12 @@
       "endpointPerMinute": "Zahtjevi u minuti po osobi",
       "endpointConcurrent": "Istodobni zahtjevi",
       "endpointPersonStorage": "Pohrana po osobi (MiB, 0 ako nema vlastite pohrane)",
-      "endpointLimitsNote": "Prema zadanim postavkama {{perMinute}} u minuti i {{concurrent}} istodobno, bez vlastitog ograničenja pohrane aplikacije; ograničenje pohrane organizacije uvijek se primjenjuje.",
+      "endpointLimitsNote": "Zadano {{perMinute}} u minuti i {{concurrent}} istodobno, bez vlastitog ograničenja pohrane dodatka; ograničenje pohrane organizacije uvijek vrijedi.",
       "endpointLimitsSave": "Spremi ograničenja",
       "endpointLimitsSaved": "Spremljeno.",
       "endpointLimitsFailed": "Nije moguće spremiti ograničenja",
       "endpointPublic": "Otvoreno bez prijave",
-      "endpointPublicNote": "Aplikacija je ovu krajnju točku proglasila javnom. Kad se otvori, svatko može doći do aplikacije na ovoj adresi bez prijave; ažuriranje koje promijeni ovlasti aplikacije ponovno ju zatvara.",
+      "endpointPublicNote": "Dodatak je ovu krajnju točku proglasio javnom. Nakon otvaranja, svatko može pristupiti dodatku na ovoj adresi bez prijave; ažuriranje koje promijeni dopuštenja dodatka ponovno ju zatvara.",
       "endpointPublicFailed": "Nije moguće promijeniti krajnju točku"
     },
     "revokedNote": "Opozvano iz kataloga: {{reason}}",
@@ -1193,15 +1221,19 @@
       "open": "Postavke",
       "title": "Postavke za {{name}}",
       "meta": "Aplikacija se povezuje samo s ovim adresama i to tek nakon što ih postavite. Ako port nije uobičajen, dodajte ga iza dvotočke.",
+      "meta_plugin": "Dodatak se povezuje samo s ovim adresama i to tek nakon što ih postavite. Ako port nije uobičajen, dodajte ga iza dvotočke.",
       "set": "Postavljeno",
       "empty": "Nije postavljeno — aplikacija se još ne može povezati",
+      "empty_plugin": "Nije postavljeno — dodatak se još ne može povezati",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Unesite naziv hosta ili IP adresu, a po potrebi dodajte port iza dvotočke."
     },
     "credentials": {
       "title": "Vjerodajnice osoba",
-      "enabled": "Dopusti ljudima da ovom dodatku daju svoje vjerodajnice",
-      "meta": "Svatko ih unese u Leafenovu prozoru; dodatak ih nikad ne vidi. Ljudi ih mogu ukloniti bilo kada.",
+      "enabled": "Dopustite ljudima da ovoj aplikaciji daju svoje vjerodajnice",
+      "enabled_plugin": "Dopustite ljudima da ovom dodatku daju svoje vjerodajnice",
+      "meta": "Svaka osoba svoje vjerodajnice unosi u Leafenovu prozoru; aplikacija ih nikad ne vidi. Ljudi ih mogu ukloniti u svakom trenutku.",
+      "meta_plugin": "Svaka osoba svoje vjerodajnice unosi u Leafenovu prozoru; dodatak ih nikad ne vidi. Ljudi ih mogu ukloniti u svakom trenutku.",
       "people_one": "{{count}} osoba unijela je svoje",
       "people_few": "{{count}} osobe unijele su svoje",
       "people_other": "{{count}} osoba unijelo je svoje",
@@ -1210,16 +1242,16 @@
       "revokeConfirmDetail": "Morat će ih ponovno unijeti"
     },
     "data": {
-      "title": "Što ažuriranje mijenja u podacima aplikacije",
+      "title": "Što ažuriranje mijenja u podacima dodatka",
       "add": "Dodaje {{name}}",
       "remove": "Premješta {{name}} u smeće",
       "kept": "{{name}}: promijenjene postavke nisu primijenjene — osobe su ih možda promijenile",
       "columnsAdded": "dodaje {{names}}",
       "columnsConverted": "mijenja vrstu {{names}}",
       "columnsRemoved": "premješta {{names}} u smeće",
-      "accept": "Ono što ide u smeće uklanja se iz podataka aplikacije u svakoj organizaciji; osobe to mogu vratiti iz smeća. Razumijem.",
+      "accept": "Ono što ode u Smeće uklanja se iz podataka dodatka u svakoj organizaciji; ljudi to mogu vratiti iz Smeća. Razumijem.",
       "left": "{{name}}: ostaje kako jest — nova verzija to više ne koristi",
-      "leftRows": "Retci koje je aplikacija unijela u {{name}}: ostaju kako jesu",
+      "leftRows": "Retci koje je dodatak stavio u {{name}}: ostavljeni kako jesu",
       "behind": "{{line}} — gdje se prethodno ažuriranje nije dovršilo"
     },
     "agentWords": {
@@ -1231,7 +1263,7 @@
         "description": "{{name}}: opis",
         "input": "{{name}}: ulaz"
       },
-      "summary": "Sažetak aplikacije",
+      "summary": "Sažetak dodatka",
       "instructions": "Upute za agente",
       "resource": {
         "add": "Novi resurs: {{name}}",
@@ -1292,32 +1324,38 @@
     "packageLimit": {
       "title": "Najveća datoteka aplikacije"
     },
-    "dataFailure": "Nije moguće dovršiti stvaranje podataka ove aplikacije. Nastavit će se sljedeći put kad netko otvori aplikaciju. Razlog: {{reason}}",
-    "dataUpdateFailure": "Nije uspjelo dovršiti ažuriranje podataka ove aplikacije na novu verziju. Nastavit će se kad netko sljedeći put otvori aplikaciju. Razlog: {{reason}}",
-    "personDataFailure_one": "Nije bilo moguće dovršiti izradu vlastitih podataka za jednu osobu u ovoj aplikaciji. Nastavit će se kad ta osoba sljedeći put upotrijebi aplikaciju. Razlog: {{reason}}",
-    "personDataFailure_few": "Nije bilo moguće dovršiti izradu vlastitih podataka za {{count}} osobe u ovoj aplikaciji. Nastavit će se kad svaka od njih sljedeći put upotrijebi aplikaciju. Razlog: {{reason}}",
-    "personDataFailure_other": "Nije bilo moguće dovršiti izradu vlastitih podataka za {{count}} osoba u ovoj aplikaciji. Nastavit će se kad svaka od njih sljedeći put upotrijebi aplikaciju. Razlog: {{reason}}",
+    "dataFailure": "Nije uspjelo dovršiti izradu podataka ovog dodatka. Nastavit će se sljedeći put kad netko otvori dodatak. Razlog: {{reason}}",
+    "dataUpdateFailure": "Nije uspjelo dovršiti ažuriranje podataka ovog dodatka na novu verziju. Nastavit će se sljedeći put kad netko otvori dodatak. Razlog: {{reason}}",
+    "personDataFailure_one": "Nije uspjelo dovršiti izradu podataka jedne osobe za ovaj dodatak. Nastavit će se sljedeći put kad ta osoba upotrijebi dodatak. Razlog: {{reason}}",
+    "personDataFailure_few": "Nije uspjelo dovršiti izradu podataka za {{count}} osobe za ovaj dodatak. Nastavit će se sljedeći put kad svaka od njih upotrijebi dodatak. Razlog: {{reason}}",
+    "personDataFailure_other": "Nije uspjelo dovršiti izradu podataka za {{count}} osoba za ovaj dodatak. Nastavit će se sljedeći put kad svaka od njih upotrijebi dodatak. Razlog: {{reason}}",
     "policiesTitle": "Pravila aplikacija",
     "nobodyYet": "Nitko ga još ne može koristiti.",
     "statusHint": {
       "active": "Osobe mogu koristiti aplikaciju.",
-      "stopped": "Radovi u tijeku dovršit će se, a zatim se aplikacija zaustavlja.",
-      "emergency": "Radovi u tijeku prekidaju se i aplikacija se odmah zaustavlja."
+      "active_plugin": "Ljudi mogu koristiti dodatak.",
+      "stopped": "Rad u tijeku se dovrši, zatim se dodatak zaustavi.",
+      "emergency": "Rad u tijeku se prekida i dodatak se odmah zaustavlja."
     },
     "rowMenu": "Više za {{name}}",
     "installedToast": "Instalirana je aplikacija {{name}}",
+    "installedToast_plugin": "Instalirano: {{name}}",
     "updatedToast": "Aplikacija {{name}} ažurirana je na verziju {{version}}",
+    "updatedToast_plugin": "Ažurirano: {{name}} na verziju {{version}}",
     "reinstalledToast": "Aplikacija {{name}} ponovno je instalirana",
+    "reinstalledToast_plugin": "Ponovno instalirano: {{name}}",
     "downgradedToast": "Aplikacija {{name}} vraćena je na verziju {{version}}",
+    "downgradedToast_plugin": "Vraćeno: {{name}} na verziju {{version}}",
     "removedToast": "Aplikacija {{name}} je uklonjena.",
+    "removedToast_plugin": "Uklonjeno: {{name}}.",
     "trashedToast": "Aplikacija {{name}} premještena je u smeće",
     "restoredToast": "Aplikacija {{name}} obnovljena je. Uključite je da biste je ponovno koristili.",
     "updateTo": "Ažurirajte na {{version}}",
-    "removeConfirmTrash_one": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana.",
-    "removeConfirmTrash_few": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana.",
-    "removeConfirmTrash_other": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana.",
+    "removeConfirmTrash_one": "Dodatak se zaustavlja i premješta u Smeće. Možete ga vratiti u roku od {{count}} dana.",
+    "removeConfirmTrash_few": "Dodatak se zaustavlja i premješta u Smeće. Možete ga vratiti u roku od {{count}} dana.",
+    "removeConfirmTrash_other": "Dodatak se zaustavlja i premješta u Smeće. Možete ga vratiti u roku od {{count}} dana.",
     "reachOpen": "Članovi svake organizacije (ne gosti). Vlasnik ili IT administrator svake organizacije može ga isključiti u Postavkama → Organizacija → Plugini za stranice.",
-    "reachChosen": "Samo organizacije koje su ga uključile: instaliran je prije nego što su nove aplikacije postale dostupne svim organizacijama. Vlasnik ili IT administrator organizacije uključuje ga u Postavkama → Organizacija → Plugini za stranice.",
+    "reachChosen": "Samo organizacije koje su ga uključile: instaliran je prije nego što su novi dodaci postali dostupni svim organizacijama. Vlasnik organizacije ili IT administrator uključuje ga u Postavke → Organizacija → Dodaci za stranice.",
     "kind": {
       "service-app": "Aplikacija",
       "page-plugin": "Dodatak za stranice"
@@ -1355,6 +1393,7 @@
       "pausedByYou": "Pauzirano: ništa ne izvodi i korisnici vide da je pauzirano. Podaci i oni koji ga smiju koristiti ostaju.",
       "pausedForRefusals": "Poslužitelj ga je zaustavio: odbijen je više od 100 puta u minuti deset minuta zaredom. Podaci i oni koji ga smiju koristiti ostaju.",
       "pausedRevoked": "Zaustavljeno: katalog kojem ovaj poslužitelj vjeruje opozvao je ključ za potpis ili paket ove aplikacije. {{reason}}",
+      "pausedSinceRevoked": "Zaustavljeno: katalog kojem ovaj poslužitelj vjeruje ranije ga je opozvao. Ova verzija nije opozvana, pa je možete ponovno uključiti.",
       "unavailable": "Podaci ove aplikacije sada se ne mogu koristiti pa aplikacija ne radi.",
       "failedRun": "Izvršavanje u zadano vrijeme nije uspjelo: {{name}} · {{date}}",
       "trouble": "{{name}} u posljednja 24 sata: {{skipped}} preskočeno, {{failed}} neuspjelo",
@@ -1369,9 +1408,7 @@
       "callBy": "Kao",
       "callWhat": "Zahtjev",
       "callAnswer": "Odgovor",
-      "removeAsk": "Aplikacija se uklanja s dopuštenjima koja su joj ljudi dali. Podaci ostaju dok ih ne izbrišete, a ponovna instalacija iste aplikacije ih preuzima.",
       "removedNote": "Uklonjeno {{date}} · {{size}} sačuvanih podataka",
-      "empty": "Izbrišite podatke",
       "emptyTitle": "Izbrisati preostale podatke aplikacije {{name}}?",
       "emptyAsk": "Sve što je ova aplikacija sačuvala briše se i ne može se vratiti.",
       "audienceLabel": "Tko može koristiti {{name}}",
@@ -1484,7 +1521,8 @@
       "reviewWebRTC": "Njegov zaslon održava peer veze (WebRTC) koje idu mimo ovog poslužitelja",
       "reviewGuests_one": "Pušta ljude bez računa u svoje sobe putem poveznice, do {{count}} osobe po sobi, kad mu dopustite da prima goste",
       "reviewGuests_few": "Pušta ljude bez računa u svoje sobe putem poveznice, do {{count}} osobe po sobi, kad mu dopustite da prima goste",
-      "reviewGuests_other": "Pušta ljude bez računa u svoje sobe putem poveznice, do {{count}} osoba po sobi, kad mu dopustite da prima goste"
+      "reviewGuests_other": "Pušta ljude bez računa u svoje sobe putem poveznice, do {{count}} osoba po sobi, kad mu dopustite da prima goste",
+      "gone": "Ova aplikacija nije instalirana na ovom poslužitelju."
     },
     "market": {
       "title": "Dodajte aplikaciju",
@@ -1527,7 +1565,7 @@
         "mayRead": "Čitanje",
         "mayChange": "Čitanje · mijenjanje",
         "pluginUses": "Unutar stranica, u okviru dopuštenja provjerenih pri instalaciji.",
-        "license": "Licenca otvorenog koda: {{license}}",
+        "license": "Licenca: {{license}}",
         "desktopOnly": "Samo računalo",
         "reviewed": "Pregledao Leafen",
         "shot_one": "{{name}} – zaslon {{count}}",
@@ -1595,17 +1633,24 @@
         "stillUnread": "Pokušali smo ponovno, ali ga još nismo uspjeli pročitati."
       },
       "sample": "Primjer",
+      "englishApps": "Prikaži i engleske aplikacije",
+      "inEnglish": "Na engleskom",
       "publish": {
         "title": "Objavljivanje za druge Leafenove poslužitelje",
         "lead": "Ova je aplikacija izrađena za ovaj poslužitelj i ovdje je instalirana. Kad dospije na Leafenov popis aplikacija, administratori drugih Leafenovih poslužitelja pronaći će je u prozoru Dodaj aplikaciju i također je instalirati.",
-        "openSource": "Na popis ulaze aplikacije otvorenog koda čiji izvorni kod ljudi mogu čitati.",
+        "openSource": "Na popis ulaze aplikacije čiji izvorni kod ljudi mogu čitati, pod bilo kojom licencom: otvorenog koda ili vlastitom, pa i komercijalnom.",
         "english": "Naziv i opis aplikacije također su na engleskom, uz dvije ili više snimki zaslona za svaki uređaj.",
-        "reviewed": "Leafen pregledava svaku verziju prije nego što je popis prikaže.",
+        "reviewed": "Leafen uz pomoć agenta pregledava svaku verziju na temelju njezina izvornog koda prije nego što je popis prikaže, zato izvorni kod mora biti javan.",
+        "copies": "Zahtjev za mjesto na popisu omogućuje Leafenu da izgradi aplikaciju radi pregleda, čuva kopije njezina paketa i snimki zaslona te ih poslužuje drugim Leafenovim poslužiteljima.",
+        "versions": "Svaka verzija dolazi na popis kao pull request: prva dodaje redak aplikacije, a svaka kasnija mijenja samo oznaku izdanja u tom retku. Samo stvaranje izdanja ili otvaranje issuea ne uvrštava je na popis.",
         "copy": "Neka agent pripremi aplikaciju",
         "copyHint": "Kopira tekst za lijepljenje u razgovor s AI agentom koji je izradio aplikaciju",
         "guide": "Kako aplikacija ulazi na popis (vodič za programere)"
       }
-    }
+    },
+    "pluginsHeading": "Dodaci za stranice",
+    "pluginsMeta": "Dodaci koji rade unutar stranica. Podacima ljudi i javnim adresama pristupaju samo u granicama odobrenih dopuštenja.",
+    "pluginsEmpty": "Nema instaliranih dodataka za stranice"
   },
   "placeSearch": {
     "title": "Pretraga mjesta",
@@ -1627,6 +1672,7 @@
     "apiKeyIdRequired": "Unesite ID API ključa koji ste dobili od pružatelja usluge."
   },
   "tunnel": {
+    "plainAddress": "Adresa ovog poslužitelja {{address}} običan je http, pa se ne može povezati s poslužiteljima drugih organizacija: ono što poslužitelji šalju jedan drugome moglo bi se pročitati na putu. U nastavku uključite vlastitu https adresu Leafena (brzi tunel ili Tailscale) i povezat će se.",
     "configuredUnreached": "{{address}} više ne vodi do ovog poslužitelja, pa poveznice, pozivnice i QR kodovi izrađeni s njom nikamo ne vode. Promijenite LEAFEN_PUBLIC_URL u adresu na kojoj sada otvarate Leafen, na mjestu gdje se poslužitelj pokreće (na Railwayu u Variables servisa), i ponovno ga objavite.",
     "title": "Pristup izvana",
     "meta": "Omogućuje ljudima i agentima izvan vaše mreže (poput ChatGPT-a ili Claudea na webu) da dosegnu ovaj poslužitelj bez domene, prosljeđivanja portova ili certifikata. Uključiti ga mogu samo administratori.",
@@ -2244,34 +2290,16 @@
     "unreachableOff": "Ovdje se popis opozvanih licenci ne može pročitati: vanjske veze su isključene ili ova verzija ne navodi njegovu adresu. Licenca vrijedi na temelju potpisa."
   },
   "services": {
-    "meta": "Usluge koje ovaj poslužitelj pokreće, svaka u zasebnom retku. Messenger, Drive i Office uključuju se ili isključuju za sve na poslužitelju. Sadržajem unutar usluge upravljaju njezini vlastiti administratori, u samoj usluzi.",
-    "state": {
-      "running": "Radi",
-      "other": "Ne radi",
-      "off": "Isključeno"
-    },
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osobe",
     "people_other": "{{count}} osoba",
     "storage": "{{size}} pohranjeno",
-    "open": "Otvori",
-    "openNamed": "Otvori {{name}}",
     "readFailed": "Nije moguće učitati usluge.",
-    "platform": "Upravljaj aplikacijama",
     "switch": {
-      "named": "Status usluge {{name}}",
       "locked": "Postavka LEAFEN_SERVICES, koja se poslužitelju zadaje pri pokretanju, određuje koje su usluge uključene. Da biste ih promijenili, promijenite tu postavku i ponovno pokrenite poslužitelj.",
-      "needs": "Dostupno samo kad je uključena usluga {{needs}}.",
       "offTitle": "Isključiti {{name}} za sve?",
-      "offBody": "Usluga {{name}} nestaje svima na poslužitelju: uklanja se s početnog zaslona i iz stolne aplikacije, a njezine stranice, API, WebDAV te alati za agente i MCP odgovaraju kao da je nema. Njezini podaci ostaju kakvi jesu i vraćaju se kad je ponovno uključite.",
-      "officeFiles": "Word, Excel i PowerPoint datoteke priložene stranicama otvaraju se u pretpregledu, a Hangul datoteke preuzimaju se.",
-      "driveOffice": "Office se isključuje zajedno s tom uslugom.",
       "onTitle": "Uključiti {{name}} za sve?",
-      "onBody": "Usluga {{name}} vraća se svima na poslužitelju, s podacima koje je čuvala dok je bila isključena.",
-      "restartManual": "Promjena stupa na snagu kad Leafen ponovno pokrene svoj poslužitelj. Nakon toga pritisnite Ponovno pokreni sada ili zatvorite aplikaciju pa je ponovno otvorite.",
       "waiting": "Novi status usluge primijenit će se pri sljedećem pokretanju poslužitelja ili aplikacije.",
-      "turnOff": "Isključi",
-      "turnOn": "Uključi",
       "failed": "Nije moguće promijeniti status usluge."
     }
   },

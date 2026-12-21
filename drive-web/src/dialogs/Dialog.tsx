@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { useDrive, useDriveIfAny } from "../state";
 import { useDialogKeyboard } from "./dialogKeyboard";
 
-type DialogProps = { title: ReactNode; children: ReactNode; actions?: ReactNode; wide?: boolean | "options" | "search" | "prompt" | "picker" | "lock" | "named" | "versions" | "fit" | "approval" | "signers" | "keys"; onClose?: () => void };
+type DialogProps = { title: ReactNode; children: ReactNode; actions?: ReactNode; wide?: boolean | "options" | "search" | "prompt" | "picker" | "lock" | "named" | "versions" | "fit" | "approval" | "signers" | "keys" | "driveName" | "toDrive"; onClose?: () => void };
 
 export function Dialog({ title, children, actions, wide = false, onClose }: DialogProps) {
   // One that closes itself is drawn where no drive is open too, as a file read with no sign-in.

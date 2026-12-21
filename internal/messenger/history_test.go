@@ -29,7 +29,12 @@ func TestHistoryRanges(t *testing.T) {
 		for _, raw := range answer["messages"].([]any) {
 			texts = append(texts, raw.(map[string]any)["text"].(string))
 		}
-		cursor := answer["response_metadata"].(map[string]any)["next_cursor"].(string)
+		// Where the next page starts is said while there is one, as Slack's.
+		metadata, _ := answer["response_metadata"].(map[string]any)
+		cursor, _ := metadata["next_cursor"].(string)
+		if more := answer["has_more"] == true; more != (cursor != "") {
+			t.Fatalf("more: %v, the next page at %q", more, cursor)
+		}
 		return texts, answer["has_more"] == true, cursor
 	}
 	same := func(got []string, want ...string) bool {

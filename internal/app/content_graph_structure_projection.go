@@ -58,22 +58,14 @@ func deleteStructuralBlockProjections(app core.App, owner, pageID string, ids []
 	return err
 }
 
-func publishStructuralOrderProjection(
-	app core.App,
-	doc *crdt.Doc,
-	owner, pageID, parentID, _ string,
-) error {
-	return publishStructuralOrderProjectionNoting(app, doc, owner, pageID, parentID, nil)
-}
-
 // structuralPlacesNoted gathers the blocks a change gave new places: its own,
 // and siblings whose places it wrote again, all of a parent's when its blocks
 // were numbered again (content_graph_structure_places.go). A reader of the
 // change reads them with it (graphChangedBlockIDs).
 type structuralPlacesNoted struct{ ids []string }
 
-// publishStructuralOrderProjections is publishStructuralOrderProjection for
-// each parent a change touched, noting in `placed` the blocks it gave places.
+// publishStructuralOrderProjections is publishStructuralOrderProjectionNoting
+// for each parent a change touched.
 func publishStructuralOrderProjections(
 	app core.App, doc *crdt.Doc, owner, pageID string, parents map[string]struct{}, placed []*structuralPlacesNoted,
 ) error {
@@ -85,6 +77,8 @@ func publishStructuralOrderProjections(
 	return nil
 }
 
+// publishStructuralOrderProjectionNoting gives a parent's blocks their stored
+// places in their order, noting in `placed` the blocks it gave new ones.
 func publishStructuralOrderProjectionNoting(
 	app core.App, doc *crdt.Doc, owner, pageID, parentID string, placed []*structuralPlacesNoted,
 ) error {

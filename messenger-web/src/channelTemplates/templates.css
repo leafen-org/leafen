@@ -1,0 +1,378 @@
+/* "#채널에 템플릿 추가" (ChannelTemplates.tsx), as Slack's window: 1080 by
+   534, the bundles on a 250 side, the one picked shown on the theme's deep
+   ground in a card of tabs. */
+.m-modal.m-ct {
+  display: flex;
+  width: min(1080px, calc(100% - 48px));
+  height: min(534px, calc(100% - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+.m-ct-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 250px;
+  border-inline-end: 1px solid var(--m-line);
+  box-sizing: border-box;
+}
+.m-ct-side-top {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 0 0 20px;
+}
+.m-ct .m-ct-side h2 {
+  margin: 0 12px 4px 12px;
+  color: var(--m-text);
+  font: 900 18px/22.5px var(--m-font);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.m-ct-about {
+  margin: 0 12px 16px;
+  font: 400 13px/16.25px var(--m-font);
+}
+.m-ct-bundles {
+  display: flex;
+  flex-direction: column;
+  width: 198px;
+}
+.m-ct-bundles > button {
+  min-height: 31px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: start;
+}
+.m-ct-bundles > button:hover {
+  background: var(--m-hover);
+}
+.m-ct-bundles > button[aria-selected="true"] {
+  background: var(--m-selected);
+  color: var(--m-on-accent);
+}
+.m-ct-bundles > .m-ct-all {
+  padding-inline: 12px;
+  color: var(--m-link);
+}
+.m-ct-bundles > .m-ct-all:hover {
+  background: none;
+  text-decoration: underline;
+}
+.m-ct-side-foot {
+  flex: none;
+  padding: 20px;
+  border-block-start: 1px solid var(--m-line);
+}
+.m-ct-side-foot > .m-green {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+}
+.m-ct-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -5px 0 12px -12px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--m-text-dim);
+  font: 700 13px/16.25px var(--m-font);
+}
+.m-ct-back:hover {
+  background: var(--m-hover);
+}
+.m-ct-side-top:has(.m-ct-back) {
+  padding-inline-end: 20px;
+}
+.m-ct .m-ct-side-top:has(.m-ct-back) h2 {
+  margin-inline: 0;
+}
+.m-ct-said {
+  margin: 4px 0 16px;
+  color: var(--m-text-dim);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-ct-side h3 {
+  margin: 0 0 8px;
+  color: var(--m-text);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-ct-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-ct-parts label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-ct-part-mark {
+  display: inline-flex;
+  color: var(--m-choice-blue);
+}
+.m-ct-part-mark[data-kind="list"] {
+  color: var(--m-warning);
+}
+.m-ct-part-mark[data-kind="workflow"] {
+  color: var(--m-danger);
+}
+.m-ct-show {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 64px 40px 40px;
+  background: var(--m-setup-ground);
+  box-sizing: border-box;
+}
+.m-ct > .m-ct-close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 20px;
+  inset-inline-end: 20px;
+}
+.m-ct-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 680px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-view);
+}
+.m-ct-card-head {
+  flex: none;
+  padding: 20px 16px 0;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-ct-card-head > strong {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-block-end: 12px;
+  color: var(--m-text);
+  font: 700 18px/22.5px var(--m-font);
+}
+.m-ct-tabs {
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+}
+.m-ct-tabs > button {
+  flex: none;
+  padding: 8px 0;
+  border-block-end: 2px solid transparent;
+  color: var(--m-text-dim);
+  font: 700 13px/16.25px var(--m-font);
+}
+.m-ct-tabs > button[aria-selected="true"] {
+  border-block-end-color: var(--m-text-bright);
+  color: var(--m-text-bright);
+}
+.m-ct-card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.m-ct-canvas,
+.m-ct-list {
+  padding: 28px 24px 28px 32px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-ct-canvas h1,
+.m-ct-list h1 {
+  margin: 0 0 20px;
+  color: var(--m-text-bright);
+  font: 700 28px/36px var(--m-font);
+}
+.m-ct-canvas h2 {
+  margin: 24px 0 8px;
+  color: var(--m-text-bright);
+  font: 700 22px/30px var(--m-font);
+}
+.m-ct-canvas h3 {
+  margin: 20px 0 6px;
+  color: var(--m-text-bright);
+  font: 700 18px/26px var(--m-font);
+}
+.m-ct-canvas p,
+.m-ct-list p {
+  margin: 0 0 8px;
+}
+.m-ct-canvas ul,
+.m-ct-canvas ol {
+  margin: 0 0 8px;
+  padding-inline-start: 24px;
+}
+.m-ct-canvas .m-ct-checks {
+  padding-inline-start: 0;
+  list-style: none;
+}
+.m-ct-checks > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-ct-box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 4px;
+}
+.m-ct-canvas table,
+.m-ct-list table {
+  width: 100%;
+  margin: 4px 0 12px;
+  border-collapse: collapse;
+}
+.m-ct-canvas th,
+.m-ct-canvas td,
+.m-ct-list th,
+.m-ct-list td {
+  padding: 8px 12px;
+  border: 1px solid var(--m-line);
+  text-align: start;
+  vertical-align: top;
+}
+.m-ct-canvas th,
+.m-ct-list th {
+  color: var(--m-text-dim);
+  font-weight: 400;
+}
+.m-ct-list td:first-child {
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-ct-choice {
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--m-choice-gray);
+  color: var(--m-text-bright);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.m-ct-choice[data-color="red"] {
+  background: var(--m-choice-red);
+}
+.m-ct-choice[data-color="orange"] {
+  background: var(--m-choice-orange);
+}
+.m-ct-choice[data-color="yellow"] {
+  background: var(--m-choice-yellow);
+}
+.m-ct-choice[data-color="green"] {
+  background: var(--m-choice-green);
+}
+.m-ct-choice[data-color="cyan"] {
+  background: var(--m-choice-cyan);
+}
+.m-ct-choice[data-color="blue"] {
+  background: var(--m-choice-blue);
+}
+.m-ct-choice[data-color="indigo"] {
+  background: var(--m-choice-indigo);
+}
+.m-ct-choice[data-color="purple"] {
+  background: var(--m-choice-purple);
+}
+.m-ct-choice[data-color="pink"] {
+  background: var(--m-choice-pink);
+}
+.m-ct-choice[data-color="brown"] {
+  background: var(--m-choice-brown);
+}
+.m-ct-flows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 36px;
+}
+.m-ct-flow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.m-ct-flow > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-ct-flow strong {
+  color: var(--m-text-bright);
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-ct-flow small {
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-ct-flow-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--m-choice-cyan);
+  color: var(--m-text-bright);
+}
+.m-ct-flow-mark[data-kind="welcome"],
+.m-ct-flow-mark[data-kind="join"] {
+  background: var(--m-choice-green);
+}
+.m-ct-flow-mark[data-kind="form"] {
+  background: var(--m-choice-purple);
+}
+.m-ct-flow-mark[data-kind="weekly"] {
+  background: var(--m-choice-orange);
+}
+.m-ct-flow-mark[data-kind="emoji"] {
+  background: var(--m-choice-yellow);
+}
+/* A list's table runs as wide as its columns, the card scrolling across, as Slack's. */
+.m-ct-list {
+  overflow-x: auto;
+}
+.m-ct-list table {
+  width: max-content;
+  min-width: 100%;
+}
+.m-ct-list th,
+.m-ct-list td {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .m-modal.m-ct {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .m-ct-side {
+    width: 100%;
+    border-inline-end: 0;
+  }
+  .m-ct-bundles {
+    width: auto;
+    margin-inline-end: 20px;
+  }
+  .m-ct-show {
+    display: none;
+  }
+}

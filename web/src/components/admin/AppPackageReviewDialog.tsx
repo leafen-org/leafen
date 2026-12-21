@@ -206,7 +206,7 @@ function AppPackageReviewBody({ review, busy, inTrash, error, onInstall, onClose
               <label className={styles.acknowledge}>
                 <input type="checkbox" checked={personCredentials} disabled={busy} data-app-review-credentials
                   onChange={(event) => setPersonCredentials(event.target.checked)} />
-                {t("apps.credentials.enabled")}
+                {t("apps.credentials.enabled", { context: "plugin" })}
               </label>
               <p className={styles.note}>{t("apps.review.credentialsNote")}</p>
             </>

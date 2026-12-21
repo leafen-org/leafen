@@ -90,9 +90,8 @@ func loadWorkspacePeopleForExport(app core.App, workspaceID string) ([]storedWor
 		[[groups]] AS (
 			SELECT [[member]].[[user_id]], group_concat([[member]].[[name]], ', ') AS [[names]] FROM (
 				SELECT [[group_member]].[[user_id]], [[group]].[[name]]
-				FROM {{leafen_workspace_permission_group_members}} [[group_member]]
-				JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]]=[[group_member]].[[group_id]]
-				WHERE [[group]].[[workspace_id]]={:workspaceId} AND [[group]].[[deleted_at]] IS NULL
+				FROM (` + workspaceGroupRowsSQL("{:workspaceId}", everyWorkspaceGroup) + `) [[group]]
+				JOIN (` + workspaceGroupSeatsSQL("{:workspaceId}", everyWorkspaceGroup) + `) [[group_member]] ON [[group_member]].[[group_id]]=[[group]].[[id]]
 				ORDER BY [[group_member]].[[user_id]], [[group]].[[normalized_name]], [[group]].[[id]]
 			) AS [[member]] GROUP BY [[member]].[[user_id]]
 		)

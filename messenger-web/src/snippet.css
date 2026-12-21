@@ -1,0 +1,79 @@
+/* A snippet made from the box ("코드조각 생성"): Slack's 704 window, its
+   title and kind side by side, its words 190 high, wrap and Esc's words
+   under them, the message's box, and where it is shared beside Create. */
+.m-modal.m-snippet-new {
+  width: min(648px, calc(100% - 96px));
+}
+.m-snippet-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 221px;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+.m-snippet-top > * {
+  display: grid;
+  gap: 8px;
+  font: 700 15px/22px var(--m-font);
+}
+.m-snippet-title > input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+  font: 400 15px var(--m-font);
+}
+.m-snippet-kind .m-select > input {
+  height: 36px;
+  font-weight: 400;
+}
+.m-snippet-new .m-words-edit-label {
+  display: block;
+  margin-block-end: 8px;
+}
+.m-snippet-new .m-words-edit-field {
+  block-size: 190px;
+}
+.m-snippet-under {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 8px 16px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-snippet-new .m-composer {
+  margin: 0 0 20px;
+}
+.m-snippet-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 8px;
+  font-size: 15px;
+}
+.m-snippet-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.m-snippet-thread {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  font-size: 15px;
+}
+/* Who else is in the thread, under its line, as Slack's. */
+.m-snippet-thread > small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-snippet-foot .m-select > input {
+  height: 36px;
+}
+.m-snippet-foot > .m-green {
+  height: 36px;
+  padding: 0 12px 1px;
+  border-radius: 8px;
+  font: 700 15px var(--m-font);
+}

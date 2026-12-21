@@ -121,30 +121,35 @@ func (store *Store) LinkOf(ctx context.Context, workspace string, by int64) (Inv
 
 // InviteLinks are a workspace's links not turned off, the newest first.
 func (store *Store) InviteLinks(ctx context.Context, workspace string) ([]Invite, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT `+inviteColumns+` FROM invites
-		WHERE workspace = ? AND email = '' AND revoked_at IS NULL ORDER BY created_at DESC, id DESC`, workspace)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	links := []Invite{}
-	for rows.Next() {
-		link, err := scanInvite(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		links = append(links, link)
-	}
-	return links, rows.Err()
+	return store.invitesOf(ctx, `workspace = ? AND email = '' AND revoked_at IS NULL ORDER BY created_at DESC, id DESC`, workspace)
 }
 
 // Invites are a workspace's invitations to addresses, the newest first: one
 // person's, or everyone's (by 0); those after a place, at most some.
 func (store *Store) Invites(ctx context.Context, workspace string, by int64, after string, limit int) ([]Invite, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT `+inviteColumns+` FROM invites
-		WHERE workspace = ?1 AND email != '' AND (?2 = 0 OR invited_by = ?2)
+	return store.invitesOf(ctx, `workspace = ?1 AND email != '' AND (?2 = 0 OR invited_by = ?2)
 			AND (?3 = '' OR (created_at, id) < (SELECT created_at, id FROM invites WHERE id = ?3))
 		ORDER BY created_at DESC, id DESC LIMIT ?4`, workspace, by, after, limit)
+}
+
+// WaitingInvites are some of a workspace's invitations to addresses not
+// taken up or withdrawn — their time may have passed —, made up to a time:
+// one person's, or everyone's (by 0).
+func (store *Store) WaitingInvites(ctx context.Context, workspace string, by, upTo int64, limit int) ([]Invite, error) {
+	return store.invitesOf(ctx, `workspace = ?1 AND email != '' AND (?2 = 0 OR invited_by = ?2) AND accepted_at IS NULL AND revoked_at IS NULL AND created_at <= ?3
+		ORDER BY created_at, id LIMIT ?4`, workspace, by, upTo, limit)
+}
+
+// LongInvites are every workspace's invitations and links that still let
+// someone in and end later than so long after they were made, or never.
+func (store *Store) LongInvites(ctx context.Context, now time.Time, life time.Duration) ([]Invite, error) {
+	return store.invitesOf(ctx, `accepted_at IS NULL AND revoked_at IS NULL
+		AND (expires_at = 0 OR expires_at > ? AND expires_at > created_at + ?) ORDER BY created_at, id`, now.Unix(), int64((life+time.Minute)/time.Second))
+}
+
+// invitesOf are the invitations a condition finds.
+func (store *Store) invitesOf(ctx context.Context, condition string, args ...any) ([]Invite, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT `+inviteColumns+` FROM invites WHERE `+condition, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -158,6 +163,17 @@ func (store *Store) Invites(ctx context.Context, workspace string, by int64, aft
 		invites = append(invites, invite)
 	}
 	return invites, rows.Err()
+}
+
+// EndWaitingInvite withdraws an invitation to an address unless it was
+// taken up or withdrawn already, saying whether it did.
+func (w *Writer) EndWaitingInvite(id string, at time.Time) (bool, error) {
+	done, err := w.exec(`UPDATE invites SET revoked_at = ? WHERE id = ? AND email != '' AND accepted_at IS NULL AND revoked_at IS NULL`, at.Unix(), id)
+	if err != nil {
+		return false, err
+	}
+	changed, err := done.RowsAffected()
+	return changed > 0, err
 }
 
 // KeepInvite keeps an invitation, new or changed.

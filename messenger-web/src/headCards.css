@@ -1,0 +1,61 @@
+/* The cards at a channel's beginning (HeadCards.tsx), as Slack's: 180 wide,
+   231 high (264 where they have a line under their names), 16 apart,
+   rounded 12, no edge, 16 and 12 inside, each its own color. */
+.m-head-cards {
+  display: flex;
+  gap: 8px 16px;
+  margin-block-start: 8px;
+}
+.m-head-card {
+  display: flex;
+  flex: 0 1 180px;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  height: 231px;
+  padding: 16px 12px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--m-text);
+  text-align: start;
+  box-sizing: border-box;
+}
+.m-head-cards-tall .m-head-card {
+  height: 264px;
+}
+.m-head-card > strong {
+  font: 700 15px/22.5px var(--m-font);
+}
+.m-head-card > span:not(.m-head-card-mark) {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 19.5px;
+}
+.m-head-card-mark {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  align-self: stretch;
+  color: var(--m-text-dim);
+}
+.m-head-card[data-tone="purple"] {
+  background: var(--m-card-purple);
+}
+.m-head-card[data-tone="teal"] {
+  background: var(--m-card-teal);
+}
+.m-head-card[data-tone="orange"] {
+  background: var(--m-card-orange);
+}
+.m-head-card[data-tone="green"] {
+  background: var(--m-card-green);
+}
+.m-head-card[data-tone="yellow"] {
+  background: var(--m-card-yellow);
+}
+.m-head-card[data-tone="blue"] {
+  background: var(--m-card-blue);
+}
+.m-head-card:hover {
+  box-shadow: inset 0 0 0 1px var(--m-line);
+}

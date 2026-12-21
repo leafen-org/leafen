@@ -106,11 +106,15 @@ func (w *web) takeHistory(ctx context.Context, data *store.Store, _ string, key 
 	if err != nil {
 		return nil, err
 	}
+	own, err := data.OwnIDs(ctx, server)
+	if err != nil {
+		return nil, err
+	}
 	raw, err := json.Marshal(map[string]any{"event": messages, "names": names})
 	if err != nil {
 		return nil, err
 	}
-	_, answer := asTheirs(string(raw), theirs)
+	_, answer := asTheirs(string(raw), theirs, own)
 	return map[string]any{"messages": answer["event"], "names": answer["names"], "yours": answer["yours"], "next": next}, nil
 }
 
@@ -123,20 +127,16 @@ type historyPage struct {
 }
 
 // askHistory asks a copy's host for messages of it, and has the host speak
-// of those in them.
+// of those in them: read once, as a page, holding its room while it is put
+// in.
 func (w *web) askHistory(ctx context.Context, host *hostSays, job map[string]any) (historyPage, error) {
 	page := historyPage{}
 	job["channel"] = host.channel.ID
-	answer, err := w.federate(ctx, host.data, host.server.Address, "channel.history", job)
-	if err != nil {
-		return page, err
-	}
-	raw, err := json.Marshal(answer)
-	if err != nil {
-		return page, err
-	}
-	if err := json.Unmarshal(raw, &page); err != nil {
-		return page, slackapi.Refuse("invalid_arguments")
+	err := w.federateInto(ctx, host.data, host.server.Address, "channel.history", job, &page)
+	if errors.Is(err, errAnswerShape) {
+		return historyPage{}, slackapi.Refuse("invalid_arguments")
+	} else if err != nil {
+		return historyPage{}, err
 	}
 	host.names, host.yours = page.Names, page.Yours
 	return page, nil
@@ -162,7 +162,9 @@ func (w *web) bringParent(ctx context.Context, me caller, host hostSays, ts int6
 func (w *web) bring(ctx context.Context, me caller, host hostSays, messages []map[string]any) (int, error) {
 	kept, pk := []hostMessage{}, host.channel.PK
 	threads := map[int64]bool{}
-	for _, object := range messages {
+	for at, object := range messages {
+		// Each is let go of as it is taken: what the host said is held once.
+		messages[at] = nil
 		one, ok := host.message(ctx, object)
 		if !ok {
 			continue
@@ -277,6 +279,10 @@ func (f *federation) fillPage(ctx context.Context, conversation int64) (bool, er
 		return false, errNotOpen
 	}
 	defer f.hold(conversation)()
+	// The page holds its room until it is put in: one host's large pages
+	// come a few at a time, however many copies fill.
+	ctx, done := usingAnswers(ctx)
+	defer done()
 	before, filling, err := data.FilledTo(ctx, conversation)
 	if err != nil || !filling {
 		return false, err

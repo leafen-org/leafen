@@ -17,14 +17,15 @@ import (
 
 // claudeCodeConnectHead is what a Claude Code script says at its head.
 func claudeCodeConnectHead(facts agentConnectScriptFacts, comment string) string {
-	where := "every folder (its user settings)"
+	where, free := "every folder (its user settings)", ""
 	if facts.Scope == claudeCodeThisFolder {
-		where = "the folder it runs in alone (its local settings)"
+		where, free = "the folder it runs in alone (its local settings)", "; with every one held, the last that only settings "+
+			"beyond this folder's hold, in this folder's own, which Claude Code reads first here"
 	}
 	return agentScriptHead(comment, "Leafen at "+facts.Origin+" connects Claude Code for "+where+", for the person whose one-time code this is:",
 		"- A connection to this Leafen that Claude Code holds and that works already, as that person, is kept: nothing is traded.",
 		"- Otherwise the code is traded for that person's key, which goes straight into Claude Code's settings under a name they "+
-			"don't hold yet ("+strings.Join(facts.Names, ", ")+"), beside what is there: nothing is removed or overwritten, and the key "+
+			"don't hold yet ("+strings.Join(facts.Names, ", ")+free+"), beside what is there: nothing is removed or overwritten, and the key "+
 			"shows in no output.",
 		"- Then it says what is left to do.")
 }
@@ -42,7 +43,7 @@ func claudeCodeConnectScript(facts agentConnectScriptFacts) string {
 		`NAME="$W"; ` + claudeCodeLinesFiles + "\n" +
 		scriptSays(shSay, claudeCodeKeptLines(facts)...) +
 		"same_conversation\nexit 0\nfi\n" +
-		`for N in ` + strings.Join(facts.Names, " ") + ` ""; do [ -z "$N" ] || ! "$C" mcp get "$N" >/dev/null 2>&1 && break; done` + "\n" +
+		claudeCodeFreeNameLine(facts.Names) + "\n" +
 		`if [ -z "$N" ]; then` + "\n" +
 		shSay("Claude Code has "+names+" already: nothing was traded. "+agentEntryTidyAsk) + "\nexit 1\nfi\n" +
 		agentListNameComputer + `D=""; [ "$S" = user ] || ` + agentListNameFolder + "\n" +
@@ -52,7 +53,8 @@ func claudeCodeConnectScript(facts agentConnectScriptFacts) string {
 		`"$C" mcp add-json --scope "$S" "$N" "$E" || {` + "\n" + shSay(claudeCodeAddFailed) + "\nexit 1\n}\n" +
 		`[ -z "$R" ] || printf '%s\n' "Leafen refuses the key of:$R"` + "\n" +
 		`NAME="$N"; ` + claudeCodeLinesFiles + "\n" +
-		`if [ "$N" != ` + shellQuoted(facts.Names[0]) + ` ]; then` + "\n" + shSay(agentConnectBesideWords(facts.Names[0])) + "\n" +
+		`if [ -n "$X" ]; then` + "\n" + shSay(agentEntryOwnSettingsTell(facts.Names, "{entry}")) + "\n" +
+		`elif [ "$N" != ` + shellQuoted(facts.Names[0]) + ` ]; then` + "\n" + shSay(agentConnectBesideWords(facts.Names[0])) + "\n" +
 		`elif [ -n "$R" ]; then` + "\n" + shSay(agentEntryTidyAsk) + "\nfi\n" +
 		scriptSays(shSay, claudeCodeAddedLines(facts)...) +
 		"same_conversation\n}\n")
@@ -61,10 +63,6 @@ func claudeCodeConnectScript(facts agentConnectScriptFacts) string {
 // claudeCodeConnectScriptPowerShell is Claude Code's script for Windows PowerShell.
 func claudeCodeConnectScriptPowerShell(facts agentConnectScriptFacts) string {
 	names := strings.Join(facts.Names, ", ")
-	quotedNames := []string{}
-	for _, name := range facts.Names {
-		quotedNames = append(quotedNames, psQuoted(name))
-	}
 	exchange := "Invoke-RestMethod -Method Post -Uri " + psQuoted(facts.Origin+apiRoot+mcpConnectionCodeExchangePath) + " " + psJSONBody +
 		" -Body (" + psQuoted(`{"code": "`+facts.Code+`", "name": "`) + " + " + psListName("Claude Code", "$S -ne 'user'") + " + " +
 		psQuoted(`", "answer": "claude-code"}`) + ")"
@@ -80,7 +78,7 @@ func claudeCodeConnectScriptPowerShell(facts agentConnectScriptFacts) string {
 		"$NAME = $W; " + claudeCodeLinesFilesPowerShell + "\n" +
 		scriptSays(psSay, claudeCodeKeptLines(facts)...) +
 		"Show-LeafenSameConversation\n} else {\n" +
-		"$N = ''; foreach ($T in @(" + strings.Join(quotedNames, ", ") + ")) { & $C mcp get $T *> $null; if ($LASTEXITCODE -ne 0) { $N = $T; break } }\n" +
+		psClaudeCodeFreeNameLine(facts.Names) + "\n" +
 		"if (-not $N) { " + psSay("Claude Code has "+names+" already: nothing was traded. "+agentEntryTidyAsk) + " } else {\n" +
 		"$E = $null; try { $E = " + exchange + " } catch { " + psSay(agentConnectTradeRefused) + " + ' ' + " + psReason + " }\n" +
 		"if ($E) {\n" +
@@ -89,7 +87,8 @@ func claudeCodeConnectScriptPowerShell(facts agentConnectScriptFacts) string {
 		"if ($LASTEXITCODE -ne 0) { " + `"Claude Code didn't add Leafen: $O" + ` + psQuoted(" "+claudeCodeAddFailedAgain) + " } else {\n" +
 		`"Added Leafen to Claude Code as $N"; if ($R) { "Leafen refuses the key of:$R" }` + "\n" +
 		"$NAME = $N; " + claudeCodeLinesFilesPowerShell + "\n" +
-		"if ($N -ne " + psQuoted(facts.Names[0]) + ") { " + psSay(agentConnectBesideWords(facts.Names[0])) + " } " +
+		"if ($X) { " + psSay(agentEntryOwnSettingsTell(facts.Names, "{entry}")) + " } " +
+		"elseif ($N -ne " + psQuoted(facts.Names[0]) + ") { " + psSay(agentConnectBesideWords(facts.Names[0])) + " } " +
 		"elseif ($R) { " + psSay(agentEntryTidyAsk) + " }\n" +
 		scriptSays(psSay, claudeCodeAddedLines(facts)...) +
 		"Show-LeafenSameConversation\n} } } } }\n")

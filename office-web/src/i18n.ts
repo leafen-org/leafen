@@ -15,6 +15,8 @@ const pathOf = (language: string) => `./locales/${language}/office.json`;
 const held: Record<string, Words> = { en };
 
 let current: Words | null = null;
+// The bundle `current` is, "" before the first: what a screen's words outside the page, as its tab's title, follow.
+let currentBundle = "";
 
 /** The bundle a language is spoken from: its own, its plain language's, or English. */
 const bundleOf = (language: string): string => [language, language.toLowerCase().split("-")[0]].find((each) => pathOf(each) in bundles) ?? "en";
@@ -28,7 +30,7 @@ export function useLanguage(language: string): boolean {
   const bundle = bundleOf(language);
   const [, setCome] = useState("");
   const drawnIn = held[bundle];
-  if (drawnIn) current = drawnIn;
+  if (drawnIn) (current = drawnIn), (currentBundle = bundle);
   useEffect(() => {
     // Come since the screen was drawn, as one asked ahead does (wordsAhead): the screen is drawn again in them.
     if (held[bundle]) return void (drawnIn || setCome(bundle));
@@ -53,6 +55,9 @@ export function wordsAhead(language: string): void {
   if (held[bundle]) return;
   void bundles[pathOf(bundle)]().then((words) => (held[bundle] ??= words.default), () => undefined);
 }
+
+/** The language the screens' words are in now, as its bundle's name: it changes once a newly chosen one's words have come. */
+export const spokenBundle = (): string => currentBundle;
 
 /** A message in the screens' language, its {names} filled in. */
 export function t(key: MessageKey, values: Record<string, string | number> = {}): string {

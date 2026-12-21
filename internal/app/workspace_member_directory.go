@@ -328,7 +328,12 @@ func loadWorkspaceMemberDirectoryRows(
 	limit int,
 ) ([]storedWorkspaceMemberDirectoryRow, error) {
 	rows := []storedWorkspaceMemberDirectoryRow{}
-	err := app.DB().NewQuery(`
+	params := dbx.Params{"workspaceId": workspaceID, "readerId": readerID, "afterUserId": afterUserID, "limit": limit + 1}
+	visible, err := restrictedPeopleFilter(app, params, restricted)
+	if err != nil {
+		return nil, err
+	}
+	err = app.DB().NewQuery(`
 		SELECT [[user]].[[id]] AS [[id]],[[workspace]].[[id]] AS [[workspace_id]],
 			[[user]].[[id]] AS [[user_id]],
 			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]) AS [[display_name]],
@@ -348,12 +353,10 @@ func loadWorkspaceMemberDirectoryRows(
 			INDEXED BY [[sqlite_autoindex_leafen_workspace_memberships_1]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user_id]]
 		WHERE [[membership]].[[workspace_id]]={:workspaceId}
-			AND [[membership]].[[user_id]]>{:afterUserId}` + restrictedPeopleFilterSQL(restricted) + `
+			AND [[membership]].[[user_id]]>{:afterUserId}` + visible + `
 		ORDER BY [[user_id]]
 		LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"workspaceId": workspaceID, "readerId": readerID, "afterUserId": afterUserID, "limit": limit + 1,
-	}).All(&rows)
+	`).Bind(params).All(&rows)
 	return rows, err
 }
 

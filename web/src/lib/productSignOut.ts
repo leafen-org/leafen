@@ -3,6 +3,7 @@ import { onServerAnswersAgain } from "@/lib/serverAnswers";
 import type { Session } from "@/types";
 import { errorField } from "@/lib/errorField";
 import type { SignOutWayBackAsk } from "@/lib/signOutWayBack";
+import { keepSignInEnding, signInEndedThere } from "../../../shared-web/src/signInsEnding";
 
 /**
  * What sign-out asks about: unsynced changes found (a null count means they
@@ -12,6 +13,9 @@ import type { SignOutWayBackAsk } from "@/lib/signOutWayBack";
  * (components/auth/SignOutPage.tsx).
  */
 export type PendingSignOut = { count: number | null; wayBack?: Exclude<SignOutWayBackAsk, null> };
+
+/** An account as a question names it: by its person, with the address that tells two of one name apart. */
+export const accountNamed = ({ name, email }: { name: string; email: string }): string => (name && email && name !== email ? `${name} (${email})` : email || name);
 
 /** The open discard question: keep waiting, or discard and sign out. */
 export type PendingSignOutPrompt = PendingSignOut & {
@@ -64,12 +68,21 @@ export function takeOtherAccountSessionNotice(userId: string): string | null {
 /**
  * Revokes the server session this browser token belongs to, through the same
  * point revoke the account console uses. A session the server already refuses
- * counts as closed. Any other failure is thrown: the session may still be open.
+ * counts as closed. Any other failure is thrown: the session may still be open,
+ * and what ends it there, and nothing else, stays on this device till it is
+ * (shared-web signInsEnding.ts): the next page sends it, the page that asked
+ * closed or not.
  */
 export async function revokeCurrentServerSession(
   transport: ServerSessionTransport,
   session: Session,
 ): Promise<void> {
+  keepSignInEnding(session);
+  await revokeServerSessionOf(transport, session);
+  signInEndedThere(session);
+}
+
+async function revokeServerSessionOf(transport: ServerSessionTransport, session: Session): Promise<void> {
   const revoke = async (sessionId: string): Promise<boolean> => {
     try {
       await transport.revokeAuthSession(session, sessionId);

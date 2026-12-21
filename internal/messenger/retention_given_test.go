@@ -8,7 +8,8 @@ import (
 
 // A deleted canvas or list is kept as a deleted file is: with its words, for
 // as long as its workspace's retention or a hold keeps it, and for nobody to
-// open; nothing keeping it, it goes at once.
+// open; nothing keeping it, it goes once its owner can't put it back, a day
+// on.
 func TestDeletedGivenKept(t *testing.T) {
 	routes, service, ids := listServer(t)
 	const admin, member = "admin00000000001", "member0000000002"
@@ -52,7 +53,11 @@ func TestDeletedGivenKept(t *testing.T) {
 	}
 	plain, plainList := make(member, "plain")
 	gone(member, plain, plainList)
-	holds(false, "nothing keeps it", plain, plainList)
+	holds(true, "it may be put back", plain, plainList)
+	service.web.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
+	service.web.keepRules(t.Context())
+	holds(false, "a day on, nothing keeps it", plain, plainList)
+	service.web.now = time.Now
 	// The retention keeps deleted ones for ten days after their last change.
 	ok(t, call(t, routes, admin, "admin.settings.set", map[string]string{"settings": `{"canvas_retention_days":10,"canvas_keep_deleted":true}`}), "settings")
 	kept, keptList := make(member, "kept")
@@ -77,6 +82,7 @@ func TestDeletedGivenKept(t *testing.T) {
 		t.Fatalf("what was gathered: %s", gathered)
 	}
 	ok(t, call(t, routes, admin, "admin.legalHolds.release", map[string]string{"hold_id": hold}), "release")
+	service.web.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
 	service.web.keepRules(t.Context())
 	holds(false, "released", held, heldList)
 }

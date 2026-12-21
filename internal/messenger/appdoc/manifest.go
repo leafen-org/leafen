@@ -18,15 +18,24 @@ type Manifest struct {
 	Metadata struct {
 		Major int `json:"major_version,omitempty"`
 		Minor int `json:"minor_version,omitempty"`
-	} `json:"_metadata"`
+	} `json:"_metadata,omitzero"`
 	Display  Display  `json:"display_information"`
 	Features Features `json:"features,omitzero"`
 	OAuth    OAuth    `json:"oauth_config,omitzero"`
-	Settings Settings `json:"settings,omitzero"`
+	// Settings are written whole, each switch on or off, as Slack exports them.
+	Settings Settings `json:"settings"`
 	// Functions are the steps it does in people's workflows, by callback_id.
 	Functions map[string]Function `json:"functions,omitempty"`
 	// Datastores are the tables of items a server-run app keeps, by name.
 	Datastores map[string]Datastore `json:"datastores,omitempty"`
+	// Workflows are those it brings, by callback_id.
+	Workflows map[string]Workflow `json:"workflows,omitempty"`
+	// External are the services outside it signs people in to.
+	External ExternalAuth `json:"external_auth_providers,omitzero"`
+	// Types are kinds of values of its own, by name, as it wrote them.
+	Types map[string]json.RawMessage `json:"types,omitempty"`
+	// Outgoing are the domains a server-run app's functions reach.
+	Outgoing []string `json:"outgoing_domains,omitempty"`
 }
 
 // Display is what people see of it.
@@ -47,8 +56,9 @@ type Features struct {
 		Tasks *bool `json:"agent_tasks_enabled,omitempty"`
 	} `json:"app_home,omitzero"`
 	Bot struct {
-		Name   string `json:"display_name,omitempty"`
-		Always bool   `json:"always_online,omitempty"`
+		Name string `json:"display_name,omitempty"`
+		// Always is on unless the manifest says off, as Slack makes a bot (Read).
+		Always bool `json:"always_online"`
 	} `json:"bot_user,omitzero"`
 	Shortcuts []Shortcut `json:"shortcuts,omitempty"`
 	Commands  []Command  `json:"slash_commands,omitempty"`
@@ -66,13 +76,25 @@ type Features struct {
 	// UserConnections is Slack's standardized sign-in: people connect to the
 	// app's own service from Slack, at the hosts it names.
 	UserConnections *UserConnections `json:"user_connections,omitempty"`
+	// RichPreviews are its Work Object previews (previews.go).
+	RichPreviews *RichPreviews `json:"rich_previews,omitempty"`
 }
 
 // Agent is an agent's Messages tab, as Slack's agent_view.
 type Agent struct {
-	Description string        `json:"agent_description"`
-	Prompts     []Prompt      `json:"suggested_prompts,omitempty"`
+	Description string        `json:"agent_description,omitempty"`
+	Prompts     []Prompt      `json:"suggested_prompts"`
 	Actions     []AgentAction `json:"actions,omitempty"`
+}
+
+// MarshalJSON writes an agent's prompts as a list even when it offers none,
+// as Slack's manifest has them from the moment the agent is switched on.
+func (agent Agent) MarshalJSON() ([]byte, error) {
+	type plain Agent
+	if agent.Prompts == nil {
+		agent.Prompts = []Prompt{}
+	}
+	return json.Marshal(plain(agent))
 }
 
 // AgentAction is something an agent lists it does.
@@ -132,7 +154,14 @@ type OAuth struct {
 	Scopes    struct {
 		Bot  []string `json:"bot,omitempty"`
 		User []string `json:"user,omitempty"`
+		// BotOptional and UserOptional are those of them one installing it
+		// may leave out.
+		BotOptional  []string `json:"bot_optional,omitempty"`
+		UserOptional []string `json:"user_optional,omitempty"`
 	} `json:"scopes,omitzero"`
+	// PKCE says it signs people in with a code challenge, as an app sent
+	// back to an address of its own scheme must.
+	PKCE bool `json:"pkce_enabled"`
 }
 
 // Settings are what it is told of and where.
@@ -150,11 +179,16 @@ type Settings struct {
 		URL     string `json:"request_url,omitempty"`
 		Options string `json:"message_menu_options_url,omitempty"`
 	} `json:"interactivity,omitzero"`
-	OrgDeploy bool `json:"org_deploy_enabled,omitempty"`
-	Socket    bool `json:"socket_mode_enabled,omitempty"`
+	OrgDeploy bool `json:"org_deploy_enabled"`
+	Socket    bool `json:"socket_mode_enabled"`
+	// MCP lets the people who authorize it reach the messenger's MCP server
+	// with its tokens (slack_mcp.go), as Slack's is_mcp_enabled.
+	MCP bool `json:"is_mcp_enabled"`
 	// Rotation has its tokens expire in twelve hours, refreshed by a
 	// refresh token (Slack's token rotation).
-	Rotation bool `json:"token_rotation_enabled,omitempty"`
+	Rotation bool `json:"token_rotation_enabled"`
+	// AppTokenRotation has its app-level tokens expire, as Slack's.
+	AppTokenRotation bool `json:"app_level_token_rotation_enabled"`
 	// Runtime is where its functions run (RuntimeRemote, RuntimeServer).
 	Runtime string `json:"function_runtime,omitempty"`
 }
@@ -194,10 +228,7 @@ const (
 	MostRedirects = 1000
 )
 
-var (
-	botName     = regexp.MustCompile(`^[\p{L}\p{N} _.-]+$`)
-	commandName = regexp.MustCompile(`^/[^\s/]{1,31}$`)
-)
+var commandName = regexp.MustCompile(`^/[^\s/]{1,31}$`)
 
 // Read reads a manifest written in JSON or YAML and says what is wrong
 // with it.
@@ -217,6 +248,16 @@ func Read(text string) (Manifest, []Problem) {
 			pointer += strings.ReplaceAll(wrong.Field, ".", "/")
 		}
 		return manifest, []Problem{{Message: "Must be a manifest: " + err.Error(), Pointer: pointer}}
+	}
+	// A bot is always shown online unless the manifest says it isn't, as
+	// Slack makes one of a manifest that doesn't say.
+	said := struct {
+		Features struct {
+			Bot map[string]json.RawMessage `json:"bot_user"`
+		} `json:"features"`
+	}{}
+	if json.Unmarshal([]byte(text), &said) == nil && said.Features.Bot != nil && said.Features.Bot["always_online"] == nil {
+		manifest.Features.Bot.Always = true
 	}
 	return manifest, manifest.Check()
 }
@@ -245,8 +286,13 @@ func (manifest Manifest) Check() []Problem {
 	if utf8.RuneCountInString(manifest.Display.Description) > MostAbout {
 		wrong("/display_information/description", "Must be at most %d characters", MostAbout)
 	}
-	if bot := manifest.Features.Bot.Name; bot != "" && (utf8.RuneCountInString(bot) > MostBotName || !botName.MatchString(bot)) {
-		wrong("/features/bot_user/display_name", "Must be letters, numbers, spaces and -_. alone, at most %d", MostBotName)
+	if bot := manifest.Features.Bot.Name; bot != "" {
+		if utf8.RuneCountInString(bot) > MostBotName {
+			wrong("/features/bot_user/display_name", "Must be at most %d characters", MostBotName)
+		}
+		for _, problem := range botNameProblems(bot) {
+			wrong("/features/bot_user/display_name", "%s", problem)
+		}
 	}
 	if manifest.Features.Bot.Name == "" && len(manifest.OAuth.Scopes.Bot) > 0 {
 		wrong("/features/bot_user", "An app with bot scopes has a bot user")
@@ -311,8 +357,10 @@ func (manifest Manifest) Check() []Problem {
 		wrong("/features/user_connections", "user_connection and user_connection_status_requested must be in /settings/event_subscriptions/bot_events")
 	}
 	if agent := manifest.Features.Agent; agent != nil {
-		if agent.Description == "" || utf8.RuneCountInString(agent.Description) > 300 {
-			wrong("/features/agent_view/agent_description", "Must be 1 to 300 characters")
+		// It is an agent from the moment its switch is on, as Slack saves it:
+		// what it says of itself may come later.
+		if utf8.RuneCountInString(agent.Description) > 300 {
+			wrong("/features/agent_view/agent_description", "Must be 300 characters or fewer")
 		}
 		if len(agent.Prompts) > 4 {
 			wrong("/features/agent_view/suggested_prompts", "At most 4")
@@ -335,6 +383,8 @@ func (manifest Manifest) Check() []Problem {
 	address("/settings/interactivity/message_menu_options_url", manifest.Settings.Interactivity.Options)
 	manifest.checkFunctions(wrong)
 	manifest.checkDatastores(wrong)
+	manifest.checkWorkflows(wrong)
+	manifest.checkExternalAuth(wrong)
 	return problems
 }
 

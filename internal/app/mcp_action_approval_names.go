@@ -182,7 +182,9 @@ var mcpActionNames = map[string]mcpWords{
 	"PUT /admin/sso/managed-users/{userId}/suspension":                       {"관리 대상 사용자 일시 정지", "Suspend a managed user"},
 	"DELETE /admin/sso/managed-users/{userId}/suspension":                    {"관리 대상 사용자 일시 정지 해제", "Unsuspend a managed user"},
 	"PUT /admin/sso/connections/{connectionId}/saml":                         {"SAML SSO 구성 편집", "Edit SAML SSO configuration"},
+	"PUT /admin/sso/connections/{connectionId}/oidc":                         {"OIDC 로그인 구성 편집", "Edit OIDC login configuration"},
 	"PUT /admin/sso/connections/{connectionId}/scim":                         {"‘SCIM 프로비저닝 사용’ 바꾸기", "Change “Use SCIM provisioning”"},
+	"PUT /admin/sso/connections/{connectionId}/groups-claim":                 {"‘로그인이 말하는 그룹으로 채우기’ 바꾸기", "Change “Fill groups from logins”"},
 	"PUT /admin/sso/connections/{connectionId}/administrators":               {"연결 관리자 정하기", "Choose connection administrators"},
 	"DELETE /admin/sso/connections/{connectionId}":                           {"연결 삭제", "Delete connection"},
 	"DELETE /admin/sso/domains/{domain}":                                     {"인증된 도메인 제거", "Remove a verified domain"},
@@ -263,7 +265,9 @@ var mcpActionFieldNames = map[string]mcpWords{
 	"appEndpoint": {"엔드포인트", "Endpoint"}, "endpointOpen": {"로그인 없이 열기", "Open without logging in"},
 	"workspaceId": {"워크스페이스", "Workspace"}, "guestTwoStep": {"게스트 2단계 인증 요구", "Require 2-step verification for guests"},
 	"passwordTwoStep": {"비밀번호와 2단계 인증 요구", "Require a password and 2-step verification"},
-	"keysAllowed":     {"멤버가 키를 만들 수 있음", "Members can create keys"}, "maxScope": {"최대 범위", "Widest scope"},
+	"groupsClaimName": {"클레임 이름", "Claim name"}, "groupsClaimPrefix": {"받을 그룹의 첫 글자들", "Only groups starting with"},
+	"groupsClaimValid": {"한 번 로그인으로 그룹에 남는 기간(일)", "How long one login keeps someone on a group (days)"},
+	"keysAllowed":      {"멤버가 키를 만들 수 있음", "Members can create keys"}, "maxScope": {"최대 범위", "Widest scope"},
 	"maxDays": {"키 만료(일)", "Keys expire after (days)"}, "retentionDays": {"보관 기간(일)", "Kept for (days)"},
 	"publicWebSharing":     {"공개 폼·페이지 링크·사이트 허용", "Allow public forms, page links and sites"},
 	"externalEmailSharing": {"외부 이메일과 공유 허용", "Allow sharing with external emails"}, "guestAccess": {"게스트 허용", "Allow guests"},
@@ -282,10 +286,9 @@ var mcpActionFieldNames = map[string]mcpWords{
 	"providers.google.enabled":      {"Google 로그인 사용", "Use Google sign-in"}, "providers.google.clientId": {"Google 클라이언트 ID", "Google client ID"},
 	"providers.google.clientSecret": {"Google 클라이언트 비밀", "Google client secret"},
 	"providers.google.clearSecret":  {"저장된 Google 비밀 지우기", "Clear saved Google secret"},
-	"providers.oidc.enabled":        {"OIDC 로그인 사용", "Use OIDC login"}, "providers.oidc.name": {"OIDC 표시 이름", "OIDC display name"},
-	"providers.oidc.issuer": {"OIDC Issuer", "OIDC issuer"}, "providers.oidc.clientId": {"OIDC 클라이언트 ID", "OIDC client ID"},
-	"providers.oidc.clientSecret": {"OIDC 클라이언트 비밀", "OIDC client secret"},
-	"providers.oidc.clearSecret":  {"저장된 OIDC 비밀 지우기", "Clear saved OIDC secret"}, "providers.oidc.scopes": {"OIDC Scopes", "OIDC scopes"},
+	// An SSO connection's OIDC login; what it shares with SAML keeps SAML's names.
+	"clientId": {"클라이언트 ID", "Client ID"}, "clientSecret": {"클라이언트 비밀", "Client secret"},
+	"scopes": {"범위", "Scopes"}, "people": {"로그인할 수 있는 사람", "Who can log in"},
 	"map.enabled": {"외부 지도 타일 사용", "Use external map tiles"}, "map.tileUrl": {"지도 타일 주소", "Map tile address"},
 	"map.attribution": {"지도 출처 표시 문구", "Map attribution text"}, "map.attributionUrl": {"지도 출처 링크", "Map attribution link"},
 	"placeSearch.enabled": {"장소 검색 사용", "Enable place search"}, "placeSearch.provider": {"장소 검색 공급자 형식", "Place search provider format"},
@@ -311,6 +314,7 @@ var mcpActionFieldAliases = map[string]map[string]string{
 	"PATCH /admin/accounts/{accountId}/state":                    {"status": "accountStatus"},
 	"PUT /workspaces/{workspaceId}/members/{userId}/owner":       {"owner": "workspaceOwner"},
 	"PUT /workspaces/{workspaceId}/members/{userId}/restriction": {"restricted": "restrictedMember"},
+	"PUT /admin/sso/connections/{connectionId}/groups-claim":     {"claim": "groupsClaimName", "prefix": "groupsClaimPrefix", "validDays": "groupsClaimValid"},
 }
 
 // mcpActionValueNames word a field's values, by field.

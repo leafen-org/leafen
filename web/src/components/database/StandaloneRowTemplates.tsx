@@ -18,7 +18,7 @@ import { newId } from "@/lib/ids";
 import { onTemplateDraftSent, useTemplateDraftsShown, withTemplateDrafts } from "@/lib/templateDraftSend";
 import { holdTemplateUntilMade, openTemplateAtItsTitle, openTemplateCopy, shownTemplateCopy } from "@/lib/templatesMadeHere";
 import type { Page, Session } from "@/types";
-import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
+import { databaseDisplayTitle } from "../editor/databaseTitles";
 import { DatabaseTemplateEditor, templateBandDatabaseIcon } from "./DatabaseTemplateEditor";
 import { RowPageReading } from "./RowPageReading";
 import type { DatabaseTemplatePropertyCells } from "./DatabaseTemplateProperties";
@@ -168,7 +168,7 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
   const close = () => { setEditing(null); if (whole) onLeave?.(); };
   return (
     <DatabaseTemplateEditor session={session} template={template} focusTitle={editing.made} whole={Boolean(whole)} pathDatabase={pathDatabase}
-      databaseTitle={databaseTitle.trim() || inlineDatabasePlaceholderTitle()} databaseIcon={databaseIcon}
+      databaseTitle={databaseDisplayTitle(databaseTitle)} databaseIcon={databaseIcon}
       properties={properties} propertyCells={propertyCells} writable={writable} workspaceId={workspaceId}
       pageId={pageId} dataSourceId={dataSourceId} onCommitProperties={onCommitProperties}
       onClose={close}
@@ -185,5 +185,5 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
 /** The database a row's template band names (StandaloneRowPage): a full-page database's page, else the inline database as its row's path reads it (useRowPathDatabase), never the page holding it. */
 export function templateBandDatabase(holder: Page | undefined, own: { title: string; icon: { icon: string; iconType: string } } | undefined, workspaceId: string) {
   const fullPage = holder?.kind === "database" ? holder : undefined;
-  return { databaseTitle: (fullPage ? fullPage.title : own?.title) || inlineDatabasePlaceholderTitle(), databaseIcon: templateBandDatabaseIcon(fullPage, own?.icon, workspaceId) };
+  return { databaseTitle: databaseDisplayTitle(fullPage ? fullPage.title : own?.title), databaseIcon: templateBandDatabaseIcon(fullPage, own?.icon, workspaceId) };
 }

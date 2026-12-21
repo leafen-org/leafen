@@ -35,11 +35,6 @@ func normalizeAdministratorSettingsInput(input *administratorSettingsInput) erro
 	input.SMTP.SenderName = strings.TrimSpace(input.SMTP.SenderName)
 	input.SMTP.SenderAddress = strings.ToLower(strings.TrimSpace(input.SMTP.SenderAddress))
 	input.Providers.Google.ClientID = strings.TrimSpace(input.Providers.Google.ClientID)
-	input.Providers.OIDC.Name = strings.TrimSpace(input.Providers.OIDC.Name)
-	// As typed: an issuer is compared exactly, so its closing "/" stays
-	// (publishedOIDCIssuer).
-	input.Providers.OIDC.Issuer = strings.TrimSpace(input.Providers.OIDC.Issuer)
-	input.Providers.OIDC.ClientID = strings.TrimSpace(input.Providers.OIDC.ClientID)
 	if input.Version != 3 || input.Revision < 1 || !validAdministratorSignupPolicy(input.SignupPolicy) ||
 		!validAdministratorMemberAddPolicy(input.MemberAddPolicy) || !validAdministratorSettingsLengths(*input) {
 		return administratorSettingsInvalid("%s", administratorSettingsInputProblem(*input))
@@ -48,8 +43,7 @@ func normalizeAdministratorSettingsInput(input *administratorSettingsInput) erro
 		return administratorSettingsInvalid("smtp.port is 1 to 65535, and smtp.tlsMode %s, %s or %s", administratorSMTPTLSNone, administratorSMTPTLSStartTLS, administratorSMTPTLSTLS)
 	}
 	if (input.SMTP.ClearPassword && input.SMTP.Password != nil) ||
-		(input.Providers.Google.ClearSecret && input.Providers.Google.ClientSecret != nil) ||
-		(input.Providers.OIDC.ClearSecret && input.Providers.OIDC.ClientSecret != nil) {
+		(input.Providers.Google.ClearSecret && input.Providers.Google.ClientSecret != nil) {
 		return administratorSettingsInvalid("a password or a secret is sent or cleared, not both")
 	}
 	// Mail on names which field it is missing, as the screen shows it there.
@@ -68,31 +62,20 @@ func normalizeAdministratorSettingsInput(input *administratorSettingsInput) erro
 	if input.Providers.Google.Enabled && input.Providers.Google.ClientID == "" {
 		return errors.New(errorCodeAdministratorGoogleClientIDRequired)
 	}
-	scopes, err := normalizeAdministratorScopes(input.Providers.OIDC.Scopes)
-	if err != nil {
-		return err
-	}
-	input.Providers.OIDC.Scopes = scopes
-	if input.Providers.OIDC.Enabled {
-		if err := administratorOIDCInputError(input.Providers.OIDC); err != nil {
-			return err
-		}
-	}
 	return normalizeAdministratorMapInput(input.Map)
 }
 
 func validAdministratorSettingsLengths(input administratorSettingsInput) bool {
 	values := []string{
 		input.SMTP.Host, input.SMTP.Username, input.SMTP.SenderName, input.SMTP.SenderAddress,
-		input.Providers.Google.ClientID, input.Providers.OIDC.Name, input.Providers.OIDC.Issuer,
-		input.Providers.OIDC.ClientID,
+		input.Providers.Google.ClientID,
 	}
 	for _, value := range values {
 		if len(value) > maxAdministratorSettingsTextLength {
 			return false
 		}
 	}
-	for _, secret := range []*string{input.SMTP.Password, input.Providers.Google.ClientSecret, input.Providers.OIDC.ClientSecret} {
+	for _, secret := range []*string{input.SMTP.Password, input.Providers.Google.ClientSecret} {
 		if secret != nil && (len(*secret) == 0 || len(*secret) > maxAdministratorSecretLength) {
 			return false
 		}
@@ -110,50 +93,6 @@ func validAdministratorSignupPolicy(policy string) bool {
 
 func validAdministratorMemberAddPolicy(policy string) bool {
 	return policy == administratorMemberAddPolicyEnabled || policy == administratorMemberAddPolicyDisabled
-}
-
-func normalizeAdministratorScopes(values []string) ([]string, error) {
-	if len(values) == 0 || len(values) > maxAdministratorOIDCScopes {
-		return nil, errors.New(errorCodeAdministratorOIDCScopesInvalid)
-	}
-	seen := make(map[string]struct{}, len(values))
-	result := make([]string, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value == "" || len(value) > maxAdministratorOIDCScopeLength || strings.ContainsAny(value, " \t\r\n") {
-			return nil, errors.New(errorCodeAdministratorOIDCScopesInvalid)
-		}
-		if _, exists := seen[value]; exists {
-			continue
-		}
-		seen[value] = struct{}{}
-		result = append(result, value)
-	}
-	return result, nil
-}
-
-// administratorOIDCInputError names the first field an enabled OIDC sign-in misses.
-func administratorOIDCInputError(input administratorOIDCSettingsInput) error {
-	switch {
-	case input.Name == "":
-		return errors.New(errorCodeAdministratorOIDCNameRequired)
-	case !validOIDCIssuer(input.Issuer):
-		return errors.New(errorCodeAdministratorOIDCIssuerInvalid)
-	case input.ClientID == "":
-		return errors.New(errorCodeAdministratorOIDCClientIDRequired)
-	case !containsAdministratorScope(input.Scopes, "openid"):
-		return errors.New(errorCodeAdministratorOIDCScopesInvalid)
-	}
-	return nil
-}
-
-func containsAdministratorScope(values []string, expected string) bool {
-	for _, value := range values {
-		if value == expected {
-			return true
-		}
-	}
-	return false
 }
 
 type administratorSecretUpdate struct {
@@ -190,7 +129,7 @@ func resolveAdministratorSecrets(app core.App, updates []administratorSecretUpda
 	return resolved, nil
 }
 
-func storedSettingsFromInput(input administratorSettingsInput, smtpCipher, googleCipher, oidcCipher string) storedAdministratorSettings {
+func storedSettingsFromInput(input administratorSettingsInput, smtpCipher, googleCipher string) storedAdministratorSettings {
 	return storedAdministratorSettings{
 		FormatVersion: input.Version, Revision: input.Revision, SignupPolicy: input.SignupPolicy,
 		MemberAddPolicy: input.MemberAddPolicy,
@@ -199,10 +138,7 @@ func storedSettingsFromInput(input administratorSettingsInput, smtpCipher, googl
 		SenderName: input.SMTP.SenderName, SenderAddress: input.SMTP.SenderAddress,
 		RequireEmailVerification: input.SMTP.RequireEmailVerification,
 		GoogleEnabled:            input.Providers.Google.Enabled, GoogleClientID: input.Providers.Google.ClientID,
-		GoogleSecretCipher: googleCipher, OIDCEnabled: input.Providers.OIDC.Enabled,
-		OIDCName: input.Providers.OIDC.Name, OIDCIssuer: input.Providers.OIDC.Issuer,
-		OIDCClientID: input.Providers.OIDC.ClientID, OIDCSecretCipher: oidcCipher,
-		OIDCScopes: strings.Join(input.Providers.OIDC.Scopes, " "),
+		GoogleSecretCipher: googleCipher,
 	}
 }
 
@@ -223,10 +159,6 @@ func fillAdministratorSettingsInput(input *administratorSettingsInput, current s
 		},
 		Providers: administratorProvidersInput{
 			Google: administratorGoogleSettingsInput{Enabled: current.GoogleEnabled, ClientID: current.GoogleClientID},
-			OIDC: administratorOIDCSettingsInput{
-				Enabled: current.OIDCEnabled, Name: current.OIDCName, Issuer: current.OIDCIssuer,
-				ClientID: current.OIDCClientID, Scopes: strings.Fields(current.OIDCScopes),
-			},
 		},
 	}
 }
@@ -247,16 +179,6 @@ func administratorSettingsFieldError(event *core.RequestEvent, err error) error 
 		return apiError(event, 400, errorCodeAdministratorGoogleClientIDRequired, "Give the Google client ID.")
 	case errorCodeAdministratorGoogleSecretRequired:
 		return apiError(event, 400, errorCodeAdministratorGoogleSecretRequired, "Give the Google client secret.")
-	case errorCodeAdministratorOIDCNameRequired:
-		return apiError(event, 400, errorCodeAdministratorOIDCNameRequired, "Give the OIDC login a display name.")
-	case errorCodeAdministratorOIDCIssuerInvalid:
-		return apiError(event, 400, errorCodeAdministratorOIDCIssuerInvalid, "Give the OIDC provider's https issuer address.")
-	case errorCodeAdministratorOIDCClientIDRequired:
-		return apiError(event, 400, errorCodeAdministratorOIDCClientIDRequired, "Give the OIDC client ID.")
-	case errorCodeAdministratorOIDCSecretRequired:
-		return apiError(event, 400, errorCodeAdministratorOIDCSecretRequired, "Give the OIDC client secret.")
-	case errorCodeAdministratorOIDCScopesInvalid:
-		return apiError(event, 400, errorCodeAdministratorOIDCScopesInvalid, "Give the OIDC scopes, with openid among them.")
 	case errorCodeAdministratorPlaceSearchProviderRequired:
 		return apiError(event, 400, errorCodeAdministratorPlaceSearchProviderRequired, "Choose the place search provider: nominatim, photon, kakao or naver.")
 	case errorCodeAdministratorPlaceSearchEndpointInvalid:

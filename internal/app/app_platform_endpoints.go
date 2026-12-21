@@ -19,6 +19,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -152,13 +153,11 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 	// A public endpoint, once an administrator opened it, answers for no one
 	// in particular and leaves signing in to the app: its Authorization goes
 	// to the worker, as a Bitwarden client's token does, and the gate counts
-	// its callers by the address the server decides a request comes from
-	// behind the proxies it trusts (requestClientAddress, which services
-	// hear as account.Checks.ClientAddress). Until then it is a person's like
-	// any other.
-	// Behind a hidden address its callers count by browser, and all of its
-	// place's together at ten times the minute (request_limit_holders.go).
-	person, limitKey, place := appEndpointPerson{}, "", ""
+	// its callers by the server's one rule for anyone (requestPublicCaller,
+	// which services hear as account.Checks.PublicCaller): by where they come
+	// from, behind a hidden address by browser, and all of a place's together
+	// at ten times the minute. Until then it is a person's like any other.
+	person, caller := appEndpointPerson{}, account.Caller{}
 	public, err := appEndpointOpened(event.App, install, endpoint)
 	if err != nil {
 		return appEndpointFailure(event, "Leafen couldn't read the app.", err)
@@ -167,13 +166,7 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		if person.TenancyKey, err = appEndpointPublicTenancy(event.App, install, event.Request); err != nil {
 			return appEndpointFailure(event, "Leafen couldn't read the app.", err)
 		}
-		limitKey = "address:" + requestClientAddress(event.Request)
-		if requestAddressHidden(event.Request) {
-			limitKey = requestLimitClient(event)
-		}
-		if share := requestLimitShare(event.Request); share != "" {
-			place = install.ID + "\x00address:" + share
-		}
+		caller = requestPublicCaller(event.Request)
 	} else {
 		username, _, _ := event.Request.BasicAuth()
 		misses := appPasswordMisses.key(event.Request, username)
@@ -193,15 +186,16 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 			event.Response.Header().Set("WWW-Authenticate", `Basic realm="`+realm+`", charset="UTF-8"`)
 			return appEndpointPlain(event, http.StatusUnauthorized, "Log in with an app password from Leafen's Apps page.")
 		}
-		person, limitKey = signedIn, signedIn.UserID
+		person, caller = signedIn, account.Caller{Own: signedIn.UserID}
 	}
 	limits, err := loadAppEndpointLimits(event.App, install.ID, endpoint)
 	if err != nil {
 		return appEndpointFailure(event, "Leafen couldn't read the app.", err)
 	}
 	ticket, gateLimits := uint64(0), appEndpointGateLimits(limits)
+	gateLimits.PlacePerMinute = gateLimits.PerMinute * caller.PlaceTimes
 	defer appEndpointGates.Leave(install.ID, &ticket)
-	release, refusal := appEndpointGates.Admit(install.ID, limitKey, gateLimits, now, &ticket)
+	release, refusal := appEndpointGates.AdmitPlaced(install.ID, caller.Own, caller.Place, gateLimits, now, &ticket)
 	// Busy for a moment: a browser opens several requests at once.
 	for patience := appWorkers.patience(install.ID, appEndpointGateWait); refusal == http.StatusServiceUnavailable && !patience.over(); {
 		if ended := requestPause(event, 20*time.Millisecond); ended && requestClientLeft(event) {
@@ -209,13 +203,7 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		} else if ended {
 			break // a stopping server ended it: told busy below (server_stopping.go)
 		}
-		release, refusal = appEndpointGates.Admit(install.ID, limitKey, gateLimits, time.Now(), &ticket)
-	}
-	if refusal == 0 && place != "" {
-		if shared, _ := appEndpointPlaces.admitWithin(place, 1, gateLimits.PerMinute*requestLimitHiddenShare, now); !shared {
-			release()
-			refusal = http.StatusTooManyRequests
-		}
+		release, refusal = appEndpointGates.AdmitPlaced(install.ID, caller.Own, caller.Place, gateLimits, time.Now(), &ticket)
 	}
 	switch refusal {
 	case http.StatusTooManyRequests:

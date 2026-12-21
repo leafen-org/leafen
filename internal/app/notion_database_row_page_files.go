@@ -90,7 +90,8 @@ func notionDatabaseRowPageRequestFiles(
 			}
 		}
 		// An upload's name may be left out, its file's then (seen 2026-11-10);
-		// a linked file's is kept as given, spaces too (seen 2026-11-11).
+		// a linked file's is kept as given, spaces too (seen 2026-11-11), but
+		// for what notionLinkedFileName takes out.
 		name := strings.TrimSpace(item.Name)
 		if item.Type == "external" {
 			name = item.Name
@@ -108,6 +109,10 @@ func notionDatabaseRowPageRequestFiles(
 				return nil, notionDatabaseRowPageRequestInvalid(
 					"database property %q external file is invalid", property.Name,
 				)
+			}
+			// One named with nothing that stays is left out of the value (seen 2026-12-21).
+			if name = notionLinkedFileName(name); name == "" {
+				continue
 			}
 			result = append(result, graphFileValueItem{
 				Source: graphExternalFileSource, URL: item.External.URL, Name: name,

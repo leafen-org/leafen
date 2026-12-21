@@ -17,7 +17,7 @@ import (
 
 // An administrator turns each service beside the pages off for the whole
 // server, as an organization's admin console turns a service off for
-// everyone: in Server admin → Services, or, for a server set up by a script,
+// everyone: in "앱 관리" (Server admin → Apps), or, for a server set up by a script,
 // with LEAFEN_SERVICES given at its start, which then sets every service's
 // switch and shows them locked on that screen. Every service is on unless
 // turned off; the pages are always on. A service needing another (Needs) is
@@ -113,7 +113,7 @@ func servicesFromEnvironment() (set bool, off map[string]bool, unknown []string)
 }
 
 // storedServicesOff reads the services its administrators turned off, as
-// Server admin → Services saved them; none on a server that never had the
+// Server admin → Apps saved them; none on a server that never had the
 // setting.
 func storedServicesOff(app core.App) (map[string]bool, error) {
 	stored := ""

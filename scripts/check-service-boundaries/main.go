@@ -39,10 +39,10 @@
 //   - the file text package (internal/filetext), which reads the words of
 //     office and PDF files for the documents' search and every service's,
 //     importing anything but the standard library, the PDF reader,
-//     golang.org/x/text's character sets and the package it starts its
-//     reading process with (internal/childstart), for the same reason;
-//   - that package (internal/childstart) importing anything but the standard
-//     library, so the file text package carries nothing more through it;
+//     golang.org/x/text's character sets and internal/apart, which works on
+//     a file in a process of its own, for the same reason; internal/apart
+//     importing anything but the standard library and internal/childstart,
+//     and that anything but the standard library;
 //   - the agent tools package (internal/agenttools), the tools a service
 //     offers a person's agent, importing anything but the standard library,
 //     for the same reason;
@@ -66,7 +66,10 @@
 //   - the service links package (internal/servicelinks), by which a link to
 //     one service's thing put into another is read and shared, importing
 //     anything but the standard library and the account package, for the
-//     same reason.
+//     same reason;
+//   - the sign-in return package (internal/signinreturn), which keeps a
+//     sign-in at another service with the browser it was started in,
+//     importing anything but the standard library, for the same reason.
 //
 // One rule of the account package it can't read from imports: the account
 // an address names (account.Checks.AccountByEmail) is for a service's
@@ -108,6 +111,8 @@ const (
 	// childStart starts the programs Leafen runs beside itself, the file
 	// text package's reader among them.
 	childStart = modulePath + "/internal/childstart"
+	// apartPackage works on a file someone sent in a process of its own.
+	apartPackage = modulePath + "/internal/apart"
 	// agentTools are the tools a service offers a person's agent.
 	agentTools = modulePath + "/internal/agenttools"
 	// handoverPackage is an app's files handed to the service taking its place.
@@ -125,6 +130,8 @@ const (
 	mediaDoor = modulePath + "/internal/mediadoor"
 	// serviceLinks reads and shares a link to one service's thing in another.
 	serviceLinks = modulePath + "/internal/servicelinks"
+	// signInReturn keeps a sign-in at another service with its browser.
+	signInReturn = modulePath + "/internal/signinreturn"
 	// sqliteDriver is the one outside package the data files package uses.
 	sqliteDriver = "modernc.org/sqlite"
 )
@@ -145,12 +152,12 @@ var searchEngineOutside = []string{
 
 // fileTextOutside are the outside modules the file text package reads
 // files with — the PDF reader, and the character sets of older Korean,
-// Japanese and Chinese files — and the module's package it starts its
-// reading process with.
+// Japanese and Chinese files — and the module's package it reads them in a
+// process of its own with.
 var fileTextOutside = []string{
 	"github.com/ledongthuc/pdf",
 	"golang.org/x/text/",
-	childStart,
+	apartPackage,
 }
 
 // appEngineOutside are the outside modules the app engine runs a module
@@ -177,8 +184,10 @@ var mayUseDocuments = map[string]bool{modulePath + "/organization": true, module
 // folder the services keep their files' bytes in), the served files package
 // (how a stored file's bytes leave Leafen's origin), the search engine (how
 // text is read for search and asked of an index), the file text package (the
-// words of office and PDF files), the installed apps package (an installed
-// app's files as a service reads them), the agent tools package (the tools
+// words of office and PDF files, read in a process of its own by
+// internal/apart, which the drive copies and reads files by too), the
+// installed apps package (an installed app's files as a service reads them),
+// the agent tools package (the tools
 // a service offers a person's agent), the handover package (an app's files
 // handed to the service taking its place), the app engine (apps' server code
 // run shut in, the page plugins' and the platform's), the app frame package
@@ -192,11 +201,14 @@ var mayUseDocuments = map[string]bool{modulePath + "/organization": true, module
 // (internal/devicecode, which the apps read codes by too), how an app
 // reaches outside through Leafen (internal/outbound, the page plugins' and
 // the platform's one boundary), apps' realtime rooms and who their guests are
-// (internal/approoms, both kinds' too), how a package's file kept
-// zstd-compressed is answered (internal/keptzstd, the drive's engines' and the
-// apps' frames'), the report of a problem in Leafen an agent drafts on any of
-// the server's MCP endpoints (internal/bugreport), the helpers the server's
-// programs share and the Office Editor's package files.
+// (internal/approoms, both kinds' too), apps' volatile store (internal/appkv,
+// both kinds' as well), how a live room is closed while a change goes into it
+// (internal/roomclosing, the pages', the page plugins' and the messenger's
+// canvases'), the turns apps' own calls take (internal/appturns, both kinds'),
+// a package's file kept zstd-compressed (internal/keptzstd, the drive's engines'
+// and the apps' frames'), the report of a problem in Leafen an agent drafts
+// (internal/bugreport), a sign-in at another service kept with its browser
+// (internal/signinreturn), the server's programs' helpers and the Office Editor's files.
 var shared = map[string]bool{
 	accountPackage:                          true,
 	dataFilesPackage:                        true,
@@ -205,6 +217,7 @@ var shared = map[string]bool{
 	servedFilesPackage:                      true,
 	searchEngine:                            true,
 	fileText:                                true,
+	apartPackage:                            true,
 	childStart:                              true,
 	agentTools:                              true,
 	handoverPackage:                         true,
@@ -213,9 +226,12 @@ var shared = map[string]bool{
 	appListing:                              true,
 	mediaDoor:                               true,
 	serviceLinks:                            true,
+	signInReturn:                            true,
 	modulePath + "/internal/webscreens":     true,
 	modulePath + "/internal/appbuild":       true,
+	modulePath + "/internal/appkv":          true,
 	modulePath + "/internal/approoms":       true,
+	modulePath + "/internal/appturns":       true,
 	modulePath + "/internal/appwords":       true,
 	modulePath + "/internal/bugreport":      true,
 	modulePath + "/internal/commandline":    true,
@@ -225,6 +241,7 @@ var shared = map[string]bool{
 	modulePath + "/internal/netproxy":       true,
 	modulePath + "/internal/outbound":       true,
 	modulePath + "/internal/portmap":        true,
+	modulePath + "/internal/roomclosing":    true,
 	modulePath + "/sdk/app":                 true,
 	modulePath + "/web":                     true,
 
@@ -318,7 +335,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "check-service-boundaries:", err)
 		os.Exit(1)
 	}
-	problems = append(problems, answered...)
+	problems = append(append(problems, answered...), fileNamesProblems(packages)...)
 	if engine, ok := packages[searchEngine]; ok {
 		// The module's own packages are outside the standard library too.
 		for _, imported := range sorted(engine.outside) {
@@ -328,22 +345,15 @@ func main() {
 			}
 		}
 	}
-	if started, ok := packages[childStart]; ok {
-		// The module's own packages are outside the standard library too.
-		for _, imported := range sorted(started.outside) {
-			problems = append(problems, fmt.Sprintf("internal/childstart imports %s: it keeps to the standard library", short(imported)))
-		}
-	}
-	if tools, ok := packages[agentTools]; ok {
-		// The module's own packages are outside the standard library too.
-		for _, imported := range sorted(tools.outside) {
-			problems = append(problems, fmt.Sprintf("internal/agenttools imports %s: it keeps to the standard library", short(imported)))
-		}
-	}
-	if handed, ok := packages[handoverPackage]; ok {
-		// The module's own packages are outside the standard library too.
-		for _, imported := range sorted(handed.outside) {
-			problems = append(problems, fmt.Sprintf("internal/handover imports %s: it keeps to the standard library", short(imported)))
+	// The module's own packages are outside the standard library too; the
+	// package that works apart starts its process with internal/childstart.
+	for _, name := range []string{apartPackage, childStart, agentTools, handoverPackage, appFrame, signInReturn, mediaDoor} {
+		if kept, ok := packages[name]; ok {
+			for _, imported := range sorted(kept.outside) {
+				if name != apartPackage || imported != childStart {
+					problems = append(problems, fmt.Sprintf("%s imports %s: it keeps to the standard library", short(name), short(imported)))
+				}
+			}
 		}
 	}
 	if engine, ok := packages[appEngine]; ok {
@@ -362,18 +372,6 @@ func main() {
 				problems = append(problems, fmt.Sprintf("internal/hostedjs imports %s: it keeps to the standard "+
 					"library and the app engine", short(imported)))
 			}
-		}
-	}
-	if frame, ok := packages[appFrame]; ok {
-		// The module's own packages are outside the standard library too.
-		for _, imported := range sorted(frame.outside) {
-			problems = append(problems, fmt.Sprintf("internal/appframe imports %s: it keeps to the standard library", short(imported)))
-		}
-	}
-	if door, ok := packages[mediaDoor]; ok {
-		// The module's own packages are outside the standard library too.
-		for _, imported := range sorted(door.outside) {
-			problems = append(problems, fmt.Sprintf("internal/mediadoor imports %s: it keeps to the standard library", short(imported)))
 		}
 	}
 	if links, ok := packages[serviceLinks]; ok {

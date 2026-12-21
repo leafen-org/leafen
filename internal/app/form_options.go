@@ -423,7 +423,7 @@ func readRelationFormOptions(
 		return formOptionsResponse{}, err
 	}
 	options := make([]formReferenceOption, 0, len(rows))
-	for _, row := range rows {
+	for _, row := range nameFormOptionRows(app, cursor.Snapshot.PrincipalID, rows) {
 		if items.hides(row.ID) {
 			continue
 		}
@@ -438,7 +438,7 @@ func readRelationFormOptions(
 		return response, err
 	}
 	// The list says where it searches: "〈데이터베이스〉 내 검색".
-	if err := nameFormOptionTarget(app, context.TargetSource, &response); err != nil {
+	if err := nameFormOptionTarget(app, cursor.Snapshot.PrincipalID, context.TargetSource, &response); err != nil {
 		return response, err
 	}
 	response.TaskDatabase, err = databaseIsTaskDatabase(app, context.TargetSource)

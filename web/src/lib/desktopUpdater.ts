@@ -3,9 +3,10 @@ import { serverOnThisComputer } from "./deviceFolder";
 // The desktop app's own updater (desktop/updater.go): whether it looks for
 // newer versions, whether the environment decides that, and whether a store
 // updates the app instead (the Microsoft Store's), which leaves the window
-// no switch to draw — nor to find in the settings search.
+// no switch to draw — nor to find in the settings search. A Linux app only says
+// a newer version is out, and its person installs it (byHand).
 
-export type DesktopUpdaterState = { enabled: boolean; managed: boolean; store?: boolean };
+export type DesktopUpdaterState = { enabled: boolean; managed: boolean; store?: boolean; byHand?: boolean };
 
 let known: DesktopUpdaterState | null = null;
 

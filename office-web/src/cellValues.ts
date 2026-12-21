@@ -7,8 +7,11 @@ const plain = (xml: string) =>
 const said = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`, "u").exec(tag)?.[1];
 const columnAt = (letters: string) => [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 
-/** Each sheet's cells by its name: what each holds, by "row,column" from zero. */
-export async function cellValues(bytes: Uint8Array): Promise<Map<string, Map<string, string>>> {
+/**
+ * Each sheet's cells by its name: what each holds, by "row,column" from
+ * zero. `hidden`, given, takes each sheet's rows hidden in it, by its name.
+ */
+export async function cellValues(bytes: Uint8Array, hidden?: Map<string, Set<number>>): Promise<Map<string, Map<string, string>>> {
   const entries = new Map((entriesOf(bytes) ?? []).map((entry) => [entry.name, entry]));
   const part = async (path: string) => {
     const entry = entries.get(path);
@@ -22,7 +25,9 @@ export async function cellValues(bytes: Uint8Array): Promise<Map<string, Map<str
   for (const [tag] of (await part("xl/workbook.xml")).matchAll(/<(?:\w+:)?sheet\s[^>]*>/gu)) {
     const target = targets.get(/\s(?:\w+:)id="([^"]*)"/u.exec(tag)?.[1]) ?? "";
     const cells = new Map<string, string>();
+    const unseen = new Set<number>();
     sheets.set(plain(said(tag, "name") ?? ""), cells);
+    hidden?.set(plain(said(tag, "name") ?? ""), unseen);
     let row = -1;
     let column = -1;
     for (const [whole, what, inside] of (await part(target.startsWith("/") ? target.slice(1) : `xl/${target}`))
@@ -31,6 +36,7 @@ export async function cellValues(bytes: Uint8Array): Promise<Map<string, Map<str
       const at = said(open, "r");
       if (what === "row") {
         row = at ? Number(at) - 1 : row + 1;
+        if (hidden && /^(?:1|true)$/u.test(said(open, "hidden") ?? "")) unseen.add(row);
         column = -1;
         continue;
       }

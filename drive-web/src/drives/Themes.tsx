@@ -6,10 +6,11 @@ import { t, type MessageKey } from "../i18n";
 import { Icon } from "../icons";
 import { useEscape } from "../share/parts";
 import { useDrive } from "../state";
+import { changeDrive } from "./drivesShown";
 import "../share/share.css";
 import "./drives.css";
 
-/** Sets a theme, closing its window and telling how it went. */
+/** Sets a theme only the server can make, a picture's: its window closes once it has, telling how it went. */
 export function useTheme(drive: SharedDrive) {
   const { closeDialog, notify, fail, refresh } = useDrive();
   const [busy, setBusy] = useState(false);
@@ -34,9 +35,13 @@ export function useTheme(drive: SharedDrive) {
  * Leafen's themes are colours (its pictures are its own); each says its name.
  */
 export function ThemeGallery({ drive }: { drive: SharedDrive }) {
-  const { closeDialog } = useDrive();
-  const { busy, set } = useTheme(drive);
+  const { closeDialog, notify, fail, refreshAside } = useDrive();
   const [picked, setPicked] = useState<string | null>(null);
+  // Shown as the panel closes, before the server has it.
+  const set = (themeId: string) => {
+    closeDialog();
+    void changeDrive(drive, { themeId }).then(() => notify(t("drives.themeChanged", { name: drive.name })), fail).finally(refreshAside);
+  };
   useEscape(closeDialog);
   return (
     <div className="scrim" onMouseDown={(event) => event.target === event.currentTarget && closeDialog()}>
@@ -53,7 +58,7 @@ export function ThemeGallery({ drive }: { drive: SharedDrive }) {
             return (
               <button
                 key={theme} role="radio" aria-checked={picked === theme} aria-label={name} data-tip={name} className="theme-tile"
-                onClick={() => setPicked(theme)} onDoubleClick={() => void set({ themeId: theme })}
+                onClick={() => setPicked(theme)} onDoubleClick={() => set(theme)}
               >
                 <span className={`theme-shown theme-${theme}`} />
                 {picked === theme && (
@@ -71,7 +76,7 @@ export function ThemeGallery({ drive }: { drive: SharedDrive }) {
               <Icon name="close" size={24} />
             </button>
             <span className="grow">{t("drives.pickedCount", { count: 1 })}</span>
-            <button className="share-pill filled" disabled={busy} onClick={() => void set({ themeId: picked })}>
+            <button className="share-pill filled" onClick={() => set(picked)}>
               {t("drives.pick")}
             </button>
           </footer>

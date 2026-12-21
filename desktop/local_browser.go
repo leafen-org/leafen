@@ -70,7 +70,7 @@ func openInBrowser(address string) error {
 		application.Mobile.OpenURL(address)
 		return nil
 	}
-	return application.Get().Browser.OpenURL(address)
+	return openAddress(address)
 }
 
 // browserOrigin is an http or https origin as the browser opens it, without

@@ -1,14 +1,15 @@
 // Where a comment stands in a file, kept in the comment's anchor as Google
 // Drive's API describes anchors: the version it was made on and its regions,
-// each a part of a page (rect, of the page's width and height, with page), a
+// each a part of a page (rect, of the page's width and height, with page, and
+// how many pages the document was drawn with, pages), a
 // run of the file's text (txt: where it starts and how long it is) or a
 // moment of a film (time: its seconds from the start).
-export type Region = { page?: number; rect?: { x: number; y: number; w: number; h: number }; text?: { start: number; length: number }; time?: number };
+export type Region = { page?: number; pages?: number; rect?: { x: number; y: number; w: number; h: number }; text?: { start: number; length: number }; time?: number };
 /** A part of the shown document, in its own pixels. */
 export type Box = { left: number; top: number; width: number; height: number };
 
 type Written = {
-  a?: { page?: { p?: number }; rect?: { x?: number; y?: number; w?: number; h?: number; mw?: number; mh?: number }; txt?: { o?: number; l?: number }; time?: { t?: number } }[];
+  a?: { page?: { p?: number; mp?: number }; rect?: { x?: number; y?: number; w?: number; h?: number; mw?: number; mh?: number }; txt?: { o?: number; l?: number }; time?: { t?: number } }[];
 };
 
 export function readAnchor(anchor: string | undefined): Region[] {
@@ -27,7 +28,8 @@ export function readAnchor(anchor: string | undefined): Region[] {
     if (rect && [rect.x, rect.y, rect.w, rect.h].every((side) => Number.isFinite(side))) {
       const across = Number(rect.mw) || 1;
       const down = Number(rect.mh) || 1;
-      regions.push({ page, rect: { x: Number(rect.x) / across, y: Number(rect.y) / down, w: Number(rect.w) / across, h: Number(rect.h) / down } });
+      const pages = Number(part.page?.mp) > 0 ? Number(part.page?.mp) : undefined;
+      regions.push({ page, ...(pages ? { pages } : {}), rect: { x: Number(rect.x) / across, y: Number(rect.y) / down, w: Number(rect.w) / across, h: Number(rect.h) / down } });
     } else if (part?.txt && Number.isFinite(part.txt.o) && Number.isFinite(part.txt.l)) {
       regions.push({ page, text: { start: Number(part.txt.o), length: Number(part.txt.l) } });
     } else if (Number.isFinite(part?.time?.t) && Number(part.time?.t) >= 0) {
@@ -99,8 +101,22 @@ function linesOf(range: Range): DOMRect[] {
   return lines;
 }
 
+/**
+ * A part of a page in a document drawn now with other pages than when it was picked — a Word file read before its pages were
+ * cut where they are full was one page however long —: as far down the whole of it as it was.
+ */
+function placed(region: Region, pages: number): Region {
+  if (!region.rect || !region.pages || !pages || region.pages === pages) return region;
+  const share = pages / region.pages;
+  const down = ((region.page ?? 0) + region.rect.y) * share;
+  const page = Math.min(pages - 1, Math.floor(down));
+  return { ...region, page, rect: { ...region.rect, y: down - page, h: Math.min(1, region.rect.h * share) } };
+}
+
 /** Where regions are in the document as it is drawn now. */
-export function boxesOf(doc: HTMLElement, regions: Region[]): Box[] {
+export function boxesOf(doc: HTMLElement, kept: Region[]): Box[] {
+  const pages = doc.querySelectorAll("[data-page]").length;
+  const regions = kept.map((region) => placed(region, pages));
   const origin = doc.getBoundingClientRect();
   const boxes: Box[] = [];
   const place = (rect: { left: number; top: number; width: number; height: number }) =>

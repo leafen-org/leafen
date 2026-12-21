@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-audience",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "audienceSessionsCreate", "tsName": "create", "name": "audienceSessions.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/audienceSessions" }, "request": "AudienceSessionStart", "answer": "AudienceSession" },
+    { "goName": "audienceSessionsList", "tsName": "list", "name": "audienceSessions.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/audienceSessions" }, "answer": "AudienceSessionList" },
+    { "goName": "audienceSessionsUpdate", "tsName": "update", "name": "audienceSessions.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/audienceSessions/{sessionId}" }, "request": "AudienceSessionChange", "answer": "AudienceSession" },
+    { "goName": "audienceGet", "tsName": "get", "name": "audience.get", "http": { "method": "GET", "path": "/drive/v3/audience/{code}" }, "answer": "AudienceSession" },
+    { "goName": "audienceAsk", "tsName": "ask", "name": "audience.ask", "http": { "method": "POST", "path": "/drive/v3/audience/{code}/questions" }, "request": "AudienceQuestionAsked", "answer": "AudienceSession" },
+    { "goName": "audienceVote", "tsName": "vote", "name": "audience.vote", "http": { "method": "POST", "path": "/drive/v3/audience/{code}/questions/{questionId}/vote" }, "request": "AudienceVote", "answer": "AudienceSession" }
+  ],
+  "records": [
+    {
+      "goName": "audienceSessionWire",
+      "tsName": "AudienceSession",
+      "about": "A presentation's audience questions session, as the original's Q&A,\nLeafen's resource (the original's has no API): as its presenter, its\naudience and its history see it.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#audienceSession\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string", "about": "Its short address's code." },
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string", "about": "Its short address, where its audience asks." },
+        { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "\"anyone\" | \"organization\"", "about": "Who may ask in it: anyone with its address, or the organization's people." },
+        { "goName": "Accepting", "jsonName": "accepting", "goType": "bool", "tsType": "boolean", "about": "Whether it takes questions now." },
+        { "goName": "Ended", "jsonName": "ended", "goType": "bool", "tsType": "boolean" },
+        { "goName": "StartedTime", "jsonName": "startedTime", "goType": "string", "tsType": "string" },
+        { "goName": "EndedTime", "jsonName": "endedTime", "goType": "string", "tsType": "string", "about": "When it ended; empty while it hasn't." },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "about": "The presentation's name." },
+        { "goName": "Presenter", "jsonName": "presenter", "goType": "string", "tsType": "string", "about": "Who presents it, by name." },
+        { "goName": "Mine", "jsonName": "mine", "goType": "bool", "tsType": "boolean", "about": "Whether the person presents it." },
+        { "goName": "Questions", "jsonName": "questions", "goType": "[]audienceQuestionWire", "tsType": "AudienceQuestion[]", "about": "Its questions, the most liked first." }
+      ]
+    },
+    {
+      "goName": "audienceQuestionWire",
+      "tsName": "AudienceQuestion",
+      "about": "A question asked in a session, with its votes, and whether it is the\nasker's own and how they voted.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "AskedBy", "jsonName": "askedBy", "goType": "string", "tsType": "string", "about": "Who asked it, by name; empty where they asked it anonymously or had no sign-in." },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "Likes", "jsonName": "likes", "goType": "int", "tsType": "number" },
+        { "goName": "Dislikes", "jsonName": "dislikes", "goType": "int", "tsType": "number" },
+        { "goName": "MyVote", "jsonName": "myVote", "goType": "int", "tsType": "number", "about": "1 liked, -1 disliked, 0 neither." },
+        { "goName": "Mine", "jsonName": "mine", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Presented", "jsonName": "presented", "goType": "bool", "tsType": "boolean", "about": "Whether it is the one shown on the slides." }
+      ]
+    },
+    {
+      "goName": "audienceSessionListWire",
+      "tsName": "AudienceSessionList",
+      "about": "A presentation's sessions, the newest first: all of them to whoever may\nedit it, else their own.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#audienceSessionList\"" },
+        { "goName": "Sessions", "jsonName": "sessions", "goType": "[]audienceSessionWire", "tsType": "AudienceSession[]" }
+      ]
+    },
+    {
+      "goName": "audienceSessionStartWire",
+      "tsName": "AudienceSessionStart",
+      "about": "Whom a new session takes questions from.",
+      "fields": [
+        { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "\"anyone\" | \"organization\"" }
+      ]
+    },
+    {
+      "goName": "audienceSessionChangeWire",
+      "tsName": "AudienceSessionChange",
+      "about": "The presenter's: taking questions or not, a question shown on the slides\nor none (\"\"), the session ended.",
+      "fields": [
+        { "goName": "Accepting", "jsonName": "accepting", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "Presented", "jsonName": "presented", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Ended", "jsonName": "ended", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "audienceQuestionAskedWire",
+      "tsName": "AudienceQuestionAsked",
+      "about": "A question put in, under the asker's name or not.",
+      "fields": [
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
+        { "goName": "Anonymous", "jsonName": "anonymous", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "audienceVoteWire",
+      "tsName": "AudienceVote",
+      "about": "A like (1), a dislike (-1), or the vote taken back (0).",
+      "fields": [
+        { "goName": "Value", "jsonName": "value", "goType": "int", "tsType": "-1 | 0 | 1" }
+      ]
+    }
+  ]
+}

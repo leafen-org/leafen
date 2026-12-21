@@ -13,7 +13,8 @@ import (
 // deprovisioned by its organization, or put up for deletion — loses every
 // way in at once, here: its logins on every browser and app, every AI
 // connection it holds (MCP tokens, agent connections, apps connected over
-// OAuth) with what each made, its personal access tokens, and what was
+// OAuth) with what each made, its personal access tokens, the app passwords
+// programs outside Leafen log in with, and what was
 // still on its way to becoming one of these — device codes not used yet,
 // connection codes, OAuth codes, and an agent's request to connect or a
 // browser's to be signed in that it allowed but nobody picked up yet. An
@@ -62,6 +63,10 @@ func endAccountsAccess(app core.App, userIDs []string) (int64, error) {
 		for _, statement := range []string{
 			`UPDATE {{leafen_notion_personal_access_tokens}} SET [[status]] = 'revoked', [[revoked_at]] = {:now}, [[updated_at]] = {:now}
 				WHERE [[creator_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[status]] = 'active'`,
+			// An app password is taken back as its person takes it back, its row gone: kept, it let the program in again
+			// once the account was on.
+			`DELETE FROM {{leafen_app_passwords}} WHERE [[user_id]] IN (SELECT [[value]] FROM json_each({:owners}))`,
+			`DELETE FROM {{leafen_service_app_passwords}} WHERE [[user_id]] IN (SELECT [[value]] FROM json_each({:owners}))`,
 			`DELETE FROM {{leafen_account_device_codes}} WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[used_at]] = 0`,
 			`DELETE FROM {{leafen_mcp_connection_codes}} WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners})) AND [[used_at]] = 0`,
 			`DELETE FROM {{leafen_mcp_oauth_authorizations}} WHERE [[owner_id]] IN (SELECT [[value]] FROM json_each({:owners}))`,

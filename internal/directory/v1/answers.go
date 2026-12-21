@@ -11,12 +11,11 @@ import (
 	"leafen.org/leafen/internal/directory"
 )
 
-// writeError answers an error as Google's APIs shape one.
+// writeError answers an error as Google's APIs shape one, the drive's
+// refusal (contracts/drive-errors-wire.json).
 func writeError(response http.ResponseWriter, status int, reason, message string) {
-	writeJSON(response, status, map[string]any{"error": map[string]any{
-		"code": status, "message": message,
-		"errors": []any{map[string]any{"domain": "global", "reason": reason, "message": message}},
-	}})
+	writeJSON(response, status, errorResponseWire{Error: errorBodyWire{Code: status, Message: message,
+		Errors: []errorItemWire{{Domain: "global", Reason: reason, Message: message}}}})
 }
 
 func writeBackendError(response http.ResponseWriter) {

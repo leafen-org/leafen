@@ -64,6 +64,8 @@ type DocOption func(*Doc)
 
 // WithClientID sets a fixed ClientID instead of generating a random one.
 // Useful in tests and server-side scenarios where the ID must be deterministic.
+// Keep it at most 2^55-1, the largest client V2 carries, or other documents
+// refuse this one's updates.
 func WithClientID(id ClientID) DocOption {
 	return func(d *Doc) { d.clientID = id }
 }
@@ -72,6 +74,23 @@ func WithClientID(id ClientID) DocOption {
 // transaction. Default is true. Set to false to preserve history for snapshots.
 func WithGC(gc bool) DocOption {
 	return func(d *Doc) { d.gc = gc }
+}
+
+// WithFormatCleanup controls the local transaction Yjs runs after a remote one
+// to delete the format markers it left redundant; the default is true, as in
+// Yjs. Turn it off for a copy whose own updates reach no peer, such as a mirror
+// that renders its texts, since its cleanup can delete a marker the editors
+// keep. A root text the copy never reads runs no cleanup; a nested text does.
+func WithFormatCleanup(enabled bool) DocOption {
+	return func(d *Doc) { d.noFormatCleanup = !enabled }
+}
+
+// SetFormatCleanup is WithFormatCleanup after construction, such as for a
+// subdocument from OnSubdocs; it must not be called inside a transaction.
+func (d *Doc) SetFormatCleanup(enabled bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.noFormatCleanup = !enabled
 }
 
 // WithGUID sets the document's subdocument identifier. When a Doc is embedded
@@ -87,7 +106,7 @@ func WithGUID(guid string) DocOption {
 func WithAutoLoad(v bool) DocOption { return func(d *Doc) { d.autoLoad = v } }
 
 // WithShouldLoad controls whether a provider should sync this doc now. Default
-// true; a decoded/remote subdocument starts false until Load().
+// true; a decoded subdocument starts with its autoLoad value, as in Yjs.
 func WithShouldLoad(v bool) DocOption { return func(d *Doc) { d.shouldLoad = v } }
 
 // WithCollectionID sets an optional subdocument collection identifier.
@@ -98,21 +117,14 @@ func WithCollectionID(id string) DocOption {
 	}
 }
 
-// defaultMaxPendingItems is the default cap on items parked in the per-doc
-// pending queue waiting for out-of-order dependencies. It is smaller than the
-// decoder's per-update item limit (maxV2Items, 1<<20), so one legal update
-// applied to a document that lacks the state it depends on can exceed it. See
-// WithMaxPendingItems and #46.
+// defaultMaxPendingItems is the default cap on parked items and, separately,
+// parked delete ranges (see WithMaxPendingItems).
 const defaultMaxPendingItems = 100_000
 
-// WithMaxPendingItems caps the per-doc pending queue depth — items parked
-// waiting for out-of-order dependencies. Once the cap is reached, further
-// items that would be parked cause ApplyUpdate to return ErrInvalidUpdate.
-// Zero or negative uses the default (100,000).
-//
-// This is a defence against a malicious peer crafting an update full of
-// far-future-clock items, which would otherwise grow the pending queue
-// without bound. See issue #46.
+// WithMaxPendingItems caps parked items and, separately, parked delete ranges
+// (default 100,000 when n <= 0), refusing with ErrInvalidUpdate, before any
+// change, an update that would park past either, so a peer cannot grow them
+// without bound.
 func WithMaxPendingItems(n int) DocOption {
 	return func(d *Doc) { d.maxPendingItems = n }
 }
@@ -122,6 +134,14 @@ func WithMaxPendingItems(n int) DocOption {
 // before anyone has read them. (Leafen fork.)
 func WithTextRoots(match func(name string) bool) DocOption {
 	return func(d *Doc) { d.textRoot = match }
+}
+
+// SetMaxPendingItems sets the WithMaxPendingItems cap after construction, so
+// stored state that exceeds it can load uncapped first.
+func (d *Doc) SetMaxPendingItems(n int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.maxPendingItems = n
 }
 
 // updateSub pairs a unique subscription ID with its callback so that
@@ -152,6 +172,25 @@ type updateDetailsSub struct {
 	fn func(UpdateDetails)
 }
 
+// CommittedUpdate is one committed transaction's update, as OnCommit
+// receives it. Seq numbers the document's commits: see OnCommit.
+type CommittedUpdate struct {
+	// Seq is the commit's sequence number: 1 for the document's first commit
+	// that adds or deletes something, then one more for each such commit.
+	Seq uint64
+	// Update is the transaction's incremental V1 update, the bytes OnUpdate
+	// receives. Callbacks must not modify it.
+	Update []byte
+	// Origin is the origin passed to Transact or ApplyUpdate.
+	Origin any
+}
+
+// commitSub pairs a unique subscription ID with an OnCommit callback.
+type commitSub struct {
+	id uint64
+	fn func(CommittedUpdate)
+}
+
 // transactionSub pairs a unique subscription ID with a post-transaction callback.
 type transactionSub struct {
 	id uint64
@@ -175,16 +214,24 @@ type subdocsSub struct {
 // Doc is the root of a Yjs collaborative document.
 // All shared types (YArray, YMap, YText, …) live inside a Doc.
 type Doc struct {
-	clientID        ClientID
-	gc              bool
-	guid            string // guid identifies this document (for subdocument embedding). Defaults to a random uuidv4 (see New) unless set with WithGUID.
+	clientID ClientID
+	gc       bool
+	guid     string // guid identifies this document (for subdocument embedding). Defaults to a random uuidv4 (see New) unless set with WithGUID.
+	// linkMu guards shouldLoad, collectionID, item, parent and detached. It is a leaf lock:
+	// no other lock is taken while it is held, so a parent's transaction can
+	// take it, also for a document embedded in itself.
+	linkMu          sync.Mutex
 	shouldLoad      bool
 	autoLoad        bool
 	collectionID    string
-	item            *Item // set on integrate when this Doc is embedded as a subdocument (#63)
+	meta            []byte // encoded meta value from Yjs opts, written back byte for byte
+	item            *Item  // set on integrate when this Doc is embedded as a subdocument (#63)
+	parent          *Doc   // document that owns item
+	detached        bool   // true once an embedded Doc is removed or destroyed
 	subdocs         map[string]*Doc
 	onSubdocs       []subdocsSub
-	maxPendingItems int // 0 = use defaultMaxPendingItems; see WithMaxPendingItems and #46
+	maxPendingItems int  // 0 = use defaultMaxPendingItems; see WithMaxPendingItems and #46
+	noFormatCleanup bool // see WithFormatCleanup
 
 	// textRoot matches the roots created as YText; see WithTextRoots. (Leafen fork.)
 	textRoot func(name string) bool
@@ -215,6 +262,12 @@ type Doc struct {
 	// onUpdateDetails observers receive the same update plus the names of
 	// directly changed named YText roots.
 	onUpdateDetails []updateDetailsSub
+
+	// onCommit observers receive each update with its sequence number;
+	// commitSeq is the last number given, counting every commit that adds or
+	// deletes something.
+	onCommit  []commitSub
+	commitSeq uint64
 
 	// onAfterTxn observers fire after each committed transaction with the full
 	// Transaction, which carries beforeState, afterState, deleteSet and Local.
@@ -247,45 +300,78 @@ func (d *Doc) AutoLoad() bool {
 
 // ShouldLoad returns whether a provider should sync this doc now.
 func (d *Doc) ShouldLoad() bool {
-	d.mu.RLock()
-	defer d.mu.RUnlock()
+	d.linkMu.Lock()
+	defer d.linkMu.Unlock()
 	return d.shouldLoad
 }
 
-// CollectionID returns the optional subdocument collection identifier.
+// CollectionID returns the optional subdocument collection identifier. A
+// subdocument without one takes its parent's when it is added, as in Yjs.
 func (d *Doc) CollectionID() string {
+	d.linkMu.Lock()
+	defer d.linkMu.Unlock()
 	return d.collectionID
+}
+
+// inheritCollectionID gives d the collection ID id when d has none, as Yjs
+// cleanupTransactions does for each added subdocument.
+func (d *Doc) inheritCollectionID(id string) {
+	d.linkMu.Lock()
+	defer d.linkMu.Unlock()
+	if d.collectionID == "" {
+		d.collectionID = id
+	}
 }
 
 // Load signals that this subdocument's data should be synced. On a subdocument
 // it sets shouldLoad=true and emits a subdocs "loaded" event on the parent; on a
 // root doc it just sets shouldLoad=true. Safe to call multiple times.
 //
-// Load opens a transaction on the PARENT document, so it MUST NOT be called from
-// inside a Transact closure (re-entrant lock — same footgun as GetText-in-Transact).
+// On an embedded subdocument, Load opens a transaction on the PARENT document,
+// so it MUST NOT be called from inside the parent's Transact closure
+// (re-entrant lock — same footgun as GetText-in-Transact).
 func (d *Doc) Load() {
-	d.mu.Lock()
+	d.linkMu.Lock()
 	if d.shouldLoad {
-		d.mu.Unlock()
+		d.linkMu.Unlock()
 		return
 	}
 	d.shouldLoad = true
-	item := d.item
-	d.mu.Unlock()
-	if item == nil || item.Parent == nil {
+	item, parent := d.item, d.parent
+	d.linkMu.Unlock()
+	if item == nil {
 		return
 	}
-	item.Parent.doc.Transact(func(txn *Transaction) {
-		// A detached/overwritten subdoc leaves item tombstoned but d.item still
-		// pointing at it; reporting it as loaded would be spurious (the doc is
-		// no longer resident in the parent's registry). item.Deleted is read
-		// here — inside the parent's transaction — so the parent lock guards it.
-		// Mirrors Yjs, where a removed subdoc is destroyed and load() is a no-op.
+	parent.Transact(func(txn *Transaction) {
+		// item can be deleted after Load copied it under linkMu and before this
+		// parent transaction starts. Do not report a loaded event for that
+		// removed item. A detached subdocument clears d.item and returns above.
 		if item.Deleted {
 			return
 		}
 		txn.addSubdocLoaded(d)
 	})
+}
+
+// attachSubdoc records the item and parent together under linkMu and returns
+// the load request that integration must report.
+func (d *Doc) attachSubdoc(item *Item, parent *Doc) bool {
+	d.linkMu.Lock()
+	defer d.linkMu.Unlock()
+	if d.item != nil || d.detached {
+		panic(ErrSubdocAlreadyIntegrated)
+	}
+	d.item, d.parent = item, parent
+	return d.shouldLoad
+}
+
+// detachSubdoc drops links that would otherwise retain the former parent.
+func (d *Doc) detachSubdoc(item *Item) {
+	d.linkMu.Lock()
+	defer d.linkMu.Unlock()
+	if d.item == item {
+		d.item, d.parent, d.detached = nil, nil, true
+	}
 }
 
 // maxPendingItemsLimit returns the effective cap on the pending queue depth.
@@ -360,6 +446,7 @@ func newScratchDoc() *Doc {
 // transparently the first time the user calls GetArray/GetMap/GetText/etc.
 type rawType struct {
 	abstractType
+	upgraded sharedType // the wrapper that replaced it, for links upgradeRawType cannot reach
 }
 
 func (r *rawType) baseType() *abstractType { return &r.abstractType }
@@ -405,6 +492,7 @@ func (d *Doc) upgradeRawType(raw *rawType, dst sharedType, name string) {
 			}
 		}
 	}
+	raw.upgraded = dst
 	d.share[name] = dst
 }
 
@@ -530,12 +618,19 @@ func (d *Doc) GetText(name string) *YText {
 // The closure takes the update collectAndEncodeLocked returned; OnUpdate
 // observers run only when it is not nil.
 //
-// Returns nil only if there is nothing to fire (no observers of any kind).
-func buildPhase2(d *Doc, txn *Transaction) func(update []byte) {
+// Returns nil only if there is nothing to fire: no observers of any kind, or
+// a refused update.
+// A type whose event cannot be built is skipped, and the last such panic is
+// returned for the caller to re-raise once the other observers have fired.
+func buildPhase2(d *Doc, txn *Transaction) (phase2 func(update []byte), panicked any) {
+	if txn.refused {
+		return nil, nil
+	}
 	// The named text roots txn changed directly, for OnUpdateDetails, sorted
 	// by name. (Leafen fork.)
-	textChanges := make([]TextChange, 0, len(txn.changed))
+	var textChanges []TextChange
 	if len(d.onUpdateDetails) > 0 {
+		textChanges = make([]TextChange, 0, len(txn.changed))
 		for changed := range txn.changed {
 			if _, ok := changed.owner.(*YText); !ok || changed.name == "" {
 				continue
@@ -576,7 +671,14 @@ func buildPhase2(d *Doc, txn *Transaction) func(update []byte) {
 			continue
 		}
 		if t.owner != nil {
-			if fn := t.owner.prepareFire(txn, txn.changed[t].keys); fn != nil {
+			fn, p := prepareFireRecovered(t.owner, txn, txn.changed[t].keys)
+			if p != nil {
+				// Its observers never run, so, as in Yjs, it takes no part in
+				// the format cleanup.
+				txn.skipCleanup(t)
+				panicked = p // the last wins, as in lib0's callAll
+			}
+			if fn != nil {
 				fireFns = append(fireFns, fn)
 			}
 		}
@@ -622,7 +724,9 @@ func buildPhase2(d *Doc, txn *Transaction) func(update []byte) {
 	hasSubdocs := len(txn.subdocsAdded)+len(txn.subdocsRemoved)+len(txn.subdocsLoaded) > 0
 	var subdocsEv SubdocsEvent
 	if hasSubdocs {
+		parentCollectionID := d.CollectionID()
 		for sd := range txn.subdocsAdded {
+			sd.inheritCollectionID(parentCollectionID)
 			d.subdocs[sd.guid] = sd
 			subdocsEv.Added = append(subdocsEv.Added, sd)
 		}
@@ -641,7 +745,7 @@ func buildPhase2(d *Doc, txn *Transaction) func(update []byte) {
 
 	if len(fireFns) == 0 && len(deepSnap) == 0 && len(onUpdateSnap) == 0 && len(onUpdateDetailsSnap) == 0 &&
 		len(onAfterTxnSnap) == 0 && (!hasSubdocs || len(onSubdocsSnap) == 0) {
-		return nil
+		return nil, panicked
 	}
 
 	return func(update []byte) {
@@ -669,7 +773,14 @@ func buildPhase2(d *Doc, txn *Transaction) func(update []byte) {
 			defer d.decideFormattingCleanup(txn)
 		}
 		callAll(fireFns, func(fn func()) { fn() })
-	}
+	}, panicked
+}
+
+// prepareFireRecovered returns t's fire function, or the panic its
+// prepareFire raised, so one type's failure skips only its own observers.
+func prepareFireRecovered(t sharedType, txn *Transaction, keys map[string]struct{}) (fn func(), panicked any) {
+	defer func() { panicked = recover() }()
+	return t.prepareFire(txn, keys), nil
 }
 
 // callAll calls fn on each element of xs. When a call panics, it makes the
@@ -687,50 +798,52 @@ func callAll[T any](xs []T, fn func(T)) {
 	}
 }
 
-// collectAndEncodeLocked runs txn's GC and then encodes txn's update for the
-// OnUpdate observers, as Yjs cleanupTransactions encodes the update after
-// tryGcDeleteSet, so content txn both inserted and deleted is sent as
-// ContentDeleted. As in Yjs, the update carries only txn's deletions, sorted
-// and merged, and a transaction that adds and deletes nothing has none.
-// Caller must hold d.mu.
+// collectAndEncodeLocked runs txn's GC, merges its structs and then encodes
+// txn's update for the OnUpdate observers, as Yjs cleanupTransactions encodes
+// the update after tryGcDeleteSet and the merge, so content txn both inserted
+// and deleted is sent as ContentDeleted and a merged run is one struct. As in
+// Yjs, the update carries only txn's deletions, sorted and merged, and a
+// transaction that adds and deletes nothing has none. cleanupTxnLocked says
+// when the GC is skipped; the merge runs either way. Caller must hold d.mu.
 //
-// When an UndoManager is attached we skip auto-GC: undoing a deletion
-// re-inserts a COPY of the deleted item's content (applyStackItem →
-// redoItem), which only works if that original content is still present.
-// Yjs handles this with a per-item keep flag; we take the conservative
-// position of disabling auto-GC entirely while any UndoManager is
-// registered. RunGC remains available as the explicit manual entry point.
-func collectAndEncodeLocked(d *Doc, txn *Transaction) (update []byte) {
-	if d.gc && d.undoManagerCount == 0 {
-		gcTxnDeleteSet(d, txn)
-	}
-	if (len(d.onUpdate) > 0 || len(d.onUpdateDetails) > 0) && txn.changesDoc() {
+// A transaction that changes the doc takes the next commit sequence number
+// last, once nothing here can panic, so a number is never given to a commit
+// whose observers cannot be told.
+func collectAndEncodeLocked(d *Doc, txn *Transaction) (update []byte, seq uint64) {
+	cleanupTxnLocked(d, txn)
+	changes := txn.changesDoc()
+	if changes && (len(d.onUpdate) > 0 || len(d.onUpdateDetails) > 0 || len(d.onCommit) > 0) {
 		update = encodeV1Locked(d, txn.beforeState, cloneDeleteSet(txn.deleteSet))
 	}
 	if txn.landed != nil {
 		*txn.landed = encodeTxnV1Locked(txn)
 	}
-	return update
+	if changes {
+		d.commitSeq++
+		seq = d.commitSeq
+	}
+	return update, seq
 }
 
 // commitAndUnlock releases d.mu however the commit exits, so a panic cannot
 // wedge the doc; txn is marked done first, so the txn-scoped accessors fail
 // loudly once the observers hold it after the unlock.
-func (d *Doc) commitAndUnlock(txn *Transaction, panicking bool) (phase2 func([]byte), update []byte, cleanup bool) {
+func (d *Doc) commitAndUnlock(txn *Transaction, panicking bool) (phase2 func([]byte), update []byte, cleanup bool, firePanic any) {
 	committed := false
 	defer func() {
 		txn.done = true
+		txn.scanMarks = nil // observers may keep txn; they must not keep the marks
 		// A peer's sync reply with nothing new still commits a transaction;
 		// the kept encoding stays for the next peer when it left the store
 		// as it was. (Leafen fork.)
-		if panicking || !committed || txn.parkedBefore || !txn.leftStoreUnchanged() {
+		if panicking || !committed || !txn.leftStoreUnchanged() {
 			d.stateChangedLocked()
 		}
 		d.mu.Unlock()
 	}()
-	phase2, update, cleanup = commitLocked(d, txn, panicking)
+	phase2, update, cleanup, firePanic = commitLocked(d, txn, panicking)
 	committed = true
-	return phase2, update, cleanup
+	return phase2, update, cleanup, firePanic
 }
 
 // commitLocked finishes txn under d.mu: it builds the observer phase, decides
@@ -738,15 +851,18 @@ func (d *Doc) commitAndUnlock(txn *Transaction, panicking bool) (phase2 func([]b
 // so no goroutine sees a partly collected state and the observer events see
 // the content the GC removes. While a panic unwinds (panicking), a second
 // panic here is dropped; one in the GC or the encode also drops the observer
-// phase, whose update would be missing.
-func commitLocked(d *Doc, txn *Transaction, panicking bool) (phase2 func([]byte), update []byte, cleanup bool) {
+// phase, whose update would be missing. firePanic is a type's failure to build
+// its event: the commit still completes, and the caller re-raises it after the
+// observer phase.
+func commitLocked(d *Doc, txn *Transaction, panicking bool) (phase2 func([]byte), update []byte, cleanup bool, firePanic any) {
 	func() {
 		if panicking {
 			defer func() { _ = recover() }()
 		}
-		phase2 = buildPhase2(d, txn)
+		phase2, firePanic = buildPhase2(d, txn)
 	}()
 	cleanup = !panicking && d.prepareRemoteCleanup(txn)
+	var seq uint64
 	func() {
 		if panicking {
 			defer func() {
@@ -755,9 +871,30 @@ func commitLocked(d *Doc, txn *Transaction, panicking bool) (phase2 func([]byte)
 				}
 			}()
 		}
-		update = collectAndEncodeLocked(d, txn)
+		update, seq = collectAndEncodeLocked(d, txn)
 	}()
-	return phase2, update, cleanup
+	phase2 = withCommitObservers(d, txn, phase2, update, seq)
+	return phase2, update, cleanup, firePanic
+}
+
+// withCommitObservers adds d's OnCommit observers, snapshotted under d.mu, to
+// the end of phase2. They run even when phase2 is nil, so every sequence
+// number a commit takes reaches the observers registered at that commit.
+func withCommitObservers(d *Doc, txn *Transaction, phase2 func([]byte), update []byte, seq uint64) func([]byte) {
+	if update == nil || len(d.onCommit) == 0 {
+		return phase2
+	}
+	snap := make([]func(CommittedUpdate), len(d.onCommit))
+	for i, s := range d.onCommit {
+		snap[i] = s.fn
+	}
+	c := CommittedUpdate{Seq: seq, Update: update, Origin: txn.Origin}
+	return func(u []byte) {
+		defer callAll(snap, func(fn func(CommittedUpdate)) { fn(c) })
+		if phase2 != nil {
+			phase2(u)
+		}
+	}
 }
 
 // transactInternal is the shared transaction entry point that Transact,
@@ -768,8 +905,8 @@ func commitLocked(d *Doc, txn *Transaction, panicking bool) (phase2 func([]byte)
 // exposed to fn via Transaction.Ctx().
 //
 // fn's returned error is captured as the named return value retErr.
-// Observers fire regardless of whether fn returned an error; the error
-// is propagated to the caller only after the observers have fired.
+// Observers fire, unless a remote apply was refused (Transaction.refused),
+// before fn's error is returned.
 //
 // See docs/superpowers/specs/2026-04-21-transact-panic-safety-design.md
 // for the full rationale on the defer/recover structure.
@@ -782,12 +919,13 @@ func (d *Doc) transactInternal(ctx context.Context, fn func(*Transaction) error,
 	d.mu.Lock()
 
 	txn := &Transaction{
-		doc:          d,
-		Origin:       orig,
-		Local:        true,
-		deleteSet:    newOrderedDeleteSet(),
-		beforeState:  d.store.StateVector(),
-		parkedBefore: d.store.parked(),
+		doc:            d,
+		Origin:         orig,
+		Local:          true,
+		deleteSet:      newOrderedDeleteSet(),
+		beforeState:    d.store.StateVector(),
+		appendedBefore: d.store.appended,
+		parkedBefore:   d.store.parked(),
 		// Pre-size changed to common-case capacity (#54 A): most transactions
 		// touch 1-3 types, and the zero-hint alloc forces immediate rehashing
 		// on the very first append. newItems is left nil — pre-sizing it here
@@ -811,7 +949,7 @@ func (d *Doc) transactInternal(ctx context.Context, fn func(*Transaction) error,
 		}
 
 		// Marks txn done and releases d.mu, however the commit exits.
-		phase2, update, cleanup := d.commitAndUnlock(txn, r != nil)
+		phase2, update, cleanup, firePanic := d.commitAndUnlock(txn, r != nil)
 
 		if cleanup {
 			// Runs even if an observer panics, as Yjs runs the cleanup.
@@ -824,6 +962,9 @@ func (d *Doc) transactInternal(ctx context.Context, fn func(*Transaction) error,
 		if r != nil {
 			panic(r)
 		}
+		if firePanic != nil {
+			panic(firePanic)
+		}
 	}()
 
 	retErr = fn(txn)
@@ -832,10 +973,7 @@ func (d *Doc) transactInternal(ctx context.Context, fn func(*Transaction) error,
 	txn.afterState = d.store.StateVector()
 
 	squashRuns(txn)
-	// #78 H2 — Re-merge transient splits. Must run after squashRuns so any
-	// new-item run that squash-collapsed disappears from tryMergeWithLefts's
-	// view (its left.Right == item check filters out absorbed items).
-	tryMergeWithLefts(txn)
+	mergeSplitHalves(txn)
 	return retErr
 }
 
@@ -902,6 +1040,12 @@ func (d *Doc) transactInternal(ctx context.Context, fn func(*Transaction) error,
 //     panic reaches the caller afterwards. If more than one panics, or fn
 //     and an observer both panic, the last panic in firing order reaches
 //     the caller, as the last throw does in Yjs.
+//   - A type whose observer event cannot be built skips only its own
+//     observers. The transaction still commits and every other observer
+//     fires, OnUpdate included; then that panic reaches the caller, unless fn
+//     or an observer panicked too. Yjs builds a text's delta lazily, inside
+//     its observer's slot, so there an earlier observer's panic would not
+//     replace it.
 func (d *Doc) Transact(fn func(*Transaction), origin ...any) {
 	_ = d.transactInternal(context.Background(), func(t *Transaction) error {
 		fn(t)
@@ -978,6 +1122,56 @@ func (d *Doc) OnUpdateDetails(fn func(UpdateDetails)) func() {
 			}
 		}
 	}
+}
+
+// OnCommit registers fn to receive each committed transaction that adds or
+// deletes something, with its update, its origin and its sequence number.
+// Returns an unsubscribe function.
+//
+// fn runs after the document lock is released, after the transaction's other
+// observers, as OnUpdate does. So when transactions commit concurrently, fn
+// can be called out of commit order: the sequence number gives that order.
+// The numbers have no gaps: a commit with number n reaches every OnCommit
+// observer registered when it committed, and n-1 belongs to the commit
+// before it. A reader that rebuilds the document from its updates (to render
+// each commit, say) registers fn, then takes a base from
+// EncodeStateAsUpdateWithSeq, drops each update numbered at or below the
+// base's, and applies the rest in sequence order.
+//
+// Numbers count commits from the Doc's creation and are not persisted. An
+// update whose structs all wait for a missing predecessor, and that deletes
+// nothing the Doc holds, changes nothing and takes no number; the update
+// that later fills the gap carries them. A deletion of an item the Doc holds
+// applies at once, and gives its commit a number.
+// A commit whose GC or encode panics, which only a library bug causes, takes
+// no number either, and no update carries what it changed, as with OnUpdate.
+func (d *Doc) OnCommit(fn func(CommittedUpdate)) func() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.subIDGen++
+	id := d.subIDGen
+	d.onCommit = append(d.onCommit, commitSub{id: id, fn: fn})
+	return func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		for i, s := range d.onCommit {
+			if s.id == id {
+				d.onCommit = append(d.onCommit[:i], d.onCommit[i+1:]...)
+				return
+			}
+		}
+	}
+}
+
+// EncodeStateAsUpdateWithSeq encodes the whole document as a V1 update, as
+// EncodeStateAsUpdate does, together with the sequence number of the last
+// commit that update includes, both read under one lock. See OnCommit. The
+// update includes structs still waiting for a missing predecessor, which no
+// committed update has carried yet.
+func (d *Doc) EncodeStateAsUpdateWithSeq() (update []byte, seq uint64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return encodeStateAsUpdateV1Locked(d, nil), d.commitSeq
 }
 
 // OnAfterTransaction registers a callback that fires after every committed
@@ -1183,7 +1377,8 @@ type PendingStats struct {
 // PendingStats returns a snapshot of the pending-queue state. Cheap; takes
 // a read lock and copies a few values. Intended for operational monitoring
 // of out-of-order delta convergence; see v1.2.0 release notes for the
-// pending-structs machinery this exposes.
+// pending-structs machinery this exposes. It counts what the document holds
+// parked whether or not its encoded state carries it (SetParkedOutOfState).
 func (d *Doc) PendingStats() PendingStats {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -1199,9 +1394,7 @@ func (d *Doc) PendingStats() PendingStats {
 		sort.Slice(missing, func(i, j int) bool { return missing[i] < missing[j] })
 		stats.MissingFor = missing
 	}
-	for _, ranges := range d.store.pendingDs.clients {
-		stats.DeleteRanges += len(ranges)
-	}
+	stats.DeleteRanges = d.store.pendingDsRanges
 	return stats
 }
 
@@ -1212,10 +1405,14 @@ func (d *Doc) Destroy() {
 	defer d.mu.Unlock()
 	d.onUpdate = nil
 	d.onUpdateDetails = nil
+	d.onCommit = nil
 	d.onAfterTxn = nil
 	d.share = make(map[string]sharedType)
 	d.store = newStructStore()
 	d.stateChangedLocked()
+	d.linkMu.Lock()
+	d.item, d.parent, d.detached = nil, nil, true
+	d.linkMu.Unlock()
 }
 
 // stateChangedLocked drops the encoded state EncodeStateAsUpdateV1Shared

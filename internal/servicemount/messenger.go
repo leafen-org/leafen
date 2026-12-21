@@ -7,6 +7,7 @@ import (
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/messenger"
 	"leafen.org/leafen/internal/messenger/slackapi"
+	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/servicelinks"
 	"leafen.org/leafen/internal/storedfiles"
 )
@@ -18,6 +19,11 @@ import (
 // deleted.
 func mountMessenger() {
 	service := messenger.New()
+	mountedMessenger = service
+	// Its secrets are sealed with the server's key from the moment its file opens.
+	service.UseSecrets(store.Keys{Seal: app.SealForService, Unseal: app.UnsealForService, Room: app.RoomForService})
+	// The code of the apps whose functions run on the server runs shut in, in a build with apps.
+	useHosting(service)
 	// Requests for access to the other services' things are told in it too.
 	servicelinks.Server().HearRequests(messenger.Name, service.HearRequest)
 	datafiles.Register(service.DataFile())
@@ -48,8 +54,8 @@ func mountMessenger() {
 	})
 	// An upload's address takes a whole file in one request, as Slack's does.
 	upload := messenger.Prefix + "upload/{id}"
-	app.RegisterService(app.Service{Name: messenger.Name, Title: "Messenger", Prefix: messenger.Prefix, Routes: service.Routes,
-		Departure: service.Departure(), AccountChanged: service.AccountChanged, Changes: slackapi.Changes, Delivery: service.UseDelivery,
+	app.RegisterService(app.Service{Name: messenger.Name, Title: "Messenger", Prefix: messenger.Prefix, Routes: service.Routes, BuildFiles: messenger.Prefix,
+		Departure: service.Departure(), AccountChanged: service.AccountChanged, SignInsEnded: service.SignInsEnded, Changes: slackapi.Changes, Delivery: service.UseDelivery,
 		Invitations: service.Invitations(), Standings: service.Standings(), Apps: messenger.AppRule, AppQuestion: service.AppQuestion,
 		AgentAsks: messenger.AgentAsks, AppsSay: messenger.AppsSay, Shutdown: service.Shutdown,
 		ToolGroups: messenger.ToolGroups(), NoticesTool: messenger.NoticesTool, SearchTool: messenger.SearchTool, Links: messenger.Links(),

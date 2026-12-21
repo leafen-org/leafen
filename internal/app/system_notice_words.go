@@ -19,6 +19,10 @@ type systemNoticeSubject struct {
 	Name   string
 }
 
+// appCallsLostActivityPrefix starts the notice of webhook calls a stopped
+// app never ran; its line is how many.
+const appCallsLostActivityPrefix = "app-calls-lost:"
+
 // systemNoticeHeadline words a notice Leafen itself sends, by what it is
 // about; one it has no words for reads as its title.
 func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubject) string {
@@ -58,6 +62,10 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return title + "이(가) 예산을 계속 초과해 중지되었습니다"
 	case has("app-stopped:"):
 		return title + " kept going over its budget and stopped"
+	case has(appCallsLostActivityPrefix) && ko:
+		return title + "이(가) 일주일 동안 멈춰 있어, 받아 둔 웹훅 호출을 실행하지 못하고 지웠습니다"
+	case has(appCallsLostActivityPrefix):
+		return title + " was stopped for a week, so the webhook calls it had taken never ran and were cleared"
 	case has(appRequestNoticeKind) && ko:
 		return title + " 앱 설치 요청"
 	case has(appRequestNoticeKind):
@@ -163,6 +171,10 @@ func systemNoticeLine(language, activityKey, preview string) string {
 			"Send people the new address, and a device code from Server → Users to those without a password; agents connect again."
 	case strings.HasPrefix(activityKey, startAddressUnreachedActivityPrefix):
 		return startAddressUnreachedLine(ko, preview == setupPlatformRailway)
+	case strings.HasPrefix(activityKey, appCallsLostActivityPrefix) && ko:
+		return "실행하지 못한 호출 " + preview + "개"
+	case strings.HasPrefix(activityKey, appCallsLostActivityPrefix):
+		return "Calls that never ran: " + preview
 	// A paused automation's line says why, as its list does.
 	case strings.HasPrefix(activityKey, databaseAutomationPausedActivityPrefix):
 		return databaseAutomationPausedReasonWords(language, preview)

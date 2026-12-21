@@ -46,10 +46,10 @@ export function LanguagePreferences({ t, language }: { t: Words; language: strin
     <section>
       <h3>{t("prefLanguage")}</h3>
       {/* One following the device reads as the language it speaks now, as Slack's list names only languages. */}
-      <select className="m-preferences-select" value={OWN_LANGUAGE_NAMES.some((one) => one.value === chosen) ? chosen : language}
-        aria-label={t("prefLanguage")} onChange={(event) => void choose(event.target.value)}>
-        {OWN_LANGUAGE_NAMES.map((one) => <option key={one.value} value={one.value} lang={one.value}>{one.label}</option>)}
-      </select>
+      <div className="m-preferences-zone">
+        <SelectField label={t("prefLanguage")} value={OWN_LANGUAGE_NAMES.some((one) => one.value === chosen) ? chosen : language}
+          options={OWN_LANGUAGE_NAMES.map((one) => ({ value: one.value, label: one.label }))} onChange={(value) => void choose(value)} />
+      </div>
       <p className="m-preferences-note">{t("prefLanguageHint")}</p>
       {why && <p className="m-start-error" role="alert">{why}</p>}
       <hr className="m-preferences-line" />
@@ -64,7 +64,7 @@ export function LanguagePreferences({ t, language }: { t: Words; language: strin
       <p className="m-preferences-note">{t("prefTimeZoneHint")}</p>
       <hr className="m-preferences-line" />
       <h3>{t("prefKeyboardLayout")}</h3>
-      <PrefPick name="keyboard_layout" label={t("prefKeyboardLayout")} options={KEYBOARD_LAYOUTS.map(([value, label]) => ({ value, label }))} />
+      <PrefPick wide name="keyboard_layout" label={t("prefKeyboardLayout")} options={KEYBOARD_LAYOUTS.map(([value, label]) => ({ value, label }))} />
       <hr className="m-preferences-line" />
       <h3>{t("prefSpelling")}</h3>
       <label className="m-preferences-choice">

@@ -39,41 +39,40 @@ func personSettings() []directory.Setting {
 
 // organizationLets is what the organization lets a person do, as the
 // settings' organization writes it.
-func (api *API) organizationLets(ctx context.Context, userID string) (map[string]any, error) {
+func (api *API) organizationLets(ctx context.Context, userID string) (organizationLetsWire, error) {
+	var lets organizationLetsWire
 	making, err := api.directory.SettingFor(ctx, userID, fileCreation)
 	if err != nil {
-		return nil, err
+		return lets, err
 	}
-	lets := map[string]any{
-		"createFiles": making.Flag("allowCreatingAndUploadingFiles"),
-		// A new document is a file too.
-		"createDocuments": making.Flag("allowCreatingAndUploadingFiles") && making.Flag("allowCreatingDocuments"),
-	}
-	for name, setting := range map[string][2]string{
-		"sharingSuggestions":     {sharingSuggestions, "enableSharingSuggestions"},
-		"highlightExternalFiles": {externalFileWarning, "highlightingEnabled"},
-		"offline":                {offlineAccessSetting, "allowOfflineAccess"},
-		"restoreVersions":        {fileRestoration, "allowVersionRestore"},
+	lets.CreateFiles = making.Flag("allowCreatingAndUploadingFiles")
+	// A new document is a file too.
+	lets.CreateDocuments = making.Flag("allowCreatingAndUploadingFiles") && making.Flag("allowCreatingDocuments")
+	for setting, let := range map[[2]string]*bool{
+		{sharingSuggestions, "enableSharingSuggestions"}: &lets.SharingSuggestions,
+		{externalFileWarning, "highlightingEnabled"}:     &lets.HighlightExternalFiles,
+		{offlineAccessSetting, "allowOfflineAccess"}:     &lets.Offline,
+		{fileRestoration, "allowVersionRestore"}:         &lets.RestoreVersions,
 	} {
 		values, err := api.directory.SettingFor(ctx, userID, setting[0])
 		if err != nil {
-			return nil, err
+			return lets, err
 		}
-		lets[name] = values.Flag(setting[1])
+		*let = values.Flag(setting[1])
 	}
 	views, err := api.directory.SettingFor(ctx, userID, viewHistory)
 	if err != nil {
-		return nil, err
+		return lets, err
 	}
-	lets["viewHistory"] = viewsShow(views)
-	if lets["name"], err = api.directory.OrganizationName(ctx, userID); err != nil {
-		return nil, err
+	lets.ViewHistory = viewsShow(views)
+	if lets.Name, err = api.directory.OrganizationName(ctx, userID); err != nil {
+		return lets, err
 	}
 	offered, err := api.directory.AudiencesFor(ctx, userID, targetAudiences)
 	if err != nil {
-		return nil, err
+		return lets, err
 	}
-	lets["targetAudiences"], err = api.audiencesShown(ctx, offered)
+	lets.TargetAudiences, err = api.audiencesShown(ctx, offered)
 	return lets, err
 }
 

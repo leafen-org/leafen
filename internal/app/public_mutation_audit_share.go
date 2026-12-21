@@ -62,17 +62,17 @@ func loadPublicMutationAuditShare(app core.App, pageID, where string, params dbx
 // publicMutationAuditShareBefore is the share a change of who has the page
 // names, as it was before the change: the one a role change or a removal
 // names, or the one a share with someone the page already has changes.
-func publicMutationAuditShareBefore(app core.App, pageID string, input publicMutationInput) (*publicMutationAuditShare, error) {
+func publicMutationAuditShareBefore(app core.App, workspaceID, pageID string, input publicMutationInput) (*publicMutationAuditShare, error) {
 	switch input.Action {
 	case publicMutationActionUpdatePermission, publicMutationActionRemovePermission:
 		return loadPublicMutationAuditShare(app, pageID, `[[permission]].[[id]]={:id}`, dbx.Params{"id": input.PermissionID})
 	case publicMutationActionGrantPermission:
-		principalID, err := pageShareStoredPrincipal(app, pageID, input.PrincipalType, input.PrincipalID)
+		principalType, principalID, err := storedSharePrincipal(app, pageShareHolder, workspaceID, pageID, input.PrincipalType, input.PrincipalID)
 		if err != nil || principalID == "" {
 			return nil, err
 		}
 		return loadPublicMutationAuditShare(app, pageID, `[[permission]].[[principal_type]]={:type} AND [[permission]].[[principal_id]]={:principal}`,
-			dbx.Params{"type": input.PrincipalType, "principal": principalID})
+			dbx.Params{"type": principalType, "principal": principalID})
 	}
 	return nil, nil
 }
@@ -81,7 +81,7 @@ func publicMutationAuditShareBefore(app core.App, pageID string, input publicMut
 // the role it gives now: the role asked for, or none once removed; a new
 // share is read as it was made.
 func publicMutationAuditShareAfter(
-	app core.App, pageID string, input publicMutationInput, before *publicMutationAuditShare,
+	app core.App, workspaceID, pageID string, input publicMutationInput, before *publicMutationAuditShare,
 ) (*publicMutationAuditShare, error) {
 	if input.Action == publicMutationActionRemovePermission {
 		if before != nil {
@@ -96,7 +96,7 @@ func publicMutationAuditShareAfter(
 	if input.Action != publicMutationActionGrantPermission {
 		return nil, nil
 	}
-	share, err := publicMutationAuditShareBefore(app, pageID, input)
+	share, err := publicMutationAuditShareBefore(app, workspaceID, pageID, input)
 	if err != nil || share == nil {
 		return share, err
 	}

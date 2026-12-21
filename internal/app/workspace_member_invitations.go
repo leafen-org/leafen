@@ -214,6 +214,14 @@ type pendingWorkspaceInvitation struct {
 	CreatedAt      int64  `db:"created_at"`
 }
 
+// pendingWorkspaceInvitationColumns reads them, from the invitation and its
+// workspace.
+const pendingWorkspaceInvitationColumns = `[[invitation]].[[id]], [[invitation]].[[workspace_id]], [[workspace]].[[organization]],
+			[[workspace]].[[workspace_owner]], [[invitation]].[[inviter_id]],
+			[[invitation]].[[restricted]], [[invitation]].[[created_at]]
+		FROM {{leafen_workspace_invitations}} [[invitation]]
+		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[invitation]].[[workspace_id]]`
+
 // admitPendingWorkspaceInvitations joins an account to the workspaces its
 // verified addresses are invited to. An invitation the server's or an
 // organization's policy keeps out for now stays waiting.
@@ -238,40 +246,7 @@ func admitPendingWorkspaceInvitations(app core.App, user *core.Record) error {
 	}
 	for {
 		for _, invitation := range invitations {
-			err := app.RunInTransaction(func(txApp core.App) error {
-				var role string
-				err := txApp.DB().NewQuery(`SELECT [[role]] FROM {{leafen_workspace_memberships}}
-					WHERE [[workspace_id]] = {:workspace} AND [[user_id]] = {:user}`).Bind(dbx.Params{
-					"workspace": invitation.WorkspaceID, "user": user.Id,
-				}).Row(&role)
-				if err != nil && !errors.Is(err, sql.ErrNoRows) {
-					return err
-				}
-				now := time.Now().UTC().UnixMilli()
-				if role == "" && invitation.OwnerID != user.Id {
-					// A restricted invitation brings a restricted member where the module still gives the role.
-					restricted := invitation.Restricted && organizationPolicy.RestrictedInvitations
-					metadata := map[string]any{"role": workspaceRoleMember, "invitation": invitation.ID}
-					if restricted {
-						metadata["restricted"] = true
-					}
-					if _, err := addWorkspaceMember(txApp, invitation.WorkspaceID, invitation.OrganizationID,
-						invitation.InviterID, user.Id, now, metadata); err != nil {
-						return err
-					}
-					if restricted {
-						if _, err := restrictJoinedWorkspaceMember(txApp, invitation.WorkspaceID, invitation.OrganizationID,
-							user.Id, invitation.InviterID, now); err != nil {
-							return err
-						}
-					}
-				}
-				_, err = txApp.DB().NewQuery(`UPDATE {{leafen_workspace_invitations}} SET [[status]] = 'joined', [[updated_at]] = {:now}
-					WHERE [[id]] = {:id} AND [[status]] = 'pending'`).Bind(dbx.Params{"id": invitation.ID, "now": now}).Execute()
-				// It leaves the open People lists, the account already there or not.
-				noteWorkspaceInvitationsChangedAfterCommit(txApp, invitation.WorkspaceID)
-				return err
-			})
+			err := joinByWorkspaceInvitation(app, invitation, user.Id)
 			if errors.Is(err, errExternalWorkspacesDisabled) || errors.Is(err, errOrganizationMemberInactive) {
 				continue
 			}
@@ -288,6 +263,45 @@ func admitPendingWorkspaceInvitations(app core.App, user *core.Record) error {
 	}
 }
 
+// joinByWorkspaceInvitation makes the account a member by a waiting
+// invitation to a workspace, in the role it brings, and ends its waiting.
+func joinByWorkspaceInvitation(app core.App, invitation pendingWorkspaceInvitation, userID string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
+		var role string
+		err := txApp.DB().NewQuery(`SELECT [[role]] FROM {{leafen_workspace_memberships}}
+			WHERE [[workspace_id]] = {:workspace} AND [[user_id]] = {:user}`).Bind(dbx.Params{
+			"workspace": invitation.WorkspaceID, "user": userID,
+		}).Row(&role)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		now := time.Now().UTC().UnixMilli()
+		if role == "" && invitation.OwnerID != userID {
+			// A restricted invitation brings a restricted member where the module still gives the role.
+			restricted := invitation.Restricted && organizationPolicy.RestrictedInvitations
+			metadata := map[string]any{"role": workspaceRoleMember, "invitation": invitation.ID}
+			if restricted {
+				metadata["restricted"] = true
+			}
+			if _, err := addWorkspaceMember(txApp, invitation.WorkspaceID, invitation.OrganizationID,
+				invitation.InviterID, userID, now, metadata); err != nil {
+				return err
+			}
+			if restricted {
+				if _, err := restrictJoinedWorkspaceMember(txApp, invitation.WorkspaceID, invitation.OrganizationID,
+					userID, invitation.InviterID, now); err != nil {
+					return err
+				}
+			}
+		}
+		_, err = txApp.DB().NewQuery(`UPDATE {{leafen_workspace_invitations}} SET [[status]] = 'joined', [[updated_at]] = {:now}
+			WHERE [[id]] = {:id} AND [[status]] = 'pending'`).Bind(dbx.Params{"id": invitation.ID, "now": now}).Execute()
+		// It leaves the open People lists, the account already there or not.
+		noteWorkspaceInvitationsChangedAfterCommit(txApp, invitation.WorkspaceID)
+		return err
+	})
+}
+
 // readPendingWorkspaceInvitations is a window of the invitations an
 // account's addresses are waiting on — proven ones anywhere, one a copied
 // link gave only in its own workspace (account_email_workspace_trust.go) —
@@ -295,11 +309,7 @@ func admitPendingWorkspaceInvitations(app core.App, user *core.Record) error {
 func readPendingWorkspaceInvitations(app core.App, userID string, after pendingWorkspaceInvitation) ([]pendingWorkspaceInvitation, error) {
 	invitations := []pendingWorkspaceInvitation{}
 	err := app.DB().NewQuery(`
-		SELECT [[invitation]].[[id]], [[invitation]].[[workspace_id]], [[workspace]].[[organization]],
-			[[workspace]].[[workspace_owner]], [[invitation]].[[inviter_id]],
-			[[invitation]].[[restricted]], [[invitation]].[[created_at]]
-		FROM {{leafen_workspace_invitations}} [[invitation]]
-		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[invitation]].[[workspace_id]]
+		SELECT ` + pendingWorkspaceInvitationColumns + `
 		WHERE [[invitation]].[[status]] = 'pending'
 			AND ` + accountEmailInWorkspaceSQL("[[invitation]].[[email]]", "[[invitation]].[[workspace_id]]", "userId") + `
 			AND [[workspace]].[[deletion_job_id]] = ''

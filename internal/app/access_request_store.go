@@ -414,13 +414,13 @@ func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerI
 	} else if named {
 		page, err := app.FindRecordById(pagesCollection, request.PageID)
 		if err == nil {
-			response.PageTitle = page.GetString("title")
+			response.PageTitle = pageTitleAsRead(app, viewerID, page)
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return response, err
 		}
 		// Its kind names it while untitled where the reader's list doesn't
 		// hold it (page_name_kind.go).
-		kinds, err := loadPageNameKinds(app, []string{request.PageID})
+		kinds, err := loadPageNameKinds(app, readerCloser(app, viewerID), []string{request.PageID})
 		if err != nil {
 			return response, err
 		}

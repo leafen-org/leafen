@@ -19,8 +19,10 @@ import (
 // it, over when the last of them leaves. A message stands for it in the
 // conversation (huddle_thread, its room as Slack's message has it), saying
 // who is in it and, after, how long it went on; what is written in it is
-// that message's thread. Who is in one lives with the sound's relay
-// (package huddle); the file keeps who came and went.
+// that message's thread — or, one begun in a thread, that thread, its message
+// a reply there also sent to the conversation (huddles_thread.go). Who is in
+// one lives with the sound's relay (package huddle); the file keeps who came
+// and went.
 
 func (w *web) registerHuddles(api *slackapi.API) {
 	api.Handle("huddles.join", changing(w.huddlesJoin))
@@ -51,7 +53,7 @@ func (w *web) roomObject(ctx context.Context, data *store.Store, workspace store
 		return list
 	}
 	return map[string]any{"id": one.ID, "call_family": "huddle", "name": one.Topic, "created_by": people[one.CreatedBy].ID, "date_start": one.StartedAt, "date_end": one.EndedAt,
-		"participants": named(now), "participant_history": named(all), "has_ended": one.EndedAt != 0, "channels": []string{channel}, "thread_root_ts": store.TS(one.TS),
+		"participants": named(now), "participant_history": named(all), "has_ended": one.EndedAt != 0, "channels": []string{channel}, "thread_root_ts": store.TS(one.ThreadRoot()),
 		"theme": w.huddles.Theme(one.ID)}, nil
 }
 
@@ -75,13 +77,20 @@ func (w *web) huddlePlace(ctx context.Context, call *slackapi.Call) (caller, sto
 }
 
 // huddlesJoin joins the huddle of a conversation, beginning one where none
-// goes on, and answers the ticket its sound and pictures open with.
+// goes on, and answers the ticket its sound and pictures open with. Someone
+// whose lines were cut comes back to the one they were in (room), or to none
+// where it is over: they begin no other. One begun with a thread named
+// (thread_ts) begins in that thread; where one goes on already, that one is
+// joined, as Slack's conversation has one at a time.
 func (w *web) huddlesJoin(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, channel, err := w.huddlePlace(ctx, call)
 	if err != nil {
 		return nil, err
 	}
-	answer, huddle, err := w.joinHuddle(ctx, me, channel)
+	// The media server starts before the person is counted in: from then on
+	// they are out again unless their lines open soon (huddle.Grace).
+	w.media.Ready()
+	answer, huddle, err := w.joinHuddle(ctx, me, channel, arg(call, "room"), arg(call, "thread_ts"))
 	if err != nil {
 		return nil, err
 	}
@@ -97,13 +106,16 @@ func (w *web) huddlesJoin(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return answer, nil
 }
 
-func (w *web) joinHuddle(ctx context.Context, me caller, channel store.Channel) (slackapi.Result, string, error) {
+func (w *web) joinHuddle(ctx context.Context, me caller, channel store.Channel, back, thread string) (slackapi.Result, string, error) {
 	w.huddleMu.Lock()
 	defer w.huddleMu.Unlock()
 	one, err := me.data.OpenHuddle(ctx, channel.PK)
 	begun := errors.Is(err, store.ErrNotFound)
 	if err != nil && !begun {
 		return nil, "", err
+	}
+	if back != "" && (begun || one.ID != back) {
+		return nil, "", slackapi.Refuse("room_not_found")
 	}
 	if err := w.unpartedIn(ctx, me, channel, "call"); err != nil {
 		return nil, "", err
@@ -120,7 +132,15 @@ func (w *web) joinHuddle(ctx context.Context, me caller, channel store.Channel) 
 		if rules.Huddle != nil && !rules.Huddle.Enabled {
 			return nil, "", slackapi.Refuse("restricted_action")
 		}
-		if one, err = w.beginHuddle(ctx, me, channel); err != nil {
+		// A frontline member joins one and begins none.
+		if err := w.frontlineKept(ctx, me, "restricted_action"); err != nil {
+			return nil, "", err
+		}
+		in, err := w.huddleThread(ctx, me, channel, thread)
+		if err != nil {
+			return nil, "", err
+		}
+		if one, err = w.beginHuddle(ctx, me, channel, in); err != nil {
 			return nil, "", err
 		}
 	}
@@ -143,15 +163,20 @@ func (w *web) joinHuddle(ctx context.Context, me caller, channel store.Channel) 
 	return slackapi.Result{"room": object, "ticket": ticket, "channel": channel.ID}, one.ID, nil
 }
 
-// beginHuddle begins one, with the message that stands for it.
-func (w *web) beginHuddle(ctx context.Context, me caller, channel store.Channel) (store.Huddle, error) {
+// beginHuddle begins one, with the message that stands for it: in a thread
+// (0 for none), a reply there also sent to the conversation.
+func (w *web) beginHuddle(ctx context.Context, me caller, channel store.Channel, thread int64) (store.Huddle, error) {
 	id, err := ids.Named("R", 15)
 	if err != nil {
 		return store.Huddle{}, err
 	}
-	one := store.Huddle{ID: id, Conversation: channel.PK, CreatedBy: me.user.PK, StartedAt: w.now().Unix()}
+	one := store.Huddle{ID: id, Conversation: channel.PK, Thread: thread, CreatedBy: me.user.PK, StartedAt: w.now().Unix()}
 	err = me.data.Write(ctx, func(writer *store.Writer) error {
-		one.TS, err = writer.Post(store.Message{Conversation: channel.PK, User: me.user.PK, Subtype: huddleSubtype, Text: "A huddle started", At: w.now()})
+		one.TS, err = writer.Post(store.Message{Conversation: channel.PK, User: me.user.PK, ThreadTS: thread, Broadcast: thread != 0, Subtype: huddleSubtype,
+			Text: "A huddle started", At: w.now()})
+		if errors.Is(err, store.ErrNoThread) {
+			return slackapi.Refuse("thread_not_found")
+		}
 		if err != nil {
 			return err
 		}
@@ -195,11 +220,12 @@ func (w *web) huddleChanged(ctx context.Context, me caller, channel store.Channe
 			return nil, err
 		}
 		if begun {
-			people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{after.User})
+			// As said: one begun in a thread with the message it answers.
+			_, told, err := w.standing(ctx, me, channel, one.TS)
 			if err != nil {
 				return nil, err
 			}
-			w.sendMessage(ctx, me, channel, messageObject(after, people, me.workspace.ID))
+			w.sendMessage(ctx, me, channel, slackapi.Fields(told))
 		} else {
 			w.announceChanged(ctx, me, channel, before, after)
 		}
@@ -237,6 +263,13 @@ func (w *web) ring(ctx context.Context, me caller, channel store.Channel, room m
 
 // huddle is the one a call names, going on, its caller in its conversation.
 func (w *web) huddle(ctx context.Context, call *slackapi.Call) (caller, store.Channel, store.Huddle, error) {
+	return w.huddleOf(ctx, call, false)
+}
+
+// huddleOf is the one a call names, its caller in its conversation; one
+// over too where ended allows it, as a topic is still put on a past huddle
+// from the Huddles view.
+func (w *web) huddleOf(ctx context.Context, call *slackapi.Call, ended bool) (caller, store.Channel, store.Huddle, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
 		return me, store.Channel{}, store.Huddle{}, err
@@ -246,7 +279,7 @@ func (w *web) huddle(ctx context.Context, call *slackapi.Call) (caller, store.Ch
 		return me, store.Channel{}, one, found(err, "room_not_found")
 	}
 	channel, err := me.data.ChannelByPK(ctx, me.user.PK, one.Conversation)
-	if err != nil || !channel.IsMember || one.EndedAt != 0 {
+	if err != nil || !channel.IsMember || (one.EndedAt != 0 && !ended) {
 		return me, channel, one, errors.Join(found(err, "room_not_found"), slackapi.Refuse("room_not_found"))
 	}
 	return me, channel, one, nil
@@ -336,18 +369,61 @@ func (w *web) endHuddles() {
 	for _, one := range open {
 		w.huddleMu.Lock()
 		if len(w.huddles.Here(one.ID)) == 0 {
+			// Those still in it go out of it with it: the status it put on
+			// them comes off, as it does when they leave.
+			in := w.stillInHuddle(ctx, data, one)
 			if data.Write(ctx, func(writer *store.Writer) error { return writer.EndHuddle(one.ID, w.now()) }) == nil {
 				w.tellHuddle(ctx, data, one.ID)
+				for _, person := range in {
+					w.tellHuddleState(ctx, data, one.ID, person, false)
+				}
 			}
 		}
 		w.huddleMu.Unlock()
 	}
+	w.endHuddleStatuses(ctx, data)
+}
+
+// stillInHuddle are the IDs of those a huddle has in it by what is stored.
+func (w *web) stillInHuddle(ctx context.Context, data *store.Store, one store.Huddle) []string {
+	_, now, err := data.HuddlePeople(ctx, one.ID)
+	if err != nil || len(now) == 0 {
+		return nil
+	}
+	channel, err := data.ChannelByPK(ctx, one.CreatedBy, one.Conversation)
+	if err != nil {
+		return nil
+	}
+	workspaces, err := data.Workspaces(ctx)
+	if err != nil {
+		return nil
+	}
+	for _, workspace := range workspaces {
+		if workspace.Org != channel.Org {
+			continue
+		}
+		people, err := data.PeopleByPK(ctx, workspace, now)
+		if err != nil {
+			return nil
+		}
+		ids := []string{}
+		for _, pk := range now {
+			if person, ok := people[pk]; ok {
+				ids = append(ids, person.ID)
+			}
+		}
+		return ids
+	}
+	return nil
 }
 
 func (w *web) huddlesSetTopic(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, channel, one, err := w.huddle(ctx, call)
+	me, channel, one, err := w.huddleOf(ctx, call, true)
 	if err != nil {
 		return nil, err
+	}
+	if channel.Archived {
+		return nil, slackapi.Refuse("is_archived")
 	}
 	topic := strings.TrimSpace(arg(call, "topic"))
 	if utf8.RuneCountInString(topic) > 100 {

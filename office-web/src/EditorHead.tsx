@@ -18,6 +18,7 @@ import { DriveDialog, type DriveDialogKind } from "./DriveDialog";
 import { keepDriveFrame } from "./driveFrame";
 import { CommentIcon, HistoryIcon, InfoIcon, MoveIcon, ShortcutIcon, StarIcon } from "@leafen/shared-web/icons";
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { shownFileName } from "@leafen/shared-web/fileNames";
 import { EarlyAccess } from "@leafen/shared-web/earlyAccess";
 import { AccessRequest } from "./AccessRequest";
 import { AccountMenu, type Leaving } from "./AccountMenu";
@@ -32,6 +33,7 @@ import { homeAddress, kindInfo, type HomeKind } from "./kinds";
 import { toastFor } from "./motion";
 import { OutsideMark, ShareButton, useSharing } from "./ShareButton";
 import { useUnsaved } from "./unsaved";
+import type { SaveFailure } from "./saveFailure";
 import { setStarred, type DriveFacts } from "./wopi";
 import { saidOf } from "./refusals";
 
@@ -74,8 +76,8 @@ function useLastEdit(modified: string | undefined, state: FileState | null, by?:
   return by ? t("head.editedBy", { when, name: by }) : t("head.edited", { when });
 }
 
-export function EditorHead({ fileId, name, format, facts, state, session, leaving, menus, naming, onNaming, onNamed, onDetails, detailsShown, onComments, onPresent, presenter, onVersions, onShared,
-  coming }: {
+export function EditorHead({ fileId, name, format, facts, state, failing, session, leaving, menus, naming, onNaming, onNamed, onDetails, detailsShown,
+  onComments, onPresent, presenter, onVersions, onShared, coming }: {
   fileId: string;
   onComments?: () => void;
   /** Opens the editor's own version history; without it, the drive's versions dialog. */
@@ -90,6 +92,8 @@ export function EditorHead({ fileId, name, format, facts, state, session, leavin
   facts: DriveFacts | null;
   /** How the file is kept; null before it is open, and where its page says it otherwise. */
   state: FileState | null;
+  /** Why what was changed isn't saved, where a save failed by something other than the connection (saveFailure.ts). */
+  failing?: SaveFailure | null;
   session: Session;
   /** The menu bar, where the file is edited. */
   menus?: ReactNode;
@@ -164,7 +168,7 @@ export function EditorHead({ fileId, name, format, facts, state, session, leavin
           const next = written === "" && format ? t(kindInfo[format.home].untitled) : written;
           if (!next || next === stem) return;
           const whole = format ? `${next}${name.slice(stem.length)}` : next;
-          rename(fileId, whole).then(() => onNamed?.(whole), (error: unknown) => setTold(t("home.failed", { message: saidOf(error) })));
+          rename(fileId, whole).then(() => onNamed?.(shownFileName(whole)), (error: unknown) => setTold(t("home.failed", { message: saidOf(error) })));
         }} />
       ) : may?.canRename && onNaming ? (
         <button className="file-title" title={t("menu.rename")} onClick={(event) => (setCaret(event.detail ? caretAt(event.clientX, event.clientY) : null), onNaming(true))}>{stem}</button>
@@ -193,7 +197,7 @@ export function EditorHead({ fileId, name, format, facts, state, session, leavin
           <InfoIcon />
         </button>
       )}
-      {state && <FileStatus fileId={fileId} state={state} owner={session.user.id} keeps={may?.canDownload !== false} />}
+      {state && <FileStatus fileId={fileId} state={state} failing={failing} owner={session.user.id} keeps={may?.canDownload !== false} />}
       {coming}
       </div>
       {menus}
@@ -212,7 +216,7 @@ export function EditorHead({ fileId, name, format, facts, state, session, leavin
         </button>
       )}
       {onComments && (
-        <button className="round" aria-label={t("comments.title")} title={t("comments.title")} onClick={onComments}>
+        <button className="round head-comments" aria-label={t("comments.title")} title={t("comments.title")} onClick={onComments}>
           <CommentIcon size={24} />
         </button>
       )}

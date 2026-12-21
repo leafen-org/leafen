@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Soubor",
+      "newTab": "Nová karta",
+      "reopenTab": "Znovu otevřít zavřenou kartu",
+      "closeTab": "Zavřít kartu",
       "closeWindow": "Zavřít okno",
       "switchService": "Přepnout službu",
       "openOnWeb": "Otevřít na webu",
@@ -53,6 +56,8 @@
       "title": "Okno",
       "minimize": "Minimalizovat",
       "zoom": "Přiblížit",
+      "nextTab": "Další karta",
+      "previousTab": "Předchozí karta",
       "bringAllToFront": "Přesunout vše do popředí"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Řešení potíží",
       "showLogsInFinder": "Zobrazit protokoly ve Finderu",
       "showLogsInExplorer": "Zobrazit protokoly v Průzkumníku",
+      "showLogsInFiles": "Zobrazit protokoly ve správci souborů",
       "openConsole": "Otevřít konzolu",
       "documentation": "Otevřít nápovědu a dokumentaci",
       "whatsNewMac": "Otevřít novinky v aplikaci Leafen pro macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen spuštěný z diskového obrazu nebo z místa stažení se sám neaktualizuje. Přesuňte ho do složky Aplikace a znovu ho otevřete.",
     "insideZip": "Leafen otevřený přímo ze zipu se nemůže sám aktualizovat. Rozbalte zip a poté otevřete Leafen z rozbalené složky.",
     "folderLocked": "Tento uživatel nemůže měnit složku, ve které se Leafen nachází, takže se aplikace nemůže sama aktualizovat. Stáhněte si novou verzi a nahraďte jí Leafen ve složce Aplikace.",
-    "folderLockedWindows": "Tento uživatel nemůže měnit složku, ve které je Leafen, takže se aplikace nemůže sama aktualizovat. Stáhněte nový zip a umístěte jeho složku na místo složky Leafenu."
+    "folderLockedWindows": "Tento uživatel nemůže měnit složku, ve které je Leafen, takže se aplikace nemůže sama aktualizovat. Stáhněte nový zip a umístěte jeho složku na místo složky Leafenu.",
+    "byHand": "Vyšla novější verze Leafen. Stáhněte si ji ze stránky ke stažení a nainstalujte ji.",
+    "openDownload": "Otevřít stránku ke stažení"
   },
   "tray": {
     "serving": "Hostovat pracovní prostor",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Opravdu chcete opustit tuto stránku?",
     "leave": "Opustit stránku",
-    "stay": "Zůstat na stránce"
+    "stay": "Zůstat na stránce",
+    "useCamera": "Povolit webu {{site}} používat vaši kameru?",
+    "useMicrophone": "Povolit webu {{site}} používat váš mikrofon?",
+    "useCameraAndMicrophone": "Povolit webu {{site}} používat vaši kameru a mikrofon?",
+    "shareScreen": "Povolit webu {{site}} sdílet vaši obrazovku?",
+    "allow": "Povolit",
+    "dontAllow": "Nepovolit"
   },
   "fatal": {
     "windowFailed": "Aplikaci Leafen se nepodařilo otevřít okno: {{error}}",
-    "webviewMissing": "Aplikace Leafen ke svému oknu potřebuje modul runtime Microsoft Edge WebView2. Zvolte OK, otevře se stránka s nabídkou modulu, ten nainstalujte a Leafen znovu otevřete."
+    "webviewMissing": "Aplikace Leafen ke svému oknu potřebuje modul runtime Microsoft Edge WebView2. Zvolte OK, otevře se stránka s nabídkou modulu, ten nainstalujte a Leafen znovu otevřete.",
+    "sandboxTitle": "Leafen zde nemůže otevřít okno",
+    "sandboxWhy": "Okno aplikace Leafen zobrazuje webové stránky, například weby, které vkládáte, a aplikace, které vytvořili jiní lidé. Udržuje je v sandboxu, mimo vaše soubory. Tento počítač nedovolí aplikaci Leafen takový sandbox vytvořit, takže se aplikace Leafen neotevřela.",
+    "sandboxDeb": "Místo toho nainstalujte ze stránky ke stažení balíček .deb. Ten sandbox nastaví. Vaše data v aplikaci Leafen zůstanou beze změny.",
+    "sandboxGuide": "Instalační příručka uvádí, co máte na tomto systému udělat.",
+    "sandboxMissing": "Okno aplikace Leafen zobrazuje webové stránky, například weby, které vkládáte, a aplikace, které vytvořili jiní lidé. Udržuje je v sandboxu, mimo vaše soubory. Sandbox potřebuje {{programs}}, tento počítač je však nemá, a proto se aplikace Leafen neotevřela.",
+    "sandboxInstall": "Nainstalujte {{programs}} pomocí správce balíčků tohoto systému a poté Leafen znovu otevřete.",
+    "openInstallGuide": "Otevřít instalační příručku"
   },
   "systemAsk": {
     "location": "Leafen používá vaši polohu jen tehdy, když pro místo zvolíte „Aktuální poloha“.",

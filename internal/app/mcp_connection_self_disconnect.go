@@ -24,6 +24,7 @@ const mcpOwnConnectionPath = "/mcp/connections/current"
 
 func registerMCPOwnConnectionRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+mcpOwnConnectionPath, checkOwnMCPConnection)
+	event.Router.GET(apiRoot+mcpOwnWorkspacesPath, listOwnConnectionWorkspaces)
 	event.Router.DELETE(apiRoot+mcpOwnConnectionPath, disconnectOwnMCPConnection)
 }
 

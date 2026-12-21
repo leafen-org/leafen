@@ -6,8 +6,8 @@ import { PAGES_PATH, pushRoute } from "@/lib/router";
 import { serverPath } from "@/lib/serverOrigin";
 import { serviceIconUrl, type LeafenService } from "../../../../shared-web/src/serviceIcons";
 
-/** The pages' mark: their service icon, at twice the line's 32 px (ServiceRow.module.css .mark). */
-const PAGES_MARK = serviceIconUrl("pages", 64);
+/** The service's own icon, at twice the size its line in "앱 관리" draws it (ManageApps.module.css .icon). */
+const markOf = (id: string) => serviceIconUrl(id as LeafenService, 88);
 
 /** A service of the server as its line in the server management page shows it. */
 export type ServerServiceLine = {
@@ -43,13 +43,13 @@ const SERVICE_NAMES: Readonly<Record<string, "desktopLanding:pages" | "desktopLa
 export function serverServiceLine(service: AdministratorService, t: TFunction<["serverConsole", "desktopLanding"]>): ServerServiceLine | undefined {
   const { id, name: given = "", path = "", icon = "" } = service;
   const name = Object.hasOwn(SERVICE_NAMES, id) ? t(SERVICE_NAMES[id]) : given;
-  if (id === administratorServiceIds.pages) return { name, icon: PAGES_MARK, open: () => pushRoute(PAGES_PATH) };
+  if (id === administratorServiceIds.pages) return { name, icon: markOf(id), open: () => pushRoute(PAGES_PATH) };
   // One turned off gives no mark or address of its own: it is drawn with the screens' own icon, and opens nowhere.
   if (service.state === administratorServiceStates.off && name) {
-    return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? serviceIconUrl(id as LeafenService, 64) : "", open: () => undefined };
+    return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? markOf(id) : "", open: () => undefined };
   }
   if (!name || !/^\/(?!\/)/u.test(path)) return undefined;
-  return { name, icon, open: () => openServiceAddress(path) };
+  return { name, icon: Object.hasOwn(SERVICE_NAMES, id) ? markOf(id) : icon, open: () => openServiceAddress(path) };
 }
 
 /**

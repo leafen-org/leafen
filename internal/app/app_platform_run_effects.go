@@ -119,28 +119,23 @@ func appRunComments(app core.App, userID, encoded string, from int) ([]appRunCom
 		if _, err := authorizePageBody(app, userID, row.PageID, permissionWorkspaceRead); err != nil {
 			continue
 		}
-		comments = append(comments, appRunCommentWire{PageID: row.PageID, CommentID: effect.CommentID, PageTitle: row.Title,
-			Text: appRunCommentText(row.Body), Revision: row.Revision, Deletable: row.Author == userID})
+		comments = append(comments, appRunCommentWire{PageID: row.PageID, CommentID: effect.CommentID, PageTitle: rowTitleAsRead(app, userID, row.PageID, row.Title),
+			Text: appRunCommentText(readerCloser(app, userID), row.Body), Revision: row.Revision, Deletable: row.Author == userID})
 	}
 	return comments, 0
 }
 
 // appRunCommentText is the start of a comment's text: its body's text, or
-// its runs' text.
-func appRunCommentText(raw string) string {
+// its runs' text, as a reader's closer reads it.
+func appRunCommentText(closer func() searchMentionCloser, raw string) string {
 	var text string
 	if json.Unmarshal([]byte(raw), &text) != nil {
 		body := struct {
-			Rich []struct {
-				Text string `json:"text"`
-			} `json:"rich"`
+			Rich []graphTextSpan `json:"rich"`
 		}{}
 		_ = json.Unmarshal([]byte(raw), &body)
-		var joined strings.Builder
-		for _, span := range body.Rich {
-			joined.WriteString(span.Text)
-		}
-		text = joined.String()
+		read, _ := typedSpansAsRead(body.Rich, closer)
+		text = spelledName(read)
 	}
 	text = strings.Join(strings.Fields(text), " ")
 	if runes := []rune(text); len(runes) > appRunCommentPreview {
@@ -150,20 +145,23 @@ func appRunCommentText(raw string) string {
 }
 
 // appRunChangedRowNames names the first few of the database rows a run
-// changed (appRunChangedRowIDs).
-func appRunChangedRowNames(app core.App, ids []string) []appRunRowWire {
+// changed (appRunChangedRowIDs), as readerID reads them.
+func appRunChangedRowNames(app core.App, readerID string, ids []string) []appRunRowWire {
 	rows := []appRunRowWire{}
 	for _, id := range ids {
 		if len(rows) >= appRunHistoryRowNames {
 			break
 		}
-		database := ""
+		database, sourceID := "", ""
 		// dropped read: the database's name only labels the row in the run's
 		// list; unread, the row shows by its own title alone.
-		_, _ = queryRow(app.DB().NewQuery(`SELECT COALESCE([[source]].[[title]], '') FROM {{leafen_database_rows}} [[row]]
+		_, _ = queryRow(app.DB().NewQuery(`SELECT COALESCE([[source]].[[title]], ''), [[row]].[[data_source_id]] FROM {{leafen_database_rows}} [[row]]
 			LEFT JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[row]].[[data_source_id]] WHERE [[row]].[[id]] = {:row}`).
-			Bind(dbx.Params{"row": id}), &database)
-		rows = append(rows, appRunRowWire{RowID: id, Title: databaseRowPageTitle(app, id), Database: database})
+			Bind(dbx.Params{"row": id}), &database, &sourceID)
+		names := newListedNames()
+		names.source(sourceID, &database)
+		names.asRead(app, readerID)
+		rows = append(rows, appRunRowWire{RowID: id, Title: rowTitleAsRead(app, readerID, id, databaseRowPageTitle(app, id)), Database: database})
 	}
 	return rows
 }

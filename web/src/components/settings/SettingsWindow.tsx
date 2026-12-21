@@ -417,7 +417,7 @@ function SettingsLayout({
               props.onSelect(section, rows);
             }}
           />
-        ) : <div className={styles.navGroups} data-pending={listPending ? "true" : undefined}>{settingsGroups(access).map((group) => (
+        ) : <div className={styles.navGroups} data-pending={listPending ? "true" : undefined} inert={listPending}>{settingsGroups(access).map((group) => (
           <div key={group.id} className={styles.navGroup} data-settings-group={group.id}>
             <div className={styles.navGroupLabel}>{labels.group(group.id)}</div>
             {group.sections.map((item) => (

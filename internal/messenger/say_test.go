@@ -21,9 +21,8 @@ func TestSaidOneWay(t *testing.T) {
 	ok(t, call(t, routes, admin, "admin.rules.set", map[string]string{"rules": `{"everyone":"admins"}`}), "rules")
 	soon := func() string { return strconv.FormatInt(time.Now().Unix()+1, 10) }
 	later := strconv.FormatInt(time.Now().Unix()+3600, 10)
-	if got := call(t, routes, member, "chat.scheduleMessage", map[string]string{"channel": plans, "text": "<!channel> later", "post_at": later}); got["error"] != "restricted_action" {
-		t.Fatalf("everyone, later: %v", got)
-	}
+	// Calling everyone where they may not isn't refused: it goes as its words.
+	ok(t, call(t, routes, member, "chat.scheduleMessage", map[string]string{"channel": plans, "text": "<!channel> later", "post_at": later}), "everyone, later")
 	for method, args := range map[string]map[string]string{
 		"reminders.add":        {"channel": plans, "text": strings.Repeat("x", maxText+1), "time": later},
 		"chat.scheduleMessage": {"channel": plans, "text": strings.Repeat("x", maxText+1), "post_at": later},
@@ -33,15 +32,13 @@ func TestSaidOneWay(t *testing.T) {
 		}
 	}
 	ts := ok(t, call(t, routes, admin, "chat.postMessage", map[string]string{"channel": plans, "text": "Synthetic to forward"}), "post")["ts"].(string)
-	if got := call(t, routes, member, "chat.shareMessage", map[string]string{"channel": plans, "timestamp": ts, "share_channel": plans, "text": "<!here> look"}); got["error"] != "restricted_action" {
-		t.Fatalf("everyone, forwarding: %v", got)
-	}
+	ok(t, call(t, routes, member, "chat.shareMessage", map[string]string{"channel": plans, "timestamp": ts, "share_channel": plans, "text": "<!here> look"}), "everyone, forwarding")
 	// Said later, as the rules are then: what they refuse is a draft again.
 	ok(t, call(t, routes, member, "chat.scheduleMessage", map[string]string{"channel": plans, "text": "the zzsecret, later", "post_at": soon()}), "schedule")
 	ok(t, call(t, routes, member, "chat.scheduleMessage", map[string]string{"channel": plans, "text": "Synthetic to a closed channel", "post_at": soon()}), "schedule")
 	ok(t, call(t, routes, admin, "admin.dlp.rules.set", map[string]string{"name": "Secrets", "action": "tombstone", "conditions": `{"words":["zzsecret"]}`}), "rule")
 	time.Sleep(1200 * time.Millisecond)
-	due, err := service.Data().Due(context.Background(), time.Now())
+	due, err := service.Data().Due(context.Background(), time.Now(), nil)
 	if err != nil || len(due) != 2 {
 		t.Fatalf("due: %v %v", due, err)
 	}
@@ -52,7 +49,7 @@ func TestSaidOneWay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service.web.sendScheduled(context.Background(), service.Data(), channel, due[0])
+	service.web.sendScheduled(context.Background(), service.Data(), channel, due[0], false)
 	ok(t, call(t, routes, admin, "admin.conversations.setConversationPrefs", map[string]string{"channel_id": plans, "prefs": `{"who_can_post":"type:admin"}`}), "closed")
 	service.web.sendDue(context.Background())
 	if drafts := manifestText(ok(t, call(t, routes, member, "drafts.list", nil), "drafts")); !strings.Contains(drafts, "Synthetic to a closed channel") {

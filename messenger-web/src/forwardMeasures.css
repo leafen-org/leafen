@@ -1,0 +1,25 @@
+/* The forward window in Slack's measures, 496 high for a message of a line
+   (forward.css has the rest): a head of 70 — its ✕'s 38 between 16s —, the
+   field of 36 8 under it, the box of 163.5 (its rows 38, 83.5 and 40) 16
+   under that, the card (a head of 42, its words 4 under it) 16 under the
+   box, and the buttons 32 under the card. */
+.m-forward > .m-dialog-head {
+  min-height: 38px;
+  padding-bottom: 16px;
+}
+.m-forward .m-composer-tools {
+  min-height: 30px;
+}
+.m-forward .m-composer-bottom {
+  min-height: 32px;
+}
+.m-forward .m-shared-head {
+  margin-bottom: 4px;
+}
+.m-forward .m-shared-where {
+  line-height: 19.5px;
+}
+/* Its time beside the name stays inside the name's line. */
+.m-forward .m-shared-when {
+  line-height: 1;
+}

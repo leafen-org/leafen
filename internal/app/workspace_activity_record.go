@@ -28,9 +28,13 @@ type workspaceActivityMetadata struct {
 	BlockID      string `json:"blockId,omitempty"`
 	Name         string `json:"name"`
 	PreviousName string `json:"previousName,omitempty"`
-	Kind         string `json:"kind,omitempty"`
-	LocationID   string `json:"locationId,omitempty"`
-	SourceID     string `json:"sourceId,omitempty"`
+	// Mentions are the page and database mentions the names held, which a
+	// reader they are closed to reads without their words
+	// (workspace_activity_names_as_read.go).
+	Mentions   []graphTextSpan `json:"mentions,omitempty"`
+	Kind       string          `json:"kind,omitempty"`
+	LocationID string          `json:"locationId,omitempty"`
+	SourceID   string          `json:"sourceId,omitempty"`
 	// DatabaseName is a view's or a property's database as it was named
 	// then, for when it is gone; the feed names it as it is now.
 	DatabaseName   string `json:"databaseName,omitempty"`
@@ -208,11 +212,11 @@ func workspaceActivityEntryOf(app core.App, page *core.Record, actorID, entityTy
 	entry := workspaceActivityEntry{OrganizationID: organizationID, WorkspaceID: page.GetString("workspace"), ActorID: actorID,
 		EntityType: entityType, EntityID: entityID, Action: action, Metadata: metadata, At: at, Version: version, Times: times}
 	if folded := foldWorkspaceBlockActivity(entry); folded != nil {
-		name, err := workspaceActivityPageName(app, page)
+		name, mentions, err := workspaceActivityPageName(app, page)
 		if err != nil {
 			return nil, err
 		}
-		folded.Metadata.Name, folded.Metadata.LocationID = name, page.GetString("parent_id")
+		folded.Metadata.Name, folded.Metadata.Mentions, folded.Metadata.LocationID = name, mentions, page.GetString("parent_id")
 		entry = *folded
 	}
 	entry.Metadata.Part = workspaceActivityRowPart(page, entry)
@@ -425,7 +429,13 @@ func foldWorkspaceActivityNaming(app core.App, entry workspaceActivityEntry) (bo
 			ids = append(ids, workspaceActivityGroupID(making))
 		}
 	}
-	result, err := app.DB().Update("leafen_workspace_activity", dbx.Params{"metadata_json": dbx.NewExp(`json_set([[metadata_json]], '$.name', {:name})`, dbx.Params{"name": entry.Metadata.Name})},
+	// With the mentions the new name holds, beside those of the names it takes the place of.
+	mentions, err := json.Marshal(append([]graphTextSpan{}, entry.Metadata.Mentions...))
+	if err != nil {
+		return false, err
+	}
+	result, err := app.DB().Update("leafen_workspace_activity", dbx.Params{"metadata_json": dbx.NewExp(`json_set([[metadata_json]], '$.name', {:name}, '$.mentions', json({:mentions}))`,
+		dbx.Params{"name": entry.Metadata.Name, "mentions": string(mentions)})},
 		dbx.And(dbx.In("id", ids...), dbx.NewExp("[[created]] >= {:since}", dbx.Params{"since": entry.At - window}))).Execute()
 	if err != nil {
 		return false, err

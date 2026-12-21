@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -123,6 +125,75 @@ func announcePeopleChange(app core.App, workspaceID string, groups ...string) er
 				crdt.EncodeStateAsUpdateV1(crdt.New(), nil), graphMutationCounts{})
 		}
 		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// announceCompanyGroupsChange is announcePeopleChange for a change of who is
+// on some of the company's groups, or of those groups: in each workspace of
+// an organization the change reaches, for those of the groups something
+// there is shared with or a property's rule names. They are found by what
+// names them, so a group deleted, or gone with its connection, is told of
+// too. A company group reaches only a workspace's own people there, so with
+// the people the change moved known, only their workspaces are looked in;
+// without (a directory's new list put in use, read a turn at a time), every
+// workspace of the organization is.
+func announceCompanyGroupsChange(app core.App, organizationID string, groups, people []string) error {
+	if len(groups) == 0 {
+		return nil
+	}
+	encodedGroups, err := json.Marshal(groups)
+	if err != nil {
+		return err
+	}
+	encodedPeople, err := json.Marshal(people)
+	if err != nil {
+		return err
+	}
+	places := `SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[organization]] = {:organizationId} AND [[deletion_job_id]] = ''`
+	if people != nil {
+		places = `SELECT [[their_place]].[[id]] FROM (
+				SELECT [[workspace_id]] AS [[id]] FROM {{leafen_workspace_memberships}} WHERE [[user_id]] IN (SELECT [[value]] FROM json_each({:people}))
+				UNION SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[workspace_owner]] IN (SELECT [[value]] FROM json_each({:people}))
+			) [[theirs]]
+			CROSS JOIN {{leafen_workspaces}} [[their_place]] ON [[their_place]].[[id]] = [[theirs]].[[id]]
+			WHERE [[their_place]].[[organization]] = {:organizationId} AND [[their_place]].[[deletion_job_id]] = ''`
+	}
+	named := []struct {
+		WorkspaceID string `db:"workspace_id"`
+		GroupID     string `db:"group_id"`
+	}{}
+	if err := app.DB().NewQuery(`
+		WITH [[place]]([[id]]) AS MATERIALIZED (` + places + `)
+		SELECT [[named]].[[workspace_id]], [[named]].[[group_id]] FROM (
+			SELECT [[place]].[[id]] AS [[workspace_id]], [[share]].[[principal_id]] AS [[group_id]]
+			FROM [[place]] CROSS JOIN {{leafen_page_permissions}} [[share]]
+				ON [[share]].[[workspace_id]] = [[place]].[[id]] AND [[share]].[[principal_type]] = 'group'
+					AND [[share]].[[principal_id]] IN (SELECT [[value]] FROM json_each({:groups}))
+			UNION
+			SELECT [[place]].[[id]], [[seat]].[[principal_id]]
+			FROM [[place]] CROSS JOIN {{leafen_teamspace_members}} [[seat]]
+				ON [[seat]].[[workspace_id]] = [[place]].[[id]] AND [[seat]].[[principal_type]] = 'group'
+					AND [[seat]].[[principal_id]] IN (SELECT [[value]] FROM json_each({:groups})) AND [[seat]].[[deleted_at]] = 0
+			UNION
+			SELECT [[place]].[[id]], [[exception]].[[principal_id]]
+			FROM [[place]] CROSS JOIN {{leafen_database_property_access_exceptions}} [[exception]]
+				ON [[exception]].[[workspace_id]] = [[place]].[[id]] AND [[exception]].[[principal_type]] = 'group'
+					AND [[exception]].[[principal_id]] IN (SELECT [[value]] FROM json_each({:groups}))
+		) [[named]]
+		WHERE NOT EXISTS (SELECT 1 FROM {{leafen_workspace_permission_groups}} [[own]] WHERE [[own]].[[id]] = [[named]].[[group_id]])
+		ORDER BY 1, 2
+	`).Bind(dbx.Params{"organizationId": organizationID, "groups": string(encodedGroups), "people": string(encodedPeople)}).All(&named); err != nil {
+		return err
+	}
+	byPlace := map[string][]string{}
+	for _, one := range named {
+		byPlace[one.WorkspaceID] = append(byPlace[one.WorkspaceID], one.GroupID)
+	}
+	for _, workspaceID := range slices.Sorted(maps.Keys(byPlace)) {
+		if err := announcePeopleChange(app, workspaceID, byPlace[workspaceID]...); err != nil {
 			return err
 		}
 	}

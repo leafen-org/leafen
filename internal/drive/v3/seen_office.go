@@ -29,7 +29,7 @@ import (
 // PagesMost of it and keeps a larger one as none to be had of that version,
 // instead of the server refusing it before the drive hears of it.
 const (
-	PagesRoute = "PUT " + Root + "files/{fileId}/preview/pages"
+	PagesRoute = previewGivePagesHTTPMethod + " " + previewGivePagesPath
 	PagesMost  = pdfpages.BytesMost
 	PagesBody  = UploadMost
 )
@@ -100,7 +100,7 @@ func (api *API) givePages(response http.ResponseWriter, request *http.Request, p
 	// stop short of it with how many sheets it has; a document's with how many
 	// pages it has (cut).
 	words, pages, err := readGivenWords(request)
-	var sheets []pageSheet
+	var sheets []pageSheetWire
 	if err == nil {
 		sheets, err = readSheets(words.sheets)
 	}
@@ -196,14 +196,11 @@ const pagesAllMost = 100000
 // readPagesCut reads what a file has that the pages given stop short of — a
 // document's pages, {"pages":…}, a workbook's sheets (given with the ones
 // drawn), {"sheets":…} — 0 for none said.
-func readPagesCut(text string, sheets []pageSheet) (int, error) {
+func readPagesCut(text string, sheets []pageSheetWire) (int, error) {
 	if text == "" {
 		return 0, nil
 	}
-	var cut struct {
-		Pages  int `json:"pages"`
-		Sheets int `json:"sheets"`
-	}
+	var cut seenCutWire
 	if json.Unmarshal([]byte(text), &cut) != nil {
 		return 0, invalid("cut is how many pages a document has, {\"pages\": …}, or how many sheets a workbook has, {\"sheets\": …}.")
 	}

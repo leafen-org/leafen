@@ -1,19 +1,21 @@
 // A found message, as Slack's card: its sender, where it is and when, its
 // words drawn as in the conversation with the searched ones lit, the files
-// and reactions on it and how many answered it. Pressing it opens it where
-// it is; a link in it goes where it leads.
+// and reactions on it and how many answered it. Pressing it opens it beside
+// the results — its thread, for one answered or a reply —; with the pointer
+// on it, forwarding it and opening it at home. A link in it goes where it
+// leads.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { startOfDay } from "../Calendar";
 import { EmojiFace } from "../EmojiFace";
-import { openFile, openingOf } from "../fileOpening";
+import { openFile } from "../fileOpening";
 import * as I from "../icons";
 import { MrkdwnText, RichBlocks } from "../MessageText";
 import { clockShape } from "../myPrefs";
 import { shownOf, type RawMessage } from "../raw";
 import type { RichBlock } from "../richtext";
 import { Avatar } from "../ui";
-import { useHiddenPeople } from "../hidePeople";
+import { useCovered } from "../hidePeople";
 import type { Words } from "../words";
 
 export type Match = RawMessage & { channel: { id: string; name: string; is_im?: boolean; is_mpim?: boolean; is_private?: boolean } };
@@ -60,14 +62,22 @@ function useLit(words: string[]) {
   return own;
 }
 
-type CardProps = Shown & { match: Match; words: string[]; me: string; onOpened: () => void };
+type CardProps = Shown & {
+  match: Match;
+  words: string[];
+  me: string;
+  // Open beside the results now.
+  open: boolean;
+  onOpen: (match: Match, home: boolean) => void;
+  onForward?: (match: Match) => void;
+};
 
 /** One found; a hidden person's covered until asked for, as their message is. */
 export function SearchCard(props: CardProps) {
   const { t, match, names } = props;
-  const hidden = useHiddenPeople();
+  const covered = useCovered(props.me);
   const [seen, setSeen] = useState(false);
-  if (!match.user || match.user === props.me || !hidden.includes(match.user)) return <WholeCard {...props} />;
+  if (!match.user || !covered(match.user)) return <WholeCard {...props} />;
   if (seen) return <WholeCard {...props} unnamed match={{ ...match, username: t("hiddenPerson") }} names={{ ...names, [match.user]: t("hiddenPerson") }} />;
   return (
     <div className="m-search-card m-covered">
@@ -77,22 +87,25 @@ export function SearchCard(props: CardProps) {
   );
 }
 
-function WholeCard({ t, language, names, placeName, goTo, match, words, me, unnamed, onOpened }: CardProps & { unnamed?: boolean }) {
+function WholeCard({ t, language, names, placeName, match, words, me, unnamed, open: here, onOpen, onForward }: CardProps & { unnamed?: boolean }) {
   const shown = shownOf(match, names);
   const text = useLit(words);
   const talk = match.channel.is_im || match.channel.is_mpim;
-  const where = talk ? placeName(match.channel.id) : match.channel.name;
+  // Said to the reader — or by them to themselves — in a direct message of two.
+  const own = placeName(match.channel.id);
+  const where = match.channel.is_im && (match.user !== me || own === names[me]) ? t("dmWithMe") : talk ? own : match.channel.name;
   const at = new Date(Number(match.ts) * 1000);
   const days = Math.round((startOfDay(new Date()).getTime() - startOfDay(at).getTime()) / 86_400_000);
   const day = days === 0 ? t("today") : days === 1 ? t("yesterday") : new Intl.DateTimeFormat(language, { ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }), month: "long", day: "numeric" }).format(at);
   const when = `${day}, ${new Intl.DateTimeFormat(language, clockShape()).format(at)}`;
   const reply = Boolean(match.thread_ts && match.thread_ts !== match.ts);
-  const open = () => (onOpened(), goTo(match.channel.id, match.ts, reply ? match.thread_ts : undefined));
+  const open = () => onOpen(match, false);
   const files = shown.files ?? [];
   const rich = Array.isArray(shown.blocks) && shown.blocks.length > 0 && shown.blocks.every((one: { type?: string }) => one.type === "rich_text");
   return (
     <div
       className="m-search-card"
+      aria-current={here || undefined}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("a, button") || String(window.getSelection() ?? "")) return;
         open();
@@ -116,7 +129,6 @@ function WholeCard({ t, language, names, placeName, goTo, match, words, me, unna
               // Opened as its kind opens (fileOpening.ts); one kept elsewhere goes there.
               if (file.away) return;
               event.preventDefault();
-              if (openingOf(file) === "details") onOpened();
               openFile(file, names[file.user] ?? "", at);
             }}>
             {file.mimetype.startsWith("image/") && file.url ? <img src={file.url} alt="" loading="lazy" /> : <span className="m-file-mark">{(file.name.split(".").pop() ?? "F").slice(0, 1).toUpperCase()}</span>}
@@ -133,6 +145,10 @@ function WholeCard({ t, language, names, placeName, goTo, match, words, me, unna
             {(shown.reactions ?? []).map((one) => <span key={one.name} className="m-search-mark"><EmojiFace name={one.name} />{one.count > 1 && ` ${one.count}`}</span>)}
           </span>
         )}
+      </span>
+      <span className="m-search-tools">
+        {onForward && <button type="button" className="m-icon-button" aria-label={t("forwardMessage")} title={t("forwardMessage")} onClick={() => onForward(match)}><I.Forward size={16} /></button>}
+        <button type="button" className="m-icon-button" aria-label={t("openInHome")} title={t("openInHome")} onClick={() => onOpen(match, true)}><I.Home size={16} /></button>
       </span>
     </div>
   );

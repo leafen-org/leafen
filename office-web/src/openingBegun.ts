@@ -4,15 +4,17 @@
 // the file, the file opened —, and, where the person may take the file, its
 // facts and its bytes as the editor's host answers them, while what draws it
 // to read comes (read.ts).
+import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { changedHere } from "@leafen/shared-web/offlineKept";
 import { engineOf } from "./kinds";
-import { sendLeftSave } from "./leftSaves";
+import { sendLeftSave, withLeft } from "./leftSaves";
 import type { Reached } from "./offline";
 import { engineBase, hangulBase } from "./packages";
 import { readyHangul, readyLight } from "./read";
 import { driveFacts, host, openForEditing, type DriveFacts } from "./wopi";
 
-/** What was begun of a file's opening, each as the editor would have asked it; `reached` where the editor's own asking is the drive's. */
-export type Begun = { base: Promise<string | null>; facts: Promise<DriveFacts>; reached?: Promise<Reached> };
+/** What was begun of a file's opening, each as the editor would have asked it; `reached` where the editor's own asking is the drive's, null where it isn't. */
+export type Begun = { base: Promise<string | null>; facts: Promise<DriveFacts>; reached?: Promise<Reached | null> };
 
 const begun = new Map<string, Begun>();
 // The files whose editor asked already: one begun after it has nothing to hand over.
@@ -51,14 +53,18 @@ export function beginOpening(fileId: string, hangul: boolean): void {
     if (kind) readyLight(at, kind);
   }, () => undefined);
   const kept = Boolean(navigator.serviceWorker?.controller) || fileId.startsWith("local-");
+  // What the person changed in it here without the server waits for them with the worker gone too: the editor sends it
+  // first, as offline.ts opens it.
+  const waits = kept ? undefined : changedHere(loadSession()?.user.id ?? "").then((files) => files.includes(fileId), () => false);
   // A save a page of the file left on this device goes to the drive first (leftSaves.ts), as its facts are asked.
-  const left = kept ? undefined : held(sendLeftSave(fileId));
+  const left = waits && held(waits.then((here) => (here ? undefined : sendLeftSave(fileId))));
   // Not opened at all where it may only be seen: the editor doesn't open it (Editor.tsx).
-  const reached = kept ? undefined : held(facts.then(async (first): Promise<Reached> => {
+  const reached = kept ? undefined : held(facts.then(async (first): Promise<Reached | null> => {
     if (first.capabilities?.canDownload === false) throw new Error("the file is only to be seen");
+    if (await waits) return null;
     await left;
     const opened = await openForEditing(fileId);
-    const file = host(opened);
+    const file = await withLeft(fileId, opened, host(opened));
     return { opened, file: { ...file, content: askedNow(file.content), info: askedNow(file.info) }, here: false };
   }));
   begun.set(fileId, { base, facts, reached });

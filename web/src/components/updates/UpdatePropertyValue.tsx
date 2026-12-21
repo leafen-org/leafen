@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "@/icons/leafen";
 import type { PageUpdateRelation } from "@/lib/pageUpdateRecord";
@@ -40,10 +41,10 @@ export function UpdatePropertyValue({ property, value, was, words, spans, relati
   if (relation) return (
     <span className={styles.pages} data-update-relation>
       {relation.added.map(({ id, title }) => (
-        <span key={id} className={styles.page} {...ownWords()}>{relation.marked ? <span data-added>{title}</span> : title}</span>
+        <span key={id} className={styles.page} {...ownWords()}>{relation.marked ? <span data-added>{titleWithClosedMentions(title)}</span> : titleWithClosedMentions(title)}</span>
       ))}
       {relation.removed.map(({ id, title }) => (
-        <span key={`removed:${id}`} className={styles.page} data-removed {...ownWords()}><span className={styles.removed}>{title}</span></span>
+        <span key={`removed:${id}`} className={styles.page} data-removed {...ownWords()}><span className={styles.removed}>{titleWithClosedMentions(title)}</span></span>
       ))}
       {relation.marked && !relation.added.length && !relation.removed.length
         ? <span className={styles.noPage} data-update-none>{t("rows.emptyLine")}</span> : null}

@@ -2,14 +2,17 @@
 // Drive, their settings, the notices at the foot of the page, the dialog
 // open over it, the details pane, starting uploads (files/uploads.ts keeps
 // them), and a tick that tells the lists to read again after a change.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ApiError, saidOf } from "./refusals";
-import { api, type About, type DriveFile, type Settings, type SharedDrive } from "./api";
+import { api, type About, type DriveFile, type Settings, type SettingsChange, type SharedDrive } from "./api";
 import type { Sent } from "./files/dropped";
 import { uploadInto } from "./files/uploading";
 import { UploadOptions } from "./files/uploadOptions";
 import { t } from "./i18n";
 import { lookSoon, onSent } from "./offline/offline";
+import { endedUploadsOf, uploadAgainInto } from "./files/uploads";
+import { hearStopped, personNow } from "./asPerson";
 import { edited, fileEdits } from "./files/shown";
 import { followChanges, useLostHeard } from "./files/following";
 
@@ -24,7 +27,7 @@ export type ToastAction = { label: string; run: () => void; redo?: () => void };
 type Drive = {
   about: About;
   settings: Settings;
-  saveSettings: (patch: Partial<Settings>) => Promise<void>;
+  saveSettings: (patch: SettingsChange) => Promise<void>;
   toasts: Toast[];
   notify: (text: string, actions?: Toast["actions"]) => void;
   dismiss: (id: number) => void;
@@ -41,6 +44,8 @@ type Drive = {
   fail: (error: unknown) => void;
   dialog: ReactNode;
   openDialog: (dialog: ReactNode) => void;
+  /** Opens a dialog that closed as it was answered, what it asked for refused since: where another is open by now, not over it. */
+  reopenDialog: (dialog: ReactNode) => void;
   closeDialog: () => void;
   detailsOpen: boolean;
   setDetailsOpen: (open: boolean) => void;
@@ -190,11 +195,23 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
   // And what is done elsewhere, as the server says it.
   useEffect(() => followChanges(refreshAside), [refreshAside]);
   const lost = useLostHeard();
+  // What was going up or being done as the sign-in changed, told of on the next person's screen without its names.
+  useEffect(() => hearStopped(({ files, items }) => {
+    notify([files && t("upload.signInChanged", { count: files }), items && t("work.signInChanged", { count: items })].filter(Boolean).join(" "));
+  }), [notify]);
+  // What the server's ending of their sign-in kept from going up, told by name as they are back, with the way to send it again.
+  useEffect(() => {
+    const ended = endedUploadsOf(personNow());
+    if (!ended) return;
+    const named = ended.names.map(fileNameInLine);
+    const names = named.length > 3 ? t("upload.namesMore", { names: named.slice(0, 3).join(", "), count: named.length - 3 }) : named.join(", ");
+    notify(t("upload.endedNotSent", { count: ended.count, names }), [{ label: t("upload.again"), run: () => uploadAgainInto(ended.parent, about.rootFolderId) }]);
+  }, [notify]); // eslint-disable-line react-hooks/exhaustive-deps
   // What was made and changed without the server, told of as it gets there.
   useEffect(() => {
     onSent(({ change, how }) => {
       if (how === "failed") return;
-      notify(t(how === "copied" ? "offline.sentCopy" : "offline.sent", { name: change.facts.name }));
+      notify(t(how === "copied" ? "offline.sentCopy" : "offline.sent", { name: fileNameInLine(change.facts.name ?? "") }));
       refresh();
     });
   }, [notify, refresh]);
@@ -203,7 +220,7 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
     setLayoutState(next);
   }, []);
   const saveSettings = useCallback(
-    async (patch: Partial<Settings>) => {
+    async (patch: SettingsChange) => {
       setSettings((now) => ({ ...now, ...patch }));
       try {
         setSettings(await api.saveSettings(patch));
@@ -235,6 +252,7 @@ export function DriveProvider({ about, initialSettings, children }: { about: Abo
       fail,
       dialog,
       openDialog: setDialog,
+      reopenDialog: (again) => setDialog((now: ReactNode) => now ?? again),
       closeDialog: () => setDialog(null),
       detailsOpen,
       setDetailsOpen,

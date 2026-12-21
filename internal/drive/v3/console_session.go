@@ -87,9 +87,10 @@ func (api *API) ConsoleOpen(response http.ResponseWriter, request *http.Request)
 }
 
 // ConsolePath answers once the console is open, so that a screen opens it
-// with one request before it asks for all it shows.
-const ConsolePath = "/drive/admin/leafen/v1/console"
+// with one request before it asks for all it shows (console.open,
+// contracts/drive-console-wire.json).
+const ConsolePath = consoleOpenPath
 
 func (api *API) console(response http.ResponseWriter, _ *http.Request, _ member) {
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#console"})
+	writeJSON(response, http.StatusOK, written(consoleWire{Kind: "drive#console"}))
 }

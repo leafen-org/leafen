@@ -245,7 +245,8 @@
         { "goName": "Revision", "jsonName": "revision", "goType": "string", "tsType": "string" },
         { "goName": "ResponseCopy", "jsonName": "responseCopy", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Place", "jsonName": "place", "goType": "*formMemberPlace", "tsType": "FormMemberPlace", "optional": true },
-        { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "FormAudience", "optional": true }
+        { "goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "FormAudience", "optional": true },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
     },
     {

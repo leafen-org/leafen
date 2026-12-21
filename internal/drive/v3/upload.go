@@ -3,6 +3,7 @@ package v3
 import (
 	"bufio"
 	"context"
+	"database/sql"
 	"errors"
 	"mime"
 	"mime/multipart"
@@ -138,6 +139,13 @@ func (api *API) finishUpload(response http.ResponseWriter, request *http.Request
 }
 
 func (api *API) writeUpload(ctx context.Context, person member, id string, wanted metadata, body *content, addParents, removeParents string) (string, error) {
+	return api.writeUploadAfter(ctx, person, id, wanted, body, addParents, removeParents, nil)
+}
+
+// writeUploadAfter is writeUpload with what else is done, in the same write, of
+// an item that had content before, told it as it was (after, nil for nothing).
+func (api *API) writeUploadAfter(ctx context.Context, person member, id string, wanted metadata, body *content, addParents, removeParents string,
+	after func(ctx context.Context, tx *sql.Tx, person member, was *file) error) (string, error) {
 	if err := api.takeThumbnail(ctx, &wanted); err != nil {
 		return "", err
 	}
@@ -177,6 +185,11 @@ func (api *API) writeUpload(ctx context.Context, person member, id string, wante
 		}
 		if err := api.applyUpdate(ctx, tx, person, item, role, wanted, addParents, removeParents, body); err != nil {
 			return "", err
+		}
+		if after != nil {
+			if err := after(ctx, tx, person, item); err != nil {
+				return "", err
+			}
 		}
 	}
 	if err := api.roomFor(ctx, tx, id, added); err != nil {

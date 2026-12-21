@@ -174,7 +174,7 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
   // archive it again meanwhile.
   function setArchived(archived: boolean) {
     const archiving = writeArchived(archived);
-    noteChangeStep(rowId, archiving, (forward) => writeArchived(forward ? archived : !archived, false), archived ? { notice: "archive" } : {});
+    noteChangeStep(rowId, archiving, (forward) => writeArchived(forward ? archived : !archived, false), { shown: true, ...(archived ? { notice: "archive" } : {}) });
     return archiving;
   }
   async function writeArchived(archived: boolean, saying = true) {

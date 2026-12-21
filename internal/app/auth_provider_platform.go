@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -15,7 +16,12 @@ import (
 type authProviderPlatformAdapter struct {
 	config   authProviderConfig
 	provider auth.Provider
-	cancel   context.CancelFunc
+	// ctx and client are how the provider is asked, with its key set at
+	// jwksURL (auth_provider_keys.go).
+	ctx     context.Context
+	client  *http.Client
+	jwksURL string
+	cancel  context.CancelFunc
 }
 
 func newAuthProviderPlatformAdapter(
@@ -30,7 +36,8 @@ func newAuthProviderPlatformAdapter(
 		return nil, errors.New(errorCodeAuthProviderResponseInvalid)
 	}
 	pkce := true
-	providerContext, cancel := context.WithTimeout(ctx, authProviderHTTPClient.Timeout)
+	client := authProviderClient(config.OnNetwork)
+	providerContext, cancel := context.WithTimeout(ctx, authProviderWait)
 	provider, err := (core.OAuth2ProviderConfig{
 		Name:         auth.NameOIDC,
 		ClientId:     config.ClientID,
@@ -39,8 +46,9 @@ func newAuthProviderPlatformAdapter(
 		TokenURL:     metadata.TokenEndpoint,
 		DisplayName:  config.Name,
 		PKCE:         &pkce,
+		// The ID token's signature is checked by fetchAuthUser, with keys
+		// read as the provider's other answers are, not by the library.
 		Extra: map[string]any{
-			"jwksURL": metadata.JWKSURI,
 			"issuers": []string{config.Issuer},
 		},
 	}).InitProvider()
@@ -48,10 +56,12 @@ func newAuthProviderPlatformAdapter(
 		cancel()
 		return nil, fmt.Errorf("%s: %w", errorCodeAuthProviderResponseInvalid, err)
 	}
-	provider.SetContext(context.WithValue(providerContext, oauth2.HTTPClient, authProviderHTTPClient))
+	provider.SetContext(context.WithValue(providerContext, oauth2.HTTPClient, client))
 	provider.SetRedirectURL(redirectURI)
 	provider.SetScopes(config.Scopes)
-	return &authProviderPlatformAdapter{config: config, provider: provider, cancel: cancel}, nil
+	return &authProviderPlatformAdapter{
+		config: config, provider: provider, ctx: providerContext, client: client, jwksURL: metadata.JWKSURI, cancel: cancel,
+	}, nil
 }
 
 func (adapter *authProviderPlatformAdapter) close() {
@@ -98,7 +108,7 @@ func (adapter *authProviderPlatformAdapter) validateProfile(
 	token *oauth2.Token,
 	nonceHash string,
 ) (authProviderClaims, error) {
-	user, err := adapter.provider.FetchAuthUser(token)
+	user, err := adapter.fetchAuthUser(token)
 	if err != nil {
 		return authProviderClaims{}, fmt.Errorf("%s: %w", errorCodeAuthProviderClaimsInvalid, err)
 	}
@@ -107,19 +117,37 @@ func (adapter *authProviderPlatformAdapter) validateProfile(
 	}
 	issuer, _ := user.RawUser["iss"].(string)
 	nonce, _ := user.RawUser["nonce"].(string)
-	email, emailOK := normalizeEmailIdentity(user.Email)
+	// A connection's login may name its person by the subject alone, with no
+	// email or one its provider didn't verify (sso_oidc_people.go); Google's
+	// always proves one.
+	said, _ := user.RawUser["email"].(string)
+	email, emailOK := normalizeEmailIdentity(said)
+	verified, denied := emailVerifiedClaim(user.RawUser["email_verified"])
+	emailOK = emailOK && verified || adapter.config.Connection != nil && (emailOK || said == "")
 	name := provenAccountName(user.Name, email)
+	objectID, _ := user.RawUser["oid"].(string)
 	if issuer != adapter.config.Issuer || user.Id == "" || len(user.Id) > 512 ||
-		!emailOK || name == "" || len(name) > maxAuthNameLength ||
+		!emailOK || name == "" && email != "" || len(name) > maxAuthNameLength ||
 		!authProviderNumericClaimPresent(user.RawUser, "iat") ||
 		!authProviderNumericClaimPresent(user.RawUser, "exp") ||
 		hashAuthProviderToken(nonce) != nonceHash {
 		return authProviderClaims{}, errors.New(errorCodeAuthProviderClaimsInvalid)
 	}
 	return authProviderClaims{
-		Issuer: issuer, Subject: user.Id, Email: email, EmailVerified: true, Name: name,
+		Issuer: issuer, Subject: user.Id, Email: email, EmailVerified: verified, EmailDenied: denied, Name: name,
+		ObjectID: objectID, Raw: user.RawUser,
 		SecondFactor: oidcAMRAssertsMFA(user.RawUser["amr"]),
 	}, nil
+}
+
+// fetchAuthUser is the person a token signed by the provider names, its
+// signature checked first.
+func (adapter *authProviderPlatformAdapter) fetchAuthUser(token *oauth2.Token) (*auth.AuthUser, error) {
+	idToken, _ := token.Extra("id_token").(string)
+	if err := adapter.verifySignature(idToken); err != nil {
+		return nil, fmt.Errorf("id_token validation failed: %w", err)
+	}
+	return adapter.provider.FetchAuthUser(token)
 }
 
 func authProviderNumericClaimPresent(claims map[string]any, key string) bool {

@@ -24,18 +24,24 @@ const (
 	// MostParts is how many blocks and lines of words one takes from the
 	// screens.
 	MostParts = 500_000
-	// LeastPart is the fewest bytes one more block takes in a change sent.
-	LeastPart = 6
 )
 
 // ErrTooDeep is a document whose blocks stand deeper in one another than
 // Deepest: no editor of ours writes one.
 var ErrTooDeep = errors.New("canvasdoc: the blocks stand too deep in one another")
 
-// Grown is the most a size may come to by a change of so many bytes.
-func (size Size) Grown(bytes int) Size {
-	more := bytes / LeastPart
-	return Size{Deep: size.Deep + more, Parts: size.Parts + more}
+// Added is the most a change sent may add to a document's size, read from
+// its bytes without taking it: a block or line of words more for each it
+// makes, and as much deeper as it makes blocks others may stand in. Words
+// typed into a line make it no larger, however many.
+func Added(change []byte) (Size, error) {
+	types, elements, err := crdt.UpdateTypesV1(change)
+	return Size{Deep: elements, Parts: types}, err
+}
+
+// Grown is the most a size may come to by a change adding at most more.
+func (size Size) Grown(more Size) Size {
+	return Size{Deep: size.Deep + more.Deep, Parts: size.Parts + more.Parts}
 }
 
 // Fits says whether a canvas may be so large.

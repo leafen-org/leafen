@@ -4,8 +4,10 @@
 // yesterday, read once a day.
 import { useEffect, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { whyWords } from "../FailedLine";
+import { saveAsCsv } from "../saveAsFile";
+import { SelectField } from "../SelectField";
 import type { Word, Words } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
 
@@ -73,11 +75,7 @@ export default function AnalyticsOverview(props: AdminShared) {
   const sum = (values: number[]) => values.reduce((all, one) => all + one, 0);
   const save = () => {
     const rows = [["date", "daily", "weekly", "monthly", "messages", "files"], ...read.days.map((one) => [one.date, one.daily, one.weekly, one.monthly, one.messages, one.files].map(String))];
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([`﻿${rows.map((row) => row.join(",")).join("\r\n")}`], { type: "text/csv" }));
-    link.download = `overview-${read.date}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    saveAsCsv(`overview-${read.date}.csv`, rows);
   };
   const shares = (counts: Record<string, number>) => {
     const all = Math.max(1, sum(Object.values(counts)));
@@ -110,9 +108,11 @@ export default function AnalyticsOverview(props: AdminShared) {
       </div>
       <h2>{t("anActiveTitle")}</h2>
       <p className="m-dim">{t("anActiveHelp")}</p>
-      <select aria-label={t("anActiveTitle")} value={span} onChange={(event) => setSpan(event.target.value as typeof span)}>
-        {WINDOWS.map(([id, word]) => <option key={id} value={id}>{t(word)}</option>)}
-      </select>
+      {/* As Slack's chart select: 136 wide, 28 high in 13px words. */}
+      <div className="m-analytics-span">
+        <SelectField small label={t("anActiveTitle")} value={span} onChange={(value) => setSpan(value as typeof span)}
+          options={WINDOWS.map(([id, word]) => ({ value: id, label: t(word) }))} />
+      </div>
       <Chart language={language} days={dates} series={[
         { name: t(chosen[2]), color: "var(--m-kit-good)", values: read.days.map((one) => one[span]) },
         { name: t("anPosters"), color: "var(--m-link)", values: read.days.map((one) => one[`posters_${span}`]) },

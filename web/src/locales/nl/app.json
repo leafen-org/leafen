@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} is beschikbaar. Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken: verplaats het naar de map Programma's en open het opnieuw.",
     "insideZip": "Leafen {{version}} is beschikbaar. Leafen dat je vanuit de zip hebt geopend, kan zichzelf niet bijwerken: pak de zip uit en open Leafen daarna vanuit de uitgepakte map.",
     "folderLocked": "Leafen {{version}} is beschikbaar. Deze gebruiker kan de map waarin Leafen staat niet wijzigen. Download de nieuwe versie en vervang Leafen daarmee.",
+    "byHand": "Leafen {{version}} is uit. Haal het van de downloadpagina en installeer het.",
+    "byHandSecurity": "Er is een beveiligingsupdate uit: Leafen {{version}}. Haal het van de downloadpagina en installeer het.",
     "update": "Bijwerken",
     "serverNewer": "Deze server draait Leafen {{version}}. Werk de app bij om de nieuwe functies en links te kunnen gebruiken.",
     "serverNewerHere": "Deze server draait Leafen {{version}}, nieuwer dan deze app. Als je de app bijwerkt, wordt dit adres mogelijk geopend.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} is een andere Leafen-server. Voer het nieuwe adres van deze server in.",
         "unproven": "{{host}} heeft niet laten zien dat het deze server is, dus dit tabblad heeft er niets naartoe gestuurd. Controleer het adres met een beheerder.",
         "locked": "Wijzigingen die op dit apparaat met je wachtwoordzin zijn vergrendeld, kunnen niet mee naar {{host}}. Ontgrendel ze eerst om ze mee te nemen, of druk nogmaals om verder te gaan zonder ze.",
-        "services": "Bestanden die offline in deze browser zijn gewijzigd, staan nog niet op de server. Ze blijven op dit adres en kunnen niet mee naar {{host}}. Druk nogmaals om verder te gaan zonder ze.",
+        "services": "Er staat iets wat je in deze browser in Messenger, Drive of Office hebt achtergelaten nog niet op de server. Het blijft op dit adres en kan niet mee naar {{host}}. Druk nog een keer om verder te gaan zonder het.",
+        "servicesUnknown": "De opslag van deze browser reageerde niet, dus kon niet worden nagegaan of iets wat hier in Messenger, Drive of Office is achtergebleven nog niet op de server staat. Zoiets blijft op dit adres staan en kan niet mee naar {{host}}. Druk nogmaals om zonder dat verder te gaan.",
         "unsent": "Sommige wijzigingen van dit tabblad hebben {{host}} nog niet bereikt. Probeer het opnieuw; tot die tijd blijven ze in dit tabblad.",
         "failed": "Kon deze pagina niet openen op {{host}}. Probeer het opnieuw."
       }

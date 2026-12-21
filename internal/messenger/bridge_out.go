@@ -137,12 +137,16 @@ func (line *slackLine) filesOut(ctx context.Context, message store.Stored) ([]st
 	w.service.mu.RUnlock()
 	links := []string{}
 	for _, file := range message.Files {
-		if file.Deleted {
+		// What a rule hides stays here: it is looked over before it goes.
+		file, err := w.looks.now(ctx, line.data, file)
+		if err != nil {
+			return nil, err
+		}
+		if file.Deleted || file.Hidden {
 			continue
 		}
 		link := ""
 		if file.StoredKey != "" && area != nil {
-			var err error
 			if link, err = line.fileOut(ctx, file, area.Open); err != nil && !slackline.Refused(err) {
 				return nil, err
 			}
@@ -175,8 +179,11 @@ func (line *slackLine) changeOut(ctx context.Context, bridge store.Bridge, at st
 	}
 	args := map[string]any{"channel": bridge.Channel, "ts": remote}
 	line.words(ctx, message, nil, args)
-	if args["blocks"] == nil {
-		args["blocks"] = []any{}
+	// What isn't given there keeps what it had.
+	for _, part := range []string{"blocks", "attachments"} {
+		if args[part] == nil {
+			args[part] = []any{}
+		}
 	}
 	err = line.slack.Call(ctx, "chat.update", args, nil)
 	if slackline.Refused(err, refusedOne...) {

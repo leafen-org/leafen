@@ -41,7 +41,9 @@ import type {
   SignupInvitation,
 } from "./authWire.generated";
 import { API_ROOT, request } from "./apiTransport";
+import type { SSOFind } from "./enterpriseSAMLWire.generated";
 import { serverPath } from "./lib/serverOrigin";
+import { keepStartScreen } from "./lib/startScreenKept";
 
 export function createAccountApi() {
   return {
@@ -63,8 +65,8 @@ export function createAccountApi() {
       "/auth/signup-invitation", { method: "POST", body: JSON.stringify({ token }) },
     ),
     // An email invitation the signed-in account holds the address of, or a service's own (components/auth/takeSignupInvitation.ts).
-    takeSignupInvitation: (session: Session, token: string) => request<{ workspaceId: string; pageId?: string; place?: string }>(
-      "/auth/invitation/take", { method: "POST", body: JSON.stringify({ token }) }, session,
+    takeSignupInvitation: (session: Session, token: string, withoutEmail = false) => request<{ workspaceId: string; pageId?: string; place?: string }>(
+      "/auth/invitation/take", { method: "POST", body: JSON.stringify({ token, ...(withoutEmail ? { withoutEmail } : {}) }) }, session,
     ),
     createAccount: (email: string, password: string, name: string, invitation = "") =>
       request<Session | RegistrationVerification>(
@@ -97,7 +99,7 @@ export function createAccountApi() {
         method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}) }),
       }, session),
     // A work email's company sign-in, by its domain (organization/enterprise_saml_find.go).
-    findCompanySignIn: (email: string) => request<{ connectionId: string }>(
+    findCompanySignIn: (email: string) => request<SSOFind>(
       "/auth/saml/find", { method: "POST", body: JSON.stringify({ email }) },
     ),
     exchangeSAMLCompletion: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session) =>
@@ -112,8 +114,9 @@ export function createAccountApi() {
       "/local-owner/session", { method: "POST", body: JSON.stringify({ code }) },
     ),
     // An invitation opened: a name, and this device is in (auth_invitation_join.go).
-    joinWithInvitation: (invitation: string, name: string) => request<Session>(
-      "/auth/invitation/join", { method: "POST", body: JSON.stringify({ invitation, name }) },
+    // withoutEmail: the account using its address isn't the person's (invited_address_said.go).
+    joinWithInvitation: (invitation: string, name: string, withoutEmail = false) => request<Session>(
+      "/auth/invitation/join", { method: "POST", body: JSON.stringify({ invitation, name, ...(withoutEmail ? { withoutEmail } : {}) }) },
     ),
     settleLocalOwner: (session: Session, code: string) => request<void>(
       "/local-owner/settled", { method: "POST", body: JSON.stringify({ code }) }, session,
@@ -152,9 +155,13 @@ export function createAccountApi() {
     beginAccountReauthPasskey: (session: Session, action: string, signal?: AbortSignal) => request<PasskeyCeremony>(
       "/account/reauth/passkey", { method: "POST", body: JSON.stringify({ action }), signal }, session,
     ),
+    // Whoever asks, whether the person administers the server is kept as just said for the start screen's first picture.
     readAccountState: (session: Session, signal?: AbortSignal) => request<AccountPasswordState>(
       "/account/state", { signal }, session,
-    ),
+    ).then((state) => {
+      keepStartScreen(session.user.id, { administrator: state.administrator === true });
+      return state;
+    }),
     // The release the server runs, which the desktop app compares with its own (lib/serverNewerThanApp.ts).
     readServerRelease: (session: Session, signal?: AbortSignal) => request<{ release: string }>(
       "/server-release", { signal }, session,

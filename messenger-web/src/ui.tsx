@@ -12,11 +12,13 @@ export function initials(name: string): string {
 }
 
 /** A person's photo (by id, from the people context), else their initials. */
-export function Avatar({ name, size, id }: { name: string; size: number; id?: string }) {
+/** menu says a right-click on it opens the person's menu (PersonMenu.tsx). */
+export function Avatar({ name, size, id, menu }: { name: string; size: number; id?: string; menu?: boolean }) {
   const photo = useContext(PeopleContext).photos[id ?? ""];
-  if (photo) return <img className="m-avatar m-avatar-photo" src={photo} alt="" style={{ width: size, height: size }} aria-hidden="true" />;
+  const person = menu ? id : undefined;
+  if (photo) return <img className="m-avatar m-avatar-photo" data-person={person} src={photo} alt="" style={{ width: size, height: size }} aria-hidden="true" />;
   return (
-    <span className="m-avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">
+    <span className="m-avatar" data-person={person} style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">
       {initials(name)}
     </span>
   );

@@ -5,14 +5,16 @@
 // gradient and effect styles, and the styles' links to the theme's fonts and
 // colours, which become fixed fonts and colours; the spreadsheet writes the
 // theme's gradient and effect styles away, the file's category and the date it
-// was made, and formatting on part of a cell's text. So the page has the
+// was made, and formatting on part of a cell's text it couldn't read. So the page has the
 // engine save the file once as it opened it, untouched — what the engine
 // writes of it — and on each save compares: a part the engine writes now as it
 // wrote it then is one the person's changes didn't reach, and goes back as the
 // file had it; a property the engine never writes is carried over; a cell
-// formatted in part, whose text and look the engine writes as before — where
-// it was, or where a row or column put in or a cut and paste took it —, gets
-// its formatting back (cell-runs.js). What the person changed the engine's way
+// formatted in part keeps its runs in the engine, with the cell, and one whose
+// runs the engine couldn't read, whose text and look it writes as before —
+// where it was, or where a row or column put in or a cut and paste took it —,
+// gets its formatting back (cell-runs.js); and what a sheet's protection allows
+// is as the file had it (sheet-protection.js). What the person changed the engine's way
 // stays as the engine wrote it, and what can't be kept is named (`lost`), for
 // the page to ask before saving it (keep-original.js). Parts that point at one
 // another — a document's paragraphs at the styles' names, the styles at the lists'
@@ -20,6 +22,7 @@
 // failure leaves the engine's save as it was.
 
 import { keepCellRuns, openedRuns } from "./cell-runs.js";
+import { keepProtections, openedProtections } from "./sheet-protection.js";
 import { bytesOf, written, zipped } from "./zip-parts.js";
 
 const decoder = new TextDecoder();
@@ -125,7 +128,7 @@ function keepProperties(original, before, now) {
  */
 export function keepParts({ ext, original }) {
   // `original` is the file's bytes as opened, or the promise of them.
-  let had = null, before = null, runs = null;
+  let had = null, before = null, runs = null, protections = null;
   const opened = (bytes) => zipped(bytes).catch(() => null);
   return {
     seen(bytes) {
@@ -170,7 +173,9 @@ export function keepParts({ ext, original }) {
         }
         if (ext === "xlsx") {
           runs ??= openedRuns(original, untouched);
+          protections ??= openedProtections(original, untouched);
           for (const [name, xml] of await keepCellRuns(await runs, now, lost)) parts.set(name, xml);
+          for (const [name, xml] of await keepProtections(await protections, now, parts)) parts.set(name, xml);
         }
         if (!parts.size) return { bytes, lost, kept: [], judged: true };
         return { bytes: await written(now, parts), lost, kept: [...parts.keys()], judged: true };

@@ -7,11 +7,11 @@ import { useRef, useState, type MutableRefObject } from "react";
 
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
-import { act, acted } from "../act";
 import { Composer, type Taken } from "../Composer";
 import { Over } from "../Confirm";
 import * as I from "../icons";
 import { PeoplePicker } from "../PeoplePicker";
+import { sendLink } from "../sendLink";
 import { useKnown } from "./context";
 import type { Workflow } from "./model";
 import { Card } from "./PublishDialog";
@@ -25,25 +25,11 @@ export function ShareDialog(props: { workflow: Workflow; link: string; say: (tex
   const choices = [...known.channels.map((one) => ({ ...one, icon: <I.Hash size={14} /> })), ...known.people];
   const send = async () => {
     const note = take.current?.();
-    const address = `${linkOrigin()}${props.link}`;
-    const linked = { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "link", url: address }] }] };
-    const said = typeof note === "object" ? note : null;
-    const blocks = said?.blocks ? [...(JSON.parse(said.blocks) as unknown[]), linked] : [linked];
+    if (note === "refused") return;
     setGoing(true);
-    for (const id of to) {
-      let channel = id;
-      // A person's: the direct message with them, opened if it isn't.
-      if (!id.startsWith("C")) {
-        const opened = await acted("conversations.open", { users: id });
-        channel = opened.ok ? (opened.channel?.id ?? "") : "";
-      }
-      if (!channel || !(await act("chat.postMessage", { channel, text: said ? `${said.text}\n${address}` : address, blocks: JSON.stringify(blocks) }))) {
-        setGoing(false);
-        said?.restore("");
-        return;
-      }
-    }
+    const went = await sendLink(to, `${linkOrigin()}${props.link}`, note);
     setGoing(false);
+    if (!went) return;
     props.say(t("wfShareSent"));
     props.onClose();
   };

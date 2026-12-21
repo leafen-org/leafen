@@ -76,7 +76,8 @@ func checkpointWAL(ctx context.Context, app core.App) {
 		case <-look.C:
 		}
 		log, err := os.Stat(path + "-wal")
-		if err != nil || !log.ModTime().After(changed) {
+		// A replica opening the file again goes on from its log (replica_log_kept.go).
+		if err != nil || !log.ModTime().After(changed) || replicaLogHeld(app, log.Size()) {
 			continue
 		}
 		file, err := os.Stat(path)

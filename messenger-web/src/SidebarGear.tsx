@@ -103,7 +103,7 @@ export function SidebarGear(props: { t: Words; sections: Sections; onBulk: () =>
               </span>
             </button>
             <button type="button" role="menuitem" onClick={() => (close(), props.onBulk())}>
-              <I.Checklist size={16} />
+              <I.ManyChecks size={16} />
               <span>{t("bulkManage")}</span>
             </button>
             <div className="m-menu-line" role="separator" />

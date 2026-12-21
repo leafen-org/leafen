@@ -42,6 +42,11 @@ type pageCreationAdmissionInput struct {
 	AwaitsRow string
 	// Kind is pageKindDatabase for a full-page database; empty is a page.
 	Kind string
+	// Draft is a private page a person's screen makes as a draft
+	// (page_drafts.go); a key's call makes none. DraftIn is the sign-in that
+	// screen is on, the draft's first one open on it.
+	Draft   bool
+	DraftIn string
 	// Place is where a top-level page goes other than the top
 	// (newPageSiblingPosition); it doesn't tell requests apart.
 	Place newPagePlace
@@ -75,7 +80,7 @@ func createPageIn(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error
 		// A page made on a device first comes with the ID it has there, which
 		// the changes kept for it on that device name.
 		PreparedPageID: input.PageID, AnchorBlockID: input.AnchorBlockID,
-		Place: newPagePlace{AtEnd: input.AtEnd},
+		Place: newPagePlace{AtEnd: input.AtEnd}, Draft: input.Draft && pageDraftAsker(event), DraftIn: currentBrowserSessionID(event),
 	})
 	if !validPageCreationAdmissionInput(admissionInput) {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,

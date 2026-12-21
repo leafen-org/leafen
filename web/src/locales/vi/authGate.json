@@ -158,6 +158,7 @@
     "access": "Trong các không gian làm việc đã chọn, ứng dụng có thể làm mọi việc bạn có thể, với tư cách là bạn: đọc, chỉnh sửa và, nếu bạn là quản trị viên, quản lý. Các không gian làm việc bạn không chọn sẽ bị ẩn.",
     "agentAccess": "Trợ lý hoạt động với tư cách là bạn, với mọi thứ bạn có thể làm trong Leafen, trong tất cả không gian làm việc của bạn — đọc, chỉnh sửa và, nếu bạn là quản trị viên, quản lý — tên của bạn được ghi trên những gì trợ lý thay đổi. Bạn có thể ngắt kết nối bất cứ lúc nào trong phần Cài đặt của Leafen.",
     "agentAccessGuest": "Nó hoạt động với tư cách là bạn, một khách ở đây: chỉ trên các trang được chia sẻ với bạn, đọc và chỉnh sửa trong phạm vi bạn được phép, tên bạn được ghi trên những gì nó thay đổi. Bạn có thể ngắt kết nối bất cứ lúc nào trong phần cài đặt của Leafen.",
+    "agentAccessNoWorkspace": "Nó hoạt động như bạn, với những gì bạn có thể làm trong Leafen. Bạn chưa ở trong không gian làm việc nào, nên nó không truy cập được trang nào: trong ổ đĩa và trình nhắn tin, nó chỉ đọc và chỉnh sửa những gì bạn có thể thấy, còn tên bạn được ghi trên những gì nó thay đổi. Bạn có thể ngắt kết nối nó bất cứ lúc nào trong cài đặt của Leafen.",
     "agentMessenger": "Trong Messenger, trợ lý viết dưới tên bạn, kể cả trong các kênh có khách hoặc đã kết nối với Slack.",
     "agentRefusedGuest": "Bạn là khách tại đây và tổ chức đã chia sẻ trang với bạn đã tắt trợ lý của khách, nên trợ lý của bạn không thể kết nối. Quản trị viên ở đó có thể bật lại.",
     "workspacesLegend": "Không gian làm việc cần kết nối",
@@ -172,7 +173,7 @@
     "waitingFull": "Quá nhiều kết nối đã được phê duyệt vẫn đang chờ trợ lý của chúng. Vui lòng thử lại sau vài phút.",
     "appTitle": "Phê duyệt ứng dụng",
     "appAccess": {
-      "read": "Ứng dụng có thể đọc trang, cơ sở dữ liệu và bình luận trong các không gian làm việc đã chọn, với tư cách là bạn.",
+      "read": "Ứng dụng có thể đọc các trang, cơ sở dữ liệu, bình luận và tệp trong những không gian làm việc đã chọn với tư cách là bạn.",
       "content": "Ứng dụng có thể đọc và chỉnh sửa trang, thành phần nội dung, bình luận, tệp và hàng trong cơ sở dữ liệu trong các không gian làm việc đã chọn, với tư cách là bạn.",
       "structure": "Ứng dụng cũng có thể thay đổi cơ sở dữ liệu, chế độ xem, quy trình tự động hóa, thanh bên và cách chia sẻ trong các không gian làm việc đã chọn, dưới danh nghĩa của bạn.",
       "admin": "Ứng dụng cũng có thể quản lý thành viên và cài đặt của các không gian làm việc đã chọn, dưới danh nghĩa của bạn."
@@ -301,6 +302,8 @@
   "invitationWorking": "Đang tham gia…",
   "invitationHaveAccount": "Tôi đã có tài khoản ở đây",
   "invitationSignIn": "Email của lời mời này đã có tài khoản ở đây. Hãy đăng nhập, và lời mời sẽ thuộc về bạn.",
+  "invitationAddressUsed": "Đã có một tài khoản ở đây sử dụng email này. Nếu đó là tài khoản của bạn, hãy đăng nhập.",
+  "invitationJoinAsNew": "Không phải tài khoản tôi — tham gia mới",
   "deviceOwnerButton": "Đăng nhập với tư cách chủ thiết bị",
   "deviceOwnerHelp": "Touch ID, Face ID hoặc mật khẩu thiết bị để xác nhận bạn là chủ thiết bị này.",
   "deviceOwnerHelpWindows": "Windows Hello hoặc mật khẩu Windows của bạn để xác nhận bạn là chủ thiết bị này.",
@@ -378,6 +381,9 @@
     "deviceTitle": "Liên kết này đăng nhập một thiết bị",
     "deviceBody": "Đây là liên kết dùng một lần để đăng nhập một thiết bị vào một tài khoản. Trình duyệt này đã đăng nhập với tư cách {{account}}, nên liên kết không được dùng ở đây. Hãy mở liên kết trên thiết bị cần đăng nhập, hoặc trong trình duyệt khác hay cửa sổ riêng tư.",
     "deviceBodyApp": "Đây là liên kết dùng một lần để đăng nhập một thiết bị vào một tài khoản. Ứng dụng này đã đăng nhập với tư cách {{account}}, nên liên kết không được dùng ở đây. Hãy mở liên kết trên thiết bị cần đăng nhập, hoặc trong cửa sổ riêng tư của trình duyệt.",
+    "addressUsedTitle": "Tài khoản khác đang dùng email của lời mời này",
+    "addressUsedBody": "Nếu tài khoản đó là của bạn, hãy đăng nhập vào tài khoản đó để chấp nhận lời mời. Nếu không, bạn có thể chấp nhận lời mời bằng tài khoản {{account}} đang đăng nhập ở đây.",
+    "takeHere": "Chấp nhận bằng tài khoản này",
     "copy": "Sao chép liên kết",
     "close": "Đóng",
     "copied": "Đã sao chép liên kết"

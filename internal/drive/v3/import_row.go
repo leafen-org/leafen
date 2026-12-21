@@ -64,53 +64,45 @@ func (api *API) importOf(ctx context.Context, q querier, person member, id strin
 // (archives are still to come; those in are unpacked meanwhile), waiting for
 // its turn, running, stopped (reason says why when the person didn't) or
 // done; files and bytes are all there is to look at once counted.
-func (api *API) importResource(ctx context.Context, one *importRow) (map[string]any, error) {
-	resource := map[string]any{"kind": "drive#import", "id": one.id, "source": one.source, "state": one.state, "parentId": one.parentID,
-		"counted": one.counted, "files": one.files, "bytes": one.bytes, "filesDone": one.filesDone,
-		"bytesDone": min(one.bytesDone+api.importing.reading(one.id), max(one.bytes, one.bytesDone)),
-		"imported":  one.imported, "updated": one.updated, "unchanged": one.unchanged, "failed": one.failed, "createdTime": one.created}
+func (api *API) importResource(ctx context.Context, one *importRow) (importWire, error) {
+	resource := importWire{Kind: "drive#import", ID: one.id, Source: one.source, State: one.state, ParentID: one.parentID,
+		Counted: one.counted, Files: one.files, Bytes: one.bytes, FilesDone: one.filesDone,
+		BytesDone: min(one.bytesDone+api.importing.reading(one.id), max(one.bytes, one.bytesDone)),
+		Imported:  one.imported, Updated: one.updated, Unchanged: one.unchanged, Failed: one.failed, CreatedTime: one.created,
+		MigrationID: one.migration, StartedTime: one.started.String, FinishedTime: one.finished.String}
 	if one.folderName.Valid {
-		resource["folderId"], resource["folderName"] = one.folderID, one.folderName.String
+		resource.FolderID, resource.FolderName = one.folderID, one.folderName.String
 	}
 	if one.hadShares {
-		resource["sharedAtSource"], resource["shared"] = true, one.shared
-	}
-	if one.migration != "" {
-		resource["migrationId"] = one.migration
+		at, shared := true, one.shared
+		resource.SharedAtSource, resource.Shared = &at, &shared
 	}
 	if one.reason != "" {
-		resource["reason"] = map[string]any{"code": one.reason, "message": importReason(one.reason)}
-	}
-	if one.started.Valid {
-		resource["startedTime"] = one.started.String
-	}
-	if one.finished.Valid {
-		resource["finishedTime"] = one.finished.String
+		resource.Reason = &importReasonWire{Code: one.reason, Message: importReason(one.reason)}
 	}
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT a.seq, a.name, a.size, a.done, COALESCE(u.received, CASE WHEN a.done = 1 OR a.upload_id IS NULL THEN a.size ELSE -1 END)
 		FROM import_archives a LEFT JOIN uploads u ON u.id = a.upload_id WHERE a.import_id = ? ORDER BY a.seq`, one.id)
 	if err != nil {
-		return nil, err
+		return importWire{}, err
 	}
 	defer rows.Close()
-	archives := []any{}
+	resource.Archives = []importArchiveWire{}
 	for rows.Next() {
 		var seq int
 		var name string
 		var size, received int64
 		var done bool
 		if err := rows.Scan(&seq, &name, &size, &done, &received); err != nil {
-			return nil, err
+			return importWire{}, err
 		}
-		archive := map[string]any{"index": seq, "name": name, "size": size, "done": done}
+		archive := importArchiveWire{Index: seq, Name: name, Size: size, Done: done}
 		if received >= 0 {
-			archive["received"] = received
+			archive.Received = &received
 		}
 		if one.state == "receiving" && !done && received >= 0 && received < size {
-			archive["uploadPath"] = fmt.Sprintf("%simports/%s/archives/%d", ImportPath, one.id, seq)
+			archive.UploadPath = fmt.Sprintf("%simports/%s/archives/%d", ImportPath, one.id, seq)
 		}
-		archives = append(archives, archive)
+		resource.Archives = append(resource.Archives, archive)
 	}
-	resource["archives"] = archives
 	return resource, rows.Err()
 }

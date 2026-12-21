@@ -10,7 +10,7 @@ import { ACCOUNT_PAGE_PATH } from "@leafen/shared-web/commonSignIn";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
 import { useServerAdministrator } from "@leafen/shared-web/serverAdministrator";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { whyWords } from "../FailedLine";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";

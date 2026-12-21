@@ -3,13 +3,17 @@
 // —, so a tab behind others says so.
 import { useEffect, useSyncExternalStore } from "react";
 
+import { tellTab } from "@leafen/shared-web/tabState";
+
 import { partWord, type AdminPart } from "./admin/parts";
-import { conversationName, type Channel, type Conversation, type Group, type Person } from "./Frame";
+import type { Channel, Conversation, Group, Person } from "./Frame";
+import { useNamed } from "./hidePeople";
 import type { PageState } from "./Pages";
 import type { Word, Words } from "./words";
 
 const PAGE_WORDS: Record<Exclude<PageState["kind"], "given">, Word> = {
-  directory: "directories", threads: "threads", unreads: "unreadsTitle", huddles: "huddles", compose: "newMessage", outbox: "recentOutbox",
+  // Slack's names no page of its own for it.
+  directory: "home", threads: "threads", unreads: "unreadsTitle", huddles: "huddles", saved: "saved", compose: "newMessage", outbox: "recentOutbox",
 };
 
 /** What the tab calls a page opened over a conversation, undefined for a conversation itself. */
@@ -37,15 +41,21 @@ export function useGivenTitle(title: string | undefined) {
   }, [title]);
 }
 
-export function useTabTitle(o: { t: Words; workspace: string; current: Conversation | null; page: string | undefined; channels: Channel[]; people: Person[]; groups: Group[] }) {
+/** The name of the canvas or the list open alone, "" for none. */
+export const useGivenName = () => useSyncExternalStore((change) => (told.add(change), () => void told.delete(change)), () => given);
+
+export function useTabTitle(o: { t: Words; language: string; workspace: string; current: Conversation | null; page: string | undefined; channels: Channel[]; people: Person[]; groups: Group[] }) {
   const { t, workspace, current } = o;
-  const named = useSyncExternalStore((change) => (told.add(change), () => told.delete(change)), () => given);
+  // A conversation as its tab calls it: one the reader hid unnamed, as Slack's (hidePeople.tsx).
+  const naming = useNamed(t, o.language);
+  const named = useGivenName();
   const page = named || o.page;
   const sum = (all: number[]) => all.reduce((count, one) => count + one, 0);
   const waiting = sum(o.channels.map((one) => one.mentions ?? 0)) + sum(o.people.map((one) => one.unread ?? 0)) + sum(o.groups.map((one) => one.unread ?? 0));
-  const place = page ?? (current ? t(current.kind === "channel" ? "titleChannel" : "titleDirect", { name: conversationName(current) }) : "");
+  const place = page ?? (current ? t(current.kind === "channel" ? "titleChannel" : "titleDirect", { name: naming.conversation(current) }) : "");
   const title = [place, workspace, waiting > 0 ? t(waiting === 1 ? "titleWaitingOne" : "titleWaiting", { count: waiting }) : "", t("appName")].filter(Boolean).join(" - ");
   useEffect(() => {
     document.title = title;
   }, [title]);
+  useEffect(() => tellTab({ unread: waiting }), [waiting]);
 }

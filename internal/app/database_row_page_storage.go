@@ -13,6 +13,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// loadDatabaseRowPageGraphValues are a row's cells as they are kept, with
+// their spans: what goes out to a person goes as they read it
+// (rowGraphValuesAsRead).
 func loadDatabaseRowPageGraphValues(
 	app core.App,
 	authority databaseRowPageAuthority,
@@ -29,7 +32,7 @@ func loadDatabaseRowPageGraphValues(
 		if !json.Valid(raw) {
 			return nil, fmt.Errorf("invalid row page value: %s", value.PropertyID)
 		}
-		values[value.PropertyID] = graphRowValue{Type: value.Type, Value: raw}
+		values[value.PropertyID] = graphRowValue{Type: value.Type, Value: raw, Spans: databaseStoredSpans(value.Spans)}
 	}
 	return values, nil
 }
@@ -246,83 +249,17 @@ func loadDatabaseRowPageWindowInTransactionFor(
 	if snapshot.Wiki, err = databaseRowPageWiki(app, rowID, authority.DataSourceID, snapshot.Properties); err != nil {
 		return databaseRowPageSnapshot{}, err
 	}
-	if snapshot.RelatedPages, err = databaseRowPageRelatedPages(ctx, app, principalID, snapshot.Row.Values); err != nil {
-		return databaseRowPageSnapshot{}, err
+	// The rows its relations name, with their values for its rollups and
+	// formulas (database_row_page_related.go); a card's read, which shows
+	// none of them, reads none (a row related to 3,000 rows took some 0.2 s
+	// more on each card's read for them).
+	if body != "" {
+		return snapshot, nil
 	}
-	// Their values, for its rollups and formulas (database_row_page_related_values.go).
-	if err := fillDatabaseRowPageRelatedValues(app, principalID, &snapshot); err != nil {
+	if err := giveDatabaseRowPageRelated(ctx, app, principalID, &snapshot); err != nil {
 		return databaseRowPageSnapshot{}, err
 	}
 	return snapshot, nil
-}
-
-// databaseRowPageRelatedPageLimit bounds the rows a page names by title; the
-// rest show as the rows they are until opened from the database.
-const databaseRowPageRelatedPageLimit = 200
-
-// databaseRowPageRelatedPages names the rows a row's relations hold, for a
-// page opened at its own address, away from its database: those this reader
-// may read, so a relation shows their names.
-func databaseRowPageRelatedPages(ctx context.Context, app core.App, principalID string, encoded json.RawMessage) ([]databaseRowPageRelatedPageWire, error) {
-	values := map[string]graphRowValue{}
-	if err := json.Unmarshal(encoded, &values); err != nil {
-		return nil, nil
-	}
-	seen := map[string]struct{}{}
-	related := []databaseRowPageRelatedPageWire{}
-	untitled := newDatabaseUntitledRowNames(ctx, app, principalID)
-	for _, propertyID := range workspaceExportSortedKeys(values) {
-		cell := values[propertyID]
-		if cell.Type != graphValueTypeRelation {
-			continue
-		}
-		ids := []string{}
-		if json.Unmarshal(cell.Value, &ids) != nil {
-			continue
-		}
-		for _, id := range ids {
-			if _, done := seen[id]; done || len(seen) >= databaseRowPageRelatedPageLimit {
-				continue
-			}
-			seen[id] = struct{}{}
-			authority, err := authorizeDatabaseRowPage(app, principalID, id, permissionWorkspaceRead)
-			if errors.Is(err, errDatabaseRowPageNotFound) || isPermissionDenied(err) {
-				continue
-			}
-			if err != nil {
-				return nil, err
-			}
-			// Named with its database, as its database's read names its rows, and
-			// drawn as they are: an empty document while its body holds nothing.
-			page := databaseRowPageRelatedPageWire{
-				ID: authority.RowID, DataSourceID: authority.DataSourceID,
-				Title: rowTitleAsRead(app, principalID, authority.RowID, databaseRowPageTitle(app, authority.RowID)),
-				Icon:  authority.Icon, IconType: authority.IconType,
-			}
-			if page.HasContent, err = rowPageBodyHolds(app, authority.OwnerID, authority.RowID); err != nil {
-				return nil, err
-			}
-			// A related row is called after its database's default template, as the row is.
-			if !authority.Template {
-				if page.UntitledName, err = untitled.of(authority.DataSourceID); err != nil {
-					return nil, err
-				}
-			}
-			related = append(related, page)
-		}
-	}
-	return related, nil
-}
-
-// rowPageBodyHolds says whether a database page's body holds any block, as
-// its database's rows say it (graphRowPayloadColumn's hasContent).
-func rowPageBodyHolds(app core.App, owner, rowID string) (bool, error) {
-	var holds bool
-	err := app.DB().NewQuery(`SELECT EXISTS (
-		SELECT 1 FROM {{leafen_blocks}} [[content_block]] INDEXED BY [[idx_leafen_blocks_page_order]]
-		WHERE [[content_block]].[[owner]] = {:owner} AND [[content_block]].[[page_id]] = {:rowId}
-	)`).Bind(dbx.Params{"owner": owner, "rowId": rowID}).Row(&holds)
-	return holds, err
 }
 
 // databaseRowPageTime is a database page's time as its database's rows

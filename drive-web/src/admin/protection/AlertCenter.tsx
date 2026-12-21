@@ -1,5 +1,7 @@
 // The console's alert center: what the data protection rules raised alerts
-// of, the newest first, each with how far it is looked into.
+// of, the newest first, each with how far it is looked into; and those
+// deleted lately, each to be recovered until its thirty days are up.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useState } from "react";
 import { t, type MessageKey } from "../../i18n";
 import { Icon } from "../../icons";
@@ -26,6 +28,7 @@ export function AlertCenter({ notify }: ScreenProps) {
             <select value={status} aria-label={t("dlp.alert.status")} onChange={(event) => setStatus(event.target.value)}>
               <option value="">{t("dlp.alert.every")}</option>
               {Object.entries(statuses).map(([value, name]) => <option key={value} value={value}>{t(name)}</option>)}
+              <option value="DELETED">{t("dlp.alert.deleted")}</option>
             </select>
           </header>
           <div className="ac-wide">
@@ -35,17 +38,21 @@ export function AlertCenter({ notify }: ScreenProps) {
                 {pages.rows?.length === 0 && <tr><td colSpan={7} className="muted">{t("dlp.alert.none")}</td></tr>}
                 {pages.rows?.map((alert) => (
                   <tr key={alert.alertId} className={alert.status === "CLOSED" ? "muted" : ""}>
-                    <td><ConsoleLink path={`dataprotection/rules/${encodeURIComponent(alert.ruleId)}`}>{alert.ruleName}</ConsoleLink><div className="muted small">{t(alert.event === "action_complete" ? "dlp.alert.acted" : "dlp.alert.found", { title: alert.title })}</div></td>
+                    <td><ConsoleLink path={`dataprotection/rules/${encodeURIComponent(alert.ruleId)}`}>{alert.ruleName}</ConsoleLink><div className="muted small">{t(alert.event === "action_complete" ? "dlp.alert.acted" : "dlp.alert.found", { title: fileNameInLine(alert.title) })}</div></td>
                     <td><span className={`dlp-mark ${alert.severity}`}>{t(severities[alert.severity])}</span></td>
                     <td>
-                      <select value={alert.status} aria-label={t("dlp.alert.status")} onChange={(event) => run(protectionApi.setAlert(alert.alertId, event.target.value as AlertStatus))}>
+                      <select value={alert.status} disabled={alert.deleted} aria-label={t("dlp.alert.status")} onChange={(event) => run(protectionApi.setAlert(alert.alertId, event.target.value as AlertStatus))}>
                         {Object.entries(statuses).map(([value, name]) => <option key={value} value={value}>{t(name)}</option>)}
                       </select>
                     </td>
                     <td>{stamp(alert.createTime)}</td>
                     <td>{alert.owner}</td>
                     <td>{alert.actor}</td>
-                    <td className="ac-row-acts"><button className="icon-button small" aria-label={t("dlp.alert.remove")} onClick={() => run(protectionApi.removeAlert(alert.alertId))}><Icon name="trash" size={18} /></button></td>
+                    <td className="ac-row-acts">
+                      {alert.deleted
+                        ? <button className="text-button primary" onClick={() => run(protectionApi.recoverAlert(alert.alertId))}>{t("dlp.alert.recover")}</button>
+                        : <button className="icon-button small" aria-label={t("dlp.alert.remove")} onClick={() => run(protectionApi.removeAlert(alert.alertId))}><Icon name="trash" size={18} /></button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

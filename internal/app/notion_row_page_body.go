@@ -191,7 +191,7 @@ func notionRowPageBlockObject(app core.App, identity notionOAuthBearerIdentity, 
 		if err != nil {
 			return err
 		}
-		response, err = notionChildPageBlockObject(txApp, row, parent, hasChildren[row.Id])
+		response, err = notionChildPageBlockObject(txApp, identity, row, parent, hasChildren[row.Id])
 		if err != nil {
 			return err
 		}

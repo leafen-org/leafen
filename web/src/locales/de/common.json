@@ -134,7 +134,7 @@
       "trashedManager": "Dieses Plugin ist im Papierkorb (am {{date}} endgültig gelöscht). Du kannst es unter Server-Admin → Apps → Installiert wiederherstellen.",
       "revoked": "Ein App-Katalog hat diese Version widerrufen, deshalb wurde das Plugin gestoppt. Bitte einen Administrator, es auf eine andere Version zu aktualisieren.",
       "platformRevoked": "Ein App-Katalog hat diese Version zurückgezogen, daher wurde die App gestoppt. Wende dich an einen Admin, um sie auf eine andere Version zu aktualisieren.",
-      "revokedManager": "Ein App-Katalog hat diese Version widerrufen, deshalb wurde das Plugin gestoppt. Aktualisiere es unter Serververwaltung → Apps → Installiert auf eine andere Version, um es wieder verwenden zu können.",
+      "revokedManager": "Ein App-Katalog hat diese Version widerrufen, daher wurde das Plugin beendet. Aktualisiere es in Serververwaltung → Apps → Installiert auf eine andere Version und schalte es dann ein, um es wieder zu verwenden.",
       "notGranted": "Du gehörst nicht zu den Personen, die dieses Plugin verwenden dürfen. Wende dich an eine/-n Administrator/-in.",
       "platformNotGranted": "Du gehörst nicht zu den Personen, die diese App verwenden dürfen. Wende dich an einen Admin.",
       "notGrantedManager": "Du gehörst noch nicht zu den Personen, die dieses Plugin verwenden dürfen. Besitzer/-innen einer Organisation oder IT-Admins schalten es in Einstellungen → Organisation → Seiten-Plugins ein; für Workspaces außerhalb einer Organisation findest du die Einstellung unter Serververwaltung → Apps → Installiert.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Diese App ist in den Seiten dieser Organisation deaktiviert. Die Organisationsbesitzer/-in oder eine/-r IT-Admin kann sie unter Einstellungen → Organisation → Seiten-Plugins wieder aktivieren.",
       "openOrganizationApps": "Seiten-Plugins der Organisation öffnen",
       "platformStoppedManager": "Diese App ist gestoppt. Du kannst sie unter Serververwaltung → Apps → Installiert wieder einschalten.",
-      "platformRevokedManager": "Ein App-Katalog hat diese Version widerrufen, deshalb wurde die App gestoppt. Installiere unter Serververwaltung → Apps eine andere Version, um sie wieder nutzen zu können.",
+      "platformRevokedManager": "Ein App-Katalog hat diese Version widerrufen, daher wurde die App beendet. Installiere in Serververwaltung → Apps eine andere Version und schalte sie dann ein, um sie wieder zu verwenden.",
       "platformNotGrantedManager": "Du gehörst noch nicht zu den Personen, die diese App verwenden dürfen. Wer sie verwenden darf, wird unter Serververwaltung → Apps → Installiert festgelegt."
     },
     "unreachableTitle": "Plugin konnte nicht geöffnet werden",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Zurück zu {{name}}",
     "loading": "Plugin wird geöffnet …",
     "serviceLoading": "Editor wird geöffnet …",
     "consent": "Stimme zuerst auf seiner eigenen Seite zu, was dieses Plugin tun darf.",

@@ -7,6 +7,7 @@
 // open a window naming its people (HuddlePeople.tsx).
 import { useEffect, useRef, useState } from "react";
 
+import { act } from "../act";
 import { callMethod, list } from "../api";
 import { useCopied } from "../copy";
 import { whyWords } from "../FailedLine";
@@ -20,8 +21,9 @@ import type { Room } from "./call";
 import { HuddleListRow, huddleTitleOf, type ListedRoom } from "./HuddleListRow";
 import { HuddlePeople } from "./HuddlePeople";
 import { useHuddles } from "./Huddles";
-import { daysOf, filtering, HuddlesFilters, noHuddleFilters, type HuddleFilters } from "./HuddlesFilters";
+import { daysOfFilters, filtering, HuddlesFilters, noHuddleFilters, type HuddleFilters } from "./HuddlesFilters";
 import { HuddlesNew, HuddleStartPicker, HuddleSuggestions, type HuddleSuggestion } from "./HuddlesTop";
+import { TopicDialog } from "./TopicDialog";
 import "./huddlesPage.css";
 
 const DAY_WORDS: Word[] = ["huddlesToday", "huddlesYesterday", "huddlesThisWeek", "huddlesLastWeek", "huddlesOlder"];
@@ -40,7 +42,7 @@ function dayOf(start: number, now = new Date()) {
 }
 
 const asked = (filters: HuddleFilters, after: string) => {
-  const days = daysOf(filters.when);
+  const days = daysOfFilters(filters);
   const args: Record<string, string> = {};
   if (after) args.cursor = after;
   if (filters.missed) args.type = "missed";
@@ -73,6 +75,8 @@ export function HuddlesPage(props: {
   const { said, copy } = useCopied();
   // The huddle whose people are named in a window.
   const [naming, setNaming] = useState<Room | null>(null);
+  // The past huddle whose topic is edited in a window.
+  const [topicOf, setTopicOf] = useState<ListedRoom | null>(null);
   const shown = useRef(filters);
   const pastNow = useRef(past);
   pastNow.current = past;
@@ -109,9 +113,17 @@ export function HuddlesPage(props: {
     return place ? [{ room, place, day: dayOf(room.date_start) }] : [];
   });
   const onCopy = (link: string) => void copy("link", link);
+  // A topic shows on its card at once; refused, the one before is back.
+  const named = (id: string, name: string) => setPast((now) => now && now.map((one) => (one.id === id ? { ...one, name } : one)));
+  const saveTopic = (room: ListedRoom, topic: string) => {
+    setTopicOf(null);
+    named(room.id, topic);
+    void act("huddles.setTopic", { room: room.id, topic }, () => named(room.id, room.name));
+  };
   const filtersOn = filters.missed || filtering(filters);
   const row = (room: ListedRoom, place: Conversation, joinedTo: { above: boolean; below: boolean }) => (
-    <HuddleListRow key={room.id} t={t} language={props.language} room={room} place={place} names={names} joined={joinedTo} onPeople={() => setNaming(room)} onCopy={onCopy} />
+    <HuddleListRow key={room.id} t={t} language={props.language} room={room} place={place} names={names} joined={joinedTo}
+      onPeople={() => setNaming(room)} onCopy={onCopy} onTopic={() => setTopicOf(room)} />
   );
   return (
     <div className="m-threads m-huddles">
@@ -150,7 +162,7 @@ export function HuddlesPage(props: {
         )}
         {(listed.length > 0 || filtersOn) && (
           <div role="listitem" className={active.length > 0 || suggestions.length === 0 ? "m-huddles-day-gap" : ""}>
-            <HuddlesFilters t={t} filters={filters} sidebar={props.sidebar} me={me} onChange={filtered} />
+            <HuddlesFilters t={t} language={props.language} filters={filters} sidebar={props.sidebar} me={me} onChange={filtered} />
           </div>
         )}
         {listed.flatMap(({ room, place, day }, at) => {
@@ -182,6 +194,7 @@ export function HuddlesPage(props: {
       </div>
       {said && <p className="m-huddle-note" role="status">{t("linkCopied")}</p>}
       {starting && <HuddleStartPicker t={t} sidebar={props.sidebar} me={me} onClose={() => setStarting(false)} />}
+      {topicOf && <TopicDialog t={t} topic={topicOf.name} onClose={() => setTopicOf(null)} onSave={(topic) => saveTopic(topicOf, topic)} />}
       {naming && namingPlace && (
         <HuddlePeople t={t} room={naming} title={huddleTitleOf(naming, namingPlace)} place={namingPlace.kind === "channel" ? namingPlace.name : conversationName(namingPlace)}
           direct={namingPlace.kind !== "channel"} me={me} names={names} onClose={() => setNaming(null)} />

@@ -28,6 +28,9 @@ func attach(pb *pocketbase.PocketBase) {
 	// SCIM provisioning applies large group changes in turns.
 	scimOperations := newSCIMOperationRunner(pb)
 	leafen.RunWithServer(scimOperations.Start, scimOperations.Shutdown)
+	// The places sign-ins' groups claims gave on company groups run out.
+	companyGroupExpiry := &companyGroupExpiryRunner{app: pb}
+	leafen.RunWithServer(companyGroupExpiry.Start, companyGroupExpiry.Shutdown)
 	// The audit log's exports and discovery exports run as durable jobs.
 	leafen.RegisterDurableJobHandler(organizationAuditExportJobKind, applyOrganizationAuditExportChunk)
 	leafen.RegisterDurableJobHandler(organizationDiscoveryExportJobKind, applyOrganizationDiscoveryExport)
@@ -79,6 +82,7 @@ func attach(pb *pocketbase.PocketBase) {
 		registerEnterpriseMCPGovernanceRoutes(event)
 		registerSSOConnectionRoutes(event)
 		registerEnterpriseSAMLRoutes(event)
+		registerEnterpriseOIDCRoutes(event)
 		registerEnterpriseSCIMRoutes(event, scimOperations)
 		rooms, _ := pb.Store().Get(leafen.WorkspaceRoomsStoreKey).(leafen.WorkspaceRoomInvalidator)
 		registerOrganizationManagedUserRoutes(event, rooms)
@@ -109,7 +113,7 @@ func policies(policy *leafen.OrganizationPolicy) {
 	policy.MCPClientApproved = assertApprovedMCPClient
 	// Members hold the admin roles the owner gives them.
 	policy.AdminRoles = adminRoleStore{}
-	// An SSO connection may require sign-in through its SAML provider, and
+	// An SSO connection may require sign-in through its own provider, and
 	// an organization a password and 2-step verification rather than a
 	// registered device.
 	policy.SSOSignIn = authorizeSSOSignIn

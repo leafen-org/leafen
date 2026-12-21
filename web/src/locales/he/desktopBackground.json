@@ -24,6 +24,7 @@
   "shortcutModifierMac": "על הקיצור לכלול Option, Control או Command",
   "shortcutModifierWindows": "הקיצור חייב לכלול Control או Alt",
   "shortcutTaken": "{{shortcut}} כבר בשימוש",
+  "shortcutRefusedLinux": "לא ניתן להשתמש ב-{{shortcut}}: אפליקציה אחרת משתמשת בו, או ששולחן העבודה הזה לא העניק אותו ל-Leafen. יש לבחור קיצור דרך אחר, או לפתוח את החיפוש מהסמל של Leafen במגש המערכת.",
   "failed": "לא ניתן היה לשנות את ההגדרה. יש לנסות שוב.",
   "finishSkipped": "השלמת מה שדולג בהתקנה",
   "finishSkippedSection": "התקנה",

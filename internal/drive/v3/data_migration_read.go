@@ -56,7 +56,7 @@ func (api *API) migrationNamed(response http.ResponseWriter, request *http.Reque
 const lastOfLine = `(SELECT n.id FROM imports n WHERE n.migration_id = l.migration_id AND n.migration_id <> '' AND n.line = l.seq ORDER BY n.created_time DESC, n.id LIMIT 1)`
 
 // migrationTotals is what a move comes to, by its lines' last imports.
-func (api *API) migrationTotals(ctx context.Context, one *migrationRow) (map[string]any, error) {
+func (api *API) migrationTotals(ctx context.Context, one *migrationRow) (dataMigrationWire, error) {
 	var lines, waiting, going, stopped, done, files, filesDone, bytes, bytesDone, imported, updated, unchanged, failed int64
 	var sharedAtSource bool
 	err := api.store.DB().QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(i.id IS NULL), 0), COALESCE(SUM(i.state IN ('receiving', 'waiting', 'running')), 0),
@@ -66,7 +66,7 @@ func (api *API) migrationTotals(ctx context.Context, one *migrationRow) (map[str
 		FROM data_migration_lines l LEFT JOIN imports i ON i.id = `+lastOfLine+` WHERE l.migration_id = ?`, one.id).Scan(&lines, &waiting, &going, &stopped,
 		&done, &files, &filesDone, &bytes, &bytesDone, &imported, &updated, &unchanged, &failed, &sharedAtSource)
 	if err != nil {
-		return nil, err
+		return dataMigrationWire{}, err
 	}
 	state := "notStarted"
 	switch {
@@ -77,11 +77,11 @@ func (api *API) migrationTotals(ctx context.Context, one *migrationRow) (map[str
 	case waiting < lines:
 		state = "partly"
 	}
-	return map[string]any{"kind": "drive#dataMigration", "id": one.id, "name": one.name, "source": one.source, "state": state, "createdTime": one.created,
-		"createdBy": api.addressOf(ctx, one.by), "peopleKnown": len(one.people), "sharedAtSource": sharedAtSource,
-		"lineCount": map[string]any{"all": lines, "notStarted": waiting, "running": going, "stopped": stopped, "done": done},
-		"files":     files, "filesDone": filesDone, "bytes": bytes, "bytesDone": bytesDone,
-		"imported": imported, "updated": updated, "unchanged": unchanged, "failed": failed}, nil
+	return dataMigrationWire{Kind: "drive#dataMigration", ID: one.id, Name: one.name, Source: one.source, State: state, CreatedTime: one.created,
+		CreatedBy: api.addressOf(ctx, one.by), PeopleKnown: len(one.people), SharedAtSource: sharedAtSource,
+		LineCount: migrationLineCountWire{All: lines, NotStarted: waiting, Running: going, Stopped: stopped, Done: done},
+		Files:     files, FilesDone: filesDone, Bytes: bytes, BytesDone: bytesDone,
+		Imported: imported, Updated: updated, Unchanged: unchanged, Failed: failed}, nil
 }
 
 func (api *API) listMigrations(response http.ResponseWriter, request *http.Request, _ member) {
@@ -110,12 +110,12 @@ func (api *API) listMigrations(response http.ResponseWriter, request *http.Reque
 		all = append(all, one)
 	}
 	rows.Close()
-	answer := map[string]any{"kind": "drive#dataMigrationList"}
+	answer := dataMigrationListWire{Kind: "drive#dataMigrationList"}
 	if len(all) > size {
 		all = all[:size]
-		answer["nextPageToken"] = newestToken(all[size-1].created, all[size-1].id)
+		answer.NextPageToken = newestToken(all[size-1].created, all[size-1].id)
 	}
-	list := []any{}
+	list := []dataMigrationWire{}
 	for _, one := range all {
 		totals, err := api.migrationTotals(ctx, one)
 		if err != nil {
@@ -124,7 +124,7 @@ func (api *API) listMigrations(response http.ResponseWriter, request *http.Reque
 		}
 		list = append(list, totals)
 	}
-	answer["migrations"] = list
+	answer.Migrations = list
 	writeJSON(response, http.StatusOK, answer)
 }
 
@@ -140,19 +140,19 @@ func (api *API) answerMigration(response http.ResponseWriter, request *http.Requ
 	}
 	ctx := request.Context()
 	resource, err := api.migrationTotals(ctx, one)
-	var lines []any
+	lines := []migrationLineWire{}
 	if err == nil {
 		err = api.eachMigrationLine(ctx, id, func(line migrationLine, target string, last *importRow) error {
-			said := map[string]any{"line": line.seq, "source": line.source, "target": target, "targetType": "user", "state": "notStarted"}
+			said := migrationLineWire{Line: line.seq, Source: line.source, Target: target, TargetType: "user", State: "notStarted"}
 			if line.driveID != "" {
-				said["targetType"] = "sharedDrive"
+				said.TargetType = "sharedDrive"
 			}
 			if last != nil {
 				brought, err := api.importResource(ctx, last)
 				if err != nil {
 					return err
 				}
-				said["state"], said["import"] = last.state, brought
+				said.State, said.Import = last.state, &brought
 			}
 			lines = append(lines, said)
 			return nil
@@ -162,10 +162,7 @@ func (api *API) answerMigration(response http.ResponseWriter, request *http.Requ
 		writeBackendError(response)
 		return
 	}
-	resource["people"], resource["lines"], resource["settings"] = one.people, lines, one.settings
-	if lines == nil {
-		resource["lines"] = []any{}
-	}
+	resource.People, resource.Lines, resource.Settings = one.people, lines, &one.settings
 	writeJSON(response, http.StatusOK, resource)
 }
 

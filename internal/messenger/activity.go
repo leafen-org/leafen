@@ -37,6 +37,7 @@ var activityKinds = map[string]bool{
 	store.ActivityMention: true, store.ActivityChannel: true, store.ActivityEveryone: true, store.ActivityThread: true,
 	store.ActivityDM: true, store.ActivityReaction: true, store.ActivityInvite: true, store.ActivityReminder: true,
 	store.ActivityKeyword: true, store.ActivityAllPosts: true, store.ActivityListItem: true, store.ActivityComment: true,
+	store.ActivityCanvas: true, store.ActivityListUpdate: true,
 }
 
 func (w *web) activityFeed(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -157,7 +158,7 @@ func (w *web) activityItems(ctx context.Context, me caller, page []store.Activit
 			}
 			body["todo"] = todoObject(todo, "", w.now())
 			body["due"] = detail.Due
-		} else if item.Kind == store.ActivityListItem {
+		} else if item.Kind == store.ActivityListItem || item.Kind == store.ActivityListUpdate {
 			record, err := w.assignedRecord(ctx, me, item)
 			if err != nil {
 				return nil, err
@@ -175,6 +176,15 @@ func (w *web) activityItems(ctx context.Context, me caller, page []store.Activit
 				continue
 			}
 			body["file_comment"] = comment
+		} else if item.Kind == store.ActivityCanvas {
+			named, err := w.canvasMentionItem(ctx, me, item)
+			if err != nil {
+				return nil, err
+			}
+			if named == nil {
+				continue
+			}
+			body["canvas_mention"] = named
 		} else {
 			channel, ok := channels[item.Conversation]
 			if !ok {

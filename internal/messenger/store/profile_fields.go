@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"time"
 )
@@ -20,13 +21,29 @@ type ProfileField struct {
 	Searchable                           bool
 }
 
+const profileFieldsQuery = `SELECT id, label, hint, type, options, hidden, section, source, ifnull(directory_attribute, ''), standard, searchable
+	FROM profile_fields WHERE org = ? ORDER BY position, id`
+
 // ProfileFields are an organization's, in their order.
 func (store *Store) ProfileFields(ctx context.Context, org string) ([]ProfileField, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT id, label, hint, type, options, hidden, section, source, ifnull(directory_attribute, ''), standard, searchable
-		FROM profile_fields WHERE org = ? ORDER BY position, id`, org)
+	rows, err := store.db.QueryContext(ctx, profileFieldsQuery, org)
 	if err != nil {
 		return nil, err
 	}
+	return profileFields(rows)
+}
+
+// ProfileFields are an organization's as the write finds them: what it
+// changes of them is changed from those, with no other write between.
+func (w *Writer) ProfileFields(org string) ([]ProfileField, error) {
+	rows, err := w.tx.QueryContext(w.ctx, profileFieldsQuery, org)
+	if err != nil {
+		return nil, err
+	}
+	return profileFields(rows)
+}
+
+func profileFields(rows *sql.Rows) ([]ProfileField, error) {
 	defer rows.Close()
 	fields := []ProfileField{}
 	for rows.Next() {

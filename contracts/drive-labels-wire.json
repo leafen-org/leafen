@@ -1,0 +1,608 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-labels",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["LabelCreate", "LabelRequest"], "methods": ["labels.list", "labels.create", "labels.delete", "labels.delta", "labels.publish", "labels.disable", "labels.enable"] }
+  ],
+  "methods": [
+    {"goName": "labelsList", "tsName": "list", "name": "labels.list", "http": {"method": "GET", "path": "/drive/labels/v2/labels"}, "answer": "ListLabelsResponse"},
+    {"goName": "labelsCreate", "tsName": "create", "name": "labels.create", "http": {"method": "POST", "path": "/drive/labels/v2/labels"}, "request": "LabelCreate", "answer": "Label"},
+    {"goName": "labelsGet", "tsName": "get", "name": "labels.get", "http": {"method": "GET", "path": "/drive/labels/v2/labels/{label}"}, "answer": "Label"},
+    {"goName": "labelsDelete", "tsName": "delete", "name": "labels.delete", "http": {"method": "DELETE", "path": "/drive/labels/v2/labels/{label}"}},
+    {"goName": "labelsDelta", "tsName": "delta", "name": "labels.delta", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:delta"}, "request": "LabelRequest", "answer": "DeltaUpdateLabelResponse"},
+    {"goName": "labelsPublish", "tsName": "publish", "name": "labels.publish", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:publish"}, "request": "LabelRequest", "answer": "Label"},
+    {"goName": "labelsDisable", "tsName": "disable", "name": "labels.disable", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:disable"}, "request": "LabelRequest", "answer": "Label"},
+    {"goName": "labelsEnable", "tsName": "enable", "name": "labels.enable", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:enable"}, "request": "LabelRequest", "answer": "Label"},
+    {"goName": "labelsUpdateLabelCopyMode", "tsName": "updateLabelCopyMode", "name": "labels.updateLabelCopyMode", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:updateLabelCopyMode"}, "request": "LabelRequest", "answer": "Label"},
+    {"goName": "labelsUpdateLabelEnabledAppSettings", "tsName": "updateLabelEnabledAppSettings", "name": "labels.updateLabelEnabledAppSettings", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:updateLabelEnabledAppSettings"}, "request": "LabelRequest", "answer": "Label"},
+    {"goName": "labelsLeafenRank", "tsName": "leafenRank", "name": "labels.leafenRank", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}:leafenRank"}, "request": "LabelRequest", "answer": "Label"},
+    {"goName": "labelsPermissionsList", "tsName": "permissionsList", "name": "labels.permissions.list", "http": {"method": "GET", "path": "/drive/labels/v2/labels/{label}/permissions"}, "answer": "ListLabelPermissionsResponse"},
+    {"goName": "labelsPermissionsCreate", "tsName": "permissionsCreate", "name": "labels.permissions.create", "http": {"method": "POST", "path": "/drive/labels/v2/labels/{label}/permissions"}, "request": "LabelPermissionInput", "answer": "LabelPermission"},
+    {"goName": "labelsPermissionsDelete", "tsName": "permissionsDelete", "name": "labels.permissions.delete", "http": {"method": "DELETE", "path": "/drive/labels/v2/labels/{label}/permissions/{permission}"}}
+  ],
+  "records": [
+    {
+      "goName": "labelWire",
+      "tsName": "Label",
+      "about": "A label of the organization, as Google's Drive Labels API (v2) has it: its\nname and state alone, or with view=LABEL_VIEW_FULL its whole.",
+      "fields": [
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "about": "labels/{id}@{revisionId}."},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "RevisionID", "jsonName": "revisionId", "goType": "string", "tsType": "string"},
+        {"goName": "LabelType", "jsonName": "labelType", "goType": "string", "tsType": "\"ADMIN\""},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelPropertiesWire", "tsType": "LabelProperties"},
+        {"goName": "Lifecycle", "jsonName": "lifecycle", "goType": "labelLifecycleWire", "tsType": "LabelLifecycle"},
+        {"goName": "DisplayHints", "jsonName": "displayHints", "goType": "labelDisplayHintsWire", "tsType": "LabelDisplayHints"},
+        {"goName": "AppliedCapabilities", "jsonName": "appliedCapabilities", "goType": "labelAppliedCapabilitiesWire", "tsType": "LabelAppliedCapabilities"},
+        {"goName": "EnabledAppSettings", "jsonName": "enabledAppSettings", "goType": "labelEnabledAppSettingsWire", "tsType": "LabelEnabledAppSettings"},
+        {"goName": "LockStatus", "jsonName": "lockStatus", "goType": "labelLockStatusWire", "tsType": "LabelLockStatus"},
+        {"goName": "SchemaCapabilities", "jsonName": "schemaCapabilities", "goType": "labelSchemaCapabilitiesWire", "tsType": "LabelSchemaCapabilities"},
+        {"goName": "LearnMoreURI", "jsonName": "learnMoreUri", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Creator", "jsonName": "creator", "goType": "*labelUserInfoWire", "tsType": "LabelUserInfo", "optional": true, "about": "Who made it, with view=LABEL_VIEW_FULL, as are the fields after it."},
+        {"goName": "CreateTime", "jsonName": "createTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "RevisionCreator", "jsonName": "revisionCreator", "goType": "*labelUserInfoWire", "tsType": "LabelUserInfo", "optional": true},
+        {"goName": "RevisionCreateTime", "jsonName": "revisionCreateTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "AppliedLabelPolicy", "jsonName": "appliedLabelPolicy", "goType": "*labelAppliedPolicyWire", "tsType": "LabelAppliedPolicy", "optional": true},
+        {"goName": "Publisher", "jsonName": "publisher", "goType": "*labelUserInfoWire", "tsType": "LabelUserInfo", "optional": true},
+        {"goName": "PublishTime", "jsonName": "publishTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Disabler", "jsonName": "disabler", "goType": "*labelUserInfoWire", "tsType": "LabelUserInfo", "optional": true},
+        {"goName": "DisableTime", "jsonName": "disableTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Fields", "jsonName": "fields", "goType": "[]labelFieldWire", "tsType": "LabelField[]", "optional": true, "keepsEmpty": true}
+      ]
+    },
+    {
+      "goName": "labelPropertiesWire",
+      "tsName": "LabelProperties",
+      "fields": [
+        {"goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelLifecycleWire",
+      "tsName": "LabelLifecycle",
+      "about": "A label's, a field's or an option's state.",
+      "fields": [
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"UNPUBLISHED_DRAFT\" | \"PUBLISHED\" | \"DISABLED\""},
+        {"goName": "HasUnpublishedChanges", "jsonName": "hasUnpublishedChanges", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "A label's: whether its draft differs from what is published."},
+        {"goName": "DisabledPolicy", "jsonName": "disabledPolicy", "goType": "*labelDisabledPolicyWire", "tsType": "LabelDisabledPolicy", "optional": true, "about": "What still shows of it, once it is disabled."}
+      ]
+    },
+    {
+      "goName": "labelDisabledPolicyWire",
+      "tsName": "LabelDisabledPolicy",
+      "fields": [
+        {"goName": "HideInSearch", "jsonName": "hideInSearch", "goType": "bool", "tsType": "boolean"},
+        {"goName": "ShowInApply", "jsonName": "showInApply", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelDisplayHintsWire",
+      "tsName": "LabelDisplayHints",
+      "fields": [
+        {"goName": "Disabled", "jsonName": "disabled", "goType": "bool", "tsType": "boolean"},
+        {"goName": "HiddenInSearch", "jsonName": "hiddenInSearch", "goType": "bool", "tsType": "boolean"},
+        {"goName": "ShownInApply", "jsonName": "shownInApply", "goType": "bool", "tsType": "boolean"},
+        {"goName": "Priority", "jsonName": "priority", "goType": "string", "tsType": "string", "about": "Its place among the labels, as a number in words."}
+      ]
+    },
+    {
+      "goName": "labelAppliedCapabilitiesWire",
+      "tsName": "LabelAppliedCapabilities",
+      "about": "What the person may do with the label on files.",
+      "fields": [
+        {"goName": "CanRead", "jsonName": "canRead", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanApply", "jsonName": "canApply", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanRemove", "jsonName": "canRemove", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelEnabledAppSettingsWire",
+      "tsName": "LabelEnabledAppSettings",
+      "about": "The apps a label can be used in, of which Leafen has the one: DRIVE.",
+      "fields": [
+        {"goName": "EnabledApps", "jsonName": "enabledApps", "goType": "[]labelEnabledAppWire", "tsType": "LabelEnabledApp[]"}
+      ]
+    },
+    {
+      "goName": "labelEnabledAppWire",
+      "tsName": "LabelEnabledApp",
+      "fields": [
+        {"goName": "App", "jsonName": "app", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelLockStatusWire",
+      "tsName": "LabelLockStatus",
+      "about": "Whether it is put on new files by default, and so can't be changed.",
+      "fields": [
+        {"goName": "Locked", "jsonName": "locked", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelSchemaCapabilitiesWire",
+      "tsName": "LabelSchemaCapabilities",
+      "about": "What an administrator may do with a label, a field or an option.",
+      "fields": [
+        {"goName": "CanUpdate", "jsonName": "canUpdate", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanDelete", "jsonName": "canDelete", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanDisable", "jsonName": "canDisable", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanEnable", "jsonName": "canEnable", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelUserInfoWire",
+      "tsName": "LabelUserInfo",
+      "fields": [
+        {"goName": "Person", "jsonName": "person", "goType": "string", "tsType": "string", "about": "people/{id}."}
+      ]
+    },
+    {
+      "goName": "labelAppliedPolicyWire",
+      "tsName": "LabelAppliedPolicy",
+      "fields": [
+        {"goName": "CopyMode", "jsonName": "copyMode", "goType": "string", "tsType": "\"DO_NOT_COPY\" | \"ALWAYS_COPY\" | \"COPY_APPLIABLE\""}
+      ]
+    },
+    {
+      "goName": "labelFieldWire",
+      "tsName": "LabelField",
+      "about": "A field of a label, the values a file's label holds.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "QueryKey", "jsonName": "queryKey", "goType": "string", "tsType": "string", "about": "labels/{id}.{fieldId}, what a search names it by."},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelFieldPropertiesWire", "tsType": "LabelFieldProperties"},
+        {"goName": "Lifecycle", "jsonName": "lifecycle", "goType": "labelLifecycleWire", "tsType": "LabelLifecycle"},
+        {"goName": "DisplayHints", "jsonName": "displayHints", "goType": "labelFieldDisplayHintsWire", "tsType": "LabelFieldDisplayHints"},
+        {"goName": "AppliedCapabilities", "jsonName": "appliedCapabilities", "goType": "labelFieldAppliedCapabilitiesWire", "tsType": "LabelFieldAppliedCapabilities"},
+        {"goName": "SchemaCapabilities", "jsonName": "schemaCapabilities", "goType": "labelSchemaCapabilitiesWire", "tsType": "LabelSchemaCapabilities"},
+        {"goName": "TextOptions", "jsonName": "textOptions", "goType": "*labelTextOptionsWire", "tsType": "LabelTextOptions", "optional": true, "about": "Its type: exactly one of these."},
+        {"goName": "IntegerOptions", "jsonName": "integerOptions", "goType": "*labelIntegerOptionsWire", "tsType": "LabelIntegerOptions", "optional": true},
+        {"goName": "DateOptions", "jsonName": "dateOptions", "goType": "*labelDateOptionsWire", "tsType": "LabelDateOptions", "optional": true},
+        {"goName": "UserOptions", "jsonName": "userOptions", "goType": "*labelUserOptionsWire", "tsType": "LabelUserOptions", "optional": true},
+        {"goName": "SelectionOptions", "jsonName": "selectionOptions", "goType": "*labelSelectionOptionsWire", "tsType": "LabelSelectionOptions", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelFieldPropertiesWire",
+      "tsName": "LabelFieldProperties",
+      "fields": [
+        {"goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string"},
+        {"goName": "Required", "jsonName": "required", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelFieldDisplayHintsWire",
+      "tsName": "LabelFieldDisplayHints",
+      "fields": [
+        {"goName": "Required", "jsonName": "required", "goType": "bool", "tsType": "boolean"},
+        {"goName": "Disabled", "jsonName": "disabled", "goType": "bool", "tsType": "boolean"},
+        {"goName": "HiddenInSearch", "jsonName": "hiddenInSearch", "goType": "bool", "tsType": "boolean"},
+        {"goName": "ShownInApply", "jsonName": "shownInApply", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelFieldAppliedCapabilitiesWire",
+      "tsName": "LabelFieldAppliedCapabilities",
+      "fields": [
+        {"goName": "CanRead", "jsonName": "canRead", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanSearch", "jsonName": "canSearch", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanWrite", "jsonName": "canWrite", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "labelTextOptionsWire",
+      "tsName": "LabelTextOptions",
+      "fields": [
+        {"goName": "MinLength", "jsonName": "minLength", "goType": "int", "tsType": "number"},
+        {"goName": "MaxLength", "jsonName": "maxLength", "goType": "int", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "labelIntegerOptionsWire",
+      "tsName": "LabelIntegerOptions",
+      "fields": [
+        {"goName": "MinValue", "jsonName": "minValue", "goType": "string", "tsType": "string"},
+        {"goName": "MaxValue", "jsonName": "maxValue", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelDateOptionsWire",
+      "tsName": "LabelDateOptions",
+      "fields": [
+        {"goName": "DateFormatType", "jsonName": "dateFormatType", "goType": "string", "tsType": "\"LONG_DATE\" | \"SHORT_DATE\""}
+      ]
+    },
+    {
+      "goName": "labelListOptionsWire",
+      "tsName": "LabelListOptions",
+      "about": "How many values a field takes, where it takes more than one.",
+      "fields": [
+        {"goName": "MaxEntries", "jsonName": "maxEntries", "goType": "int", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "labelUserOptionsWire",
+      "tsName": "LabelUserOptions",
+      "fields": [
+        {"goName": "ListOptions", "jsonName": "listOptions", "goType": "*labelListOptionsWire", "tsType": "LabelListOptions", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelSelectionOptionsWire",
+      "tsName": "LabelSelectionOptions",
+      "fields": [
+        {"goName": "ListOptions", "jsonName": "listOptions", "goType": "*labelListOptionsWire", "tsType": "LabelListOptions", "optional": true},
+        {"goName": "Choices", "jsonName": "choices", "goType": "[]labelChoiceWire", "tsType": "LabelChoice[]"}
+      ]
+    },
+    {
+      "goName": "labelChoiceWire",
+      "tsName": "LabelChoice",
+      "about": "An option of a list field.",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelChoicePropertiesWire", "tsType": "LabelChoiceProperties"},
+        {"goName": "Lifecycle", "jsonName": "lifecycle", "goType": "labelLifecycleWire", "tsType": "LabelLifecycle"},
+        {"goName": "DisplayHints", "jsonName": "displayHints", "goType": "labelChoiceDisplayHintsWire", "tsType": "LabelChoiceDisplayHints"},
+        {"goName": "AppliedCapabilities", "jsonName": "appliedCapabilities", "goType": "labelChoiceAppliedCapabilitiesWire", "tsType": "LabelChoiceAppliedCapabilities"},
+        {"goName": "SchemaCapabilities", "jsonName": "schemaCapabilities", "goType": "labelSchemaCapabilitiesWire", "tsType": "LabelSchemaCapabilities"}
+      ]
+    },
+    {
+      "goName": "labelChoicePropertiesWire",
+      "tsName": "LabelChoiceProperties",
+      "fields": [
+        {"goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string"},
+        {"goName": "BadgeConfig", "jsonName": "badgeConfig", "goType": "*labelBadgeConfigWire", "tsType": "LabelBadgeConfig", "optional": true, "about": "The badge the option is shown as beside a file's name."}
+      ]
+    },
+    {
+      "goName": "labelBadgeConfigWire",
+      "tsName": "LabelBadgeConfig",
+      "fields": [
+        {"goName": "Color", "jsonName": "color", "goType": "labelColorWire", "tsType": "LabelColor"},
+        {"goName": "PriorityOverride", "jsonName": "priorityOverride", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelColorWire",
+      "tsName": "LabelColor",
+      "about": "In parts of 1.",
+      "fields": [
+        {"goName": "Red", "jsonName": "red", "goType": "float64", "tsType": "number"},
+        {"goName": "Green", "jsonName": "green", "goType": "float64", "tsType": "number"},
+        {"goName": "Blue", "jsonName": "blue", "goType": "float64", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "labelChoiceDisplayHintsWire",
+      "tsName": "LabelChoiceDisplayHints",
+      "fields": [
+        {"goName": "Disabled", "jsonName": "disabled", "goType": "bool", "tsType": "boolean"},
+        {"goName": "HiddenInSearch", "jsonName": "hiddenInSearch", "goType": "bool", "tsType": "boolean"},
+        {"goName": "ShownInApply", "jsonName": "shownInApply", "goType": "bool", "tsType": "boolean"},
+        {"goName": "BadgePriority", "jsonName": "badgePriority", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "BadgeColors", "jsonName": "badgeColors", "goType": "*labelBadgeColorsWire", "tsType": "LabelBadgeColors", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelBadgeColorsWire",
+      "tsName": "LabelBadgeColors",
+      "fields": [
+        {"goName": "BackgroundColor", "jsonName": "backgroundColor", "goType": "labelColorWire", "tsType": "LabelColor"},
+        {"goName": "SoloColor", "jsonName": "soloColor", "goType": "labelColorWire", "tsType": "LabelColor"}
+      ]
+    },
+    {
+      "goName": "labelChoiceAppliedCapabilitiesWire",
+      "tsName": "LabelChoiceAppliedCapabilities",
+      "fields": [
+        {"goName": "CanRead", "jsonName": "canRead", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanSearch", "jsonName": "canSearch", "goType": "bool", "tsType": "boolean"},
+        {"goName": "CanSelect", "jsonName": "canSelect", "goType": "bool", "tsType": "boolean"}
+      ]
+    },
+    {
+      "goName": "listLabelsResponseWire",
+      "tsName": "ListLabelsResponse",
+      "about": "The published labels the person may apply or see in Drive, by name; with the administrator's access every one in its place.",
+      "fields": [
+        {"goName": "Labels", "jsonName": "labels", "goType": "[]labelWire", "tsType": "Label[]"}
+      ]
+    },
+    {
+      "goName": "deltaUpdateLabelResponseWire",
+      "tsName": "DeltaUpdateLabelResponse",
+      "about": "What labels.delta answers: what each change says, and the draft as it now is.",
+      "fields": [
+        {"goName": "Responses", "jsonName": "responses", "goType": "[]labelDeltaResponseWire", "tsType": "LabelDeltaResponse[]"},
+        {"goName": "UpdatedLabel", "jsonName": "updatedLabel", "goType": "labelWire", "tsType": "Label"}
+      ]
+    },
+    {
+      "goName": "labelDeltaResponseWire",
+      "tsName": "LabelDeltaResponse",
+      "about": "What one of a delta's changes says, under its name.",
+      "fields": [
+        {"goName": "UpdateLabel", "jsonName": "updateLabel", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "CreateField", "jsonName": "createField", "goType": "*labelFieldCreatedWire", "tsType": "LabelFieldCreated", "optional": true},
+        {"goName": "UpdateField", "jsonName": "updateField", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "UpdateFieldType", "jsonName": "updateFieldType", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "EnableField", "jsonName": "enableField", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "DisableField", "jsonName": "disableField", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "DeleteField", "jsonName": "deleteField", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "CreateSelectionChoice", "jsonName": "createSelectionChoice", "goType": "*labelChoiceCreatedWire", "tsType": "LabelChoiceCreated", "optional": true},
+        {"goName": "UpdateSelectionChoiceProperties", "jsonName": "updateSelectionChoiceProperties", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "EnableSelectionChoice", "jsonName": "enableSelectionChoice", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "DisableSelectionChoice", "jsonName": "disableSelectionChoice", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true},
+        {"goName": "DeleteSelectionChoice", "jsonName": "deleteSelectionChoice", "goType": "*labelDeltaDoneWire", "tsType": "LabelDeltaDone", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelDeltaDoneWire",
+      "tsName": "LabelDeltaDone",
+      "about": "A change done, that says nothing more.",
+      "fields": []
+    },
+    {
+      "goName": "labelFieldCreatedWire",
+      "tsName": "LabelFieldCreated",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Priority", "jsonName": "priority", "goType": "int", "tsType": "number", "about": "Its place among the fields."}
+      ]
+    },
+    {
+      "goName": "labelChoiceCreatedWire",
+      "tsName": "LabelChoiceCreated",
+      "fields": [
+        {"goName": "FieldID", "jsonName": "fieldId", "goType": "string", "tsType": "string"},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelPermissionWire",
+      "tsName": "LabelPermission",
+      "about": "Who reads or applies a label: the organization, a person or a company group.",
+      "fields": [
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "about": "labels/{id}/permissions/{permissionId}."},
+        {"goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"READER\" | \"APPLIER\""},
+        {"goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "string", "optional": true, "about": "audiences/default: the whole organization."},
+        {"goName": "Person", "jsonName": "person", "goType": "string", "tsType": "string", "optional": true, "about": "people/{id}."},
+        {"goName": "Email", "jsonName": "email", "goType": "*string", "tsType": "string", "optional": true, "about": "A person's address, as is the field after it."},
+        {"goName": "LeafenName", "jsonName": "leafenName", "goType": "*string", "tsType": "string", "optional": true},
+        {"goName": "Group", "jsonName": "group", "goType": "string", "tsType": "string", "optional": true, "about": "groups/{id}: a company group."}
+      ]
+    },
+    {
+      "goName": "listLabelPermissionsResponseWire",
+      "tsName": "ListLabelPermissionsResponse",
+      "fields": [
+        {"goName": "LabelPermissions", "jsonName": "labelPermissions", "goType": "[]labelPermissionWire", "tsType": "LabelPermission[]"}
+      ]
+    },
+    {
+      "goName": "labelPropertiesInputWire",
+      "tsName": "LabelPropertiesInput",
+      "fields": [
+        {"goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelCreateWire",
+      "tsName": "LabelCreate",
+      "about": "A new label: a draft, with the fields given.",
+      "fields": [
+        {"goName": "LabelType", "jsonName": "labelType", "goType": "string", "tsType": "string"},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelPropertiesInputWire", "tsType": "LabelPropertiesInput"},
+        {"goName": "LearnMoreURI", "jsonName": "learnMoreUri", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Fields", "jsonName": "fields", "goType": "[]labelFieldInputWire", "tsType": "LabelFieldInput[]", "optional": true},
+        {"goName": "EnabledAppSettings", "jsonName": "enabledAppSettings", "goType": "*labelEnabledAppSettingsWire", "tsType": "LabelEnabledAppSettings", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelRequestWire",
+      "tsName": "LabelRequest",
+      "about": "What a label's custom methods take (labels/{id}:delta, :publish, :disable, :enable, :updateLabelCopyMode, :updateLabelEnabledAppSettings), each its own of these.",
+      "fields": [
+        {"goName": "Requests", "jsonName": "requests", "goType": "[]labelDeltaRequestWire", "tsType": "LabelDeltaRequest[]", "optional": true, "about": "labels.delta's changes, made in turn."},
+        {"goName": "DisabledPolicy", "jsonName": "disabledPolicy", "goType": "labelDisabledPolicyWire", "tsType": "LabelDisabledPolicy", "optional": true, "about": "labels.disable's."},
+        {"goName": "CopyMode", "jsonName": "copyMode", "goType": "string", "tsType": "string", "optional": true, "about": "labels.updateLabelCopyMode's."},
+        {"goName": "EnabledAppSettings", "jsonName": "enabledAppSettings", "goType": "*labelEnabledAppSettingsWire", "tsType": "LabelEnabledAppSettings", "optional": true, "about": "labels.updateLabelEnabledAppSettings'."},
+        {"goName": "Rank", "jsonName": "rank", "goType": "int", "tsType": "number", "optional": true, "about": "Leafen's labels.leafenRank: its place among the labels, the first 1."},
+        {"goName": "UseAdminAccess", "jsonName": "useAdminAccess", "goType": "bool", "tsType": "boolean", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelDeltaRequestWire",
+      "tsName": "LabelDeltaRequest",
+      "about": "One of a delta's changes, of which it names one.",
+      "fields": [
+        {"goName": "UpdateLabel", "jsonName": "updateLabel", "goType": "*labelUpdateWire", "tsType": "LabelUpdate", "optional": true},
+        {"goName": "CreateField", "jsonName": "createField", "goType": "*labelCreateFieldWire", "tsType": "LabelCreateField", "optional": true},
+        {"goName": "UpdateField", "jsonName": "updateField", "goType": "*labelUpdateFieldWire", "tsType": "LabelUpdateField", "optional": true},
+        {"goName": "UpdateFieldType", "jsonName": "updateFieldType", "goType": "*labelUpdateFieldTypeWire", "tsType": "LabelUpdateFieldType", "optional": true},
+        {"goName": "EnableField", "jsonName": "enableField", "goType": "*labelFieldNamedWire", "tsType": "LabelFieldNamed", "optional": true},
+        {"goName": "DisableField", "jsonName": "disableField", "goType": "*labelDisableFieldWire", "tsType": "LabelDisableField", "optional": true},
+        {"goName": "DeleteField", "jsonName": "deleteField", "goType": "*labelFieldNamedWire", "tsType": "LabelFieldNamed", "optional": true},
+        {"goName": "CreateChoice", "jsonName": "createSelectionChoice", "goType": "*labelCreateChoiceWire", "tsType": "LabelCreateChoice", "optional": true},
+        {"goName": "UpdateChoice", "jsonName": "updateSelectionChoiceProperties", "goType": "*labelUpdateChoiceWire", "tsType": "LabelUpdateChoice", "optional": true},
+        {"goName": "EnableChoice", "jsonName": "enableSelectionChoice", "goType": "*labelChoiceNamedWire", "tsType": "LabelChoiceNamed", "optional": true},
+        {"goName": "DisableChoice", "jsonName": "disableSelectionChoice", "goType": "*labelDisableChoiceWire", "tsType": "LabelDisableChoice", "optional": true},
+        {"goName": "DeleteChoice", "jsonName": "deleteSelectionChoice", "goType": "*labelChoiceNamedWire", "tsType": "LabelChoiceNamed", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelUpdateWire",
+      "tsName": "LabelUpdate",
+      "fields": [
+        {"goName": "Mask", "jsonName": "updateMask", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelPropertiesInputWire", "tsType": "LabelPropertiesInput"},
+        {"goName": "LearnMore", "jsonName": "learnMoreUri", "goType": "*string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelCreateFieldWire",
+      "tsName": "LabelCreateField",
+      "fields": [
+        {"goName": "Field", "jsonName": "field", "goType": "labelFieldInputWire", "tsType": "LabelFieldInput"}
+      ]
+    },
+    {
+      "goName": "labelUpdateFieldWire",
+      "tsName": "LabelUpdateField",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Mask", "jsonName": "updateMask", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelFieldPropertiesInputWire", "tsType": "LabelFieldPropertiesInput"}
+      ]
+    },
+    {
+      "goName": "labelUpdateFieldTypeWire",
+      "tsName": "LabelUpdateFieldType",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Text", "jsonName": "textOptions", "goType": "*struct{}", "tsType": "object", "optional": true, "about": "Its type: exactly one of these."},
+        {"goName": "Integer", "jsonName": "integerOptions", "goType": "*struct{}", "tsType": "object", "optional": true},
+        {"goName": "Date", "jsonName": "dateOptions", "goType": "*labelDateOptionsInputWire", "tsType": "LabelDateOptionsInput", "optional": true},
+        {"goName": "Selection", "jsonName": "selectionOptions", "goType": "*labelListInputWire", "tsType": "LabelListInput", "optional": true},
+        {"goName": "User", "jsonName": "userOptions", "goType": "*labelListInputWire", "tsType": "LabelListInput", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelFieldNamedWire",
+      "tsName": "LabelFieldNamed",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelDisableFieldWire",
+      "tsName": "LabelDisableField",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Policy", "jsonName": "disabledPolicy", "goType": "labelDisabledPolicyWire", "tsType": "LabelDisabledPolicy"}
+      ]
+    },
+    {
+      "goName": "labelCreateChoiceWire",
+      "tsName": "LabelCreateChoice",
+      "fields": [
+        {"goName": "FieldID", "jsonName": "fieldId", "goType": "string", "tsType": "string"},
+        {"goName": "Choice", "jsonName": "choice", "goType": "labelChoiceInputWire", "tsType": "LabelChoiceInput"}
+      ]
+    },
+    {
+      "goName": "labelUpdateChoiceWire",
+      "tsName": "LabelUpdateChoice",
+      "fields": [
+        {"goName": "FieldID", "jsonName": "fieldId", "goType": "string", "tsType": "string"},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Mask", "jsonName": "updateMask", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelChoicePropertiesInputWire", "tsType": "LabelChoicePropertiesInput"}
+      ]
+    },
+    {
+      "goName": "labelChoiceNamedWire",
+      "tsName": "LabelChoiceNamed",
+      "fields": [
+        {"goName": "FieldID", "jsonName": "fieldId", "goType": "string", "tsType": "string"},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "labelDisableChoiceWire",
+      "tsName": "LabelDisableChoice",
+      "fields": [
+        {"goName": "FieldID", "jsonName": "fieldId", "goType": "string", "tsType": "string"},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Policy", "jsonName": "disabledPolicy", "goType": "labelDisabledPolicyWire", "tsType": "LabelDisabledPolicy"}
+      ]
+    },
+    {
+      "goName": "labelFieldInputWire",
+      "tsName": "LabelFieldInput",
+      "about": "A new field.",
+      "fields": [
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelFieldPropertiesInputWire", "tsType": "LabelFieldPropertiesInput"},
+        {"goName": "Text", "jsonName": "textOptions", "goType": "*struct{}", "tsType": "object", "optional": true, "about": "Its type: exactly one of these."},
+        {"goName": "Integer", "jsonName": "integerOptions", "goType": "*struct{}", "tsType": "object", "optional": true},
+        {"goName": "Date", "jsonName": "dateOptions", "goType": "*labelDateOptionsInputWire", "tsType": "LabelDateOptionsInput", "optional": true},
+        {"goName": "Selection", "jsonName": "selectionOptions", "goType": "*labelListInputWire", "tsType": "LabelListInput", "optional": true},
+        {"goName": "User", "jsonName": "userOptions", "goType": "*labelListInputWire", "tsType": "LabelListInput", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelFieldPropertiesInputWire",
+      "tsName": "LabelFieldPropertiesInput",
+      "fields": [
+        {"goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string"},
+        {"goName": "Required", "jsonName": "required", "goType": "bool", "tsType": "boolean", "optional": true},
+        {"goName": "Before", "jsonName": "insertBeforeField", "goType": "string", "tsType": "string", "optional": true, "about": "The field it goes before; the end where none."}
+      ]
+    },
+    {
+      "goName": "labelDateOptionsInputWire",
+      "tsName": "LabelDateOptionsInput",
+      "fields": [
+        {"goName": "Format", "jsonName": "dateFormatType", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelListInputWire",
+      "tsName": "LabelListInput",
+      "fields": [
+        {"goName": "ListOptions", "jsonName": "listOptions", "goType": "*labelListOptionsWire", "tsType": "LabelListOptions", "optional": true},
+        {"goName": "Choices", "jsonName": "choices", "goType": "[]labelChoiceInputWire", "tsType": "LabelChoiceInput[]", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelChoiceInputWire",
+      "tsName": "LabelChoiceInput",
+      "fields": [
+        {"goName": "Properties", "jsonName": "properties", "goType": "labelChoicePropertiesInputWire", "tsType": "LabelChoicePropertiesInput"}
+      ]
+    },
+    {
+      "goName": "labelChoicePropertiesInputWire",
+      "tsName": "LabelChoicePropertiesInput",
+      "fields": [
+        {"goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string"},
+        {"goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Before", "jsonName": "insertBeforeChoice", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Badge", "jsonName": "badgeConfig", "goType": "*labelBadgeInputWire", "tsType": "LabelBadgeInput", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelBadgeInputWire",
+      "tsName": "LabelBadgeInput",
+      "fields": [
+        {"goName": "Color", "jsonName": "color", "goType": "labelColorInputWire", "tsType": "LabelColorInput"},
+        {"goName": "Priority", "jsonName": "priorityOverride", "goType": "json.Number", "tsType": "string | number", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelColorInputWire",
+      "tsName": "LabelColorInput",
+      "fields": [
+        {"goName": "Red", "jsonName": "red", "goType": "float64", "tsType": "number", "optional": true},
+        {"goName": "Green", "jsonName": "green", "goType": "float64", "tsType": "number", "optional": true},
+        {"goName": "Blue", "jsonName": "blue", "goType": "float64", "tsType": "number", "optional": true}
+      ]
+    },
+    {
+      "goName": "labelPermissionInputWire",
+      "tsName": "LabelPermissionInput",
+      "about": "Who a label is given to, and how: one of audience, email and group.",
+      "fields": [
+        {"goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"READER\" | \"APPLIER\""},
+        {"goName": "Audience", "jsonName": "audience", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Group", "jsonName": "group", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    }
+  ]
+}

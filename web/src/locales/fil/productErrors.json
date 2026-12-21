@@ -672,6 +672,8 @@
     "currentPasswordNext": "Kung nakalimutan mo ito, mag-logout at i-reset ito mula sa login page.",
     "code": "Mali ang code o nagamit na ito.",
     "codeNext": "Ilagay ang code na ipinapakita ng authenticator app mo ngayon.",
+    "twoStepUnreadable": "Hindi masuri ng server na ito ang mga 2-step code ngayon: nawawala ang settings key nito o hindi ito ang key na ginamit para i-save ang mga ito.",
+    "twoStepUnreadableNext": "Mag-log in gamit ang isang recovery code, o sabihin sa administrator ng server — sinasabi ng leafen lost-settings-key sa server kung ano ang dapat gawin.",
     "recoveryCode": "Mali ang recovery code o nagamit na ito.",
     "recoveryCodeNext": "Ilagay ang recovery code na hindi mo pa nagamit.",
     "accountDeactivated": "Na-disable ng administrator ng server ang account na ito.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Gumamit ng ibang pangalan, o piliin ang opsyon na mayroon na.",
     "optionsInUseLeftOut": "Inaalis ng pagbabagong ito ang mga opsyon na ginagamit ng mga page.",
     "keepOptionsOrDeleteOneByOne": "Panatilihin ang mga opsyon na iyon, o tanggalin ang mga ito nang isa-isa mula sa menu ng bawat opsyon.",
-    "optionsRefusedUntilKeptOrDeleted": "Hindi papayagan ang muling pagsubok nang walang pagbabago dahil sa parehong dahilan."
+    "optionsRefusedUntilKeptOrDeleted": "Hindi papayagan ang muling pagsubok nang walang pagbabago dahil sa parehong dahilan.",
+    "providerEmailUnverified": "Hindi sinasabi ng login provider na verified ang email address na ito.",
+    "providerEmailUnverifiedNext": "Hilingin sa administrator mo na ipadala ito ng provider bilang verified, o idagdag ka sa pamamagitan ng direktoryo ng kumpanya."
   }
 }

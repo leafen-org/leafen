@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-groups",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["GroupChange"], "methods": ["groups.list", "groups.patch"] }
+  ],
+  "methods": [
+    { "goName": "groupsList", "tsName": "list", "name": "groups.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/groups" }, "answer": "Groups" },
+    { "goName": "groupsGet", "tsName": "get", "name": "groups.get", "http": { "method": "GET", "path": "/drive/admin/directory/v1/groups/{groupKey}" }, "answer": "Group" },
+    { "goName": "groupsPatch", "tsName": "patch", "name": "groups.patch", "http": { "method": "PATCH", "path": "/drive/admin/directory/v1/groups/{groupKey}" }, "request": "GroupChange", "answer": "Group" }
+  ],
+  "records": [
+    {
+      "goName": "companyGroupWire",
+      "tsName": "Group",
+      "about": "A company group, which the server keeps, as Google's Directory API answers a\ngroup, with whether people find it, which Google keeps in its Groups Settings\nAPI. It has no address of its own, so a groupKey is its ID. Its fields are in\nthe order the answer writes them, by name.",
+      "fields": [
+        { "goName": "AdminCreated", "jsonName": "adminCreated", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "DirectMembersCount", "jsonName": "directMembersCount", "goType": "int", "tsType": "string", "asString": true },
+        { "goName": "Etag", "jsonName": "etag", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "IncludeInGlobalAddressList", "jsonName": "includeInGlobalAddressList", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#group\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "groupsWire",
+      "tsName": "Groups",
+      "about": "A page of the company's groups (groups.list), by name.",
+      "fields": [
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]companyGroupWire", "tsType": "Group[]" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#groups\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "groupChangeWire",
+      "tsName": "GroupChange",
+      "about": "What is changed of a group here, and alone: whether people find it. Anything\nelse of it is the server's, and is refused.",
+      "fields": [
+        { "goName": "IncludeInGlobalAddressList", "jsonName": "includeInGlobalAddressList", "goType": "*bool", "tsType": "boolean" }
+      ]
+    }
+  ]
+}

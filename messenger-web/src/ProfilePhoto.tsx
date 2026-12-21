@@ -3,7 +3,8 @@
 // as one's messages will show it ("미리보기"); nothing changes until "저장"
 // (users.setPhoto with the square in the picture's own pixels). And "사진
 // 제거"'s question, which puts back the drawn initials (users.deletePhoto).
-// Both are opened by usePhotoWindows, for whichever screen asks.
+// Both are opened by usePhotoWindows, for whichever screen asks — for the
+// photo people of other organizations are shown too (outside).
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
 import { act } from "./act";
@@ -11,6 +12,7 @@ import { callMethod } from "./api";
 import { Confirm, Over } from "./Confirm";
 import * as I from "./icons";
 import { cutInPixels, fitted, middleCut, PhotoCrop, type Cut } from "./PhotoCrop";
+import { PHOTO_MOST_MB } from "./photoMost";
 import { clockShape } from "./myPrefs";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
@@ -34,7 +36,7 @@ function readPicture(file: File): Promise<Chosen | null> {
   });
 }
 
-export function PhotoWindow(o: { t: Words; language: string; me: string; name: string; onClose: () => void; onSaved: () => void }) {
+export function PhotoWindow(o: { t: Words; language: string; me: string; name: string; outside?: boolean; onClose: () => void; onSaved: () => void }) {
   const { t } = o;
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [cut, setCut] = useState<Cut | null>(null);
@@ -68,10 +70,11 @@ export function PhotoWindow(o: { t: Words; language: string; me: string; name: s
     setBusy(true);
     const form = new FormData();
     form.append("image", chosen.file);
+    if (o.outside) form.append("outside", "true");
     for (const [name, value] of Object.entries(cutInPixels(cut, chosen.width, chosen.height, box))) form.append(name, value);
     const answer = await callMethod("users.setPhoto", form);
     setBusy(false);
-    if (!answer.ok) return setWhy(t(answer.error === "too_large" ? "photoTooLarge" : "photoNotImage"));
+    if (!answer.ok) return setWhy(answer.error === "too_large" ? t("photoTooLarge", { size: PHOTO_MOST_MB }) : t("photoNotImage"));
     o.onSaved();
     o.onClose();
   };
@@ -142,7 +145,7 @@ export function PhotoWindow(o: { t: Words; language: string; me: string; name: s
 }
 
 /** "사진 제거": asked first; answered, the drawn initials come back. */
-export function RemovePhoto({ t, onClose, onRemoved }: { t: Words; onClose: () => void; onRemoved: () => void }) {
+export function RemovePhoto({ t, outside, onClose, onRemoved }: { t: Words; outside?: boolean; onClose: () => void; onRemoved: () => void }) {
   return (
     <Confirm
       t={t}
@@ -153,7 +156,7 @@ export function RemovePhoto({ t, onClose, onRemoved }: { t: Words; onClose: () =
       onClose={onClose}
       onYes={() => {
         onClose();
-        void act("users.deletePhoto").then((went) => went && onRemoved());
+        void act("users.deletePhoto", outside ? { outside: "true" } : {}).then((went) => went && onRemoved());
       }}
     />
   );
@@ -161,12 +164,13 @@ export function RemovePhoto({ t, onClose, onRemoved }: { t: Words; onClose: () =
 
 /** The photo windows, opened from any screen: adding one, removing it. */
 export function usePhotoWindows(o: { t: Words; language: string; me: string; name: string; reload: () => void }) {
-  const [open, setOpen] = useState<"" | "add" | "remove">("");
+  const [open, setOpen] = useState<{ what: "add" | "remove"; outside?: boolean } | null>(null);
+  const close = () => setOpen(null);
   const layer =
-    open === "add" ? (
-      <PhotoWindow t={o.t} language={o.language} me={o.me} name={o.name} onClose={() => setOpen("")} onSaved={o.reload} />
-    ) : open === "remove" ? (
-      <RemovePhoto t={o.t} onClose={() => setOpen("")} onRemoved={o.reload} />
+    open?.what === "add" ? (
+      <PhotoWindow t={o.t} language={o.language} me={o.me} name={o.name} outside={open.outside} onClose={close} onSaved={o.reload} />
+    ) : open?.what === "remove" ? (
+      <RemovePhoto t={o.t} outside={open.outside} onClose={close} onRemoved={o.reload} />
     ) : null;
-  return { add: () => setOpen("add"), remove: () => setOpen("remove"), layer };
+  return { add: (outside = false) => setOpen({ what: "add", outside }), remove: (outside = false) => setOpen({ what: "remove", outside }), layer };
 }

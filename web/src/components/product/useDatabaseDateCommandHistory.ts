@@ -1,11 +1,22 @@
 import { useCallback, useRef } from "react";
 import { dropNativeEditorCommand, nativeEditorCommandIsLatest, recordCommittedNativeEditorCommand, recordShownNativeEditorCommand } from "@/components/editor/nativeEditorUndoOwner";
+import { landingNativeEditorCommand } from "@/components/editor/nativeEditorCommandSteps";
+import { newId } from "@/lib/ids";
+import type { GraphOperation } from "@/contentGraph";
 import { peekPageOwningCommands } from "@/components/editor/editorScope";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import type { ProductStatusSink } from "@/lib/productStatus";
 
 /** How long after a move with dates the date command its dates' write brings may still join its step. */
 const DATES_JOIN_MOVE_MS = 5_000;
+
+type DateStep = (forward: boolean) => Promise<boolean>;
+/**
+ * Dates shown moved ahead of their save (recordDatesShown): the rows they
+ * move, the key of the step they are (none once a move's step took them in),
+ * and what lands the date command the save's answer names, or lets it go.
+ */
+type DatesAhead = { rows: ReadonlySet<string>; key: string | null; land(authorityPageId: string, mutationId: string): void; fail(): void };
 
 /**
  * Date commands and a table's changes of values use the same page/principal
@@ -71,19 +82,83 @@ export function useDatabaseDateCommandHistory(input: {
   // A row's move whose dates another write moved at once (a timeline's bar
   // carried along the days and up or down) is one step with the date command
   // that write brings, still the history's latest when it comes, the group and the dates back together.
-  const joining = useRef<{ key: string; until: number; dates: ((forward: boolean) => Promise<boolean>)[] } | null>(null);
+  const joining = useRef<{ key: string; until: number; dates: DateStep[] } | null>(null);
+  // Dates shown moved and not yet answered, oldest first (recordDatesShown), and the step each takes once landed:
+  // its command, read again after it.
+  const ahead = useRef<DatesAhead[]>([]);
+  const stepOf = useRef<WeakMap<DatesAhead, DateStep> | null>(null);
+  stepOf.current ??= new WeakMap();
+  const restoring = (authorityPageId: string, mutationId: string) => (forward: boolean) => latest.current.restore(authorityPageId, mutationId, forward);
   const recordMoveWithDates = useCallback((key: string, step: (forward: boolean) => Promise<boolean>) => {
-    const join = { key, until: Date.now() + DATES_JOIN_MOVE_MS, dates: [] as ((forward: boolean) => Promise<boolean>)[] };
-    joining.current = join;
+    const join = { key, until: Date.now() + DATES_JOIN_MOVE_MS, dates: [] as DateStep[] };
+    // Its dates shown moved a moment before, still the history's latest step, are this step's own.
+    const shown = ahead.current.at(-1);
+    if (shown?.key && isLatestCommand(shown.key)) {
+      const dates = scopes.current.get(shown.key);
+      if (dates) dropNativeEditorCommand(dates, shown.key);
+      shown.key = null;
+      join.dates.push(stepOf.current!.get(shown)!);
+    } else joining.current = join;
     return recordCommand(key, async (forward) => {
       if (!forward) for (const dates of [...join.dates].reverse()) if (!await dates(false)) return false;
       if (!await step(forward)) return false;
       if (forward) for (const dates of join.dates) if (!await dates(true)) return false;
       return true;
     }, false);
-  }, [recordCommand]);
-  const onDateCommand = useCallback((authorityPageId: string, mutationId: string) => {
-    const restore = (forward: boolean) => latest.current.restore(authorityPageId, mutationId, forward);
+  }, [isLatestCommand, recordCommand]);
+  /**
+   * Dates of rows shown moved before their save is answered — a bar moved
+   * or stretched, a card carried to another day, a date cell set — are a
+   * step of the page's ⌘Z from the moment they show: a ⌘Z pressed before the
+   * answer waits for the date command it names and takes it back, the dates
+   * the server moved with them too (a ⌘Z pressed right after a bar's move
+   * took back nothing while the save was on its way, and only a second press
+   * took it back). The step joins a move's carried along the days with it,
+   * as the date command did (recordMoveWithDates). What it gives is called
+   * once the save is answered or refused: a date command not landed by then
+   * — none came, or it was refused — takes the step out again.
+   */
+  const recordDatesShown = useCallback((rowIds: readonly string[]) => {
+    if (!rowIds.length) return undefined;
+    const landing = landingNativeEditorCommand(() => Promise.resolve(true));
+    const entry: DatesAhead = { rows: new Set(rowIds), key: null, land: () => undefined, fail: () => undefined };
+    let landed = false;
+    const joined = async (forward: boolean) => await landing.step(forward) && (!landed || await latest.current.reread());
+    stepOf.current!.set(entry, joined);
+    const join = joining.current;
+    if (join && Date.now() <= join.until && isLatestCommand(join.key)) {
+      joining.current = null;
+      join.dates.push(joined);
+    } else {
+      entry.key = `dates-shown/${newId()}`;
+      if (!recordCommand(entry.key, landing.step, true)) return undefined;
+    }
+    entry.land = (authorityPageId, mutationId) => { landed = true; landing.land(restoring(authorityPageId, mutationId)); };
+    entry.fail = () => {
+      landing.fail();
+      const scope = entry.key && scopes.current.get(entry.key);
+      if (scope) dropNativeEditorCommand(scope, entry.key!);
+    };
+    ahead.current.push(entry);
+    return () => {
+      const index = ahead.current.indexOf(entry);
+      if (index < 0) return;
+      ahead.current.splice(index, 1);
+      entry.fail();
+    };
+  }, [isLatestCommand, recordCommand]);
+  // A save's date command lands the dates shown moved ahead of it whose rows
+  // it writes, the oldest first, and answers the key of the step it is; else
+  // it is a step of its own, or joins a move's.
+  const onDateCommand = useCallback((authorityPageId: string, mutationId: string, operations: readonly GraphOperation[] = []) => {
+    const rowIds = operations.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []);
+    const shown = ahead.current.find((entry) => rowIds.some((id) => entry.rows.has(id)));
+    if (shown) {
+      ahead.current.splice(ahead.current.indexOf(shown), 1);
+      shown.land(authorityPageId, mutationId);
+      return shown.key ?? undefined;
+    }
+    const restore = restoring(authorityPageId, mutationId);
     const join = joining.current;
     joining.current = null;
     if (join && Date.now() <= join.until && isLatestCommand(join.key)) {
@@ -91,11 +166,12 @@ export function useDatabaseDateCommandHistory(input: {
       return;
     }
     recordDateCommand(`${authorityPageId}/${mutationId}`, restore);
+    return undefined;
   }, [isLatestCommand, recordDateCommand]);
   // A step recorded as its edit showed leaves the history when the save is refused, or a notice's button took back what it did (`taken`).
   const dropCommand = useCallback((key: string, taken?: boolean) => {
     const scope = scopes.current.get(key);
     if (scope) dropNativeEditorCommand(scope, key, taken);
   }, []);
-  return { onDateCommand, recordDateCommand, recordValueCommand, recordShownValueCommand, recordMoveWithDates, isLatestCommand, dropCommand };
+  return { onDateCommand, recordDateCommand, recordDatesShown, recordValueCommand, recordShownValueCommand, recordMoveWithDates, isLatestCommand, dropCommand };
 }

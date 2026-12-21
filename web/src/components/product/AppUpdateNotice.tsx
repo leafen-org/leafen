@@ -15,9 +15,10 @@ type RolledBack = { version: string };
  * A newer version the app can't switch to where it runs: a Mac app from its
  * disk image or a translocated copy ("read-only"), the Windows program from
  * inside its zip ("zip"), or either in a folder this user can't change
- * ("locked").
+ * ("locked"); or the Linux app, whose person installs each version themselves
+ * ("by-hand").
  */
-type Unswitchable = Version & { place: "read-only" | "zip" | "locked" };
+type Unswitchable = Version & { place: "read-only" | "zip" | "locked" | "by-hand" };
 
 /** A security release the app's own server found (its daily check), which the app's band speaks for. */
 export type OwnServerSecurityRelease = { version: string };
@@ -36,7 +37,8 @@ async function callUpdater<T>(method: string, ...args: unknown[]): Promise<T> {
  * (a Mac app opened from its disk image, the Windows program run from inside
  * its zip, or either in a folder its user can't change) fetches nothing and
  * says so instead, until closed for this run: move it to Applications, unzip
- * it, or take the new version from its download page. Nothing shows in a
+ * it, or take the new version from its download page — as the Linux app's
+ * person always does, whose app only says one is out. Nothing shows in a
  * browser or on a phone.
  *
  * On the app's own server a security release that server found is this
@@ -122,12 +124,14 @@ export function useAppUpdateNotice(ownServerSecurity: OwnServerSecurityRelease |
     ) };
   }
   if (unswitchable && unswitchable.version !== dismissed) {
-    const text = t(unswitchable.place === "read-only" ? "appUpdate.moveToApplications"
+    const byHand = unswitchable.place === "by-hand";
+    const text = t(byHand ? (unswitchable.security ? "appUpdate.byHandSecurity" : "appUpdate.byHand")
+      : unswitchable.place === "read-only" ? "appUpdate.moveToApplications"
       : unswitchable.place === "zip" ? "appUpdate.insideZip" : "appUpdate.folderLocked", { version: unswitchable.version });
     return { urgent: unswitchable.security, notice: (
       <div className={unswitchable.security ? styles.notice : styles.suggestion} role="status" data-app-update={`unswitchable-${unswitchable.place}`}>
         <span className={styles.text} title={text}>{text}</span>
-        {unswitchable.place === "locked" && (
+        {(byHand || unswitchable.place === "locked") && (
           <button type="button" className={unswitchable.security ? styles.action : styles.suggestionAction}
             onClick={() => { void callUpdater("OpenDownload").catch(() => undefined); }}>
             {t("appUpdate.openDownload")}

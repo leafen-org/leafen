@@ -1,13 +1,18 @@
 // The field a comment or a reply is written in: @ names someone, whom the
-// comment can then be given to as a task; ⌘Enter sends it.
+// comment can then be given to as a task; ⌘Enter sends it. A reply's field
+// stays for the next: its words leave it as they go, so what is typed
+// straight after is the next reply's, and words that didn't go come back to
+// it. One that closes once its words are kept (a new comment, an edit) holds
+// them as they were till then.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { giveWordsBack } from "@leafen/shared-web/wordsBack";
 import { api, type Person } from "../api";
 import { initials } from "../format";
 import { t } from "../i18n";
 import { namedIn } from "./comments";
 
-export function CommentField({ initial = "", placeholder, action, focus = false, tasks = true, onSend, onCancel }: {
-  initial?: string; placeholder: string; action: string; focus?: boolean; tasks?: boolean;
+export function CommentField({ initial = "", placeholder, action, focus = false, tasks = true, stays = false, onSend, onCancel }: {
+  initial?: string; placeholder: string; action: string; focus?: boolean; tasks?: boolean; /** It stays for the next words once these are sent. */ stays?: boolean;
   onSend: (text: string, assignee: string | null) => Promise<boolean>; onCancel: () => void;
 }) {
   const [text, setText] = useState(initial);
@@ -63,9 +68,21 @@ export function CommentField({ initial = "", placeholder, action, focus = false,
     });
   };
   const send = async () => {
-    if (!text.trim() || busy) return;
+    const words = text.trim();
+    if (!words || (busy && !stays)) return;
+    const assignee = given && named.length ? named[0] : null;
+    if (stays) {
+      const going = onSend(words, assignee);
+      setText("");
+      setGiven(false);
+      if (!(await going)) {
+        giveWordsBack(words, setText);
+        if (assignee) setGiven(true);
+      } else if (!field.current?.value.trim()) setOpen(false);
+      return;
+    }
     setBusy(true);
-    const done = await onSend(text.trim(), given && named.length ? named[0] : null);
+    const done = await onSend(words, assignee);
     setBusy(false);
     if (done) {
       setText("");
@@ -80,6 +97,7 @@ export function CommentField({ initial = "", placeholder, action, focus = false,
           ref={field}
           rows={1}
           value={text}
+          readOnly={busy && !stays}
           placeholder={placeholder}
           aria-label={placeholder}
           aria-expanded={people.length > 0}
@@ -143,7 +161,7 @@ export function CommentField({ initial = "", placeholder, action, focus = false,
           >
             {t("dialog.cancel")}
           </button>
-          <button className="pill-button primary" disabled={!text.trim() || busy} onClick={() => void send()}>
+          <button className="pill-button primary" disabled={!text.trim() || (busy && !stays)} onClick={() => void send()}>
             {action}
           </button>
         </div>

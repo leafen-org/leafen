@@ -32,7 +32,7 @@ describe('what the editor keeps', () => {
     context.setDefaultTimeout(seen)
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: server.origin })
     page = await context.newPage()
-    await setUpFromFirstScreen(page, server.origin, 'Owner Person')
+    page = await setUpFromFirstScreen(page, server.origin, 'Owner Person')
     agent = await connectAgent(server)
   })
 

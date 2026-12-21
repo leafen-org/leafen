@@ -3,40 +3,51 @@
 // drives, moving files between people and bringing deleted ones back.
 import { fetchConsole } from "./consoleOpen";
 import { answer } from "../refusals";
+import type { DefaultTemplate, DefaultTemplateList, DefaultTemplateSource } from "../defaultTemplatesWire.generated";
+import type { TemplateCategory, TemplateCategoryName, TemplateList } from "../templatesWire.generated";
+import type { OutsideEditor, OutsideEditorChange, OutsideEditorList } from "../outsideEditorsWire.generated";
+import type { StorageUse, StorageUser, StorageUserList } from "../storageWire.generated";
+import type { AdminSharedDrive, AdminSharedDriveList, MembershipMove } from "../adminDrivesWire.generated";
+import type { DataTransfer, DataTransferInsert } from "../transfersWire.generated";
+import type { LogActivities, LogActivity, LogEvent } from "../logWire.generated";
+import type { Restored, RestoreSpan } from "../restoreWire.generated";
+import type { EffectiveSetting, EffectiveSettings, GroupPriorities, Policy as PolicyWire, PolicyChange, PolicyList } from "../policiesWire.generated";
+import type { Customer, CustomerChange } from "../customersWire.generated";
+import type { Domains } from "../domainsWire.generated";
+import type { OrgUnit as OrgUnitWire, OrgUnitChange, OrgUnits } from "../orgunitsWire.generated";
+import type { User, UserChange, Users } from "../usersWire.generated";
+import type { Group, GroupChange, Groups } from "../groupsWire.generated";
+import type { Member, Members } from "../membersWire.generated";
+import type { Overview as OverviewWire } from "../overviewWire.generated";
+import type { AllowlistedDomains } from "../allowlistedDomainsWire.generated";
+import type { CustomDirectory as CustomDirectoryWire, CustomDirectoryChange, CustomDirectoryList } from "../customDirectoriesWire.generated";
+import type {
+  AudienceMember as AudienceMemberWire, TargetAudience as TargetAudienceWire, TargetAudienceChange, TargetAudienceList,
+} from "../targetAudiencesWire.generated";
 
 const directory = "/drive/admin/directory/v1";
 const leafen = "/drive/admin/leafen/v1";
 
-export type OrgUnit = { name: string; description: string; orgUnitPath: string; orgUnitId: string; parentOrgUnitId?: string };
-export type AdminUser = {
-  id: string; primaryEmail: string; name: { fullName: string }; orgUnitPath: string; suspended: boolean; isAdmin: boolean; creationTime: string;
-  emails?: { address: string; primary?: boolean; verified: boolean }[];
-  thumbnailPhotoUrl?: string; includeInGlobalAddressList: boolean;
-  organizations?: { title?: string; department?: string; costCenter?: string; name?: string }[];
-  relations?: { type: string; value: string }[];
-  externalIds?: { type: string; value: string }[];
-};
+export type OrgUnit = OrgUnitWire;
+export type AdminUser = User;
 /** A company group, which the server keeps; members aside, only whether people find it changes here. */
-export type AdminGroup = { id: string; name: string; directMembersCount: string; includeInGlobalAddressList: boolean };
-export type AdminMember = { id: string; name: string; email: string; status: "ACTIVE" | "SUSPENDED" };
-export type CustomDirectory = { id: string; name: string; groupIds: string[] };
+export type AdminGroup = Group;
+export type AdminMember = Member;
+export type CustomDirectory = CustomDirectoryWire;
 /** People and groups a file is shared with all at once; `everyone` is the whole organization's, which there always is. */
-export type TargetAudience = { id: string; name: string; description: string; domain: string; everyone: boolean; directMembersCount: number };
-export type AudienceMember = { type: "USER" | "GROUP"; id: string; name: string; email?: string };
+export type TargetAudience = Omit<TargetAudienceWire, "members">;
+export type AudienceMember = AudienceMemberWire;
 /** One act of an administrator's, as Google's admin log events name it, with what it names. */
-export type AdminAct = { type: string; name: string; parameters: { name: string; value: string }[] };
+export type AdminAct = LogEvent;
 /** An event of the administrators' log: who did it, themselves (USER), by a key of theirs (KEY) or through an app (its ID). */
-export type AdminActivity = { id: { time: string; uniqueQualifier: string }; actor: { callerType: string; email: string; profileId: string; displayName: string }; events: AdminAct[] };
-export type Overview = { users: number; suspendedUsers: number; groups: number; usersByOrgUnit: Record<string, number> };
-export type UserStorage = { userId: string; displayName: string; emailAddress: string; photoLink?: string; usageBytes: number; itemCount: number; limitBytes?: number };
+export type AdminActivity = LogActivity;
+export type Overview = OverviewWire;
+export type UserStorage = StorageUser;
 /** A setting set on a unit, or on a group where `group` names one; of one setting's, the highest `sortOrder` that reaches a person is theirs. */
-export type Policy = { name: string; policyQuery: { orgUnit: string; group?: string; sortOrder: number }; setting: { type: string; value: Record<string, unknown> } };
+export type Policy = PolicyWire;
 /** What a person goes by for a setting, and the unit or group it is set on, neither for a default. */
-export type Effective = { type: string; value: Record<string, unknown>; orgUnit?: string; group?: string };
-export type AdminDrive = {
-  id: string; name: string; orgUnitId: string; orgUnitPath: string; status: "ACTIVE" | "DELETED";
-  createdTime: string; createdBy: string; usageBytes: number; itemCount: number; limitBytes?: number; deletedTime?: string;
-};
+export type Effective = EffectiveSetting;
+export type AdminDrive = AdminSharedDrive;
 
 export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetchConsole(path, {
@@ -50,16 +61,16 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
 const quoted = (value: string) => `'${value.replace(/([\\'])/g, "\\$1")}'`;
 
 export const adminApi = {
-  customer: () => call<{ id: string; postalAddress: { organizationName: string } }>(`${directory}/customers/my_customer`),
+  customer: () => call<Customer>(`${directory}/customers/my_customer`),
   renameOrganization: (organizationName: string) =>
-    call(`${directory}/customers/my_customer`, { method: "PATCH", body: JSON.stringify({ postalAddress: { organizationName } }) }),
+    call<Customer>(`${directory}/customers/my_customer`, { method: "PATCH", body: JSON.stringify({ postalAddress: { organizationName } } satisfies CustomerChange) }),
   /** The domains the organization's people are at, its primary one first. */
-  domains: () => call<{ domains?: { domainName: string }[] }>(`${directory}/customer/my_customer/domains`).then((list) => (list.domains ?? []).map((one) => one.domainName)),
+  domains: () => call<Domains>(`${directory}/customer/my_customer/domains`).then((list) => (list.domains ?? []).map((one) => one.domainName)),
   root:() => call<OrgUnit>(`${directory}/customer/my_customer/orgunits/%2F`),
-  units: () => call<{ organizationUnits: OrgUnit[] }>(`${directory}/customer/my_customer/orgunits?type=all`).then((list) => list.organizationUnits),
+  units: () => call<OrgUnits>(`${directory}/customer/my_customer/orgunits?type=all`).then((list) => list.organizationUnits),
   createUnit: (name: string, parentOrgUnitId: string, description: string) =>
-    call<OrgUnit>(`${directory}/customer/my_customer/orgunits`, { method: "POST", body: JSON.stringify({ name, parentOrgUnitId, description }) }),
-  updateUnit: (unitId: string, change: { name?: string; description?: string; parentOrgUnitId?: string }) =>
+    call<OrgUnit>(`${directory}/customer/my_customer/orgunits`, { method: "POST", body: JSON.stringify({ name, parentOrgUnitId, description } satisfies OrgUnitChange) }),
+  updateUnit: (unitId: string, change: Pick<OrgUnitChange, "name" | "description" | "parentOrgUnitId">) =>
     call<OrgUnit>(`${directory}/customer/my_customer/orgunits/${encodeURIComponent(unitId)}`, { method: "PATCH", body: JSON.stringify(change) }),
   deleteUnit: (unitId: string) => call(`${directory}/customer/my_customer/orgunits/${encodeURIComponent(unitId)}`, { method: "DELETE" }),
   overview: () => call<Overview>(`${leafen}/overview`),
@@ -67,14 +78,14 @@ export const adminApi = {
   users: (wanted: { text?: string; fields?: Record<string, string>; orgUnitPath?: string; pageToken?: string; most: number }) => {
     const query = [wanted.text && quoted(wanted.text), ...Object.entries(wanted.fields ?? {}).map(([field, value]) => `${field}:${quoted(value)}`),
       wanted.orgUnitPath && `orgUnitPath=${quoted(wanted.orgUnitPath)}`].filter(Boolean).join(" ");
-    return call<{ users: AdminUser[]; nextPageToken?: string }>(
+    return call<Users>(
       `${directory}/users?${new URLSearchParams({ customer: "my_customer", maxResults: String(wanted.most), query, pageToken: wanted.pageToken ?? "" })}`);
   },
   user: (userId: string) => call<AdminUser>(`${directory}/users/${encodeURIComponent(userId)}`),
   showUser: (userId: string, includeInGlobalAddressList: boolean) =>
-    call<AdminUser>(`${directory}/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify({ includeInGlobalAddressList }) }),
+    call<AdminUser>(`${directory}/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify({ includeInGlobalAddressList } satisfies UserChange) }),
   groups: (wanted: { text?: string; userKey?: string; pageToken?: string; most: number }) =>
-    call<{ groups: AdminGroup[]; nextPageToken?: string }>(`${directory}/groups?${new URLSearchParams({
+    call<Groups>(`${directory}/groups?${new URLSearchParams({
       customer: "my_customer", maxResults: String(wanted.most), query: wanted.text ? quoted(wanted.text) : "", pageToken: wanted.pageToken ?? "",
       ...(wanted.userKey ? { userKey: wanted.userKey } : {}) })}`),
   /** Every company group, in order. */
@@ -89,103 +100,107 @@ export const adminApi = {
   },
   group: (groupId: string) => call<AdminGroup>(`${directory}/groups/${encodeURIComponent(groupId)}`),
   showGroup: (groupId: string, includeInGlobalAddressList: boolean) =>
-    call<AdminGroup>(`${directory}/groups/${encodeURIComponent(groupId)}`, { method: "PATCH", body: JSON.stringify({ includeInGlobalAddressList }) }),
+    call<AdminGroup>(`${directory}/groups/${encodeURIComponent(groupId)}`, { method: "PATCH", body: JSON.stringify({ includeInGlobalAddressList } satisfies GroupChange) }),
   members: (groupId: string, pageToken: string, most: number) =>
-    call<{ members: AdminMember[]; nextPageToken?: string }>(
+    call<Members>(
       `${directory}/groups/${encodeURIComponent(groupId)}/members?${new URLSearchParams({ maxResults: String(most), pageToken })}`),
-  customDirectories: () => call<{ customDirectories: CustomDirectory[] }>(`${leafen}/customDirectories`).then((list) => list.customDirectories),
-  putCustomDirectory: (custom: { id?: string; name: string; groupIds: string[] }) =>
+  customDirectories: () => call<CustomDirectoryList>(`${leafen}/customDirectories`).then((list) => list.customDirectories),
+  putCustomDirectory: (custom: { id?: string } & CustomDirectoryChange) =>
     call<CustomDirectory>(`${leafen}/customDirectories${custom.id ? `/${encodeURIComponent(custom.id)}` : ""}`,
-      { method: custom.id ? "PUT" : "POST", body: JSON.stringify({ name: custom.name, groupIds: custom.groupIds }) }),
+      { method: custom.id ? "PUT" : "POST", body: JSON.stringify({ name: custom.name, groupIds: custom.groupIds } satisfies CustomDirectoryChange) }),
   deleteCustomDirectory: (id: string) => call(`${leafen}/customDirectories/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  audiences: () => call<{ targetAudiences: TargetAudience[] }>(`${leafen}/targetAudiences`).then((list) => list.targetAudiences),
+  audiences: () => call<TargetAudienceList>(`${leafen}/targetAudiences`).then((list) => list.targetAudiences),
   audience: (id: string) => call<TargetAudience & { members: AudienceMember[] }>(`${leafen}/targetAudiences/${encodeURIComponent(id)}`),
   putAudience: (audience: { id?: string; name: string; description: string; members: AudienceMember[] }) =>
     call<TargetAudience & { members: AudienceMember[] }>(`${leafen}/targetAudiences${audience.id ? `/${encodeURIComponent(audience.id)}` : ""}`, {
       method: audience.id ? "PUT" : "POST", body: JSON.stringify({
         name: audience.name, description: audience.description, userKeys: audience.members.filter((member) => member.type === "USER").map((member) => member.id),
         groupIds: audience.members.filter((member) => member.type === "GROUP").map((member) => member.id),
-      }),
+      } satisfies TargetAudienceChange),
     }),
   deleteAudience: (id: string) => call(`${leafen}/targetAudiences/${encodeURIComponent(id)}`, { method: "DELETE" }),
   /** A log, the newest first: the administrators' (admin), what was done with files (drive) or what the data protection rules did (rules), everyone's (userKey "all") or one person's. */
   log: (application: "admin" | "drive" | "rules", { userKey, most, ...wanted }: { userKey: string; most: number } & Record<string, string | number>) => {
     const asked = Object.entries({ ...wanted, maxResults: most }).filter(([, value]) => value).map(([name, value]) => [name, String(value)]);
-    return call<{ items: AdminActivity[]; nextPageToken?: string }>(
+    return call<LogActivities>(
       `/drive/admin/reports/v1/activity/users/${encodeURIComponent(userKey)}/applications/${application}?${new URLSearchParams(asked)}`);
   },
-  storage: () => call<{ usageBytes: number; userBytes: number; sharedDriveBytes: number }>(`${leafen}/storage`),
+  storage: () => call<StorageUse>(`${leafen}/storage`),
   /** People by what their files take, the most first. */
   busiestUsers: (pageToken: string, most: number) =>
-    call<{ users: UserStorage[]; nextPageToken?: string }>(`${leafen}/storage/users?${new URLSearchParams({ maxResults: String(most), pageToken })}`),
+    call<StorageUserList>(`${leafen}/storage/users?${new URLSearchParams({ maxResults: String(most), pageToken })}`),
   storageOf: (userIds: string[]) =>
-    call<{ users: UserStorage[] }>(`${leafen}/storage/users?${new URLSearchParams(userIds.map((id) => ["userId", id]))}`).then((list) => list.users),
+    call<StorageUserList>(`${leafen}/storage/users?${new URLSearchParams(userIds.map((id) => ["userId", id]))}`).then((list) => list.users),
   moveUser: (userId: string, orgUnitPath: string) =>
-    call(`${directory}/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify({ orgUnitPath }) }),
-  policies: () => call<{ policies: Policy[]; defaults: Record<string, Record<string, unknown>> }>("/drive/v1/policies"),
+    call<AdminUser>(`${directory}/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify({ orgUnitPath } satisfies UserChange) }),
+  policies: () => call<PolicyList>("/drive/v1/policies"),
   setPolicy: (unitId: string, type: string, value: Record<string, unknown>) =>
     call<Policy>("/drive/v1/policies", {
-      method: "POST", body: JSON.stringify({ policyQuery: { orgUnit: `orgUnits/${unitId}` }, setting: { type: `settings/${type}`, value } }),
+      method: "POST", body: JSON.stringify({ policyQuery: { orgUnit: `orgUnits/${unitId}` }, setting: { type: `settings/${type}`, value } } satisfies PolicyChange),
     }),
   setGroupPolicy: (groupId: string, type: string, value: Record<string, unknown>) =>
     call<Policy>("/drive/v1/policies", {
-      method: "POST", body: JSON.stringify({ policyQuery: { group: `groups/${groupId}` }, setting: { type: `settings/${type}`, value } }),
+      method: "POST", body: JSON.stringify({ policyQuery: { group: `groups/${groupId}` }, setting: { type: `settings/${type}`, value } } satisfies PolicyChange),
     }),
   /** Puts the groups a setting is set on in an order, the first the one that wins. */
-  placeGroups: (type: string, groups: string[]) => call(`${leafen}/groupPriorities`, { method: "PUT", body: JSON.stringify({ type: `settings/${type}`, groups }) }),
+  placeGroups: (type: string, groups: string[]) => call(`${leafen}/groupPriorities`, { method: "PUT", body: JSON.stringify({ type: `settings/${type}`, groups } satisfies GroupPriorities) }),
   effective: (userId: string) =>
-    call<{ settings: Effective[] }>(`${leafen}/effectiveSettings?userKey=${encodeURIComponent(userId)}`).then((answer) => answer.settings),
+    call<EffectiveSettings>(`${leafen}/effectiveSettings?userKey=${encodeURIComponent(userId)}`).then((answer) => answer.settings),
   inherit: (name: string) => call(`/drive/v1/${name}`, { method: "DELETE" }),
-  allowlist: () => call<{ domains: string[] }>(`${leafen}/allowlistedDomains`).then((list) => list.domains),
-  setAllowlist: (domains: string[]) => call<{ domains: string[] }>(`${leafen}/allowlistedDomains`, { method: "PUT", body: JSON.stringify({ domains }) }),
-  drives: () => call<{ sharedDrives: AdminDrive[] }>(`${leafen}/sharedDrives`).then((list) => list.sharedDrives),
+  allowlist: () => call<AllowlistedDomains>(`${leafen}/allowlistedDomains`).then((list) => list.domains),
+  setAllowlist: (domains: string[]) =>
+    call<AllowlistedDomains>(`${leafen}/allowlistedDomains`, { method: "PUT", body: JSON.stringify({ domains } satisfies AllowlistedDomains) }),
+  drives: () => call<AdminSharedDriveList>(`${leafen}/sharedDrives`).then((list) => list.sharedDrives),
   /** The shared drives a person is a member of, themselves or through a group. */
-  drivesOf: (userKey: string) => call<{ sharedDrives: AdminDrive[] }>(`${leafen}/sharedDrives?${new URLSearchParams({ userKey })}`).then((list) => list.sharedDrives),
+  drivesOf: (userKey: string) => call<AdminSharedDriveList>(`${leafen}/sharedDrives?${new URLSearchParams({ userKey })}`).then((list) => list.sharedDrives),
   moveDrive: (driveId: string, fromUnit: string, toUnit: string) =>
     call(`/drive/v1/orgUnits/${encodeURIComponent(fromUnit)}/memberships/shared_drive;${encodeURIComponent(driveId)}:move`, {
-      method: "POST", body: JSON.stringify({ customer: "customers/my_customer", destinationOrgUnit: `orgUnits/${toUnit}` }),
+      method: "POST", body: JSON.stringify({ customer: "customers/my_customer", destinationOrgUnit: `orgUnits/${toUnit}` } satisfies MembershipMove),
     }),
   deleteDrive: (driveId: string) =>
     call(`/drive/v3/drives/${encodeURIComponent(driveId)}?useDomainAdminAccess=true&allowItemDeletion=true`, { method: "DELETE" }),
   restoreDrive: (driveId: string) => call(`${leafen}/sharedDrives/${encodeURIComponent(driveId)}:restore`, { method: "POST" }),
   transfer: (oldOwnerUserId: string, newOwnerUserId: string) =>
-    call<{ overallTransferStatusCode: string; leafenFilesTransferred?: number }>("/drive/admin/datatransfer/v1/transfers", {
-      method: "POST", body: JSON.stringify({ oldOwnerUserId, newOwnerUserId, applicationDataTransfers: [{ applicationId: "drive" }] }),
+    call<DataTransfer>("/drive/admin/datatransfer/v1/transfers", {
+      method: "POST", body: JSON.stringify({ oldOwnerUserId, newOwnerUserId, applicationDataTransfers: [{ applicationId: "drive" }] } satisfies DataTransferInsert),
     }),
   restoreUser: (userId: string, from: string, to: string) =>
-    call<{ restored: number }>(`${leafen}/users/${encodeURIComponent(userId)}:restoreData`, { method: "POST", body: JSON.stringify({ from, to }) }),
+    call<Restored>(`${leafen}/users/${encodeURIComponent(userId)}:restoreData`, { method: "POST", body: JSON.stringify({ from, to } satisfies RestoreSpan) }),
   restoreDriveData: (driveId: string, from: string, to: string) =>
-    call<{ restored: number }>(`${leafen}/sharedDrives/${encodeURIComponent(driveId)}/data:restore`, { method: "POST", body: JSON.stringify({ from, to }) }),
+    call<Restored>(`${leafen}/sharedDrives/${encodeURIComponent(driveId)}/data:restore`, { method: "POST", body: JSON.stringify({ from, to } satisfies RestoreSpan) }),
 };
 
-export type TemplateCategory = { id: string; name: string; builtIn: boolean };
+export type { TemplateCategory };
 
 /** The organization's template gallery's categories (internal/drive/v3/templates.go). */
 export const templateCategories = {
-  list: () => call<{ categories: TemplateCategory[] }>("/drive/v3/templates?fields=categories").then((answer) => answer.categories),
-  create: (name: string) => call("/drive/v3/templateCategories", { method: "POST", body: JSON.stringify({ name }) }),
-  rename: (id: string, name: string) => call(`/drive/v3/templateCategories/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+  list: () => call<Pick<TemplateList, "categories">>("/drive/v3/templates?fields=categories").then((answer) => answer.categories),
+  create: (name: string) => call("/drive/v3/templateCategories", { method: "POST", body: JSON.stringify({ name } satisfies TemplateCategoryName) }),
+  rename: (id: string, name: string) =>
+    call(`/drive/v3/templateCategories/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ name } satisfies TemplateCategoryName) }),
   remove: (id: string, moveTo: string) =>
     call(`/drive/v3/templateCategories/${encodeURIComponent(id)}${moveTo && `?moveTo=${encodeURIComponent(moveTo)}`}`, { method: "DELETE" }),
 };
 
 /** A default template (internal/drive/v3/default_templates.go): the copy people see, and the file it was made of while it is there. */
-export type DefaultTemplate = { id: string; name: string; fileId: string; changedSince: boolean; source?: { id: string; name: string } };
+export type { DefaultTemplate };
 
 export const defaultTemplates = {
-  list: () => call<{ defaultTemplates: DefaultTemplate[] }>("/drive/v3/defaultTemplates").then((answer) => answer.defaultTemplates),
-  publish: (fileId: string) => call<DefaultTemplate>("/drive/v3/defaultTemplates", { method: "POST", body: JSON.stringify({ fileId }) }),
+  list: () => call<DefaultTemplateList>("/drive/v3/defaultTemplates").then((answer) => answer.defaultTemplates),
+  publish: (fileId: string) => call<DefaultTemplate>("/drive/v3/defaultTemplates", { method: "POST", body: JSON.stringify({ fileId } satisfies DefaultTemplateSource) }),
   sync: (id: string) => call<DefaultTemplate>(`/drive/v3/defaultTemplates/${encodeURIComponent(id)}/sync`, { method: "POST" }),
 };
 
-/** An editor outside Leafen, as the console keeps it (internal/drive/v3/outside_editors.go). */
-export type OutsideEditorSetting = {
-  id: string; name: string; address: string; serverAddress: string; kinds: string[]; fileExtensions: string[]; reachable: boolean; problem?: string;
-};
+/** An editor outside Leafen, as the console keeps it: an administrator is answered its server too. */
+export type OutsideEditorSetting = Pick<OutsideEditor, "id" | "name" | "fileExtensions" | "problem">
+  & Required<Pick<OutsideEditor, "address" | "serverAddress" | "kinds" | "reachable">>;
 
 export const outsideEditors = {
-  list: (check: boolean) => call<{ outsideEditors: OutsideEditorSetting[] }>(`/drive/v3/outsideEditors${check ? "?check=true" : ""}`).then((answer) => answer.outsideEditors),
+  list: (check: boolean) =>
+    call<OutsideEditorList>(`/drive/v3/outsideEditors${check ? "?check=true" : ""}`).then((answer) => answer.outsideEditors as OutsideEditorSetting[]),
   save: ({ id, name, address, serverAddress, kinds }: OutsideEditorSetting) =>
-    call(`/drive/v3/outsideEditors${id && `/${encodeURIComponent(id)}`}`, { method: id ? "PATCH" : "POST", body: JSON.stringify({ name, address, serverAddress, kinds }) }),
+    call(`/drive/v3/outsideEditors${id && `/${encodeURIComponent(id)}`}`, {
+      method: id ? "PATCH" : "POST", body: JSON.stringify({ name, address, serverAddress, kinds } satisfies OutsideEditorChange),
+    }),
   remove: (id: string) => call(`/drive/v3/outsideEditors/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

@@ -377,8 +377,9 @@ func createMCPPagesIn(
 	for index := range said {
 		output.said(index, said[index])
 	}
-	err = app.RunInTransaction(func(txApp core.App) error {
+	create := func(txApp core.App) error {
 		defer namePageHistoryConnection(txApp, ctx)()
+		output.Pages = output.Pages[:0]
 		now := time.Now().UTC().UnixMilli()
 		for index, admissionInput := range admissions {
 			admissionInput.Place.After = mcpPageMadeBefore(output.Pages)
@@ -413,8 +414,9 @@ func createMCPPagesIn(
 			})
 		}
 		return nil
-	})
-	if err != nil {
+	}
+	// A commit that failed is asked about by the pages' request IDs (transaction_outcome.go).
+	if err := onceMoreWhenUnsure(func() error { return app.RunInTransaction(create) }); err != nil {
 		failure := &mcpPageCreationFailure{}
 		if errors.As(err, &failure) {
 			return nil, notionMCPCreatePagesOutput{}, mcpPageCreationError(nil, failure.status)

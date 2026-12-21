@@ -24,6 +24,7 @@
   "shortcutModifierMac": "O atalho tem de incluir Option, Control ou Command.",
   "shortcutModifierWindows": "O atalho tem de incluir Control ou Alt.",
   "shortcutTaken": "{{shortcut}} já está em uso",
+  "shortcutRefusedLinux": "Não é possível usar {{shortcut}}: outra aplicação já o utiliza ou este ambiente de trabalho não o atribuiu ao Leafen. Escolha outro atalho ou abra a pesquisa a partir do ícone do Leafen na área de notificação.",
   "failed": "Não foi possível alterar a definição. Tente novamente.",
   "finishSkipped": "Concluir o que foi ignorado na instalação",
   "finishSkippedSection": "Instalação",

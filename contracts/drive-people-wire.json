@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-people",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["people.list"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "peopleList", "tsName": "list", "name": "people.list", "http": { "method": "GET", "path": "/drive/v3/people" }, "answer": "PersonList" }
+  ],
+  "records": [
+    {
+      "goName": "personListWire",
+      "tsName": "PersonList",
+      "about": "The people a person may share with, by the beginning of a word of their\nname or of an address — Leafen's resource beside Google's, for the share\ndialog's suggestions —, and the company's groups beside them once\nsomething is typed. Before anything is typed they are suggestions, which\nthe organization may turn off: none then, and no groups.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#personList\"" },
+        { "goName": "People", "jsonName": "people", "goType": "[]personWire", "tsType": "Person[]" },
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]groupWire", "tsType": "Group[]", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "personWire",
+      "tsName": "Person",
+      "about": "Someone of the organization the person finds; one with no address is\npicked by their account.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#person\"" },
+        { "goName": "PermissionID", "jsonName": "permissionId", "goType": "string", "tsType": "string" },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string" },
+        { "goName": "PhotoLink", "jsonName": "photoLink", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "groupWire",
+      "tsName": "Group",
+      "about": "One of the company's groups, by name: a share with one names it by its\nID.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#group\"" },
+        { "goName": "GroupID", "jsonName": "groupId", "goType": "string", "tsType": "string" },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" }
+      ]
+    }
+  ]
+}

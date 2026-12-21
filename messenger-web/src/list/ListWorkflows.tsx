@@ -3,10 +3,12 @@
 // summary of what falls due, a channel told of changed items, the reader
 // told in their activity, a form that adds items, and one that tells a
 // channel too. "설정" makes the workflow for this list and opens it in the
-// builder, where what only its maker can say (which channel) is filled in.
+// builder, where what only its maker can say (which channel) is filled in;
+// "자세히 알아보기" leads to the guide's workflows.
 import { useState } from "react";
 
 import { Over } from "../Confirm";
+import { GuideLink } from "../guide";
 import * as I from "../icons";
 import type { Word, Words } from "../words";
 import { newID, type Definition, type Step } from "../workflow/model";
@@ -14,13 +16,14 @@ import { useList } from "./Cell";
 import { primaryOf, type Column } from "./model";
 
 type Starter = { key: string; title: Word; about: Word; make: (t: Words, made: Made) => Definition };
-type Made = { list: string; title: string; name: Column; me: string };
+type Made = { list: string; title: string; name: Column; me: string; column?: string };
 
 const line = (...elements: unknown[]) => [{ type: "rich_text", elements: [{ type: "rich_text_section", elements }] }];
 const words = (text: string) => ({ type: "text", text });
 const value = (name: string, label: string) => ({ type: "variable", name, label });
 const daily = () => ({ type: "schedule" as const, start: "", tz: Intl.DateTimeFormat().resolvedOptions().timeZone, every: "daily" });
-const changed = (list: string) => ({ type: "list_item" as const, list, on: "updated" });
+// Changed items, or those whose field changed (a field's "필드가 변경되면 알림").
+const changed = (made: Made) => ({ type: "list_item" as const, list: made.list, on: "updated", ...(made.column ? { column: made.column } : {}) });
 
 // A form asking for an item's name, and the step adding it to the list.
 function form(made: Made): Step[] {
@@ -44,13 +47,13 @@ const STARTERS: Starter[] = [
   {
     key: "channel", title: "listWfChannel", about: "listWfChannelAbout",
     make: (t, made) => ({
-      trigger: changed(made.list),
+      trigger: changed(made),
       steps: [{ id: newID("s"), type: "send_channel", inputs: { channel: "", message: line(value("trigger.user", t("wfWhoChanged")), words(` ${t("listWfChanged")} `), value("trigger.item", t("wfItem"))) } }],
     }),
   },
   {
     key: "notify", title: "listWfNotify", about: "listWfNotifyAbout",
-    make: (_, made) => ({ trigger: changed(made.list), steps: [{ id: newID("s"), type: "list_notify", inputs: { list: made.list, item: "{{trigger.item}}", users: [made.me], message: "" } }] }),
+    make: (_, made) => ({ trigger: changed(made), steps: [{ id: newID("s"), type: "list_notify", inputs: { list: made.list, item: "{{trigger.item}}", users: [made.me], message: "" } }] }),
   },
   { key: "form", title: "listWfForm", about: "listWfFormAbout", make: (_, made) => ({ trigger: { type: "link" }, steps: form(made) }) },
   {
@@ -62,6 +65,15 @@ const STARTERS: Starter[] = [
     },
   },
 ];
+
+/** A list's workflow made from one of its starters ("channel": a channel told
+ * of changed items, "notify": the reader told in their activity), as a
+ * field's "필드가 변경되면 알림" asks for that field: its ID, or "". */
+export async function startListWorkflow(t: Words, key: "channel" | "notify", made: Made): Promise<string> {
+  const one = STARTERS.find((starter) => starter.key === key)!;
+  const { makeWorkflow } = await import("../workflow/Builder");
+  return makeWorkflow(t(one.title), one.make(t, made), t(one.about));
+}
 
 export function ListWorkflows(props: { id: string; title: string; columns: Column[]; onBuild: (workflow: string) => void; onClose: () => void }) {
   const list = useList();
@@ -103,6 +115,7 @@ export function ListWorkflows(props: { id: string; title: string; columns: Colum
         <button type="button" className="m-plain m-list-wf-own" disabled={going !== ""} onClick={() => void import("../workflow/Builder").then(({ makeWorkflow }) => makeWorkflow(t("wfUntitled"))).then((id) => id && (props.onClose(), props.onBuild(id)))}>
           {t("listWfOwn")}
         </button>
+        <GuideLink to="workflows" marked>{t("learnMore")}</GuideLink>
       </div>
     </Over>
   );

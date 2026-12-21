@@ -1,16 +1,18 @@
 # Development
 
 Leafen's production artifact is one Go program with an embedded React bundle:
-the desktop app on macOS and Windows, and its server alone (`cmd/leafen`) in
-Docker and on Linux, which has no desktop app.
+the desktop app on macOS, Windows and Linux, and its server alone
+(`cmd/leafen`) in Docker.
 
 ## Prerequisites
 
 - Go 1.27
 - Node.js 22.12 or later
 - npm
-- the window's C toolchain: Xcode command line tools on macOS; none on
-  Windows, nor for the server alone
+- the window's C toolchain: Xcode command line tools on macOS; on Linux gcc,
+  pkg-config, GTK 4.14 or later and WebKitGTK 6.0 (on Ubuntu 24.04 or later
+  `gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`); none on Windows, nor
+  for the server alone
 - Docker with BuildKit when testing the container
 
 ## Build
@@ -39,11 +41,10 @@ The Web build checks the generated Go/TypeScript contracts and emits
 program whose entry is `desktop/`, which the Go workspace (`go.work`) ties to
 the rest of the source: `dist/leafen` (`dist\leafen.exe` on Windows) opens
 the desktop app, and its server's commands (`serve` and the rest) run without
-a window. The desktop app is macOS's and Windows'; on Linux, build the server
-alone, as the Docker image does:
+a window. The server alone, as the Docker image builds it, is
 `go build -trimpath -buildvcs=false -o dist/leafen ./cmd/leafen`, with no C
-toolchain. From another system, check the desktop app as Windows
-builds it: `GOOS=windows CGO_ENABLED=0 go vet ./desktop`.
+toolchain and no window libraries. From another system, check the desktop app
+as Windows builds it: `GOOS=windows CGO_ENABLED=0 go vet ./desktop`.
 
 These commands build the release, which includes the organization module in
 `organization/` and `web/src/organization/` (kept apart from the core, under
@@ -77,8 +78,8 @@ go run ./desktop --setup-open=print --dev \
   --dir=./data-dev serve --http=127.0.0.1:8787
 ```
 
-On Linux, run `./cmd/leafen` in place of `./desktop`. On Windows, write it on
-one line, without the `\`.
+`./cmd/leafen` in place of `./desktop` runs the same server without the
+window's libraries. On Windows, write it on one line, without the `\`.
 
 In a second terminal (`npm.cmd` in PowerShell on Windows):
 
@@ -141,12 +142,27 @@ written once, with the original's own names, in
 `contracts/<service>-<resource>-wire.json`, and one generator,
 `scripts/generate-service-wire.mjs`, writes every such contract's Go records
 into the service's package and its `*Wire.generated.ts` into the service's
-screens (`messenger-web/src`, `drive-web/src`, `office-web/src`): the
-methods' names, what each answers, its live events and the records they are
-made of. A record may hold another contract's of the same service (a
+screens (`messenger-web/src`, `drive-web/src`, `office-web/src`, and
+`shared-web/src` for what the drive's and the office's screens read through
+the code they share): the methods' names, what each answers, its live events
+and the records they are made of. A record may hold another contract's of the same service (a
 conversation its newest message, a file its permissions, a shared drive its
 creator): the Go shares one package and the TypeScript imports it from that
-contract's file. The messenger's screens read a contracted method's answer as
+contract's file. A contract may write its Go into a package inside the
+service's server code (`goPackage`), as the messenger's live line tells
+from `internal/messenger/realtime`, and give code beside the service that
+reads its answers as a client, through its API, the records it reads, or
+those it asks with, as the drive's agent tools change the directory
+(`readers`), with the routes it asks at (`methods`), whose paths it puts
+its values in rather than writing one by hand — or answers in itself, as
+the drive's own, where its answers are the service's in shape (`answers`),
+with the routes it answers at too. A reader's record may hold another contract's that is written
+into the same package too, as a trust rule holds the data protection
+contract's scope. The drive's agent tools send what they ask the drive's API
+with as such records, their keys in order as a map's
+(`internal/drive/tools_requests.go`), what the drive gives itself left out
+of them, and an agent's own arguments that a tool passes on read into the
+record first and written with the fields given alone. The messenger's screens read a contracted method's answer as
 its contract types it (`callMethod` in `messenger-web/src/api.ts`), and its
 server answers with the generated records (`slackapi.Answer`); what it passes
 on inside itself as a JSON object (a message on the live line, in an app's
@@ -154,7 +170,52 @@ event) is made from the record too (`slackapi.Fields`). The drive's server
 answers with its records as well, a request's `fields` keeping some of a
 record's fields at any depth (`internal/drive/v3/wire.go`), and the drive's
 and the office's screens read a file, who has it, the requests for access to
-it and a shared drive as the drive's contracts type them.
+it, a shared drive, what the drive tells of the person and of itself
+(`about.get`), the person's settings, what asks their attention (the
+Activity page's inbox), an item's history, the changes they follow, the
+comments on a file, a file's versions and the changes to My Drive's files
+the person may take them back through, a film's caption tracks, the people
+to share with, the person's workspaces, what they searched for lately,
+where an item downloads from, what its preview is drawn from and what an
+editor tells of the pages it gives the preview, a file published to the
+web as its page reads it, the
+organization's template gallery and default templates, the editors
+outside Leafen that files open in, the apps that open and make them, a
+presentation's audience questions, what an editor opens a file with and
+who holds it, a PDF's electronic signatures, a file's activity dashboard,
+the organization's labels (Google's Drive Labels API), a person's
+imports from other drives and an import's door, a refusal, and the admin
+console's log, data protection and trust rules, retention rules, legal
+matters (Google's Vault API), data migrations and restores as the drive's
+contracts type them, as they do the channels a program is told of changes
+by (`files.watch`, `changes.watch`); what they write of a file to make or change it is
+typed there too (`FileChange`). The organization — Google's customer, its
+domains, units, people, company groups and their members, its counts, the
+domains it allowlists, its custom directories and target audiences, and its
+settings — that the admin console reads as Google's Directory API and Cloud
+Identity's policies is served by `internal/directory/v1`, which the drive
+mounts where its contracts say, from `contracts/directory-<resource>-wire.json`
+the same way; its administrators' log and its refusals answer in the
+drive's log's and refusal's records. The office's own routes, which the
+drive's package serves (`internal/drive`), are written so too: where the
+editors' packages are for a person and their files
+(`contracts/office-engine-wire.json`), and what the WOPI host its editors
+save through answers, with WOPI's own names
+(`contracts/office-wopi-wire.json`, in `internal/drive/wopi`). A
+record whose Go is another package's own type, which writes itself in that
+shape (a data protection rule's condition, the expression package's),
+names it in `goType`, and only its TypeScript is written; a number Google's
+APIs write as a string (an int64) is `asString`.
+
+The socket every signed-in screen of the server holds while it is in view,
+whichever app it is — by which a service tells the screens of a person that
+hear of it that something of theirs there changed, never what — is written
+once in `contracts/open-screen-wire.json`: its address, what a screen says
+(the services it hears of), what the server tells it, and the name of every
+service whose screens follow their changes by it.
+`scripts/generate-open-screen-wire.mjs` writes the server's Go into
+`internal/app` and the TypeScript every app's screens share into
+`shared-web/src`; a service that comes adds its name there.
 
 The Web build runs each generator with `--check`. To change a contract, update
 the neutral contract, run its generator without `--check`, and then repeat the
@@ -476,9 +537,11 @@ macOS gets two: the zipped app (`app-zip`), which the app updates itself from,
 and the disk image people download (`dmg`). Windows gets the program folder
 zipped (`app-zip` too), which people download and the zip updates itself
 from; `--msix` adds the Microsoft Store's package (`msix`), which the store
-updates. The package is a release build
+updates. Linux gets a `.deb` and an AppImage
+([Linux packages](#linux-packages)), which the update list doesn't name. The
+package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `0.10.1-dev`) instead, which starts without the
+development build (version `0.10.2-dev`) instead, which starts without the
 production keys, to try the steps.
 
 `--check` makes no package and needs no web build: it runs the same steps
@@ -540,6 +603,45 @@ spctl --assess --type open --context context:primary-signature -v dist/desktop/l
 `LEAFEN_MAC_SIGN_IDENTITY` the app is signed ad hoc, and without
 `LEAFEN_MAC_NOTARY_PROFILE` it isn't notarized: the script says so, and macOS
 warns when a downloaded copy opens.
+
+### Linux packages
+
+```sh
+node scripts/package-desktop.mjs --target linux-amd64
+```
+
+writes `leafen-desktop-<version>-linux-amd64.deb` and
+`leafen-desktop-<version>-linux-amd64.AppImage`. On a Mac or Windows computer
+it needs Docker: it makes a builder image once
+(`desktop/build/linux/Dockerfile`, Ubuntu 24.04 with the x86-64 compiler and
+Ubuntu's own GTK 4 and WebKitGTK files for x86-64) and builds in it, with the
+Go modules this computer already has. The web builds and the build stamp are
+made outside it, as for the other systems. `linux-arm64` builds the same way.
+
+On Linux it builds without Docker, with the tools
+`scripts/package-desktop-linux.mjs` lists, from a folder of Ubuntu's files:
+
+```sh
+sudo sh desktop/build/linux/sysroot.sh amd64 /opt/leafen-sysroot-amd64
+LEAFEN_LINUX_SYSROOT=/opt/leafen-sysroot-amd64 node scripts/package-desktop.mjs --target linux-amd64
+```
+
+- The `.deb` holds the program (`/usr/lib/leafen/leafen-desktop`, with
+  `/usr/bin/leafen-desktop`), its launcher, icons and notices. Where AppArmor
+  asks for one (Ubuntu 24.04 and later), installing it adds a profile
+  (`/etc/apparmor.d/leafen`) that lets this one program make user namespaces,
+  which WebKitGTK's sandbox needs, and removing it takes the profile away. apt
+  brings the window's libraries.
+- The AppImage carries those libraries from Ubuntu 24.04, so it runs where
+  glibc is 2.39 or later. Each library finds the others by its own place, so
+  the programs Leafen starts never see them. The computer's own themes and
+  desktop settings come before the ones it carries. Its first part is the
+  AppImage project's runtime, pinned by its SHA-256 in the script.
+- The app opens no web page without WebKitGTK's sandbox, which the AppImage
+  lets read the folder it runs from and nothing more. Where it can't be
+  made, as by the AppImage on Ubuntu, it opens a plain window that says why
+  and what to do (`desktop/sandbox_linux.go`).
+- Neither file is signed. `SHA256SUMS` lists both ([Checksums](#checksums)).
 
 ### Microsoft Store package
 
@@ -647,14 +749,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:0.10.1 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.10.1 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:0.10.2 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.10.2 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.10.1` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.10.2` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.10.1
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.10.2
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -700,5 +802,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.10.1-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.10.2-dev docker compose up -d
 ```

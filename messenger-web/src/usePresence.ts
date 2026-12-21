@@ -7,6 +7,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { callMethod } from "./api";
+import type { DndUpdatedEvent } from "./dndWire.generated";
+import type { PresenceChangeEvent } from "./presenceLiveWire.generated";
 import { listen, sendLive } from "./liveBus";
 import { pausedNow, type DndStatus } from "./useDnd";
 
@@ -33,8 +35,9 @@ function changed() {
 function askDnd(users: string[]) {
   if (users.length === 0) return;
   void callMethod("dnd.teamInfo", { users: users.join(",") }).then((answer) => {
+    // quiet: do-not-disturb is shown once known.
     if (!answer.ok) return;
-    for (const [id, status] of Object.entries(answer.users as Record<string, DndStatus>)) dnd.set(id, status);
+    for (const [id, status] of Object.entries(answer.users)) dnd.set(id, status);
     changed();
   });
 }
@@ -58,14 +61,14 @@ function tickle() {
 
 listen((event) => {
   if (event.type === "presence_change") {
-    const users = Array.isArray(event.users) ? (event.users as string[]) : [String(event.user)];
+    const users = Array.isArray(event.users) ? (event as unknown as Required<PresenceChangeEvent>).users : [String(event.user)];
     for (const user of users) {
       if (event.presence === "active") active.add(user);
       else active.delete(user);
     }
     changed();
   } else if (event.type === "dnd_updated_user") {
-    dnd.set(String(event.user), (event.dnd_status as DndStatus) ?? {});
+    dnd.set(String(event.user), (event as unknown as DndUpdatedEvent).dnd_status ?? {});
     changed();
   } else if (event.type === "hello") {
     // A new line knows nothing of this screen: whom it follows, and whether

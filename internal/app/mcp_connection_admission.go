@@ -21,10 +21,15 @@ import (
 // do every key (userKeyPolicyDenial, filterMCPClientApprovedWorkspaces).
 func authorizeManualMCPCompletion(app core.App, ownerID string, connectionID string, input mcpConnectionInput,
 	created int64, expiresAt int64) error {
+	agent := agentConnectionRequest(input.RequestID)
+	// An agent's of a person in no workspace reaches the services beside the
+	// pages alone, as its person (agentReachesWithoutWorkspace).
+	if agent && len(input.WorkspaceIDs) == 0 && agentReachesWithoutWorkspace(app, true, ownerID) {
+		return nil
+	}
 	if err := authorizeGuestConnectionWorkspaces(app, ownerID, input.WorkspaceIDs); err != nil {
 		return err
 	}
-	agent := agentConnectionRequest(input.RequestID)
 	if !agent {
 		storedIDs, err := loadMCPConnectionWorkspaces(app, connectionID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {

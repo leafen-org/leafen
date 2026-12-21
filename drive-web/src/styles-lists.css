@@ -30,7 +30,7 @@
 .sort-menu .menu-item { height: 36px; gap: 16px; padding-left: 12px; }
 .sort-menu .menu-icon { width: 20px; }
 .sort-menu .menu-heading { padding: 8px 12px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.1px; }
-.sort-menu .menu-item[aria-checked="true"] { background: var(--accent-soft); }
+.sort-menu .menu-item[aria-checked="true"] { background: var(--menu-on); }
 
 /* An item's menu, and those beside it. */
 .menu.item-menu { min-width: 320px; }

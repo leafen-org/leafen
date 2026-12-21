@@ -20,6 +20,8 @@
     "moveToApplications": "Izšel je Leafen {{version}}. Leafen, odprt iz diskovne slike ali iz mape za prenose, se ne more sam posodobiti: premaknite ga v mapo Aplikacije in ga znova odprite.",
     "insideZip": "Izšel je Leafen {{version}}. Leafen, odprt iz notranjosti svoje zip datoteke, se ne more sam posodobiti: razpakirajte zip in nato odprite Leafen iz razpakirane mape.",
     "folderLocked": "Izšel je Leafen {{version}}. Ta uporabnik ne more spremeniti mape, v kateri je Leafen, zato prenesite novo različico in jo zamenjajte.",
+    "byHand": "Izdan je Leafen {{version}}. Prenesite ga s strani za prenos in ga namestite.",
+    "byHandSecurity": "Izdana je varnostna posodobitev Leafen {{version}}. Prenesite jo s strani za prenos in jo namestite.",
     "update": "Posodobi",
     "serverNewer": "Ta strežnik uporablja Leafen {{version}}. Posodobite aplikacijo, da boste lahko uporabljali nove funkcije in povezave.",
     "serverNewerHere": "Ta strežnik uporablja Leafen {{version}}, ki je novejši od te aplikacije. Posodobitev aplikacije lahko odpre ta naslov.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} je drug Leafenov strežnik. Vnesite novi naslov tega strežnika.",
         "unproven": "{{host}} ni pokazal, da je ta strežnik, zato ta zavihek tja ni poslal ničesar. Naslov preverite pri administratorju.",
         "locked": "Spremembe, zaklenjene z vašim geslom na tej napravi, ne morejo z vami na {{host}}. Najprej jih odklenite, če jih želite vzeti s seboj, ali znova pritisnite, da nadaljujete brez njih.",
-        "services": "Datoteke, spremenjene brez povezave v tem brskalniku, še niso na strežniku. Ostanejo na tem naslovu in ne morejo z vami na {{host}}. Znova pritisnite, da nadaljujete brez njih.",
+        "services": "Nekaj, kar je v tem brskalniku ostalo v Messengerju, Driveu ali Officeu, še ni na strežniku. Ostane na tem naslovu in ne more iti z vami na {{host}}. Pritisnite še enkrat, da nadaljujete brez tega.",
+        "servicesUnknown": "Shramba tega brskalnika ni odgovorila, zato ni bilo mogoče preveriti, ali kaj, kar ste tukaj pustili v Messengerju, Driveu ali Officeu, še ni na strežniku. Kar je takega, ostane na tem naslovu in ne more iti z vami na {{host}}. Znova pritisnite, da nadaljujete brez tega.",
         "unsent": "Nekatere spremembe tega zavihka še niso dosegle {{host}}. Poskusite znova; do takrat ostanejo v tem zavihku.",
         "failed": "Te strani ni bilo mogoče odpreti na {{host}}. Poskusite znova."
       }

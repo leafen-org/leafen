@@ -3,6 +3,7 @@ import { find as findLinks } from "linkifyjs";
 import type { GraphBlock } from "@/contentGraph";
 import { isManagedFileBlock } from "@/contentGraph";
 import { type FilePreviewWidth, filePreviewWidth, useWorkspaceFile } from "@/lib/fileUrls";
+import { useOutsidePicture } from "@/lib/outsidePictures";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { webLinkHref } from "./richtextUrlPolicy";
@@ -105,7 +106,9 @@ export function keepUploadedFile(fileId: string, file: File) {
 /**
  * A media block's address; an image shown asks for the width it is shown at,
  * a menu's open and download for none. `refused` is the server's error when
- * it gives no address for the block's file. While a shown file's next address
+ * it gives no address for the block's file. `address` is the file's own,
+ * another site's as it was linked, where `url` is where its picture shows
+ * (lib/outsidePictures.ts). While a shown file's next address
  * is on its way the last one stands (otherwise a tab left in the
  * background came back to every media block collapsed and loading again).
  */
@@ -114,11 +117,15 @@ export function useMediaBlockUrl(block: GraphBlock, width?: FilePreviewWidth) {
   const managed = useWorkspaceFile(fileId ? nativeWorkspaceFileLocator(fileId) : undefined, [], { width });
   const last = useRef({ fileId: "", url: "" });
   if (managed.url) last.current = { fileId, url: managed.url };
+  const given = fileId ? "" : safeMediaUrl(block.content.url);
+  const outside = useOutsidePicture(block.type === "image" ? given : "");
   const standing = last.current.fileId === fileId && !managed.failedStatus ? last.current.url : "";
+  const url = fileId ? managed.url || standing || (uploadedHere.get(fileId) ?? "") : outside ? outside.url : given;
   return {
     managed: Boolean(fileId),
-    url: fileId ? managed.url || standing || (uploadedHere.get(fileId) ?? "") : safeMediaUrl(block.content.url),
-    refused: fileId ? managed.failedStatus : 0,
+    url,
+    address: fileId ? url : given,
+    refused: fileId ? managed.failedStatus : outside?.failedStatus ?? 0,
   };
 }
 

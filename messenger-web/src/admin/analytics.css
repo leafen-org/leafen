@@ -259,6 +259,23 @@
   justify-content: center;
   gap: 8px;
 }
+.m-factor-code {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.m-factor-code input {
+  inline-size: 140px;
+  min-block-size: 36px;
+  padding-inline: 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+  font: 15px var(--m-font);
+  letter-spacing: 0.1em;
+  text-align: center;
+}
 .m-factor-wall a {
   display: inline-flex;
   align-items: center;
@@ -282,4 +299,18 @@
     grid-row: 2;
     grid-column: 1 / -1;
   }
+}
+/* The active members chart's span, as Slack's chart select: 136 by 28, 13px words. */
+.m-analytics-span {
+  width: 136px;
+  margin-block: 8px;
+}
+.m-analytics-span .m-select > button {
+  height: 28px;
+  font-size: 13px;
+}
+/* The tables' period, as Slack's select: 36 high. */
+.m-analytics-band-right > .m-select {
+  flex: none;
+  min-width: 140px;
 }

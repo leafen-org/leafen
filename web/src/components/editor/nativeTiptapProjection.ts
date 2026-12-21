@@ -183,16 +183,20 @@ function takeOutOfPlace(tr: Transaction, parentId: string | null, parentPosition
   let same = 0;
   while (same < count && same < wanted.length && nodeId(group.node.child(same)) === nodeId(wanted[same])) same += 1;
   if (same === count) return;
+  // What the two end with alike stays too: only the blocks between are looked at, a few of a long page's.
+  let last = count, wantedEnd = wanted.length;
+  while (last > same && wantedEnd > same && nodeId(group.node.child(last - 1)) === nodeId(wanted[wantedEnd - 1])) { last -= 1; wantedEnd -= 1; }
+  if (last === same) return;
   const wantedAt = new Map<string, number>();
-  wanted.forEach((node, index) => { const id = nodeId(node); if (id !== null && !wantedAt.has(id)) wantedAt.set(id, index); });
-  const ids = Array.from({ length: count }, (_, index) => nodeId(group.node.child(index)));
+  for (let index = same; index < wantedEnd; index += 1) { const id = nodeId(wanted[index]); if (id !== null && !wantedAt.has(id)) wantedAt.set(id, index); }
+  const ids = Array.from({ length: last - same }, (_, index) => nodeId(group.node.child(same + index)));
   const keep = longestInOrder(ids.map((id) => (id === null ? undefined : wantedAt.get(id)) ?? -1));
-  if (parentId !== null && !keep.includes(true)) keep[0] = true;
-  const starts = [group.position + 1];
-  for (let index = 0; index < count; index += 1) starts.push(starts[index] + group.node.child(index).nodeSize);
+  if (parentId !== null && ids.length === count && !keep.includes(true)) keep[0] = true;
+  const starts = [childPosition(group, same)];
+  for (let index = 0; index < ids.length; index += 1) starts.push(starts[index] + group.node.child(same + index).nodeSize);
   const out = takenOut(tr);
   // From the group's end back, so the places of the blocks before stay put.
-  for (let end = count - 1; end >= 0; end -= 1) {
+  for (let end = ids.length - 1; end >= 0; end -= 1) {
     if (keep[end]) continue;
     let start = end;
     while (start > 0 && !keep[start - 1]) start -= 1;
@@ -260,11 +264,13 @@ function reconcileGroup(tr: Transaction, parentId: string | null, wanted: readon
   const since = tr.steps.length;
   const parentPosition = () => found === undefined ? undefined : tr.mapping.slice(since).map(found);
   takeOutOfPlace(tr, parentId, parentPosition(), wanted);
+  // The group as it stands, looked for again once a step has changed the page.
+  let group = groupOf(tr.doc, parentId, parentPosition())!, read = tr.steps.length;
   for (let index = 0; index < wanted.length; index += 1) {
     const node = wanted[index];
     const id = nodeId(node);
     if (!id) throw new Error("A native projected block requires a stable ID.");
-    let group = groupOf(tr.doc, parentId, parentPosition())!;
+    if (tr.steps.length !== read) { group = groupOf(tr.doc, parentId, parentPosition())!; read = tr.steps.length; }
     const child = index < group.node.childCount ? group.node.child(index) : null;
     // Unchanged subtrees need no identity lookup or transaction. Ordinary
     // remote content edits then scan the siblings once rather than looking
@@ -291,7 +297,7 @@ function reconcileGroup(tr: Transaction, parentId: string | null, wanted: readon
     tr.insert(at, inserted);
     patchBlock(tr, id, node, at);
   }
-  const group = groupOf(tr.doc, parentId)!;
+  group = groupOf(tr.doc, parentId)!;
   if (group.node.childCount > wanted.length) {
     tr.delete(childPosition(group, wanted.length), group.position + group.node.nodeSize - 1);
   }

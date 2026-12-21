@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "檔案",
+      "newTab": "新分頁",
+      "reopenTab": "重新開啟已關閉的分頁",
+      "closeTab": "關閉分頁",
       "closeWindow": "關閉視窗",
       "switchService": "切換服務",
       "openOnWeb": "在網頁版開啟",
@@ -53,6 +56,8 @@
       "title": "視窗",
       "minimize": "最小化",
       "zoom": "縮放",
+      "nextTab": "下一個分頁",
+      "previousTab": "上一個分頁",
       "bringAllToFront": "將所有視窗移到最前面"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "疑難排解",
       "showLogsInFinder": "在 Finder 中顯示記錄檔",
       "showLogsInExplorer": "在檔案總管中顯示記錄檔",
+      "showLogsInFiles": "在檔案管理員中顯示記錄",
       "openConsole": "開啟主控台",
       "documentation": "開啟說明與文件",
       "whatsNewMac": "開啟 macOS 版 Leafen 的最新消息"
@@ -73,7 +79,9 @@
     "moveToApplications": "從磁碟映像檔或下載位置開啟的 Leafen 無法自行更新。請將它移到「應用程式」資料夾，然後重新開啟。",
     "insideZip": "從 zip 內開啟的 Leafen 無法自行更新。請解壓縮 zip，然後從解壓縮後的資料夾開啟 Leafen。",
     "folderLocked": "此使用者無法變更 Leafen 所在的資料夾，因此應用程式無法自行更新。請下載新版本，並用它替換「應用程式」資料夾中的 Leafen。",
-    "folderLockedWindows": "此使用者無法變更 Leafen 所在的資料夾，因此應用程式無法自行更新。請下載新的 zip，並以其資料夾取代 Leafen 的資料夾。"
+    "folderLockedWindows": "此使用者無法變更 Leafen 所在的資料夾，因此應用程式無法自行更新。請下載新的 zip，並以其資料夾取代 Leafen 的資料夾。",
+    "byHand": "新版 Leafen 已推出。請至下載頁面取得並安裝。",
+    "openDownload": "打開下載頁面"
   },
   "tray": {
     "serving": "正在服務此工作空間",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "確定要離開此頁面嗎？",
     "leave": "離開頁面",
-    "stay": "留在頁面"
+    "stay": "留在頁面",
+    "useCamera": "要允許 {{site}} 使用你的相機嗎？",
+    "useMicrophone": "要允許 {{site}} 使用你的麥克風嗎？",
+    "useCameraAndMicrophone": "要允許 {{site}} 使用你的相機和麥克風嗎？",
+    "shareScreen": "要允許 {{site}} 分享你的螢幕嗎？",
+    "allow": "允許",
+    "dontAllow": "不允許"
   },
   "fatal": {
     "windowFailed": "Leafen 無法打開視窗：{{error}}",
-    "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 執行階段才能打開視窗。選擇「確定」以打開提供此執行階段的頁面，安裝後再重新打開 Leafen。"
+    "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 執行階段才能打開視窗。選擇「確定」以打開提供此執行階段的頁面，安裝後再重新打開 Leafen。",
+    "sandboxTitle": "Leafen 無法在此開啟視窗",
+    "sandboxWhy": "Leafen 的視窗會顯示網頁，例如你嵌入的網站和其他人製作的應用程式。它會將這些內容隔離在沙盒中，不讓它們接觸你的檔案。這部電腦不允許 Leafen 建立該沙盒，因此 Leafen 未開啟。",
+    "sandboxDeb": "請改為從下載頁面安裝 .deb。它會設定好沙盒。你的 Leafen 資料會維持原樣。",
+    "sandboxGuide": "安裝指南說明了此系統上該怎麼做。",
+    "sandboxMissing": "Leafen 的視窗會顯示網頁，例如你嵌入的網站和其他人製作的應用程式。它會將這些內容隔離在沙盒中，不讓它們接觸你的檔案。沙盒需要 {{programs}}，但這部電腦沒有，因此 Leafen 未開啟。",
+    "sandboxInstall": "請用此系統的套件管理員安裝 {{programs}}，然後再次開啟 Leafen。",
+    "openInstallGuide": "打開安裝指南"
   },
   "systemAsk": {
     "location": "Leafen 只會在你為地點選擇「目前位置」時使用你的位置。",

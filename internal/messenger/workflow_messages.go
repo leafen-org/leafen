@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
+	"time"
 
+	"leafen.org/leafen/internal/messenger/fillbound"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/richtext"
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -16,7 +19,7 @@ import (
 // send posts a message step's message: in a channel, to people one by one,
 // or in a thread. With buttons the run waits for one to be pressed.
 func (turn *turn) send(ctx context.Context, step workflowdoc.Step) (*wait, error) {
-	blocks, text, err := turn.words(step)
+	blocks, text, err := turn.words(ctx, step)
 	if err != nil {
 		return nil, err
 	}
@@ -25,8 +28,10 @@ func (turn *turn) send(ctx context.Context, step workflowdoc.Step) (*wait, error
 	if len(buttons) > 0 {
 		elements := []any{}
 		for _, button := range buttons {
+			// Each its own action, as blocks are read anywhere: a copy of the
+			// channel on another server keeps them so.
 			element := map[string]any{"type": "button", "text": map[string]any{"type": "plain_text", "text": button.Label},
-				"action_id": "workflow", "value": turn.run.ID + "|" + step.ID + "|" + button.ID}
+				"action_id": "workflow_" + button.ID, "value": turn.run.ID + "|" + step.ID + "|" + button.ID}
 			if button.Style != "" {
 				element["style"] = button.Style
 			}
@@ -148,7 +153,7 @@ func (turn *turn) direct(ctx context.Context, id string) (store.Channel, error) 
 // whisper shows a message to some people alone, in a channel they are in:
 // kept nowhere, as Slack's.
 func (turn *turn) whisper(ctx context.Context, step workflowdoc.Step) error {
-	blocks, text, err := turn.words(step)
+	blocks, text, err := turn.words(ctx, step)
 	if err != nil {
 		return err
 	}
@@ -177,7 +182,7 @@ func (turn *turn) whisper(ctx context.Context, step workflowdoc.Step) error {
 	}
 	at := store.TS(turn.web.now().UnixMicro())
 	turn.web.live.Send(to, realtime.Event{"type": "message", "subtype": "bot_message", "is_ephemeral": true, "channel": channel.ID, "channel_type": channelType(channel.Kind),
-		"ts": at, "event_ts": at, "user": turn.bot.ID, "text": text, "blocks": blocks, "bot_profile": botProfile(turn.workflow.ID, people[turn.bot.PK])})
+		"ts": at, "event_ts": at, "user": turn.bot.ID, "text": text, "blocks": blocks, "bot_profile": botProfile(turn.workflow.ID, people[turn.bot.PK], turn.me.workspace.ID)})
 	return nil
 }
 
@@ -208,17 +213,19 @@ func (turn *turn) sayLines(ctx context.Context, channel store.Channel, title str
 	return err
 }
 
-// words are a message step's blocks with the run's values in them, and
-// their plain words.
-func (turn *turn) words(step workflowdoc.Step) (blocks []any, text string, err error) {
-	raw, err := turn.state.Vars.FillBlocks(step.Inputs["message"])
-	if err != nil {
+// words are a message step's blocks with the run's values in them, each in
+// the shape its variable asks for, and their plain words.
+func (turn *turn) words(ctx context.Context, step workflowdoc.Step) (blocks []any, text string, err error) {
+	raw, err := turn.state.Vars.FillBlocks(step.Inputs["message"], turn.shape(ctx))
+	if errors.Is(err, fillbound.ErrTooLong) {
+		return nil, "", slackapi.Refuse("values_too_long")
+	} else if err != nil {
 		return nil, "", slackapi.Refuse("invalid_blocks")
 	}
 	if err := json.Unmarshal(raw, &blocks); err != nil {
 		return nil, "", err
 	}
-	text = richtext.Words(string(raw))
+	text = slackWords(blocks)
 	if !richtext.LinksAllowed(blocks) {
 		return nil, "", slackapi.Refuse("invalid_blocks")
 	}
@@ -230,3 +237,55 @@ func (turn *turn) words(step workflowdoc.Step) (blocks []any, text string, err e
 	}
 	return blocks, text, nil
 }
+
+// shape is how the values a message names are written: people's names and
+// addresses as the workflow's publisher sees them, times in their language
+// and zone, as Slack's.
+func (turn *turn) shape(ctx context.Context) workflowdoc.Shape {
+	zone, err := turn.web.zoneOfCaller(ctx, turn.me)
+	if err != nil {
+		zone = time.UTC
+	}
+	return workflowdoc.Shape{Language: turn.web.callerLanguage(ctx, turn.me), Zone: zone, Person: func(id string) (workflowdoc.Person, bool) {
+		person, err := turn.me.data.PersonByID(ctx, turn.me.workspace, id)
+		if err != nil {
+			return workflowdoc.Person{}, false
+		}
+		return workflowdoc.Person{Display: person.DisplayName, Real: person.RealName, Email: person.Profile.Email}, true
+	}}
+}
+
+// slackWords are a message's plain words in Slack's text format, as a box
+// writes them: what its text says escaped (&amp; &lt; &gt;), so words that
+// look like a mention — a person's ID written out in its own shape — never
+// call anyone.
+func slackWords(blocks []any) string {
+	var escaped func(node any) any
+	escaped = func(node any) any {
+		switch is := node.(type) {
+		case []any:
+			list := make([]any, len(is))
+			for at, one := range is {
+				list[at] = escaped(one)
+			}
+			return list
+		case map[string]any:
+			copied := map[string]any{}
+			for key, one := range is {
+				copied[key] = escaped(one)
+			}
+			if text, ok := is["text"].(string); ok && is["type"] == "text" {
+				copied["text"] = slackEscape.Replace(text)
+			}
+			return copied
+		}
+		return node
+	}
+	raw, err := json.Marshal(escaped(blocks))
+	if err != nil {
+		return ""
+	}
+	return richtext.Words(string(raw))
+}
+
+var slackEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")

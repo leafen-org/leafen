@@ -212,7 +212,7 @@ func mcpCommentRichTextSpans(
 	// Its links and its page and database mentions are pointed here as a
 	// comment's Markdown's are (notion_address_links_here.go): at what a
 	// Notion move made from what they name, when nothing here answers to it.
-	here := newNotionAddressLinksHere(app, current.Workspace.WorkspaceID)
+	here := newMCPAddressLinksHere(app, current.Workspace.WorkspaceID)
 	spans := make([]mcpCommentSpan, 0, len(richText))
 	for _, item := range richText {
 		span, err := mcpCommentRichTextSpan(app, authority, current, here, item)

@@ -4,12 +4,14 @@ import { useTranslation } from "react-i18next";
 import type { UsableAppFileOpener } from "@/appPlatformWire.generated";
 import { request } from "@/apiTransport";
 import { appText } from "@/components/admin/administratorAppsApi";
-import { X } from "@/icons/leafen";
+import { ArrowLeft, X } from "@/icons/leafen";
+import { useProductPages } from "@/components/product/productPagesContext";
 import { api } from "@/api";
 import { triggerBrowserFileDownload, triggerBrowserURLDownload } from "@/lib/browserFileDownload";
 import { createFileDownloadCapabilityResolver } from "@/lib/fileDownloadCapability";
 import { AddFileToPageButton } from "./DocumentPreview";
 import { useOverlayLayer } from "@/lib/overlayLayer";
+import { usePageNames } from "@/lib/pageNames";
 import { touchScreen } from "@/lib/screenKind";
 import { followVisualViewport } from "@/lib/visualViewportPlace";
 import type { Session } from "@/types";
@@ -27,6 +29,7 @@ import { appBridgeRefusal } from "./appFrameBridge";
 import { useNoteUnderHead } from "./useNoteUnderHead";
 import { useHeadRoom } from "./useHeadRoom";
 import { askBeforeScreenGoes } from "@/lib/screenLeaveAsks";
+import { losesTab } from "../../../../shared-web/src/tabRest";
 
 // A file opened with an app — a block's file, or one of a database page's
 // files property (fileOpenRule.ts): the app's screen over the page, as a
@@ -50,6 +53,8 @@ export type AppOpenedFile = {
 
 
 const OPEN_RENEW_MS = 15_000;
+// The least of a name a narrow head shows, some five letters (.nameRead).
+const NAME_READ_PX = 72;
 
 function pageAreaLeft() {
   const main = document.querySelector("main");
@@ -76,12 +81,14 @@ export function fileOpenersFor(apps: readonly FileOpenerApp[], name: string, con
   return [...found.values()];
 }
 
-export function AppFileOpener({ session, app, opener, file, canEditNow = true, lockedNow = false, onClose }: {
+export function AppFileOpener({ session, app, opener, file, from, canEditNow = true, lockedNow = false, onClose }: {
   session: Session;
   /** An installed app, or a service's opener (serviceFileOpeners.ts). */
   app: FileOpenerApp;
   opener: UsableAppFileOpener;
   file: AppOpenedFile;
+  /** Where it was opened, which its back button names: the file's page, unless said. */
+  from?: string;
   /** Whether the page can still be edited by the person; when it no longer can, saving stops and the window says so. */
   canEditNow?: boolean;
   /** Only the page's lock keeps the person from editing it: the window says where to unlock it. */
@@ -89,8 +96,11 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation("common");
+  const page = useProductPages()?.pages.find((one) => one.id === file.pageId);
+  const pageNames = usePageNames();
+  const back = from || (page ? pageNames.title(page) : t("actions.back"));
   const backdrop = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null);
-  const head = useRef<HTMLElement>(null), othersLine = useRef<HTMLSpanElement>(null);
+  const head = useRef<HTMLElement>(null), othersLine = useRef<HTMLSpanElement>(null), markLine = useRef<HTMLSpanElement>(null), backLine = useRef<HTMLSpanElement>(null);
   const port = useRef<MessagePort | null>(null);
   // The file in view: the one opened, then a copy this person kept or the
   // latest they reopened.
@@ -148,7 +158,11 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
+    const known = losesTab(() => unsaved.current);
+    return () => {
+      window.removeEventListener("beforeunload", ask);
+      known();
+    };
   }, []);
   // The app gone from the server for this window (removed, not installed
   // again for the person): the window stays with the changes in it, says it
@@ -272,9 +286,14 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
     initialFocus: root, onEscape: () => (conflict ? settle("cancel") : void requestClose()) });
   // The window takes the focus as it opens, and an app
   // that edits the file takes it on as it shows, unless the person has moved
-  // it, so what is typed goes into the document.
+  // it, so what is typed goes into the document. Its screen is told, as a browser
+  // tells a frame of another process only as the first key comes: till then the
+  // editor in it had its caret nowhere, and the first letter typed was lost
+  // (builtin-apps/shared-ui/frame-keys.js).
   const giveFrameFocus = (frame: HTMLIFrameElement) => {
-    if (edits && (document.activeElement === root.current || document.activeElement === document.body)) frame.focus({ preventScroll: true });
+    if (!edits || (document.activeElement !== root.current && document.activeElement !== document.body)) return;
+    frame.focus({ preventScroll: true });
+    frame.contentWindow?.postMessage({ leafenFrame: "focus" }, "*");
   };
   const name = appText(opener.name, i18n.language) || appText(app.name, i18n.language);
   // The file in view as saved last, read through its own download capability.
@@ -284,8 +303,9 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
   };
   // The file in view as saved last, copied into the person's own drive while the server's drive answers.
   const driveAnswers = useServiceAnswers("drive");
-  // A head short of room shows its mark alone, then none of it (useHeadRoom).
-  const copyRoom = useHeadRoom(head, driveAnswers);
+  // A head short of room shows the copy's mark alone, then the download's, then no copy; then adding to a page by its mark
+  // alone, no "alpha", and last no adding either (useHeadRoom).
+  const copyRoom = useHeadRoom(head, 6);
   const saveCopyToDrive = () => { saveFileCopyToDrive({ session, fileId: shown.fileId, name: shown.name }); };
   // A screen that edits the file learns the person's display name, and only that, for what they write
   // in it — the name an editor records new comments and tracked changes under, as a desktop editor
@@ -297,24 +317,31 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
   const othersText = !others.length ? "" : others.length === 1 ? t("appPlace.fileAlsoOpen", { name: someone(others[0]) })
     : t("appPlace.fileAlsoOpenMany", { name: someone(others[0]), count: others.length - 1 });
   const othersUnder = useNoteUnderHead(head, othersLine, othersText);
+  const mark = app.service ? name : `${name} · ${t("appPlace.mark")}`;
+  const markCut = useNoteUnderHead(head, markLine, mark);
+  const backCut = useNoteUnderHead(head, backLine, back, NAME_READ_PX);
   return createPortal(
     <div ref={backdrop} className={styles.backdrop} style={{ zIndex, left, visibility: leaving ? "hidden" : undefined }} data-visual-viewport={touch ? "" : undefined}>
       <div ref={root} className={styles.dialog} role="dialog" aria-modal="true" aria-label={`${shown.name} — ${name}`} tabIndex={-1} data-app-file-opener={opener.key}>
         <header ref={head} className={styles.header}>
-          {/* The head names nothing; the window's label does. */}
+          {/* Back to where it was opened, by its name, and the file's own; the screen under it names neither. */}
+          <button type="button" className={styles.back} title={back} aria-label={t("appPlace.backTo", { name: back })} onClick={() => void requestClose()} data-app-file-back>
+            <ArrowLeft aria-hidden="true" />{backCut ? null : <span ref={backLine}>{back}</span>}</button>
+          <span className={`${styles.fileName} ${styles.nameRead}`} title={shown.name} data-app-file-name>{shown.name}</span>
           <span className={styles.spacer} />
           {othersText && !othersUnder ? <span ref={othersLine} className={styles.others} data-app-file-others>{othersText}</span> : null}
-          {/* An app is named a page plugin; a service's editor, the service's own, by its name alone. */}
-          <span className={styles.mark}>{app.service ? name : `${name} · ${t("appPlace.mark")}`}</span>
-          {app.service?.alpha ? <span className={styles.alpha} title={t("appPlace.alphaHint")} data-app-file-alpha>{t("appPlace.alpha")}</span> : null}
-          {/* The file preview's head: "다운로드하기", "Drive에 사본 저장" while the drive answers, and "페이지에 추가" before close. */}
-          <button type="button" className={styles.download} onClick={() => void downloadShown()} data-app-file-download>
-            <PreviewDownloadMark />{t("blockItem:file.previewDownload")}</button>
-          {driveAnswers && copyRoom < 2 ? <button type="button" className={styles.download} onClick={saveCopyToDrive} data-app-file-drive-copy
+          {/* An app is named a page plugin; a service's editor, the service's own, by its name alone; whole or not at all. */}
+          {markCut ? null : <span ref={markLine} className={styles.mark} data-app-file-mark>{mark}</span>}
+          {app.service?.alpha && copyRoom < 5 ? <span className={styles.alpha} title={t("appPlace.alphaHint")} data-app-file-alpha>{t("appPlace.alpha")}</span> : null}
+          {/* The file preview's head of an Office file: "파일 다운로드", "Drive에 사본 저장" while the drive answers, and "페이지에 추가" before close. */}
+          <button type="button" className={styles.download} onClick={() => void downloadShown()} data-app-file-download
+            aria-label={copyRoom > 1 ? t("blockItem:file.previewDownloadDocument") : undefined} title={copyRoom > 1 ? t("blockItem:file.previewDownloadDocument") : undefined}>
+            <PreviewDownloadMark />{copyRoom > 1 ? null : t("blockItem:file.previewDownloadDocument")}</button>
+          {driveAnswers && copyRoom < 3 ? <button type="button" className={styles.download} onClick={saveCopyToDrive} data-app-file-drive-copy
             aria-label={copyRoom ? t("blockItem:file.saveCopyToDrive") : undefined} title={copyRoom ? t("blockItem:file.saveCopyToDrive") : undefined}>
             <PreviewDriveCopyMark />{copyRoom ? null : t("blockItem:file.saveCopyToDrive")}</button> : null}
           {/* A files property's file stays where it is: "페이지에 추가" adds a block's. */}
-          {shown.blockId ? <AddFileToPageButton pageId={shown.pageId} blockId={shown.blockId} workspaceId={shown.workspaceId}
+          {shown.blockId && copyRoom < 6 ? <AddFileToPageButton short={copyRoom > 3} pageId={shown.pageId} blockId={shown.blockId} workspaceId={shown.workspaceId}
             onLeave={async () => { if (!await mayClose()) return false; setLeaving(true); return true; }}
             onAdded={onClose} onRefused={() => setLeaving(false)} /> : null}
           <button type="button" className={styles.close} aria-label={t("actions.close")} onClick={() => void requestClose()}><X aria-hidden="true" /></button>

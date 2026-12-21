@@ -43,7 +43,13 @@ func TestFederationSignatures(t *testing.T) {
 	reached := 0
 	third := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached++ }))
 	t.Cleanup(third.Close)
-	if _, err := a.web.federate(ctx, a.Data(), atB, "hello", map[string]any{"synthetic": true}); err == nil || !strings.Contains(err.Error(), "invalid_signature") {
+	// Its answer, signed by the key A expects of it, is a refusal.
+	keyOfB, err := b.web.identity(ctx, b.Data())
+	if err != nil {
+		t.Fatal(err)
+	}
+	asB := expectingAnswer(ctx, keyOfB.Public().(ed25519.PublicKey), false)
+	if _, err := a.web.federate(asB, a.Data(), atB, "hello", map[string]any{"synthetic": true}); err == nil || !strings.Contains(err.Error(), "invalid_signature") {
 		t.Fatalf("hello to a server that doesn't know A: %v", err)
 	}
 	for _, from := range []string{third.URL + "/messenger", third.URL + "/messenger?x=/", third.URL + "/other", "ftp://" + strings.TrimPrefix(third.URL, "http://")} {

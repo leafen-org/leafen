@@ -53,6 +53,8 @@
 }
 .activity-inside { display: flex; padding-left: 29px; position: relative; max-width: 100%; }
 .activity-inside::before { content: ""; position: absolute; left: 12px; top: -6px; width: 9px; height: 10px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* The way to the guide under what the drive did itself, as the original's: 12/16, a line under it. */
+.activity-guide { font-size: 12px; line-height: 16px; text-decoration: underline; }
 .activity-person { display: flex; align-items: center; gap: 8px; }
 .activity-person > span:last-child { display: grid; }
 .activity-person .gone > span:first-child { text-decoration: line-through; }
@@ -80,6 +82,8 @@ a.account-out { color: inherit; text-decoration: none; }
   position: sticky; top: 0; z-index: 4; box-shadow: 0 0 0 4px var(--panel);
   background: linear-gradient(var(--fill), var(--fill)), var(--panel);
 }
+/* How many are picked, in the bar's quieter words, as the original's. */
+.selection-count { color: var(--muted); }
 /* Over the first section's name, as the original's: what is being clicked doesn't move from under the pointer. */
 .file-view.home > .selection-bar { height: 40px; min-height: 0; margin-bottom: -40px; }
 .file-row.selected:hover:not(.file-head), .tile.selected:hover { background: color-mix(in srgb, var(--picked-ink) 8%, var(--picked)); }

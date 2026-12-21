@@ -134,7 +134,7 @@
       "trashedManager": "Dette plugin ligger i papirkurven (slettes endeligt den {{date}}). Du kan gendanne det i Serveradmin → Apps → Installeret.",
       "revoked": "Et appkatalog tilbagekaldte denne version, så plugin'et stoppede. Bed en administrator om at opdatere det til en anden version.",
       "platformRevoked": "Et appkatalog tilbagekaldte denne version, så appen stoppede. Bed en administrator om at opdatere den til en anden version.",
-      "revokedManager": "Et appkatalog tilbagekaldte denne version, så plugin'et stoppede. Opdater det til en anden version i Serveradmin → Apps → Installeret for at bruge det igen.",
+      "revokedManager": "Et appkatalog har tilbagekaldt denne version, så pluginnet stoppede. Opdatér det til en anden version i Serveradministration → Apps → Installeret, og slå det derefter til for at bruge det igen.",
       "notGranted": "Du er ikke blandt de personer, der må bruge dette plugin. Spørg en administrator.",
       "platformNotGranted": "Du er ikke blandt de personer, der må bruge denne app. Spørg en administrator.",
       "notGrantedManager": "Du er endnu ikke blandt de personer, der må bruge dette plugin. En organisationsejer eller IT-administrator slår det til i Indstillinger → Organisation → Sideplugins. For arbejdsområder uden for en organisation er det i Serveradmin → Apps → Installeret.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Denne app er slået fra i denne organisations sider. Organisationens ejer eller en IT-administrator kan slå den til igen i Indstillinger → Organisation → Sideplugins.",
       "openOrganizationApps": "Åbn organisationens sideplugins",
       "platformStoppedManager": "Denne app er stoppet. Du kan slå den til igen i Serveradministration → Apps → Installeret.",
-      "platformRevokedManager": "Et appkatalog har tilbagekaldt denne version, så appen stoppede. Installer en anden version i Serveradministration → Apps for at bruge den igen.",
+      "platformRevokedManager": "Et appkatalog har tilbagekaldt denne version, så appen stoppede. Installér en anden version i Serveradministration → Apps, og slå den derefter til for at bruge den igen.",
       "platformNotGrantedManager": "Du er endnu ikke blandt de personer, der må bruge denne app. Hvem der må bruge den, indstilles i Serveradministration → Apps → Installeret."
     },
     "unreachableTitle": "Kunne ikke åbne plugin'et",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Tilbage til {{name}}",
     "loading": "Åbner pluginnet…",
     "serviceLoading": "Åbner editoren …",
     "consent": "Accepter først, hvad dette plugin må gøre, på dets egen skærm.",

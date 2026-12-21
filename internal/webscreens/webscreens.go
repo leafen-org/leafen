@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 )
 
@@ -77,6 +78,9 @@ func (s Screens) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 			}
 			return
 		}
+		if s.serveKept(response, request, name) {
+			return
+		}
 		if buildFilePath(name) {
 			http.NotFound(response, request)
 			return
@@ -92,6 +96,9 @@ func (s Screens) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 	if s.WebAssembly {
 		rules = strings.Replace(rules, "script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", 1)
 	}
+	if sources := OwnScriptSources(page); len(sources) > 0 {
+		rules = strings.Replace(rules, "script-src 'self'", "script-src 'self' "+strings.Join(sources, " "), 1)
+	}
 	if sources := frameScriptSources(s.Dist, s.FrameScripts); sources != "" {
 		rules = strings.Replace(rules, "script-src 'self'", "script-src 'self' "+sources, 1)
 	}
@@ -105,7 +112,25 @@ func (s Screens) ServeHTTP(response http.ResponseWriter, request *http.Request) 
 	// a copy it kept, which an older build's would name modules the server no
 	// longer has.
 	header.Set("Cache-Control", "no-cache")
-	_, _ = response.Write(page)
+	header.Add("Vary", "Accept-Language")
+	_, _ = response.Write(namedForReader(page, request))
+}
+
+// ownScript is a script written in a page of a build, as against one the
+// page asks for.
+var ownScript = regexp.MustCompile(`<script>([\s\S]*?)</script>`)
+
+// OwnScriptSources are the script sources that let a build's page run what
+// its build wrote in it, 'sha256-…' each: what a page looks like is set
+// there before any file comes (shared-web/build/servicePage.mjs), and nothing
+// else written into a page runs.
+func OwnScriptSources(page []byte) []string {
+	sources := []string{}
+	for _, script := range ownScript.FindAllSubmatch(page, -1) {
+		sum := sha256.Sum256(script[1])
+		sources = append(sources, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
+	}
+	return sources
 }
 
 // buildFilePath says whether a name under the screens' path names one of

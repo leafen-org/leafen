@@ -672,6 +672,8 @@
     "currentPasswordNext": "Als je het vergeten bent, log dan uit en stel het opnieuw in via de inlogpagina.",
     "code": "De code is onjuist of is al gebruikt.",
     "codeNext": "Voer de code in die je verificator-app nu weergeeft.",
+    "twoStepUnreadable": "Deze server kan nu geen 2-stapscodes controleren: de instellingensleutel ontbreekt of is niet de sleutel waarmee ze zijn opgeslagen.",
+    "twoStepUnreadableNext": "Log in met een herstelcode of meld het aan de beheerder van de server — ‘leafen lost-settings-key’ op de server zegt wat je moet doen.",
     "recoveryCode": "De herstelcode is onjuist of is al gebruikt.",
     "recoveryCodeNext": "Voer een herstelcode in die je nog niet hebt gebruikt.",
     "accountDeactivated": "Dit account is uitgeschakeld door de beheerder van de server.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Gebruik een andere naam of kies de optie die er al is.",
     "optionsInUseLeftOut": "Deze wijziging laat opties weg die pagina's gebruiken.",
     "keepOptionsOrDeleteOneByOne": "Behoud die opties of verwijder ze een voor een via het menu van elke optie.",
-    "optionsRefusedUntilKeptOrDeleted": "Opnieuw proberen zonder wijzigingen wordt om dezelfde reden geweigerd."
+    "optionsRefusedUntilKeptOrDeleted": "Opnieuw proberen zonder wijzigingen wordt om dezelfde reden geweigerd.",
+    "providerEmailUnverified": "De inlogprovider geeft niet aan dat dit e-mailadres geverifieerd is.",
+    "providerEmailUnverifiedNext": "Vraag je beheerder of de provider het als geverifieerd kan versturen, of om je via de bedrijfsmap toe te voegen."
   }
 }

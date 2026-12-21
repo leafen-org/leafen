@@ -56,13 +56,9 @@ static const CGFloat leafenInch = 72;
 // The jobs by the web view they print, which they don't keep alive.
 static NSMapTable<WKWebView *, LeafenPdfJob *> *leafenPdfJobs;
 
-static WKWebView *leafenPdfWebViewOf(void *window) {
-	NSWindow *native = (__bridge NSWindow *)window;
-	SEL webView = NSSelectorFromString(@"webView");
-	if (![native respondsToSelector:webView]) return nil;
-	id view = ((id (*)(id, SEL))objc_msgSend)(native, webView);
-	return [view isKindOfClass:[WKWebView class]] ? view : nil;
-}
+extern WKWebView *leafenShownPageOf(NSWindow *window);
+
+static WKWebView *leafenPdfWebViewOf(void *window) { return leafenShownPageOf((__bridge NSWindow *)window); }
 
 // leafenPdfChoose asks where to save the file, over the window the page shows
 // in, and tells the app the path chosen, or none.

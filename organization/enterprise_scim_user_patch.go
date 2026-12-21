@@ -16,7 +16,11 @@ import (
 // keeps it — addresses by splitEmailPatch (enterprise_scim_emails.go), the
 // person's place in the company by profilePatch (enterprise_scim_profile.go)
 // — and the rest, active, displayName and externalId, is read here; what
-// changed is then kept as a replace's is (updatePerson, saveProfile).
+// changed is then kept as a replace's is (updatePerson, saveProfile). An
+// attribute of the user schema Leafen keeps nothing of, such as a given name
+// or a phone number, is passed over, as a create and a replace pass it over
+// (scimUserAttributeNotKept): refused, it took the rest of the patch with it,
+// and the directory's other changes of that person never came.
 
 func (handler *enterpriseSCIMUserHandler) Patch(
 	_ *http.Request,
@@ -48,6 +52,7 @@ func (handler *enterpriseSCIMUserHandler) Patch(
 	if err != nil {
 		return scim.Resource{}, err
 	}
+	operations = keptUserPatch(operations)
 	for _, operation := range operations {
 		if operation.Path == nil {
 			values, ok := operation.Value.(map[string]interface{})
@@ -76,8 +81,8 @@ func (handler *enterpriseSCIMUserHandler) Patch(
 					externalID = strings.TrimSpace(parsed)
 				case "userName":
 					parsed, ok := value.(string)
-					if !ok || !strings.EqualFold(strings.TrimSpace(parsed), user.Email()) {
-						return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "userName can't change; it is the user's email address.")
+					if !ok || !person.calledBy(parsed, user) {
+						return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, scimUserNameStays)
 					}
 				default:
 					return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "A user's patch changes active, displayName, externalId or emails.")
@@ -116,6 +121,10 @@ func (handler *enterpriseSCIMUserHandler) Patch(
 				return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "externalId must be a string.")
 			}
 			externalID = strings.TrimSpace(value)
+		case "userName":
+			if value, ok := operation.Value.(string); !ok || !person.calledBy(value, user) {
+				return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, scimUserNameStays)
+			}
 		default:
 			return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "A user's patch changes active, displayName, externalId or emails.")
 		}

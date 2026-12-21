@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fail",
+      "newTab": "Tab Baharu",
+      "reopenTab": "Buka Semula Tab Ditutup",
+      "closeTab": "Tutup Tab",
       "closeWindow": "Tutup Tetingkap",
       "switchService": "Tukar Perkhidmatan",
       "openOnWeb": "Buka di Web",
@@ -53,6 +56,8 @@
       "title": "Tetingkap",
       "minimize": "Minimumkan",
       "zoom": "Zum",
+      "nextTab": "Tab Seterusnya",
+      "previousTab": "Tab Sebelumnya",
       "bringAllToFront": "Bawa Semua ke Hadapan"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Penyelesaian Masalah",
       "showLogsInFinder": "Tunjuk Log dalam Finder",
       "showLogsInExplorer": "Tunjuk Log dalam Explorer",
+      "showLogsInFiles": "Tunjukkan log dalam pengurus fail",
       "openConsole": "Buka Konsol",
       "documentation": "Buka Bantuan & Dokumentasi",
       "whatsNewMac": "Buka Apa yang Baharu dalam Leafen untuk macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri. Pindahkannya ke folder Applications dan buka semula.",
     "insideZip": "Leafen yang dibuka dari dalam zipnya tidak boleh mengemas kini dirinya sendiri. Ekstrak zip itu, kemudian buka Leafen daripada folder yang diekstrak.",
     "folderLocked": "Pengguna ini tidak boleh menukar folder tempat Leafen berada, jadi aplikasi tidak dapat mengemas kini sendiri. Muat turun versi baharu dan gantikan Leafen dalam Applications dengannya.",
-    "folderLockedWindows": "Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi aplikasi tidak boleh mengemas kini dirinya sendiri. Muat turun zip baharu dan letakkan foldernya menggantikan folder Leafen."
+    "folderLockedWindows": "Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi aplikasi tidak boleh mengemas kini dirinya sendiri. Muat turun zip baharu dan letakkan foldernya menggantikan folder Leafen.",
+    "byHand": "Leafen yang lebih baharu telah dikeluarkan. Dapatkannya daripada halaman muat turun dan pasang.",
+    "openDownload": "Buka halaman muat turun"
   },
   "tray": {
     "serving": "Menghidangkan ruang kerja ini",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Adakah anda pasti mahu meninggalkan halaman ini?",
     "leave": "Tinggalkan halaman",
-    "stay": "Kekal di halaman"
+    "stay": "Kekal di halaman",
+    "useCamera": "Benarkan {{site}} menggunakan kamera anda?",
+    "useMicrophone": "Benarkan {{site}} menggunakan mikrofon anda?",
+    "useCameraAndMicrophone": "Benarkan {{site}} menggunakan kamera dan mikrofon anda?",
+    "shareScreen": "Benarkan {{site}} berkongsi skrin anda?",
+    "allow": "Benarkan",
+    "dontAllow": "Jangan Benarkan"
   },
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka tetingkapnya: {{error}}",
-    "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka tetingkapnya. Pilih OK untuk membuka halaman yang menawarkannya, pasangnya dan buka Leafen semula."
+    "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka tetingkapnya. Pilih OK untuk membuka halaman yang menawarkannya, pasangnya dan buka Leafen semula.",
+    "sandboxTitle": "Leafen tidak dapat membuka tetingkapnya di sini",
+    "sandboxWhy": "Tetingkap Leafen memaparkan halaman web, seperti tapak yang anda benamkan dan aplikasi yang dibuat oleh orang lain. Ia menyimpannya dalam kotak pasir, jauh daripada fail anda. Komputer ini tidak membenarkan Leafen mencipta kotak pasir itu, jadi Leafen tidak dibuka.",
+    "sandboxDeb": "Sebaliknya, pasang .deb daripada halaman muat turun. Ia menyediakan kotak pasir. Data Leafen anda kekal seperti sedia ada.",
+    "sandboxGuide": "Panduan pemasangan menerangkan apa yang perlu dilakukan pada sistem ini.",
+    "sandboxMissing": "Tetingkap Leafen memaparkan halaman web, seperti tapak yang anda benamkan dan aplikasi yang dibuat oleh orang lain. Ia menyimpannya dalam kotak pasir, jauh daripada fail anda. Kotak pasir memerlukan {{programs}}, yang tidak ada pada komputer ini, jadi Leafen tidak dibuka.",
+    "sandboxInstall": "Pasang {{programs}} dengan pengurus pakej sistem ini, kemudian buka Leafen semula.",
+    "openInstallGuide": "Buka panduan pemasangan"
   },
   "systemAsk": {
     "location": "Leafen menggunakan lokasi anda hanya apabila anda memilih Lokasi semasa untuk sesuatu tempat.",

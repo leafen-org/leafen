@@ -29,6 +29,10 @@ var apps = map[string]bool{
 	"apps.datastore.update": true, "apps.datastore.bulkPut": true, "apps.datastore.delete": true, "apps.datastore.bulkDelete": true,
 	"functions.distributions.permissions.list": true, "functions.distributions.permissions.set": true,
 	"functions.distributions.permissions.add": true, "functions.distributions.permissions.remove": true, "apps.activities.list": true,
+	// Deploying an app's code to run on the server, as the Slack CLI does it.
+	"apps.developerInstall": true, "apps.hosted.generatePresignedPost": true, "apps.hosted.upload": true,
+	"apps.hosted.variables.add": true, "apps.hosted.variables.list": true, "apps.hosted.variables.remove": true,
+	"apps.status": true, "developer.apps.owners.list": true,
 }
 
 // Need is what a method can't be called without.
@@ -61,6 +65,8 @@ var needed = map[string]Need{
 	"apps.uninstall":         needs("client_id", "client_secret"),
 	"workflows.featured.add": needs("channel_id", "trigger_ids"), "workflows.featured.remove": needs("channel_id", "trigger_ids"),
 	"workflows.featured.set": needs("channel_id", "trigger_ids"), "workflows.featured.list": needs("channel_ids"),
+	"workflows.bookmarks.add": needs("channel_id", "trigger_ids"), "workflows.bookmarks.remove": needs("channel_id", "trigger_ids"),
+	"workflows.bookmarks.set": needs("channel_id", "trigger_ids"), "workflows.bookmarks.list": needs("channel_ids"),
 	"oauth.v2.access": aCode, "oauth.v2.user.access": aCode, "openid.connect.token": aCode,
 	"oauth.v2.exchange": needs("client_id", "client_secret", "token"), "tooling.tokens.rotate": needs("refresh_token"),
 	"users.setPresence": needs("presence"),
@@ -82,8 +88,10 @@ var needed = map[string]Need{
 	"admin.conversations.disconnectShared": needs("channel_id"),
 	"admin.roles.addAssignments":           needs("entity_ids", "role_id", "user_ids"), "admin.roles.removeAssignments": needs("entity_ids", "role_id", "user_ids"),
 	"admin.usergroups.create": needs("name"), "admin.usergroups.fetch": needs("id"), "admin.usergroups.update": needs("id"),
+	"admin.usergroups.addTeams": needs("usergroup_id"), "admin.usergroups.removeTeams": needs("usergroup_id"), "admin.idpGroups.members": needs("id"),
 	"admin.usergroups.addUsers": needs("id"), "admin.usergroups.removeUsers": needs("id"), "admin.usergroups.uploadUsers": needs("id"),
 	"admin.users.access.resume": needs("user_ids"),
+	"admin.users.invite":        {Args: []string{"team_id", "email", "channel_ids"}, Code: "missing_argument"},
 	"usergroups.create":         needs("name"), "usergroups.users.list": needs("usergroup"),
 
 	"apps.datastore.get": needs("datastore", "id"), "apps.datastore.bulkGet": needs("datastore", "ids"), "apps.datastore.query": needs("datastore"),
@@ -92,12 +100,17 @@ var needed = map[string]Need{
 
 	"admin.functions.list": needs("app_ids"), "admin.functions.permissions.lookup": needs("function_ids"),
 	"admin.functions.permissions.set": needs("function_id"), "functions.workflows.steps.list": needs("function_id"),
-	"apps.activities.list":                       needs("app_id"),
+	"apps.activities.list":  needs("app_id"),
+	"apps.developerInstall": needs("app_id"), "apps.hosted.generatePresignedPost": needs("app_id"),
+	"apps.hosted.upload": needs("app_id"), "apps.hosted.variables.list": needs("app_id"),
+	"apps.hosted.variables.add": needs("app_id", "variables"), "apps.hosted.variables.remove": needs("app_id", "variable_names"),
+	"apps.status": needs("app_ids"), "developer.apps.owners.list": needs("app_id"),
 	"functions.workflows.steps.responses.export": needs("step_id"),
 
 	"conversations.inviteShared": needs("channel"), "conversations.acceptSharedInvite": needs("channel_name|invite_id|channel_id|link"),
 	"conversations.approveSharedInvite": anInvite, "conversations.declineSharedInvite": anInvite,
 	"conversations.inviteSharedLink": needs("channel"), "conversations.disableSharedInviteLink": anInvite,
+	"conversations.ignoreSharedInvite": anInvite, "users.blockedInviters.remove": needs("id"),
 	"conversations.requestSharedInvite.approve": anInvite, "conversations.requestSharedInvite.deny": anInvite,
 
 	// Slack's everyday methods, by the fields its schema asks of each.
@@ -117,7 +130,7 @@ var needed = map[string]Need{
 	"reminders.add": needs("text", "time"), "reminders.complete": needs("reminder"), "reminders.delete": needs("reminder"), "reminders.info": needs("reminder"),
 	"dnd.teamInfo": needs("users"), "dnd.setSnooze": needs("num_minutes"),
 	"search.messages": needs("query"), "search.files": needs("query"), "search.all": needs("query"),
-	"files.getUploadURLExternal": needs("filename", "length"), "files.info": aFile, "files.delete": aFile, "files.revokePublicURL": aFile, "files.sharedPublicURL": aFile, "files.comments.delete": needs("file", "id"),
+	"files.getUploadURLExternal": needs("filename", "length"), "files.info": aFile, "files.delete": aFile, "files.restore": aFile, "files.share": needs("file", "channel"), "files.revokePublicURL": aFile, "files.sharedPublicURL": aFile, "files.comments.delete": needs("file", "id"),
 	"canvases.access.delete": aCanvas, "canvases.access.set": needs("canvas_id", "access_level"), "canvases.delete": aCanvas,
 	"canvases.edit": needs("canvas_id", "changes"), "canvases.getContent": aCanvas, "canvases.sections.lookup": needs("canvas_id", "criteria"),
 	"slackLists.access.delete": aList, "slackLists.access.set": needs("list_id", "access_level"), "slackLists.download.get": needs("list_id", "job_id"),

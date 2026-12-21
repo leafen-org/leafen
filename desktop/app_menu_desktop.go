@@ -1,11 +1,10 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
 import (
 	"context"
 	"errors"
-	"os/exec"
 	"runtime"
 	"strconv"
 
@@ -25,7 +24,7 @@ const (
 )
 
 // troubleshootingItem is one of 트러블슈팅's, under 도움말 and, on Windows,
-// in the tray's menu: the app's logs shown in Finder or Explorer, and
+// in the tray's menu: the app's logs shown in Finder, Explorer or the file manager, and
 // 콘솔 열기 — the window's page in the web inspector, its console in front.
 type troubleshootingItem struct {
 	label string
@@ -33,18 +32,15 @@ type troubleshootingItem struct {
 }
 
 func troubleshootingItems(words shellWords) []troubleshootingItem {
-	logs := troubleshootingItem{words.say("menu.help.showLogsInFinder"), func() {
+	label := map[string]string{"darwin": "menu.help.showLogsInFinder", "windows": "menu.help.showLogsInExplorer"}[runtime.GOOS]
+	if label == "" {
+		label = "menu.help.showLogsInFiles"
+	}
+	logs := troubleshootingItem{words.say(label), func() {
 		if path, err := startupLogPath(); err == nil {
-			_ = exec.Command("open", "-R", path).Start()
+			showFileInFolder(path)
 		}
 	}}
-	if runtime.GOOS == "windows" {
-		logs = troubleshootingItem{words.say("menu.help.showLogsInExplorer"), func() {
-			if path, err := startupLogPath(); err == nil {
-				_ = exec.Command("explorer.exe", "/select,"+path).Start()
-			}
-		}}
-	}
 	console := troubleshootingItem{words.say("menu.help.openConsole"), func() {
 		if window := desktopBackground.window; window != nil {
 			onMain(func() { openConsole(window) })
@@ -107,6 +103,12 @@ func (background *Background) openPreferences() {
 	onMain(func() {
 		showAppWindow(window)
 		bringAppForward()
-		background.app.Event.Emit(openSettingsEvent, window.Name())
+		// Over the page shown where it is the pages', else over the start screen.
+		if id, own := tabs.shownOwn(); windowHasTabs && (id == "" || !own) {
+			tabs.ask(TabOpen{Address: "/", From: "app"})
+			background.app.Event.Emit(openSettingsEvent, window.Name())
+		} else if !tellShown(openSettingsEvent) {
+			background.app.Event.Emit(openSettingsEvent, window.Name())
+		}
 	})
 }

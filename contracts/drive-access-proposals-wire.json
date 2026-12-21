@@ -1,12 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "drive-access-proposals",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["ResolveAccessProposalRequest", "CreateAccessProposalRequest"], "methods": ["accessproposals.list", "accessproposals.resolve", "accessproposals.create"] }
+  ],
   "screens": ["drive", "office"],
   "methods": [
     { "goName": "accessProposalsList", "tsName": "list", "name": "accessproposals.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/accessproposals" }, "answer": "ListAccessProposalsResponse" },
     { "goName": "accessProposalsGet", "tsName": "get", "name": "accessproposals.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/accessproposals/{proposalId}" }, "answer": "AccessProposal" },
-    { "goName": "accessProposalsResolve", "tsName": "resolve", "name": "accessproposals.resolve", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/accessproposals/{proposalId}:resolve" } },
-    { "goName": "accessProposalsCreate", "tsName": "create", "name": "accessproposals.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/accessproposals" }, "answer": "CreateAccessProposalResponse" }
+    { "goName": "accessProposalsResolve", "tsName": "resolve", "name": "accessproposals.resolve", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/accessproposals/{proposalId}:resolve" }, "request": "ResolveAccessProposalRequest" },
+    { "goName": "accessProposalsCreate", "tsName": "create", "name": "accessproposals.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/accessproposals" }, "request": "CreateAccessProposalRequest", "answer": "CreateAccessProposalResponse" }
   ],
   "records": [
     {
@@ -40,6 +43,37 @@
       "fields": [
         { "goName": "AccessProposals", "jsonName": "accessProposals", "goType": "[]accessProposalWire", "tsType": "AccessProposal[]" },
         { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "resolveAccessProposalRequestWire",
+      "tsName": "ResolveAccessProposalRequest",
+      "about": "How a request is answered, as Google Drive's ResolveAccessProposalRequest: granted, or turned down.\nThe words to whoever asked and the warning first are Leafen's.",
+      "fields": [
+        { "goName": "Role", "jsonName": "role", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "The role to grant in place of the one asked." },
+        { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "\"ACCEPT\" | \"DENY\"" },
+        { "goName": "SendNotification", "jsonName": "sendNotification", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether whoever asked is told, as they are unless said otherwise." },
+        { "goName": "Message", "jsonName": "leafenMessage", "goType": "string", "tsType": "string", "optional": true, "about": "Words to whoever asked." },
+        { "goName": "WarnOutside", "jsonName": "leafenWarnOutside", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Asks to be warned first where it would share the item outside the organization." }
+      ]
+    },
+    {
+      "goName": "createAccessProposalRequestWire",
+      "tsName": "CreateAccessProposalRequest",
+      "about": "Leafen's: a request for access to an item, for whoever asks or, from someone who may only read\nit, for others.",
+      "fields": [
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "string", "optional": true, "about": "reader unless given." },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Recipients", "jsonName": "recipients", "goType": "[]accessProposalRecipientWire", "tsType": "AccessProposalRecipient[]", "optional": true, "about": "Whom the item is to be shared with; none is whoever asks." }
+      ]
+    },
+    {
+      "goName": "accessProposalRecipientWire",
+      "tsName": "AccessProposalRecipient",
+      "about": "Someone a request is for: by their address, or a group by its ID.",
+      "fields": [
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "GroupID", "jsonName": "groupId", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

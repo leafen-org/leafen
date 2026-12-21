@@ -3,17 +3,19 @@
 // comes near the screen and on to its end as the reader scrolls, as Slack's
 // — no "show more" —, one person's run under one name as in the
 // conversation itself, and what comes while the page is open added below.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { callMethod, list } from "./api";
 import type { MessageChangedEvent, MessageDeletedEvent } from "./chatWire.generated";
 import { DayLine } from "./DayLine";
 import { ReadFailed } from "./FailedLine";
-import type { Conversation } from "./Frame";
+import { conversationName, type Conversation } from "./Frame";
 import { useLive } from "./liveBus";
 import { followsLast, Message, type MessageActions, type ShownMessage } from "./Message";
+import { clockShape } from "./myPrefs";
 import { shownOf, type RawMessage } from "./raw";
 import { ReadEnd } from "./ReadEnd";
+import { systemLines, worded } from "./SystemLine";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
 
@@ -68,20 +70,33 @@ export function UnreadMessages(props: { t: Words; language: string; names: Recor
       read.put((now) => (now.some((one) => one.ts === raw.ts) ? now : [...now, shown(raw)]));
   });
   const actions = props.actionsIn(props.place, change);
-  const day = (ts: string) => new Date(Number(ts) * 1000);
+  // Days apart, the messenger's own lines as the conversation has them, and
+  // one person's run of messages under one name.
+  const drawLine = systemLines({
+    t, language, names, me: actions.me ?? "", channelName: conversationName(props.place), clock: new Intl.DateTimeFormat(language, clockShape()), onThread: actions.onThread,
+  });
+  const rows: ReactNode[] = [];
+  let day = "";
+  let last: ShownMessage | null = null;
+  for (const message of read.items) {
+    const at = new Date(Number(message.ts) * 1000);
+    if (at.toDateString() !== day) {
+      rows.push(<DayLine key={`day-${at.toDateString()}`} t={t} language={language} at={at} />);
+      day = at.toDateString();
+      last = null;
+    }
+    if (drawLine(message, rows)) {
+      last = null;
+      continue;
+    }
+    const said = worded(t, names, message);
+    rows.push(<Message key={message.ts} t={t} language={language} message={said} follows={followsLast(last, said)} actions={actions} names={names} />);
+    last = said;
+  }
   return (
     <div ref={own} aria-busy={!read.known && !read.why}>
-      {read.items.map((message, index) => {
-        const before = read.items[index - 1];
-        const newDay = !before || day(message.ts).toDateString() !== day(before.ts).toDateString();
-        return (
-          <div key={message.ts}>
-            {newDay && <DayLine t={t} language={language} at={day(message.ts)} />}
-            <Message t={t} language={language} message={message} follows={followsLast(newDay ? null : before ?? null, message)} actions={actions} names={names} />
-          </div>
-        );
-      })}
-      {read.why ? <ReadFailed t={t} why={read.why} words={t("unreadsFailed")} onRetry={read.again} /> : near && <ReadEnd t={t} read={read} />}
+      {rows}
+      {read.why ? <ReadFailed t={t} why={read.why} words={t("unreadsFailed")} onRetry={read.again} /> : near && <ReadEnd t={t} read={read} words={t("unreadsFailed")} />}
     </div>
   );
 }

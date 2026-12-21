@@ -8,8 +8,8 @@
 //
 // - scripts/package-desktop.mjs --check for each package a release makes: the
 //   macOS app with its disk image's window (one architecture: the two differ
-//   only in what Go compiles), its store edition, and the Windows program with
-//   its MSIX on both architectures;
+//   only in what Go compiles), its store edition, the Windows program with its
+//   MSIX on both architectures, and the Linux app's .deb and AppImage;
 // - scripts/release-checksums.mjs over two files of its own, its SHA256SUMS
 //   read back;
 // - scripts/stamp-build.mjs into a folder of its own, where the checkout has
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const scripts = join(product, 'scripts')
-const desktopPackages = [['darwin-arm64'], ['darwin-arm64', '--store'], ['windows-amd64', '--msix'], ['windows-arm64', '--msix']]
+const desktopPackages = [['darwin-arm64'], ['darwin-arm64', '--store'], ['windows-amd64', '--msix'], ['windows-arm64', '--msix'], ['linux-amd64']]
 
 // A script run to its end, as { label, code, output }.
 function run(label, command, args, env = process.env) {

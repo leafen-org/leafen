@@ -27,6 +27,7 @@ export function UserMention({ id, name, me }: { id: string; name: string; me: st
   return (
     <button
       type="button"
+      data-person={id}
       className={`m-mention m-mention-button${id === me ? " m-mention-me" : ""}`}
       onClick={(event) => {
         event.stopPropagation();

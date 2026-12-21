@@ -133,10 +133,11 @@ func memberOf(workspace, id, name string) (member, bool, error) {
 // leftOf are those of sought — people by the name a request was sent to
 // them under — who are no longer among a workspace's people, found within
 // looks requests of them: one or two each by their name, the rest by going
-// through the workspace's people once. It answers who left and how many
-// requests it made; a workspace whose people couldn't be read, or weren't
-// all reached within looks, has nobody said to have left.
-func leftOf(workspace string, sought map[string]string, looks int) (map[string]bool, int) {
+// through the workspace's people once. It answers who left, how many
+// requests it made, and whether the looks ran out before it was through; a
+// workspace whose people couldn't be read, or weren't all reached within
+// looks, has nobody said to have left.
+func leftOf(workspace string, sought map[string]string, looks int) (map[string]bool, int, bool) {
 	used, rest := 0, map[string]bool{}
 	for id, name := range sought {
 		if name == "" || len(sought) > 2 {
@@ -144,12 +145,12 @@ func leftOf(workspace string, sought map[string]string, looks int) (map[string]b
 			continue
 		}
 		if used >= looks {
-			return map[string]bool{}, used
+			return map[string]bool{}, used, true
 		}
 		used++
 		list, err := readMembers(workspace, "?"+url.Values{"sort": {"user"}, "limit": {"100"}, "q": {name}}.Encode())
 		if err != nil {
-			return map[string]bool{}, used
+			return map[string]bool{}, used, false
 		}
 		if !slices.ContainsFunc(list.Members, func(each struct {
 			UserID      string `json:"userId"`
@@ -164,7 +165,7 @@ func leftOf(workspace string, sought map[string]string, looks int) (map[string]b
 	}
 	for cursor, revision := "", 0; len(rest) > 0; {
 		if used >= looks {
-			return map[string]bool{}, used
+			return map[string]bool{}, used, true
 		}
 		query := "?limit=1000"
 		if cursor != "" {
@@ -173,7 +174,7 @@ func leftOf(workspace string, sought map[string]string, looks int) (map[string]b
 		used++
 		list, err := readMembers(workspace, query)
 		if err != nil {
-			return map[string]bool{}, used
+			return map[string]bool{}, used, false
 		}
 		for _, each := range list.Members {
 			if !each.App {
@@ -185,7 +186,7 @@ func leftOf(workspace string, sought map[string]string, looks int) (map[string]b
 		}
 		cursor, revision = *list.NextCursor, list.AuthorityRevision
 	}
-	return rest, used
+	return rest, used, false
 }
 
 // pageIDPattern is a page's id, or a database row's: the page a request

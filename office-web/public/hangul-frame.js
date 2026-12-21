@@ -13,7 +13,16 @@
   const types = { js: "text/javascript", css: "text/css", wasm: "application/wasm", woff2: "font/woff2", svg: "image/svg+xml", png: "image/png", ico: "image/x-icon" };
   const holder = window.parent;
   const told = (what) => holder.postMessage({ leafenStudioFiles: what }, "*");
-  const open = async ({ at, search, port }) => {
+  const open = async ({ at, search, theme, port }) => {
+    // The studio asks the device whether it is dark, as it starts and before it draws: it is told the page's own look, which
+    // the person may have chosen otherwise, and keeps it, as the other editors do.
+    const media = window.matchMedia.bind(window);
+    window.matchMedia = (query) => {
+      const asked = media(query);
+      const look = /^\s*\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)\s*$/.exec(query);
+      if (look && theme) Object.defineProperty(asked, "matches", { value: look[1] === theme });
+      return asked;
+    };
     const typeOf = (name) => types[name.slice(name.lastIndexOf(".") + 1)] ?? "application/octet-stream";
     /** The file of the studio's folder an address it writes means, by where it would be on the server; null for any other. */
     const named = (written, from = at) => {
@@ -93,9 +102,12 @@
       return [name, bytes];
     }));
     // The studio finds its files by where its own script is, and how it is
-    // asked to open in its page's address: here both are as on the server.
+    // asked to open in its page's address: here both are as on the server. So
+    // is the address its bridge hands a frame's greeting on with, where the
+    // frame around has no origin either, as a page's file opens in.
     for (const [name, bytes] of files) {
-      if (!name.endsWith(".css")) address(name, text(bytes).replaceAll("import.meta.url", JSON.stringify(at + name)).replace(/(?:window\.)?location\.search/g, JSON.stringify(search)));
+      if (!name.endsWith(".css")) address(name, text(bytes).replaceAll("import.meta.url", JSON.stringify(at + name)).replace(/(?:window\.)?location\.search/g, JSON.stringify(search))
+        .replaceAll("new URL(location.href).origin", JSON.stringify(new URL(at).origin)));
     }
     for (const element of page.querySelectorAll("[src], [href]")) {
       for (const attribute of ["src", "href"]) {

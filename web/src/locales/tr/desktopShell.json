@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Dosya",
+      "newTab": "Yeni Sekme",
+      "reopenTab": "Kapatılan Sekmeyi Yeniden Aç",
+      "closeTab": "Sekmeyi Kapat",
       "closeWindow": "Pencereyi Kapat",
       "switchService": "Hizmet değiştir",
       "openOnWeb": "Web'de aç",
@@ -53,6 +56,8 @@
       "title": "Pencere",
       "minimize": "Simge Durumuna Küçült",
       "zoom": "Yakınlaştır",
+      "nextTab": "Sonraki Sekme",
+      "previousTab": "Önceki Sekme",
       "bringAllToFront": "Tümünü Öne Getir"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Sorun Giderme",
       "showLogsInFinder": "Günlükleri Finder'da Göster",
       "showLogsInExplorer": "Günlükleri Dosya Gezgini'nde Göster",
+      "showLogsInFiles": "Günlükleri dosya yöneticisinde göster",
       "openConsole": "Konsolu Aç",
       "documentation": "Yardım ve Belgeleri Aç",
       "whatsNewMac": "macOS için Leafen Yeniliklerini Aç"
@@ -73,7 +79,9 @@
     "moveToApplications": "Disk görüntüsünden veya indirildiği yerden açılan Leafen kendini güncelleyemez. Uygulamayı Uygulamalar klasörüne taşıyıp yeniden açın.",
     "insideZip": "Zip dosyasının içinden açılan Leafen kendini güncelleyemez. Zip dosyasını çıkarın, ardından Leafen'i çıkarılan klasörden açın.",
     "folderLocked": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni sürümü indirin ve Uygulamalar klasöründeki Leafen'i onunla değiştirin.",
-    "folderLockedWindows": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni zip dosyasını indirin ve klasörünü Leafen'in klasörünün yerine koyun."
+    "folderLockedWindows": "Bu kullanıcı Leafen'in bulunduğu klasörü değiştiremediği için uygulama kendini güncelleyemiyor. Yeni zip dosyasını indirin ve klasörünü Leafen'in klasörünün yerine koyun.",
+    "byHand": "Daha yeni bir Leafen çıktı. İndirme sayfasından indirip yükleyin.",
+    "openDownload": "İndirme sayfasını aç"
   },
   "tray": {
     "serving": "Bu çalışma alanı sunuluyor",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Bu sayfadan ayrılmak istediğinizden emin misiniz?",
     "leave": "Sayfadan Ayrıl",
-    "stay": "Sayfada Kal"
+    "stay": "Sayfada Kal",
+    "useCamera": "{{site}} sitesinin kameranızı kullanmasına izin verilsin mi?",
+    "useMicrophone": "{{site}} sitesinin mikrofonunuzu kullanmasına izin verilsin mi?",
+    "useCameraAndMicrophone": "{{site}} sitesinin kameranızı ve mikrofonunuzu kullanmasına izin verilsin mi?",
+    "shareScreen": "{{site}} sitesinin ekranınızı paylaşmasına izin verilsin mi?",
+    "allow": "İzin ver",
+    "dontAllow": "İzin verme"
   },
   "fatal": {
     "windowFailed": "Leafen penceresini açamadı: {{error}}",
-    "webviewMissing": "Leafen penceresini açmak için Microsoft Edge WebView2 Çalışma Zamanı gerekiyor. Sunulan sayfayı açmak için Tamam'ı seçin, yükleyin ve Leafen'i yeniden açın."
+    "webviewMissing": "Leafen penceresini açmak için Microsoft Edge WebView2 Çalışma Zamanı gerekiyor. Sunulan sayfayı açmak için Tamam'ı seçin, yükleyin ve Leafen'i yeniden açın.",
+    "sandboxTitle": "Leafen burada penceresini açamıyor",
+    "sandboxWhy": "Leafen penceresi, gömdüğünüz siteler ve başkalarının yaptığı uygulamalar gibi web sayfalarını gösterir. Bu sayfaları dosyalarınızdan uzak tutmak için korumalı alanda tutar. Bu bilgisayar Leafen'in bu korumalı alanı oluşturmasına izin vermediğinden Leafen açılmadı.",
+    "sandboxDeb": "Bunun yerine indirme sayfasından .deb paketini kurun. Korumalı alanı o kurar. Leafen verileriniz olduğu gibi kalır.",
+    "sandboxGuide": "Bu sistemde ne yapılacağı kurulum kılavuzunda yazıyor.",
+    "sandboxMissing": "Leafen penceresi, gömdüğünüz siteler ve başkalarının yaptığı uygulamalar gibi web sayfalarını gösterir. Bu sayfaları dosyalarınızdan uzak tutmak için korumalı alanda tutar. Korumalı alan için gereken {{programs}} bu bilgisayarda olmadığından Leafen açılmadı.",
+    "sandboxInstall": "Bu sistemin paket yöneticisiyle {{programs}} kurun, ardından Leafen'i yeniden açın.",
+    "openInstallGuide": "Kurulum kılavuzunu aç"
   },
   "systemAsk": {
     "location": "Leafen konumunuzu yalnızca bir yer için “Mevcut konum”u seçtiğinizde kullanır.",

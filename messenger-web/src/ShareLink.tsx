@@ -16,6 +16,7 @@ import { Over } from "./Confirm";
 import { caretInto, escapeHTML } from "./editing";
 import { emojiChar } from "./emoji";
 import { whyWords } from "./FailedLine";
+import { GuideLink } from "./guide";
 import * as I from "./icons";
 import { useSignedInID } from "./kept";
 import { useLive } from "./liveBus";
@@ -44,7 +45,7 @@ export function ShareLinkWindow({ t, channel, onClose }: { t: Words; channel: { 
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     }
-    sayAlone(channel.id, t("shareLinkMade", { channel: `#${channel.name}` }), { kind: "shareLink", url });
+    sayAlone(channel.id, t("shareLinkMade", { channel: `<#${channel.id}>` }), { kind: "shareLink", url });
     banded.add(channel.id);
     told();
   };
@@ -58,7 +59,7 @@ export function ShareLinkWindow({ t, channel, onClose }: { t: Words; channel: { 
           </button>
         </div>
         <p>
-          <strong>{t("shareLinkAnyone")}</strong> {t("shareLinkExpires")}
+          <strong>{t("shareLinkAnyone")}</strong> {t("shareLinkExpires")} <GuideLink to="channels-with-other-organizations">{t("learnMore")}</GuideLink>
         </p>
         {failed && <p className="m-field-error" role="alert">{failed}</p>}
         <ReachLine />

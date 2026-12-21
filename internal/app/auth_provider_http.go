@@ -16,6 +16,8 @@ func registerAuthProviderRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/auth/providers", listConfiguredAuthProviders)
 	event.Router.GET(apiRoot+"/auth/providers/{provider}/start", returnAuthProviderFailures(beginAuthProviderSignIn))
 	event.Router.GET(apiRoot+"/auth/providers/{provider}/callback", returnAuthProviderFailures(completeAuthProviderCallback))
+	// What someone answers who logged in for another browser's trial (sso_oidc_trial.go).
+	event.Router.POST(apiRoot+"/auth/providers/{provider}/callback", returnAuthProviderFailures(completeOIDCTrial))
 	event.Router.POST(apiRoot+"/auth/providers/exchange", exchangeAuthProviderSession)
 }
 
@@ -29,7 +31,7 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 			http.StatusBadRequest, errorCodeAuthProviderStateInvalid, refusalMessage("Check where the app's login returns to.", authAppReturnProblem),
 		)
 	}
-	config, err := loadAuthProviderConfig(event.App, provider)
+	config, err := loadAuthProviderConfig(event.App, provider, false)
 	if errors.Is(err, errAuthProviderNotFound) {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
@@ -44,17 +46,6 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 			errorCodeAuthProviderUnavailable, err,
 		)
 	}
-	// The provider answers in its own time; kept after it is the one sign-in begun.
-	giveTurnsBack(event.Request)
-	metadata, err := discoverAuthProvider(event.Request.Context(), config)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
-			http.StatusServiceUnavailable, errorCodeAuthProviderUnavailable,
-			"Couldn't connect to the login provider.", "auth_provider.start", "discovery",
-			errorCodeAuthProviderUnavailable, err,
-		)
-	}
 	origin, err := publicServerOrigin(event.Request)
 	if err != nil {
 		return recordRejectedAuthAttempt(
@@ -63,42 +54,24 @@ func beginAuthProviderSignIn(event *core.RequestEvent) error {
 				"the login provider sends people back to it, so it is the http or https address they open this server at (LEAFEN_PUBLIC_URL)"),
 		)
 	}
-	// After an address change the provider may hold only the old return
-	// address, which forwards here (auth_provider_redirects.go).
-	redirectURI := authProviderReturnFor(event.App, config, authProviderRedirectURI(origin, provider))
-	// The place the sign-in started from comes back on its return address
-	// (auth_provider_place.go).
-	state, nonce, verifier, err := createAuthProviderState(
-		event.App, config, redirectURI, appReturn, query.Get(authProviderPlaceParam),
-	)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
-			http.StatusInternalServerError, errorCodeAuthProviderUnavailable,
-			"Couldn't save the login request.", "auth_provider.start", "state-write",
-			errorCodeAuthProviderUnavailable, err,
-		)
+	// A browser's login is kept with that browser (sign_in_returned.go); an
+	// app's has its verifier.
+	back := authProviderReturnFor(event.App, config, authProviderRedirectURI(origin, config.ID))
+	if appReturn.Address == "" {
+		if there := LoginStartAt(event.Request, back); there != "" {
+			return event.Redirect(http.StatusFound, there)
+		}
 	}
-	adapter, err := newAuthProviderPlatformAdapter(
-		event.Request.Context(), config, metadata, redirectURI,
+	// The provider answers in its own time; kept after it is the one sign-in begun.
+	giveTurnsBack(event.Request)
+	destination, state, failure := authProviderDeparture(
+		event.Request.Context(), event.App, config, origin, appReturn, query.Get(authProviderPlaceParam), false,
 	)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
-			http.StatusServiceUnavailable, errorCodeAuthProviderUnavailable,
-			"Couldn't check the login provider settings.", "auth_provider.start", "provider-build",
-			errorCodeAuthProviderUnavailable, err,
-		)
+	if failure != nil {
+		return failure.answer(event, "", authAuditPhaseRequest, "auth_provider.start")
 	}
-	defer adapter.close()
-	destination, err := adapter.authorizationURL(state, nonce, verifier)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
-			http.StatusServiceUnavailable, errorCodeAuthProviderUnavailable,
-			"Couldn't check the login provider address.", "auth_provider.start", "redirect-build",
-			errorCodeAuthProviderUnavailable, err,
-		)
+	if appReturn.Address == "" {
+		MarkLoginStart(event, back, authProviderStateID(state))
 	}
 	if recorded, err := recordSuccessfulAuthAttempt(
 		event, "", "", authAuditMethodOAuthSignin, authAuditPhaseRequest,
@@ -113,14 +86,26 @@ func completeAuthProviderCallback(event *core.RequestEvent) error {
 	query := event.Request.URL.Query()
 	code := strings.TrimSpace(query.Get("code"))
 	stateValue := strings.TrimSpace(query.Get("state"))
-	if (provider != authProviderGoogle && provider != authProviderOIDC) || code == "" ||
-		len(code) > 4096 || stateValue == "" || query.Get("error") != "" {
+	// The answer to an administrator's trial of a connection's login (sso_oidc_trial.go).
+	trial, err := waitingOIDCTrial(event.App, stateValue)
+	if err != nil {
+		return recordRejectedAuthAttemptWithCause(
+			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusServiceUnavailable, errorCodeAuthProviderUnavailable,
+			"Couldn't read the login request.", "auth_provider.callback", "state-read",
+			errorCodeAuthProviderUnavailable, err,
+		)
+	}
+	if trial {
+		return completeOIDCTrial(event)
+	}
+	if code == "" || len(code) > 4096 || stateValue == "" || query.Get("error") != "" {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
 			http.StatusBadRequest, errorCodeAuthProviderStateInvalid, "Couldn't verify the login response.",
 		)
 	}
-	state, err := claimAuthProviderState(event.App, provider, stateValue)
+	state, err := claimAuthProviderState(event.App, provider, stateValue, false)
 	if err != nil {
 		return recordRejectedAuthAttempt(
 			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
@@ -133,67 +118,30 @@ func completeAuthProviderCallback(event *core.RequestEvent) error {
 			markAuthProviderStateFailed(event.App, state.ID)
 		}
 	}()
-	config, err := loadAuthProviderConfig(event.App, provider)
-	responseIssuer := strings.TrimSpace(query.Get("iss"))
-	if err != nil || config.SettingsRevision != state.SettingsRevision || config.Issuer != state.Issuer ||
-		(responseIssuer != "" && responseIssuer != config.Issuer) {
+	config, claims, failure := verifyAuthProviderAnswer(event, state, code, strings.TrimSpace(query.Get("iss")))
+	if failure != nil {
+		return failure.answer(event, "", authAuditPhaseVerify, "auth_provider.callback")
+	}
+	exchangeCode, err := completeAuthProviderSignIn(event.App, state, config.Connection, claims)
+	switch {
+	case errors.Is(err, errAuthProviderEmailUnverified) && claims.Userinfo != nil:
+		// The address may have been userinfo's to give.
+		return recordRejectedAuthAttemptWithCause(
+			event, "", claims.Email, authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusForbidden, errorCodeAuthProviderEmailUnverified, "The login provider doesn't say this email address is verified.",
+			"auth_provider.callback", "userinfo", errorCodeAuthProviderEmailUnverified, claims.Userinfo,
+		)
+	case errors.Is(err, errAuthProviderEmailUnverified):
 		return recordRejectedAuthAttempt(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid, "The login provider response doesn't match.",
+			event, "", claims.Email, authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusForbidden, errorCodeAuthProviderEmailUnverified, "The login provider doesn't say this email address is verified.",
+		)
+	case errors.Is(err, errAuthProviderIdentityDenied):
+		return recordRejectedAuthAttempt(
+			event, "", claims.Email, authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusForbidden, errorCodeAuthProviderIdentityDenied, "This login is for the people of its company's email domains.",
 		)
 	}
-	// The provider answers three times, each in its own time: its settings, the code
-	// traded and its keys. Kept after them is the one person's sign-in.
-	giveTurnsBack(event.Request)
-	metadata, err := discoverAuthProvider(event.Request.Context(), config)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid,
-			"Couldn't verify the login provider response.", "auth_provider.callback", "discovery",
-			errorCodeAuthProviderClaimsInvalid, err,
-		)
-	}
-	verifier, err := decryptAuthProviderVerifier(event.App, state.VerifierCipher)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid,
-			"Couldn't verify the login request.", "auth_provider.callback", "state-decrypt",
-			errorCodeAuthProviderClaimsInvalid, err,
-		)
-	}
-	adapter, err := newAuthProviderPlatformAdapter(
-		event.Request.Context(), config, metadata, state.RedirectURI,
-	)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid,
-			"Couldn't verify the login provider settings.", "auth_provider.callback", "provider-build",
-			errorCodeAuthProviderClaimsInvalid, err,
-		)
-	}
-	defer adapter.close()
-	token, err := adapter.fetchToken(code, verifier)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid,
-			"Couldn't verify the login provider exchange.", "auth_provider.callback", "token-exchange",
-			errorCodeAuthProviderClaimsInvalid, err,
-		)
-	}
-	claims, err := adapter.validateProfile(token, state.NonceHash)
-	if err != nil {
-		return recordRejectedAuthAttemptWithCause(
-			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusUnauthorized, errorCodeAuthProviderClaimsInvalid,
-			"Couldn't verify the login provider identity.", "auth_provider.callback", "claims-validation",
-			errorCodeAuthProviderClaimsInvalid, err,
-		)
-	}
-	exchangeCode, err := completeAuthProviderSignIn(event.App, state, claims)
 	if signupPolicyRefused(err) {
 		failure := signupPolicyFailure(event, err)
 		return recordRejectedAuthAttemptWithCause(
@@ -282,6 +230,13 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 	if strings.TrimSpace(input.Code) == "" {
 		return refuseMissingInput(event, errorCodeAuthProviderExchangeInvalid, "code", "the completion code the login page sent back.")
 	}
+	// One waiting on its person's choice was asked for here first, with none.
+	if input.Choice == "" && !LoginStartedHere(event.Request, strings.TrimSpace(input.Code)) {
+		return recordRejectedAuthAttempt(
+			event, "", "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
+			http.StatusBadRequest, errorCodeAuthProviderExchangeInvalid, LoginElsewhere,
+		)
+	}
 	ask, answered, err := authProviderExchangeAskOf(event, input)
 	if answered {
 		return err
@@ -309,7 +264,7 @@ func exchangeAuthProviderSession(event *core.RequestEvent) error {
 	if errors.Is(err, errSAMLRequired) {
 		return recordRejectedAuthAttempt(
 			event, ownerID, "", authAuditMethodOAuthSignin, authAuditPhaseVerify,
-			http.StatusForbidden, errorCodeSAMLRequired, "This organization requires SAML login.",
+			http.StatusForbidden, errorCodeSAMLRequired, "This account logs in through its company's single sign-on.",
 		)
 	}
 	if signupPolicyRefused(err) {

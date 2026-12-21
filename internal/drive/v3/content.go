@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/drive/store"
+	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/servedfiles"
 	"leafen.org/leafen/internal/storedfiles"
 )
@@ -36,6 +37,9 @@ func (api *API) serveContent(response http.ResponseWriter, request *http.Request
 		servedfiles.ServeSignedIn(response, request, served, strings.NewReader(""))
 		return
 	}
+	// Tagged with its version: the same address has another file's bytes
+	// once the file is edited, and a browser asks again each time.
+	served.Version = item.HeadRevision.String
 	var key string
 	if err := api.store.DB().QueryRowContext(request.Context(), `SELECT blob FROM revisions WHERE id = ?`,
 		item.HeadRevision.String).Scan(&key); err != nil {
@@ -48,10 +52,12 @@ func (api *API) serveContent(response http.ResponseWriter, request *http.Request
 	}
 }
 
-// servedFile is a file, or a version of one, as servedfiles hands its bytes out.
+// servedFile is a file, or a version of one, as servedfiles hands its bytes
+// out: under its name as every file name is kept (filenames.Kept), one kept
+// before that rule too, so a download's name never reads turned around.
 func servedFile(name, mimeType, when string) servedfiles.File {
 	modified, _ := time.Parse(timeLayout, when)
-	return servedfiles.File{Name: name, Type: mimeType, Modified: modified}
+	return servedfiles.File{Name: filenames.Kept(name), Type: mimeType, Modified: modified}
 }
 
 // openKey opens stored bytes to answer, or answers that they can't be.
@@ -132,7 +138,8 @@ func (api *API) letGo(request *http.Request, body *content) {
 // held while its record is, and a version written before the pieces holds
 // its bytes whole; a copy's version holds the same; a resumable upload holds
 // the pieces it has taken while it lasts, and so does one in one request; a
-// file's small picture is held while the drive keeps one of its content.
+// file's small picture, and the copy a page on the web is drawn from, are held
+// while the drive keeps one of its content.
 func Holds(ctx context.Context, db *store.DB, key string) (bool, error) {
 	if holding(key) {
 		return true, nil
@@ -145,7 +152,8 @@ func Holds(ctx context.Context, db *store.DB, key string) (bool, error) {
 		OR EXISTS (SELECT 1 FROM chunks WHERE key = ?)
 		OR EXISTS (SELECT 1 FROM upload_parts WHERE key = ?)
 		OR EXISTS (SELECT 1 FROM thumbnails WHERE key = ?)
-		OR EXISTS (SELECT 1 FROM seen_pages WHERE key = ?)`, key, key, key, key, key, key, key, key).Scan(&held)
+		OR EXISTS (SELECT 1 FROM seen_pages WHERE key = ?)
+		OR EXISTS (SELECT 1 FROM published_copies WHERE key = ?)`, key, key, key, key, key, key, key, key, key).Scan(&held)
 	return held, err
 }
 

@@ -177,7 +177,7 @@ func (tunnel *serverTunnel) status(settings serverTunnelSettings) serverTunnelSt
 	return serverTunnelStatus{ReachedFrom: reached, Platform: setupHostingPlatform(),
 		Mode: settings.Mode, Address: settings.Address, HasToken: settings.TokenCipher != "",
 		State: tunnel.state, URL: tunnel.url, Failure: tunnel.failure.text, FailureKind: tunnel.failure.kind, Since: tunnel.since, Stage: tunnel.stageLocked(settings),
-		Configured: configuredServerAddress(), ConfiguredInUse: startAddressStands(settings),
+		Configured: configuredServerAddress(), ConfiguredInUse: startAddressStands(settings), PlainAddress: serverAddressInTheClear(),
 		ConfiguredUnreached: tunnel.app != nil && startAddressUnreached(tunnel.app) != "",
 		LocalOnly:           tunnel.app != nil && localOwnerOf(tunnel.app) != nil,
 		CertificateAlert:    tunnel.certificateAlert(settings), CertificateWatch: tunnel.certificateWatch(settings),

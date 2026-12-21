@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -32,7 +33,7 @@ export function LeafenArchiveIntoWorkspaceCard({ file, onNewWorkspace, session, 
       <div className={archiveStyles.jobCard} data-leafen-archive-into-workspace>
         <strong>{t("importDialog:archive.intoWorkspaceTitle")}</strong>
         <span className={archiveStyles.jobHint}>
-          {chosen ? t("importDialog:archive.intoWorkspaceBody", { name: chosen.name }) : t("importDialog:archive.intoWorkspaceBodyChoose")}
+          {chosen ? t("importDialog:archive.intoWorkspaceBody", { name: fileNameInLine(chosen.name) }) : t("importDialog:archive.intoWorkspaceBodyChoose")}
         </span>
         <span className={archiveStyles.jobActions}>
           {chosen ? (

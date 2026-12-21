@@ -1,3 +1,4 @@
+import { plainTitleOf } from "@/lib/closedMentions";
 import { FilterIcon, LightningIcon, Search, SlidersIcon, SortIcon } from "@/icons/leafen";
 import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
 import type { ViewType } from "@/lib/types";
@@ -24,7 +25,7 @@ export function PageHistoryDatabasePage({ database, rowChanges, renamedPropertie
   workspaceId?: string;
 }) {
   return (
-    <section className={styles.frame} data-history-database-page={database.blockId} aria-label={database.title}>
+    <section className={styles.frame} data-history-database-page={database.blockId} aria-label={plainTitleOf(database)}>
       {severalSources(database) ? <p className={styles.sourceName}><PageHistoryDatabaseName database={database} fallback="" /></p> : null}
       <div className={styles.bar} data-history-changed={changed ? "true" : undefined}
         data-history-database-tabs={severalSources(database) ? database.blockId : undefined}>

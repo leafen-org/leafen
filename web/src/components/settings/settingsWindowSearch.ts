@@ -1,5 +1,5 @@
 import { desktopBackgroundAvailable } from "@/lib/desktopBackground";
-import { hasDesktopMenuBar, packagedWindows } from "@/lib/desktopMenuCommands";
+import { hasDesktopMenuBar, packagedWithoutMenuBar } from "@/lib/desktopMenuCommands";
 import { pushSettingKeys } from "@/lib/desktopPush";
 import { organizationModule } from "@/lib/organizationModule";
 import { desktopUpdateSwitchShown } from "@/lib/desktopUpdater";
@@ -41,7 +41,7 @@ const onTab = (tab: SearchKey, rows: readonly SearchRow[]): SearchRow[] =>
 
 // The restricted member rows are the organization module's (WorkspaceSharingSecurity).
 // The desktop app's command search: the Mac and Windows apps (desktop/command_search_desktop.go).
-const commandSearchHere = () => hasDesktopMenuBar() || packagedWindows();
+const commandSearchHere = () => hasDesktopMenuBar() || packagedWithoutMenuBar();
 const restrictable = () => organizationModule()?.restrictMember !== undefined;
 // The organization's sign-in rule and its guests' 2-step verification, which
 // 보안's "멤버 및 게스트" shows its owner (WorkspaceSettingsPage ownerControls).
@@ -55,6 +55,8 @@ const organizationPart = (part: (parts: OrganizationParts) => boolean) => (acces
   access.organizationParts ? part(access.organizationParts) : false;
 const organizationAudit = organizationPart((parts) => parts.audit === "organization");
 const organizationDirectory = organizationPart((parts) => parts.directory);
+// The server has the app platform, whose plugins and rules "앱 관리" shows under the services.
+const appsHere = (access: SettingsAccess) => access.appPlatform === true;
 // A workspace's owner and its members and guests are drawn different rows —
 // 일반's settings, 사람's invite link or a request for members, 이모지's
 // owners-only switch — and find only theirs (2026-12-03: a member found 17 of
@@ -178,7 +180,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   identity: [
     ["identityDomainsTitle"], ["workspaceCreationTitle", "workspaceCreationAllow"], ["managedUsersTitle", "managedUsersDashboard"],
     ["managedUsersPasswordResetAll"], ["managedUsersLogoutAll"], ["identityServerSignIn.managed"],
-    ["enterpriseSsoTitle"], ["enterpriseMcpTitle"], ["enterpriseScimTitle"], ["identityWorkspaceId"],
+    ["identityServerSignIn.ssoTitle"], ["enterpriseMcpTitle"], ["enterpriseScimTitle"], ["identityWorkspaceId"],
     ["verifiedDomainsTitle", "verifiedDomainsDescription"], ["enterpriseLinkedWorkspace", "identityServerSignIn.arrivalsDescription"], ["enterpriseMcpEnable", "enterpriseMcpDescription"], ["enterpriseMcpClientsTitle", "enterpriseMcpClientsDescription"], ["identityOrganizationId"],
   ],
   enterprise: [["navEnterprise"], ["enterpriseEnableDlp", "enterpriseDlpDescription"], ["enterpriseRetention", "enterpriseRetentionDescription"], ["enterpriseExportAudit", "enterpriseExportAuditWhere"], ["enterpriseExportDiscovery", "enterpriseDiscoveryDescription"], ["enterpriseLegalHoldsRow", "enterpriseLegalDescription"], ["enterpriseAdminApiConnection", "enterpriseAdminApiDescription"], ["enterpriseAdminApiTokens"],
@@ -210,16 +212,20 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   "server-users": [["serverConsole:users.title"]],
   "server-sso": [["serverSSO.connectionsTitle"], ["serverSSO.connectionsLead", "serverSSO.connectionsDescription"], ["serverSSO.connectionTitle"],
     ["serverSSO.administratorsTitle"], ["serverSSO.managedPeopleTitle"], ["identityDomainsTitle"], ["verifiedDomainsTitle", "verifiedDomainsDescription"],
+    ["ssoLogin.method", "ssoLogin.methodDescription"], ["ssoOidc.enable", "ssoOidc.enableDescription"], ["ssoOidc.people"], ["ssoOidc.trial.title", "ssoOidc.trial.description"],
     ["enterpriseEnableSso", "enterpriseSsoDescription"], ["enterpriseAutoCreate", "enterpriseAutoCreateDescription"],
     ["enterpriseSamlValuesTitle", "enterpriseSamlValuesDescription"], ["enterpriseEnableScim", "enterpriseScimDescription"],
-    ["enterpriseScimTokensTitle", "enterpriseScimTokensDescription"], ["serverSSO.groupsTitle"], ["serverSSO.groupsLead", "serverSSO.groupsDescription"],
+    ["ssoDirectory.guideTitle", "ssoDirectory.guideDescription"], ["enterpriseScimTokensTitle", "enterpriseScimTokensDescription"], ["ssoDirectory.checkTitle"],
+    ["serverSSO.groupsTitle"], ["serverSSO.groupsLead", "serverSSO.groupsDescription"], ["ssoDirectory.claimTitle", "ssoDirectory.claimDescription"],
     ["serverSSO.policiesTitle"], ["managedUserProfileChanges"], ["managedUserExternalWorkspaces"], ["emailSecondaryPolicy"],
     ["managedUserSessionDuration", "managedUserSessionDurationDescription"],
     ...drawnBy(["enterpriseEnableSso"], "enterpriseEnforcement")],
   "server-managed": [["managedUsersDashboard", "managedUsersDashboardDescription"], ["managedUsersLogoutAll", "managedUsersLogoutAllDescription"],
     ["managedUsersPasswordResetAll", "managedUsersPasswordResetAllDescription"]],
-  "server-apps": [["serverConsole:apps.title", "serverConsole:apps.meta"], ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body"], ["serverConsole:apps.homeScreen.title", "serverConsole:apps.homeScreen.body"], ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body"], ["serverConsole:apps.unsigned.title", "serverConsole:apps.unsigned.body"], ["serverConsole:apps.packageLimit.title"]],
-  "server-services": [["serverConsole:nav.services", "serverConsole:services.meta"]],
+  "server-apps": [["desktopLanding:start.manage", "desktopLanding:manageApps.meta"], ["desktopLanding:manageApps.turnedOff"], ["serverConsole:apps.pluginsHeading", "serverConsole:apps.pluginsMeta", appsHere],
+    ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body", appsHere], ["serverConsole:apps.homeScreen.title", "serverConsole:apps.homeScreen.body", appsHere],
+    ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body", appsHere], ["serverConsole:apps.unsigned.title", "serverConsole:apps.unsigned.body", appsHere],
+    ["serverConsole:apps.packageLimit.title", undefined, appsHere]],
   "server-audit": [["navAuditLog"], ["serverAuditOrganizationPointer", "serverAuditOrganizationReaders"], ["serverConsole:requestLog.title", "serverConsole:requestLog.meta"], ["serverConsole:readLog.title", "serverConsole:readLog.meta"], ["serverConsole:requestLog.retention"], ["serverConsole:requestLog.successful", "serverConsole:requestLog.help"], ["serverConsole:readLog.keep"]],
   // What SMTP needs shows once "SMTP 사용" is on.
   "server-email": [["serverConsole:email.useSmtp", "serverConsole:email.useSmtpBody"],
@@ -230,10 +236,9 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   "server-providers": [["serverConsole:nav.providers", "serverConsole:providers.meta"],
     ["serverConsole:email.signup", "serverConsole:email.signupInvitedHelp"], ["serverConsole:email.memberAdd", "serverConsole:email.memberAddHelp"],
     ["serverConsole:email.switcherLists", "serverConsole:email.switcherListsHelp"],
-    ["serverConsole:email.signupContact", "serverConsole:email.signupContactHelp"], ["serverConsole:providers.useGoogle"], ["serverConsole:providers.useOidc"],
-    ...drawnBy(["serverConsole:providers.useGoogle", "serverConsole:providers.useOidc"], "serverConsole:providers.clientId", "serverConsole:providers.clientSecret"),
-    ...drawnBy(["serverConsole:providers.useOidc"], "serverConsole:providers.displayName", "serverConsole:providers.issuer", "serverConsole:providers.scopes"),
-    ...drawnBy(["serverConsole:providers.useGoogle", "serverConsole:providers.useOidc"], "serverConsole:providers.redirectUri"),
+    ["serverConsole:email.signupContact", "serverConsole:email.signupContactHelp"], ["serverConsole:providers.useGoogle"],
+    ["serverConsole:providers.connectionsRow", "serverConsole:providers.connectionsHelp"],
+    ...drawnBy(["serverConsole:providers.useGoogle"], "serverConsole:providers.clientId", "serverConsole:providers.clientSecret", "serverConsole:providers.redirectUri"),
   ],
   // Each way out shows as "연결 방법" is set to it.
   "server-tunnel": [["serverConsole:tunnel.title"],
@@ -299,7 +304,7 @@ export function searchSettings(
   for (const group of settingsGroups(access)) {
     // The window's line to the server management page stands for the page's sections, which it searches.
     const sections: SettingsSection[] = group.sections.includes(SERVER_ADMIN_LINE)
-      ? [SERVER_ADMIN_LINE, ...serverAdminSections({ administrator: access.administrator, appPlatform: access.appPlatform === true,
+      ? [SERVER_ADMIN_LINE, ...serverAdminSections({ administrator: access.administrator,
         managedUsers: organizationModule()?.ManagedUsers !== undefined })]
       : group.sections;
     for (const section of sections) {

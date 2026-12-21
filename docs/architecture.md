@@ -424,8 +424,7 @@ replies, the drive's shares and comments, installed apps' notices — come in
 the same list: the server's delivery reads the person's pushes back from
 every service's push outbox, worded by that service as it reads now and by
 its rules (read, muted, paused or turned off meanwhile, none comes), and a
-click opens the place in the service in the browser, logged in, or in the
-app's window while it shows a service opened there. The count the app
+click opens the place in the service in a tab of the app's window. The count the app
 puts on its icon then adds what waits unread in each service as the service
 counts it on its own screens (the messenger's Activity, installed apps' cards),
 which each says to the delivery beside its push outbox. While the app asks

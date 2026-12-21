@@ -11,6 +11,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	ygowebsocket "github.com/reearth/ygo/provider/websocket"
+
+	"leafen.org/leafen/internal/roomclosing"
 )
 
 const (
@@ -106,7 +108,7 @@ func (owner *ygoPersistenceSettlementOwner) bindCollaborationServer(server *ygow
 		return
 	}
 	owner.mu.Lock()
-	owner.closeRoom = func(room string) error { return server.CloseRoom(room, true) }
+	owner.closeRoom = func(room string) error { return roomclosing.Close(server, room) }
 	owner.mu.Unlock()
 }
 

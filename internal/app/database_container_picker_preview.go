@@ -24,7 +24,7 @@ func databaseContainerPickerSketchProperties(table string) string {
 // Read only property definitions of authorized cards: their first three, and
 // the three their sketch shows. The thumbnail uses metadata and option
 // examples, not private row content.
-func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContainerPickerResponse) error {
+func fillDatabaseContainerPickerPreviews(app core.App, closer func() searchMentionCloser, response *databaseContainerPickerResponse) error {
 	ids := []string{}
 	seen := map[string]bool{}
 	for _, item := range response.Items {
@@ -37,11 +37,11 @@ func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContain
 		return nil
 	}
 	encoded, _ := json.Marshal(ids)
-	first, err := readDatabaseContainerPickerProperties(app, string(encoded), databaseContainerPickerFirstProperties)
+	first, err := readDatabaseContainerPickerProperties(app, closer, string(encoded), databaseContainerPickerFirstProperties)
 	if err != nil {
 		return err
 	}
-	sketch, err := readDatabaseContainerPickerProperties(app, string(encoded), databaseContainerPickerSketchProperties)
+	sketch, err := readDatabaseContainerPickerProperties(app, closer, string(encoded), databaseContainerPickerSketchProperties)
 	if err != nil {
 		return err
 	}
@@ -54,8 +54,8 @@ func fillDatabaseContainerPickerPreviews(app core.App, response *databaseContain
 
 // readDatabaseContainerPickerProperties reads each source's first three
 // properties in order (one of the orders above, given the table it reads), by
-// source.
-func readDatabaseContainerPickerProperties(app core.App, ids string, order func(table string) string) (map[string][]graphProperty, error) {
+// source, a button's steps as the list's reader reads them.
+func readDatabaseContainerPickerProperties(app core.App, closer func() searchMentionCloser, ids string, order func(table string) string) (map[string][]graphProperty, error) {
 	properties := []struct {
 		ID           string `db:"id"`
 		DataSourceID string `db:"data_source_id"`
@@ -83,7 +83,7 @@ func readDatabaseContainerPickerProperties(app core.App, ids string, order func(
 	for _, property := range properties {
 		bySource[property.DataSourceID] = append(bySource[property.DataSourceID],
 			graphProperty{ID: property.ID, DataSourceID: property.DataSourceID, Type: property.Type, Name: property.Name,
-				Position: property.Position, Config: json.RawMessage(property.Config)})
+				Position: property.Position, Config: propertyConfigAsRead(property.Type, json.RawMessage(property.Config), closer)})
 	}
 	return bySource, nil
 }

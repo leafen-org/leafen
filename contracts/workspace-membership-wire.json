@@ -498,7 +498,8 @@
         { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
         { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AnchorBlockID", "jsonName": "anchorBlockId", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "AtEnd", "jsonName": "atEnd", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "AtEnd", "jsonName": "atEnd", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Draft", "jsonName": "draft", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

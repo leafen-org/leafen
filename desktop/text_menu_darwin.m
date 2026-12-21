@@ -287,11 +287,9 @@ void leafenAnswerContextMenus(Class delegate) {
 // look-up of a word. Its cut, copy, paste and spelling switch go to the page's
 // web view as the menu bar's items do (leafenEditInFront).
 
-static WKWebView *leafenWebViewOf(void *window) {
-	NSWindow *native = (__bridge NSWindow *)window;
-	id webView = [native respondsToSelector:NSSelectorFromString(@"webView")] ? leafenRead(native, @"webView") : nil;
-	return [webView isKindOfClass:[WKWebView class]] ? webView : nil;
-}
+extern WKWebView *leafenShownPageOf(NSWindow *window);
+
+static WKWebView *leafenWebViewOf(void *window) { return leafenShownPageOf((__bridge NSWindow *)window); }
 
 // At most five corrections, as the app's own short menu offers.
 static const NSUInteger leafenMostGuesses = 5;

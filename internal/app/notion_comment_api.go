@@ -245,30 +245,10 @@ func serveNotionCommentCreate(event *core.RequestEvent) error {
 	if err != nil {
 		return notionCommentAPIError(event, err)
 	}
-	publicID, err := notionObjectIdentityPublicID(
-		event.App, notionObjectIdentityComment, response.Comment.WorkspaceID, response.Comment.ID,
-	)
-	if err == nil {
-		err = recordConnectionAuthorship(event.App, target.Identity, connectionAuthoredComment, response.Comment.ID, true, "")
-	}
-	if err != nil {
-		return notionCommentInternalError(event, err)
-	}
-	if !notionOAuthHasScope(target.Identity, "comments:read") {
-		return event.JSON(http.StatusOK, map[string]any{"object": "comment", "id": publicID})
-	}
-	row, err := loadCommentForTarget(event.App, target.nativeTarget(), response.Comment.ID)
-	if err != nil {
-		return notionCommentAPIError(event, err)
-	}
-	projected, err := notionCommentObject(
-		event.App, row, newNotionBlockFileCapabilityIssuer(event.Request, target.Identity), target.Identity,
-		&notionCommentOriginals{},
-	)
-	if err != nil {
-		return notionCommentAPIError(event, err)
-	}
-	return event.JSON(http.StatusOK, projected)
+	followNotionWrite(event, "authorship", func() error {
+		return recordConnectionAuthorship(event.App, target.Identity, connectionAuthoredComment, response.Comment.ID, true, "")
+	})
+	return answerNotionWrittenComment(event, target, response.Comment.WorkspaceID, response.Comment.ID)
 }
 
 func notionCommentParentID(parent notionCommentParentRequest) (string, error) {
@@ -349,27 +329,7 @@ func serveNotionCommentUpdate(event *core.RequestEvent, publicCommentID string) 
 	if err != nil {
 		return notionCommentAPIError(event, err)
 	}
-	publicID, err := notionObjectIdentityPublicID(
-		event.App, notionObjectIdentityComment, row.WorkspaceID, row.ID,
-	)
-	if err != nil {
-		return notionCommentInternalError(event, err)
-	}
-	if !notionOAuthHasScope(target.Identity, "comments:read") {
-		return event.JSON(http.StatusOK, map[string]any{"object": "comment", "id": publicID})
-	}
-	updated, err := loadCommentForTarget(event.App, target.nativeTarget(), row.ID)
-	if err != nil {
-		return notionCommentAPIError(event, err)
-	}
-	projected, err := notionCommentObject(
-		event.App, updated, newNotionBlockFileCapabilityIssuer(event.Request, target.Identity), target.Identity,
-		&notionCommentOriginals{},
-	)
-	if err != nil {
-		return notionCommentAPIError(event, err)
-	}
-	return event.JSON(http.StatusOK, projected)
+	return answerNotionWrittenComment(event, target, row.WorkspaceID, row.ID)
 }
 
 func serveNotionCommentDelete(event *core.RequestEvent, publicCommentID string) error {

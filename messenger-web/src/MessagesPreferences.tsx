@@ -11,6 +11,7 @@ import { EmojiFace } from "./EmojiFace";
 import { EmojiPicker } from "./EmojiPicker";
 import { setSkinTone, skinTone } from "./emoji";
 import { setMyPref, useMyPref } from "./myPrefs";
+import { PrefTick } from "./prefParts";
 import { useNameRules, useQuick } from "./quick";
 import { NamesExample, ReactionsExample, ThemeExample } from "./prefExamples";
 import { Under } from "./Under";
@@ -18,17 +19,6 @@ import type { Words } from "./words";
 
 const TONES = ["✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"];
 
-/** A tick kept as a preference: "" while it stands as it comes. */
-function Tick(o: { name: string; byDefault: boolean; words: string; hint?: string }) {
-  const value = useMyPref(o.name);
-  const on = value === "" ? o.byDefault : value === "true";
-  return (
-    <label className="m-preferences-choice">
-      <input type="checkbox" checked={on} onChange={() => void setMyPref(o.name, !on === o.byDefault ? "" : String(!on))} />
-      {o.hint ? <span><strong>{o.words}</strong><br />{o.hint}</span> : <span>{o.words}</span>}
-    </label>
-  );
-}
 
 export function MessagesPreferences({ t, language, me }: { t: Words; language: string; me: string }) {
   const [tone, setTone] = useState(skinTone().tone);
@@ -57,9 +47,9 @@ export function MessagesPreferences({ t, language, me }: { t: Words; language: s
       <ThemeExample t={t} language={language} compact={compact} />
       <hr className="m-preferences-line" />
       <h3>{t("prefMoreOptions")}</h3>
-      <Tick name="display_typing" byDefault words={t("prefTyping")} />
-      <Tick name="clock_24" byDefault={false} words={t("prefClock24")} />
-      <Tick name="color_swatches" byDefault words={t("prefSwatches")} />
+      <PrefTick name="display_typing" byDefault words={t("prefTyping")} />
+      <PrefTick name="clock_24" byDefault={false} words={t("prefClock24")} />
+      <PrefTick name="color_swatches" byDefault words={t("prefSwatches")} />
       <hr className="m-preferences-line" />
       <h3>{t("prefEmoji")}</h3>
       <p className="m-field-label">{t("prefSkinTone")}</p>
@@ -69,16 +59,16 @@ export function MessagesPreferences({ t, language, me }: { t: Words; language: s
           <button key={face} type="button" role="radio" aria-checked={tone === at + 1} onClick={() => (setSkinTone(at + 1), setTone(at + 1))}>{face}</button>
         ))}
       </div>
-      <Tick name="emoji_plain" byDefault={false} words={t("prefEmojiPlain")} />
-      <Tick name="emoticons_convert" byDefault words={t("prefEmoticons")} />
-      <Tick name="emoji_jumbo" byDefault words={t("prefJumbo")} hint={t("prefJumboHint")} />
-      <Tick name="quick_reactions" byDefault words={t("prefQuickReactions")} />
+      <PrefTick name="emoji_plain" byDefault={false} words={t("prefEmojiPlain")} />
+      <PrefTick name="emoticons_convert" byDefault words={t("prefEmoticons")} />
+      <PrefTick name="emoji_jumbo" byDefault strong words={t("prefJumbo")} hint={t("prefJumboHint")} />
+      <PrefTick name="quick_reactions" byDefault words={t("prefQuickReactions")} />
       <QuickChoice t={t} language={language} />
       <hr className="m-preferences-line" />
       <h3>{t("prefInlineMedia")}</h3>
-      <Tick name="inline_uploads" byDefault words={t("prefInlineUploads")} />
-      <Tick name="link_images" byDefault words={t("prefLinkImages")} />
-      <Tick name="link_previews" byDefault words={t("prefLinkPreviews")} />
+      <PrefTick name="inline_uploads" byDefault words={t("prefInlineUploads")} />
+      <PrefTick name="link_images" byDefault words={t("prefLinkImages")} />
+      <PrefTick name="link_previews" byDefault words={t("prefLinkPreviews")} />
     </section>
   );
 }
@@ -107,7 +97,7 @@ function QuickChoice({ t, language }: { t: Words; language: string }) {
       </label>
       <label className="m-preferences-choice">
         <input type="radio" name="quick-mode" checked={mode !== "frequent"} onChange={() => void setMyPref("quick_reactions_mode", "custom")} />
-        <span>{t("prefQuickCustom")}<br /><small>{t("prefQuickCustomHint")}</small></span>
+        <span>{t("prefQuickCustom")}<br /><span className="m-pref-about-line">{t("prefQuickCustomHint")}</span></span>
       </label>
       {mode !== "frequent" && (
         <div className="m-quick-slots">

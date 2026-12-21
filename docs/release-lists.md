@@ -24,6 +24,11 @@ Windows zip of 0.7.3 to 0.8.0 reads `desktop-v2.json` but only says a newer
 version is out, with its download page: it too is replaced by hand once, and
 the zip that replaces it updates itself.
 
+The Linux desktop app reads `release-v1.json`, as servers do: it says a newer
+version is out and changes nothing itself. Its files are not in
+`desktop-v2.json`: an app refuses a list that names a kind of file it doesn't
+know, so a Linux file there would stop the Mac's and Windows' updates.
+
 The server sends nothing but a plain GET for the file, asking for it only if
 it changed since the notice it holds was issued (`If-Modified-Since`). Without
 the internet, or when the file doesn't pass its checks, it keeps the notice

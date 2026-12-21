@@ -165,10 +165,21 @@ func notifyDatabaseAccessRequest(app core.App, page *core.Record, request stored
 // by its own share, to the person who asked as a page is shared with them
 // (pageSharePrincipal), by the rules a page's share is given by
 // (grantDatabaseShare) — raised to the role given where they have less,
-// never lowered.
+// never lowered. A guest's asked for from the database's share window shares
+// the database as that window would have, by the person who asked.
 func grantAccessRequestOrDatabase(ctx context.Context, app core.App, deciderID string, request storedAccessRequest) error {
-	if request.ContainerID == "" || request.Kind != accessRequestKindPage {
+	if request.ContainerID == "" || request.Kind != accessRequestKindPage && request.Kind != accessRequestKindGuest {
 		return grantAccessRequest(ctx, app, deciderID, request)
+	}
+	if request.Kind == accessRequestKindGuest {
+		asker, err := authorizeRequestDecider(app, request.RequesterID, request)
+		if err != nil {
+			return err
+		}
+		return grantDatabaseShare(withApprovedGuestInvite(ctx), app, asker, request.ContainerID, publicMutationInput{
+			Action: publicMutationActionGrantPermission, PrincipalType: request.PrincipalType, PrincipalID: request.PrincipalID,
+			Role: request.Role, InviteMessage: request.Message,
+		}, time.Now().UTC())
 	}
 	decider, err := authorizeRequestDecider(app, deciderID, request)
 	if err != nil {

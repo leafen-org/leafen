@@ -114,7 +114,16 @@ func (bridges *bridges) open(ctx context.Context, data *store.Store) {
 					if err != nil || workspace.ID != link.Workspace {
 						continue
 					}
-					line := &slackLine{bridges: bridges, data: data, link: link, workspace: workspace, slack: bridges.client(link.BotToken), app: bridges.client(link.AppToken),
+					bot, unread := data.Unseal(link.BotToken)
+					app, also := data.Unseal(link.AppToken)
+					if unread = errors.Join(unread, also); unread != nil {
+						guard.Failed("a Slack bridge's tokens", unread)
+						if link.Trouble != unreadable {
+							_ = data.Write(ctx, func(writer *store.Writer) error { return writer.SlackTrouble(link.ID, unreadable) })
+						}
+						continue
+					}
+					line := &slackLine{bridges: bridges, data: data, link: link, workspace: workspace, slack: bridges.client(bot), app: bridges.client(app),
 						in: make(chan func(context.Context) error, 4096), wake: make(chan struct{}, 1), faces: map[string]string{}, asked: map[string]bool{}}
 					lines[workspace.ID] = line
 					for _, bridge := range line.channels(ctx) {

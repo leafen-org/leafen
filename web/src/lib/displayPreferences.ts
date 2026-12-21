@@ -39,6 +39,8 @@ export type AccountDisplayPreferences = {
   searchAllWorkspaces: boolean;
   /** The landing pages whose bar the person closed, one a workspace (LandingPageBanner.tsx). */
   landingBandsClosed: readonly ClosedLandingBand[];
+  /** The app list shows the apps in English too, beside those in the person's language (appMarketLanguages.ts). */
+  englishAppsShown: boolean;
 };
 
 export type ClosedLandingBand = { workspaceId: string; pageId: string };
@@ -48,7 +50,7 @@ const DATE_MENTION_FORMATS = new Set(["full", "short", "month_day_year", "day_mo
 const DEFAULTS: AccountDisplayPreferences = Object.freeze({
   weekStartsOnMonday: false, enterAddsNewLine: false, developerMode: false, dateMentionFormat: "relative",
   numberFormat: "default", timeZoneAuto: true, timeZone: "", alwaysShowTextDirection: false, githubSupportOpened: false,
-  searchAllWorkspaces: true, landingBandsClosed: [],
+  searchAllWorkspaces: true, landingBandsClosed: [], englishAppsShown: false,
 });
 
 let owner = "";
@@ -77,14 +79,17 @@ function normalize(value: unknown): AccountDisplayPreferences {
     searchAllWorkspaces: record.searchAllWorkspaces !== false,
     landingBandsClosed: (Array.isArray(record.landingBandsClosed) ? record.landingBandsClosed as Partial<ClosedLandingBand>[] : [])
       .flatMap((band) => typeof band?.workspaceId === "string" && typeof band.pageId === "string" ? [{ workspaceId: band.workspaceId, pageId: band.pageId }] : []),
+    englishAppsShown: record.englishAppsShown === true,
   };
 }
 
 // The server's answer: one of an earlier release says nothing of the bars
-// closed, which this device keeps then (closeLandingBand).
+// closed, nor of the apps in English, which this device keeps then
+// (closeLandingBand, saveEnglishAppsShown).
 function answered(userId: string, saved: Partial<AccountDisplayPreferences> | null): AccountDisplayPreferences {
-  return normalize(saved?.landingBandsClosed ? saved
-    : { ...saved, landingBandsClosed: (owner === userId ? current : cached(userId)).landingBandsClosed });
+  const kept = owner === userId ? current : cached(userId);
+  return normalize({ ...saved, ...(saved?.landingBandsClosed ? {} : { landingBandsClosed: kept.landingBandsClosed }),
+    ...(saved && "englishAppsShown" in saved ? {} : { englishAppsShown: kept.englishAppsShown }) });
 }
 
 function cached(userId: string): AccountDisplayPreferences {
@@ -104,6 +109,7 @@ function replace(userId: string, next: AccountDisplayPreferences, notify: boolea
     || next.alwaysShowTextDirection !== current.alwaysShowTextDirection
     || next.githubSupportOpened !== current.githubSupportOpened
     || next.searchAllWorkspaces !== current.searchAllWorkspaces
+    || next.englishAppsShown !== current.englishAppsShown
     || JSON.stringify(next.landingBandsClosed) !== JSON.stringify(current.landingBandsClosed);
   owner = userId;
   current = next;
@@ -277,6 +283,22 @@ export async function saveSearchAllWorkspaces(session: Session, on: boolean) {
     if (owner === session.user.id && current.searchAllWorkspaces === on) publish(session.user.id, { ...current, searchAllWorkspaces: !on });
     throw error;
   }
+}
+
+/**
+ * "영어 앱도 보기" in the app list: the list takes it at once, and the server
+ * keeps it for the person's other windows and devices; a save the server
+ * refused puts it back here — one of an earlier release, which keeps no such
+ * choice, leaves it on this device alone.
+ */
+export function saveEnglishAppsShown(session: Session, on: boolean) {
+  const before = owner === session.user.id ? current : cached(session.user.id);
+  if (before.englishAppsShown === on) return;
+  publish(session.user.id, { ...before, englishAppsShown: on });
+  void saveDisplayPreferences(session, { englishAppsShown: on }).catch((error: unknown) => {
+    if (serverReadsNoField(error, "englishAppsShown")) return;
+    if (owner === session.user.id && current.englishAppsShown === on) publish(session.user.id, { ...current, englishAppsShown: !on });
+  });
 }
 
 /**

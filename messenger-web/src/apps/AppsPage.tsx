@@ -1,6 +1,7 @@
 // The workspace's apps: those installed, each opened to talk with it, and
-// those one looks after, set up; with making one — but for a guest, who
-// makes no app (guest.ts).
+// those one looks after, set up; with making one and the configuration
+// tokens apps are made with — but for a guest, who makes no app, and a
+// frontline member, who installs none (guest.ts).
 import { useState } from "react";
 
 import * as I from "../icons";
@@ -8,8 +9,9 @@ import { whyWords } from "../FailedLine";
 import type { AppLine, Offers } from "../kit/useOffers";
 import type { Choice } from "../PeoplePicker";
 import type { Words } from "../words";
-import { useGuest } from "../guest";
+import { useFrontline, useGuest } from "../guest";
 import { AppMark, AppPage } from "./AppPage";
+import { ConfigTokens } from "./ConfigTokens";
 import { NewApp } from "./NewApp";
 
 export default function AppsPage(props: {
@@ -27,6 +29,7 @@ export default function AppsPage(props: {
   const { t, offers } = props;
   const [making, setMaking] = useState(false);
   const guest = useGuest();
+  const makes = !guest && !useFrontline();
   const [find, setFind] = useState("");
   const wanted = find.trim().toLowerCase();
   const shown = offers.apps.filter((one) => one.name.toLowerCase().includes(wanted));
@@ -45,16 +48,17 @@ export default function AppsPage(props: {
     <div className="m-page m-wf-page">
       <div className="m-page-head">
         <h1>{t("apps")}</h1>
-        {!guest && <button type="button" className="m-green" onClick={() => setMaking(true)}><I.Plus size={14} /> {t("appNew")}</button>}
+        {makes && <button type="button" className="m-green" onClick={() => setMaking(true)}><I.Plus size={14} /> {t("appNew")}</button>}
       </div>
       <label className="m-dms-find"><I.Search size={14} /><input value={find} placeholder={t("appFind")} onChange={(event) => setFind(event.target.value)} /></label>
       <div className="m-wf-list">
         {shown.map(line)}
         {offers.why && !offers.known && <p role="alert">{whyWords(t, offers.why)}</p>}
         {offers.known && offers.apps.length === 0 && (
-          <div className="m-wf-none"><I.Apps size={36} /><p>{t("appNoneYet")}</p>{!guest && <button type="button" className="m-green" onClick={() => setMaking(true)}>{t("appNew")}</button>}</div>
+          <div className="m-wf-none"><I.Apps size={36} /><p>{t("appNoneYet")}</p>{makes && <button type="button" className="m-green" onClick={() => setMaking(true)}>{t("appNew")}</button>}</div>
         )}
       </div>
+      {makes && <ConfigTokens t={t} />}
       {making && <NewApp t={t} onClose={() => setMaking(false)} onMade={(id) => (setMaking(false), props.onOpen(id))} />}
     </div>
   );

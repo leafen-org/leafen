@@ -38,6 +38,7 @@ import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { Asking } from "./allow";
 import { element } from "./parts";
 import { sayNewVersion } from "./newVersion";
+import { refusal } from "./refusals";
 import { drawScreen } from "./screen";
 import { withApp, wordsIn } from "./words";
 import type { ScreenFiles } from "./whole";
@@ -184,6 +185,8 @@ export function openSeat(app: Asking & { screen: string; files: ScreenFiles; dig
     asks: () => lead(withApp(text.waits, app.name), text.answer),
     open: (path) => tell("navigate", { path }),
     installed: app.digest,
+    // A block says it opens over its place till the app's screen is drawn (the pages' PlatformSeatFrame).
+    ...(seat.startsWith("block/") ? { shown: () => tell("shown") } : {}),
     newer: () => {
       // A database's cell shows a value, takes no press and holds nothing typed: it draws the new version itself.
       if (context?.place === "propertyCell") {
@@ -210,7 +213,7 @@ export function openSeat(app: Asking & { screen: string; files: ScreenFiles; dig
           if (typeof id !== "number") return true;
           const plain = typeof props === "object" && props !== null && !Array.isArray(props);
           if (!plain || new TextEncoder().encode(JSON.stringify(props)).length > mostProps) {
-            screen.say({ leafen: "result", id, ok: false, error: "props_invalid", message: "A block's settings are a JSON object of at most 8 KB." });
+            screen.say({ leafen: "result", id, ok: false, ...refusal(language, "props_invalid") });
             return true;
           }
           tell("blockProps", { id, props });
@@ -267,10 +270,10 @@ export function openSeat(app: Asking & { screen: string; files: ScreenFiles; dig
       context = { ...context, value, options };
       screen.say({ leafen: "value", value, options });
     } else if (message.type === "saved" && typeof message.id === "number") {
-      // A property editor's value refused says why in the page's words (read_only, invalid_value); block settings in their own.
+      // A property editor's value refused says why in the page's words, in its person's language (read_only, invalid_value); block settings in the frame's.
       const said = (message as { message?: unknown }).message;
-      screen.say({ leafen: "result", id: message.id, ok: message.ok === true, ...(message.ok === true ? {} : {
-        error: String(message.error ?? "not_saved"), message: typeof said === "string" && said ? said : "The block's settings weren't kept." }) });
+      screen.say({ leafen: "result", id: message.id, ok: message.ok === true, ...(message.ok === true ? {}
+        : refusal(language, message.error, said, { otherwise: "not_saved", kept: true })) });
     }
   });
   tell("ready");

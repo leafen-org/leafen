@@ -11,6 +11,7 @@ import { columnResizing, tableEditing } from "@tiptap/pm/tables";
 import { ySyncPluginKey } from "y-prosemirror";
 
 import { BookmarkCard, DateMark, EmojiMark, FileCard, ImageBlock, Mention, ChannelMark, MessageCard, UserCard } from "./blocks";
+import { Variable } from "./variable";
 
 // The blocks with an ID of their own: what a section's link and the Web
 // API's edits name them by.
@@ -176,6 +177,7 @@ export function canvasExtensions(editable: boolean): Extensions {
     inline("channel", "channel", ChannelMark, (id) => `<#${id}>`),
     inline("emoji", "name", EmojiMark, (name) => `:${name}:`),
     inline("date", "date", DateMark, (day) => day),
+    Variable,
     UniqueID.configure({ types: SECTIONS, attributeName: "id", generateID: newID, updateDocument: editable, filterTransaction: (transaction) => !isRemote(transaction) }),
   ];
 }

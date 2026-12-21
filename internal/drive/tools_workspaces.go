@@ -9,14 +9,13 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // workspaceTools are the drive's tools on a person's own ground: workspaces
 // (groups of files, as Google's), their drive settings and the storage
 // their files take.
 func workspaceTools() []agenttools.Tool {
-	workspace := func(arguments json.RawMessage) (string, error) {
+	workspaceOf := func(arguments json.RawMessage) (string, error) {
 		var in struct{ WorkspaceID string }
 		if err := decode(arguments, &in); err != nil {
 			return "", err
@@ -24,14 +23,14 @@ func workspaceTools() []agenttools.Tool {
 		if in.WorkspaceID == "" {
 			return "", errors.New("give workspaceId, the workspace's id")
 		}
-		return v3.Root + "workspaces/" + url.PathEscape(in.WorkspaceID), nil
+		return in.WorkspaceID, nil
 	}
 	return []agenttools.Tool{
 		{
 			Name: "drive-list-workspaces", Title: "List workspaces", Reads: true,
 			Description: "Lists the person's workspaces in Leafen Drive — named groups of files they keep together — with their ids.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, v3.Root+"workspaces", url.Values{"fields": {"*"}}, nil, "")
+				return toolRequest(ctx, workspacesListHTTPMethod, workspacesListPath, url.Values{"fields": {"*"}}, nil, "")
 			},
 		},
 		{
@@ -46,7 +45,7 @@ func workspaceTools() []agenttools.Tool {
 				if strings.TrimSpace(in.Name) == "" {
 					return nil, errors.New("give the workspace a name")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"workspaces", url.Values{}, map[string]any{"name": in.Name}, "")
+				return toolRequest(ctx, workspacesCreateHTTPMethod, workspacesCreatePath, url.Values{}, inOrder{workspaceChangeWire{Name: &in.Name}}, "")
 			},
 		},
 		{
@@ -54,7 +53,7 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Renames one of the person's workspaces in Leafen Drive.",
 			Input:       schema(map[string]any{"workspaceId": text("The workspace's id."), "name": text("Its new name.")}, "workspaceId", "name"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := workspace(arguments)
+				workspace, err := workspaceOf(arguments)
 				if err != nil {
 					return nil, err
 				}
@@ -62,7 +61,7 @@ func workspaceTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPatch, path, url.Values{}, map[string]any{"name": in.Name}, "")
+				return toolRequest(ctx, workspacesUpdateHTTPMethod, routed(workspacesUpdatePath, workspace), url.Values{}, inOrder{workspaceChangeWire{Name: &in.Name}}, "")
 			},
 		},
 		{
@@ -70,11 +69,11 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Deletes one of the person's workspaces in Leafen Drive. Its files stay where they are: only the group goes.",
 			Input:       schema(map[string]any{"workspaceId": text("The workspace's id.")}, "workspaceId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := workspace(arguments)
+				workspace, err := workspaceOf(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodDelete, path, url.Values{}, nil, "")
+				return toolRequest(ctx, workspacesDeleteHTTPMethod, routed(workspacesDeletePath, workspace), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -82,11 +81,11 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Lists the files in one of the person's workspaces in Leafen Drive.",
 			Input:       schema(map[string]any{"workspaceId": text("The workspace's id.")}, "workspaceId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := workspace(arguments)
+				workspace, err := workspaceOf(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodGet, path+"/files", url.Values{"fields": {"*"}}, nil, "")
+				return toolRequest(ctx, workspacesListFilesHTTPMethod, routed(workspacesListFilesPath, workspace), url.Values{"fields": {"*"}}, nil, "")
 			},
 		},
 		{
@@ -94,7 +93,7 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Adds a file or folder the person can see to one of their workspaces in Leafen Drive.",
 			Input:       schema(map[string]any{"workspaceId": text("The workspace's id."), "fileId": text("The file's or folder's id.")}, "workspaceId", "fileId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := workspace(arguments)
+				workspace, err := workspaceOf(arguments)
 				if err != nil {
 					return nil, err
 				}
@@ -102,7 +101,7 @@ func workspaceTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPost, path+"/files", url.Values{}, map[string]any{"fileId": id}, "")
+				return toolRequest(ctx, workspacesAddFileHTTPMethod, routed(workspacesAddFilePath, workspace), url.Values{}, inOrder{workspaceChangeWire{FileID: id}}, "")
 			},
 		},
 		{
@@ -110,7 +109,7 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Takes a file or folder out of one of the person's workspaces in Leafen Drive; the file itself stays.",
 			Input:       schema(map[string]any{"workspaceId": text("The workspace's id."), "fileId": text("The file's or folder's id.")}, "workspaceId", "fileId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := workspace(arguments)
+				workspace, err := workspaceOf(arguments)
 				if err != nil {
 					return nil, err
 				}
@@ -118,7 +117,7 @@ func workspaceTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodDelete, path+"/files/"+url.PathEscape(id), url.Values{}, nil, "")
+				return toolRequest(ctx, workspacesRemoveFileHTTPMethod, routed(workspacesRemoveFilePath, workspace, id), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -126,7 +125,7 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Reads the person's settings in Leafen Drive: start page, appearance, density, how PDFs open, workspaces " +
 				"shown, folders first, notices by browser and email, Hangul files and the rest.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, v3.Root+"settings", url.Values{"fields": {"*"}}, nil, "")
+				return toolRequest(ctx, settingsGetHTTPMethod, settingsGetPath, url.Values{"fields": {"*"}}, nil, "")
 			},
 		},
 		{
@@ -134,7 +133,7 @@ func workspaceTools() []agenttools.Tool {
 			Description: "Reads how much storage the person's files take in Leafen Drive, in bytes (storageQuota: usage, and limit " +
 				"where their organization sets one). Their largest files: drive-list-files with orderBy `quotaBytesUsed desc`.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, v3.Root+"about", url.Values{"fields": {"storageQuota,user"}}, nil, "")
+				return toolRequest(ctx, aboutGetHTTPMethod, aboutGetPath, url.Values{"fields": {"storageQuota,user"}}, nil, "")
 			},
 		},
 		{
@@ -152,14 +151,18 @@ func workspaceTools() []agenttools.Tool {
 				`"notifyEmail":{"type":"boolean"},"notifyDigest":{"type":"boolean"},"hangulFiles":{"type":"boolean"},` +
 				`"defaultApps":{"type":"array","items":{"type":"string"}}},"additionalProperties":false}`),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				changes := map[string]any{}
-				if err := decode(arguments, &changes); err != nil {
+				given := map[string]json.RawMessage{}
+				var changes settingsChangeWire
+				if err := decode(arguments, &given); err != nil {
 					return nil, err
 				}
-				if len(changes) == 0 {
+				if len(given) == 0 {
 					return nil, errors.New("give at least one setting to change")
 				}
-				return toolRequest(ctx, http.MethodPatch, v3.Root+"settings", url.Values{"fields": {"*"}}, changes, "")
+				if err := decodeRecord(arguments, &changes); err != nil {
+					return nil, err
+				}
+				return toolRequest(ctx, settingsUpdateHTTPMethod, settingsUpdatePath, url.Values{"fields": {"*"}}, inOrder{changes}, "")
 			},
 		},
 	}

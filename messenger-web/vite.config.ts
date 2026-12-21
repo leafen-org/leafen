@@ -2,9 +2,12 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
-import { appFilesAgain } from "../shared-web/build/appFiles.mjs";
+import { keptZstd } from "../shared-web/build/keptZstd.mjs";
 import { reportForm } from "../shared-web/build/reportForm.mjs";
+import { servicePage } from "../shared-web/build/servicePage.mjs";
+import { installedAppTitle } from "../shared-web/src/installedApp";
 import { serviceFaviconLinks, serviceManifestIcons } from "../shared-web/src/serviceIcons";
+import { MESSENGER_LOOK } from "../shared-web/src/serviceLooks";
 
 // The messenger's screens are a web app of their own, served under
 // /messenger/ by the same server as the documents. They share only the thin
@@ -46,6 +49,7 @@ function installManifest(): Plugin {
       base = config.base;
     },
     transformIndexHtml: () => [
+      installedAppTitle({ en: { shortName: names.en.short }, ko: { shortName: names.ko.short } }),
       { tag: "link", attrs: { rel: "manifest", href: `${base}manifest.webmanifest?v=${mark()}` }, injectTo: "head" },
       ...serviceFaviconLinks("messenger").map((link) => ({ tag: "link", attrs: { ...link }, injectTo: "head" as const })),
     ],
@@ -58,7 +62,18 @@ function installManifest(): Plugin {
 
 export default defineConfig({
   base: "/messenger/",
-  plugins: [react(), installManifest(), appFilesAgain(), reportForm()],
+  plugins: [
+    react(),
+    installManifest(),
+    // Its light or dark and its theme from the first, as this browser keeps them (src/palette.ts).
+    servicePage({
+      look: MESSENGER_LOOK,
+      ground: ["palettes.css", "themes-dark.css", "themes-light.css", "themes.css", "frame.css"].map((name) => resolve(import.meta.dirname, "src", name)),
+    }),
+    reportForm(),
+    // The camera backgrounds' WebAssembly runtime, kept zstd-compressed: 13.8 MB → 2.8 MB in what the server carries.
+    keptZstd(),
+  ],
   resolve: {
     alias: { "@leafen/shared-web": resolve(import.meta.dirname, "../shared-web/src") },
     // The shared layer's icons (shared-web/src/icons.tsx) import React and

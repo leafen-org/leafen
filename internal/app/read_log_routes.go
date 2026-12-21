@@ -285,7 +285,7 @@ func readLogTitlesAsRead(app core.App, readerID string, scope readLogScope, resp
 		ids = append(ids, id)
 	}
 	// dropped read: words only; unread, the scope reads as a page
-	if kinds, err := loadPageNameKinds(app, ids); err == nil {
+	if kinds, err := loadPageNameKinds(app, readerCloser(app, readerID), ids); err == nil {
 		if kind := kinds[scope.ID]; kind.Kind == pageKindDatabase {
 			response.PageKind, response.ViewBlock, response.SourceTitles = kind.Kind, kind.ViewBlock, kind.SourceTitles
 		}

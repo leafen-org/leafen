@@ -36,15 +36,21 @@ func (w *web) forward(ctx context.Context, me caller, host store.RemoteServer, c
 }
 
 // speaker is who does something in a channel kept elsewhere, as its host is
-// told.
+// told: a person with what their workspace lets them run of other
+// organizations' workflows (connect_workflows.go).
 type speaker struct {
 	pk       int64
 	id, name string
 	bot      bool
+	runs     string
 }
 
 func (who speaker) told() map[string]any {
-	return map[string]any{"id": who.id, "name": who.name, "bot": who.bot}
+	told := map[string]any{"id": who.id, "name": who.name, "bot": who.bot}
+	if who.runs != "" && !who.bot {
+		told["workflows"] = who.runs
+	}
+	return told
 }
 
 // callerName is the name the caller goes by.
@@ -56,6 +62,9 @@ func (w *web) callerName(ctx context.Context, me caller) string {
 }
 
 func (w *web) forwardAs(ctx context.Context, me caller, host store.RemoteServer, channel store.Channel, who speaker, op string, job map[string]any) (map[string]any, error) {
+	if who.runs == "" && !who.bot {
+		who.runs = outsiderRuns(ctx, me.data, me.workspace.ID)
+	}
 	job["channel"], job["user"] = channel.ID, who.told()
 	w.noteSent(channel, who.pk, op, job)
 	answer, err := w.askHost(ctx, me.data, host, op, job)
@@ -94,8 +103,9 @@ func (w *web) sharedFrom(ctx context.Context, data *store.Store, key ed25519.Pub
 	var asked struct {
 		Channel string `json:"channel"`
 		User    struct {
-			ID, Name string
-			Bot      bool
+			ID, Name  string
+			Bot       bool
+			Workflows string
 		} `json:"user"`
 	}
 	if json.Unmarshal(body, &asked) != nil || json.Unmarshal(body, into) != nil {
@@ -134,6 +144,7 @@ func (w *web) sharedFrom(ctx context.Context, data *store.Store, key ed25519.Pub
 	if channel.Archived {
 		return caller{}, channel, user, slackapi.Refuse("is_archived")
 	}
+	heardRuns(ctx, data, user.PK, asked.User.Workflows)
 	me := caller{data: data, user: user, workspace: store.Workspace{ID: firstWorkspace(channel), Org: channel.Org}, remote: server}
 	return me, channel, user, nil
 }

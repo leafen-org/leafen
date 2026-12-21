@@ -32,16 +32,26 @@ export type MenuItem =
       items?: MenuItem[];
     };
 
-export function Menu({ items, x, y, onClose, label, keep, className }: {
-  items: MenuItem[]; x: number; y: number; onClose: () => void; label?: string;
+export function Menu({ items, x, end, y, onClose, label, keep, className, onEnd }: {
+  items: MenuItem[];
+  /** Where it starts; left out for one that ends at `end`. */
+  x?: number;
+  /** The right edge of the button it opened from: it ends there, by the width it is drawn, where it has no start or no room from it. */
+  end?: number;
+  y: number; onClose: () => void; label?: string;
   /** A part of the page a press on which leaves the menu to it: the bar it opened from. */
   keep?: string;
   /** A class of its own, for a menu with the original's other measures. */
   className?: string;
+  /**
+   * A menu of a list read a page at a time: it reaches down to the window's bottom at most and scrolls there, and its
+   * end coming into sight asks for the next page.
+   */
+  onEnd?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState({ left: x, top: y });
+  const [place, setPlace] = useState({ left: x ?? end ?? 0, top: y });
   const latest = useRef(onClose);
   latest.current = onClose;
   useLayoutEffect(() => {
@@ -51,12 +61,13 @@ export function Menu({ items, x, y, onClose, label, keep, className }: {
     // As the original's: with no room to the right it ends at the point, with none below it ends at it, else it keeps in the window.
     const room = { right: window.innerWidth - 8, bottom: window.innerHeight - 8 };
     // Asked for left of the window, as a row's menu on a phone, it starts at the window's edge.
-    const left = Math.max(8, x);
+    const left = x === undefined ? null : Math.max(8, x);
+    const ending = end ?? left ?? 0;
     setPlace({
-      left: left + rect.width <= room.right ? left : left - rect.width >= 8 ? left - rect.width : Math.max(8, room.right - rect.width),
+      left: left !== null && left + rect.width <= room.right ? left : ending - rect.width >= 8 ? ending - rect.width : Math.max(8, Math.min(left ?? 8, room.right - rect.width)),
       top: y + rect.height <= room.bottom ? y : y - rect.height >= 8 ? y - rect.height : Math.max(8, room.bottom - rect.height),
     });
-  }, [x, y]);
+  }, [x, end, y]);
   useEffect(() => {
     const before = document.activeElement;
     box.current?.focus({ preventScroll: true });
@@ -81,7 +92,7 @@ export function Menu({ items, x, y, onClose, label, keep, className }: {
   }, [keep]);
   return (
     <div className="menu-layer" ref={layer}>
-      <MenuBox items={items} left={place.left} top={place.top} boxRef={box} onClose={onClose} label={label} className={className} />
+      <MenuBox items={items} left={place.left} top={place.top} boxRef={box} onClose={onClose} label={label} className={className} onEnd={onEnd} />
     </div>
   );
 }
@@ -96,9 +107,9 @@ function besideRow(row: DOMRect, width: number): { left: number; top: number } {
   return { left: Math.max(8, window.innerWidth - 8 - width), top: row.bottom };
 }
 
-function MenuBox({ items, left, top, boxRef, onClose, onBack, label, className }: {
+function MenuBox({ items, left, top, boxRef, onClose, onBack, label, className, onEnd }: {
   items: MenuItem[]; left: number; top: number; boxRef?: React.RefObject<HTMLDivElement | null>;
-  onClose: () => void; onBack?: () => void; label?: string; className?: string;
+  onClose: () => void; onBack?: () => void; label?: string; className?: string; onEnd?: () => void;
 }) {
   /** How wide a submenu is at least, for the side it opens to. */
   const beside = className?.includes("item-menu") ? 320 : 230;
@@ -203,8 +214,16 @@ function MenuBox({ items, left, top, boxRef, onClose, onBack, label, className }
     event.preventDefault();
     event.stopPropagation();
   };
+  // Its end in sight — scrolled to, or not filling it yet — the next page is asked for; one asked twice is the caller's to let be.
+  const nearEnd = () => {
+    const menu = box.current;
+    if (onEnd && menu && menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 64) onEnd();
+  };
+  useEffect(nearEnd, [items.length, onEnd]);
+  const paged = onEnd ? { maxHeight: Math.max(120, window.innerHeight - top - 8), overflowY: "auto" as const } : {};
   return (
-    <div className={`menu${className ? ` ${className}` : ""}`} role="menu" aria-label={label} ref={box} tabIndex={-1} style={{ left: left - back, top: top - up }} onKeyDown={onKeyDown}>
+    <div className={`menu${className ? ` ${className}` : ""}`} role="menu" aria-label={label} ref={box} tabIndex={-1} style={{ left: left - back, top: top - up, ...paged }}
+      onKeyDown={onKeyDown} onScroll={onEnd && nearEnd}>
       {items.map((item, index) => {
         if (item === "separator") return <div key={index} className="menu-separator" role="separator" />;
         if ("swatches" in item) {

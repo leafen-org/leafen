@@ -28,6 +28,7 @@
     "appOpen": "An buɗe a cikin manhaja",
     "appList": "An nuna a jeri a cikin manhaja",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Wakili",
     "mcpClient": "Wakili · {{client}}",
     "share": "Hanyar haɗin rabawa",

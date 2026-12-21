@@ -15,7 +15,8 @@ import (
 // joinElsewhere asks a channel's host to let people of this server in.
 func (w *web) joinElsewhere(ctx context.Context, me caller, host store.RemoteServer, channel store.Channel, people []store.Person) error {
 	for _, person := range people {
-		job := map[string]any{"channel": channel.ID, "user": speaker{id: person.ID, name: person.Name(), bot: person.Kind == "bot"}.told(), "by": me.user.ID}
+		who := speaker{id: person.ID, name: person.Name(), bot: person.Kind == "bot", runs: outsiderRuns(ctx, me.data, me.workspace.ID)}
+		job := map[string]any{"channel": channel.ID, "user": who.told(), "by": me.user.ID}
 		if _, err := w.askHost(ctx, me.data, host, "member.joined", job); err != nil {
 			return err
 		}
@@ -26,8 +27,8 @@ func (w *web) joinElsewhere(ctx context.Context, me caller, host store.RemoteSer
 // takeMemberJoined lets someone of a server a channel is shared with into it.
 func (w *web) takeMemberJoined(ctx context.Context, data *store.Store, _ string, key ed25519.PublicKey, body []byte) (map[string]any, error) {
 	var asked struct {
-		User struct{ ID, Name string } `json:"user"`
-		By   string                    `json:"by"`
+		User struct{ ID, Name, Workflows string } `json:"user"`
+		By   string                               `json:"by"`
 	}
 	channel, server, shared, err := w.sharedWith(ctx, data, key, body, &asked)
 	if err != nil {
@@ -49,7 +50,8 @@ func (w *web) takeMemberJoined(ctx context.Context, data *store.Store, _ string,
 		in, err := data.ChannelByPK(ctx, user.PK, channel.PK)
 		return user, err == nil && in.IsMember
 	}
-	if _, in := member(asked.User.ID); in {
+	if user, in := member(asked.User.ID); in {
+		heardRuns(ctx, data, user.PK, asked.User.Workflows)
 		return map[string]any{}, nil
 	}
 	if limited, err := data.Limited(ctx, channel.PK, server); err != nil {
@@ -64,6 +66,7 @@ func (w *web) takeMemberJoined(ctx context.Context, data *store.Store, _ string,
 	}); err != nil {
 		return nil, wordsRefused(err)
 	}
+	heardRuns(ctx, data, user.PK, asked.User.Workflows)
 	me := caller{data: data, user: user, workspace: store.Workspace{ID: firstWorkspace(channel), Org: channel.Org}, remote: server}
 	if by, in := member(asked.By); in {
 		me.user = by

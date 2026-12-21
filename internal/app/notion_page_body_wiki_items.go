@@ -97,7 +97,7 @@ func notionPageBodyWikiBlockLeftOutSQL(block string) string {
 // gives (notionParentInPage at the body's top). isPage is false for any other
 // block, and for a link whose page has left the wiki or is in the trash,
 // which reads as the link it is.
-func notionPageBlockStandIn(app core.App, block storedNotionBlock) (map[string]any, bool, error) {
+func notionPageBlockStandIn(app core.App, identity notionOAuthBearerIdentity, block storedNotionBlock) (map[string]any, bool, error) {
 	var page *core.Record
 	var parent map[string]any
 	var err error
@@ -130,7 +130,7 @@ func notionPageBlockStandIn(app core.App, block storedNotionBlock) (map[string]a
 	if err != nil {
 		return nil, true, err
 	}
-	value, err := notionChildPageBlockObject(app, page, parent, hasChildren[page.Id])
+	value, err := notionChildPageBlockObject(app, identity, page, parent, hasChildren[page.Id])
 	return value, true, err
 }
 

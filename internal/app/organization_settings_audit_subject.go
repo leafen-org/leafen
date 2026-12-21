@@ -67,6 +67,8 @@ func readOrganizationSettingsAuditSubject(
 		organizationSettingsActionOwnerTransfer, organizationSettingsActionAdminRoleAdd,
 		organizationSettingsActionAdminRoleRemove:
 		subject.name, subject.role, subject.userID, err = organizationSettingsAuditMember(app, organizationID, input.TargetID)
+	case organizationSettingsActionAdminGroupAdd, organizationSettingsActionAdminGroupRemove:
+		subject.name, err = organizationAdminGroupName(app, organizationID, input.TargetID)
 	case organizationSettingsActionRename:
 		subject.name, err = organizationNameNow(app, organizationID)
 	}
@@ -180,9 +182,9 @@ func (subject organizationSettingsAuditSubject) line(
 		metadata["name"], metadata["member"] = subject.name, subject.member
 	case organizationSettingsActionMemberRole:
 		metadata["name"], metadata["from"], metadata["to"] = subject.name, subject.role, strings.ToLower(input.Value)
-	case organizationSettingsActionAdminRoleAdd:
+	case organizationSettingsActionAdminRoleAdd, organizationSettingsActionAdminGroupAdd:
 		metadata["name"], metadata["to"] = subject.name, input.Value
-	case organizationSettingsActionAdminRoleRemove:
+	case organizationSettingsActionAdminRoleRemove, organizationSettingsActionAdminGroupRemove:
 		metadata["name"], metadata["from"] = subject.name, input.Value
 	case organizationSettingsActionWorkspaceCreationPolicy, organizationSettingsActionFeedRetention,
 		organizationSettingsActionAnalyticsRetention:

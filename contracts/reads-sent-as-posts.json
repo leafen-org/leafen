@@ -22,6 +22,7 @@
       "paths": [
         "/data-sources/{dataSourceId}/properties/{propertyId}/access/preview",
         "/forms/places/search",
+        "/outside-image/addresses",
         "/page-analytics",
         "/page-past-viewers",
         "/pages/{id}/link-targets",

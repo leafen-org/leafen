@@ -672,6 +672,8 @@
     "currentPasswordNext": "As jy dit vergeet het, meld af en herstel dit vanaf die aanmeldbladsy.",
     "code": "Die kode is verkeerd of is reeds gebruik.",
     "codeNext": "Voer die kode in wat jou verifikasiertoepassing nou wys.",
+    "twoStepUnreadable": "Hierdie bediener kan nie nou 2-stapkodes nagaan nie: sy instellingsleutel ontbreek of is nie die een waarmee hulle gestoor is nie.",
+    "twoStepUnreadableNext": "Meld aan met ’n herstelkode, of laat die bediener se administrateur weet — leafen lost-settings-key op die bediener sê wat om te doen.",
     "recoveryCode": "Die herstelkode is verkeerd of is reeds gebruik.",
     "recoveryCodeNext": "Voer ’n herstelkode in wat jy nog nie gebruik het nie.",
     "accountDeactivated": "Hierdie rekening is deur die bediener se administrateur gedeaktiveer.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Gebruik 'n ander naam, of kies die opsie wat reeds daar is.",
     "optionsInUseLeftOut": "Hierdie verandering laat opsies weg wat bladsye gebruik.",
     "keepOptionsOrDeleteOneByOne": "Hou daardie opsies, of verwyder hulle een vir een uit elke opsie se kieslys.",
-    "optionsRefusedUntilKeptOrDeleted": "Om dit weer net so te probeer word om dieselfde rede geweier."
+    "optionsRefusedUntilKeptOrDeleted": "Om dit weer net so te probeer word om dieselfde rede geweier.",
+    "providerEmailUnverified": "Die aanmeldverskaffer sê nie dat hierdie e-posadres geverifieer is nie.",
+    "providerEmailUnverifiedNext": "Vra jou administrateur om die verskaffer dit as geverifieer te laat stuur, of om jou deur die maatskappygids by te voeg."
   }
 }

@@ -12,6 +12,7 @@ import { picks } from "./huddle/call";
 import { setMyPref, useMyPref } from "./myPrefs";
 import { PrefTick } from "./prefParts";
 import { ringIn } from "./ringSounds";
+import { SelectField } from "./SelectField";
 import type { Words } from "./words";
 
 function Tick(o: { name: string; byDefault: boolean; words: string }) {
@@ -36,14 +37,13 @@ const ask = () =>
 function MusicAfter({ t }: { t: Words }) {
   const after = useMyPref("huddle_music_after");
   return (
-    <div className="m-preferences-row">
+    <>
       <Tick name="huddle_music" byDefault words={t("prefHuddleMusic")} />
-      <select value={after} aria-label={t("prefHuddleMusic")} onChange={(event) => void setMyPref("huddle_music_after", event.target.value)}>
-        <option value="now">{t("prefMusicNow")}</option>
-        <option value="30s">{t("prefMusic30s")}</option>
-        <option value="">{t("prefMusic1m")}</option>
-      </select>
-    </div>
+      <div className="m-pref-music">
+        <SelectField label={t("prefHuddleMusic")} value={after} onChange={(value) => void setMyPref("huddle_music_after", value)}
+          options={[{ value: "now", label: t("prefMusicNow") }, { value: "30s", label: t("prefMusic30s") }, { value: "", label: t("prefMusic1m") }]} />
+      </div>
+    </>
   );
 }
 

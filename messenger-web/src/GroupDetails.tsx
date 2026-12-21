@@ -5,17 +5,19 @@
 // 설정 — its message history (as the workspace lets its people), copying
 // its members' names and email addresses, and making it a private channel.
 // Emailing the conversation is left out (no mail comes into the messenger).
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 
+import { drawAbout } from "./channelDrawn";
 import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { useCopied } from "./copy";
 import { ReadFailed, whyWords } from "./FailedLine";
 import type { Person } from "./Frame";
 import { MessageHistory } from "./MessageHistory";
+import { SelectField } from "./SelectField";
 import { TabsManager } from "./TabsManager";
 import { CopyEmails, GroupToChannel } from "./GroupSettings";
-import { acted } from "./act";
+import { acted, sayWhy } from "./act";
 import { AddPeople } from "./AddPeople";
 import { broadcast } from "./liveBus";
 import * as I from "./icons";
@@ -25,6 +27,8 @@ import { PeopleContext } from "./usePeople";
 import { useGuest } from "./guest";
 import type { Words } from "./words";
 import { calledBy } from "./peopleNames";
+import { isOutsider } from "./outsiders";
+import { useNameRules } from "./quick";
 
 type Tab = "about" | "members" | "tabs" | "settings";
 
@@ -76,6 +80,7 @@ export function GroupDetails(props: {
   };
   useEffect(load, [props.id]);
   const everyone = [...props.people, props.me].sort((a, b) => a.name.localeCompare(b.name, props.language));
+  const rules = useNameRules();
   const wanted = query.trim().toLowerCase();
   const title = props.name || peopleNames(props.people);
   return (
@@ -143,11 +148,11 @@ export function GroupDetails(props: {
                   <I.Search size={16} />
                   <input autoFocus value={query} placeholder={t("findMembers")} onChange={(event) => setQuery(event.target.value)} />
                 </label>
-                <select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)} aria-label={t("filterEveryone")}>
-                  <option value="everyone">{t("filterEveryone")} {everyone.length}</option>
-                  <option value="members">{t("filterMembers")} {everyone.filter((person) => !guest(person.id)).length}</option>
-                  <option value="guests">{t("filterGuests")} {everyone.filter((person) => guest(person.id)).length}</option>
-                </select>
+                <SelectField small listWidth={322} label={t("filterBy")} value={kind} onChange={(value) => setKind(value as typeof kind)} options={[
+                  { value: "everyone", label: t("filterEveryone"), count: everyone.length },
+                  { value: "members", label: t("filterMembers"), count: everyone.filter((person) => !guest(person.id)).length },
+                  { value: "guests", label: t("filterGuests"), count: everyone.filter((person) => guest(person.id)).length },
+                ]} />
               </div>
               {guestKind !== "one" && (
                 <button type="button" className="m-member-row" onClick={() => setAdding(true)}>
@@ -178,12 +183,15 @@ export function GroupDetails(props: {
                 </button>
                 <CopyEmails t={t} ids={everyone.map((person) => person.id)} copied={copied} />
               </div>
-              <div className="m-card m-settings-list">
-                <button type="button" className="m-settings-row" onClick={() => setConverting(true)}>
-                  <I.Lock size={18} />
-                  {t("makePrivate")}
-                </button>
-              </div>
+              {/* One with people of other organizations, as the workspace lets it. */}
+              {(rules.externalGroupsPrivate || !everyone.some((person) => isOutsider(person.id))) && (
+                <div className="m-card m-settings-list">
+                  <button type="button" className="m-settings-row" onClick={() => setConverting(true)}>
+                    <I.Lock size={18} />
+                    {t("makePrivate")}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -200,55 +208,67 @@ export function GroupDetails(props: {
     )}
     {converting && <GroupToChannel t={t} id={props.id} people={props.people} onClose={() => setConverting(false)} onDone={() => (setConverting(false), props.onClose())} />}
     {editing && (
-      <Over onClose={() => setEditing(false)}>
-        <TopicDialog
-          t={t}
-          id={props.id}
-          topic={topic ?? ""}
-          onClose={() => setEditing(false)}
-          onSaved={(value) => {
-            setTopic(value);
-            setEditing(false);
-          }}
-        />
-      </Over>
+      <TopicDialog t={t} id={props.id} topic={topic ?? ""} onClose={() => setEditing(false)} onDrawn={setTopic} />
     )}
     </>
   );
 }
 
-/** A group's topic edited, as a channel's is. */
-export function TopicDialog(props: { t: Words; id: string; topic: string; onClose: () => void; onSaved: (topic: string) => void }) {
-  const { t } = props;
-  const [value, setValue] = useState(props.topic);
+/** A group's topic edited, as a channel's is (ChannelEdit.tsx): saved, it is
+ * out of the way at once and the topic drawn; refused, what was there is drawn
+ * again and the dialog is back with what was written — or, its window closed
+ * meanwhile, why is said over the screen. */
+export function TopicDialog(props: { t: Words; id: string; topic: string; onClose: () => void; onDrawn: (topic: string) => void }) {
+  const { t, id } = props;
+  const [before] = useState(props.topic);
+  const [value, setValue] = useState(before);
   const [refusal, setRefusal] = useState("");
+  const [sent, setSent] = useState(false);
+  const there = useRef(true);
+  useEffect(() => {
+    there.current = true;
+    return () => void (there.current = false);
+  }, []);
+  const draw = (topic: string) => (drawAbout(id, "topic", topic), props.onDrawn(topic));
+  async function save() {
+    setSent(true);
+    setRefusal("");
+    draw(value);
+    const answer = await callMethod("conversations.setTopic", { channel: id, topic: value });
+    if (answer.ok) return props.onClose();
+    draw(before);
+    if (!there.current) return sayWhy(answer.error);
+    setRefusal(whyWords(t, answer.error));
+    setSent(false);
+  }
+  if (sent) return null;
   return (
-    <form
-      className="m-modal m-edit-dialog"
-      role="dialog"
-      aria-label={t("editTopic")}
-      onClick={(event) => event.stopPropagation()}
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const answer = await callMethod("conversations.setTopic", { channel: props.id, topic: value });
-        if (answer.ok) props.onSaved(value);
-        else setRefusal(whyWords(t, answer.error));
-      }}
-    >
-      <div className="m-dialog-head">
-        <h2>{t("editTopic")}</h2>
-        <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
-          <I.Close size={18} />
-        </button>
-      </div>
-      <div className="m-name-field m-about-field">
-        <input autoFocus value={value} maxLength={250} placeholder={t("addTopic")} onChange={(event) => setValue(event.target.value)} />
-      </div>
-      {refusal && <p className="m-start-error">{refusal}</p>}
-      <div className="m-modal-buttons">
-        <button type="button" className="m-plain" onClick={props.onClose}>{t("cancel")}</button>
-        <button type="submit" className="m-green">{t("save")}</button>
-      </div>
-    </form>
+    <Over onClose={props.onClose}>
+      <form
+        className="m-modal m-edit-dialog"
+        role="dialog"
+        aria-label={t("editTopic")}
+        onClick={(event) => event.stopPropagation()}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div className="m-dialog-head">
+          <h2>{t("editTopic")}</h2>
+          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={props.onClose}>
+            <I.Close size={18} />
+          </button>
+        </div>
+        <div className="m-name-field m-about-field">
+          <input autoFocus value={value} maxLength={250} placeholder={t("addTopic")} onChange={(event) => setValue(event.target.value)} />
+        </div>
+        {refusal && <p className="m-start-error">{refusal}</p>}
+        <div className="m-modal-buttons">
+          <button type="button" className="m-plain" onClick={props.onClose}>{t("cancel")}</button>
+          <button type="submit" className="m-green">{t("save")}</button>
+        </div>
+      </form>
+    </Over>
   );
 }

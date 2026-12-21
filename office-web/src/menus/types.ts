@@ -3,6 +3,7 @@
 // command for it, or doing something to the file as the page around the
 // engine does. A line the engine has no command for isn't there.
 import type { DrivePaneKind } from "../DrivePane";
+import type { DeckMode } from "./deckModeLines";
 import type { MessageKey } from "../i18n";
 import type { Chip, ChipKind } from "./chipSources";
 import type { FileResource } from "../filesWire.generated";
@@ -57,6 +58,8 @@ export type Here = {
 
 export type Choice = { value: string; label: string };
 export type Field = {
+  /** Its first words all chosen as the window opens: they stand in for the name asked for. */
+  chosen?: true;
   name: string;
   label: MessageKey;
   /** What it is called where it is no word of the screens' — an engine's own name for a value —, in place of the label. */
@@ -69,20 +72,35 @@ export type Field = {
   most?: number;
   /** The most letters it takes, as the server's limit says. */
   longest?: number;
+  /** Under a box ticked or not: what it is for, and where its ? leads, to read more of it. */
+  about?: MessageKey;
+  help?: Further;
   /** Left empty, it is left out. */
   optional?: boolean;
   placeholder?: string;
 };
+/** Where something is read more of: the guide's page, and what its link says. */
+export type Further = { label: MessageKey; href: string };
 /** A small window that asks for what a command needs. */
 export type Ask = {
   title: MessageKey;
+  /** Its title with a name in it, already in the screen's words. */
+  titled?: string;
   fields: Field[];
   /** What it says rather than asks. */
   told?: [MessageKey, string][];
   /** A sentence it says under its title, and whether it offers Cancel with no field to fill: the original's question before a step. */
   says?: MessageKey;
+  /** The same with a figure in it, already in the screen's words. */
+  said?: string;
+  /** A link under its fields, to read more. */
+  further?: Further;
   cancel?: true;
   press?: MessageKey;
+  /** The command it asks for: a protected sheet that wouldn't take it is told of, and the window doesn't open. */
+  runs?: string;
+  /** It stays, its buttons off and a spinner beside them, till what was asked is done, as the original's File › Import. */
+  waits?: true;
   then: (values: Record<string, string>) => unknown;
 };
 
@@ -96,7 +114,8 @@ export type Page = {
   /** A presentation's Make a copy › Selected slides: the window, the file and the slides chosen read from the engine as it is pressed; null where the kind has none. */
   copySlides: ((make: () => Promise<{ bytes: Uint8Array; keep: number[] }>) => void) | null;
   share: () => void;
-  download: () => void;
+  /** The file as the drive has it, or a workbook made an OpenDocument spreadsheet of it ("ods"), what that leaves out said. */
+  download: (as?: "ods") => void;
   rename: (() => void) | null;
   move: (() => void) | null;
   shortcut: () => void;
@@ -133,6 +152,8 @@ export type Page = {
   askAccess: (() => void) | null;
   /** Folds a document editor's outline sidebar shown, or unfolds it, and says which it is (menus/useEditorOutline.tsx). */
   outline?: { shown: boolean; toggle: () => void };
+  /** A presentation's View › Mode, where it is edited (deckModes.tsx). */
+  deckMode?: { now: () => DeckMode; set: (mode: DeckMode) => void };
 };
 
 /** A file of the drive, as its picker hands it. */
@@ -151,13 +172,13 @@ export type Doing = {
   link: () => void;
   /** Opens a sheet's note box (NoteBox.tsx) by the cell chosen. */
   note: () => void;
-  /** Runs a command that answers with a file in another format, for the person to keep; `name` is its name, "." and its ending after the file's own. */
+  /** Runs a command that answers with a file in another format, for the person to keep, named as download.ts says. */
   keep: (command: string, params: object, ending: string) => void;
   /** A file the engine makes of the one open, by a command handing it over under `path`; null where it can't. */
   made?: (path: string, command: string, params?: object) => Promise<Uint8Array | null>;
   /** Hands the person a file the page made of this one, named for it, "." and `ending` after its name. */
   give?: (bytes: Uint8Array, ending: string) => void;
-  /** The file's name without its ending, which files kept from it take. */
+  /** The file's whole name, which files kept from it are named after (download.ts). */
   stem?: string;
   /** The file as a PDF, to print (a workbook's sheet shown) or to keep (all of it). */
   asPdf: (way: "print" | "keep") => void;
@@ -188,8 +209,8 @@ export type ChipWindows = {
   pick: (kind: ChipKind, then: (chip: Chip) => unknown) => void;
   dropdown: (then: (items: string[]) => unknown) => void;
   panel: (which: "variables" | "extract" | "questions" | "templates" | "columnStats" | "cleanup" | "themeColours" | "linkedObjects" | "prebuilt") => void;
-  /** A window of its own over the file: a presentation's Edit guides (GuidesWindow.tsx). */
-  window?: (which: "guides") => void;
+  /** A window of its own over the file: a presentation's Edit guides (GuidesWindow.tsx), a document's Review suggested edits (EditorReview.tsx). */
+  window?: (which: "guides" | "review") => void;
   /** A presentation's Print preview (SlidesPreview.tsx): its pages made by the engine's print, kept by `give`. */
   preview?: (make: (printed: object) => Promise<Uint8Array>, give: (bytes: Uint8Array) => void) => void;
   /** Import chart (ChartImport.tsx) over a spreadsheet of the drive chosen; `back` chooses another. */
@@ -224,6 +245,8 @@ export type Line =
       keys?: string;
       /** The page answers the keys itself, not the engine: those the original's page has over its document (⌘O, ⌘P, ⌥/). */
       own?: true;
+      /** Where those keys are the line's; elsewhere they are the engine's: ⌘⇧↑ moves a slide chosen in the list, and chooses words in a text. */
+      ownWhen?: (here: Here) => boolean;
       /** A list's heading, as the original's above its lines, nothing to press. */
       heading?: true;
       /** Other keys the page answers for the line, which its menu doesn't show: Word's ⇧F7 for its Thesaurus beside the original's ⌘⇧Y. */
@@ -236,6 +259,8 @@ export type Line =
       finishing?: string[];
       /** A mark before the line's words, where the original draws one: a shape's outline. */
       mark?: ToolIcon;
+      /** On, a marked line is ticked at its end in the menu bar's lists too, as the original's presentation modes. */
+      endCheck?: true;
       on?: (here: Here, page: Page) => boolean;
       off?: (here: Here, page: Page) => boolean;
       /** A grid to pick a table's size in. */
@@ -298,7 +323,7 @@ export type ToolIcon =
   | "link" | "comment" | "image" | "left" | "center" | "right" | "justify" | "spacing" | "bullets" | "numbering" | "outdent" | "indent"
   | "clear" | "currency" | "percent" | "fewer" | "further" | "number" | "borders" | "merge" | "middle" | "wrap" | "rotate" | "chart"
   | "checklist" | "filter" | "sum" | "layout" | "theme" | "transition" | "add" | "select" | "textBox" | "shape" | "drawLine" | "stroke" | "weight" | "dash" | "more" | "search" | "zoomIn"
-  | "rectangle" | "roundedRectangle" | "ellipse" | "editing" | "suggesting" | "viewing" | "hideMenus" | "showMenus" | "palette";
+  | "rectangle" | "roundedRectangle" | "ellipse" | "editing" | "suggesting" | "viewing" | "hideMenus" | "showMenus" | "palette" | "share" | "web";
 
 /** A line with no more to it than a command. */
 export const runs = (label: MessageKey, command: string, params?: object, more: Partial<Exclude<Line, "line">> = {}): Line =>

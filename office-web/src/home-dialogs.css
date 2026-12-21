@@ -11,6 +11,14 @@
 .home .dialog.rename .dialog-said { margin-block-start: -1px; }
 .home .dialog.rename input { height: 29px; margin-block-start: 7px; }
 .home .dialog.rename .dialog-buttons { gap: 16px; margin-block-start: 8px; }
+/* Whether a file goes to the trash, as the original's: 648 wide, its title of 22, its words of 16 a line apart, the buttons 16 apart. */
+.home .dialog.trash { width: min(648px, calc(100% - 32px)); gap: 0; padding: 22px 24px 20px; background: var(--dialog-ground); outline: none; }
+.home .dialog.trash h2 { line-height: 27px; }
+.home .dialog.trash p { margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 22.4px; }
+.home .dialog.trash p + p { margin-block-start: 22px; }
+.home .dialog.trash a { color: var(--accent); text-decoration: none; }
+.home .dialog.trash .dialog-buttons { gap: 16px; margin-block-start: 25px; }
+.home .dialog.trash .pill { height: 36px; padding: 0 24px; }
 /* As the original's: its parts 24 apart, each a title of 16 over lines 28 apart — a box's of 16, the box 18 at 25 and its words at 53,
    the others of 14 —, a switch 24 in from the end, its line 28 high under a title; a line's "Learn more" right under it. */
 .dialog.settings { width: min(720px, calc(100% - 32px)); gap: 24px; }

@@ -28,6 +28,13 @@ type authProviderConfig struct {
 	ClientSecret     string
 	Scopes           []string
 	SettingsRevision int
+	// Connection is the SSO connection's login this is, nil for the
+	// server's Google login.
+	Connection *storedOIDCProvider
+	// OnNetwork is whether the provider is reached on the server's own
+	// computer and network too, not on the internet alone: one the server's
+	// administrators gave (auth_provider_reach.go).
+	OnNetwork bool
 }
 
 type authProviderDiscovery struct {
@@ -35,17 +42,11 @@ type authProviderDiscovery struct {
 	AuthorizationEndpoint         string   `json:"authorization_endpoint"`
 	TokenEndpoint                 string   `json:"token_endpoint"`
 	JWKSURI                       string   `json:"jwks_uri"`
+	UserinfoEndpoint              string   `json:"userinfo_endpoint"`
 	ResponseTypesSupported        []string `json:"response_types_supported"`
 	IDTokenSigningAlgorithms      []string `json:"id_token_signing_alg_values_supported"`
 	TokenEndpointAuthMethods      []string `json:"token_endpoint_auth_methods_supported"`
 	CodeChallengeMethodsSupported []string `json:"code_challenge_methods_supported"`
-}
-
-var authProviderHTTPClient = &http.Client{
-	Timeout: 10 * time.Second,
-	CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-		return http.ErrUseLastResponse
-	},
 }
 
 var (
@@ -62,47 +63,52 @@ func listConfiguredAuthProviders(event *core.RequestEvent) error {
 	if settings.GoogleEnabled && settings.GoogleClientID != "" && settings.GoogleSecretCipher != "" {
 		providers = append(providers, authProviderSummary{ID: authProviderGoogle, Name: "Google"})
 	}
-	if settings.OIDCEnabled && settings.OIDCClientID != "" && settings.OIDCSecretCipher != "" {
-		providers = append(providers, authProviderSummary{ID: authProviderOIDC, Name: settings.OIDCName})
+	buttons, err := oidcLoginButtons(event.App)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeAuthProviderUnavailable, "Couldn't load the login provider settings.", err)
 	}
+	providers = append(providers, buttons...)
 	return event.JSON(http.StatusOK, authProviderListResponse{Providers: providers})
 }
 
-func loadAuthProviderConfig(app core.App, provider string) (authProviderConfig, error) {
-	settings, err := loadAdministratorSettings(app)
-	if err != nil {
-		return authProviderConfig{}, err
-	}
-	config := authProviderConfig{ID: provider, SettingsRevision: settings.Revision}
-	switch provider {
-	case authProviderGoogle:
+// loadAuthProviderConfig is the sign-in provider a sign-in address names:
+// the server's Google login or an SSO connection's OIDC login, on and with
+// all it needs. An administrator's trial takes a connection's login that
+// isn't on yet (sso_oidc_trial.go).
+func loadAuthProviderConfig(app core.App, provider string, trial bool) (authProviderConfig, error) {
+	if provider == authProviderGoogle {
+		settings, err := loadAdministratorSettings(app)
+		if err != nil {
+			return authProviderConfig{}, err
+		}
 		if !settings.GoogleEnabled || settings.GoogleClientID == "" || settings.GoogleSecretCipher == "" {
 			return authProviderConfig{}, errAuthProviderNotFound
 		}
-		config.Name = "Google"
-		config.Issuer = googleOIDCIssuer
+		config := authProviderConfig{
+			ID: provider, Name: "Google", Issuer: googleOIDCIssuer, ClientID: settings.GoogleClientID,
+			Scopes: []string{"openid", "email", "profile"}, SettingsRevision: settings.Revision, OnNetwork: true,
+		}
 		if testIssuer := strings.TrimSpace(os.Getenv("LEAFEN_TEST_GOOGLE_OIDC_ISSUER")); testIssuer != "" {
 			if !isLoopbackIssuer(testIssuer) {
 				return authProviderConfig{}, errAuthProviderUnavailable
 			}
 			config.Issuer = testIssuer
 		}
-		config.ClientID = settings.GoogleClientID
 		config.ClientSecret, err = decryptAdministratorSetting(app, settings.GoogleSecretCipher)
-		config.Scopes = []string{"openid", "email", "profile"}
-	case authProviderOIDC:
-		if !settings.OIDCEnabled || settings.OIDCClientID == "" || settings.OIDCSecretCipher == "" {
-			return authProviderConfig{}, errAuthProviderNotFound
-		}
-		config.Name = settings.OIDCName
-		config.Issuer = settings.OIDCIssuer
-		config.ClientID = settings.OIDCClientID
-		config.ClientSecret, err = decryptAdministratorSetting(app, settings.OIDCSecretCipher)
-		config.Scopes = strings.Fields(settings.OIDCScopes)
-	default:
+		return usableAuthProviderConfig(config, err)
+	}
+	stored, err := oidcProviderByID(app, provider)
+	if err != nil {
+		return authProviderConfig{}, err
+	}
+	if !stored.signsIn() && !(trial && stored.ClientID != "" && stored.SecretCipher != "") {
 		return authProviderConfig{}, errAuthProviderNotFound
 	}
-	if err != nil || config.ClientSecret == "" || !validOIDCIssuer(config.Issuer) {
+	return usableAuthProviderConfig(stored.config(app))
+}
+
+func usableAuthProviderConfig(config authProviderConfig, err error) (authProviderConfig, error) {
+	if err != nil || config.ClientSecret == "" || !validOIDCIssuer(config.Issuer) || !config.OnNetwork && oidcAddressInside(config.Issuer) {
 		return authProviderConfig{}, failedBecause(errAuthProviderUnavailable, err)
 	}
 	return config, nil
@@ -111,7 +117,7 @@ func loadAuthProviderConfig(app core.App, provider string) (authProviderConfig, 
 // discoverAuthProvider reads the provider's settings for a sign-in, published
 // under exactly the issuer it is saved with.
 func discoverAuthProvider(ctx context.Context, config authProviderConfig) (authProviderDiscovery, error) {
-	metadata, err := readAuthProviderDiscovery(ctx, config.Issuer)
+	metadata, err := readAuthProviderDiscovery(ctx, config.Issuer, config.OnNetwork)
 	if err != nil {
 		return authProviderDiscovery{}, err
 	}
@@ -123,31 +129,35 @@ func discoverAuthProvider(ctx context.Context, config authProviderConfig) (authP
 
 const (
 	// oidcIssuerWait is how long a new issuer's settings are waited for, and
-	// oidcIssuerAgainWait those of the one saved already, which the save of
-	// the other settings doesn't wait on longer.
+	// oidcIssuerAgainWait those of the one saved already, which a save of the
+	// login's other settings doesn't wait on longer.
 	oidcIssuerWait      = 10 * time.Second
 	oidcIssuerAgainWait = 3 * time.Second
 )
 
-// oidcIssuerToSave is the issuer a save of the server's settings keeps. A
-// new one, or one turned on, is the provider's own spelling of it
+// oidcIssuerToSave is the issuer a save of a connection's OIDC login keeps.
+// A new one, or one turned on, is the provider's own spelling of it
 // (publishedOIDCIssuer), or the save is refused. One already on is asked
 // again, as a provider that starts or stops ending its issuer in "/" lets
 // no one log in until the saved one follows; with no answer, or any other
-// difference, it stays as it was and the rest is saved.
-func oidcIssuerToSave(ctx context.Context, current storedAdministratorSettings, oidc administratorOIDCSettingsInput) (string, error) {
-	if !oidc.Enabled {
-		return oidc.Issuer, nil
+// difference, it stays as it was and the rest is saved. One that is off is
+// asked too, so a trial of it goes by the provider's own spelling, and kept
+// as typed when nothing usable answers; turning one off asks nothing, as its
+// provider may be what broke. The provider is asked where the save will
+// reach it (onNetwork, oidcServerNetworkToSave).
+func oidcIssuerToSave(ctx context.Context, current storedOIDCProvider, issuerTyped string, enabled, onNetwork bool) (string, error) {
+	if !enabled && current.Enabled == 1 {
+		return issuerTyped, nil
 	}
-	again, wait := current.OIDCEnabled && current.OIDCIssuer == oidc.Issuer, oidcIssuerWait
+	again, wait := !enabled || current.Enabled == 1 && current.Issuer == issuerTyped, oidcIssuerWait
 	if again {
 		wait = oidcIssuerAgainWait
 	}
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	issuer, err := publishedOIDCIssuer(ctx, oidc.Issuer)
+	issuer, err := publishedOIDCIssuer(ctx, issuerTyped, onNetwork)
 	if err != nil && again {
-		return oidc.Issuer, nil
+		return issuerTyped, nil
 	}
 	return issuer, err
 }
@@ -158,8 +168,8 @@ func oidcIssuerToSave(ctx context.Context, current storedAdministratorSettings, 
 // a typed one that differs by that one "/" alone is saved as the provider
 // writes it, and every sign-in is then held to it exactly. Any other
 // difference is another issuer, and is refused.
-func publishedOIDCIssuer(ctx context.Context, typed string) (string, error) {
-	metadata, err := readAuthProviderDiscovery(ctx, typed)
+func publishedOIDCIssuer(ctx context.Context, typed string, onNetwork bool) (string, error) {
+	metadata, err := readAuthProviderDiscovery(ctx, typed, onNetwork)
 	if err != nil {
 		return "", err
 	}
@@ -171,15 +181,17 @@ func publishedOIDCIssuer(ctx context.Context, typed string) (string, error) {
 
 // readAuthProviderDiscovery reads the settings published at an issuer's
 // discovery address, which leaves out the issuer's closing "/", and checks
-// that a sign-in can use them. Its callers check the issuer they name.
-func readAuthProviderDiscovery(ctx context.Context, issuer string) (authProviderDiscovery, error) {
+// that a sign-in can use them: the places the server goes to among them
+// are ones it may reach the provider at (onNetwork). Its callers check the
+// issuer they name.
+func readAuthProviderDiscovery(ctx context.Context, issuer string, onNetwork bool) (authProviderDiscovery, error) {
 	discoveryURL := strings.TrimRight(issuer, "/") + "/.well-known/openid-configuration"
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, discoveryURL, nil)
 	if err != nil {
 		return authProviderDiscovery{}, err
 	}
 	request.Header.Set("Accept", "application/json")
-	response, err := authProviderHTTPClient.Do(request)
+	response, err := authProviderClient(onNetwork).Do(request)
 	if err != nil {
 		return authProviderDiscovery{}, err
 	}
@@ -193,7 +205,7 @@ func readAuthProviderDiscovery(ctx context.Context, issuer string) (authProvider
 		return authProviderDiscovery{}, err
 	}
 	if !validOIDCEndpoint(metadata.AuthorizationEndpoint) ||
-		!validOIDCEndpoint(metadata.TokenEndpoint) || !validOIDCEndpoint(metadata.JWKSURI) ||
+		!oidcProviderReaches(metadata.TokenEndpoint, onNetwork) || !oidcProviderReaches(metadata.JWKSURI, onNetwork) ||
 		!containsString(metadata.ResponseTypesSupported, "code") ||
 		!containsString(metadata.IDTokenSigningAlgorithms, "RS256") ||
 		!containsString(metadata.CodeChallengeMethodsSupported, "S256") {

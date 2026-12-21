@@ -8,7 +8,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// A phone has no login item.
+// A phone has no login item; Linux opens the app at login with
+// "--background" (background_linux.go).
 const windowWaitsForLaunch = false
 
 func watchLoginLaunch() {}

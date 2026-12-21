@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"leafen.org/leafen/internal/appkv"
 	"net/http"
 	"slices"
 	"strings"
@@ -12,6 +11,9 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/cron"
+
+	"leafen.org/leafen/internal/appkv"
+	"leafen.org/leafen/internal/appturns"
 )
 
 // What an app does at set times (its manifest's schedules), with no one at
@@ -41,12 +43,9 @@ const (
 	// maxHourlyRuns is how often a schedule may come due in an hour.
 	maxHourlyRuns = 12
 	// lateRuns is how late a run still goes.
-	lateRuns = time.Hour
-	// runsAtOnce is how many scheduled runs go side by side, so they leave
-	// the engine room for people at their screens.
-	runsAtOnce = 2
-	runsKept   = 7 * 24 * time.Hour
-	tickEvery  = 15 * time.Second
+	lateRuns  = time.Hour
+	runsKept  = 7 * 24 * time.Hour
+	tickEvery = 15 * time.Second
 )
 
 // checkSchedules holds an app's schedules to the rules.
@@ -96,20 +95,28 @@ func (service *Service) startSchedules() {
 			// The apps hear their events, and their places keep to who may use them (tables.go).
 			service.startTables(ctx)
 			// What outside services sent waits for its app's action, run as it arrives (hooks.go).
+			lines := appturns.New(hooksAtOnce)
 			ctx.Go("the webhooks", func() {
 				service.guardedLoop("the webhooks' loop", func() {
 					ticks := time.NewTicker(30 * time.Second)
 					defer ticks.Stop()
-					for !ctx.Over() {
+					for ticked := true; !ctx.Over(); {
 						if service.Answers(ctx) {
-							service.runHooks(ctx)
-							// The actions apps keep running, and their stores' keys that ran out (live.go).
-							service.keepLongRuns(ctx)
-							appkv.Default.Sweep(time.Now())
+							service.runHooks(ctx, lines)
+							// What is cleared and kept is looked at on the tick alone: a call that came wakes the runner for itself.
+							if ticked {
+								service.clearHooks(ctx)
+								service.clearLostEvents(ctx)
+								// The actions apps keep running, and their stores' keys that ran out (live.go).
+								service.keepLongRuns(ctx)
+								appkv.Default.Sweep(time.Now())
+							}
 						}
 						select {
 						case <-ticks.C:
+							ticked = true
 						case <-service.hookWake:
+							ticked = false
 						case <-ctx.Stopping():
 						}
 					}
@@ -128,12 +135,11 @@ func (service *Service) startSchedules() {
 						}
 						// What comes due is queued each minute, a batch of runs under way or not.
 						service.queueDue(ctx, time.Now())
-						if service.batch.CompareAndSwap(false, true) {
-							go func() {
-								defer service.batch.Store(false)
-								guarded("a batch of scheduled runs", func() { service.runWaiting(ctx) })
-							}()
-						}
+						// The guests' sessions and links that ended go (guests.go).
+						service.clearGuests(ctx)
+						// Someone who left the group an app is given to, or whose account was turned off, leaves its rooms (audience.go).
+						service.endTakenBack(ctx, service.installedApps()...)
+						service.runWaiting(ctx)
 					}
 					select {
 					case <-ticks.C:
@@ -172,7 +178,8 @@ func (service *Service) queueDue(ctx context.Context, now time.Time) {
 		}
 	}
 	_, _ = db.ExecContext(ctx, `INSERT INTO schedule_clock (id, at) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at`, stamp(minute))
-	_, _ = db.ExecContext(ctx, `DELETE FROM schedule_runs WHERE due_at < ?`, stamp(now.Add(-runsKept)))
+	// A piece a minute of those past their days (pieces.go).
+	_ = deleteOnePiece(ctx, db, "schedule_runs", `due_at < ?`, stamp(now.Add(-runsKept)))
 }
 
 // dueIn is the latest minute after looked, up to minute, a schedule comes due at on a clock.
@@ -291,12 +298,17 @@ func (service *Service) schedulesOf(ctx context.Context, app *installed, userID,
 		if !each.PerPerson {
 			continue
 		}
-		off := false
-		_ = service.records().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM schedules_off WHERE app_id = ? AND schedule = ? AND user_id = ?)`,
-			actorID(app.manifest.ID), each.Key, userID).Scan(&off)
-		shown = append(shown, scheduleOf{Key: each.Key, Name: nameIn(each.Name, language), On: !off})
+		shown = append(shown, scheduleOf{Key: each.Key, Name: nameIn(each.Name, language), On: !service.scheduleOff(ctx, app, each.Key, userID)})
 	}
 	return shown
+}
+
+// scheduleOff says a person turned one of an app's schedules off.
+func (service *Service) scheduleOff(ctx context.Context, app *installed, key, userID string) bool {
+	off := false
+	_ = service.records().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM schedules_off WHERE app_id = ? AND schedule = ? AND user_id = ?)`,
+		actorID(app.manifest.ID), key, userID).Scan(&off)
+	return off
 }
 
 // switchSchedule turns a schedule on or off for its person: {"key": "…", "on": false}.

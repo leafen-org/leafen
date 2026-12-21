@@ -37,6 +37,11 @@
   --m-backdrop: rgba(0, 0, 0, 0.6);
   --m-badge: rgb(205, 37, 83);
   --m-band: rgb(0, 26, 45);
+  /* Slack's huddles band, its own green in either mode. */
+  --m-huddle-band: rgb(0, 36, 15);
+  /* A huddle reply's "라이브" mark while it goes on: mint, its words deep green. */
+  --m-huddle-live: rgb(140, 214, 180);
+  --m-huddle-live-text: rgb(0, 58, 38);
   --m-band-link: rgb(43, 165, 206);
   --m-clear: rgba(0, 0, 0, 0);
   --m-clip-ground: rgba(29, 28, 29, 0.75);
@@ -45,6 +50,9 @@
   --m-code: rgb(232, 145, 45);
   --m-composer-border: rgb(121, 124, 129);
   --m-danger: rgb(224, 30, 90);
+  /* Red behind words, and red words in a menu: the dark page has its own of each. */
+  --m-danger-ground: rgb(211, 48, 93);
+  --m-danger-words: rgb(222, 103, 138);
   --m-new-line: rgb(222, 78, 43);
   --m-kit-good: rgb(46, 184, 134);
   --m-kit-warning: rgb(218, 160, 56);
@@ -71,8 +79,10 @@
   --m-link: rgb(29, 155, 209);
   --m-action-link: rgb(43, 165, 206);
   --m-field-hint: rgb(154, 155, 158);
+  --m-mention-bg: rgba(3, 102, 150, 0.25);
   --m-mention-me-bg: rgba(242, 199, 68, 0.2);
   --m-mention-me: rgb(242, 199, 68);
+  --m-mention: rgb(43, 165, 206);
   --m-message-hover: rgb(34, 37, 41);
   --m-on-accent: #fff;
   /* A document's paper, as its file has it whatever the theme. */
@@ -84,6 +94,13 @@
   --m-quiet: rgba(255, 255, 255, 0.03);
   --m-quote-bar: rgb(185, 186, 189);
   --m-raised: rgb(33, 36, 40);
+  /* The cards at a channel's beginning, each its own color, as Slack's. */
+  --m-card-purple: rgb(32, 2, 33);
+  --m-card-teal: rgb(3, 49, 58);
+  --m-card-orange: rgb(75, 34, 0);
+  --m-card-green: rgb(10, 51, 25);
+  --m-card-yellow: rgb(77, 44, 0);
+  --m-card-blue: rgb(0, 47, 75);
   --m-reaction: rgba(232, 232, 232, 0.08);
   --m-row-line: rgba(121, 124, 129, 0.3);
   --m-saved: rgba(3, 102, 150, 0.25);
@@ -95,15 +112,31 @@
   --m-shadow: rgba(0, 0, 0, 0.4);
   --m-setup-done: rgb(85, 119, 18);
   --m-text-bright: rgb(248, 248, 248);
+  /* A canvas's words, a touch softer than the page's as Slack's; a list's table: its frame and the lines between its cells. */
+  --m-canvas-text: rgb(230, 230, 230);
+  --m-list-frame: rgb(16, 18, 20);
+  --m-list-cell-line: rgb(33, 36, 40);
   --m-text-dim: rgb(171, 171, 173);
   --m-text-faint: rgb(154, 155, 158);
   --m-text: rgb(209, 210, 211);
+  /* The words in the top bar's search box. */
+  --m-search-text: var(--m-text-bright);
+  /* The color picker of a theme of one's own: its bar of hues, and the white and black its square fades to. */
+  --m-hue-bar: linear-gradient(to right, rgb(255, 0, 0), rgb(255, 255, 0), rgb(0, 255, 0), rgb(0, 255, 255), rgb(0, 0, 255), rgb(255, 0, 255), rgb(255, 0, 0));
+  --m-pick-white: rgb(255, 255, 255);
+  --m-pick-black: rgb(0, 0, 0);
   --m-theme-line: rgba(121, 124, 129, 0.5);
   --m-theme-picked: rgb(10, 119, 167);
   --m-theme-picked-line: rgb(121, 124, 129);
   --m-theme-picked-ground: rgb(26, 29, 33);
   --m-tip: rgb(0, 0, 0);
   --m-todo-picked: rgba(160, 115, 0, 0.18);
+  /* A row of the simplified layout's lists, as Slack's: the sidebar's hover color, stronger. */
+  --m-simple-row: rgb(from var(--m-sidebar-hover) r g b / 0.18);
+  /* Under a file opened large, dark in either mode. */
+  --m-viewer-ground: rgb(26, 29, 33);
+  --m-viewer-paper: rgb(77, 77, 77);
+  --m-viewer-desk: rgb(232, 232, 232);
   --m-view: rgb(26, 29, 33);
   --m-warning: rgb(232, 145, 45);
   --m-choice-blue: rgba(29, 120, 209, 0.42);
@@ -120,12 +153,16 @@
 }
 
 :root[data-mode="light"],
-:root[data-mode="light"] :is(.m-top, .m-rail, .m-sidebar, .m-dms) :is(.m-menu, .m-modal-back) {
+:root[data-mode="light"] :is(.m-top, .m-rail, .m-sidebar, .m-dms, .m-crumbs, .m-landing) :is(.m-menu, .m-modal-back, .m-placedir, .m-peek, .m-section-notice),
+:root[data-mode="light"] .m-dms-missing .m-outline {
   --m-accent-line: var(--m-accent-page);
   --m-setup-ground: var(--m-theme-deep);
   --m-backdrop: rgba(29, 28, 29, 0.4);
   --m-badge: rgb(205, 37, 83);
   --m-band: rgb(227, 248, 255);
+  --m-huddle-band: rgb(233, 255, 236);
+  --m-huddle-live: rgb(140, 214, 180);
+  --m-huddle-live-text: rgb(0, 58, 38);
   --m-band-link: rgb(18, 100, 163);
   --m-clear: rgba(255, 255, 255, 0);
   --m-clip-ground: rgba(29, 28, 29, 0.75);
@@ -134,6 +171,8 @@
   --m-code-line: rgba(29, 28, 29, 0.13);
   --m-composer-border: rgba(94, 93, 96, 0.45);
   --m-danger: rgb(224, 30, 90);
+  --m-danger-ground: rgb(224, 30, 90);
+  --m-danger-words: rgb(224, 30, 90);
   --m-new-line: rgb(222, 78, 43);
   --m-kit-good: rgb(46, 184, 134);
   --m-kit-warning: rgb(218, 160, 56);
@@ -160,6 +199,8 @@
   --m-field-hint: rgb(94, 93, 96);
   --m-link-soft: rgba(29, 155, 209, 0.1);
   --m-mention-me: rgb(107, 80, 0);
+  --m-mention: rgb(18, 100, 163);
+  --m-mention-bg: rgba(54, 197, 240, 0.13);
   --m-mention-me-bg: rgba(255, 198, 0, 0.18);
   --m-message-hover: rgb(248, 248, 248);
   --m-on-accent: #fff;
@@ -172,6 +213,13 @@
   --m-quiet: rgba(29, 28, 29, 0.03);
   --m-quote-bar: rgb(221, 221, 221);
   --m-raised: rgb(255, 255, 255);
+  /* The cards at a channel's beginning, each its own color, as Slack's. */
+  --m-card-purple: rgb(249, 237, 255);
+  --m-card-teal: rgb(197, 246, 247);
+  --m-card-orange: rgb(253, 226, 190);
+  --m-card-green: rgb(208, 246, 215);
+  --m-card-yellow: rgb(253, 227, 170);
+  --m-card-blue: rgb(193, 240, 254);
   --m-reaction: rgba(29, 28, 29, 0.06);
   --m-row-line: rgba(94, 93, 96, 0.13);
   --m-saved: rgba(54, 197, 240, 0.13);
@@ -184,6 +232,14 @@
   --m-setup-done: rgb(85, 119, 18);
   --m-text: rgb(29, 28, 29);
   --m-text-bright: rgb(29, 28, 29);
+  --m-canvas-text: rgb(51, 51, 51);
+  --m-list-frame: rgb(248, 248, 248);
+  --m-list-cell-line: rgb(234, 234, 234);
+  --m-search-text: var(--m-text-bright);
+  /* The color picker of a theme of one's own: its bar of hues, and the white and black its square fades to. */
+  --m-hue-bar: linear-gradient(to right, rgb(255, 0, 0), rgb(255, 255, 0), rgb(0, 255, 0), rgb(0, 255, 255), rgb(0, 0, 255), rgb(255, 0, 255), rgb(255, 0, 0));
+  --m-pick-white: rgb(255, 255, 255);
+  --m-pick-black: rgb(0, 0, 0);
   --m-text-dim: rgb(94, 93, 96);
   --m-text-faint: rgb(124, 122, 127);
   --m-theme-line: rgba(94, 93, 96, 0.45);
@@ -192,6 +248,12 @@
   --m-theme-picked-ground: rgb(248, 248, 248);
   --m-tip: rgb(29, 28, 29);
   --m-todo-picked: rgba(255, 198, 0, 0.18);
+  /* A row of the simplified layout's lists, as Slack's: the sidebar's hover color, stronger. */
+  --m-simple-row: rgb(from var(--m-sidebar-hover) r g b / 0.18);
+  /* Under a file opened large, dark in either mode. */
+  --m-viewer-ground: rgb(26, 29, 33);
+  --m-viewer-paper: rgb(77, 77, 77);
+  --m-viewer-desk: rgb(232, 232, 232);
   --m-view: rgb(255, 255, 255);
   --m-warning: rgb(199, 150, 0);
   --m-choice-blue: rgba(29, 120, 209, 0.22);
@@ -207,8 +269,29 @@
   --m-choice-yellow: rgba(222, 170, 20, 0.22);
 }
 
-/* What stands on the theme's own color stays light on dark in either mode. */
-:root[data-mode="light"] :is(.m-top, .m-rail, .m-sidebar, .m-dms) {
+/* A file opened large stands on dark in either mode, as Slack's: its words,
+   lines and buttons are the dark set's, whatever the page's. */
+:root[data-mode="light"] .m-viewer {
+  --m-danger: rgb(224, 30, 90);
+  --m-danger-ground: rgb(211, 48, 93);
+  --m-danger-words: rgb(222, 103, 138);
+  --m-hover: rgba(255, 255, 255, 0.08);
+  --m-hover-faint: rgba(255, 255, 255, 0.06);
+  --m-hover-strong: rgba(255, 255, 255, 0.1);
+  --m-icon: rgb(185, 186, 189);
+  --m-line: rgba(232, 232, 232, 0.13);
+  --m-raised: rgb(33, 36, 40);
+  --m-scroll: rgba(209, 210, 211, 0.4);
+  --m-text: rgb(209, 210, 211);
+  --m-text-bright: rgb(248, 248, 248);
+  --m-text-dim: rgb(171, 171, 173);
+  --m-text-faint: rgb(154, 155, 158);
+}
+
+/* What stands on the theme's own color stays light on dark in either mode;
+   what opens from there on a ground of its own — named with the page's
+   colors above — reads as the page does. */
+:root[data-mode="light"] :is(.m-top, .m-rail, .m-sidebar, .m-dms, .m-crumbs, .m-landing) {
   --m-accent-line: var(--m-accent-ground);
   --m-composer-border: rgb(121, 124, 129);
   --m-hover: rgba(255, 255, 255, 0.08);
@@ -221,4 +304,6 @@
   --m-text: rgb(209, 210, 211);
   --m-text-bright: rgb(248, 248, 248);
   --m-text-dim: rgb(171, 171, 173);
+  /* Slack's search box on a dark top bar in the light mode: white. */
+  --m-search-text: rgb(255, 255, 255);
 }

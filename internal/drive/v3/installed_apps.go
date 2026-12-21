@@ -25,7 +25,7 @@ import (
 
 // InstalledAppsPath is where the admin console reads the apps installed on
 // the server that use the drive.
-const InstalledAppsPath = "/drive/admin/leafen/v1/apps"
+const InstalledAppsPath = appsInstalledPath
 
 // InstalledApp is an app installed on the server that uses the drive, as the
 // server hands it to the drive (UseInstalledApps).
@@ -153,39 +153,30 @@ func (api *API) setDefaultApps(ctx context.Context, userID string, wanted []stri
 }
 
 // installedResource is an installed app as Google's apps resource.
-func installedResource(origin, userID string, app InstalledApp, byDefault bool) map[string]any {
+func installedResource(origin, userID string, app InstalledApp, byDefault bool) appWire {
 	user, _ := json.Marshal(userID)
 	state := func(before, placeholder, after string) string {
 		return origin + app.Open + "?state=" + url.QueryEscape(before) + placeholder + url.QueryEscape(after)
 	}
-	resource := map[string]any{"kind": "drive#app", "id": app.ID, "name": app.Name, "installed": true, "authorized": app.Allowed,
-		"hasDriveWideScope": app.Allowed, "supportsCreate": len(app.Makes) > 0, "supportsImport": false, "supportsMultiOpen": false,
-		"supportsOfflineCreate": false, "useByDefault": byDefault, "productUrl": origin + "/a/" + app.Slug + "/",
-		"primaryMimeTypes": texts(app.PrimaryMimeTypes), "secondaryMimeTypes": texts(app.SecondaryMimeTypes),
-		"primaryFileExtensions": texts(app.PrimaryFileExtensions), "secondaryFileExtensions": texts(app.SecondaryFileExtensions),
-		"icons": []any{}}
-	if app.Description != "" {
-		resource["shortDescription"] = app.Description
-	}
+	resource := appWire{Kind: "drive#app", ID: app.ID, Name: app.Name, Installed: true, Authorized: app.Allowed,
+		HasDriveWideScope: app.Allowed, SupportsCreate: len(app.Makes) > 0, UseByDefault: byDefault, ProductURL: origin + "/a/" + app.Slug + "/",
+		PrimaryMimeTypes: texts(app.PrimaryMimeTypes), SecondaryMimeTypes: texts(app.SecondaryMimeTypes),
+		PrimaryFileExtensions: texts(app.PrimaryFileExtensions), SecondaryFileExtensions: texts(app.SecondaryFileExtensions),
+		ShortDescription: app.Description, Icons: []appIconWire{}, LeafenSharedDrives: app.SharedDrives}
 	if app.Icon != "" {
-		resource["icons"] = []any{map[string]any{"category": "application", "iconUrl": origin + app.Icon, "size": 128}}
+		resource.Icons = []appIconWire{{Category: "application", IconURL: origin + app.Icon, Size: 128}}
 	}
 	if app.Open != "" {
-		resource["openUrlTemplate"] = state(`{"ids":["`, "{ids}", `"],"action":"open","userId":`+string(user)+`}`)
+		resource.OpenURLTemplate = state(`{"ids":["`, "{ids}", `"],"action":"open","userId":`+string(user)+`}`)
 	}
 	if len(app.Makes) > 0 {
-		resource["objectType"] = app.Makes[0].Name
-		resource["createInFolderTemplate"] = state(`{"action":"create","folderId":"`, "{folderId}", `","userId":`+string(user)+`}`)
-		resource["createUrl"] = origin + app.Open + "?state=" + url.QueryEscape(`{"action":"create","userId":`+string(user)+`}`)
-		makes := make([]any, 0, len(app.Makes))
+		resource.ObjectType = app.Makes[0].Name
+		resource.CreateInFolderTemplate = state(`{"action":"create","folderId":"`, "{folderId}", `","userId":`+string(user)+`}`)
+		resource.CreateURL = origin + app.Open + "?state=" + url.QueryEscape(`{"action":"create","userId":`+string(user)+`}`)
+		resource.LeafenMakes = make([]appMakeWire, 0, len(app.Makes))
 		for _, make := range app.Makes {
-			makes = append(makes, map[string]any{"key": make.Key, "name": make.Name, "mimeType": make.MimeType, "fileExtension": make.FileExtension})
+			resource.LeafenMakes = append(resource.LeafenMakes, appMakeWire{Key: make.Key, Name: make.Name, MimeType: make.MimeType, FileExtension: make.FileExtension})
 		}
-		// Which kinds it makes, for New › More: Google's resource has one.
-		resource["leafenMakes"] = makes
-	}
-	if app.SharedDrives {
-		resource["leafenSharedDrives"] = true
 	}
 	return resource
 }
@@ -193,7 +184,7 @@ func installedResource(origin, userID string, app InstalledApp, byDefault bool) 
 // listInstalledForAdmin answers the console the apps installed on the server
 // that use the drive, whatever any unit lets them.
 func (api *API) listInstalledForAdmin(response http.ResponseWriter, request *http.Request, person member) {
-	items := []any{}
+	items := []serverAppWire{}
 	if api.installedApps != nil {
 		all, err := api.installedApps(request.Context(), person.UserID, true)
 		if err != nil {
@@ -201,12 +192,12 @@ func (api *API) listInstalledForAdmin(response http.ResponseWriter, request *htt
 			return
 		}
 		for _, app := range all {
-			one := map[string]any{"id": app.ID, "name": app.Name, "may": string(app.May), "opensFiles": app.Open != ""}
+			one := serverAppWire{ID: app.ID, Name: app.Name, May: string(app.May), OpensFiles: app.Open != ""}
 			if app.Icon != "" {
-				one["iconUrl"] = person.origin + app.Icon
+				one.IconURL = person.origin + app.Icon
 			}
 			items = append(items, one)
 		}
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "leafen#driveApps", "apps": items})
+	writeJSON(response, http.StatusOK, written(serverAppListWire{Kind: "leafen#driveApps", Apps: items}))
 }

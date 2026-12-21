@@ -3,6 +3,7 @@ import { AVATAR_ICONS } from "@/avatarIcons.generated";
 import { safePresentationImage } from "@/components/page/pagePresentation";
 import { avatarIconName, avatarKind } from "@/components/people/PersonAvatar";
 import { personAvatarValue, personIsBot, personName } from "@/lib/peopleDirectory";
+import { useOutsidePicture } from "@/lib/outsidePictures";
 import { serverPath } from "@/lib/serverOrigin";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import chartStyles from "./chartView.module.css";
@@ -52,8 +53,7 @@ export function ChartPersonFaces({ faces, top }: {
             </svg>
           );
         } else if (image) {
-          inside = <image href={image.startsWith("/api/") ? serverPath(image) : image} x={cx - 9} y={cy - 9} width={18} height={18}
-            preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />;
+          inside = <FacePhoto address={image.startsWith("/api/") ? serverPath(image) : image} x={cx - 9} y={cy - 9} clip={clip} />;
         } else {
           inside = (
             <text className={chartStyles.faceLetter} x={cx} y={cy} textAnchor="middle" dominantBaseline="central"
@@ -71,4 +71,11 @@ export function ChartPersonFaces({ faces, top }: {
       })}
     </g>
   );
+}
+
+/** A person's photo in a chart's circle, one kept on another site drawn from where the server shows it. */
+function FacePhoto({ address, x, y, clip }: { address: string; x: number; y: number; clip: string }) {
+  const place = useOutsidePicture(address);
+  return <image href={(place ? place.url : address) || undefined} x={x} y={y} width={18} height={18}
+    preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />;
 }

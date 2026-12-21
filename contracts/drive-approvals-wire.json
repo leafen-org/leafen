@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-approvals",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["ApprovalStart"], "methods": ["approvals.start", "approvals.list", "approvals.approve", "approvals.decline", "approvals.cancel", "approvals.comment"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "approvalsStart", "tsName": "start", "name": "approvals.start", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals:start" }, "request": "ApprovalStart", "answer": "Approval" },
+    { "goName": "approvalsList", "tsName": "list", "name": "approvals.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/approvals" }, "answer": "ApprovalList" },
+    { "goName": "approvalsGet", "tsName": "get", "name": "approvals.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}" }, "answer": "Approval" },
+    { "goName": "approvalsApprove", "tsName": "approve", "name": "approvals.approve", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}:approve" }, "request": "ApprovalStart", "answer": "Approval" },
+    { "goName": "approvalsDecline", "tsName": "decline", "name": "approvals.decline", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}:decline" }, "request": "ApprovalStart", "answer": "Approval" },
+    { "goName": "approvalsCancel", "tsName": "cancel", "name": "approvals.cancel", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}:cancel" }, "request": "ApprovalStart", "answer": "Approval" },
+    { "goName": "approvalsComment", "tsName": "comment", "name": "approvals.comment", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}:comment" }, "request": "ApprovalStart", "answer": "Approval" },
+    { "goName": "approvalsReassign", "tsName": "reassign", "name": "approvals.reassign", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}:reassign" }, "request": "ApprovalStart", "answer": "Approval" },
+    { "goName": "approvalsDue", "tsName": "due", "name": "approvals.due", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/approvals/{approvalId}:due" }, "request": "ApprovalStart", "answer": "Approval" }
+  ],
+  "records": [
+    {
+      "goName": "approvalWire",
+      "tsName": "Approval",
+      "about": "An approval asked of reviewers on a file, as Google Drive's Approval, with\nLeafen's log of what was said and done beside it (log, approvedRevisionId,\ndue — Leafen's method for its due time).",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#approval\"" },
+        { "goName": "ApprovalID", "jsonName": "approvalId", "goType": "string", "tsType": "string" },
+        { "goName": "TargetFileID", "jsonName": "targetFileId", "goType": "string", "tsType": "string" },
+        { "goName": "CreateTime", "jsonName": "createTime", "goType": "string", "tsType": "string" },
+        { "goName": "ModifyTime", "jsonName": "modifyTime", "goType": "string", "tsType": "string" },
+        { "goName": "CompleteTime", "jsonName": "completeTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "DueTime", "jsonName": "dueTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ApprovedRevisionID", "jsonName": "approvedRevisionId", "goType": "string", "tsType": "string", "optional": true, "about": "The version all approved, once they did." },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"IN_PROGRESS\" | \"APPROVED\" | \"CANCELLED\" | \"DECLINED\"" },
+        { "goName": "FileContentChangeBehavior", "jsonName": "fileContentChangeBehavior", "goType": "string", "tsType": "string" },
+        { "goName": "Initiator", "jsonName": "initiator", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "ReviewerResponses", "jsonName": "reviewerResponses", "goType": "[]reviewerResponseWire", "tsType": "ReviewerResponse[]" },
+        { "goName": "Log", "jsonName": "log", "goType": "[]approvalLogEntryWire", "tsType": "ApprovalLogEntry[]", "about": "What was said and done: whom a step asked, and the due time it put on or\ntook off." }
+      ]
+    },
+    {
+      "goName": "reviewerResponseWire",
+      "tsName": "ReviewerResponse",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#reviewerResponse\"" },
+        { "goName": "Reviewer", "jsonName": "reviewer", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "Response", "jsonName": "response", "goType": "string", "tsType": "\"NO_RESPONSE\" | \"APPROVED\" | \"DECLINED\"" }
+      ]
+    },
+    {
+      "goName": "approvalLogEntryWire",
+      "tsName": "ApprovalLogEntry",
+      "fields": [
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "Reviewers", "jsonName": "reviewers", "goType": "[]driveUserWire", "tsType": "DriveUser[]", "optional": true },
+        { "goName": "DueTime", "jsonName": "dueTime", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "approvalListWire",
+      "tsName": "ApprovalList",
+      "about": "A file's approvals, the last asked first, a page at a time.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#approvalList\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Items", "jsonName": "items", "goType": "[]approvalWire", "tsType": "Approval[]" }
+      ]
+    },
+    {
+      "goName": "approvalStartWire",
+      "tsName": "ApprovalStart",
+      "about": "What an approval is asked with: its reviewers, when it is due, whether\nthe file locks once all approve, its message, what an edit during the\nreview does, and whether those who can't open the file are asked too —\nwho ask for access from where the request's mail leads them (Leafen's).\nA step of it says its message, and reassigning and a due time change\nthese fields too.",
+      "fields": [
+        { "goName": "ReviewerEmails", "jsonName": "reviewerEmails", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "DueTime", "jsonName": "dueTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LockFile", "jsonName": "lockFile", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "FileContentChangeBehavior", "jsonName": "fileContentChangeBehavior", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "WithoutAccess", "jsonName": "leafenWithoutAccess", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "AddReviewers", "jsonName": "addReviewers", "goType": "[]reviewerAddedWire", "tsType": "ReviewerAdded[]", "optional": true },
+        { "goName": "ReplaceReviewers", "jsonName": "replaceReviewers", "goType": "[]reviewerReplacedWire", "tsType": "ReviewerReplaced[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "reviewerAddedWire",
+      "tsName": "ReviewerAdded",
+      "fields": [
+        { "goName": "AddedReviewerEmail", "jsonName": "addedReviewerEmail", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "reviewerReplacedWire",
+      "tsName": "ReviewerReplaced",
+      "fields": [
+        { "goName": "AddedReviewerEmail", "jsonName": "addedReviewerEmail", "goType": "string", "tsType": "string" },
+        { "goName": "RemovedReviewerEmail", "jsonName": "removedReviewerEmail", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

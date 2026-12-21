@@ -672,6 +672,8 @@
     "currentPasswordNext": "Idan an manta da kalmar sirri, fita sannan a sake saita ta daga shafin shiga.",
     "code": "Lambar ba daidai ba ce ko an riga an yi amfani da ita.",
     "codeNext": "Ku shigar da lambar da manhajar tabbatarwarku ke nunawa yanzu.",
+    "twoStepUnreadable": "Wannan sabar ba za ta iya duba lambobin mataki biyu a yanzu ba: maɓallin saitin ta babu shi ko kuma ba wanda aka ajiye lambobin da shi ba ne.",
+    "twoStepUnreadableNext": "Yi shiga da lambar maido da asusu, ko ka gaya wa mai kula da sabar — leafen lost-settings-key a kan sabar yana gaya maka abin da za ka yi.",
     "recoveryCode": "Lambar dawo da asusu ba daidai ba ce ko an riga an yi amfani da ita.",
     "recoveryCodeNext": "Ku shigar da lambar dawo da asusu da ba ku yi amfani da ita ba.",
     "accountDeactivated": "Mai kula da sabar ya kashe wannan asusu.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Yi amfani da wani suna, ko zaɓi zaɓin da ke akwai.",
     "optionsInUseLeftOut": "Wannan canji ya keɓe zaɓuɓɓukan da shafuka ke amfani da su.",
     "keepOptionsOrDeleteOneByOne": "Riƙe waɗannan zaɓuɓɓukan, ko share su ɗaya bayan ɗaya daga menu na kowanne zaɓi.",
-    "optionsRefusedUntilKeptOrDeleted": "Sake gwadawa haka yadda yake ana ƙi shi saboda wannan dalili ɗaya."
+    "optionsRefusedUntilKeptOrDeleted": "Sake gwadawa haka yadda yake ana ƙi shi saboda wannan dalili ɗaya.",
+    "providerEmailUnverified": "Mai bayar da shiga bai nuna cewa an tabbatar da wannan adireshin imel ɗin ba.",
+    "providerEmailUnverifiedNext": "Ku tambayi mai kula da ku ya sa mai bayarwa ya aika da shi a matsayin wanda aka tabbatar, ko ya ƙara ku ta cikin jagorar kamfani."
   }
 }

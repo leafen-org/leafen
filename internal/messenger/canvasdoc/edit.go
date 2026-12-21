@@ -1,6 +1,7 @@
 package canvasdoc
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/reearth/ygo/crdt"
@@ -9,11 +10,15 @@ import (
 // Change is one edit of a canvas, as Slack's canvases.edit names them:
 // insert_after, insert_before, replace and delete take a section's ID (a
 // replace of none, everything but the title), insert_at_start and
-// insert_at_end none, and rename a title's line.
+// insert_at_end none, and rename a title's line. A rewrite, which Slack's
+// has no name for, makes every one of its stretches at once (rewrite.go).
 type Change struct {
 	Operation string
 	Section   string
 	Blocks    []Node
+	Stretches []Stretch
+	// Cover is a rename's cover picture, the one the title had when none.
+	Cover string
 }
 
 // Apply makes a change in a shared document within a transaction of it, so
@@ -26,13 +31,16 @@ func Apply(fragment *crdt.YXmlFragment, txn *crdt.Transaction, change Change) er
 			if block, ok := child.(*crdt.YXmlElement); ok && block.NodeName == Title {
 				cover, _ := block.GetAttributeValue("cover")
 				kept, _ := cover.(string)
+				kept = cmp.Or(change.Cover, kept)
 				fragment.Delete(txn, i, 1)
 				fragment.InsertElement(txn, i, element(txn, titleNode(Canvas{Title: blocks, Cover: kept})))
 				return nil
 			}
 		}
-		fragment.InsertElement(txn, 0, element(txn, Node{Type: Title, Content: blocks}))
+		fragment.InsertElement(txn, 0, element(txn, titleNode(Canvas{Title: blocks, Cover: change.Cover})))
 		return nil
+	case "rewrite":
+		return rewrite(fragment, txn, change.Stretches)
 	case "insert_at_start":
 		insert(txn, fragment, first(fragment), blocks)
 		return nil
@@ -65,9 +73,12 @@ func Apply(fragment *crdt.YXmlFragment, txn *crdt.Transaction, change Change) er
 }
 
 // first is where a canvas's blocks begin: after its title.
-func first(fragment *crdt.YXmlFragment) int {
-	if children := fragment.Children(); len(children) > 0 {
-		if block, ok := children[0].(*crdt.YXmlElement); ok && block.NodeName == Title {
+func first(fragment *crdt.YXmlFragment) int { return firstOf(fragment.Children()) }
+
+// firstOf is first, of a canvas's children as they were read already.
+func firstOf[Child any](children []Child) int {
+	if len(children) > 0 {
+		if block, ok := any(children[0]).(*crdt.YXmlElement); ok && block.NodeName == Title {
 			return 1
 		}
 	}
@@ -82,12 +93,6 @@ func isEmpty(block *crdt.YXmlElement) bool {
 		}
 	}
 	return true
-}
-
-func insert(txn *crdt.Transaction, parent *crdt.YXmlFragment, at int, blocks []Node) {
-	for i, block := range blocks {
-		parent.InsertElement(txn, at+i, element(txn, block))
-	}
 }
 
 // place is where a section stands: its parent, its place there, and the

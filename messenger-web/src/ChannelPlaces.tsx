@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { callMethod } from "./api";
 import type { ConversationObject } from "./conversationsWire.generated";
+import { readEvery } from "./every";
 import { whyWords } from "./FailedLine";
 import * as I from "./icons";
 import type { Place } from "./sidebar";
@@ -107,10 +108,10 @@ function PlacesEditor({ t, info, places, org, now, onClose, onSaved }: {
   // into asks for a new one, as Slack's does, before the review.
   async function next() {
     setBusy(true);
-    const taken = await callMethod("conversations.list", { types: "public_channel,private_channel" });
+    const taken = await readEvery<ConversationObject>("conversations.list", "channels", { types: "public_channel,private_channel" });
     setBusy(false);
     const goingTo = all ? places.map((one) => one.id) : chosen;
-    const clash = taken.ok && taken.channels.some((one) => one.id !== info.id && one.name === name && placedIn(one, places).some((id) => goingTo.includes(id)));
+    const clash = taken.ok && taken.items.some((one) => one.id !== info.id && one.name === name && placedIn(one, places).some((id) => goingTo.includes(id)));
     setStage(clash ? "rename" : "review");
   }
 

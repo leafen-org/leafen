@@ -85,7 +85,7 @@ func messageLinks(text, blocks string) []string {
 // join it as Slack's unfurl attachments and its people hear it changed. An
 // edit that took a link out takes its preview away at once.
 func (w *web) unfurlLater(me caller, channel store.Channel, ts int64, text, blocks string, edited bool) {
-	read := w.service.linkPreviews()
+	read, reader := w.service.linkPreviews(), me.linksReader()
 	links := messageLinks(text, blocks)
 	if len(links) > 0 && !edited {
 		guard.Go("links shared told", func() {
@@ -108,8 +108,18 @@ func (w *web) unfurlLater(me caller, channel store.Channel, ts int64, text, bloc
 		if read == nil || len(links) == 0 {
 			return
 		}
-		w.unfurl(ctx, me, channel, ts, links, read)
+		w.unfurl(ctx, me, channel, ts, links, w.previews.reading(w.now, func(ctx context.Context, link string) (LinkPreview, error) { return read(ctx, reader, link) }))
 	})
+}
+
+// linksReader is whose reads the links of what someone says count with: their
+// account's, a few at a time; another server's people, who have none here,
+// read together as their server.
+func (me caller) linksReader() string {
+	if me.remote != "" {
+		return me.remote
+	}
+	return me.account.UserID
 }
 
 // itsLink says whether a link names a thing of the messenger's here — a
@@ -119,7 +129,7 @@ func (w *web) itsLink(link string) bool {
 	return origin != "" && strings.HasPrefix(link, origin+Prefix)
 }
 
-func (w *web) unfurl(ctx context.Context, me caller, channel store.Channel, ts int64, links []string, read LinkPreviews) {
+func (w *web) unfurl(ctx context.Context, me caller, channel store.Channel, ts int64, links []string, read func(context.Context, string) (LinkPreview, error)) {
 	cards := map[string]map[string]any{}
 	set, err := settingsOf(ctx, me.data, me.workspace.ID)
 	if err != nil {
@@ -133,7 +143,7 @@ func (w *web) unfurl(ctx context.Context, me caller, channel store.Channel, ts i
 		if w.service.ownLink(ctx, link) || w.itsLink(link) || set.previewBlocked(link) {
 			continue
 		}
-		preview, err := read(ctx, me.account.UserID, link)
+		preview, err := read(ctx, link)
 		// A page that says nothing of itself has no preview, as on Slack —
 		// and one with neither a picture nor an icon (a title the server
 		// always gives, a first paragraph standing in for a description):
@@ -299,8 +309,10 @@ func (w *web) chatDeleteAttachment(ctx context.Context, call *slackapi.Call) (sl
 		return nil, slackapi.Refuse("cant_update_message")
 	}
 	// Its website's previews blocked too, by an administrator (Slack's "Also
-	// block previews from this website in the future").
-	block := flag(call, "block")
+	// block previews from this website in the future"), or this link's alone
+	// (block=link).
+	alone := arg(call, "block") == "link"
+	block := alone || flag(call, "block")
 	if block {
 		if person, err := me.data.PersonByID(ctx, me.workspace, me.user.ID); err != nil {
 			return nil, err
@@ -346,7 +358,7 @@ func (w *web) chatDeleteAttachment(ctx context.Context, call *slackapi.Call) (sl
 		w.announceChanged(ctx, me, channel, message, after)
 	}
 	if block {
-		if err := w.blockPreviews(ctx, me, link); err != nil {
+		if err := w.blockPreviews(ctx, me, link, alone); err != nil {
 			return nil, err
 		}
 	}

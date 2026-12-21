@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-trust",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["TrustRule", "TrustTurn"], "methods": ["trustRules.list", "trustRules.create", "trustRules.update", "trustRules.delete", "trustState.update"] }
+  ],
+  "methods": [
+    { "goName": "trustRulesList", "tsName": "rules", "name": "trustRules.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/trust/rules" }, "answer": "TrustRules" },
+    { "goName": "trustRulesCreate", "tsName": "createRule", "name": "trustRules.create", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/trust/rules" }, "request": "TrustRule", "answer": "TrustRule" },
+    { "goName": "trustRulesUpdate", "tsName": "updateRule", "name": "trustRules.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/trust/rules/{id}" }, "request": "TrustRule", "answer": "TrustRule" },
+    { "goName": "trustRulesDelete", "tsName": "deleteRule", "name": "trustRules.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/trust/rules/{id}" } },
+    { "goName": "trustStateUpdate", "tsName": "turn", "name": "trustState.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/trust/state" }, "request": "TrustTurn", "answer": "TrustRules" }
+  ],
+  "records": [
+    {
+      "goName": "trustRule",
+      "tsName": "TrustRule",
+      "about": "A trust rule, as Google's for Drive: for the files some own as they share\nthem (sharingFiles), or for some people as they receive others'\n(receivingFiles); whom that is about, and whether it is let, let with a\nwarning, or blocked. A standard one is made of the settings for sharing\noutside, and only turned on and off.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Standard", "jsonName": "standard", "goType": "string", "tsType": "\"INSIDE\" | \"ACCOUNTS\"", "optional": true },
+        { "goName": "Name", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"ACTIVE\" | \"INACTIVE\"" },
+        { "goName": "Scope", "jsonName": "scope", "goType": "protectionScope", "tsType": "ProtectionScope" },
+        { "goName": "Sharing", "jsonName": "sharingFiles", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Receiving", "jsonName": "receivingFiles", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Conditions", "jsonName": "conditions", "goType": "[]trustCondition", "tsType": "TrustCondition[]" },
+        { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "\"ALLOW\" | \"WARN\" | \"BLOCK\"" },
+        { "goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Updated", "jsonName": "updateTime", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "trustCondition",
+      "tsName": "TrustCondition",
+      "about": "Whom a rule is about: value is a person's, a unit's or a group's ID, or a\nmail domain; includeVisitors takes those with no account here in.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"USER\" | \"ORG_UNIT\" | \"GROUP\" | \"ORGANIZATION\" | \"DOMAIN\" | \"ALLOWLIST\" | \"ANYONE_WITH_ACCOUNT\"" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Visitors", "jsonName": "includeVisitors", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "trustRulesWire",
+      "tsName": "TrustRules",
+      "about": "Whether the trust rules are on, standing in place of the settings for\nsharing outside, and the rules.",
+      "fields": [
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Rules", "jsonName": "rules", "goType": "[]*trustRule", "tsType": "TrustRule[]" }
+      ]
+    },
+    {
+      "goName": "trustTurnWire",
+      "tsName": "TrustTurn",
+      "about": "The trust rules turned on, made of the settings for sharing outside as they\nare, or off, which deletes them.",
+      "fields": [
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Names", "jsonName": "names", "goType": "map[string]string", "tsType": "Record<string, string>", "about": "What the rules made of the settings are called, in the asker's language, by\ntheir kind." }
+      ]
+    }
+  ]
+}

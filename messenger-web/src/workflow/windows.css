@@ -21,6 +21,21 @@
 .m-modal.m-wf-log {
   width: min(900px, calc(100% - 40px));
 }
+/* A start from a web request's window is Slack's 520 wide. */
+.m-modal.m-wf-step.m-wf-step-hook {
+  width: min(520px, calc(100% - 40px));
+}
+/* The way back to what a start or a step is picked from, as Slack's: 31 by
+   36 on the title's line, which its height doesn't grow, the title 28 after. */
+.m-modal.m-wf-step > .m-dialog-head > .m-icon-button:first-child {
+  flex: none;
+  width: 31px;
+  height: 36px;
+  margin-block: -4.25px;
+  margin-inline-end: 28px;
+  border-radius: 8px;
+  color: var(--m-icon);
+}
 .m-wf-publish,
 .m-wf-form,
 .m-wf-question {

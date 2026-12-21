@@ -1,7 +1,10 @@
 // The messenger's address, as Slack's: /messenger/client/<team>/<conversation>
 // while a conversation is open (/messenger/client/<team>/to-dos on the
-// to-dos), kept as the reader moves so the browser's back and forward go
-// through what they opened; and a message's link,
+// to-dos, …/dms, …/unified-files, …/search on a search's results; a page in
+// the conversation's place — the threads, the directory — at the workspace's
+// own), kept as the reader moves so the browser's back and forward go
+// through what they opened, and what an address alone doesn't say (Spot)
+// with it, which a reload comes back to; and a message's link,
 // /messenger/archives/<channel>/p<its time without the dot> (a reply with
 // ?thread_ts=…), opening its conversation at it, its thread too for a reply;
 // a channel's link (/messenger/archives/<channel>) the channel.
@@ -9,42 +12,60 @@ import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 import { useEffect, useRef } from "react";
 
 import type { AdminPart } from "./admin/AdminPage";
+import { keptPage, type PageState } from "./Pages";
 import { backAtList, keepAddress } from "./phone";
 
 export type Address =
   | { kind: "conversation"; id: string; huddle?: boolean }
   | { kind: "todos" }
   | { kind: "activity" }
+  | { kind: "files" }
+  // A page in the conversation's place, and the DMs with the one open beside them.
+  | { kind: "page"; page: PageState }
+  | { kind: "dms"; at?: string; page?: PageState }
+  | { kind: "search" }
   | { kind: "message"; channel: string; ts: string; thread?: string }
   | { kind: "canvas"; id: string; section?: string }
   | { kind: "list"; id: string; item?: string }
   // The workflows or the apps, one of them open: a workflow (Wf…), "apps",
   // or an app (A…).
   | { kind: "tools"; open?: string }
-  // Looking after the workspace: one of its pages.
-  | { kind: "admin"; part: AdminPart }
+  // Looking after a workspace: one of its pages, of the workspace its
+  // address names (place).
+  | { kind: "admin"; part: AdminPart; place?: string }
   // An app asking to be installed, by the address its own site sends to.
   | { kind: "allow"; search: string }
   | { kind: "connect" }
-  | { kind: "shortcut"; link: string }
+  // A workflow's link; one of another server's, by its origin there.
+  | { kind: "shortcut"; link: string; origin?: string }
   | { kind: "none" };
 
+/** What the browser's history keeps of a step beside its address: the page
+ * open, and the conversation beside the DMs. */
+export type Spot = { page?: PageState; at?: string };
+/** The spot of the step the browser is at now. */
+export const spotNow = (): Spot => (window.history.state as Spot | null) ?? {};
+
 const PREFIX = "/messenger/";
-const ADMIN: AdminPart[] = ["workspaces", "members", "invites", "profiles", "rules", "about", "customize", "channels", "apps", "holds", "dlp", "barriers", "slack", "import", "export", "logs",
+const ADMIN: AdminPart[] = ["workspaces", "members", "groups", "invites", "profiles", "rules", "about", "customize", "channels", "apps", "holds", "dlp", "barriers", "slack", "import", "export", "logs",
   "analytics", "analyticsMembers", "analyticsChannels", "security", "accessLogs", "deleteWorkspace", "connections", "accountTypes"];
 
 /** An admin page's address. */
 export const adminPath = (team: string, part: AdminPart) => `${PREFIX}client/${encodeURIComponent(team)}/admin/${part}`;
 
-/** What an address names. */
-export function readAddress(where: { pathname: string; search: string; hash?: string }): Address {
+/** What an address names, with what its step keeps beside it. */
+export function readAddress(where: { pathname: string; search: string; hash?: string }, spot: Spot = {}): Address {
   const parts = where.pathname.startsWith(PREFIX) ? where.pathname.slice(PREFIX.length).split("/").filter(Boolean) : [];
+  if (parts[0] === "client" && parts.length === 2 && keptPage(spot.page ?? null)) return { kind: "page", page: spot.page! };
   if (parts[0] === "client" && parts.length >= 3) {
+    if (parts[2] === "dms") return { kind: "dms", at: spot.at, page: keptPage(spot.page ?? null) };
+    if (parts[2] === "unified-files") return { kind: "files" };
     if (parts[2] === "activity" || parts[2] === "activity-inbox") return { kind: "activity" };
+    if (parts[2] === "search") return { kind: "search" };
     // The workflows, one in its builder: …/platform/workflow/Wf…; the apps,
     // one set up: …/platform/apps/A….
     if (parts[2] === "platform") return { kind: "tools", open: parts[3] === "workflow" ? parts[4] : parts[3] === "apps" ? (parts[4] ?? "apps") : undefined };
-    if (parts[2] === "admin") return { kind: "admin", part: ADMIN.find((part) => part === parts[3]) ?? "members" };
+    if (parts[2] === "admin") return { kind: "admin", part: ADMIN.find((part) => part === parts[3]) ?? "members", place: decodeURIComponent(parts[1]) };
     return parts[2] === "to-dos" ? { kind: "todos" } : { kind: "conversation", id: decodeURIComponent(parts[2]) };
   }
   // A canvas's link: /messenger/docs/<team>/<canvas>, a section's after #.
@@ -64,6 +85,8 @@ export function readAddress(where: { pathname: string; search: string; hash?: st
   if (parts[0] === "connect" && parts[1]) return { kind: "connect" };
   // A workflow's link: what starts it.
   if (parts[0] === "shortcuts" && parts[1]) return { kind: "shortcut", link: decodeURIComponent(parts[1]) };
+  // An app's own page, as the Slack CLI names it after a deploy: /messenger/apps/A….
+  if (parts[0] === "apps" && parts[1] && !parts[2]) return { kind: "tools", open: decodeURIComponent(parts[1]) };
   // A huddle's link: its conversation, and the window before joining.
   if (parts[0] === "huddle" && parts[1]) return { kind: "conversation", id: decodeURIComponent(parts[1]), huddle: true };
   // A channel's own link: the channel.
@@ -81,7 +104,11 @@ export function readAddress(where: { pathname: string; search: string; hash?: st
 export function ownAddress(link: string): Address {
   try {
     const url = new URL(link);
-    return url.origin === window.location.origin || url.origin === linkOrigin() ? readAddress(url) : { kind: "none" };
+    if (url.origin === window.location.origin || url.origin === linkOrigin()) return readAddress(url);
+    // A workflow's link of another server's — one connected with this one
+    // starts it here, for the reader, as Slack's in a shared channel.
+    const at = readAddress(url);
+    return at.kind === "shortcut" && url.protocol.startsWith("http") ? { ...at, origin: url.origin } : { kind: "none" };
   } catch {
     return { kind: "none" };
   }
@@ -106,9 +133,12 @@ export function useNoticeAddress(go: (address: Address) => void) {
   }, []);
 }
 
-/** Where a conversation, the to-dos or the activity is in the address. */
-export function addressPath(team: string, place: "todos" | "activity" | string): string {
-  return `${PREFIX}client/${encodeURIComponent(team)}/${place === "todos" ? "to-dos" : encodeURIComponent(place)}`;
+/** The workspace's own address: a page's in the conversation's place. */
+export const homePath = (team: string) => `${PREFIX}client/${encodeURIComponent(team)}`;
+
+/** Where a conversation, the to-dos, the activity, the DMs, the files or a search is in the address. */
+export function addressPath(team: string, place: "todos" | "activity" | "dms" | "files" | "search" | string): string {
+  return `${PREFIX}client/${encodeURIComponent(team)}/${place === "todos" ? "to-dos" : place === "files" ? "unified-files" : encodeURIComponent(place)}`;
 }
 
 /** The workflows' address, one's in its builder, or the apps'. */
@@ -128,32 +158,36 @@ export function listPath(team: string, id: string, item?: string): string {
 }
 
 /**
- * Keeps the address with what is open (path, null for nothing yet): each
- * move a step of the browser's history, the first in place of the address
- * it opened at (a message's link becomes its conversation's); the browser's
- * back and forward go where the step names (go) — the address is then
- * already what opens, so nothing is added.
+ * Keeps the address with what is open (path, null for nothing yet, and its
+ * spot): each move a step of the browser's history, the first in place of the
+ * address it opened at (a message's link becomes its conversation's); the
+ * browser's back and forward go where the step names (go) — the address is
+ * then already what opens, so nothing is added.
  */
-export function useAddress(path: string | null, go: (address: Address) => void) {
+export function useAddress(path: string | null, spot: Spot, go: (address: Address, step: boolean) => void) {
   const first = useRef(true);
   const goRef = useRef(go);
   goRef.current = go;
-  const shown = useRef("");
+  const shown = useRef<{ key: string; path: string; spot: Spot }>({ key: "", path: "", spot: {} });
+  // A page is one place whatever part of it shows (the directory's tabs).
+  const keyOf = (at: string, kept: Spot) => [at, kept.page?.kind, kept.at].join(" ");
+  const key = path && keyOf(path, spot);
   useEffect(() => {
-    if (!path) return;
-    shown.current = path;
-    if (path !== window.location.pathname) {
-      keepAddress(path, first.current);
-    }
+    if (!path || !key) return;
+    shown.current = { key, path, spot };
+    if (key !== keyOf(window.location.pathname, spotNow())) keepAddress(path, first.current, spot);
     first.current = false;
-  }, [path]);
+  }, [key]);
+  useEffect(() => {
+    if (path && key === shown.current.key && spot.page) keepAddress(path, true, (shown.current.spot = spot));
+  }, [JSON.stringify(spot)]);
   useEffect(() => {
     const back = () => {
       // A phone's step back to its list, or from what covers a conversation:
       // what is open stays as it is behind it, the address with it.
-      if (window.location.pathname === shown.current) return;
-      if (backAtList() && shown.current) window.history.replaceState(null, "", shown.current);
-      else goRef.current(readAddress(window.location));
+      if (keyOf(window.location.pathname, spotNow()) === shown.current.key) return;
+      if (backAtList() && shown.current.path) window.history.replaceState(shown.current.spot, "", shown.current.path);
+      else goRef.current(readAddress(window.location, spotNow()), true);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

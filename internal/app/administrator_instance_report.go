@@ -16,15 +16,20 @@ import (
 
 const administratorInstanceReportPath = "/admin/reports"
 
-// administratorReportUsersSQL counts the server's users as people: an app's
+// administratorReportUsersSQL counts the server's users as people, a column
+// of the report's counters row (leafen_instance_report_authority): an app's
 // or a connection's own account never signs in and is no person, as the
 // server's users list and every count of a workspace's people leave it out
 // (2026-12-12: an app installed made the usage's users one more than the
-// people). The other counts are of the server's holdings — its workspaces,
-// an app's own among them, its sessions, files and sign-in log — and stay
-// as the counters keep them.
-var administratorReportUsersSQL = `(SELECT COUNT(*) FROM {{users}} [[person]] WHERE NOT ` +
-	integrationAccountSQL("[[person]].[[id]]") + `)`
+// people). It is the users the counter keeps as each account comes and
+// goes, less the apps' and connections' own accounts — one each, gone with
+// it —, so reading it costs the same on a server of any size; counted
+// account by account, the services' line and the usage report took longer
+// the more accounts the server held. The other counts are of the server's
+// holdings — its workspaces, an app's own among them, its sessions, files
+// and sign-in log — and stay as the counters keep them.
+var administratorReportUsersSQL = `MAX({{leafen_instance_report_authority}}.[[users_count]] - ` +
+	`(SELECT COUNT(*) FROM {{leafen_integration_accounts}}), 0)`
 
 type storedAdministratorInstanceReport struct {
 	Owner             string `db:"owner"`

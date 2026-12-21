@@ -15,9 +15,14 @@ import type { Channel } from "./Frame";
 import type { Words } from "./words";
 import { otherName } from "./peopleNames";
 
-export type Suggestion = { name: string; token: string; person?: Person; emoji?: Emoji; group?: Usergroup; slash?: Slash; channel?: Channel };
+export type Suggestion = { name: string; token: string; person?: Person; emoji?: Emoji; group?: Usergroup; slash?: Slash; channel?: Channel;
+  // Not in the channel written to.
+  outside?: boolean;
+  // @here or @channel, and whether it is off where one writes.
+  call?: { word: "here" | "channel"; off: boolean } };
 
 function markOf({ name, emoji, person, group, slash, channel }: Suggestion) {
+  if (channel?.archived) return <I.Archive size={16} />;
   if (channel) return channel.isPrivate ? <I.Lock size={16} /> : <I.Hash size={16} />;
   if (slash?.image) return <img className="m-avatar" src={slash.image} alt="" width={20} height={20} />;
   if (slash?.workflow) return <I.Workflow size={18} />;
@@ -60,30 +65,35 @@ export function SuggestList(props: { t: Words; suggestions: Suggestion[]; chosen
       </div>
     );
   }
+  const channels = props.suggestions.every((one) => one.channel);
   return (
-    <div className="m-suggest" role="listbox">
+    <div className={channels ? "m-suggest m-suggest-channels" : "m-suggest"} role="listbox">
       {props.suggestions.map((suggestion, index) => (
         <button
           key={suggestion.token}
           type="button"
           role="option"
           aria-selected={index === props.chosen}
-          className="m-suggest-row"
+          aria-disabled={suggestion.call?.off || undefined}
+          className={suggestion.call?.off ? "m-suggest-row m-suggest-off" : "m-suggest-row"}
           onMouseDown={(event) => {
             event.preventDefault();
             props.onPick(suggestion);
           }}
         >
           {markOf(suggestion)}
-          <strong>{suggestion.group?.name ?? suggestion.name}</strong>
+          {suggestion.channel?.archived ? <span className="m-suggest-dim">{t("archivedName", { channel: suggestion.name })}</span> : <strong>{suggestion.group?.name ?? suggestion.name}</strong>}
           {suggestion.group && <span className="m-suggest-dim">({t("memberCount", { count: suggestion.group.users?.length ?? 0 })})</span>}
           {suggestion.person && otherName(suggestion.person) && <span className="m-suggest-dim">{otherName(suggestion.person)}</span>}
           {suggestion.person?.me && <span className="m-suggest-dim">({t("you")})</span>}
           {suggestion.channel?.placeName && <span className="m-suggest-dim">{suggestion.channel.placeName}</span>}
+          {suggestion.call && <span className="m-suggest-dim">{t(suggestion.call.word === "here" ? "callHereAbout" : "callChannelAbout")}</span>}
+          {suggestion.outside && <span className="m-suggest-dim m-suggest-outside">{t("notInChannel")}</span>}
+          {suggestion.call?.off && <span className="m-suggest-dim m-suggest-outside">{t("callOffHere")}</span>}
           {index === props.chosen && <span className="m-suggest-enter">Enter</span>}
         </button>
       ))}
-      <div className="m-suggest-foot">{t("suggestKeys")}</div>
+      {!channels && <div className="m-suggest-foot">{t("suggestKeys")}</div>}
     </div>
   );
 }

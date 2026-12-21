@@ -170,13 +170,8 @@ func replaceChildPageCopyPlaceholder(
 		}},
 		{Kind: graphOperationKindDeleteBlock, Deletion: &graphBlockDelete{BlockID: placeholderID}},
 	}
-	history, err := beginServerPageHistoryCapture(app, parentPageID, batch.doc, placement)
+	history, err := changeServerBlocks(app, batch, ownerID, workspaceID, parentPageID, actorID, placement, nil)
 	if err != nil {
-		return false, err
-	}
-	if _, err := applyStructuralGraphMutation(
-		app, batch.doc, ownerID, workspaceID, parentPageID, actorID, placement, false, nil,
-	); err != nil {
 		return false, err
 	}
 	if err := saveServerStructuralBatch(

@@ -39,6 +39,9 @@ type Query struct {
 	// In keeps to these conversations, From to these senders; Out leaves
 	// these conversations out (the searcher's own choice, as Slack's).
 	In, From, Out []int64
+	// To keeps to what was said to all these people in a direct message,
+	// theirs or a group's, by someone else.
+	To []int64
 	// Clauses are lists of words, one of each in a message.
 	Clauses [][]string
 	// First is a conversation whose matches a relevant search puts before
@@ -177,7 +180,7 @@ func (store *Store) Search(ctx context.Context, viewer int64, query Query) ([]St
 // SearchPage is Search with how many it found, when the query counts them.
 func (store *Store) SearchPage(ctx context.Context, viewer int64, query Query) (SearchPage, error) {
 	worded := len(query.words())+len(query.clauses()) > 0 || slices.ContainsFunc(query.Phrases, phrased)
-	filtered := len(query.In) > 0 || len(query.From) > 0 || query.With != 0 || query.After > 0 || query.Before > 0 || query.Has != 0 || query.Threads || query.Kept.any()
+	filtered := len(query.In) > 0 || len(query.From) > 0 || len(query.To) > 0 || query.With != 0 || query.After > 0 || query.Before > 0 || query.Has != 0 || query.Threads || query.Kept.any()
 	if (!worded && !filtered) || query.Limit <= 0 {
 		return SearchPage{Messages: []Stored{}}, nil
 	}
@@ -324,6 +327,10 @@ func (query Query) filters() *clauses {
 	where.add(`m.deleted_at IS NULL`)
 	if len(query.From) > 0 {
 		where.add(`m.user IN (SELECT value FROM json_each(?))`, numberList(query.From))
+	}
+	for _, person := range query.To {
+		where.add(`m.user != ? AND m.conversation IN (SELECT cm.conversation FROM conversation_members AS cm JOIN conversations AS c ON c.pk = cm.conversation
+			WHERE cm.user = ? AND c.kind IN ('im', 'mpim'))`, person, person)
 	}
 	if query.After > 0 {
 		where.add(`m.ts > ?`, query.After)

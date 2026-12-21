@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi, defaultTemplates, type AdminDrive, type AdminGroup, type CustomDirectory, type DefaultTemplate, type OrgUnit, type Overview, type Policy, type TargetAudience } from "./adminApi";
 import { serviceStatus, type Values } from "./schema";
 import { REAUTH_REQUIRED } from "@leafen/shared-web/reauth";
+import { told, type Each } from "../files/each";
+import { formatSize } from "../format";
 import { t } from "../i18n";
 import { ApiError, saidOf } from "../refusals";
 
@@ -52,6 +54,15 @@ export type ScreenProps = { data: AdminData; reload: Reload; notify: Notify; ope
 
 /** Says what went wrong, in the drive's words for a refusal (refusals.ts) or a screen's own for a reason. */
 export const failed = (notify: Notify, own?: Parameters<typeof saidOf>[1]) => (error: unknown) => notify(saidOf(error, own));
+
+/**
+ * Says what one action on several (eachItem) did: what was done, in a line for how many, then what wasn't; with none
+ * done, why the first wasn't. Whatever it says, the screen that asked reads its list again.
+ */
+export function saidEach(notify: Notify, line: (count: number) => string, outcome: Each<unknown, unknown>): void {
+  if (outcome.done.length) notify(told(line(outcome.done.length), outcome.failed));
+  else if (outcome.failed.length) failed(notify)(outcome.failed[0].error);
+}
 
 /** Why the console shows nothing: in words, and whether its person is to prove it is them first. */
 export type Problem = { said: string; shut: boolean };
@@ -175,14 +186,5 @@ export function unitTree(data: AdminData): { unit: OrgUnit; depth: number }[] {
   return out;
 }
 
-export function shownBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1024;
-  let at = 0;
-  while (value >= 1024 && at < units.length - 1) {
-    value /= 1024;
-    at++;
-  }
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[at]}`;
-}
+/** Bytes as the console says them: as the drive's own lists do, no space before the unit ("177KB"). */
+export const shownBytes = (bytes: number): string => formatSize(bytes);

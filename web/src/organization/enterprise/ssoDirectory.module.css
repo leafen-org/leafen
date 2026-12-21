@@ -1,0 +1,135 @@
+/* What an SSO connection's directory and its sign-ins' claim say of
+   themselves: the setup steps for an identity provider, and what of late
+   couldn't be taken. */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 24px;
+  padding-inline-start: 20px;
+  color: var(--text-default);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.steps li::marker {
+  color: var(--text-secondary);
+}
+
+.steps strong {
+  font-weight: 500;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 6px 0 0;
+}
+
+.fields dt {
+  color: var(--text-secondary);
+}
+
+.fields dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+}
+
+/* Under the row it is of, as wide as the section: a long list of them leaves
+   the row's own switch or button where it stood. */
+.problemsRow {
+  margin: 12px 0 24px;
+}
+
+.problemsRow p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.problems li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-default);
+  overflow-wrap: anywhere;
+}
+
+.problems small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  max-height: min(480px, 60dvh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.changes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-default);
+  overflow-wrap: anywhere;
+}
+
+.changes li:last-child {
+  border-bottom: 0;
+}
+
+.changes small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (max-width: 600px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .fields dd {
+    margin-bottom: 6px;
+  }
+}
+
+/* What a group's source calls it, under the name it has here. */
+.groupValue {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}

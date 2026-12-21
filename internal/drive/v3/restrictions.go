@@ -18,12 +18,6 @@ type restriction struct {
 	System          bool   `json:"system,omitempty"`
 }
 
-type restrictionInput struct {
-	ReadOnly        *bool  `json:"readOnly"`
-	Reason          string `json:"reason"`
-	OwnerRestricted bool   `json:"ownerRestricted"`
-}
-
 func (item *file) restrictions() []restriction {
 	if !item.Restrictions.Valid || item.Restrictions.String == "" {
 		return nil
@@ -63,7 +57,7 @@ func ownsLocks(item *file, role string) bool {
 // restrict sets or lifts an item's lock: an editor locks it, and lifts a
 // lock unless only the owner may (ownsLocks); an approval's lock is lifted
 // only with the approval.
-func restrict(ctx context.Context, q querier, person member, item *file, role string, wanted []restrictionInput) error {
+func restrict(ctx context.Context, q querier, person member, item *file, role string, wanted []contentRestrictionChangeWire) error {
 	if awaits, err := awaitsSignatures(ctx, q, item.ID); err != nil {
 		return err
 	} else if awaits {

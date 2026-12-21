@@ -1,5 +1,6 @@
 import type { AppCatalogEntry } from "@/appPlatformWire.generated";
 import { fetchFromPlatform, platformAnswers } from "@/lib/appPlatform";
+import { keepAppsList, keptAppsList } from "@/lib/appsChangedEvents";
 import type { Session } from "@/types";
 import type { AppChange } from "./appInstallWords";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
@@ -61,13 +62,27 @@ export type PlatformApp = {
   logins?: { callback: string; logins: { key: string; forApp?: boolean; connected?: boolean; people?: number }[] };
   /** The webhooks it takes: where outside services call it, whether a secret is made, what waits. */
   hooks?: PlatformHook[];
+  /** The changes in its own places in the pages that run it. */
+  events?: PlatformEvent[];
   /** Where programs outside Leafen reach it, with an app password made for App endpoints. */
   endpoints?: { key: string; name: string; address: string; public?: boolean; open?: boolean }[];
   /** It declares guests, and the administrator lets it take them. */
   takesGuests?: boolean;
   guestsOn?: boolean;
+  /** What removing it takes away beside it, its data apart (internal/platform/remove_ends.go). */
+  ends?: string[];
+  /** Its source's license, as its manifest names it. */
+  license?: string;
 };
-export type PlatformHook = { key: string; name?: string; verify: string; address: string; made: boolean; waiting?: number; failed?: number; last?: string };
+/** Whether an app reaches outside, so its row, its menu and its window say where. */
+export const reaches = (app: PlatformApp) => Boolean(
+  app.network?.length || app.sockets?.length || app.settings?.length || app.credentials || app.logins
+  || app.hooks?.length || app.endpoints?.length || app.takesGuests);
+export type PlatformHook = { key: string; name?: string; verify: string; address: string; made: boolean; waiting?: number;
+  /** The calls of the last week its action failed for good, and why the last one did (appRunWords). */
+  failed?: number; lastError?: string; last?: string };
+/** A change that runs an app: its types, the app's table it is about, and the changes of the last week it lost, as a webhook's failed calls. */
+export type PlatformEvent = { key: string; types: string[]; table?: string; failed?: number; lastError?: string };
 /** An address the administrator sets for an app's sockets, "" while it isn't. */
 export type PlatformSetting = { key: string; name: string; help?: string; value: string; defaultPort: number };
 /** What an app asks each person for, whether the administrator lets them give it, and how many have. */
@@ -92,6 +107,8 @@ export type PlatformCalls = { calls: PlatformCall[]; next?: number; keeps: numbe
 /** What a package is, read before it is installed (the platform's check). */
 export type PlatformPackageAbout = {
   slug: string; name: string; version: string; developer?: string; signedBy: string; uses: PlatformUse[]; agent?: PlatformAgent | null;
+  /** Its source's license, as its manifest names it: an SPDX expression or LicenseRef-<name>; none where it names none. */
+  license?: string;
   notices?: boolean; schedules?: string[]; installed?: { version: string; uses: PlatformUse[]; change?: AppChange; network?: PlatformReach[] }; revoked?: string;
   network?: PlatformReach[];
   sockets?: PlatformReach[];
@@ -129,6 +146,9 @@ export async function readPlatformApps(session: Session): Promise<PlatformOvervi
   const overview = await answered<Partial<PlatformOverview>>(await fetchFromPlatform("/a/_platform/api/admin", {}, session));
   return { apps: overview.apps ?? [], removed: overview.removed ?? [], groups: overview.groups ?? [] };
 }
+
+/** The name the installed apps' list is kept and held by in the tab (appsChangedEvents.ts): one list for every screen that shows it. */
+export const SERVER_PLATFORM_APPS = "server-platform-apps";
 
 /** The installed apps as Server admin › Apps lists them, null on a server without the platform; fails where either went unread. */
 export async function readServerPlatformApps(session: Session): Promise<PlatformOverview | null> {
@@ -221,6 +241,12 @@ export function platformAppsChanged(list: PlatformOverview, change: Parameters<t
   const set: Partial<PlatformApp> = change === "pause" ? { paused: body.paused === true ? "administrator" : undefined }
     : { audience: Array.isArray(body.groups) ? body.groups.map(String) : [], guests: body.guests === true };
   return { ...list, apps: list.apps.map((app) => (app.id === id ? { ...app, ...set } : app)) };
+}
+
+/** A change the platform took, in the installed apps' list every screen that shows it holds: each shows it before, or without, the reading after it. */
+export function keepPlatformChange(session: Session, change: Parameters<typeof changePlatformApp>[1], id: string, body: Record<string, unknown> = {}) {
+  const list = keptAppsList<PlatformOverview | null>(session, SERVER_PLATFORM_APPS);
+  if (list) keepAppsList(session, SERVER_PLATFORM_APPS, platformAppsChanged(list, change, id, body));
 }
 
 /** A release on GitHub read for its review: what its package is, the file it is, and its checksum the install names. */

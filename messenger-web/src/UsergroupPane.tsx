@@ -6,11 +6,13 @@
 // pane offers them its ID to copy and its people's profiles alone.
 import { useContext, useState, type ReactNode } from "react";
 
+import { sayCant } from "./act";
 import { callMethod } from "./api";
 import { Confirm, Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
 import type { Channel } from "./Frame";
 import * as I from "./icons";
+import { usePaneOver } from "./paneRoom";
 import { PeoplePicker, type Choice } from "./PeoplePicker";
 import { useGuest } from "./guest";
 import { Face } from "./Presence";
@@ -76,7 +78,7 @@ export function UsergroupDialog(props: Names & { t: Words; me: string; group?: U
       if (answer.error !== "no_users_provided") setStep(1);
       return;
     }
-    const kept = answer.usergroup as Usergroup;
+    const kept = answer.usergroup;
     keepUsergroup(kept);
     props.onMade?.(kept);
     props.onClose();
@@ -105,7 +107,8 @@ export function UsergroupDialog(props: Names & { t: Words; me: string; group?: U
       >
         <label className="m-profile-field">
           <span className="m-field-label">{t("nameWord")}</span>
-          <input autoFocus value={name} maxLength={100} placeholder={t("groupExample")} onChange={(event) => setName(event.target.value)} />
+          <input autoFocus={!group?.is_idp_group} value={name} maxLength={100} readOnly={group?.is_idp_group} placeholder={t("groupExample")} onChange={(event) => setName(event.target.value)} />
+          {group?.is_idp_group && <span className="m-field-help">{t("groupFromServer")}</span>}
         </label>
         <label className="m-profile-field">
           <span className="m-field-label">{t("handleWord")}</span>
@@ -146,7 +149,7 @@ function MembersDialog(props: Names & { t: Words; group: Usergroup; what: "users
         ? await callMethod("usergroups.users.update", { usergroup: group.id, users: picked.join(",") })
         : await callMethod("usergroups.update", { usergroup: group.id, channels: picked.join(",") });
     if (!answer.ok) return setRefusal(refusalWords(t, answer.error));
-    keepUsergroup(answer.usergroup as Usergroup);
+    keepUsergroup(answer.usergroup);
     props.onClose();
   };
   return (
@@ -177,7 +180,6 @@ export function UsergroupPane(props: Names & {
   onClose: () => void;
   onOpenChannel: (id: string) => void;
   onCopy: (text: string, said: string) => void;
-  say: (text: string) => void;
 }) {
   const { t } = props;
   const people = useContext(PeopleContext);
@@ -186,15 +188,20 @@ export function UsergroupPane(props: Names & {
   const [more, setMore] = useState<string | null>(null);
   const [editing, setEditing] = useState<"details" | "users" | "channels" | null>(null);
   const [asking, setAsking] = useState<"off" | string | null>(null);
-  const changes = !useGuest();
+  const guest = useGuest();
+  const over = usePaneOver();
   if (!group) return null;
+  // A company group's handle and channels are the administrators' to change
+  // (the server refuses anyone else), and its people the server's.
+  const changes = !guest && (!group.is_idp_group || Boolean(people.users[props.me]?.is_admin));
+  const peopled = changes && !group.is_idp_group;
   const users = group.users ?? [];
   const channels = group.prefs?.channels ?? [];
   const off = Boolean(group.date_delete);
   const run = async (method: string, args: Record<string, string>) => {
     const answer = await callMethod(method, { usergroup: group.id, ...args });
     if (answer.ok) keepUsergroup(answer.usergroup as Usergroup);
-    else props.say(refusalWords(t, answer.error));
+    else sayCant(refusalWords(t, answer.error));
   };
   const menu = (id: string, items: [string, () => void, boolean?][]) => (
     <span className="m-activity-filterholder">
@@ -214,15 +221,19 @@ export function UsergroupPane(props: Names & {
   return (
     <aside className="m-thread m-profile" aria-label={t("usergroup")}>
       <div className="m-thread-head">
-        <span className="m-shortcuts-title">{t("usergroup")}</span>
-        <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
+        <div>
+          {over && <button type="button" className="m-icon-button" aria-label={t("back")} title={t("back")} onClick={props.onClose}><I.CaretLeft size={18} /></button>}
+          <span className="m-shortcuts-title">{t("usergroup")}</span>
+        </div>
+        {!over && <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={props.onClose}><I.Close size={18} /></button>}
       </div>
       <div className="m-profile-body">
         <div className="m-profile-name"><h2>{group.name}</h2></div>
         <p className="m-profile-quiet">@{group.handle}{off && ` · ${t("kindDeactivated")}`}</p>
         {group.description && <p className="m-profile-line">{group.description}</p>}
+        {group.is_idp_group && <p className="m-profile-quiet">{t("groupFromServer")}</p>}
         <div className="m-profile-buttons">
-          {changes && <button type="button" className="m-outline" disabled={off} onClick={() => setEditing("users")}>{t("editMembers")}</button>}
+          {peopled && <button type="button" className="m-outline" disabled={off} onClick={() => setEditing("users")}>{t("editMembers")}</button>}
           {changes && <button type="button" className="m-outline" disabled={off} onClick={() => setEditing("channels")}>{t("editChannels")}</button>}
           {menu("group", changes ? [
             [t("editUsergroupDots"), () => setEditing("details")],
@@ -240,7 +251,7 @@ export function UsergroupPane(props: Names & {
             <div key={id} className="m-member-row">
               <Face t={t} name={props.names[id] ?? id} id={id} size={36} />
               <button type="button" className="m-sender-button" onClick={() => people.open?.(id)}>{props.names[id] ?? id}{id === props.me && ` (${t("meWord")})`}</button>
-              {menu(id, changes ? [
+              {menu(id, peopled ? [
                 [t("viewProfile"), () => people.open?.(id)],
                 [t("removeFromGroup"), () => setAsking(id), true],
               ] : [[t("viewProfile"), () => people.open?.(id)]])}

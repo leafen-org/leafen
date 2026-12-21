@@ -164,6 +164,7 @@
     "access": "Ve vybraných pracovních prostorech může dělat vše, co vy, a to jako vy: číst, upravovat, a pokud jste správce, také spravovat. Pracovní prostory, které nevyberete, zůstanou skryté.",
     "agentAccess": "Pracuje jako Vy: může vše, co Vy v Leafenu můžete, ve všech Vašich pracovních prostorech – číst, upravovat, a pokud jste administrátor, i spravovat – a u toho, co změní, je Vaše jméno. Odpojit ho můžete kdykoli v nastavení Leafenu.",
     "agentAccessGuest": "Pracuje jako vy, host zde: jen na stránkách sdílených s vámi, čte a upravuje v rozsahu, který máte, a u toho, co změní, je vaše jméno. Odpojit ho můžete kdykoli v nastavení Leafenu.",
+    "agentAccessNoWorkspace": "Jedná jako vy a má stejná oprávnění, jaká máte v Leafenu. Zatím nejste v žádném pracovním prostoru, takže nedosáhne na žádnou stránku: v disku a messengeru čte a upravuje jen to, co vidíte, a změny jsou pod vaším jménem. Kdykoli ho můžete odpojit v nastavení Leafenu.",
     "agentMessenger": "V Messengeru agent píše vaším jménem, i v kanálech s hosty nebo napojených na Slack.",
     "agentRefusedGuest": "Jste tu host a organizace, která s vámi sdílela stránky, má agenty hostů vypnuté, takže se váš agent nemůže připojit. Správce této organizace je může znovu zapnout.",
     "workspacesLegend": "Pracovní prostory k připojení",
@@ -181,7 +182,7 @@
     "waitingFull": "Na své agenty stále čeká příliš mnoho schválených připojení. Zkuste to za několik minut.",
     "appTitle": "Schválení aplikace",
     "appAccess": {
-      "read": "Může ve vybraných pracovních prostorech jako vy číst stránky, databáze a komentáře.",
+      "read": "Může vaším jménem číst stránky, databáze, komentáře a soubory ve vybraných pracovních prostorech.",
       "content": "Může ve vybraných pracovních prostorech jako vy číst a upravovat stránky, bloky, komentáře, soubory a řádky databáze.",
       "structure": "Ve vybraných pracovních prostorech může jako vy také měnit databáze, zobrazení, automatizace, postranní panel a sdílení.",
       "admin": "Může také jako vy spravovat členy a nastavení vybraných pracovních prostorů."
@@ -319,6 +320,8 @@
   "invitationWorking": "Připojování…",
   "invitationHaveAccount": "Už zde mám účet",
   "invitationSignIn": "E-mail této pozvánky už zde má účet. Přihlaste se a pozvánka bude Vaše.",
+  "invitationAddressUsed": "Tento e-mail už tady používá účet. Pokud je váš, přihlaste se.",
+  "invitationJoinAsNew": "Není můj účet – připojit se jako nový",
   "deviceOwnerButton": "Přihlásit se jako vlastník zařízení",
   "deviceOwnerHelp": "Touch ID, Face ID nebo heslo zařízení ověří, že toto zařízení vlastníte.",
   "deviceOwnerHelpWindows": "Windows Hello nebo heslo k Windows ověří, že toto zařízení vlastníte.",
@@ -396,6 +399,9 @@
     "deviceTitle": "Tento odkaz přihlásí zařízení",
     "deviceBody": "Je to jednorázový odkaz, který přihlásí jedno zařízení k účtu. Tento prohlížeč je už přihlášen jako {{account}}, takže zde nebyl použit. Otevřete ho na zařízení, které se má přihlásit, nebo v jiném prohlížeči či anonymním okně.",
     "deviceBodyApp": "Je to jednorázový odkaz, který přihlásí jedno zařízení k účtu. Tato aplikace je už přihlášena jako {{account}}, takže zde nebyl použit. Otevřete ho na zařízení, které se má přihlásit, nebo v anonymním okně prohlížeče.",
+    "addressUsedTitle": "E-mail pozvánky používá jiný účet",
+    "addressUsedBody": "Pokud je ten účet váš, přihlaste se do něj a pozvánku přijměte. Pokud není, můžete ji přijmout pod účtem {{account}}, který je tady právě přihlášen.",
+    "takeHere": "Přijmout s tímto účtem",
     "copy": "Kopírovat odkaz",
     "close": "Zavřít",
     "copied": "Odkaz zkopírován"

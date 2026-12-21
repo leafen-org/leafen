@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appPlatformBounds, appPlatformErrorCodes } from "@/appPlatformWire.generated";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { AppPlaceFrame } from "@/components/apps/AppPlaceFrame";
@@ -16,6 +16,7 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./AppEmbedBlock.module.css";
 import { appBridgeRefusal } from "@/components/apps/appFrameBridge";
 import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { keepPlaceHeight, keptPlaceHeight } from "@/lib/appPlaceHeights";
 import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 
 // An app's block in a page (docs/app-platform.md 2): an embed whose
@@ -48,7 +49,17 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
   const language = i18next.language;
   const name = platform ? platform.block.name : declared ? appText(declared.name, language) : savedName || blockKey;
   const [height, setHeight] = useState(0);
-  const shownHeight = height || platform?.block.defaultHeight || declared?.defaultHeight || appPlatformBounds.blockDefaultHeight;
+  // Till the app has drawn and says its height, the one it had here last (lib/appPlaceHeights.ts), and the one its
+  // package names only where it has none: what is under the block stays where it is.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [before, setBefore] = useState(0);
+  const userId = session?.user.id ?? "";
+  useLayoutEffect(() => setBefore(keptPlaceHeight(userId, block.id, frameRef.current?.clientWidth ?? 0)), [block.id, userId]);
+  const resized = useCallback((next: number) => {
+    setHeight(next);
+    keepPlaceHeight(userId, block.id, frameRef.current?.clientWidth ?? 0, next);
+  }, [block.id, userId]);
+  const shownHeight = height || before || platform?.block.defaultHeight || declared?.defaultHeight || appPlatformBounds.blockDefaultHeight;
   const port = useRef<MessagePort | null>(null);
 
   // Settings changed elsewhere — by someone else, or undone — reach the app.
@@ -62,7 +73,7 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
     if (method === "resize") {
       const asked = Math.round(Number(params.height));
       if (!Number.isFinite(asked)) throw appBridgeRefusal("invalidCall");
-      setHeight(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, asked)));
+      resized(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, asked)));
       return null;
     }
     if (method === "blockProps") {
@@ -87,7 +98,7 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
       return null;
     }
     throw appBridgeRefusal("unknownCall");
-  }, [adapter, appId, block.id, blockKey, organizationId, session]);
+  }, [adapter, appId, block.id, blockKey, organizationId, resized, session]);
 
   // Someone who may not use the app here is told why and what to do; a
   // published page shows no app (2026-10-16: both said one vague sentence).
@@ -119,11 +130,11 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
           <DotsHorizontal size="regular" aria-hidden="true" />
         </button>
       </div>
-      <div className={styles.frame}>
+      <div ref={frameRef} className={styles.frame}>
         {session && platform ? (
-          <PlatformSeatFrame app={platform.platform} seat={`block/${blockKey}`} title={name} style={{ height: shownHeight }}
-            context={{ pageId: adapter.pageId, blockId: block.id, block: blockKey, props, editable: !adapter.readOnly, workspaceId: adapter.workspaceId }}
-            onResize={setHeight} onBlockProps={(next) => {
+          <PlatformSeatFrame app={platform.platform} seat={`block/${blockKey}`} title={name} style={{ height: shownHeight }} lineHeld={before > 0}
+            opening={blockItemText("appBlock.loading")} context={{ pageId: adapter.pageId, blockId: block.id, block: blockKey, props, editable: !adapter.readOnly, workspaceId: adapter.workspaceId }}
+            onResize={resized} onBlockProps={(next) => {
               const live = adapter.graph.blocks.find(({ id }) => id === block.id);
               if (!live) throw new Error("block_gone");
               adapter.updateBlock(live, { props: next });
@@ -132,7 +143,8 @@ export function AppEmbedBlock({ adapter, block }: { adapter: NativeEditorGraphAd
           <AppPlaceFrame session={session} usable={usable} place="block" opens={{ surface: "block", block: blockKey }} title={name}
             style={{ height: shownHeight }} context={context} extra={extra} port={port} />
         ) : (
-          <div className={styles.frameState} role="status" data-app-block-state={unavailable ? "unavailable" : "loading"}>
+          <div className={styles.frameState} role="status" data-app-block-state={unavailable ? "unavailable" : "loading"}
+            style={!unavailable && before > 0 ? { height: before, minHeight: 0, padding: 0 } : undefined}>
             {missing ? <AppUnavailableNotice availability={availability} session={session} compact onRetry={announceAppsChanged} />
               : !session ? (
                 <span>

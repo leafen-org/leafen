@@ -2,7 +2,7 @@
 // in some channels, with what was changed and deleted as far as it is kept.
 import { useState } from "react";
 
-import { callMethod, cursorOf, list } from "../api";
+import { callMethod, cursorOf, list } from "./adminCalls";
 import { whyWords } from "../FailedLine";
 import { PeoplePicker } from "../PeoplePicker";
 import { ReadEnd } from "../ReadEnd";
@@ -52,7 +52,7 @@ export function Discovery(props: AdminShared) {
           <a className="m-link-button" href={one.download_url}>{t("download")}</a>
         </div>
       ))}
-      <ReadEnd t={t} read={read} />
+      <ReadEnd t={t} read={read} words={t("exportsFailed")} />
     </section>
   );
 }

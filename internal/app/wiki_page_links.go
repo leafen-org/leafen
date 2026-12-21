@@ -148,13 +148,10 @@ func changeWikiPageLinkBody(
 			start[operation.Block.ID] = struct{}{}
 		}
 	}
-	history, err := beginServerPageHistoryCapture(app, bodyID, batch.doc, operations)
+	history, err := changeServerBlocks(
+		app, batch, place.OwnerID, place.WorkspaceID, bodyID, actorID, operations, start,
+	)
 	if err != nil {
-		return err
-	}
-	if _, err := applyStructuralGraphMutation(
-		app, batch.doc, place.OwnerID, place.WorkspaceID, bodyID, actorID, operations, false, start,
-	); err != nil {
 		return err
 	}
 	return saveServerStructuralBatch(app, place.OwnerID, bodyID, actorID, reason, batch, history)

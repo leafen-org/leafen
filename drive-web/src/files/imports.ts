@@ -7,49 +7,18 @@
 // after the window was closed.
 import { useSyncExternalStore } from "react";
 import { answer, ApiError, call, putPiece, readAll } from "../api";
+import { personNow } from "../asPerson";
 import { holds } from "../shell/holding";
+import type {
+  Import, ImportArchive, ImportCreate, ImportFailure, ImportFailureList, ImportFolderList, ImportList, ImportShareList, ImportSharesWanted, ImportSourcePerson,
+} from "../importsWire.generated";
 
-export type ImportSource = "googleDrive" | "dropbox" | "oneDrive" | "sharePoint";
+export type ImportSource = Import["source"];
 
-export type ImportArchive = { index: number; name: string; size: number; received?: number; done: boolean; uploadPath?: string };
-
-export type Import = {
-  id: string;
-  source: ImportSource;
-  state: "receiving" | "waiting" | "running" | "stopped" | "done";
-  reason?: { code: string; message: string };
-  folderId?: string;
-  folderName?: string;
-  counted: boolean;
-  files: number;
-  bytes: number;
-  filesDone: number;
-  bytesDone: number;
-  imported: number;
-  updated: number;
-  unchanged: number;
-  failed: number;
-  /** Items were shared at the source, and how many sharings were made again here. */
-  sharedAtSource?: boolean;
-  shared?: number;
-  createdTime: string;
-  /** The organization's move it is part of (the admin console's data migration), which is followed there. */
-  migrationId?: string;
-  archives: ImportArchive[];
-};
-
-export type ImportFailure = { path: string; reason: string; message: string; count: number };
+export type { Import, ImportArchive, ImportFailure };
 
 /** Someone an import's items were shared with at the source, and the member here who has the address. */
-export type SourcePerson = {
-  type: "user" | "group" | "domain" | "anyone";
-  address?: string;
-  name?: string;
-  items: number;
-  roles: Record<string, number>;
-  /** Who has the address here; with proven false, someone who only gave it. */
-  match?: { permissionId: string; displayName: string; emailAddress: string; me: boolean; proven: boolean };
-};
+export type SourcePerson = ImportSourcePerson;
 
 /** What this window is sending of an import. */
 export type Sending = { archive: string; sent: number; waiting: boolean };
@@ -108,7 +77,7 @@ async function read(): Promise<void> {
   try {
     // Every page of them, however many the person has open.
     const imports = await readAll((token) =>
-      call<{ imports: Import[]; nextPageToken?: string }>(`${root}/imports?open=true${token ? `&pageToken=${encodeURIComponent(token)}` : ""}`)
+      call<ImportList>(`${root}/imports?open=true${token ? `&pageToken=${encodeURIComponent(token)}` : ""}`)
         .then((page) => ({ items: page.imports, next: page.nextPageToken })));
     const ids = new Set(imports.map((one) => one.id));
     set({ imports: state.imports.filter((one) => ids.has(one.id)) });
@@ -116,6 +85,18 @@ async function read(): Promise<void> {
   } catch {
     // The next turn reads again.
   }
+}
+
+/** Whose the imports here are. */
+let whose = "";
+
+/** Keeps the imports of the person signed in by now alone: someone else's stop being sent, to go on from where they were once they choose the files again. */
+export function keepImportsOf(person: string): void {
+  if (whose === person) return;
+  whose = person;
+  for (const sender of senders.values()) sender.abort();
+  set({ imports: [], sending: new Map() });
+  holds("imports", false);
 }
 
 /** Reads the person's imports as the drive opens, and tells refresh when the lists show something new. */
@@ -126,7 +107,7 @@ export function watchImports(refresh: () => void): void {
 
 /** The folders earlier imports of a source made where this one goes, the one it would go on in first. */
 export async function earlierFolders(source: ImportSource, folder: string): Promise<{ id: string; name: string }[]> {
-  const found = await call<{ folders: { id: string; name: string }[] }>(`${root}/folders?source=${source}&parentId=${encodeURIComponent(folder)}`);
+  const found = await call<ImportFolderList>(`${root}/folders?source=${source}&parentId=${encodeURIComponent(folder)}`);
   return found.folders;
 }
 
@@ -137,7 +118,7 @@ export async function startImport(source: ImportSource, folder: string, into: st
     body: JSON.stringify({
       source, parentId: folder, folderId: into ?? undefined, newFolder: into === null,
       archives: files.map((file) => ({ name: file.name, size: file.size })),
-    }),
+    } satisfies ImportCreate),
   });
   keep(one);
   void send(one, new Map(one.archives.map((archive) => [archive.index, files[archive.index]])));
@@ -184,7 +165,7 @@ export async function dismissImport(id: string): Promise<void> {
   set({ imports: state.imports.filter((one) => one.id !== id) });
 }
 
-export function failures(id: string, pageToken?: string): Promise<{ failures: ImportFailure[]; nextPageToken?: string }> {
+export function failures(id: string, pageToken?: string): Promise<Pick<ImportFailureList, "failures" | "nextPageToken">> {
   return call(`${root}/imports/${id}/failures${pageToken ? `?pageToken=${pageToken}` : ""}`);
 }
 
@@ -194,12 +175,12 @@ export function failuresFile(id: string): string {
 }
 
 export async function sourcePeople(id: string): Promise<SourcePerson[]> {
-  return (await call<{ people: SourcePerson[] }>(`${root}/imports/${id}/shares`)).people;
+  return (await call<ImportShareList>(`${root}/imports/${id}/shares`)).people;
 }
 
 /** Shares an import's items again with people, each by their address at the source, to whom it is here by their account; no one is told. */
 export async function shareAgain(id: string, people: Record<string, string>): Promise<void> {
-  keep(await call<Import>(`${root}/imports/${id}/shares`, { method: "POST", body: JSON.stringify({ people }) }));
+  keep(await call<Import>(`${root}/imports/${id}/shares`, { method: "POST", body: JSON.stringify({ people } satisfies Pick<ImportSharesWanted, "people">) }));
 }
 
 function showSending(id: string, sending: Sending | null) {
@@ -215,12 +196,13 @@ function showSending(id: string, sending: Sending | null) {
 async function send(one: Import, files: ReadonlyMap<number, File>): Promise<void> {
   senders.get(one.id)?.abort();
   const controller = new AbortController();
+  const person = personNow();
   senders.set(one.id, controller);
   try {
     for (const archive of one.archives) {
       const file = files.get(archive.index);
       if (!file || !archive.uploadPath) continue;
-      if (!(await sendArchive(one.id, archive, file, controller.signal))) return;
+      if (!(await sendArchive(person, one.id, archive, file, controller.signal))) return;
     }
   } finally {
     if (senders.get(one.id) === controller) {
@@ -232,7 +214,7 @@ async function send(one: Import, files: ReadonlyMap<number, File>): Promise<void
 }
 
 /** Sends one ZIP from where the server has it, waiting out a network or a server that is gone; false when the import takes it no more. */
-async function sendArchive(id: string, archive: ImportArchive, file: File, signal: AbortSignal): Promise<boolean> {
+async function sendArchive(person: string, id: string, archive: ImportArchive, file: File, signal: AbortSignal): Promise<boolean> {
   const path = archive.uploadPath ?? "";
   let at = archive.received ?? 0;
   let wait = 1000;
@@ -242,7 +224,7 @@ async function sendArchive(id: string, archive: ImportArchive, file: File, signa
     show(from);
     try {
       const end = Math.min(file.size, from + PIECE);
-      const sent = await putPiece(path, file.slice(from, end), from, end, file.size, (loaded) => show(from + loaded), signal);
+      const sent = await putPiece(person, path, file.slice(from, end), from, end, file.size, (loaded) => show(from + loaded), signal);
       if (sent.status === 308) at = sent.received;
       else {
         keep(await answer<Import>(sent.response));

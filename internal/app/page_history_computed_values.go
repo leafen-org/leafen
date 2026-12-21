@@ -81,7 +81,8 @@ func fillPageHistoryRowsComputedValues(
 	for _, row := range rows {
 		values := make(map[string]graphRowValue, len(row.Values))
 		for id, value := range row.Values {
-			values[id] = graphRowValue{Type: value.Type, Value: value.Value}
+			// With its spans, which tell a mention closed to the reader (rowAsRead).
+			values[id] = graphRowValue{Type: value.Type, Value: value.Value, Spans: databaseStoredSpans(string(value.Spans))}
 		}
 		read = append(read, storedDatabaseQueryRow{ID: row.ID, Values: values})
 	}

@@ -220,7 +220,7 @@ function PersonStepSlot({ session, step, onEnded }: { session: Session; step: Pe
 const FIELD_LABELS: Record<string, string> = {
   s3AccessKey: "fields.s3AccessKey", s3SecretKey: "fields.s3SecretKey", webdavPassword: "fields.webdavPassword",
   "smtp.password": "fields.smtpPassword", "providers.google.clientSecret": "fields.googleClientSecret",
-  "providers.oidc.clientSecret": "fields.oidcClientSecret", "placeSearch.apiKey": "fields.placeSearchApiKey",
+  clientSecret: "fields.oidcClientSecret", "placeSearch.apiKey": "fields.placeSearchApiKey",
   "placeSearch.apiKeyId": "fields.placeSearchApiKeyId", value: "fields.appSecret", code: "fields.standbyCode",
   secret: "fields.backupOpener", "auth.password": "fields.servicePassword", "auth.value": "fields.serviceKeyValue",
   firstLink: "fields.firstLink", firstLinkCode: "fields.firstLinkCode",

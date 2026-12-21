@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +18,7 @@ import (
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
+	"leafen.org/leafen/internal/signinreturn"
 )
 
 // web is the messenger's Web API methods on one server, over its file
@@ -43,6 +43,22 @@ type web struct {
 	// apps tells the apps what happens, asked at their addresses by appClient.
 	apps      *apps
 	appClient *http.Client
+	// hostedClient is what the code of an app run on the server reaches its
+	// outgoing_domains with, and inside the messenger's own handler, which
+	// answers what that code asks of the messenger (hosted_fetch.go).
+	hostedClient *http.Client
+	inside       http.Handler
+	insideCounts insideCounts
+	// bundles are the places apps' bundles are sent to as they deploy, and
+	// cliTickets the Slack CLI's tickets to log in with.
+	bundles    uploads
+	cliTickets authTickets
+	// asking are the people sent to sign in to a service an app works with,
+	// and refreshing has each of those tokens got anew by one call at a
+	// time, any number of them at once (app_auth_exchange.go).
+	asking     authAsking
+	returns    *signinreturn.Returns
+	refreshing eachInTurn
 	// sentWords are what people here said through other servers lately
 	// (federation_words.go).
 	sentWords sentWords
@@ -51,10 +67,14 @@ type web struct {
 	// settingMu has a workspace's settings changed one at a time: what is
 	// kept is whole, so two at once would put each other's back.
 	settingMu sync.Mutex
+	// companyGroups keeps up with the server's company groups (idp_groups.go).
+	companyGroups *companyGroups
 	// signaturesSeen are other servers' signatures taken lately (federation.go).
 	signaturesSeen signatures
 	// federation sends what happens in channels shared with other servers (federation_sync.go).
 	federation *federation
+	// previews are the pages read for links' previews lately.
+	previews previewsRead
 	// profiles are when the profiles of other servers' people were last asked.
 	profiles profilesAsked
 	// federationRates count the federation's callers by the minute, and
@@ -62,10 +82,15 @@ type web struct {
 	// known (federation_guard.go).
 	federationRates rates
 	tailnetClient   *http.Client
+	// requestsRooms and answersRooms are the room other servers' requests and
+	// their answers are held in (federation_sizes.go).
+	requestsRooms, answersRooms federationRooms
 	// imports brings workspaces over from Slack.
 	imports *importer
 	// dlp looks messages over by the administrators' rules.
 	dlp dlpLooking
+	// looks looks files and canvases over by them, beside the requests.
+	looks *fileLooks
 	// bridges join channels to ones on Slack.
 	bridges *bridges
 	// huddles carries the huddles' sound; one at a time begins or ends (huddleMu).
@@ -87,20 +112,21 @@ type web struct {
 // reading is a method of a signed-in person that changes nothing the
 // messenger keeps, changing one that does.
 func reading(run func(context.Context, *slackapi.Call) (slackapi.Result, error)) slackapi.Method {
-	return slackapi.Method{Authed: true, Effect: slackapi.Reading, Run: run}
+	return slackapi.Method{Authed: true, Effect: slackapi.Reading, Run: saysWhy(run)}
 }
 
 func changing(run func(context.Context, *slackapi.Call) (slackapi.Result, error)) slackapi.Method {
-	return slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: run}
+	return slackapi.Method{Authed: true, Effect: slackapi.Changing, Run: saysWhy(run)}
 }
 
 // register adds the messenger's methods to its Web API.
 func (w *web) register(api *slackapi.API) {
-	api.Handle("team.info", reading(w.teamInfo))
+	api.Handle(teamInfoMethod, reading(w.teamInfo))
 	api.Handle("team.billing.info", reading(w.teamBilling))
 	api.Handle("admin.teams.create", changing(w.teamsCreate))
 	api.Handle("users.list", reading(w.usersList))
 	api.Handle("users.info", reading(w.usersInfo))
+	api.Handle("users.infos", reading(w.usersInfos))
 	api.Handle(conversationsListMethod, reading(w.conversationsList))
 	api.Handle(conversationsInfoMethod, reading(w.conversationsInfo))
 	api.Handle(conversationsCreateMethod, changing(w.conversationsCreate))
@@ -120,6 +146,7 @@ func (w *web) register(api *slackapi.API) {
 	w.registerDrafts(api)
 	w.registerTodos(api)
 	w.registerShare(api)
+	w.registerContacts(api)
 	w.registerArchive(api)
 	w.registerSections(api)
 	w.registerActivity(api)
@@ -131,6 +158,8 @@ func (w *web) register(api *slackapi.API) {
 	w.registerWorkflows(api)
 	w.registerInvites(api)
 	w.registerComments(api)
+	w.registerItemNotes(api)
+	w.registerCanvasReactions(api)
 	w.registerApps(api)
 	w.registerInteractions(api)
 	w.registerAssist(api)
@@ -160,10 +189,12 @@ func (w *web) register(api *slackapi.API) {
 	w.registerPresence(api)
 	w.registerStatuses(api)
 	w.registerUsergroups(api)
+	w.registerIdPGroups(api)
 	w.registerFocus(api)
 	api.Handle("chat.notifyAnyway", changing(w.chatNotifyAnyway))
 	api.Handle("client.dms", reading(w.clientDMs))
 	api.Handle("users.prefs.get", reading(w.usersPrefsGet))
+	api.Handle("users.theme.get", reading(w.usersThemeGet))
 	api.Handle("users.prefs.set", changing(w.usersPrefsSet))
 	api.Handle("users.prefs.setNotifications", changing(w.usersPrefsSetNotifications))
 	w.registerPermalink(api)
@@ -179,10 +210,12 @@ func (w *web) register(api *slackapi.API) {
 	w.registerConnect(api)
 	w.registerAppHosting(api)
 	w.registerWorkflowPermissions(api)
+	w.registerSheets(api)
 	w.registerSignIns(api)
 	w.registerAccessGroups(api)
 	w.registerAutomated(api)
 	w.registerSharedCanvases(api)
+	w.registerOutsideWorkflows(api)
 }
 
 // arg is an argument as words: a number or a yes given as one, as a call in
@@ -212,72 +245,6 @@ func flag(call *slackapi.Call, name string) bool {
 // channelType is the Slack name of a conversation's kind for events.
 func channelType(kind string) string {
 	return map[string]string{"public": "channel", "private": "group", "im": "im", "mpim": "mpim"}[kind]
-}
-
-func (w *web) conversationsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	wanted := map[string]bool{}
-	types := arg(call, "types")
-	if types == "" {
-		types = "public_channel"
-	}
-	for _, kind := range strings.Split(types, ",") {
-		switch strings.TrimSpace(kind) {
-		case "public_channel":
-			wanted["public"] = true
-		case "private_channel":
-			wanted["private"] = true
-		case "im":
-			wanted["im"] = true
-		case "mpim":
-			wanted["mpim"] = true
-		default:
-			return nil, slackapi.Refuse("invalid_types")
-		}
-	}
-	// A person's list is of all their workspaces, as Slack's screens of an
-	// organization; team_id keeps it to one of them (an app's token keeps to
-	// where the app is installed, as Slack's workspace tokens do).
-	places, only := me.placeIDs(), ""
-	if team := arg(call, "team_id"); team != "" && me.app == "" && me.bot == "" {
-		if _, ok := me.in(team); !ok {
-			return nil, slackapi.Refuse("team_access_not_granted")
-		}
-		places, only = []string{team}, team
-	}
-	all, err := me.data.ConversationsIn(ctx, me.user.PK, me.workspace.Org, places)
-	if err != nil {
-		return nil, err
-	}
-	if only != "" {
-		kept := all[:0]
-		for _, channel := range all {
-			if channel.Kind == "im" || channel.Kind == "mpim" || channel.OrgWide || slices.Contains(channel.Workspaces, only) {
-				kept = append(kept, channel)
-			}
-		}
-		all = kept
-	}
-	var others []int64
-	for _, channel := range all {
-		others = append(others, channel.Others...)
-	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, others)
-	if err != nil {
-		return nil, err
-	}
-	excludeArchived := flag(call, "exclude_archived")
-	listed := []store.Channel{}
-	for _, channel := range all {
-		if !wanted[channel.Kind] || (excludeArchived && channel.Archived) || !call.MayIn(channel.Kind) {
-			continue
-		}
-		listed = append(listed, channel)
-	}
-	return w.listAnswer(ctx, me, listed, people)
 }
 
 // conversation is the conversation a call names in its "channel", as its
@@ -315,12 +282,19 @@ func channelName(call *slackapi.Call) (string, error) {
 	return name, nil
 }
 
+// conversationsCreate makes a channel as its caller may: a public one only
+// where their kind of account may make one — by this method or any way that
+// makes one through it, as a code channel started from a public channel's
+// message.
 func (w *web) conversationsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
+	return w.makeConversation(ctx, call, true)
+}
+
+// makeConversation makes a channel; byKind asks the caller's kind of
+// account whether they may make a public one, which an administrator's own
+// tool (admin.conversations.create) doesn't.
+func (w *web) makeConversation(ctx context.Context, call *slackapi.Call, byKind bool) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	name, err := channelName(call)
 	if err != nil {
 		return nil, err
 	}
@@ -335,14 +309,24 @@ func (w *web) conversationsCreate(ctx context.Context, call *slackapi.Call) (sla
 		}
 		place = found
 	}
+	kind := "public"
+	if flag(call, "is_private") {
+		kind = "private"
+	} else if byKind {
+		there := me
+		there.workspace = place
+		if err := w.accountMay(ctx, there, "create_public_channel"); err != nil {
+			return nil, err
+		}
+	}
+	name, err := channelName(call)
+	if err != nil {
+		return nil, err
+	}
 	if taken, err := me.data.NameTakenIn(ctx, me.workspace.Org, name, []string{place.ID}, 0); err != nil {
 		return nil, err
 	} else if taken {
 		return nil, slackapi.Refuse("name_taken")
-	}
-	kind := "public"
-	if flag(call, "is_private") {
-		kind = "private"
 	}
 	now := w.now()
 	var made store.Made
@@ -411,6 +395,11 @@ func (w *web) conversationsJoin(ctx context.Context, call *slackapi.Call) (slack
 			return w.keepMembership(ctx, me, channel)
 		}
 		return w.joinedAnswer(ctx, me, channel, true)
+	}
+	// A frontline member joins none — one shared with another organization
+	// neither — an administrator adds them.
+	if err := w.frontlineKept(ctx, me, "user_is_restricted"); err != nil {
+		return nil, err
 	}
 	if _, elsewhere := w.hostElsewhere(ctx, me.data, channel); elsewhere {
 		if channel, err = w.addPeople(ctx, me, channel, []store.Person{{PK: me.user.PK, ID: me.user.ID, RealName: me.account.Name}}); err != nil {

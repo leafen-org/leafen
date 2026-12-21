@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -81,9 +82,6 @@ func recordServerSettingsAudit(
 			current.SenderName != next.SenderName || current.SenderAddress != next.SenderAddress},
 		{"google", on(current.GoogleEnabled), on(next.GoogleEnabled), current.GoogleEnabled != next.GoogleEnabled ||
 			current.GoogleClientID != next.GoogleClientID || current.GoogleSecretCipher != next.GoogleSecretCipher},
-		{"oidc", on(current.OIDCEnabled), on(next.OIDCEnabled), current.OIDCEnabled != next.OIDCEnabled ||
-			current.OIDCName != next.OIDCName || current.OIDCIssuer != next.OIDCIssuer || current.OIDCClientID != next.OIDCClientID ||
-			current.OIDCSecretCipher != next.OIDCSecretCipher || current.OIDCScopes != next.OIDCScopes},
 		{"place_search", on(current.PlaceSearchEnabled), on(next.PlaceSearchEnabled), current.PlaceSearchEnabled != next.PlaceSearchEnabled || current.PlaceSearchConfigCipher != next.PlaceSearchConfigCipher},
 		{"map", on(current.MapTilesEnabled), on(next.MapTilesEnabled), current.MapTilesEnabled != next.MapTilesEnabled ||
 			current.MapTileURL != next.MapTileURL || current.MapAttribution != next.MapAttribution ||
@@ -139,6 +137,9 @@ func listAdministratorAuditLog(event *core.RequestEvent) error {
 		cursor := administratorAuditCursorPrefix + base64.RawURLEncoding.EncodeToString(
 			[]byte(strconv.FormatInt(last.OccurredAt, 10)+"|"+last.SortKey))
 		log.NextCursor = &cursor
+	}
+	for index := range rows {
+		rows[index].TargetID = cmp.Or(rows[index].TargetID, ssoAuditPerson(rows[index]))
 	}
 	people, err := loadAdministratorAuditPeople(event.App, rows)
 	if err != nil {
@@ -224,6 +225,17 @@ func queryAdministratorAuditEvents(app core.App, kind string, at int64, key stri
 		"atNanos": atNanos, "atNanosNext": atNanosNext,
 	}).All(&rows)
 	return rows, err
+}
+
+// ssoAuditPerson is the account a line of a single sign-on connection is of —
+// its target "user:<id>", what its directory or a sign-in did to them — or "".
+func ssoAuditPerson(row storedAdministratorAuditEvent) string {
+	target, of := strings.CutPrefix(row.ToValue, "user:")
+	if !of || row.Kind != administratorAuditKindSettings || !strings.HasPrefix(row.Action, "sso.") {
+		return ""
+	}
+	id, _, _ := strings.Cut(target, " ")
+	return id
 }
 
 type administratorAuditPerson struct {

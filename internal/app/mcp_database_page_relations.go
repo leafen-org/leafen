@@ -78,7 +78,7 @@ func mcpDatabasePageRelations(
 		}
 		if row.Authority.DataSourceID != target {
 			across = false
-			refuse(reference, "is a page of "+mcpRelationSourceNamed(app, row.Authority.DataSourceID), true)
+			refuse(reference, "is a page of "+mcpRelationSourceNamed(app, authority, row.Authority.DataSourceID), true)
 			continue
 		}
 		// A page named twice, by its address and its ID, is related once.
@@ -106,7 +106,7 @@ func mcpDatabasePageRelations(
 	case across:
 		kind = errMCPOtherWorkspace
 	}
-	source, crossed := mcpRelationSourceNamed(app, target), ""
+	source, crossed := mcpRelationSourceNamed(app, authority, target), ""
 	if kind == errMCPOtherWorkspace {
 		crossed = " " + otherWorkspaceSentence + ": create such a page here and copy its content over."
 	}
@@ -208,14 +208,14 @@ func mcpRelationOtherObject(app core.App, id string) mcpRelationFound {
 }
 
 // mcpRelationSourceNamed is a data source as a relation's refusal names it:
-// its collection:// address, with its title when it has one.
-func mcpRelationSourceNamed(app core.App, dataSourceID string) string {
+// its collection:// address, with its title, as the agent reads it, when it has one.
+func mcpRelationSourceNamed(app core.App, authority mcpAuthority, dataSourceID string) string {
 	named := mcpDataSourceURL(app, dataSourceID)
 	var title string
 	// dropped read: names only; unread, the source goes by its address alone
 	if err := app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": dataSourceID}).Row(&title); err == nil && strings.TrimSpace(title) != "" {
-		named += " (" + strconv.Quote(strings.TrimSpace(title)) + ")"
+		named += " (" + strconv.Quote(strings.TrimSpace(mcpSourceNameAsRead(app, authority, dataSourceID, title))) + ")"
 	}
 	return named
 }

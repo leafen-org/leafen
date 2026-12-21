@@ -19,7 +19,7 @@ func TestTools(t *testing.T) {
 	named := map[string]agenttools.Tool{}
 	top := 0
 	for _, group := range ToolGroups() {
-		if len(group.About) > 240 || len(group.Tools) == 0 || len(group.Tools) > 30 {
+		if len(group.About) > 240 || len(group.Tools) == 0 || len(group.Tools) > agenttools.GroupMost {
 			t.Fatalf("the group %s: %d tools, a line of %d", group.Name, len(group.Tools), len(group.About))
 		}
 		for _, tool := range group.Tools {

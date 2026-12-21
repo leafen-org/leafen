@@ -209,7 +209,7 @@ function SaveButton({ file, use }: { file: DriveFile; use: Use }) {
 
 /** The order's button at the head's end, as the original's: by name or date, which way, and where folders go. */
 function LinkSortButton({ sort, onSort }: { sort: LinkedSort; onSort: (sort: LinkedSort) => void }) {
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [at, setAt] = useState<{ end: number; y: number } | null>(null);
   const dates = sort.key !== "name";
   const items: MenuItem[] = [
     { label: t("sort.by"), heading: true },
@@ -231,13 +231,13 @@ function LinkSortButton({ sort, onSort }: { sort: LinkedSort; onSort: (sort: Lin
         className="icon-button small sort-button" aria-label={t("sort.options")} aria-haspopup="menu"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setAt({ x: box.right - 256, y: box.bottom + 4 });
+          setAt({ end: box.right, y: box.bottom + 4 });
         }}
       >
         <Icon name="sortLines" size={18} />
         <span className="sort-word" aria-hidden>{t("sort.button")}</span>
       </button>
-      {at && <PageMenu items={items} x={at.x} y={at.y} onClose={() => setAt(null)} className="sort-menu" label={t("sort.options")} />}
+      {at && <PageMenu items={items} end={at.end} y={at.y} onClose={() => setAt(null)} className="sort-menu" label={t("sort.options")} />}
     </>
   );
 }

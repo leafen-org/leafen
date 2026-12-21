@@ -123,12 +123,17 @@ var personStepOperations = map[string]personStepOperation{
 		title: mcpWords{"서버 설정", "Server settings"}, sectionTitles: map[string]mcpWords{
 			"email": {"이메일 전송", "Email delivery"}, "providers": {"가입 및 로그인", "Sign-up and login"}, "map": {"지도", "Map"},
 		},
-		secrets: []string{"smtp.password", "providers.google.clientSecret", "providers.oidc.clientSecret",
+		secrets: []string{"smtp.password", "providers.google.clientSecret",
 			"placeSearch.apiKey", "placeSearch.apiKeyId"},
 		fieldsFor: settingsStepFields,
 		place: func(body map[string]any, _ string) string {
 			return strings.Trim(personStepString(body, "smtp.host")+" · "+personStepString(body, "placeSearch.endpoint"), " ·")
 		},
+	},
+	"PUT /admin/sso/connections/{connectionId}/oidc": {
+		section: personStepSection("sso"), screen: personStepScreen("serverAdmin", "serverSSO"),
+		title: mcpWords{"OIDC 로그인", "OIDC login"}, secrets: []string{"clientSecret"},
+		place: func(body map[string]any, _ string) string { return personStepString(body, "issuer") },
 	},
 	"PUT /admin/network-proxy": {
 		section: personStepSection("tunnel"), screen: personStepScreen("serverAdmin", "serverRemoteAccess"),
@@ -181,7 +186,6 @@ func settingsStepFields(_ core.App, body map[string]any) []string {
 	for _, part := range []struct{ enabled, needs, field string }{
 		{"smtp.enabled", "smtp.username", "smtp.password"},
 		{"providers.google.enabled", "", "providers.google.clientSecret"},
-		{"providers.oidc.enabled", "", "providers.oidc.clientSecret"},
 		{"placeSearch.enabled", "", "placeSearch.apiKey"},
 	} {
 		if on(part.enabled) && (part.needs == "" || personStepString(body, part.needs) != "") && !personStepGiven(body, part.field) {

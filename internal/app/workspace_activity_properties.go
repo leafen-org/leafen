@@ -22,7 +22,7 @@ import (
 // text value keeps its formatting. A value its history doesn't spell — a
 // relation's pages, people, files — changed when its value did: a relation
 // names the pages it gained and lost that its reader can open, as the page's
-// updates tab does (relationValueRowTitles).
+// updates tab does (relationChangeRowTitles).
 // They are its record's update, apart from its body's
 // (workspaceActivityRowPart).
 
@@ -95,7 +95,7 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 	// 제목"; its making there is none of them
 	// (pageHistoryVersionRowMade).
 	if after.Values == nil {
-		title, found, err := workspaceActivityTitleChange(app, pageID, row)
+		title, found, err := workspaceActivityTitleChange(app, readerID, pageID, row)
 		if err != nil || !found {
 			return nil, err
 		}
@@ -117,6 +117,10 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 	if err != nil {
 		return nil, err
 	}
+	// Both as the reader reads the page's cells (historyValuesAsRead).
+	closer := readerCloser(app, readerID)
+	historyValuesAsRead(before.Values, closer)
+	historyValuesAsRead(after.Values, closer)
 	changes := []workspaceActivityChange{}
 	text := func(values map[string]pageHistoryRowValue, id string) string {
 		value := values[id]
@@ -144,7 +148,7 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 			if !workspaceActivityRelationChanged(before.Values[id], after.Values[id]) {
 				continue
 			}
-			titles, err := relationValueRowTitles(app, readerID, before.Values[id], after.Values[id])
+			titles, err := relationChangeRowTitles(app, readerID, before.Values[id], after.Values[id])
 			if err != nil {
 				return nil, err
 			}

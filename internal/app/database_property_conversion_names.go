@@ -3,7 +3,6 @@ package app
 import (
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -23,24 +22,12 @@ func databasePropertyConversionNamesIn(app core.App, actorID string) (databasePr
 		},
 		Person: databasePropertyConversionPersonName(app, failure),
 		Page:   func(id string) string { return databaseRowPageTitle(app, id) },
-		Rows: func(dataSourceID string) []databasePropertyConversionRow {
-			rows := []databasePropertyConversionRow{}
-			if err := queryAll(app.DB().NewQuery(`
-				SELECT [[row]].[[id]] AS [[id]], COALESCE([[title]].[[value]], '') AS [[title]]
-				FROM {{leafen_database_rows}} AS [[row]]
-				LEFT JOIN {{leafen_database_row_values}} AS [[title]]
-					ON [[title]].[[row_id]] = [[row]].[[id]] AND [[title]].[[type]] = 'title'
-				WHERE `+databaseSourceRowsSQL("[[row]]", "{:source}")+`
-					AND NOT EXISTS (SELECT 1 FROM {{leafen_database_row_trash}} AS [[trash]] WHERE [[trash]].[[row_id]] = [[row]].[[id]])
-				ORDER BY [[row]].[[position]], [[row]].[[id]]`,
-			).Bind(dbx.Params{"source": dataSourceID}), &rows); err != nil {
+		Rows: func(dataSourceID string, ids, titles []string) databasePropertyConversionNamedRows {
+			named, err := databasePropertyConversionRowsNamed(app, dataSourceID, ids, titles)
+			if err != nil {
 				failure.note(err)
-				return nil
 			}
-			for index := range rows {
-				rows[index].Title = databaseRowTitleText(rows[index].Title)
-			}
-			return rows
+			return named
 		},
 	}, failure.err
 }

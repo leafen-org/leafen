@@ -26,12 +26,12 @@ import { fileEdits, keptFiles, orderOf, ruleFor } from "../files/shown";
 import { useHeard } from "../files/following";
 
 export function Trash({ driveId }: { driveId?: string }) {
-  const { about, tick, fail, layout, setFocused, setDetailsOpen, setDetailsTab, settings, notify } = useDrive();
+  const { about, tick, fail, layout, setFocused, setDetailsOpen, setDetailsTab, setDetailsPart, settings, notify } = useDrive();
   const actions = useActions();
   const [drive, setDrive] = useState<SharedDrive>();
   const [chips, setChips] = useState<Search>({ words: "" });
   const [places, setPlaces] = useState<Record<string, string>>({});
-  const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number; more?: () => void } | null>(null);
   const menuUp = useRef<typeof menu>(null);
   menuUp.current = menu;
   const source = useMemo(() => ({ kind: "trash" as const, driveId }), [driveId]);
@@ -74,7 +74,8 @@ export function Trash({ driveId }: { driveId?: string }) {
       else api.oneOf(id).then((folder) => setPlaces((now) => ({ ...now, [id]: folder.name })), () => undefined);
     }
   }, [files, about.rootFolderId]);
-  const showDetails = (file: DriveFile) => (setFocused(file), setDetailsTab("details"), setDetailsOpen(true));
+  const showDetails = (file: DriveFile, tab: "details" | "activity" = "details", part?: "limits") =>
+    (setFocused(file), setDetailsTab(tab), setDetailsPart(part ?? null), setDetailsOpen(true));
   const openMenu = (file: DriveFile, x: number, y: number) =>
     setMenu({ items: trashMenu(selected.has(file.id) ? picked : [file], actions, showDetails), x, y });
   useListKeys({
@@ -86,14 +87,28 @@ export function Trash({ driveId }: { driveId?: string }) {
     ...(drives.length ? (["separator"] as MenuItem[]) : []),
     ...drives.map((item) => ({ label: item.name, icon: "sharedDrive" as const, checked: item.id === driveId, onSelect: () => go(`/drive/trash/${item.id}`) })),
   ];
-  // The shared drives are read as the menu opens, and come into it while it is up.
-  const openPlaces = (x: number, y: number) => {
-    const opened = { items: placeMenu([]), x, y };
-    let up: typeof opened | null = opened;
-    setMenu(opened);
+  // The shared drives come into the menu while it is up, a page at a time: the first as it opens, each next as its end
+  // comes into sight — so opening it reads as much in an organization of a thousand drives as of a few.
+  const openPlaces = ({ left: x, bottom: y }: DOMRect) => {
+    let drives: SharedDrive[] = [];
+    // The next page's token: "" before the first, none after the last.
+    let next: string | undefined = "";
+    let reading = false;
+    const more = () => {
+      if (reading || next === undefined || !still()) return;
+      reading = true;
+      api.drives("", next || undefined).then((page) => {
+        reading = false;
+        if (!still()) return;
+        drives = [...drives, ...page.drives];
+        next = page.nextPageToken || undefined;
+        setMenu((up = menuUp.current = { items: placeMenu(drives), x, y, more }));
+      }, () => void (reading = false));
+    };
+    let up: NonNullable<typeof menu> | null = { items: placeMenu([]), x, y, more };
     const still = () => menuUp.current === up;
-    menuUp.current = opened;
-    void api.allDrives("", (drives) => still() && setMenu((up = menuUp.current = { items: placeMenu(drives), x, y })), still).catch(() => undefined);
+    setMenu(up);
+    menuUp.current = up;
   };
   const [before, after] = t("trash.title", { place: "\u0000" }).split("\u0000");
   // Only those who may delete a shared drive's items for good empty its trash; the original shows the others no notice at all.
@@ -105,7 +120,8 @@ export function Trash({ driveId }: { driveId?: string }) {
       <div className="view-head">
         <h1 className="view-title">
           {before && <span>{before}</span>}
-          <button className="crumb current" onClick={(event) => openPlaces(event.clientX, event.clientY + 12)}>
+          {/* Its menu opens under it, from its start, as the original's. */}
+          <button className="crumb current" onClick={(event) => openPlaces(event.currentTarget.getBoundingClientRect())}>
             {drive?.name ?? t("nav.myDrive")} <Icon name="drop" size={24} />
           </button>
           {after && <span>{after}</span>}
@@ -183,7 +199,7 @@ export function Trash({ driveId }: { driveId?: string }) {
         <ListEnd more={more} />
         </>
       )}
-      {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="item-menu" />}
+      {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="item-menu" onEnd={menu.more} />}
     </div>
   );
 }

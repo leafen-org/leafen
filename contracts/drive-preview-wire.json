@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-preview",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "previewPicture", "tsName": "picture", "name": "preview.picture", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/preview/picture" } },
+    { "goName": "previewText", "tsName": "text", "name": "preview.text", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/preview/text" }, "answer": "SeenText" },
+    { "goName": "previewPages", "tsName": "pages", "name": "preview.pages", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/preview/pages" }, "answer": "SeenPages" },
+    { "goName": "previewPage", "tsName": "page", "name": "preview.page", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/preview/pages/{page}" } },
+    { "goName": "previewGivePages", "tsName": "givePages", "name": "preview.givePages", "http": { "method": "PUT", "path": "/drive/v3/files/{fileId}/preview/pages" }, "request": "PagesGiven" },
+    { "goName": "previewStream", "tsName": "stream", "name": "preview.stream", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/preview/stream" }, "answer": "SeenStream" },
+    { "goName": "archiveList", "tsName": "archive", "name": "archive.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/archive" }, "answer": "ArchiveContents" }
+  ],
+  "records": [
+    {
+      "goName": "seenTextWire",
+      "tsName": "SeenText",
+      "about": "A text's start, for one who may see the file and not take it, as bytes\nthe screen reads the characters of as it does the file's own. Leafen's,\nas the rest of what the preview is drawn from.",
+      "fields": [
+        { "goName": "Data", "jsonName": "data", "goType": "string", "tsType": "string", "about": "The bytes, in base64." },
+        { "goName": "Cut", "jsonName": "cut", "goType": "bool", "tsType": "boolean", "about": "Whether the file goes on past them." }
+      ]
+    },
+    {
+      "goName": "seenPagesWire",
+      "tsName": "SeenPages",
+      "about": "A document's pages as the server draws them, each by its size; a\nworkbook's pages are its sheets'.",
+      "fields": [
+        { "goName": "Pages", "jsonName": "pages", "goType": "[]seenPageWire", "tsType": "SeenPage[]" },
+        { "goName": "Sheets", "jsonName": "sheets", "goType": "[]seenSheetWire", "tsType": "SeenSheet[]", "optional": true },
+        { "goName": "Cut", "jsonName": "cut", "goType": "*seenCutWire", "tsType": "SeenCut", "optional": true, "about": "How many pages the document has, or sheets the workbook has, where\nthe pages drawn of it stop short of it." }
+      ]
+    },
+    {
+      "goName": "seenPageWire",
+      "tsName": "SeenPage",
+      "about": "A page's size, in points.",
+      "fields": [
+        { "goName": "Width", "jsonName": "width", "goType": "float64", "tsType": "number" },
+        { "goName": "Height", "jsonName": "height", "goType": "float64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "seenSheetWire",
+      "tsName": "SeenSheet",
+      "about": "A workbook's sheet, shown as a tab: its pages, from the first.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "FirstPage", "jsonName": "firstPage", "goType": "int", "tsType": "number" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" },
+        { "goName": "Active", "jsonName": "active", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The sheet the workbook opens on." },
+        { "goName": "Heads", "jsonName": "heads", "goType": "*seenSheetHeadsWire", "tsType": "SeenSheetHeads", "optional": true },
+        { "goName": "Cut", "jsonName": "cut", "goType": "*seenSheetCutWire", "tsType": "SeenSheetCut", "optional": true }
+      ]
+    },
+    {
+      "goName": "seenSheetHeadsWire",
+      "tsName": "SeenSheetHeads",
+      "about": "How much of a sheet's pages its columns' letters and its rows' numbers\ntake, in 96ths of an inch, which the preview keeps in place as the sheet\nscrolls; none for pages made before they were told.",
+      "fields": [
+        { "goName": "Width", "jsonName": "width", "goType": "int", "tsType": "number" },
+        { "goName": "Height", "jsonName": "height", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "seenSheetCutWire",
+      "tsName": "SeenSheetCut",
+      "about": "How many rows and columns the sheet has, where its pages stop short of\nthem.",
+      "fields": [
+        { "goName": "Rows", "jsonName": "rows", "goType": "int", "tsType": "number" },
+        { "goName": "Columns", "jsonName": "columns", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "seenCutWire",
+      "tsName": "SeenCut",
+      "about": "How many pages or sheets there are: one of the two.",
+      "fields": [
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Sheets", "jsonName": "sheets", "goType": "int", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "pagesGivenWire",
+      "tsName": "PagesGiven",
+      "about": "What an editor tells of a version's pages as it gives them, Leafen's: the\nfirst part of a multipart/related body, before their PDF, or the address's\nsheets and cut where few are told. Each is read on its own, so that what\nis wrong with one is said of it.",
+      "fields": [
+        { "goName": "Sheets", "jsonName": "sheets", "goType": "json.RawMessage", "tsType": "GivenSheet[]", "optional": true, "about": "A workbook's sheets, in its order, which of the pages are each's." },
+        { "goName": "Cut", "jsonName": "cut", "goType": "json.RawMessage", "tsType": "SeenCut", "optional": true, "about": "Where the pages stop short of the file, how many pages a document has\nor sheets a workbook has." }
+      ]
+    },
+    {
+      "goName": "pageSheetWire",
+      "tsName": "GivenSheet",
+      "about": "A sheet of a workbook's given pages, as the drive keeps it with them.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number", "about": "How many pages it runs on." },
+        { "goName": "Active", "jsonName": "active", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The sheet the workbook opens on." },
+        { "goName": "Heads", "jsonName": "heads", "goType": "*seenSheetHeadsWire", "tsType": "SeenSheetHeads", "optional": true, "about": "None for pages made before they were told." },
+        { "goName": "Cut", "jsonName": "cut", "goType": "*seenSheetCutWire", "tsType": "SeenSheetCut", "optional": true }
+      ]
+    },
+    {
+      "goName": "seenStreamWire",
+      "tsName": "SeenStream",
+      "about": "Where a film or a sound plays from, for an hour, and nothing else.",
+      "fields": [
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "archiveContentsWire",
+      "tsName": "ArchiveContents",
+      "about": "What a ZIP or a tar holds, read without unpacking it, as its preview\nshows it.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#archive\"" },
+        { "goName": "Entries", "jsonName": "entries", "goType": "[]archiveEntryWire", "tsType": "ArchiveEntry[]" },
+        { "goName": "Incomplete", "jsonName": "incomplete", "goType": "bool", "tsType": "boolean", "about": "Whether there is more than the entries read." }
+      ]
+    },
+    {
+      "goName": "archiveEntryWire",
+      "tsName": "ArchiveEntry",
+      "about": "An entry of an archive, by its path in it.",
+      "fields": [
+        { "goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string" },
+        { "goName": "Folder", "jsonName": "folder", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Size", "jsonName": "size", "goType": "string", "tsType": "string", "optional": true, "about": "Bytes, as a decimal string; a folder has none." },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string", "optional": true, "about": "An instant, or a ZIP's plain time — its maker's clock, in no zone\nsaid — written without one, to be read as the reader's own clock." }
+      ]
+    }
+  ]
+}

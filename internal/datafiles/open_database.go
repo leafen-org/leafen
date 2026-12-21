@@ -38,8 +38,17 @@ type besideConnector struct {
 }
 
 // Connect makes the files for every connection, not the first alone: those that
-// rest are closed, and the last of them takes the files with it.
+// rest are closed, and the last of them takes the files with it — but the log
+// of a file the replica sends from (replica_log.go).
 func (connector besideConnector) Connect(ctx context.Context) (driver.Conn, error) {
 	makeBeside(connector.dsn)
-	return connector.Connector.Connect(ctx)
+	conn, err := connector.Connector.Connect(ctx)
+	if err == nil && replicaSendsFrom(connector.dsn) {
+		// One that can't keep it takes it with it, as before: the replica then
+		// sends the whole file at its next start.
+		if control, ok := conn.(sqlite.FileControl); ok {
+			_, _ = control.FileControlPersistWAL("main", 1)
+		}
+	}
+	return conn, err
 }

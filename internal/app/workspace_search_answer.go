@@ -204,7 +204,7 @@ func finishWorkspaceSearchAnswer(app core.App, userID string, response *workspac
 		resultPages[index] = &response.Results[index].Page
 	}
 	pagesTitleSpansAsRead(app, userID, resultPages)
-	if err := errors.Join(withPageContents(app, resultPages), nameUntitledDatabasesBySources(app, resultPages)); err != nil {
+	if err := errors.Join(withPageContents(app, resultPages), nameUntitledDatabasesBySources(app, readerCloser(app, userID), resultPages)); err != nil {
 		return failedAnswering("contents", err)
 	}
 	profiles, err := readCanonicalActorProfiles(app, editors)

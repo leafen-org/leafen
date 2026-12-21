@@ -13,8 +13,9 @@
 // bears; what would come late is let go, and a whole picture asked for anew.
 //
 // A frame is 12 bytes and its data: what it is (the kinds below), whether it
-// stands by itself (1), whose it is (the server's to say), zero, and when it
-// was taken (Unix milliseconds, eight bytes, big end first).
+// stands by itself (1), whose it is (the server's to say), how a picture is
+// written (its codec and, above it, its colours; the browsers' to know), and
+// when it was taken (Unix milliseconds, eight bytes, big end first).
 package huddle
 
 import (
@@ -88,8 +89,11 @@ type Relay struct {
 	// for longer than Grace.
 	Left func(huddle, person string)
 	// MayStay says whether the sign-in a line was opened with still lets its
-	// person in: asked every half minute.
+	// person in: asked every half minute, and as Asked wakes it.
 	MayStay func(person account.Identity) bool
+	// Asked is woken when a person's lines are to ask MayStay again at once,
+	// until what it answers with is called; nil for never.
+	Asked func(accountID string) (<-chan struct{}, func())
 	// Fell is told when a huddle goes by its own lines from now on.
 	Fell     func(huddle string)
 	upgrader websocket.Upgrader
@@ -349,7 +353,15 @@ func (relay *Relay) ServeHTTP(response http.ResponseWriter, request *http.Reques
 		}
 	}
 	relay.mu.Unlock()
-	guard.Go("huddle connection written", func() { mine.write(func() bool { return relay.MayStay == nil || relay.MayStay(held.who) }) })
+	guard.Go("huddle connection written", func() {
+		var asked <-chan struct{}
+		if relay.Asked != nil {
+			wake, leave := relay.Asked(held.who.UserID)
+			defer leave()
+			asked = wake
+		}
+		mine.write(func() bool { return relay.MayStay == nil || relay.MayStay(held.who) }, asked)
+	})
 	relay.read(held.huddle, in, one, part, mine)
 	relay.mu.Lock()
 	if one.lines[part] == mine {

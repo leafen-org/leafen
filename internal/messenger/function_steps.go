@@ -1,12 +1,14 @@
 package messenger
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
 	"strconv"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
+	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/messenger/workflowdoc"
 )
 
@@ -31,52 +33,63 @@ func (w *web) functionSteps(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, err
 	}
 	only := cmpOr(arg(call, "workflow_id"), arg(call, "workflow"))
-	workspaces, err := me.data.Workspaces(ctx)
-	if err != nil {
-		return nil, err
+	type found struct {
+		step    map[string]any
+		updated int64
 	}
-	steps := []map[string]any{}
-	found := false
-	for _, place := range workspaces {
-		if place.Org != me.workspace.Org {
-			continue
+	steps := []found{}
+	look := func(workflow store.Workflow) (bool, error) {
+		now, published := workflowdoc.Definition{}, workflowdoc.Definition{}
+		_ = json.Unmarshal([]byte(workflow.Draft), &now)
+		_ = json.Unmarshal([]byte(workflow.Published), &published)
+		seen := []string{}
+		for at, definition := range []workflowdoc.Definition{now, published} {
+			definition.Walk(func(step workflowdoc.Step, _ []workflowdoc.Step) {
+				app, callback, ok := step.App()
+				if !ok || app != one.app.ID || callback != one.callback || slices.Contains(seen, step.ID) {
+					return
+				}
+				seen = append(seen, step.ID)
+				inputs := map[string]any{}
+				for name, raw := range step.Inputs {
+					var value any
+					_ = json.Unmarshal(raw, &value)
+					inputs[name] = map[string]any{"value": value}
+				}
+				steps = append(steps, found{map[string]any{"title": one.function.Title, "workflow_id": workflow.ID, "step_id": step.ID, "is_deleted": at == 1,
+					"workflow_version_created": strconv.FormatInt(workflow.UpdatedAt, 10), "inputs": inputs}, workflow.UpdatedAt})
+			})
 		}
-		workflows, err := me.data.AllWorkflows(ctx, place.ID, "", 0, 10000)
+		return true, nil
+	}
+	if only != "" {
+		// One asked of by itself, where it is the organization's.
+		workflow, err := me.data.WorkflowByID(ctx, only)
+		if err != nil || workflow.Org != me.workspace.Org {
+			return nil, slackapi.Refuse("unknown_workflow_id")
+		}
+		_, _ = look(workflow)
+	} else {
+		workspaces, err := me.data.Workspaces(ctx)
 		if err != nil {
 			return nil, err
 		}
-		for _, workflow := range workflows {
-			if only != "" && workflow.ID != only {
-				continue
-			}
-			found = found || only != ""
-			now, published := workflowdoc.Definition{}, workflowdoc.Definition{}
-			_ = json.Unmarshal([]byte(workflow.Draft), &now)
-			_ = json.Unmarshal([]byte(workflow.Published), &published)
-			seen := []string{}
-			for at, definition := range []workflowdoc.Definition{now, published} {
-				definition.Walk(func(step workflowdoc.Step, _ []workflowdoc.Step) {
-					app, callback, ok := step.App()
-					if !ok || app != one.app.ID || callback != one.callback || slices.Contains(seen, step.ID) {
-						return
-					}
-					seen = append(seen, step.ID)
-					inputs := map[string]any{}
-					for name, raw := range step.Inputs {
-						var value any
-						_ = json.Unmarshal(raw, &value)
-						inputs[name] = map[string]any{"value": value}
-					}
-					steps = append(steps, map[string]any{"title": one.function.Title, "workflow_id": workflow.ID, "step_id": step.ID, "is_deleted": at == 1,
-						"workflow_version_created": strconv.FormatInt(workflow.UpdatedAt, 10), "inputs": inputs})
-				})
+		// Every one of the organization's, a page at a time.
+		for _, place := range workspaces {
+			if place.Org == me.workspace.Org {
+				if err := me.data.EachWorkflow(ctx, place.ID, look); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
-	if only != "" && !found {
-		return nil, slackapi.Refuse("unknown_workflow_id")
+	// The last changed first, as the workspace lists them.
+	slices.SortStableFunc(steps, func(a, b found) int { return cmp.Compare(b.updated, a.updated) })
+	said := make([]map[string]any, len(steps))
+	for at, one := range steps {
+		said[at] = one.step
 	}
-	return slackapi.Result{"steps_versions": steps}, nil
+	return slackapi.Result{"steps_versions": said}, nil
 }
 
 // errorsAs is a refusal by another code.

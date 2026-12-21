@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -118,14 +118,10 @@ func serveNotionDataSourceCreate(event *core.RequestEvent, ygo *pocketBaseYgoPer
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	response, err := loadNotionDataSourceResponse(
-		event.App, event.Request, workspace.Identity, dataSourceID, permissionWorkspaceRead,
-	)
-	if err != nil {
-		return notionDataSourceReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return answerNotionWrittenDataSource(event, workspace.Identity, dataSourceID, map[string]any{
+		"title": notionWrittenTitle(input.Title), "in_trash": false, "created_time": notionMinuteTimestamp(time.Now()),
+		"parent": map[string]any{"type": "database_id", "database_id": notionDashedUUID(publicDatabaseID)},
+	})
 }
 
 func notionDataSourceCreateParent(raw json.RawMessage) (string, bool) {

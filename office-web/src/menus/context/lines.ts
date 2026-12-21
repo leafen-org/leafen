@@ -9,6 +9,8 @@ import * as sheets from "../sheets";
 import * as slides from "../slides";
 import { runs, under, type Do, type Line } from "../types";
 import { comment as wordComment } from "../word";
+import { outlineChanged } from "../useEditorOutline";
+import { slideMoves } from "../slidesMore";
 import { borderLines, imageLines, pinLine as pin, propertiesLine as properties, sortDown, sortUp, splitLine as split } from "../wordObjects";
 import { lettersOf, pressTwice, type Linked, type Place } from "./place";
 
@@ -134,7 +136,10 @@ const clear = runs("format.clear", "format.clear", undefined, { keys: "Mod+\\" }
 const wordComments: Line = { label: "insert.comment", do: wordComment, keys: "Mod+Alt+M" };
 const insertLink: Line = { label: "tool.insertLink", do: (doing) => doing.link(), keys: "Mod+K" };
 
-function ofWords({ chosen, link, suggestions, table }: Extract<Place, { in: "words" }>): Line[] {
+/** Puts a heading taken out of the document's outline back in it: its style's level is its own again. */
+const addToOutline: Line = { label: "outline.add", do: async (doing) => (await doing.run("para.outlineLevel", { level: null }), outlineChanged()) };
+
+function ofWords({ chosen, link, suggestions, table, unlisted }: Extract<Place, { in: "words" }>): Line[] {
   const clipboard = [...takes(chosen), paste, pastePlain, deletes("text.delete", chosen)];
   // A word spelled wrong offers what it may be, first, as the original's.
   const spelling: Line[] = suggestions.length ? [
@@ -160,30 +165,56 @@ function ofWords({ chosen, link, suggestions, table }: Extract<Place, { in: "wor
   }
   return grouped(spelling, clipboard, [wordComments, suggest],
     link ? linkLines(link, "insert.removeLink", () => void openAddress(link.address)) : [insertLink],
-    [under("format.options", [similar]), clear]);
+    [unlisted && addToOutline], [under("format.options", [similar]), clear]);
 }
 
 const wordObject = (picture: boolean) => grouped([...takes(true), paste, deletes("text.delete")], [wordComments],
   picture ? imageLines : imageLines.filter((line) => line !== "line" && line.label === "image.altText"), [under("format.borders", borderLines)]);
 
 const slideComment: Line = { label: "insert.comment", do: slides.comment, keys: "Mod+Alt+M" };
+const lineOf = (lines: Line[], label: MessageKey, more: object = {}): Line => ({ ...(lines.find((one) => one !== "line" && one.label === label) as object), ...more }) as Line;
 const ofSlide: Line[] = [runs("slides.background", "view.pane", { pane: "background" }), under("slides.layout", slides.layouts), under("slides.theme", slides.themes)];
+const moves = (slideMoves as { sub: Line[] }).sub;
 const transition = under("slides.transition", slides.transitions);
-const altText = slides.imageLines.find((line) => line !== "line" && line.label === "image.altText")!;
+const altText = lineOf(slides.imageLines, "image.altText", { keys: "Mod+Alt+Y" });
+const slideLink: Line = { label: "insert.link", do: (doing) => doing.link(), keys: "Mod+K" };
+const aligned = (label: MessageKey, edges: [MessageKey, string][]): Line => under(label, edges.map(([name, edge]) => runs(name, "arrange.align", { edge, to: "selection" })));
+const alignments = [
+  aligned("context.alignAcross", [["format.left", "left"], ["format.center", "center"], ["format.right", "right"]]),
+  aligned("context.alignDown", [["format.top", "top"], ["format.middle", "middle"], ["format.bottom", "bottom"]]),
+];
+/** A picture's own, after what every object has. */
+const ofPicture: Line[] = [...["image.crop", "image.replace", "image.reset"].map((label) => lineOf(slides.imageLines, label as MessageKey)), runs("image.removeBackground", "picture.removeBackground")];
+const inTable = (...labels: MessageKey[]) => labels.map((label) => lineOf(slides.tableLines, label));
+/** The table the caret is in, taken off the slide. */
+const deleteTable: Line = { label: "table.delete", do: async (doing) => {
+  const { selection } = ((await doing.run("document.inspect")) ?? {}) as { selection?: { shapes?: number[] } };
+  await doing.run("text.exit");
+  return selection?.shapes?.length ? doing.run("edit.delete", { ids: selection.shapes }) : undefined;
+} };
 
 function ofStrip({ slide, hidden }: Extract<Place, { in: "strip" }>): Line[] {
-  return grouped([...takes(true), paste, deletes("slide.delete")], [
+  return grouped([...takes(true), paste, pastePlain, deletes("slide.delete")], [
     runs("slides.new", "slide.new", undefined, { keys: "Ctrl+M" }), runs("slides.duplicate", "slide.duplicate"),
     runs(hidden ? "context.unskip" : "slides.skip", "slide.hide", { index: slide, hidden: !hidden }),
-  ], ofSlide, [transition], [slideComment]);
+  ], ofSlide, [transition], [lineOf(moves, "slides.moveStart", { keys: "Mod+Shift+Up" }), lineOf(moves, "slides.moveEnd", { keys: "Mod+Shift+Down" })], [slideComment]);
 }
 
-function ofShape({ writing, chosen, several, group }: Extract<Place, { in: "shape" }>): Line[] {
+function ofShape({ writing, chosen, several, group, what, link }: Extract<Place, { in: "shape" }>): Line[] {
   const look: Line[] = [under("arrange.order", slides.orders), under("format.rotate", slides.turns), under("arrange.centre", slides.centres)];
   const held = !writing || chosen;
-  return grouped([...takes(held), paste, pastePlain, deletes("edit.delete", held)], [!writing && runs("context.textEdit", "text.edit"), altText], chosen ? [] : look,
-    [several && runs("arrange.group", "arrange.group"), group && runs("arrange.ungroup", "arrange.ungroup")], [slideComment], [insertLink],
-    chosen ? [] : [runs("context.animate", "view.pane", { pane: "animation" })], [runs("format.options", "view.pane", { pane: "format" })]);
+  const clipboard = [...takes(held), paste, pastePlain, deletes("edit.delete", held)];
+  const options = [runs("format.options", "view.pane", { pane: "format" })];
+  if (what === "table" && writing) {
+    return grouped(clipboard, inTable("table.rowAbove", "table.rowBelow", "table.columnLeft", "table.columnRight"),
+      [...inTable("table.deleteRow", "table.deleteColumn"), deleteTable], inTable("table.evenRows", "table.evenColumns"), options);
+  }
+  // A picture or a chart has no words of its own to write or to link.
+  const worded = !several && what !== "picture" && what !== "chart";
+  return grouped(clipboard, [worded && !writing && runs("context.textEdit", "text.edit"), !several && altText], chosen ? [] : look, several ? alignments : [],
+    [several && runs("arrange.group", "arrange.group", undefined, { keys: "Mod+Alt+G" }), group && runs("arrange.ungroup", "arrange.ungroup")], [slideComment],
+    worded ? [slideLink, link !== null && { label: "context.linkOpen", do: () => void openAddress(link) }, link !== null && { label: "context.linkCopy", do: () => copyText(link) }] : [],
+    chosen ? [] : [runs("context.animate", "view.pane", { pane: "animation" })], options, what === "picture" ? ofPicture : []);
 }
 
 /** The menu's lines for where the button was pressed. */

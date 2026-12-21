@@ -33,9 +33,12 @@ body,
 body {
   font: 15px/22.5px var(--m-font);
   color: var(--m-text);
+  /* Under them all, unseen, the shade they have along the top: the tab of the app's window goes on into it
+     (desktop/window_tab_hears.go). */
   background:
     radial-gradient(circle, var(--m-theme-glow) 20%, var(--m-clear) 80%),
-    conic-gradient(from 45deg, var(--m-theme-deep) 0%, var(--m-theme-glow) 25%, var(--m-theme-deep) 50%, var(--m-theme-glow) 75%, var(--m-theme-deep) 100%);
+    conic-gradient(from 45deg, var(--m-theme-deep) 0%, var(--m-theme-glow) 25%, var(--m-theme-deep) 50%, var(--m-theme-glow) 75%, var(--m-theme-deep) 100%)
+    color-mix(in srgb, var(--m-theme-deep), var(--m-theme-glow));
   overflow: hidden;
 }
 
@@ -121,7 +124,7 @@ select {
   border-radius: 6px;
   /* A ground and a veil over it, as Slack's search box has. */
   background: linear-gradient(var(--m-search-over), var(--m-search-over)), var(--m-search);
-  color: var(--m-text-bright);
+  color: var(--m-search-text);
   text-align: left;
   box-sizing: border-box;
 }
@@ -438,6 +441,9 @@ select {
   padding: 0 4px 0 14px;
   color: inherit;
   font: 700 13px var(--m-font);
+}
+.m-new-up {
+  transform: rotate(180deg);
 }
 .m-new-below > button:last-child {
   padding: 0 12px 0 8px;

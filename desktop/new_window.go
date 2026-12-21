@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -73,12 +73,11 @@ func newWindowKindOf(address string) (newWindowKind, *url.URL) {
 // by itself — its script (a form's "open as a full page"), a form it sends,
 // the window going back or forward — leaves the app: an address outside it,
 // which then opens by the rule (openNewWindow) while the window keeps its
-// page, as a pressed link's does. Going back to the last visit's service
-// doesn't: the window follows the page there (visitResumes). Neither does a
-// redirect, nor a page already outside the app, which the shells leave out.
+// page, as a pressed link's does. A redirect doesn't, nor a page already
+// outside the app, which the shells leave out.
 func pageLeavesApp(address string) bool {
 	kind, _ := newWindowKindOf(address)
-	return kind == newWindowOutside && !visitResumes(address)
+	return kind == newWindowOutside
 }
 
 // openInBrowserEvent asks a window's page to open one of the app's pages in
@@ -91,11 +90,12 @@ func openNewWindow(address string, from application.Window) error {
 	kind, parsed := newWindowKindOf(address)
 	switch kind {
 	case newWindowOutside:
-		// A place of the server a visit shows opens signed in (service_visit.go).
-		if visitOpensOnWeb(parsed) {
+		if windowHasTabs && (parsed.Scheme == "http" || parsed.Scheme == "https") {
+			// The row says whose the address is: a tab's, or the browser's.
+			tabs.ask(TabOpen{Address: parsed.String(), From: "tab"})
 			return nil
 		}
-		return application.Get().Browser.OpenURL(parsed.String())
+		return openInBrowser(parsed.String())
 	case newWindowAppPage:
 		openAppPage(appPagePath(parsed), from)
 		return nil

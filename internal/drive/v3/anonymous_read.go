@@ -140,14 +140,14 @@ func (api *API) readFolder(response http.ResponseWriter, request *http.Request, 
 		writeInvalid(response, "Invalid Value")
 		return
 	}
-	after, ok := anchorOf(values.Get("pageToken"), len(order))
-	if !ok || after != nil && after.Place > 0 {
-		writeInvalid(response, "Invalid Value")
-		return
-	}
 	ctx := request.Context()
 	folder, _, err := api.find(ctx, api.store.DB(), person, asked[1], "reader")
 	if !api.answerFind(response, asked[1], err) {
+		return
+	}
+	after, ok := openAnchor(values.Get("pageToken"), folder.ID, order)
+	if !ok || after != nil && after.Place > 0 {
+		writeInvalid(response, "Invalid Value")
 		return
 	}
 	q, err := parseQuery("'"+folder.ID+"' in parents and trashed = false", person, nil, nil, nil, nil, nil, nil)
@@ -165,13 +165,16 @@ func (api *API) readFolder(response http.ResponseWriter, request *http.Request, 
 }
 
 // openIn is a page of what is open in a folder, and the token of the next.
-// What isn't open is passed over with nothing said of it: the token names the
-// last item told, never one left out, whose name it would carry, and a page
-// of none that are open goes on to the next.
+// What isn't open is passed over with nothing said of it, and a page of none
+// that are open goes on to the next — as far as openReadMost of the folder's
+// items read in all: there the page ends with what it found, none perhaps,
+// and its token says more follows. The token stands at the last item read,
+// told or not, sealed so that it tells nothing of it (sealAnchor).
 func (api *API) openIn(ctx context.Context, person member, wanted listing) ([]*openFileWire, string, error) {
 	db := api.store.DB()
 	held := api.rolesOf(db, person)
-	for {
+	list := []*openFileWire{}
+	for read := 0; ; {
 		ids, err := api.listIDs(ctx, db, person, wanted)
 		if err != nil {
 			return nil, "", err
@@ -184,7 +187,6 @@ func (api *API) openIn(ctx context.Context, person member, wanted listing) ([]*o
 		if err != nil {
 			return nil, "", err
 		}
-		list, last := []*openFileWire{}, ""
 		for _, item := range found {
 			role, err := held.of(ctx, item)
 			if err != nil {
@@ -197,20 +199,16 @@ func (api *API) openIn(ctx context.Context, person member, wanted listing) ([]*o
 			if err != nil {
 				return nil, "", err
 			}
-			list, last = append(list, resource), item.ID
+			list = append(list, resource)
 		}
 		if !more {
 			return list, "", nil
 		}
-		if last != "" {
-			next, err := wanted.anchorAt(ctx, db, person, last)
-			if err != nil {
-				return nil, "", err
-			}
-			return list, next.token(), nil
-		}
 		if wanted.after, err = wanted.anchorAt(ctx, db, person, ids[len(ids)-1]); err != nil {
 			return nil, "", err
+		}
+		if read += len(ids); len(list) > 0 || read >= openReadMost {
+			return list, sealAnchor(wanted.folder, wanted.order, wanted.after), nil
 		}
 	}
 }
@@ -228,20 +226,20 @@ func (api *API) readCaptions(response http.ResponseWriter, request *http.Request
 		return
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []captionWire{}
 	for rows.Next() {
 		var id, language, name string
 		if err := rows.Scan(&id, &language, &name); err != nil {
 			writeBackendError(response)
 			return
 		}
-		list = append(list, map[string]any{"kind": "drive#caption", "id": id, "language": language, "name": name, "enabled": true})
+		list = append(list, captionWire{Kind: "drive#caption", ID: id, Language: language, Name: name, Enabled: true})
 	}
 	if rows.Err() != nil {
 		writeBackendError(response)
 		return
 	}
-	writeFields(response, fieldsOr(request, "*"), map[string]any{"kind": "drive#captionList", "captions": list})
+	writeFields(response, fieldsOr(request, "*"), captionListWire{Kind: "drive#captionList", Captions: list})
 }
 
 // readCaption answers a track's words for a player, as WebVTT; what is kept

@@ -11,6 +11,7 @@
   "unreachableSave": "Hindi mai-save ang pagbabago: hindi maabot ang server.",
   "backend": {
     "groupNameTaken": "May ibang grupo nang gumagamit ng pangalang ito.",
+    "groupCompanyKept": "Ito ay isang group ng kumpanya na pinapanatili ng direktoryo ng kumpanya o ng isang server administrator. Hindi ito mababago sa isang workspace.",
     "workspaceAdminRequired": "Kailangan ang access bilang admin ng workspace.",
     "workspaceOwnerRequired": "Kailangan ang access bilang may-ari ng workspace.",
     "onlyOwnersAssignAdmin": "Tanging mga may-ari ng workspace ang makakapagtalaga ng role na admin.",

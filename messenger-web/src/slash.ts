@@ -2,8 +2,12 @@
 // it does, and the workflows of the workspace before them. A command the
 // messenger doesn't know is said to be none, its words staying in the box.
 import { callMethod } from "./api";
+import type { ConversationObject } from "./conversationsWire.generated";
+import { readEvery } from "./every";
 import type { Conversation } from "./Frame";
+import { keep, keptJSON } from "./kept";
 import { runCommand, type Offers } from "./kit/useOffers";
+import { broadcast } from "./liveBus";
 import { nameOrder } from "./nameOrder";
 import { remind, sayAlone } from "./remind";
 import { KEPT } from "./askShare";
@@ -23,12 +27,14 @@ export type Slash = {
   shortcut?: { app_id: string; callback_id: string };
   // A line that does something at once when picked (slashActions.ts).
   action?: () => void;
+  // What it is kept as among those used lately.
+  key?: string;
 };
 
 // The messenger's own commands "/" lists by their names, as Slack's does
 // (the rest it lists by what they do, slashActions.ts), and the other names
 // that find them.
-const LISTED = ["archive", "me", "open", "remind", "remove", "shrug", "who"];
+const LISTED = ["archive", "collapse", "expand", "me", "open", "remind", "remove", "shrug", "who"];
 const ALSO: Record<string, string[]> = { open: ["join"], remove: ["kick"] };
 
 type Where = {
@@ -39,7 +45,7 @@ type Where = {
   openPerson: (id: string) => Promise<string | null>;
   left: () => void;
   reload: () => void;
-  members: () => void;
+  details: (tab: "members" | "apps") => void;
   search: (text: string) => void;
   shortcuts: () => void;
   away: (away: boolean) => void;
@@ -64,6 +70,8 @@ export const COMMANDS: Command[] = [
   { name: "active", about: "cmdActive", run: (_, at) => (at.away(false), null) },
   { name: "archive", about: "cmdArchive", run: async (_, at) => (await asked("conversations.archive", { channel: here(at) })) ?? (at.reload(), null) },
   { name: "away", about: "cmdAway", run: (_, at) => (at.away(true), null) },
+  { name: "collapse", about: "cmdCollapse", run: (_, at) => (broadcast({ type: "fold_files", channel: here(at), open: false }), null) },
+  { name: "expand", about: "cmdExpand", run: (_, at) => (broadcast({ type: "fold_files", channel: here(at), open: true }), null) },
   {
     name: "dm", about: "cmdDm", takes: "cmdDmTakes",
     run: async (rest, at) => {
@@ -91,8 +99,8 @@ export const COMMANDS: Command[] = [
     run: async (rest, at) => {
       const name = rest.trim().replace(/^#/, "").toLowerCase();
       const known = channelNamed(rest, at);
-      const answer = known ? null : await callMethod("conversations.list", { types: "public_channel", exclude_archived: "true" });
-      const id = known?.id ?? (answer?.ok ? answer.channels.find((one) => one.name === name)?.id : undefined);
+      const answer = known ? null : await readEvery<ConversationObject>("conversations.list", "channels", { types: "public_channel", exclude_archived: "true" });
+      const id = known?.id ?? (answer?.ok ? answer.items.find((one) => one.name === name)?.id : undefined);
       if (!id) return "channel_not_found";
       const why = known ? null : await asked("conversations.join", { channel: id });
       return why ?? (at.reload(), at.open(id), null);
@@ -126,6 +134,17 @@ export const COMMANDS: Command[] = [
   { name: "search", about: "cmdSearch", takes: "cmdSearchTakes", run: (rest, at) => (at.search(rest.trim()), null) },
   { name: "shortcuts", about: "cmdShortcuts", run: (_, at) => (at.shortcuts(), null) },
   { name: "shrug", about: "cmdShrug", takes: "cmdShrugTakes", run: (rest, at) => write(at, `${rest.trim()} ¯\\_(ツ)_/¯`.trim()) },
+  {
+    // The Slack CLI's login: the window that lets it in (apps/CliSignIn.tsx).
+    name: "slackauthticket", about: "cmdSlackAuthTicket",
+    run: async (rest) => {
+      const ticket = rest.trim();
+      const answer = await callMethod("apps.hosted.authTicket.ask", { ticket });
+      if (!answer.ok) return answer.error;
+      broadcast({ type: "cli_sign_in", ticket });
+      return null;
+    },
+  },
   { name: "star", about: "cmdStar", run: (_, at) => (at.star(), null) },
   {
     name: "status", about: "cmdStatus", takes: "cmdStatusTakes",
@@ -136,27 +155,49 @@ export const COMMANDS: Command[] = [
     },
   },
   { name: "topic", about: "cmdTopic", takes: "cmdTopicTakes", run: (rest, at) => asked("conversations.setTopic", { channel: here(at), topic: rest.trim() }) },
-  { name: "who", about: "cmdWho", run: (_, at) => (at.members(), null) },
+  { name: "who", about: "cmdWho", run: (_, at) => (at.details("members"), null) },
 ];
 
-/** What "/" and some letters list, as Slack's: the workflows and the apps'
- * shortcuts, the messenger's commands Slack lists by name, the apps'
- * commands, then what can be done that is no command — 25 lines at most. */
+// Those used lately, the newest first: they stand at the top of the list.
+const USED = "slash-used";
+const USED_KEPT = 3;
+/** Notes a line as used now. */
+export const noteSlash = (key: string) => keep(USED, JSON.stringify([key, ...keptJSON<string[]>(USED, []).filter((one) => one !== key)].slice(0, USED_KEPT)));
+const keyOf = (one: Slash) => one.key ?? one.workflow ?? (one.shortcut ? `${one.shortcut.app_id} ${one.shortcut.callback_id}` : `/${one.name}`);
+
+const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
+
+/** What "/" and some letters list, as Slack's: those used lately, then the
+ * workflows and the apps' shortcuts, the messenger's commands Slack lists by
+ * name, the apps' commands, then what can be done that is no command — 25
+ * lines at most. Letters find a line by a word that begins with them, of its
+ * name or of what it does (Korean's anywhere in them); one whose name begins
+ * with them comes first, a command written whole before any. */
 export function slashes(t: Words, workflows: Slash[], offers: Offers, typed: string, actions: SlashAction[], language: string): Slash[] {
   const wanted = typed.toLowerCase();
-  const found = (words: string) => !wanted || words.toLowerCase().split(/[^\p{L}\p{N}#@]+/u).some((word) => word.startsWith(wanted));
-  const commands = COMMANDS.filter((one) => LISTED.includes(one.name) && [one.name, ...(ALSO[one.name] ?? [])].some((name) => name.startsWith(wanted)))
-    .map((one) => ({ name: one.name, about: t(one.about), takes: one.takes && t(one.takes) })).sort((a, b) => a.name.localeCompare(b.name));
-  const appNamed = (id: string) => offers.apps.find((one) => one.id === id)?.name ?? "";
-  const shortcuts: Slash[] = offers.shortcuts.filter((one) => one.type === "global").map((one) => ({ name: one.name,
-    about: appNamed(one.app_id), app: appNamed(one.app_id), shortcut: one }));
-  const theirs: Slash[] = offers.commands
-    .filter((one) => one.command.slice(1).startsWith(wanted))
-    .map((one) => ({ name: one.command.slice(1), about: one.description ?? "", takes: one.usage_hint, app: appNamed(one.app_id) }));
+  const found = (words: string) => {
+    const said = words.toLowerCase();
+    return !wanted || (HANGUL.test(wanted) ? said.includes(wanted) : said.split(/[^\p{L}\p{N}#@]+/u).some((word) => word.startsWith(wanted)));
+  };
   const order = nameOrder(language);
-  const done: Slash[] = actions.filter((one) => found(one.keys)).map((one) => ({ name: t(one.word), about: "", action: one.run }))
-    .sort((a, b) => order(a.name, b.name));
-  return [...[...workflows, ...shortcuts].filter((one) => found(one.name)), ...commands, ...theirs, ...done].slice(0, 25);
+  const appNamed = (id: string) => offers.apps.find((one) => one.id === id)?.name ?? "";
+  const keys = new Map(actions.map((one) => [one.word as string, one.keys]));
+  const lines: Slash[] = [
+    ...workflows,
+    ...offers.shortcuts.filter((one) => one.type === "global").map((one) => ({ name: one.name, about: appNamed(one.app_id), app: appNamed(one.app_id), shortcut: one })),
+    ...COMMANDS.filter((one) => LISTED.includes(one.name)).map((one) => ({ name: one.name, about: t(one.about), takes: one.takes && t(one.takes) })).sort((a, b) => a.name.localeCompare(b.name)),
+    ...offers.commands.map((one) => ({ name: one.command.slice(1), about: one.description ?? "", takes: one.usage_hint, app: appNamed(one.app_id) })),
+    ...actions.map((one) => ({ name: t(one.word), about: "", action: () => (noteSlash(one.word), one.run()), key: one.word })).sort((a, b) => order(a.name, b.name)),
+  ];
+  const used = keptJSON<string[]>(USED, []);
+  const command = (one: Slash) => !one.workflow && !one.shortcut && !one.action;
+  const rank = (one: Slash) => {
+    if (command(one) && one.name === wanted) return -1;
+    const at = used.indexOf(keyOf(one));
+    return at >= 0 ? at : one.name.toLowerCase().startsWith(wanted) && wanted ? used.length : used.length + 1;
+  };
+  return lines.filter((one) => found([one.name, one.about, command(one) ? (ALSO[one.name] ?? []).join(" ") : "", keys.get(one.key ?? "") ?? ""].join(" ")))
+    .map((one, at) => ({ one, at, rank: rank(one) })).sort((a, b) => a.rank - b.rank || a.at - b.at).map(({ one }) => one).slice(0, 25);
 }
 
 /** A text that is a command, run: why it couldn't be (null when it was);
@@ -168,9 +209,10 @@ export function runSlash(text: string, at: Where): Promise<string | null> | unde
   const found = /^\/(\S+)(?:\s+([\s\S]*))?$/.exec(text.replace(/^​+/, "").trimEnd());
   if (!found) return undefined;
   const command = COMMANDS.find((one) => one.name === found[1]!.toLowerCase());
+  if (command && LISTED.includes(command.name)) noteSlash(`/${command.name}`);
   if (command) return Promise.resolve(command.run(found[2] ?? "", at));
   const theirs = at.offers.commands.find((one) => one.command === `/${found[1]!.toLowerCase()}`);
-  if (theirs) return runCommand(theirs.command, found[2] ?? "", here(at));
+  if (theirs) return (noteSlash(theirs.command), runCommand(theirs.command, found[2] ?? "", here(at)));
   // As Slack's: a word to the one who typed it alone, in the conversation, the words kept in the box.
   sayAlone(at.current?.id ?? "", at.t("notACommand", { command: `/${found[1]}` }));
   return Promise.resolve(KEPT);
@@ -184,4 +226,6 @@ export type SlashBox = {
   start: (workflow: string) => void;
   shortcut: (shortcut: { app_id: string; callback_id: string }) => void;
   run: (text: string) => Promise<string | null> | undefined;
+  // The same for another conversation, with its own way out, star and details.
+  in?: (current: Where["current"], own?: Partial<Pick<Where, "left" | "star" | "details">>) => SlashBox;
 };

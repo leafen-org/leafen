@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { writeDatabaseViewChoice } from "@/lib/databaseViewChoice";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -409,7 +410,7 @@ function InlineDatabaseView({
         readOnly={readOnly}
       />
       {renameAt && editing === "rename" && linkedBlock && !readOnly && !locked ? (
-        <PageRenamePopover at={renameAt} iconFallback="database" title={linkedDatabasePresentation(block).title} untitled={linkedDatabaseName(undefined, source.title)}
+        <PageRenamePopover at={renameAt} iconFallback="database" title={linkedDatabasePresentation(block).title} untitled={titleWithClosedMentions(linkedDatabaseName(undefined, source.title))}
           titleSpans={linkedDatabasePresentation(block).titleSpans as TextSpan[] | undefined}
           page={{ ...linkedDatabasePresentation(block), id: block.id, workspaceId: viewProps.workspaceId } as unknown as Page} asTyped
           onTitleChange={(title, spans) => databaseViewAdapter.setLinkedPresentation(block, { title, ...(spans ? { titleSpans: spans as GraphDataSource["titleSpans"] } : {}) })}

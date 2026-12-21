@@ -11,11 +11,15 @@ import { usePublicFileUrl } from "./publicFileUrls";
 import { subscribeSessionGenerationReset } from "./sessionGeneration";
 import { createWorkspaceFileDownloadUrl } from "./storage";
 import { errorField } from "./errorField";
+import { type FilePreviewWidth, withPreviewWidth } from "./filePreviewWidth";
+import { useOutsidePicture } from "./outsidePictures";
 import { NOT_ANSWERED, answeredWithin, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "./serverReach";
 import { serverPath } from "./serverOrigin";
 import { safeStoredFileUrl } from "./urls";
 import { useStateUnlessSame } from "./useStateUnlessSame";
 import { managedFileValueLocator, nativeWorkspaceFileIdFromLocator } from "./workspaceFileTransport";
+
+export { filePreviewWidth, type FilePreviewWidth } from "./filePreviewWidth";
 
 const FILE_BUCKET = "files";
 const FILE_CAPABILITY_REFRESH_WINDOW_MS = fileTransferBounds.capabilityRefreshSeconds * 1_000;
@@ -353,25 +357,6 @@ function scheduleMountedRefresh(run: MountedSignedUrlRefreshJob["run"], dueAt: n
   };
 }
 
-/** The widths the server makes a photo's preview at (product_file_preview.go). */
-const FILE_PREVIEW_WIDTHS = [512, 1024, 2048] as const;
-export type FilePreviewWidth = (typeof FILE_PREVIEW_WIDTHS)[number];
-
-/**
- * The preview width for a place shown so many CSS pixels wide: twice as many
- * pixels, so a picture stays sharp on any screen (1640 for an 821px window,
- * 750 for a 375px phone).
- */
-export function filePreviewWidth(cssPixels: number): FilePreviewWidth {
-  return FILE_PREVIEW_WIDTHS.find((width) => width >= cssPixels * 2) ?? 2048;
-}
-
-/** A stored file's address asking for a preview width: only Leafen's own file routes take one. */
-function withPreviewWidth(url: string, width: FilePreviewWidth | undefined) {
-  if (!width || !url || !(url.includes("/file-capabilities/") || url.includes("/public-content/"))) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}w=${width}`;
-}
-
 type WorkspaceFileUrlOptions = { enabled?: boolean; trustedFreshCapability?: boolean; width?: FilePreviewWidth };
 
 // The small pictures a page shows — icons, emoji, a file's thumbnail, asked
@@ -406,7 +391,9 @@ export function useWorkspaceFileUrl(
 /**
  * A stored file's address, and the server's error when it gave none — a
  * file gone (404) or damaged (409) — which a picture's place draws as a
- * picture that couldn't be loaded.
+ * picture that couldn't be loaded. A linked picture drawn at a width shows
+ * where the server shows it (lib/outsidePictures.ts); opened and downloaded,
+ * with no width, it is its own address.
  */
 export function useWorkspaceFile(
   value: string | undefined,
@@ -421,6 +408,7 @@ export function useWorkspaceFile(
   // A published page reads its managed files from the public file route.
   const publicFileUrl = usePublicFileUrl();
   const safeUrl = safeStoredFileUrl(managedFileValueLocator(value), dataPrefixKey ? dataPrefixKey.split("\0") : []);
+  const outside = useOutsidePicture(width ? safeUrl : "");
   // A place mounts with what it holds (no file, not a stored file, not read
   // yet): setting the same again queues nothing.
   const [resolvedUrl, setResolvedUrl] = useStateUnlessSame(() => {
@@ -511,5 +499,5 @@ export function useWorkspaceFile(
     };
   }, [value, dataPrefixKey, enabled, trustedFreshCapability, publicFileUrl, width]);
 
-  return { url: withPreviewWidth(resolvedUrl, options.width), failedStatus };
+  return outside ?? { url: withPreviewWidth(resolvedUrl, options.width), failedStatus };
 }

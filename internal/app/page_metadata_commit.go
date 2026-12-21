@@ -121,6 +121,7 @@ func commitPageMetadata(
 	}
 	page := authorization.Page
 	activityBefore := captureWorkspaceActivityPage(page)
+	activityBefore.NameMentions = workspaceActivityDatabaseNameMentions(app, page)
 	fieldsBefore := page.FieldsData()
 	lastEditedAt, lastEditedBy := page.GetString("updated"), page.GetString("last_edited_by")
 	editedAt := time.Now().UTC().UnixMilli()
@@ -155,6 +156,13 @@ func commitPageMetadata(
 	// (mention_anchored_fields.go).
 	if err := settleTitleAnchoredPages(app, actorID, fieldsBefore, page); err != nil {
 		return pageMetadataCommitResult{}, err
+	}
+	// A draft given a title, an icon, a cover, …, or brought back from the
+	// trash, is kept; in the trash it stays a draft (page_drafts.go).
+	if !page.GetBool("in_trash") {
+		if _, err := keepPageDraft(app, page.Id); err != nil {
+			return pageMetadataCommitResult{}, err
+		}
 	}
 	// Its parent's line of its title is read again once the index takes the
 	// new title (searchEntryRetitled).

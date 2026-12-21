@@ -452,7 +452,9 @@
 }
 /* An image that couldn't be loaded (ImageLoadFailure.tsx): a
    grey square across the image's width, 8px 16px inside, a 48px picture 14px
-   over a 14px line and its link, and the address 14px under in 12px. */
+   over a 14px line and its link, and the address 14px under in 12px. One too
+   narrow for its words grows as tall as they are: cut as "clip", it keeps the
+   height its content needs. */
 .imageFrame[data-failed="true"] {
   width: 100%;
 }
@@ -464,7 +466,7 @@
   align-items: center;
   justify-content: center;
   padding: 8px 16px;
-  overflow: hidden;
+  overflow: clip;
   background: var(--bg-embed-placeholder);
   color: var(--text-secondary);
   text-align: center;
@@ -481,9 +483,20 @@
   font-size: 14px;
   line-height: 20px;
 }
-/* No "자세히 알아보기" link to a help page; its line kept. */
+/* Where a help page would be linked, the original of a picture another site
+   keeps opens; the line is kept without one. */
 .imageFailureLink {
-  height: 20px;
+  min-height: 20px;
+}
+.imageFailureLink > a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.imageFailureLink > a:hover {
+  color: var(--text-default);
 }
 .imageFailureAddress {
   margin-top: 14px;

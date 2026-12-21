@@ -8,7 +8,7 @@ import { pushRoute } from "@/lib/router";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { hasExplicitPageIcon, PageIcon } from "../page/PageIcon";
-import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
+import { databaseDisplayTitle } from "../editor/databaseTitles";
 import { INLINE_TITLE_ICON } from "./DatabaseTitleIcon";
 import { databaseNameReading } from "./DatabaseTitleField";
 import styles from "./InlineDatabaseLinkedTitle.module.css";
@@ -60,7 +60,7 @@ export function InlineDatabaseLinkedTitle({ source, containerId, className, work
     <a className={`${className} ${styles.linked}`} href={href} onClick={open}
       data-inline-database-title data-linked-source={source.id}>
       {mark}
-      <span className={styles.name} dir={databaseNameReading.dir}>{name.trim() || inlineDatabasePlaceholderTitle()}</span>
+      <span className={styles.name} dir={databaseNameReading.dir}>{databaseDisplayTitle(name)}</span>
     </a>
   );
 }

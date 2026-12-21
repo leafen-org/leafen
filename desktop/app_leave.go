@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -39,6 +39,10 @@ const reloadPageScript = `if (window.dispatchEvent(new CustomEvent("leafen:app-c
 // leavingWindow is the app window whose page goes first (main.go).
 var leavingWindow *application.WebviewWindow
 
+// leavingServer is the app's own server, which ends once the page has gone
+// (background_desktop.go).
+var leavingServer *localServer
+
 // letPageGo has the window's page go, then calls gone on the main thread:
 // once the blank page has loaded in its place, or after wait.
 func letPageGo(window *application.WebviewWindow, wait time.Duration, gone func()) {
@@ -50,6 +54,10 @@ func letPageGo(window *application.WebviewWindow, wait time.Duration, gone func(
 // down in IndexedDB as it went. A page that doesn't load again by
 // pageLeaveWait (too busy, or stuck) is loaded by the app.
 func reloadPage(window *application.WebviewWindow) {
+	if id, _ := tabs.shownOwn(); id != "" {
+		onMain(func() { tabViewRun(window, id, reloadPageScript) })
+		return
+	}
 	afterPageLoads(window, pageLeaveWait, reloadPageScript, func(loaded bool) {
 		if !loaded {
 			window.Reload()
@@ -96,28 +104,32 @@ func appEnding() bool {
 	return pagesLeft.asked
 }
 
+// pageGone says the window's page has gone, the app ending: its window may
+// close now (background_desktop.go).
+func pageGone() bool {
+	pagesLeft.mu.Lock()
+	defer pagesLeft.mu.Unlock()
+	return pagesLeft.gone
+}
+
 // pagesLeaveFirst answers the app asked to end (⌘Q, the tray's Quit, the
 // window closed with the background off, an update): its window goes (at
 // once, or on a Mac once its page has gone: hideWhileGoing), and it ends
 // once the page has gone (letPageGo), or after pageLeaveWait, and what it
 // wrote down is on the disk (storageSettle); asked again then, it ends.
 // Ending with the computer (logging out, shutting down) it ends at once, as
-// a page's going would hold the computer up.
+// a page's going would hold the computer up. Else a tab that would lose
+// something is asked about first (window_tabs_end.go).
 func pagesLeaveFirst() bool {
 	pagesLeft.mu.Lock()
 	defer pagesLeft.mu.Unlock()
-	// Where the window is, for the app's next start, while its page is still
-	// there (window_place.go).
-	if !pagesLeft.asked && !pagesLeft.gone {
-		keepPlaceAsAppEnds(leavingWindow)
-	}
 	// The servers the menu bar asks hear that the app is away while its page
 	// goes, and the app ends once they have (notices_computer_desktop.go).
 	if pagesLeft.gone || computerEnding() {
 		go menuBarComputer.ends(computerEndTellWait)
 		return true
 	}
-	if pagesLeft.asked {
+	if pagesLeft.asked || !tabsAskedToEnd() {
 		return false
 	}
 	pagesLeft.asked = true
@@ -128,6 +140,14 @@ func pagesLeaveFirst() bool {
 		go func() {
 			time.Sleep(storageSettle)
 			menuBarComputer.ends(computerEndTellWait)
+			// The app's own server ends here rather than on the main thread
+			// as the app's last step (main.go OnShutdown): it takes most of a
+			// second, and a Mac app asked to open meanwhile — its Dock icon,
+			// `open` — hears that on the main thread alone, so the request
+			// was lost with the app and no window came (startAgainOnceEnded).
+			if leavingServer != nil {
+				leavingServer.stop()
+			}
 			pagesLeft.mu.Lock()
 			pagesLeft.gone = true
 			pagesLeft.mu.Unlock()
@@ -141,11 +161,22 @@ func pagesLeaveFirst() bool {
 	if hideWhileGoing {
 		window.Hide()
 	}
+	// The tabs' pages go with the window's own, each at once.
+	tabsGone := make(chan struct{})
+	go func() {
+		tabs.allGo(window, pageLeaveWait)
+		close(tabsGone)
+	}()
 	letPageGo(window, pageLeaveWait, func() {
-		if !hideWhileGoing {
-			window.Hide()
-		}
-		end()
+		go func() {
+			<-tabsGone
+			onMain(func() {
+				if !hideWhileGoing {
+					window.Hide()
+				}
+				end()
+			})
+		}()
 	})
 	return false
 }

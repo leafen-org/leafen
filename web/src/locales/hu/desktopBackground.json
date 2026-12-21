@@ -24,6 +24,7 @@
   "shortcutModifierMac": "A gyorsbillentyűnek tartalmaznia kell az Option, Control vagy Command valamelyikét.",
   "shortcutModifierWindows": "A gyorsbillentyűnek tartalmaznia kell a Control vagy Alt valamelyikét.",
   "shortcutTaken": "A(z) {{shortcut}} már használatban van.",
+  "shortcutRefusedLinux": "A(z) {{shortcut}} nem használható: egy másik alkalmazás használja, vagy ez az asztali környezet nem adta meg a Leafennek. Válassz másik gyorsbillentyűt, vagy nyisd meg a keresést a tálcán lévő Leafen-ikonról.",
   "failed": "Nem sikerült módosítani a beállítást. Próbáld újra.",
   "finishSkipped": "A telepítéskor kihagyottak befejezése",
   "finishSkippedSection": "Telepítés",

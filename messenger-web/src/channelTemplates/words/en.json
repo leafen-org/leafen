@@ -1,0 +1,566 @@
+{
+  "choices": {
+    "todo": "Not started",
+    "doing": "In progress",
+    "blocked": "Blocked",
+    "done": "Done",
+    "new": "New",
+    "high": "High",
+    "middle": "Medium",
+    "low": "Low",
+    "reviewing": "Under review",
+    "planned": "Planned",
+    "closed": "Closed",
+    "answered": "Answered",
+    "idea": "Idea",
+    "problem": "Problem",
+    "praise": "Praise",
+    "track": "On track",
+    "risk": "At risk",
+    "lead": "Lead",
+    "talks": "In talks",
+    "proposal": "Proposal sent",
+    "won": "Won",
+    "lost": "Lost",
+    "email": "Email",
+    "social": "Social",
+    "web": "Web",
+    "event": "Event",
+    "prospecting": "Prospecting",
+    "demo": "Demos",
+    "closing": "Closing",
+    "tools": "Tools",
+    "triaged": "Triaged",
+    "fixing": "Being fixed",
+    "fixed": "Fixed",
+    "requested": "Requested",
+    "scheduled": "Scheduled",
+    "approved": "Approved",
+    "declined": "Declined"
+  },
+  "flows": {
+    "notice": "*{item}* is now *{status}*.",
+    "won": "A deal is won: *{item}* 🎉",
+    "welcome": "Welcome to #{channel}, {person}! Have a look at the tabs at the top of the channel — they hold what the team keeps here.",
+    "join": "{person} joined #{channel}.",
+    "form": "New from {person}"
+  },
+  "ready": {
+    "notice": "A {link} workflow that tells the channel when an item's status changes",
+    "welcome": "A {link} workflow that automatically greets new channel members",
+    "weekly": "A {link} workflow that sends a message on a schedule",
+    "join": "A {link} workflow that adds people to the right channels with one link",
+    "form": "A {link} workflow to streamline submissions",
+    "emoji": "A {link} workflow that automatically changes the status in the tracker"
+  },
+  "bundles": {
+    "project": {
+      "name": "Project starter kit",
+      "about": "A place for one project: a brief to start from, a tracker for the work, and a channel to talk it through.",
+      "ready": {
+        "overview": "A {link} canvas that keeps the project's goals and timeline in one place",
+        "tracker": "A {link} list to track the work, who has it and where it stands"
+      },
+      "canvases": {
+        "overview": {
+          "title": "Project overview",
+          "body": "Everything someone joining this project needs, in one place. Keep it short and keep it current.\n\n## ✍️ What we're doing\nOne or two sentences on the project and why it matters.\n\n## 🎯 Goals\n- [ ] First goal\n- [ ] Second goal\n- [ ] Third goal\n\n## 👥 Who's involved\n| Role | Name |\n| --- | --- |\n| Project lead | Add with @ |\n| | |\n| | |\n\n## 🗓️ Milestones\n- Kickoff:\n- First review:\n- Launch:\n\n## 🔗 Links\n- Add the documents, designs and dashboards people will look for."
+        }
+      },
+      "lists": {
+        "tracker": {
+          "title": "Project tracker",
+          "about": "The project's work, who has it and where it stands.",
+          "columns": { "task": "Task", "status": "Status", "priority": "Priority", "notes": "Description", "owner": "Assignee", "due": "Due date" },
+          "items": [
+            { "task": "Agree on the scope", "status": "done", "priority": "3", "notes": "Write down what is in and what is out." },
+            { "task": "Draft the plan", "status": "doing", "priority": "2", "notes": "Steps, owners and dates." },
+            { "task": "Book the review", "status": "todo", "priority": "1", "notes": "Find a time that works for everyone." }
+          ]
+        }
+      },
+      "flows": {
+        "notice": { "title": "Item status notification", "about": "Automatically send a message to the channel when a list item's status has changed." },
+        "welcome": { "title": "Welcome message", "about": "Automatically greet new people right after they've joined the channel." }
+      }
+    },
+    "help": {
+      "name": "Help requests process",
+      "about": "One way in for every request: a form to ask, a list to follow each one, and how the team answers.",
+      "ready": {
+        "guide": "A {link} canvas that explains how to ask for help",
+        "requests": "A {link} list to track every request in one place"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Help instructions",
+          "body": "How to ask this team for help, and what happens next.\n\n## 🙋 Before you ask\n- Search the channel: the answer may be here already.\n- Have the details ready: what you tried, what you saw, and by when you need it.\n\n## 📝 How to ask\nStart the **Request form** from the channel's **Workflows** tab. Each request becomes an item in **Help requests tracker**.\n\n## ⏱️ What to expect\n| Priority | We reply within |\n| --- | --- |\n| High | 2 hours |\n| Medium | 1 working day |\n| Low | 3 working days |\n\n## ✅ When it's done\nThe person who took it marks the item **Done** and tells you in the thread."
+        }
+      },
+      "lists": {
+        "requests": {
+          "title": "Help requests tracker",
+          "about": "Every request, who asked, who has it and where it stands.",
+          "columns": { "request": "Request", "status": "Status", "priority": "Priority", "asker": "Submitted by", "details": "Details", "owner": "Assignee" },
+          "items": [
+            { "request": "Access to the shared drive", "status": "new", "priority": "high", "details": "Needed for Monday's review." },
+            { "request": "Printer on the third floor jams", "status": "todo", "priority": "middle", "details": "Happens with double-sided pages." },
+            { "request": "New laptop setup", "status": "done", "priority": "low", "details": "Set up and handed over." }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Request form", "about": "Collect requests and automatically add items to this channel's list.", "form": "Request" }
+      }
+    },
+    "team": {
+      "name": "Team support",
+      "about": "A home for a team: what everyone needs to find, what matters this month, and a warm welcome.",
+      "ready": {
+        "resources": "A {link} canvas to share your team's most important docs",
+        "priorities": "A {link} list to refer to when planning"
+      },
+      "canvases": {
+        "resources": {
+          "title": "Shared resources",
+          "body": "What this team uses every week, kept where everyone finds it.\n\n## 📌 Start here\n- How we work together:\n- Where our documents live:\n- Who to ask about what:\n\n## 🧰 Tools\n| Tool | What we use it for |\n| --- | --- |\n| | |\n| | |\n\n## 🗓️ Regular meetings\n- Weekly team meeting:\n- Monthly review:\n\n## 💬 Ways of working\n- Ask in the channel rather than in private messages, so everyone can find the answer.\n- Keep the priorities list current."
+        }
+      },
+      "lists": {
+        "priorities": {
+          "title": "Team priorities",
+          "about": "What the team is working on now, and who leads each.",
+          "columns": { "priority": "Priority", "status": "Status", "owner": "Owner", "due": "Due date" },
+          "items": [
+            { "priority": "Plan next quarter", "status": "doing" },
+            { "priority": "Tidy the shared folders", "status": "todo" },
+            { "priority": "Welcome the new teammates", "status": "done" }
+          ]
+        }
+      },
+      "flows": {
+        "welcome": { "title": "Welcome message", "about": "Automatically greet new people right after they've joined the channel." },
+        "icebreaker": { "title": "Weekly icebreakers", "about": "Automatically send a weekly conversation prompt to the team.", "message": "☕ Icebreaker of the week: what is one thing you learned last week? Answer in the thread." }
+      }
+    },
+    "feedback": {
+      "name": "Feedback intake and triage",
+      "about": "Gather feedback in one form, sort it in one list, and tell people what became of it.",
+      "ready": {
+        "guide": "A {link} canvas that explains how to share feedback",
+        "feedback": "A {link} list to track all feedback and what became of it"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Feedback instructions",
+          "body": "How feedback comes in, and how we look at it.\n\n## 💡 Giving feedback\nStart the **Feedback form** from the channel's **Workflows** tab. Say what you noticed and why it matters; one idea a form.\n\n## 🔍 How we sort it\n| Status | Meaning |\n| --- | --- |\n| New | Not looked at yet |\n| Under review | Someone is looking at it |\n| Planned | We will act on it |\n| Closed | Done, or not for now |\n\n## 📣 Hearing back\nWhen an item's status changes, the channel hears about it."
+        }
+      },
+      "lists": {
+        "feedback": {
+          "title": "Feedback tracker",
+          "about": "All feedback, what kind it is and what became of it.",
+          "columns": { "feedback": "Feedback", "kind": "Type", "status": "Status", "sender": "Submitted by", "details": "Details" },
+          "items": [
+            { "feedback": "Search could remember my last filter", "kind": "idea", "status": "reviewing" },
+            { "feedback": "Export to CSV drops the dates", "kind": "problem", "status": "planned" },
+            { "feedback": "The new layout is much clearer", "kind": "praise", "status": "closed" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Feedback form", "about": "Collect feedback and automatically add items to this channel's list.", "form": "Feedback" },
+        "notice": { "title": "Item status notification", "about": "Automatically send a message to the channel when a list item's status has changed." }
+      }
+    },
+    "onboarding": {
+      "name": "New hire onboarding",
+      "about": "A first week that runs itself: a guide to read, a list of things to do, and the right channels from one link.",
+      "ready": {
+        "guide": "An {link} canvas with what new teammates need to know",
+        "todos": "A {link} list of what to get done in the first week"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Onboarding guide",
+          "body": "Welcome! This is what your first weeks look like.\n\n## 👋 Your first day\n- Meet your onboarding buddy:\n- Get your accounts working.\n- Join the team channels with the **Join team channels** workflow.\n\n## 🗓️ Your first week\n| When | What |\n| --- | --- |\n| Day 1 | Welcome and setup |\n| Day 2 | Meet the team |\n| Day 3 | First small task |\n\n## 📚 Read these\n- How we work:\n- Who does what:\n\n## ❓ Questions\nAsk in this channel any time; no question is too small."
+        }
+      },
+      "lists": {
+        "todos": {
+          "title": "First week to-dos",
+          "about": "What to get done in the first week.",
+          "columns": { "task": "To-do", "notes": "Notes" },
+          "items": [
+            { "task": "Set up your laptop and accounts" },
+            { "task": "Have lunch with your buddy" },
+            { "task": "Read the onboarding guide" },
+            { "task": "Introduce yourself in the channel" }
+          ]
+        }
+      },
+      "flows": {
+        "join": { "title": "Join team channels", "about": "Add new teammates to all the right channels with one simple link." }
+      }
+    },
+    "coaching": {
+      "name": "1-1 Coaching",
+      "about": "A shared space for one-on-ones: what to grow in, goals to measure it by, and a nudge to prepare.",
+      "ready": {
+        "resources": "A {link} canvas that gathers resources for growth",
+        "okrs": "An {link} list to track the quarter's goals and key results"
+      },
+      "canvases": {
+        "resources": {
+          "title": "Development resources",
+          "body": "What we keep coming back to in our one-on-ones.\n\n## 🌱 Growing in\n- Skill to build:\n- Experience to get:\n\n## 📚 To read and watch\n- \n- \n\n## 🗒️ For our next one-on-one\n- [ ] What went well\n- [ ] What was hard\n- [ ] What I need help with"
+        }
+      },
+      "lists": {
+        "okrs": {
+          "title": "Objectives and key results (OKRs)",
+          "about": "Goals for the quarter and how we know we reached them.",
+          "columns": { "goal": "Objective", "results": "Key results", "status": "Status", "due": "Due date" },
+          "items": [
+            { "goal": "Lead a project from start to end", "results": "Write the plan; run the weekly check-ins; ship on time.", "status": "track" },
+            { "goal": "Share what I know", "results": "Give one talk; write two guides.", "status": "todo" },
+            { "goal": "Learn the new reporting tool", "results": "Build one report the team uses.", "status": "risk" }
+          ]
+        }
+      },
+      "flows": {
+        "reminder": { "title": "Meeting prep reminder", "about": "A weekly reminder to prep for your time 1-on-1.", "message": "🗒️ One-on-one this week: add what you want to talk about to the Development resources canvas." }
+      }
+    },
+    "deals": {
+      "name": "Sales deal tracking",
+      "about": "Every deal in one list, where it stands, and the channel told when one is won.",
+      "ready": {
+        "deals": "A {link} list to track deals in progress"
+      },
+      "canvases": {},
+      "lists": {
+        "deals": {
+          "title": "Deal tracker",
+          "about": "Deals in progress, their size and who has them.",
+          "columns": { "deal": "Deal", "status": "Stage", "amount": "Amount", "owner": "Owner", "close": "Close date" },
+          "items": [
+            { "deal": "Northwind renewal", "status": "proposal", "amount": "12000" },
+            { "deal": "Contoso pilot", "status": "talks", "amount": "4500" },
+            { "deal": "Fabrikam expansion", "status": "lead", "amount": "20000" }
+          ]
+        }
+      },
+      "flows": {
+        "won": { "title": "Deal won notification", "about": "Automatically send a message to the channel when a list item's status has changed to won." }
+      }
+    },
+    "support": {
+      "name": "Customer support",
+      "about": "Help customers well together: how to answer, what they tell us, and the work it leads to.",
+      "ready": {
+        "guide": "An {link} canvas on onboarding and supporting customers",
+        "feedback": "A {link} list to gather what customers ask for",
+        "tasks": "A {link} list to share follow-ups for customers"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Onboarding & support guide",
+          "body": "How we help customers, from the first hello to a solved problem.\n\n## 🤝 New customers\n- Send the welcome note within a day.\n- Book a short setup call.\n- Point them to the guides they need first.\n\n## 🛠️ When something goes wrong\n1. Thank them and say when they will hear back.\n2. Reproduce the problem and note the steps.\n3. Add a task to **Shared task tracker** if others need to act.\n\n## 💬 What customers tell us\nLog it with the **Product feedback form**; it lands in **Product feedback**.\n\n## ⏱️ How fast we answer\n| Plan | First reply |\n| --- | --- |\n| Standard | 1 working day |\n| Priority | 4 hours |"
+        }
+      },
+      "lists": {
+        "feedback": {
+          "title": "Product feedback",
+          "about": "What customers ask for and tell us about.",
+          "columns": { "feedback": "Feedback", "kind": "Type", "status": "Status", "sender": "Submitted by", "details": "Details" },
+          "items": [
+            { "feedback": "Wants reports by week, not by month", "kind": "idea", "status": "new" },
+            { "feedback": "Login link expires too soon", "kind": "problem", "status": "reviewing" },
+            { "feedback": "Setup call was very helpful", "kind": "praise", "status": "closed" }
+          ]
+        },
+        "tasks": {
+          "title": "Shared task tracker",
+          "about": "Follow-ups for customers, and who has them.",
+          "columns": { "task": "Task", "status": "Status", "owner": "Assignee", "due": "Due date" },
+          "items": [
+            { "task": "Send the setup guide to a new customer", "status": "done" },
+            { "task": "Check the billing question from Friday", "status": "doing" },
+            { "task": "Write up the login problem for the team", "status": "todo" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Product feedback form", "about": "Collect feedback and automatically add items to this channel's list.", "form": "Product feedback" },
+        "notice": { "title": "Item status notification", "about": "Automatically send a message to the channel when a list item's status has changed." }
+      }
+    },
+    "partner": {
+      "name": "External partner starter kit",
+      "about": "Work with another company in one shared place: the documents that matter and a tracker you both follow.",
+      "ready": {
+        "documents": "A {link} canvas with the key documents both sides use",
+        "tracker": "A {link} list to track the work on both sides"
+      },
+      "canvases": {
+        "documents": {
+          "title": "Key documents",
+          "body": "What both sides of this partnership need, in one place.\n\n## 🤝 The partnership\nWhat we are doing together, and what success looks like.\n\n## 👥 Contacts\n| Company | Name | Role |\n| --- | --- | --- |\n| Ours | | |\n| Theirs | | |\n\n## 📄 Documents\n- Agreement:\n- Plan:\n- Shared folder:\n\n## 🗓️ Check-ins\n- Weekly call:\n- Monthly review:"
+        }
+      },
+      "lists": {
+        "tracker": {
+          "title": "Project tracker",
+          "about": "The work both sides do, and where it stands.",
+          "columns": { "task": "Task", "status": "Status", "priority": "Priority", "notes": "Description", "owner": "Assignee", "due": "Due date" },
+          "items": [
+            { "task": "Sign the agreement", "status": "done", "priority": "3" },
+            { "task": "Share the plan", "status": "doing", "priority": "2" },
+            { "task": "Hold the first check-in", "status": "todo", "priority": "2" }
+          ]
+        }
+      },
+      "flows": {
+        "notice": { "title": "Item status change notification", "about": "Automatically send a message to the channel when a list item's status has changed." }
+      }
+    },
+    "event": {
+      "name": "Event prep starter kit",
+      "about": "Plan an event in one channel: the overview, the tasks before the day, and news as they get done.",
+      "ready": {
+        "overview": "An {link} canvas with the event's overview and schedule",
+        "tasks": "A {link} list to track everything to do before the event"
+      },
+      "canvases": {
+        "overview": {
+          "title": "Event overview",
+          "body": "The event at a glance.\n\n## 📅 When and where\n- Date:\n- Place:\n- Expected guests:\n\n## 🎯 Why we're holding it\nWhat guests should leave with.\n\n## 🗓️ Run of the day\n| Time | What |\n| --- | --- |\n| | Doors open |\n| | Welcome |\n| | Close |\n\n## 👥 Who does what\n- Lead:\n- Venue:\n- Guests:\n- Budget:"
+        }
+      },
+      "lists": {
+        "tasks": {
+          "title": "Task tracker",
+          "about": "Everything to do before the event.",
+          "columns": { "task": "Task", "status": "Status", "owner": "Assignee", "due": "Due date" },
+          "items": [
+            { "task": "Book the venue", "status": "done" },
+            { "task": "Send the invitations", "status": "doing" },
+            { "task": "Order the catering", "status": "todo" }
+          ]
+        }
+      },
+      "flows": {
+        "notice": { "title": "Item status update notification", "about": "Automatically send a message to the channel when a list item's status has changed." }
+      }
+    },
+    "expert": {
+      "name": "Ask an expert",
+      "about": "Questions to the people who know: who they are, one place for every question, and answers marked with an emoji.",
+      "ready": {
+        "experts": "A {link} canvas to share resources about experts",
+        "questions": "A {link} list to keep track of pending items"
+      },
+      "canvases": {
+        "experts": {
+          "title": "Meet the experts",
+          "body": "Who to ask, and how.\n\n## 🧑‍🏫 Our experts\n| Name | Knows about |\n| --- | --- |\n| Add with @ | |\n| | |\n\n## ❓ Asking\nStart the **Question submission form** from the channel's **Workflows** tab. Your question is posted here and kept in **Questions repository**.\n\n## ✅ Answering\n- React with 👀 when you are looking into a question.\n- Answer in its thread, then react with ✅.\n\nThe list follows the emoji by itself."
+        }
+      },
+      "lists": {
+        "questions": {
+          "title": "Questions repository",
+          "about": "Every question asked here, and its answer.",
+          "columns": { "question": "Question", "status": "Status", "asker": "Asked by", "message": "Message", "answer": "Answer" },
+          "items": [
+            { "question": "Which report shows the monthly totals?", "status": "answered", "answer": "Finance › Monthly summary." },
+            { "question": "Can we change the invoice template?", "status": "reviewing" },
+            { "question": "Who approves travel?", "status": "new" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Question submission form", "about": "Collect questions and automatically add items to this channel's list.", "form": "Question" },
+        "review": { "title": "Emoji review recorder", "about": "React to a message with the 👀 to automatically change the status of the list item to \"under review.\"" },
+        "answer": { "title": "Emoji answer recorder", "about": "React to a message with the ✅ to automatically change the status of the list item to \"answered.\"" }
+      }
+    },
+    "marketing": {
+      "name": "Marketing campaign starter kit",
+      "about": "Run a campaign from one channel: the brief, the work on every channel, and a welcome for whoever joins.",
+      "ready": {
+        "overview": "A {link} canvas with the campaign's goals and message",
+        "campaign": "A {link} list to track each piece of the campaign"
+      },
+      "canvases": {
+        "overview": {
+          "title": "Campaign overview",
+          "body": "The campaign in one page.\n\n## 🎯 Goal\nWhat we want people to do, and how we will measure it.\n\n## 👥 Who it's for\n- Audience:\n- What they care about:\n\n## 💬 What we say\n- Main message:\n- Supporting points:\n\n## 📅 Timeline\n| Date | Moment |\n| --- | --- |\n| | Launch |\n| | Mid-campaign check |\n| | Wrap-up |\n\n## 📊 Results\nAdd the numbers here as they come in."
+        }
+      },
+      "lists": {
+        "campaign": {
+          "title": "Campaign tracker",
+          "about": "Each piece of the campaign, where it runs and where it stands.",
+          "columns": { "task": "Task", "where": "Channel", "status": "Status", "owner": "Owner", "due": "Due date" },
+          "items": [
+            { "task": "Launch email", "where": "email", "status": "doing" },
+            { "task": "Social posts for launch week", "where": "social", "status": "todo" },
+            { "task": "Landing page", "where": "web", "status": "done" }
+          ]
+        }
+      },
+      "flows": {
+        "welcome": { "title": "Welcome message", "about": "Automatically greet new people right after they've joined the channel." }
+      }
+    },
+    "enablement": {
+      "name": "Sales enablement hub",
+      "about": "Help the sales team sell: what they need to know, and tips from each other gathered as they come.",
+      "ready": {
+        "hub": "An {link} canvas that gathers what sales needs",
+        "tips": "A {link} list to gather the team's tips"
+      },
+      "canvases": {
+        "hub": {
+          "title": "Enablement hub",
+          "body": "What the sales team reaches for, in one place.\n\n## 📦 What we sell\n- Products and plans:\n- Prices:\n\n## 🗣️ How we talk about it\n- The short pitch:\n- Answers to common questions:\n\n## 🧰 Materials\n| What | Where |\n| --- | --- |\n| Deck | |\n| Case studies | |\n| Price sheet | |\n\n## 💡 Tips from the team\nShare one with the **Sales tips form**; they are kept in **Team tips tracker**."
+        }
+      },
+      "lists": {
+        "tips": {
+          "title": "Team tips tracker",
+          "about": "What works, from the people who did it.",
+          "columns": { "tip": "Tip", "topic": "Topic", "sender": "Shared by", "details": "Details" },
+          "items": [
+            { "tip": "Open the demo with the customer's own data", "topic": "demo" },
+            { "tip": "Send the summary the same day", "topic": "closing" },
+            { "tip": "Ask who else decides, early", "topic": "prospecting" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Sales tips form", "about": "Automatically collect advice and learnings and add to the Team tips list.", "form": "Sales tip" },
+        "welcome": { "title": "Sales hub welcome message", "about": "Automatically greet new people right after they've joined the channel." }
+      }
+    },
+    "bugs": {
+      "name": "Bug intake and triage",
+      "about": "Report bugs one way, sort them in one list, and let the channel know as they are fixed.",
+      "ready": {
+        "guide": "A {link} canvas that explains how to report bugs",
+        "bugs": "A {link} list to track reported bugs and their fixes"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Reporting instructions",
+          "body": "How to report a bug so it gets fixed fast.\n\n## 🐞 Reporting\nStart the **Bug submission form** from the channel's **Workflows** tab. One bug a form.\n\n## 📝 A good report has\n1. What you did, step by step.\n2. What you expected.\n3. What happened instead.\n4. A screenshot, if it helps.\n\n## 🚦 Priority\n| Priority | Means |\n| --- | --- |\n| High | Blocks people from working |\n| Medium | A workaround exists |\n| Low | Cosmetic |\n\n## 🔁 After that\nWhen a bug's status changes, the channel hears about it."
+        }
+      },
+      "lists": {
+        "bugs": {
+          "title": "Bugs tracker",
+          "about": "Every reported bug, how bad it is and where the fix stands.",
+          "columns": { "bug": "Bug", "priority": "Priority", "status": "Status", "reporter": "Reported by", "steps": "Steps to reproduce" },
+          "items": [
+            { "bug": "Saving a draft twice makes a copy", "priority": "high", "status": "fixing" },
+            { "bug": "Date picker starts on Sunday", "priority": "low", "status": "triaged" },
+            { "bug": "Search misses words with accents", "priority": "middle", "status": "new" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Bug submission form", "about": "Collect bugs and automatically add items to this channel's list.", "form": "Bug report" },
+        "notice": { "title": "Item status notification", "about": "Automatically send a message to the channel when a list item's status has changed." }
+      }
+    },
+    "brand": {
+      "name": "Brand guidelines hub",
+      "about": "Keep the brand consistent: the guidelines in one place, and office hours to ask about them.",
+      "ready": {
+        "guidelines": "A {link} canvas to keep the brand consistent",
+        "topics": "An {link} list to gather office hours topics"
+      },
+      "canvases": {
+        "guidelines": {
+          "title": "Brand guidelines",
+          "body": "How our brand looks and sounds.\n\n## 🎨 Look\n- Logo and where it goes:\n- Colors:\n- Type:\n\n## 🗣️ Voice\n- We sound:\n- We never sound:\n\n## ✅ Do and ❌ don't\n| Do | Don't |\n| --- | --- |\n| | |\n| | |\n\n## 🕐 Office hours\nBring your questions every week; sign up with the **Office hours sign up form**."
+        }
+      },
+      "lists": {
+        "topics": {
+          "title": "Office hours topics",
+          "about": "What people want to bring to office hours.",
+          "columns": { "topic": "Topic", "asker": "Requested by", "date": "Date", "status": "Status" },
+          "items": [
+            { "topic": "Logo on dark backgrounds", "status": "scheduled" },
+            { "topic": "Tone for error messages", "status": "requested" },
+            { "topic": "New slide template", "status": "done" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Office hours sign up form", "about": "Collect requests and automatically add items to this channel's list.", "form": "Office hours sign-up" },
+        "reminder": { "title": "Sign up reminder", "about": "Automatically send a message to remind everyone of the schedule and how to sign up.", "message": "🕐 Brand office hours are this week. Sign up with the Office hours sign up form in the channel's Workflows tab." }
+      }
+    },
+    "benefits": {
+      "name": "Employee benefits hub",
+      "about": "Answer benefits questions once: a guide to start from, and every question kept with its answer.",
+      "ready": {
+        "guide": "A {link} canvas to see the benefits at a glance",
+        "questions": "A {link} list to track benefits questions and answers"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Benefits guide",
+          "body": "What we offer, and how to use it.\n\n## 🏥 Health\n- Plan:\n- How to enroll:\n\n## 🌴 Time off\n- Days a year:\n- How to ask:\n\n## 💰 Other benefits\n| Benefit | How to use it |\n| --- | --- |\n| | |\n| | |\n\n## ❓ Questions\nAsk with the **Benefits question form**; react with ✅ when a question is answered."
+        }
+      },
+      "lists": {
+        "questions": {
+          "title": "Benefit questions tracker",
+          "about": "Every benefits question, and its answer.",
+          "columns": { "question": "Question", "status": "Status", "asker": "Asked by", "message": "Message", "answer": "Answer" },
+          "items": [
+            { "question": "When does enrollment open?", "status": "answered", "answer": "The first week of November." },
+            { "question": "Is the gym membership covered?", "status": "new" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Benefits question form", "about": "Collect benefit questions and automatically add items to this channel's list.", "form": "Benefits question" },
+        "answer": { "title": "Emoji answer recorder", "about": "React to a message with the ✅ to automatically change the status of the list item to answered." }
+      }
+    },
+    "timeoff": {
+      "name": "Time off request process",
+      "about": "Ask for time off in one place, see each request through, and hear when it is decided.",
+      "ready": {
+        "guide": "A {link} canvas that explains how to request time off",
+        "requests": "A {link} list to track time off requests and decisions"
+      },
+      "canvases": {
+        "guide": {
+          "title": "Request instructions",
+          "body": "How to ask for time off.\n\n## 🗓️ Asking\nStart the **Time off request form** from the channel's **Workflows** tab, with your dates.\n\n## ⏳ How much notice\n| Time off | Ask at least |\n| --- | --- |\n| 1–2 days | 1 week ahead |\n| A week or more | 1 month ahead |\n\n## ✅ Hearing back\nYour manager approves or declines the request in **Time off request tracker**; the channel hears when it changes."
+        }
+      },
+      "lists": {
+        "requests": {
+          "title": "Time off request tracker",
+          "about": "Every time off request, its dates and what was decided.",
+          "columns": { "request": "Request", "asker": "Requested by", "start": "First day", "end": "Last day", "status": "Status" },
+          "items": [
+            { "request": "Summer holiday", "status": "approved" },
+            { "request": "Family visit", "status": "requested" }
+          ]
+        }
+      },
+      "flows": {
+        "form": { "title": "Time off request form", "about": "Collect time off requests and automatically add items to this channel's list.", "form": "Time off request" },
+        "notice": { "title": "Time off request status notification", "about": "Automatically send a message to the channel when a request's status has changed." }
+      }
+    }
+  }
+}

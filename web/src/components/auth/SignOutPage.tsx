@@ -6,10 +6,12 @@ import { SidebarPendingSignOut } from "@/components/sidebar/SidebarPendingSignOu
 import { readUnsyncedDeviceChangeCount } from "@/lib/deviceSignOutData";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
-import { signOutComesBackTo } from "@/lib/reauthReturnPath";
+import { signOutAskedIn, signOutComesBackTo, signOutStaysAt } from "@/lib/reauthReturnPath";
 import { serverAway } from "@/lib/serverAnswers";
+import { takeSignOutFrom, type SignOutFrom } from "@/lib/signOutFrom";
 import type { Session } from "@/types";
 import { takeSignOutPressed } from "./commonSignIn";
+import { accountNamed } from "@/lib/productSignOut";
 
 // How long what waits on this device is given to go to the server before the
 // sign-out counts it.
@@ -44,24 +46,24 @@ export function SignOutPage({ session, onSession, outbox }: {
   });
   const requestSignOut = useRef(requestSignOutComingBackTo);
   requestSignOut.current = requestSignOutComingBackTo;
-  const asked = useRef<{ press: boolean; place: string | null } | null>(null);
+  const asked = useRef<{ press: boolean; place: string | null; stays: string | null; tab: string; from: SignOutFrom | null } | null>(null);
   // Asked as the address opens, and again for the session taken anew with a
   // changed name (useSessionProfileSync.ts), whose outbox takes this one's place.
   useEffect(() => {
-    asked.current ??= { press: takeSignOutPressed(), place: signOutComesBackTo() };
-    const { press, place } = asked.current;
+    asked.current ??= { press: takeSignOutPressed(), place: signOutComesBackTo(), stays: signOutStaysAt(), tab: signOutAskedIn(), from: takeSignOutFrom() };
+    const { press, place, stays, tab, from } = asked.current;
     const until = Date.now() + SEND_FIRST_MS;
     let current = true;
     const waits = async () => await outbox.readPendingCount() > 0 || await readUnsyncedDeviceChangeCount(session, { unseenOnly: true }) > 0;
     void (async () => {
       await Promise.race([service.flushAllPending().catch(() => undefined), wait(SEND_FIRST_MS)]);
       while (current && Date.now() < until && !serverAway() && await waits().catch(() => false)) await wait(COUNT_AGAIN_MS);
-      if (current) requestSignOut.current(place, !press);
+      if (current) requestSignOut.current(place, !press, stays, tab, from);
     })();
     return () => { current = false; };
   }, [outbox, service, session]);
   return <>
     <ProductLoadingScreen source="workspace" />
-    {pendingSignOut ? <SidebarPendingSignOut pending={pendingSignOut} account={session.user.email || session.user.name} returnFocusRef={noOpener} /> : null}
+    {pendingSignOut ? <SidebarPendingSignOut pending={pendingSignOut} account={accountNamed(session.user)} returnFocusRef={noOpener} /> : null}
   </>;
 }

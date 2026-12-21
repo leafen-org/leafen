@@ -77,12 +77,12 @@ function stateWords(part: ServerSignInPart, state: ServerSignInState | null, t: 
 }
 
 /**
- * Where "신원" kept the organization's domains, SAML SSO or SCIM: sign-in is
+ * Where "신원" kept the organization's domains, single sign-on or SCIM: sign-in is
  * the server's, one for every app. Its administrators — the server's and an
  * SSO connection's — find a line leading to that part of the server
  * management page; a workspace's other owners and the organization's
  * identity administrators read what the server's sign-in is now and that
- * the server's administrators keep it. Under SAML SSO, those who keep the
+ * the server's administrators keep it. Under single sign-on, those who keep the
  * organization's identity also name the workspace a verified domain's
  * newcomers land in.
  */

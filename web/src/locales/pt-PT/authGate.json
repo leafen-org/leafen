@@ -162,6 +162,7 @@
     "access": "Nos espaços de trabalho selecionados, a aplicação pode fazer tudo o que o utilizador pode, em seu nome: ler, editar e, caso seja administrador, gerir. Os espaços de trabalho que não selecionar permanecem ocultos.",
     "agentAccess": "Funciona em seu nome, com tudo o que pode fazer no Leafen, em todos os seus espaços de trabalho — ler, editar e, se for administrador, gerir — e o seu nome fica no que alterar. Pode desligá-lo quando quiser nas definições do Leafen.",
     "agentAccessGuest": "Funciona em seu nome, como convidado aqui: apenas nas páginas partilhadas consigo, lendo e editando na medida em que lhe for permitido, e o seu nome fica no que alterar. Pode desligá-lo a qualquer momento nas definições do Leafen.",
+    "agentAccessNoWorkspace": "Funciona em seu nome, com o que pode fazer no Leafen. Ainda não está em nenhum espaço de trabalho, por isso não chega a nenhuma página: no drive e no mensageiro, lê e edita apenas o que pode ver, com o seu nome no que altera. Pode desconectá-lo a qualquer momento nas definições do Leafen.",
     "agentMessenger": "No Messenger, o agente escreve em seu nome, incluindo em canais com convidados ou ligados ao Slack.",
     "agentRefusedGuest": "É convidado aqui e a organização que partilhou páginas consigo desativou os agentes dos convidados, pelo que um agente seu não se pode ligar. Um administrador dessa organização pode voltar a ativá-los.",
     "workspacesLegend": "Espaços de trabalho a ligar",
@@ -178,7 +179,7 @@
     "waitingFull": "Demasiadas ligações aprovadas ainda estão à espera dos respetivos agentes. Tente novamente dentro de alguns minutos.",
     "appTitle": "Aprovar aplicação",
     "appAccess": {
-      "read": "A aplicação pode ler páginas, bases de dados e comentários nos espaços de trabalho selecionados, em seu nome.",
+      "read": "Pode ler páginas, bases de dados, comentários e ficheiros nos espaços de trabalho selecionados, em seu nome.",
       "content": "A aplicação pode ler e editar páginas, blocos, comentários, ficheiros e linhas de bases de dados nos espaços de trabalho selecionados, em seu nome.",
       "structure": "A aplicação pode também alterar bases de dados, vistas, automações, a barra lateral e a partilha nos espaços de trabalho selecionados, em seu nome.",
       "admin": "A aplicação pode também gerir membros e definições dos espaços de trabalho selecionados, em seu nome."
@@ -313,6 +314,8 @@
   "invitationWorking": "A entrar…",
   "invitationHaveAccount": "Já tenho uma conta aqui",
   "invitationSignIn": "O e-mail deste convite já tem uma conta aqui. Inicie sessão e o convite é seu.",
+  "invitationAddressUsed": "Já existe aqui uma conta que utiliza este email. Se for a sua, inicie sessão.",
+  "invitationJoinAsNew": "Não é a minha conta — entrar como novo",
   "deviceOwnerButton": "Iniciar sessão como o dono deste dispositivo",
   "deviceOwnerHelp": "O Touch ID, o Face ID ou a palavra-passe do dispositivo confirmam que este dispositivo é seu.",
   "deviceOwnerHelpWindows": "O Windows Hello ou a palavra-passe do Windows confirmam que este dispositivo é seu.",
@@ -390,6 +393,9 @@
     "deviceTitle": "Esta ligação inicia sessão num dispositivo",
     "deviceBody": "É uma ligação de utilização única que inicia sessão de um dispositivo numa conta. Este navegador já tem sessão iniciada como {{account}}, por isso não foi usada aqui. Abra-a no dispositivo que deve iniciar sessão ou noutro navegador ou numa janela privada.",
     "deviceBodyApp": "É uma ligação de utilização única que inicia sessão de um dispositivo numa conta. Esta aplicação já tem sessão iniciada como {{account}}, por isso não foi usada aqui. Abra-a no dispositivo que deve iniciar sessão ou numa janela privada do navegador.",
+    "addressUsedTitle": "Outra conta usa o email deste convite",
+    "addressUsedBody": "Se essa conta for a sua, inicie sessão nela para aceitar o convite. Se não for, pode aceitá-lo com a conta {{account}}, que tem sessão iniciada aqui agora.",
+    "takeHere": "Aceitar com esta conta",
     "copy": "Copiar link",
     "close": "Fechar",
     "copied": "Link copiado"

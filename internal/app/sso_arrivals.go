@@ -15,8 +15,8 @@ import (
 // The documents' own way in for single sign-on's newcomers: an
 // organization names, for a domain on the server's verified list, the
 // workspace that someone of that domain joins as a member when the server
-// first makes their account through single sign-on — at their first SAML
-// sign-in, or when a connection's directory sends them. Sign-in itself is
+// first makes their account through single sign-on — at their first
+// sign-in through it, or when a connection's directory sends them. Sign-in itself is
 // the server's (sso_connections.go) and points at no organization; this is
 // the place in "신원" where the organization's "계정 자동 생성" landed new
 // people in its linked workspace, and joining that workspace makes them a
@@ -232,8 +232,10 @@ func loadServerSignInState(app core.App, reader serverSignInReader) (serverSignI
 			SCIM       bool   `db:"scim"`
 		}{}
 		if err := txApp.DB().NewQuery(`SELECT [[domain]].[[domain]], [[domain]].[[connection_id]],
-				EXISTS (SELECT 1 FROM {{leafen_saml_providers}} [[provider]]
-					WHERE [[provider]].[[connection_id]] = [[domain]].[[connection_id]] AND [[provider]].[[enabled]] = 1) AS [[sso]],
+				(EXISTS (SELECT 1 FROM {{leafen_saml_providers}} [[provider]]
+					WHERE [[provider]].[[connection_id]] = [[domain]].[[connection_id]] AND [[provider]].[[enabled]] = 1)
+				OR EXISTS (SELECT 1 FROM {{leafen_oidc_providers}} [[login]]
+					WHERE [[login]].[[connection_id]] = [[domain]].[[connection_id]] AND [[login]].[[enabled]] = 1)) AS [[sso]],
 				EXISTS (SELECT 1 FROM {{leafen_scim_settings}} [[scim]]
 					WHERE [[scim]].[[connection_id]] = [[domain]].[[connection_id]] AND [[scim]].[[enabled]] = 1) AS [[scim]]
 			FROM {{leafen_server_domains}} [[domain]]

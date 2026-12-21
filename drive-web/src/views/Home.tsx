@@ -29,10 +29,16 @@ import { useIntoWorkspaces } from "./workspaceDeeds";
 // agent — shows here as in every list of the drive (files/following.ts): changed in place, out once it is in the
 // trash, and read again when something may have come in.
 const ORDER = "recency desc";
+// A file is suggested for what the person has had to do with it — it is theirs, was shared with them, or they opened or
+// changed it —, which is the reason said beside it. One that is theirs to see only as it is in a folder shared with them, or
+// in a shared drive, isn't until then, as the original's.
+const EVER = "1970-01-01T00:00:00Z";
+const KNOWN = `('me' in owners or sharedWithMe = true or viewedByMeTime > '${EVER}' or modifiedByMeTime > '${EVER}')`;
+const isKnown = (file: DriveFile) => Boolean(file.ownedByMe || file.sharedWithMeTime || file.viewedByMeTime || file.modifiedByMeTime);
 const suggestions = (folders: boolean) => {
-  const query = `mimeType ${folders ? "=" : "!="} ${quoted(FOLDER)} and trashed = false and removedByMe = false and leafenUnsuggested = false`;
+  const query = `mimeType ${folders ? "=" : "!="} ${quoted(FOLDER)} and trashed = false and removedByMe = false and leafenUnsuggested = false${folders ? "" : ` and ${KNOWN}`}`;
   const key = `\n${query}\n${ORDER}`;
-  ruleFor(key, { belongs: (file) => (file.trashed || file.removedByMe || (file.mimeType === FOLDER) !== folders ? false : undefined) });
+  ruleFor(key, { belongs: (file) => (file.trashed || file.removedByMe || (file.mimeType === FOLDER) !== folders || (!folders && !isKnown(file)) ? false : undefined) });
   return { key, read: (token?: string) => api.list(query, ORDER, token).then((answer) => ({ items: answer.files, next: answer.nextPageToken })) };
 };
 const FOLDERS = suggestions(true);
@@ -72,8 +78,8 @@ export function Home() {
     const made = file.viewedByMeTime === file.createdTime;
     if (file.viewedByMeTime && !made) return t("home.reason.opened", { time: formatWhen(file.viewedByMeTime) });
     if (file.modifiedByMeTime && file.modifiedByMeTime !== file.createdTime) return t("home.reason.modified", { time: formatWhen(file.modifiedByMeTime) });
-    if (file.ownedByMe) return t(made ? "home.reason.uploaded" : "home.reason.created", { time: formatWhen(file.createdTime) });
-    return t("home.reason.before");
+    // Theirs, or one they made in a folder of another's or in a shared drive.
+    return t(made ? "home.reason.uploaded" : "home.reason.created", { time: formatWhen(file.createdTime) });
   };
   const kept = useMemo(() => files?.filter((file) => !unhelpful.includes(file.id)) ?? null, [files, unhelpful]);
   const shown = useMemo(() => (kept ? (all ? kept : kept.slice(0, 20)) : []), [kept, all]);
@@ -197,6 +203,7 @@ export function Home() {
               onAction={actions.inRow}
               reason={reason}
               location={where}
+              markDrives
               hoverCards={settings.hoverCards}
               cursor={cursor}
               card={card}

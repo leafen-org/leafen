@@ -196,6 +196,12 @@ func (handler *enterpriseSCIMUserHandler) splitEmailPatch(user *core.Record, ope
 		changed = true
 		if operation.Path.ValueExpression != nil {
 			match, ok := operation.Path.ValueExpression.(*filter.AttributeExpression)
+			if ok && scimPrimaryEmailPath(operation, match) {
+				if addresses, err = withPrimaryEmail(addresses, operation.Value); err != nil {
+					return nil, nil, err
+				}
+				continue
+			}
 			if !ok || match.Operator != filter.EQ || !strings.EqualFold(match.AttributePath.AttributeName, "value") {
 				return nil, nil, scimRefusal(scimErrors.ScimErrorInvalidPath, "The path can filter emails only by value eq.")
 			}

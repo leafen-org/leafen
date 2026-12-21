@@ -1,34 +1,37 @@
 // Files on their way up: Google's resumable upload, in pieces whose progress
 // is told as their bytes arrive.
-import type { Session } from "@leafen/shared-web/authWire.generated";
-import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { lookAtServerStandingNow } from "@leafen/shared-web/serverStanding";
 import { fetchSignedIn, keepRenewedSignIn, signRequest } from "@leafen/shared-web/signedInRequests";
+import { signInOf } from "./asPerson";
 import { FILE_FIELDS, type DriveFile } from "./driveTypes";
 import { answer, ApiError } from "./refusals";
+import type { FileChange } from "./filesWire.generated";
 
 /**
  * Uploads a file by Google's resumable upload, into a folder, telling its
  * progress as bytes arrive. The session's address comes back from the
- * first request; the content goes in pieces after it.
+ * first request; the content goes in pieces after it, all of it as the
+ * person whose it is (asPerson.ts).
  */
 export function upload(
+  person: string,
   file: File,
   parent: string,
   onProgress: (sent: number) => void,
   signal: AbortSignal,
   name = file.name,
 ): Promise<DriveFile> {
-  return resumable(file, `/drive/upload/v3/files`, "POST", { name, parents: [parent] }, onProgress, signal);
+  return resumable(person, file, `/drive/upload/v3/files`, "POST", { name, parents: [parent] }, onProgress, signal);
 }
 
 /** A resumable upload: a new file's (POST) or a file's new version (PATCH). */
 export async function resumable(
+  person: string,
   file: File,
   path: string,
   method: "POST" | "PATCH",
-  metadata: object,
+  metadata: FileChange,
   onProgress: (sent: number) => void,
   signal: AbortSignal,
 ): Promise<DriveFile> {
@@ -41,7 +44,7 @@ export async function resumable(
     },
     body: JSON.stringify(metadata),
     signal,
-  });
+  }, signInOf(person));
   if (!start.ok) await answer(start);
   const given = start.headers.get("Location");
   // The server always gives one: a network's page in its place doesn't.
@@ -57,16 +60,16 @@ export async function resumable(
   for (;;) {
     const end = Math.min(file.size, at + piece);
     const sent = at;
-    const result = await sendPiece(location, file.slice(at, end), at, end, file.size, (loaded) => onProgress(sent + loaded), signal);
+    const result = await sendPiece(person, location, file.slice(at, end), at, end, file.size, (loaded) => onProgress(sent + loaded), signal);
     if (result) return result;
     at = end;
   }
 }
 
 /** Sends one piece of a resumable upload: the item when it was the last, null while the server wants more. */
-async function sendPiece(location: string, body: Blob, start: number, end: number, total: number, onProgress: (loaded: number) => void,
+async function sendPiece(person: string, location: string, body: Blob, start: number, end: number, total: number, onProgress: (loaded: number) => void,
   signal: AbortSignal): Promise<DriveFile | null> {
-  const sent = await putPiece(`${location}&fields=${encodeURIComponent(FILE_FIELDS)}`, body, start, end, total, onProgress, signal);
+  const sent = await putPiece(person, `${location}&fields=${encodeURIComponent(FILE_FIELDS)}`, body, start, end, total, onProgress, signal);
   if (sent.status === 308) return null;
   // Only the file made says it is in the drive: whoever has the one copy of it lets go of that at this answer.
   const made = await answer<DriveFile | undefined>(sent.response);
@@ -79,9 +82,9 @@ async function sendPiece(location: string, body: Blob, start: number, end: numbe
  * gives the server's answer: 308 while it wants more, with how much of the
  * content it has.
  */
-export function putPiece(path: string, body: Blob, start: number, end: number, total: number, onProgress: (loaded: number) => void,
+export async function putPiece(person: string, path: string, body: Blob, start: number, end: number, total: number, onProgress: (loaded: number) => void,
   signal: AbortSignal): Promise<{ status: number; received: number; response: Response }> {
-  const session: Session | null = loadSession();
+  const session = signInOf(person);
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("PUT", serverPath(path));

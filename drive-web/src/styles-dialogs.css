@@ -1,5 +1,6 @@
 /* The drive's dialogs as the original's: their titles, buttons and widths by what they ask. Loaded after styles.css and styles-views.css. */
 .scrim { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 30; }
+:root[data-framed] .scrim:not(.over, .scrim ~ .scrim, .scrim .scrim) { background: var(--scrim-framed); }
 .dialog {
   background: var(--panel);
   border-radius: 28px;

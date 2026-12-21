@@ -1,0 +1,47 @@
+{
+  "tabs": "Tablar",
+  "home": "Ana səhifə",
+  "newTab": "Yeni tab",
+  "allTabs": "Bütün tablar",
+  "find": "Tab axtar",
+  "noneFound": "Uyğun tab yoxdur",
+  "pin": "Bərkit",
+  "unpin": "Bərkitməni ləğv et",
+  "duplicate": "Dublikat et",
+  "openOnWeb": "Vebdə aç",
+  "close": "Bağla",
+  "closeOthers": "Bütün digər tabları bağla",
+  "reopen": "Bağlanmış tabı yenidən aç",
+  "closeName": "{{name}} bağla",
+  "menuOf": "{{name}} tabının menyusu",
+  "pinnedName": "{{name}}, bərkidilib",
+  "saving": "Yadda saxlanılır",
+  "unread_one": "{{count}} oxunmamış",
+  "unread_other": "{{count}} oxunmamış",
+  "offline": "Oflayn · Yazdıqlarınız bu kompüterdədir",
+  "failed": "Serverə qoşulmaq mümkün deyil",
+  "again": "Yenidən cəhd et",
+  "asks": {
+    "keep": "Açıq saxla",
+    "call": {
+      "title": "Zəngdəsiniz",
+      "detail": "Vərəqi bağlasanız, zəng bitər.",
+      "close": "Bitir və bağla"
+    },
+    "upload": {
+      "title": "Fayllar hələ də yüklənir",
+      "detail": "Qalan fayllar yüklənməyəcək.",
+      "close": "Dayandır və bağla"
+    },
+    "unsaved": {
+      "title": "Burada nəsə yadda saxlanmayıb",
+      "detail": "Vərəqi bağlasanız, itəcək.",
+      "close": "Sil və bağla"
+    },
+    "ending": {
+      "title": "Burada nəsə yadda saxlanmayıb",
+      "detail": "Tətbiqdən çıxsanız, itəcək.",
+      "close": "Sil və çıx"
+    }
+  }
+}

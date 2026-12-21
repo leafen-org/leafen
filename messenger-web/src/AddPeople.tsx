@@ -1,12 +1,15 @@
 // Adding people to a channel, as Slack's dialog: whom to add as chips in its
-// field, the workspace's people not in it suggested below. In an organization
+// field, the workspace's people not in it suggested below — as one types, those
+// who match in a list over the window, or that nobody does. Where people of
+// other organizations may come, a band at its foot says so. In an organization
 // of several workspaces (Slack's Grid) a line says only its people can be
 // added; right after a channel is made it carries Slack's "Skip for now".
 import { copyText } from "@leafen/shared-web/copyText";
 import { useEffect, useState, type KeyboardEvent } from "react";
 
-import { callMethod, list, type SlackAnswer } from "./api";
+import { callMethod, type SlackAnswer } from "./api";
 import type { ConversationNamed } from "./conversationsWire.generated";
+import { readEvery } from "./every";
 import { broadcast } from "./liveBus";
 import { Over } from "./Confirm";
 import { ShareWhy } from "./ShareWhy";
@@ -57,10 +60,10 @@ export function AddPeople(props: {
   useEffect(() => {
     if (!teams) return;
     let alive = true;
-    void Promise.all(teams.split(",").map((team) => callMethod("users.list", { team_id: team }))).then((answers) => {
+    void Promise.all(teams.split(",").map((team) => readEvery<{ id: string }>("users.list", "members", { team_id: team }))).then((answers) => {
       if (!alive) return;
       const ids = new Set<string>();
-      for (const answer of answers) for (const one of list<{ id: string }>(answer, "members") ?? []) ids.add(one.id);
+      for (const answer of answers) if (answer.ok) for (const one of answer.items) ids.add(one.id);
       setPlaced(ids);
     });
     return () => {
@@ -86,6 +89,8 @@ export function AddPeople(props: {
   const wanted = query.trim().toLowerCase();
   // An email no one here has is someone of another organization's.
   const outsider = props.outside && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wanted) && !chosen.some((one) => one.id === `email:${wanted}`) ? wanted : "";
+  // "{email} 초대", the address plain and the rest strong.
+  const inviteWords = t("connectOutsideRow", { email: "\u0000" }).split("\u0000");
   const suggested = props.people.filter(
     (person) => !props.members.includes(person.id) && !chosen.some((one) => one.id === person.id) && calledBy(person, wanted) && (!placed || placed.has(person.id)),
   ).slice(0, MOST_SUGGESTED);
@@ -227,7 +232,7 @@ export function AddPeople(props: {
   }
   return (
     <Over onClose={props.onClose}>
-      <div className="m-modal m-edit-dialog" role="dialog" aria-label={t("addPeople")} onClick={(event) => event.stopPropagation()}>
+      <div className="m-modal m-edit-dialog m-add-people" role="dialog" aria-label={t("addPeople")} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <div>
             <h2>{props.title ?? t("addPeopleTitle", { channel: `#${props.channel.name}` })}</h2>
@@ -238,39 +243,50 @@ export function AddPeople(props: {
           </button>
         </div>
         {props.org && <p className="m-add-only">{t("onlyAddFrom", { org: props.org })}</p>}
-        <div className="m-name-field m-chip-field">
-          {chosen.map((one) => (
-            <span key={one.id} className="m-chip">
-              <Avatar name={one.name} size={20} />
-              {one.name}
-              <button type="button" aria-label={t("close")} onClick={() => setChosen((now) => now.filter((other) => other.id !== one.id))}>
-                <I.Close size={14} />
-              </button>
-            </span>
-          ))}
-          <input autoFocus value={query} placeholder={chosen.length === 0 ? (props.placeholder ?? t("addPeopleExample")) : ""} onChange={(event) => setQuery(event.target.value)} onKeyDown={onKey} />
+        <div className="m-add-field">
+          <div className="m-name-field m-chip-field">
+            {chosen.map((one) => (
+              <span key={one.id} className="m-chip">
+                {one.id.startsWith("email:") ? <I.Send size={14} /> : <Avatar name={one.name} size={20} id={one.id} />}
+                {one.name}
+                <button type="button" aria-label={t("close")} onClick={() => setChosen((now) => now.filter((other) => other.id !== one.id))}>
+                  <I.Close size={14} />
+                </button>
+              </span>
+            ))}
+            <input autoFocus value={query} placeholder={chosen.length === 0 ? (props.placeholder ?? t("addPeopleExample")) : ""} onChange={(event) => setQuery(event.target.value)} onKeyDown={onKey} />
+          </div>
+          {wanted && (
+            <div className="m-add-found" role="listbox" aria-label={t("suggestions")} onMouseDown={(event) => event.preventDefault()}>
+              {suggested.map((person, at) => (
+                <button key={person.id} type="button" role="option" aria-selected={at === 0} onClick={() => take(person)}>
+                  <Avatar name={person.name} size={20} id={person.id} />
+                  <strong>{person.name}</strong>
+                </button>
+              ))}
+              {outsider && (
+                <button type="button" role="option" aria-selected={suggested.length === 0} onClick={() => take({ id: `email:${outsider}`, name: outsider })}>
+                  <I.Send size={16} />
+                  <span><strong>{inviteWords[0]}</strong>{outsider}<strong>{inviteWords[1]}</strong></span>
+                  <kbd>Enter</kbd>
+                </button>
+              )}
+              {suggested.length === 0 && !outsider && <p>{t(props.outside ? "addPeopleNoMatch" : "searchNoOffer")}</p>}
+            </div>
+          )}
         </div>
-        {outsider && (
-          <button type="button" className="m-suggested m-outside-row" onClick={() => take({ id: `email:${outsider}`, name: outsider })}>
-            <I.Send size={16} />
-            <strong>{t("connectOutsideRow", { email: outsider })}</strong>
-          </button>
-        )}
-        {suggested.length > 0 && <p className="m-field-label">{t("suggestions")}</p>}
-        {suggested.map((person) => (
+        {!wanted && suggested.length > 0 && <p className="m-field-label">{t("suggestions")}</p>}
+        {/* Their list scrolls in itself: the field and the buttons stay in sight. */}
+        {!wanted && suggested.length > 0 && <div className="m-suggestions">{suggested.map((person) => (
           <div key={person.id} className="m-suggested">
             <Avatar name={person.name} size={20} id={person.id} />
             <strong>{person.name}</strong>
-            <button
-              type="button"
-              className="m-icon-button"
-              aria-label={t("add")}
-              onClick={() => take(person)}
-            >
+            <button type="button" className="m-icon-button" aria-label={t("add")} onClick={() => take(person)}>
               <I.Plus size={18} />
             </button>
           </div>
-        ))}
+        ))}</div>}
+        {!wanted && chosen.some((one) => one.id.startsWith("email:")) && <p className="m-add-hint">{t("addPeopleByName")}</p>}
         {props.more && <button type="button" className="m-link-button m-add-more" onClick={props.more.run}>{props.more.words}</button>}
         {why && <ShareWhy t={t} why={why} />}
         <div className="m-modal-buttons">
@@ -280,6 +296,12 @@ export function AddPeople(props: {
             <button type="button" className="m-green" disabled={chosen.length === 0 || going} onClick={() => void add()}>{t("add")}</button>
           )}
         </div>
+        {props.outside && (
+          <div className="m-add-outside">
+            <span aria-hidden="true">💡</span>
+            <p><strong>{t("addOutsideAsk")}</strong> {t("addOutsideHow")}</p>
+          </div>
+        )}
       </div>
     </Over>
   );

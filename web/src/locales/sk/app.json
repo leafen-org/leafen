@@ -20,6 +20,8 @@
     "moveToApplications": "Vyšiel Leafen {{version}}. Leafen spustený z diskového obrazu alebo z miesta stiahnutia sa nedokáže sám aktualizovať: presuňte ho do priečinka Aplikácie a znova ho otvorte.",
     "insideZip": "Vyšla verzia Leafen {{version}}. Leafen spustený priamo zo zipu sa nedokáže sám aktualizovať: rozbaľte zip a potom otvorte Leafen z rozbaleného priečinka.",
     "folderLocked": "Vyšiel Leafen {{version}}. Tento používateľ nemôže zmeniť priečinok, v ktorom je Leafen, preto stiahnite novú verziu a nahraďte ju.",
+    "byHand": "Vyšla verzia Leafen {{version}}. Stiahnite si ju zo stránky na stiahnutie a nainštalujte ju.",
+    "byHandSecurity": "Vyšla bezpečnostná aktualizácia Leafen {{version}}. Stiahnite si ju zo stránky na stiahnutie a nainštalujte ju.",
     "update": "Aktualizovať",
     "serverNewer": "Tento server používa Leafen {{version}}. Aktualizujte aplikáciu, aby ste mohli využívať jeho nové funkcie a odkazy.",
     "serverNewerHere": "Tento server používa verziu Leafen {{version}}, ktorá je novšia ako táto aplikácia. Aktualizácia aplikácie môže otvoriť túto adresu.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} je iný server Leafenu. Zadajte novú adresu tohto servera.",
         "unproven": "{{host}} nepreukázal, že je to tento server, takže táto karta tam nič neodoslala. Overte adresu u správcu.",
         "locked": "Zmeny uzamknuté vašou prístupovou frázou na tomto zariadení sa nedajú preniesť na {{host}}. Ak ich chcete preniesť, najprv ich odomknite; alebo stlačte znova a pokračujte bez nich.",
-        "services": "Súbory zmenené offline v tomto prehliadači ešte nie sú na serveri. Zostanú na tejto adrese a nedajú sa preniesť na {{host}}. Stlačte znova, ak chcete pokračovať bez nich.",
+        "services": "Niečo, čo v tomto prehliadači zostalo v službách Messenger, Drive alebo Office, ešte nie je na serveri. Zostáva na tejto adrese a nemôže ísť s vami na {{host}}. Stlačte znova, ak chcete pokračovať bez neho.",
+        "servicesUnknown": "Úložisko tohto prehliadača neodpovedalo, takže sa nedalo overiť, či niečo, čo tu v službách Messenger, Drive alebo Office zostalo, ešte nie je na serveri. Také veci zostanú na tejto adrese a nemôžu sa presunúť na {{host}}. Stlačte znova, ak chcete pokračovať bez nich.",
         "unsent": "Niektoré zmeny z tejto karty ešte nedorazili na {{host}}. Skúste to znova; dovtedy zostanú v tejto karte.",
         "failed": "Nepodarilo sa otvoriť túto stránku na {{host}}. Skúste to znova."
       }

@@ -160,6 +160,7 @@
     "access": "In die gekose werkruimtes kan dit alles doen wat jy kan, namens jou: lees, wysig en, as jy 'n administrateur is, bestuur. Werkruimtes wat jy nie kies nie, bly verborge.",
     "agentAccess": "Dit tree as jy op, met alles wat jy in Leafen kan doen, in al jou werkruimtes — lees, wysig en, as jy ’n administrateur is, bestuur — jou naam op alles wat dit verander. Jy kan dit enige tyd in Leafen se instellings ontkoppel.",
     "agentAccessGuest": "Dit werk as jy, ’n gas hier: net op die bladsye wat met jou gedeel is, en lees en wysig so ver as wat jy mag; jou naam staan op wat dit verander. Jy kan dit enige tyd in Leafen se instellings ontkoppel.",
+    "agentAccessNoWorkspace": "Dit tree as jy op, met wat jy in Leafen kan doen. Jy is nog in geen werkruimte nie, so dit bereik geen bladsy nie: in die skyf en die boodskapper lees en wysig dit net wat jy kan sien, met jou naam op wat dit verander. Jy kan dit enige tyd in Leafen se instellings ontkoppel.",
     "agentMessenger": "In Messenger skryf die agent in jou naam, ook in kanale met gaste of wat aan Slack gekoppel is.",
     "agentRefusedGuest": "Jy is ’n gas hier, en die organisasie wat bladsye met jou gedeel het, het gaste se agente afgeskakel, so ’n agent van jou kan nie koppel nie. ’n Administrateur daar kan hulle weer aanskakel.",
     "workspacesLegend": "Werkruimtes om te verbind",
@@ -175,7 +176,7 @@
     "waitingFull": "Te veel goedgekeurde verbindings wag nog vir hul agente. Probeer oor 'n paar minute weer.",
     "appTitle": "Keur app goed",
     "appAccess": {
-      "read": "Dit kan bladsye, databasisse en kommentaar in die gekose werkruimtes lees, namens jou.",
+      "read": "Dit kan bladsye, databasisse, opmerkings en lêers in die gekose werkruimtes namens jou lees.",
       "content": "Dit kan bladsye, blokke, kommentaar, lêers en databasisrye in die gekose werkruimtes lees en wysig, namens jou.",
       "structure": "Dit kan ook databasisse, aansigte, outomatiserings, die sybalk en deling in die gekose werkruimtes verander, namens jou.",
       "admin": "Dit kan ook lede en instellings van die gekose werkruimtes bestuur, namens jou."
@@ -307,6 +308,8 @@
   "invitationWorking": "Sluit tans aan…",
   "invitationHaveAccount": "Ek het al 'n rekening hier",
   "invitationSignIn": "Hierdie uitnodiging se e-pos het reeds ’n rekening hier. Meld aan, en die uitnodiging is joune.",
+  "invitationAddressUsed": "’n Rekening hier gebruik al hierdie e-pos. As dit joune is, meld aan.",
+  "invitationJoinAsNew": "Nie my rekening — sluit nuut aan",
   "deviceOwnerButton": "Meld aan as toesteleienaar",
   "deviceOwnerHelp": "Touch ID, Face ID of die toestel se wagwoord wys dat jy die eienaar van hierdie toestel is.",
   "deviceOwnerHelpWindows": "Windows Hello of jou Windows-wagwoord wys dat jy die eienaar van hierdie toestel is.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Hierdie skakel teken ’n toestel in",
     "deviceBody": "Dit is ’n eenmalige skakel wat een toestel by ’n rekening laat inteken. Hierdie blaaier is reeds as {{account}} ingeteken, so dit is nie hier gebruik nie. Maak dit oop op die toestel wat moet inteken, of in ’n ander blaaier of ’n privaat venster.",
     "deviceBodyApp": "Dit is ’n eenmalige skakel wat een toestel by ’n rekening laat inteken. Hierdie app is reeds as {{account}} ingeteken, so dit is nie hier gebruik nie. Maak dit oop op die toestel wat moet inteken, of in ’n blaaier se privaat venster.",
+    "addressUsedTitle": "’n Ander rekening gebruik dié uitnodiging se e-pos",
+    "addressUsedBody": "As daardie rekening joune is, meld by daardie rekening aan om die uitnodiging te aanvaar. As dit nie joune is nie, kan jy dit as {{account}} aanvaar, wat nou hier aangemeld is.",
+    "takeHere": "Aanvaar met hierdie rekening",
     "copy": "Kopieer skakel",
     "close": "Sluit",
     "copied": "Skakel gekopieer"

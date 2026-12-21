@@ -208,7 +208,7 @@ func databaseRowValuesChange(
 		return contentGraphMutationPreparation{}, err
 	}
 	if asRead {
-		if err := databaseRowValuesAsRead(txApp, current, read.Expected); err != nil {
+		if err := databaseRowValuesAsRead(txApp, userID, current, read.Expected); err != nil {
 			return contentGraphMutationPreparation{}, err
 		}
 	}

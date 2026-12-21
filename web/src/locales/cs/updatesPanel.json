@@ -191,6 +191,10 @@
     "acknowledge": "Potvrdit",
     "deadlineAcknowledged": "Potvrzeno",
     "acknowledgeFailed": "Nepodařilo se potvrdit. Zkuste to znovu.",
+    "appCallsLost_one": "{{count}} volání nikdy neproběhlo",
+    "appCallsLost_few": "{{count}} volání nikdy neproběhla",
+    "appCallsLost_many": "{{count}} volání nikdy neproběhlo",
+    "appCallsLost_other": "{{count}} volání nikdy neproběhlo",
     "addressFixes": "Zůstanete přihlášeni. Aktualizujte na novou adresu: {{list}}",
     "quickAddressCut": "Odpojeno: zařízení a telefony přihlášené na staré adrese, pozvánky a odkazy na stránky odeslané s ní a externí agenti. Pošlete lidem novou adresu a těm bez hesla kód zařízení ze Server → Uživatelé; agenti se znovu připojí. Pevná adresa zvolená v Server → Přístup zvenčí zůstává stejná i po restartech.",
     "permissionRoles": {
@@ -309,6 +313,7 @@
       "signInReturn": "Přihlášení pomocí <page>{{title}}</page> vyžaduje, aby bylo u poskytovatele přidáno nové URI přesměrování serveru: do té doby přihlášení probíhají přes starou adresu",
       "appRevoked": "Aplikace <page>{{title}}</page> byla odvolána svým katalogem a zastavena",
       "appStopped": "Aplikace <page>{{title}}</page> opakovaně překračovala svůj rozpočet, a byla proto zastavena",
+      "appCallsLost": "Stránka <page>{{title}}</page> byla na týden zastavena, takže webhooková volání, která přijala, se nikdy neprovedla a byla vymazána.",
       "appNotice": "Aplikace <page>{{title}}</page> vám poslala oznámení",
       "system": "<page>{{title}}</page>",
       "appRequest": "Někdo požádal o aplikaci <page>{{title}}</page>",

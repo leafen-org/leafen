@@ -1,3 +1,4 @@
+import type { ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import { pushRoute, replaceRoute, routeInfoFromPath } from "@/lib/router";
 
 // The server management page: the server's own administration — its
@@ -5,8 +6,9 @@ import { pushRoute, replaceRoute, routeInfoFromPath } from "@/lib/router";
 // the rest — on one page of its own at /server, apart from every app's
 // settings. It is the server's, not the pages': sign-in and an account's
 // life (suspended, restored, deleted) are one per server for every app, so
-// they are managed here once. Each service on the server has one summary
-// line in its services, the same shape for each; what is inside a service —
+// they are managed here once. Each service on the server and each app
+// installed has one line in its apps ("앱 관리"), the same shape for each;
+// what is inside a service —
 // its workspaces, their pages and files, which apps an organization uses —
 // is that service's own administrators', in its own settings. This file
 // holds its address, its sections and who sees which of them; the server's
@@ -17,7 +19,7 @@ export const SERVER_ADMIN_PATH = "/server";
 
 /** The page's sections, in its list's order. */
 export const SERVER_ADMIN_SECTIONS = [
-  "server-general", "server-services", "server-users", "server-sso", "server-managed", "server-apps", "server-audit", "server-email",
+  "server-general", "server-apps", "server-users", "server-sso", "server-managed", "server-audit", "server-email",
   "server-providers", "server-tunnel", "server-map", "server-updates", "server-data", "server-standby", "server-restore",
 ] as const;
 export type ServerAdminSection = typeof SERVER_ADMIN_SECTIONS[number];
@@ -29,8 +31,6 @@ export const SERVER_ADMIN_LINE = "server-admin";
 export type ServerAdminAccess = {
   /** The person administers the server. */
   administrator: boolean;
-  /** The server has the app platform, or says why it has none (a certified build has none). */
-  appPlatform: boolean;
   /** The server has the organization module, whose managed users the page manages. */
   managedUsers?: boolean;
   /** The server has the organization module, whose single sign-on section the page holds. */
@@ -49,8 +49,8 @@ export function serverAdminSections(access: ServerAdminAccess): ServerAdminSecti
     if (!access.ssoAdministrator || !access.ssoConnections) return [];
     return SERVER_ADMIN_SECTIONS.filter((section) => section === "server-sso" || (section === "server-managed" && access.managedUsers === true));
   }
-  return SERVER_ADMIN_SECTIONS.filter((section) => (section !== "server-apps" || access.appPlatform)
-    && (section !== "server-managed" || access.managedUsers === true) && (section !== "server-sso" || access.ssoConnections === true));
+  return SERVER_ADMIN_SECTIONS.filter((section) => (section !== "server-managed" || access.managedUsers === true)
+    && (section !== "server-sso" || access.ssoConnections === true));
 }
 
 // A section's item, as the page names it in English, where that isn't the
@@ -60,6 +60,8 @@ const SERVER_ITEM_NAMES: Record<string, ServerAdminSection> = {
   backups: "server-data", "email-delivery": "server-email", "sign-up-and-login": "server-providers",
   "access-from-outside": "server-tunnel", "audit-log": "server-audit", "standby-server": "server-standby",
   "restore-and-move": "server-restore", "app-catalog": "server-apps",
+  // The page's former section of the server's services, now among its apps ("앱 관리").
+  services: "server-apps", "server-services": "server-apps",
 };
 
 /**
@@ -93,7 +95,7 @@ export function isServerAdminSection(section: string): section is ServerAdminSec
 /** The data section's part that holds the moves stuck going back, which their notice opens at (internal/app/undo_holds.go). */
 export const HELD_MOVES_PART = "held-undos";
 
-/** Where the page opens: a section, at a part of it, a catalog app's review or an installed app's row in its apps. */
+/** Where the page opens: a section, at a part of it, a catalog app's review or an installed app's details in its apps. */
 export type ServerAdminPlace = {
   section: string;
   part?: string;
@@ -106,6 +108,18 @@ export type ServerAdminPlace = {
   /** Rows lit as it opens, by title, as the settings search's found row is. */
   lit?: string[];
 };
+
+/**
+ * Where "앱 관리" opens for a place of the page: the tab its part names —
+ * "installed", "browse" (the app market), "updates" —, the market of the page
+ * plugins ("plugins", as a page plugin's "not installed" notice opens it), an
+ * installed app's details or a catalog's plugin to review.
+ */
+export function manageAppsPlaceOf(place: ServerAdminPlace): ManageAppsPlace {
+  const tab = place.part === "browse" || place.part === "updates" ? place.part : "installed";
+  return { tab, ...(place.part === "plugins" ? { plugins: true } : {}), ...(place.appRow ? { app: place.appRow } : {}),
+    ...(place.appInstall ? { install: place.appInstall } : {}) };
+}
 
 /** The page's address for a place on it; its general section is the page's own address. */
 export function serverAdminHref(place: ServerAdminPlace): string {

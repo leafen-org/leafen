@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-customers",
+  "methods": [
+    { "goName": "customersGet", "tsName": "get", "name": "customers.get", "http": { "method": "GET", "path": "/drive/admin/directory/v1/customers/{customerKey}" }, "answer": "Customer" },
+    { "goName": "customersPatch", "tsName": "patch", "name": "customers.patch", "http": { "method": "PATCH", "path": "/drive/admin/directory/v1/customers/{customerKey}" }, "request": "CustomerChange", "answer": "Customer" },
+    { "goName": "customersUpdate", "tsName": "update", "name": "customers.update", "http": { "method": "PUT", "path": "/drive/admin/directory/v1/customers/{customerKey}" }, "request": "CustomerChange", "answer": "Customer" }
+  ],
+  "records": [
+    {
+      "goName": "customerWire",
+      "tsName": "Customer",
+      "about": "The organization, as Google's Directory API answers its customer, named as the\nperson asking reads the server's name. Its fields, and its postal address's, are\nin the order the answer writes them, by name.",
+      "fields": [
+        { "goName": "CustomerCreationTime", "jsonName": "customerCreationTime", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#customer\"" },
+        { "goName": "PostalAddress", "jsonName": "postalAddress", "goType": "customerPostalAddressWire", "tsType": "CustomerPostalAddress" }
+      ]
+    },
+    {
+      "goName": "customerPostalAddressWire",
+      "tsName": "CustomerPostalAddress",
+      "fields": [
+        { "goName": "OrganizationName", "jsonName": "organizationName", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "customerChangeWire",
+      "tsName": "CustomerChange",
+      "about": "What a change of the organization writes: of Google's customer, only its\nname is the directory's to change, which is the server's.",
+      "fields": [
+        { "goName": "PostalAddress", "jsonName": "postalAddress", "goType": "*customerPostalAddressChangeWire", "tsType": "CustomerPostalAddressChange", "optional": true }
+      ]
+    },
+    {
+      "goName": "customerPostalAddressChangeWire",
+      "tsName": "CustomerPostalAddressChange",
+      "fields": [
+        { "goName": "OrganizationName", "jsonName": "organizationName", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    }
+  ]
+}

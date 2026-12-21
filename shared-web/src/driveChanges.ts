@@ -5,10 +5,13 @@
 // reads the changes list as the person from where it last read it. A socket
 // opened again, or the page shown again, is told so too, for what changed
 // while it wasn't open.
+import type { Change, ChangeList, StartPageToken } from "./changesWire.generated";
 import { hearServer } from "./openOnServer";
 
-export type DriveChange<F> = { changeType: "file" | "drive"; fileId?: string; driveId?: string; removed: boolean; file?: F };
-type ChangeList<F> = { changes: DriveChange<F>[]; nextPageToken?: string; newStartPageToken?: string };
+/** A change as the drive's contract has it (contracts/drive-changes-wire.json), with the fields read of it: its file's as asked. */
+export type DriveChange<F> = Pick<Change<F>, "changeType" | "fileId" | "driveId" | "removed" | "file">;
+/** A page of them. */
+type ChangePage<F> = Pick<ChangeList<F>, "nextPageToken" | "newStartPageToken"> & { changes: DriveChange<F>[] };
 
 /**
  * Whether something went out of the person's reach among them — deleted, out
@@ -30,7 +33,7 @@ export type DriveGet = <T>(path: string) => Promise<T>;
 export function followDriveChanges<F>(get: DriveGet, fields: string, told: (changes: DriveChange<F>[]) => void, terms: Record<string, string> = {}): () => void {
   let token: string | null = null;
   let reading = false, again = false, stopped = false;
-  const read = (pageToken: string) => get<ChangeList<F>>(`/drive/v3/changes?${new URLSearchParams({
+  const read = (pageToken: string) => get<ChangePage<F>>(`/drive/v3/changes?${new URLSearchParams({
     pageToken, pageSize: "1000", includeRemoved: "true", includeItemsFromAllDrives: "true", supportsAllDrives: "true", ...terms,
     fields: `nextPageToken,newStartPageToken,changes(changeType,fileId,driveId,removed,file(${fields}))`,
   })}`);
@@ -38,7 +41,7 @@ export function followDriveChanges<F>(get: DriveGet, fields: string, told: (chan
     if (reading) return void (again = true);
     reading = true;
     try {
-      if (!token) token = (await get<{ startPageToken: string }>("/drive/v3/changes/startPageToken")).startPageToken;
+      if (!token) token = (await get<Pick<StartPageToken, "startPageToken">>("/drive/v3/changes/startPageToken")).startPageToken;
       else {
         const all: DriveChange<F>[] = [];
         for (let at: string | undefined = token; at && !stopped;) {

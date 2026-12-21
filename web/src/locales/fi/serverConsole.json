@@ -21,8 +21,7 @@
     "tunnel": "Käyttö ulkopuolelta",
     "general": "Yleiset",
     "standby": "Varapalvelin",
-    "restore": "Palauta ja siirrä",
-    "services": "Palvelut"
+    "restore": "Palauta ja siirrä"
   },
   "page": {
     "title": "Palvelimen ylläpito",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Syötä palveluntarjoajasi asiakastunnus",
     "oidcSecretRequired": "Syötä palveluntarjoajasi asiakassalaisuus",
     "oidcScopesRequired": "Sisällytä laajuuksiin openid välilyönnillä erotettuna",
-    "issuerRequired": "Syötä palveluntarjoajasi osoite, esimerkiksi https://login.example.com."
+    "issuerRequired": "Syötä palveluntarjoajasi osoite, esimerkiksi https://login.example.com.",
+    "connections": "Yrityksen kirjautuminen",
+    "connectionsRow": "OIDC- ja SAML-kirjautuminen",
+    "connectionsHelp": "Kirjautuminen yrityksen oman tunnistetietojen toimittajan kautta määritetään SSO-yhteydessä.",
+    "connectionsOpen": "Avaa SSO-yhteydet"
   },
   "users": {
     "title": "Palvelimen käyttäjät",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Päivitä Leafen-sovellus automaattisesti",
     "appAutoUpdateHelp": "Lataa uudemman version taustalla, varmistaa, kuka sen on tehnyt, ja vaihtaa siihen, kun sovellus käynnistetään uudelleen. Tiedoista säilytetään kopio, ja käynnistymättä jäävä versio palautetaan edelliseen versioon.",
     "appAutoUpdateManaged": "Organisaatiosi on poistanut tämän sovelluksen päivityksen käytöstä (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Kerro minulle uusista versioista",
+    "appUpdateNoticeHelp": "Ilmoittaa, kun uudempi versio on julkaistu. Asennat sen itse.",
     "meta": "Tämän palvelimen versio ja uusien versioiden tarkistaminen.",
     "currentTitle": "Nykyinen versio",
     "securityBand": "Tietoturvapäivitys {{version}} on julkaistu. Päivitä tämä palvelin.",
@@ -624,6 +629,7 @@
     "title": "Palvelun tiedot",
     "meta": "Jokainen palvelu säilyttää tietonsa omassa tiedostossaan. Yhden palvelun tiedot voidaan palauttaa varmuuskopiosta erikseen, samalla kun muu palvelin pysyy ennallaan.",
     "open": "Avattiin normaalisti palvelimen käynnistyessä.",
+    "damaged": "Avattiin, mutta palvelimen käynnistymisen jälkeen tehty tarkistus havaitsi sen vioittuneen. Vioittuneessa osassa olevaa sisältöä ei voi avata tai tallentaa. Palauta se ennen vioittumista tehdystä varmuuskopiosta.",
     "maintenance": "Huoltotilassa; muu palvelin toimii tavalliseen tapaan. {{reason}}",
     "reason": {
       "no-room": "Palvelimen levyllä ei ollut tarpeeksi tilaa tietojen päivittämiseen tähän versioon.",
@@ -645,20 +651,29 @@
       "app": "{{app}}-sovellus"
     }
   },
+  "damage": {
+    "title": "Vioittuneet datatiedostot",
+    "notice": "Palvelimen tietoihin kuuluva tiedosto on vioittunut: {{files}}. Vioittuneessa osassa olevaa sisältöä ei voi avata tai tallentaa.",
+    "open": "Palauta ja siirrä",
+    "documents": "Tiedosto, jossa ovat palvelimen käyttäjätilit, asetukset ja sivut. Vioittuneessa osassa olevaa sisältöä ei voi avata tai tallentaa; muu osa toimii kuten ennenkin. Palauta palvelin ennen vioittumista tehdystä varmuuskopiosta.",
+    "service": "Tiedosto, jossa ovat {{service}}-palvelun tiedot. Vioittuneessa osassa olevaa sisältöä ei voi avata tai tallentaa; muu osa toimii kuten ennenkin. Vain tämän palvelun tiedot voidaan palauttaa ennen vioittumista tehdystä varmuuskopiosta (Palvelun tiedot).",
+    "log": "Tiedosto, joka sisältää palvelimen pyyntölokin. Siinä ei ole sivujen tai palvelujen tietoja, eikä se ole mukana varmuuskopioissa. Kun palvelin on pysäytetty, tiedoston siirtäminen pois datakansiosta saa seuraavan käynnistyksen luomaan uuden.",
+    "found": "SQLiten tarkistus löysi: {{found}}"
+  },
   "apps": {
     "title": "Sovellukset",
-    "meta": "Selaa ja asenna sovelluksia Leafenistä ja tämän palvelimen luottamista luetteloista sekä hallinnoi tälle palvelimelle asennettuja sovelluksia yhdestä paikasta. Sovellus pääsee ihmisten tietoihin ja ulkoisiin osoitteisiin vain hyväksymiesi käyttöoikeuksien rajoissa.",
     "installFile": "Asenna tiedostosta",
-    "empty": "Ei asennettuja sovelluksia",
     "loading": "Ladataan sovelluksia…",
     "more": "Näytä enemmän",
     "readFailed": "Sovelluksia ei voitu lukea",
+    "readFailed_plugin": "Liitännäisiä ei voitu lukea",
     "uploadFailed": "Sovellustiedostoa ei voitu lukea.",
     "unsignedRefused": "Tämä palvelin asentaa vain allekirjoitettuja sovelluksia, joten se ei ottanut tätä tiedostoa vastaan. Jos haluat asentaa sen, ota käyttöön ”Salli allekirjoittamattomat sovellustiedostot” alla olevista sovelluskäytännöistä.",
     "packageTooLarge": "Tämä sovellustiedosto on suurempi kuin suurin tämän palvelimen vastaanottama sovellustiedosto.",
-    "workerModuleTooLarge": "Yksi tämän sovelluksen worker-moduuleista on suurempi kuin {{limit}}, joka on suurin Leafenin suorittama koko. Sovelluksen tekijän on pienennettävä sitä ennen kuin se voidaan asentaa.",
+    "workerModuleTooLarge": "Yksi tämän liitännäisen worker-moduuleista on suurempi kuin {{limit}}, joka on suurin koko, jonka Leafen suorittaa. Liitännäisen tekijän on pienennettävä se ennen kuin liitännäisen voi asentaa.",
     "uploadRefused": "Leafen hylkäsi sovellustiedoston: jokin siinä ei ole kelvollista. Suorita sen kansiossa leafen app validate, niin näet, mistä on kyse.",
     "changeFailed": "Sovellusta ei voitu muuttaa",
+    "changeFailed_plugin": "Liitännäistä ei voitu muuttaa",
     "saved": "Tallennettu",
     "version": "Versio {{version}}",
     "by": "Tekijä: {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "organisaation ulkopuoliset työtilat",
     "remove": "Poista",
     "removeConfirmTitle": "Poistetaanko {{name}}?",
+    "removeConfirmTitle_plugin": "Poistetaanko {{name}}?",
     "removeConfirmBody": "Se pysähtyy tällä palvelimella ja poistuu luettelosta.",
     "review": {
       "title": "Asenna {{name}}",
@@ -854,7 +870,7 @@
       "fullscreen": "Koko näyttö"
     },
     "removal": {
-      "intro": "Sovelluksen tiedot:",
+      "intro": "Liitännäisen tiedot:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} sivu",
       "pagesCount_other": "{{count}} sivua",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} henkilöä",
       "held": "säilyttämismääräyksen alainen",
       "legalHold": "Säilyttämismääräys pitää tämän datan, joten sitä ei voi siirtää roskakoriin; se säilytetään tavallisina työtiloina.",
-      "trash_one": "Siirrä sovellus ja sen tiedot roskakoriin (poistetaan lopullisesti {{count}} päivän kuluttua)",
-      "trash_other": "Siirrä sovellus ja sen tiedot roskakoriin (poistetaan lopullisesti {{count}} päivän kuluttua)",
+      "trash_one": "Siirrä liitännäinen ja sen tiedot roskakoriin (poistetaan lopullisesti {{count}} päivän kuluttua)",
+      "trash_other": "Siirrä liitännäinen ja sen tiedot roskakoriin (poistetaan lopullisesti {{count}} päivän kuluttua)",
       "keep": "Säilytä tiedot tavallisina työtiloina",
       "exportButton": "Vie"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Tämä palvelin ei voi avata tallennettua arvoa (se on salattu toisella avaimella, esimerkiksi muualle tehdyn palautuksen jälkeen). Anna arvo uudelleen.",
       "open": "Salaisuudet",
       "meta": "Kun sovellus yhdistää alla oleviin osoitteisiin, palvelin täyttää arvon. Sovellus ei näe sitä; tässä näkyvät vain neljä viimeistä merkkiä.",
+      "meta_plugin": "Kun liitännäinen yhdistää alla oleviin osoitteisiin, tämä palvelin täyttää arvon. Liitännäinen ei näe sitä, ja tässä näytetään vain sen neljä viimeistä merkkiä.",
       "set": "Asetettu · päättyy {{last4}}",
       "empty": "Ei määritetty",
       "usedBy": "käytössä: {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Ei vielä salaisuutta: luo sellainen, jotta kutsut hyväksytään",
       "waiting_one": "{{count}} kutsu odottaa",
       "waiting_other": "{{count}} kutsua odottaa",
+      "waitingStopped_one": "{{count}} kutsu odottaa, että sovellus kytketään uudelleen päälle",
+      "waitingStopped_other": "{{count}} kutsua odottaa, että sovellus kytketään uudelleen päälle",
+      "failed_one": "{{count}} kutsu epäonnistui viimeisten 7 päivän aikana: {{reason}}",
+      "failed_other": "{{count}} kutsua epäonnistui viimeisten 7 päivän aikana. Viimeisin: {{reason}}",
       "last": "viimeksi {{date}}",
       "make": "Luo salaisuus",
       "remake": "Korvaa salaisuus",
@@ -939,7 +960,7 @@
       "events": "Suoritukset muutoksista",
       "whereEmpty": "{{property}} on tyhjä",
       "whereNotEmpty": "{{property}} ei ole tyhjä",
-      "none": "Tällä sovelluksella ei ole aikatauluja tai muutoskäynnistimiä.",
+      "none": "Tällä liitännäisellä ei ole ajastuksia tai muutoksen käynnistimiä",
       "runs": "Viimeisimmät suoritukset",
       "noRuns": "Ei vielä suorituksia.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "Valmis",
         "failed": "Epäonnistunut",
         "running": "Käynnissä",
-        "halted": "päättyi, kun sovellus pysäytettiin"
+        "halted": "Päättyi, kun liitännäinen pysäytettiin"
       },
       "failure": {
         "serverRestarted": "Päättyi, kun palvelin käynnistettiin uudelleen.",
         "pastLimit": "Ylitti aikarajan {{limit}}.",
         "busy": "Sovellus oli liian varattu suorittaakseen tämän.",
+        "busy_plugin": "Liitännäinen oli liian kiireinen suorittamaan tämän",
         "outputTooLarge_one": "Tulos ylitti {{bytes}} tavun rajan.",
         "outputTooLarge_other": "Tulos ylitti {{bytes}} tavun rajan.",
         "workerStopped": "Sovelluksen suorittaja pysähtyi ennen valmistumista.",
+        "workerStopped_plugin": "Liitännäisen suorittaja pysähtyi ennen valmistumista",
         "moduleTooLarge": "Sovelluksen worker-moduuli on suurempi kuin {{limit}}, joka on suurin Leafenin suorittama koko",
+        "moduleTooLarge_plugin": "Liitännäisen worker-moduuli on suurempi kuin {{limit}}, joka on suurin koko, jonka Leafen suorittaa",
         "moduleNotLoaded": "Leafen ei voinut avata sovelluksen worker-moduulia",
-        "other": "Sovellus ei saanut tätä valmiiksi."
+        "moduleNotLoaded_plugin": "Liitännäisen worker-moduulia ei voitu avata",
+        "other": "Sovellus ei saanut tätä valmiiksi.",
+        "other_plugin": "Liitännäinen ei saanut tätä valmiiksi"
       },
       "longRuns": "Pitkäkestoiset workerit",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} peräkkäinen epäonnistuminen",
       "restarts_other": "{{count}} peräkkäistä epäonnistumista",
       "approvals": "Hyväksynnät",
-      "screen": "sovelluksen näyttö",
+      "screen": "liitännäisen näyttö",
       "forHour": "tunnin ajan",
       "allowance": "{{person}} salli {{action}} kohteessa {{way}} {{date}} asti",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} poistanut käytöstä",
       "zone": {
         "label": "Aikavyöhyke",
-        "default": "Sovelluksen oletus ({{zone}})",
+        "default": "Liitännäisen oletus ({{zone}})",
         "server": "Palvelimen aika ({{offset}})",
         "eachPerson": "kunkin henkilön oma aikavyöhyke"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Vieraat",
       "title": "{{name}}: vieraat",
-      "body_one": "Sovelluksen käyttäjät voivat luoda linkin, jonka kautta kuka tahansa pääsee sisään kirjautumatta. Jokaiseen huoneeseen mahtuu enintään {{count}} vieras. Vieraat käyttävät vain kyseistä huonetta ja sovelluksen väliaikaista tallennustilaa eivätkä näe mitään tietoja.",
-      "body_other": "Sovelluksen käyttäjät voivat luoda linkin, jonka kautta kuka tahansa pääsee sisään kirjautumatta. Jokaiseen huoneeseen mahtuu enintään {{count}} vierasta. Vieraat käyttävät vain kyseistä huonetta ja sovelluksen väliaikaista tallennustilaa eivätkä näe mitään tietoja.",
+      "body_one": "Liitännäistä käyttävät ihmiset voivat luoda linkin, jonka kautta kuka tahansa pääsee sisään kirjautumatta. Kussakin huoneessa on enintään {{count}} vieras. Vieraat käyttävät vain tuota huonetta ja liitännäisen väliaikaista tallennustilaa, eivätkä näe mitään tietoja.",
+      "body_other": "Liitännäistä käyttävät ihmiset voivat luoda linkin, jonka kautta kuka tahansa pääsee sisään kirjautumatta. Kussakin huoneessa on enintään {{count}} vierasta. Vieraat käyttävät vain tuota huonetta ja liitännäisen väliaikaista tallennustilaa, eivätkä näe mitään tietoja.",
       "enabled": "Salli ihmisten luoda vieraslinkkejä",
       "enabledBody": "Oletuksena pois päältä. Kun sen poistaa käytöstä, kaikkien vieraiden istunnot päättyvät heti.",
       "links": "Avoimet linkit",
@@ -1060,7 +1086,7 @@
         "installed": "Asennettu",
         "needsLeafen": "Vaatii Leafenin {{version}}"
       },
-      "fetchFailed": "Sovellusta ei voitu hakea luettelosta"
+      "fetchFailed": "Liitännäistä ei voitu hakea luettelosta"
     },
     "catalogs": {
       "title": "Sovellusluettelot",
@@ -1097,18 +1123,18 @@
       "invalid": "Luetteloa ei voi lukea tai se ei vastaa avainta. Tarkista avain ja osoite.",
       "refreshFailed": "Luettelon päivittäminen epäonnistui"
     },
-    "pausedBudget": "Pysäytetty, koska Leafeniä kutsuttiin liian usein liian pitkään. Ota se uudelleen käyttöön, kun sovellus on korjattu.",
+    "pausedBudget": "Pysäytetty, koska Leafeniä kutsuttiin liian usein ja liian kauan. Ota se uudelleen käyttöön, kun liitännäinen on korjattu.",
     "usage": {
       "open": "Käyttö",
       "title": "{{name}} – käyttö",
-      "body": "Viimeiset 24 tuntia. Leafenin kutsut tulevat sovelluksen näytöltä, sen workereilta ja sen työkaluja käyttäviltä palvelijoilta.",
+      "body": "Viimeiset 24 tuntia. Leafen-kutsut tulevat liitännäisen näytöltä, sen workereilta ja sen työkaluja käyttäviltä palvelijoilta.",
       "calls": "Leafenin kutsut",
       "reads": "Luvut",
       "writes": "Kirjoitukset",
       "delayed": "Rajoitettu",
       "refused": "Hylätty rajan ylityksen vuoksi",
       "limit": "Raja",
-      "limitValue": "{{callsText}} ja {{writesText}} minuutissa kutakin henkilöä kohden sekä saman verran sovellukselle itselleen",
+      "limitValue": "{{callsText}} ja {{writesText}} minuutissa kutakin henkilöä kohden, ja saman verran liitännäiselle itselleen",
       "callsCount_one": "{{count}} kutsu",
       "callsCount_other": "{{count}} kutsua",
       "writesCount_one": "{{count}} kirjoitus",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Pyyntöjä minuutissa henkilöä kohden",
       "endpointConcurrent": "Pyyntöjä yhtä aikaa",
       "endpointPersonStorage": "Tallennustila henkilöä kohden (MiB, 0 = ei omaa)",
-      "endpointLimitsNote": "Oletuksena {{perMinute}} minuutissa ja {{concurrent}} yhtä aikaa, eikä sovelluksella ole omaa tallennusrajaa; organisaation tallennusraja on aina voimassa.",
+      "endpointLimitsNote": "Oletuksena {{perMinute}} minuutissa ja {{concurrent}} samanaikaisesti, eikä liitännäisellä ole omaa tallennustilarajaa; organisaation tallennustilaraja koskee aina.",
       "endpointLimitsSave": "Tallenna rajat",
       "endpointLimitsSaved": "Tallennettu",
       "endpointLimitsFailed": "Rajojen tallentaminen epäonnistui.",
       "endpointPublic": "Avoin ilman kirjautumista",
-      "endpointPublicNote": "Sovellus on määritellyt tämän päätepisteen julkiseksi. Kun se on avattu, kuka tahansa voi tavoittaa sovelluksen tässä osoitteessa kirjautumatta; päivitys, joka muuttaa sovelluksen käyttöoikeuksia, sulkee sen taas.",
+      "endpointPublicNote": "Laajennus ilmoittaa tämän päätepisteen julkiseksi. Kun se on avattu, kuka tahansa voi päästä laajennukseen tässä osoitteessa kirjautumatta sisään; päivitys, joka muuttaa laajennuksen käyttöoikeuksia, sulkee sen jälleen.",
       "endpointPublicFailed": "Päätepisteen muuttaminen epäonnistui."
     },
     "revokedNote": "Luettelo peruutti: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Asetukset",
       "title": "Paneelin {{name}} asetukset",
       "meta": "Sovellus yhdistää vain näihin osoitteisiin ja vasta, kun ne on määritetty. Lisää portti kaksoispisteen jälkeen, jos se ei ole tavallinen.",
+      "meta_plugin": "Laajennus muodostaa yhteyden vain näihin osoitteisiin ja vain, kun olet määrittänyt ne. Lisää portti kaksoispisteen jälkeen, jos se ei ole tavallinen.",
       "set": "Määritetty",
       "empty": "Ei määritetty – sovellus ei voi vielä muodostaa yhteyttä",
+      "empty_plugin": "Ei määritetty – laajennus ei voi vielä muodostaa yhteyttä",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Syötä isäntänimi tai IP-osoite ja tarvittaessa portti kaksoispisteen jälkeen."
     },
     "credentials": {
       "title": "Henkilöiden kirjautumistiedot",
-      "enabled": "Salli henkilöiden antaa tälle laajennukselle kirjautumistietonsa",
-      "meta": "Jokainen henkilö syöttää omansa Leafen-ikkunassa; laajennus ei näe sitä koskaan. Henkilöt voivat poistaa omansa milloin tahansa.",
+      "enabled": "Salli henkilöiden antaa kirjautumistietonsa tälle sovellukselle",
+      "enabled_plugin": "Salli henkilöiden antaa kirjautumistietonsa tälle laajennukselle",
+      "meta": "Kukin henkilö syöttää omat kirjautumistietonsa Leafen-ikkunassa; sovellus ei koskaan näe niitä. Henkilöt voivat poistaa omat kirjautumistietonsa milloin tahansa.",
+      "meta_plugin": "Kukin henkilö syöttää omat kirjautumistietonsa Leafen-ikkunassa; laajennus ei koskaan näe niitä. Henkilöt voivat poistaa omat kirjautumistietonsa milloin tahansa.",
       "people_one": "{{count}} henkilö on syöttänyt omansa",
       "people_other": "{{count}} henkilöä on syöttänyt omansa",
       "revoke": "Poista kaikki",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "He joutuvat syöttämään ne uudelleen"
     },
     "data": {
-      "title": "Mitä päivitys muuttaa sovelluksen tiedoissa",
+      "title": "Mitä päivitys muuttaa laajennuksen tiedoissa",
       "add": "Lisää {{name}}",
       "remove": "Siirtää {{name}} roskakoriin",
       "kept": "{{name}}: muutettuja asetuksia ei oteta käyttöön – henkilöt ovat ehkä muuttaneet niitä",
       "columnsAdded": "lisää {{names}}",
       "columnsConverted": "muuntaa {{names}}",
       "columnsRemoved": "siirtää {{names}} roskakoriin",
-      "accept": "Se, mikä siirtyy roskakoriin, poistuu sovelluksen tiedoista kaikissa organisaatioissa; henkilöt voivat palauttaa sen roskakorista. Ymmärrän.",
+      "accept": "Roskakoriin siirretyt poistuvat laajennuksen tiedoista kaikissa organisaatioissa; henkilöt voivat palauttaa ne roskakorista. Ymmärrän.",
       "left": "{{name}}: jätetty ennalleen – uusi versio ei enää käytä sitä",
-      "leftRows": "Rivit, jotka sovellus lisäsi kohteeseen {{name}}: jätetty ennalleen",
+      "leftRows": "Laajennuksen kohteeseen {{name}} lisäämät rivit: jätetään ennalleen",
       "behind": "{{line}} — kohteessa, jossa aiempi päivitys jäi kesken"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: kuvaus",
         "input": "{{name}}: syöte"
       },
-      "summary": "Sovelluksen yhteenveto",
+      "summary": "Laajennuksen yhteenveto",
       "instructions": "Ohjeet palvelijoille",
       "resource": {
         "add": "Uusi resurssi: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Suurin sovellustiedosto"
     },
-    "dataFailure": "Sovelluksen tietojen luontia ei voitu viimeistellä. Se jatkuu, kun joku seuraavan kerran avaa sovelluksen. Syy: {{reason}}",
-    "dataUpdateFailure": "Tämän sovelluksen tietoja ei voitu päivittää kokonaan uuteen versioon. Päivitys jatkuu, kun joku seuraavan kerran avaa sovelluksen. Syy: {{reason}}",
-    "personDataFailure_one": "Yhden henkilön omien tietojen luontia tälle sovellukselle ei saatu valmiiksi. Työ jatkuu, kun hän seuraavan kerran käyttää sovellusta. Syy: {{reason}}",
-    "personDataFailure_other": "{{count}} henkilön omien tietojen luontia tälle sovellukselle ei saatu valmiiksi. Työ jatkuu, kun kukin heistä seuraavan kerran käyttää sovellusta. Syy: {{reason}}",
+    "dataFailure": "Laajennuksen tietojen luominen ei valmistunut. Se jatkuu, kun joku seuraavan kerran avaa laajennuksen. Syy: {{reason}}",
+    "dataUpdateFailure": "Laajennuksen tietojen päivittäminen uuteen versioon ei valmistunut. Se jatkuu, kun joku seuraavan kerran avaa laajennuksen. Syy: {{reason}}",
+    "personDataFailure_one": "Tämän laajennuksen yhden henkilön omien tietojen luominen ei valmistunut. Se jatkuu, kun hän seuraavan kerran käyttää laajennusta. Syy: {{reason}}",
+    "personDataFailure_other": "Tämän laajennuksen {{count}} henkilön omien tietojen luominen ei valmistunut. Se jatkuu, kun kukin heistä seuraavan kerran käyttää laajennusta. Syy: {{reason}}",
     "policiesTitle": "Sovelluskäytännöt",
     "nobodyYet": "Kukaan ei voi vielä käyttää sitä.",
     "statusHint": {
       "active": "Henkilöt voivat käyttää sovellusta.",
-      "stopped": "Käynnissä oleva työ valmistuu, sitten sovellus pysähtyy.",
-      "emergency": "Käynnissä oleva työ katkaistaan ja sovellus pysähtyy heti."
+      "active_plugin": "Henkilöt voivat käyttää laajennusta.",
+      "stopped": "Käynnissä oleva työ valmistuu, sitten laajennus pysähtyy.",
+      "emergency": "Käynnissä oleva työ katkaistaan ja laajennus pysähtyy heti."
     },
     "rowMenu": "Lisätoiminnot: {{name}}",
     "installedToast": "{{name}} asennettu",
+    "installedToast_plugin": "{{name}} asennettu",
     "updatedToast": "Päivitetty {{name}} versioon {{version}}",
+    "updatedToast_plugin": "{{name}} päivitetty versioon {{version}}",
     "reinstalledToast": "Asennettu uudelleen {{name}}",
+    "reinstalledToast_plugin": "{{name}} asennettu uudelleen",
     "downgradedToast": "Vaihdettu {{name}} takaisin versioon {{version}}",
+    "downgradedToast_plugin": "{{name}} palautettu versioon {{version}}",
     "removedToast": "Poistettiin {{name}}",
+    "removedToast_plugin": "{{name}} poistettu.",
     "trashedToast": "{{name}} siirrettiin roskakoriin",
     "restoredToast": "Palautettiin {{name}}. Ota se käyttöön, jotta voit käyttää sitä uudelleen.",
     "updateTo": "Päivitä versioon {{version}}",
-    "removeConfirmTrash_one": "Sovellus pysäytetään ja siirretään roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa.",
-    "removeConfirmTrash_other": "Sovellus pysäytetään ja siirretään roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa.",
+    "removeConfirmTrash_one": "Laajennus pysähtyy ja siirtyy roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa.",
+    "removeConfirmTrash_other": "Laajennus pysähtyy ja siirtyy roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa.",
     "reachOpen": "Kaikkien organisaatioiden jäsenet (ei vieraat). Kunkin organisaation omistaja tai IT-ylläpitäjä voi poistaa sen käytöstä kohdassa Asetukset → Organisaatio → Sivuliitännäiset.",
-    "reachChosen": "Vain ne organisaatiot, jotka ottivat sen käyttöön: sovellus asennettiin ennen kuin uudet sovellukset avautuivat kaikille organisaatioille. Organisaation omistaja tai IT-ylläpitäjä ottaa sen käyttöön kohdassa Asetukset → Organisaatio → Sivuliitännäiset.",
+    "reachChosen": "Vain ne organisaatiot, jotka ottivat sen käyttöön: se asennettiin ennen kuin uudet laajennukset avattiin kaikille organisaatioille. Organisaation omistaja tai IT-ylläpitäjä ottaa sen käyttöön kohdassa Asetukset → Organisaatio → Sivulaajennukset.",
     "kind": {
       "service-app": "Sovellus",
       "page-plugin": "Sivulisäosa"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Keskeytetty: se ei tee mitään, ja sen käyttäjät näkevät, että se on keskeytetty. Sen tiedot ja käyttöoikeudet säilyvät.",
       "pausedForRefusals": "Palvelin pysäytti: se hylättiin yli 100 kertaa minuutissa kymmenen minuutin ajan peräkkäin. Sen tiedot ja käyttöoikeudet säilyvät.",
       "pausedRevoked": "Pysäytetty: luettelo, johon tämä palvelin luottaa, kumosi tämän sovelluksen allekirjoitusavaimen tai paketin. {{reason}}",
+      "pausedSinceRevoked": "Pysäytetty: tämän palvelimen luottama luettelo peruutti sen aiemmin. Tätä versiota ei ole peruutettu, joten voit ottaa sen uudelleen käyttöön.",
       "unavailable": "Tämän sovelluksen tietoja ei voi käyttää nyt, joten sovellus ei toimi.",
       "failedRun": "Ajastettu suoritus epäonnistui: {{name}} · {{date}}",
       "trouble": "{{name}} viimeisen päivän aikana: {{skipped}} ohitettu, {{failed}} epäonnistunut",
@@ -1322,9 +1359,7 @@
       "callBy": "Kuka",
       "callWhat": "Pyyntö",
       "callAnswer": "Vastaus",
-      "removeAsk": "Sovellus poistuu käyttöoikeuksineen. Tiedot säilyvät, kunnes poistat ne; saman sovelluksen uudelleenasennus ottaa ne käyttöön.",
       "removedNote": "Poistettu {{date}} · {{size}} tietoja säilytetty",
-      "empty": "Poista tiedot",
       "emptyTitle": "Poistetaanko {{name}}:n jäljiltä jääneet tiedot?",
       "emptyAsk": "Kaikki tämän sovelluksen säilyttämät tiedot poistetaan, eikä niitä voi palauttaa.",
       "audienceLabel": "Kuka voi käyttää sovellusta {{name}}",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Sen näyttö voi pyytää selaimelta: {{names}}",
       "reviewWebRTC": "Sen näyttö ylläpitää vertaisyhteyksiä (WebRTC), jotka menevät tämän palvelimen ohi",
       "reviewGuests_one": "Päästää ilman tiliä olevat ihmiset huoneisiinsa linkin kautta, enintään {{count}} henkilö huoneeseen, kun sallit sen ottaa vieraita",
-      "reviewGuests_other": "Päästää ilman tiliä olevat ihmiset huoneisiinsa linkin kautta, enintään {{count}} henkilöä huoneeseen, kun sallit sen ottaa vieraita"
+      "reviewGuests_other": "Päästää ilman tiliä olevat ihmiset huoneisiinsa linkin kautta, enintään {{count}} henkilöä huoneeseen, kun sallit sen ottaa vieraita",
+      "gone": "Tätä sovellusta ei ole asennettu tälle palvelimelle."
     },
     "market": {
       "title": "Lisää sovellus",
@@ -1471,7 +1507,7 @@
         "mayRead": "Lukee",
         "mayChange": "Lukee · muuttaa",
         "pluginUses": "Sivujen sisällä, asennuksen yhteydessä tarkistettujen käyttöoikeuksien puitteissa.",
-        "license": "Avoimen lähdekoodin lisenssi: {{license}}",
+        "license": "Lisenssi: {{license}}",
         "desktopOnly": "Vain työpöytä",
         "reviewed": "Leafenin tarkistama",
         "shot_one": "{{name}} näyttö {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Yritettiin uudelleen, mutta sitä ei voitu vieläkään lukea."
       },
       "sample": "Näyte",
+      "englishApps": "Näytä myös englanninkieliset sovellukset",
+      "inEnglish": "englanniksi",
       "publish": {
         "title": "Julkaiseminen muille Leafen-palvelimille",
         "lead": "Tämä sovellus on tehty tälle palvelimelle ja asennettu tänne. Kun se on Leafenin sovellusluettelossa, muiden Leafen-palvelimien ylläpitäjät löytävät sen kohdasta Lisää sovellus ja asentavat sen myös.",
-        "openSource": "Luetteloon otetaan avoimen lähdekoodin sovelluksia, joiden koodin voi lukea.",
+        "openSource": "Luetteloon otetaan sovelluksia, joiden lähdekoodin kuka tahansa voi lukea, millä tahansa lisenssillä: avoimen lähdekoodin lisenssi tai oma lisenssisi, kaupallinenkin.",
         "english": "Sovelluksen nimi ja kuvaus ovat myös englanniksi, ja jokaiselle laitteelle on vähintään kaksi kuvakaappausta.",
-        "reviewed": "Leafen tarkastaa jokaisen version ennen kuin se ilmestyy luetteloon.",
+        "reviewed": "Leafen tarkastaa jokaisen version lähteestään palvelijan avulla ennen kuin se ilmestyy luetteloon, ja siksi lähteen on oltava julkinen.",
+        "copies": "Kun pyydät sovellukselle paikkaa luetteloon, Leafen saa koostaa sovelluksen tarkastusta varten, säilyttää kopioita sen paketista ja kuvakaappauksista sekä tarjota ne muille Leafen-palvelimille.",
+        "versions": "Jokainen versio tulee luetteloon pull request -pyyntönä: ensimmäinen lisää sovelluksen rivin, ja jokainen myöhempi muuttaa vain sen rivin julkaisutunnistetta. Pelkkä julkaisun tekeminen tai issuen avaaminen ei lisää sitä luetteloon.",
         "copy": "Anna palvelijan valmistella se",
         "copyHint": "Kopioi teksti liitettäväksi sovelluksen tehneen tekoälypalvelijan keskusteluun.",
         "guide": "Näin sovellus pääsee luetteloon (kehittäjäopas)"
       }
-    }
+    },
+    "pluginsHeading": "Sivuliitännäiset",
+    "pluginsMeta": "Sivuilla toimivat liitännäiset. Ne pääsevät ihmisten tietoihin ja julkisiin osoitteisiin vain hyväksymiesi käyttöoikeuksien puitteissa.",
+    "pluginsEmpty": "Ei asennettuja sivuliitännäisiä"
   },
   "placeSearch": {
     "title": "Paikkahaku",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Syötä tarjoajan API-avaimen tunnus."
   },
   "tunnel": {
+    "plainAddress": "Tämän palvelimen osoite {{address}} on salaamaton http, joten se ei yhdistä muiden organisaatioiden palvelimiin: palvelinten toisilleen lähettämä sisältö voisi olla luettavissa matkalla. Ota Leafenin oma https-osoite käyttöön alla (pikatunneli tai Tailscale), niin yhteys muodostuu.",
     "configuredUnreached": "{{address}} ei enää tavoita tätä palvelinta, joten sillä tehdyt linkit, kutsut ja QR-koodit eivät johda mihinkään. Vaihda LEAFEN_PUBLIC_URL osoitteeseen, jolla avaat palvelimen nyt siellä, missä palvelin käynnistetään (Railwayssä palvelun Variables-kohtaan), ja julkaise se uudelleen.",
     "title": "Yhteys ulkopuolelta",
     "meta": "Anna verkkosi ulkopuolisten ihmisten ja palvelijoiden (kuten verkossa toimivien ChatGPT:n tai Clauden) päästä tähän palvelimeen ilman verkkotunnusta, portinohjausta tai varmennetta. Vain ylläpitäjät voivat ottaa sen käyttöön.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Peruutettujen lisenssien luetteloa ei voi lukea tässä: ulkoiset yhteydet ovat pois päältä tai tämä versio ei mainitse sille osoitetta. Lisenssi on voimassa allekirjoituksensa perusteella."
   },
   "services": {
-    "meta": "Palvelut, joita tämä palvelin tarjoaa, yksi rivi kullakin. Pikaviestin, verkkolevy ja toimisto ovat päällä tai pois päältä kaikilla palvelimella. Palvelun sisältöä hallinnoivat sen omat ylläpitäjät palvelun sisällä.",
-    "state": {
-      "running": "Käynnissä",
-      "other": "Ei käynnissä",
-      "off": "Pois"
-    },
     "people_one": "{{count}} henkilö",
     "people_other": "{{count}} henkilöä",
     "storage": "Tallennettu {{size}}",
-    "open": "Avaa",
-    "openNamed": "Avaa {{name}}",
     "readFailed": "Palveluita ei voitu ladata.",
-    "platform": "Hallitse sovelluksia",
     "switch": {
-      "named": "{{name}}-palvelun tila",
       "locked": "Palvelimen käynnistyksen yhteydessä annettu LEAFEN_SERVICES-asetus määrittää, mitkä palvelut ovat päällä. Voit muuttaa niitä muuttamalla kyseistä asetusta ja käynnistämällä palvelimen uudelleen.",
-      "needs": "Saatavilla vain, kun {{needs}} on päällä.",
       "offTitle": "Poistetaanko {{name}} käytöstä kaikilta?",
-      "offBody": "{{name}} poistuu kaikilta palvelimella: se katoaa aloitusnäytöltä ja työpöytäsovelluksesta, ja sen sivut, API, WebDAV sekä palvelija- ja MCP-työkalut vastaavat ikään kuin sitä ei olisi olemassa. Sen tiedot säilyvät ennallaan ja palaavat, kun otat sen uudelleen käyttöön.",
-      "officeFiles": "Sivuille liitetyt Word-, Excel- ja PowerPoint-tiedostot avautuvat esikatselussa, ja Hangul-tiedostot ladataan.",
-      "driveOffice": "Toimisto poistuu käytöstä sen mukana.",
       "onTitle": "Otetaanko {{name}} käyttöön kaikille?",
-      "onBody": "{{name}} palaa kaikille palvelimella, ja se tuo mukanaan tiedot, jotka se säilytti pois päältä ollessaan.",
-      "restartManual": "Se muuttuu, kun Leafen käynnistää palvelimensa uudelleen. Paina sen jälkeen ”Käynnistä nyt” tai sulje sovellus ja avaa se uudelleen.",
       "waiting": "Uusi palvelun tila tulee voimaan, kun palvelin tai sovellus käynnistyy seuraavan kerran.",
-      "turnOff": "Poista käytöstä",
-      "turnOn": "Ota käyttöön",
       "failed": "Palvelun tilan muuttaminen epäonnistui."
     }
   },

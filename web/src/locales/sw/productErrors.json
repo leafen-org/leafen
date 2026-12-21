@@ -672,6 +672,8 @@
     "currentPasswordNext": "Ikiwa umeisahau nenosiri, toka kisha uliweke upya kwenye ukurasa wa kuingia.",
     "code": "Msimbo si sahihi au umetumika tayari.",
     "codeNext": "Ingiza msimbo ambao programu yako ya uthibitishaji inaonyesha sasa.",
+    "twoStepUnreadable": "Seva hii haiwezi kukagua misimbo ya hatua mbili sasa: ufunguo wake wa mipangilio haupo au si ule uliotumiwa kuhifadhi misimbo.",
+    "twoStepUnreadableNext": "Ingia kwa msimbo wa urejeshaji, au mwambie msimamizi wa seva — leafen lost-settings-key kwenye seva inaeleza nini cha kufanya.",
     "recoveryCode": "Msimbo wa urejeshaji si sahihi au umetumika tayari.",
     "recoveryCodeNext": "Ingiza msimbo wa urejeshaji ambao hujautumia.",
     "accountDeactivated": "Akaunti hii imezimwa na msimamizi wa seva.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Tumia jina lingine, au chagua chaguo lililopo tayari.",
     "optionsInUseLeftOut": "Mabadiliko haya yanaacha chaguo ambazo kurasa zinatumia.",
     "keepOptionsOrDeleteOneByOne": "Acha chaguo hizo, au zifute moja baada ya nyingine kutoka kwenye menyu ya kila chaguo.",
-    "optionsRefusedUntilKeptOrDeleted": "Kujaribu tena kama ilivyo kunakataliwa kwa sababu hiyo hiyo."
+    "optionsRefusedUntilKeptOrDeleted": "Kujaribu tena kama ilivyo kunakataliwa kwa sababu hiyo hiyo.",
+    "providerEmailUnverified": "Mtoa huduma wa kuingia hasemi kwamba anwani hii ya barua pepe imethibitishwa.",
+    "providerEmailUnverifiedNext": "Omba msimamizi wako amwambie mtoa huduma aitume kama iliyothibitishwa, au akuongeze kupitia saraka ya kampuni."
   }
 }

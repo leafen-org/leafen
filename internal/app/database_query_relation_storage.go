@@ -78,6 +78,9 @@ func loadDatabaseQueryRelationShapes(
 	return result, nil
 }
 
+// databaseQueryRelationWindow is the next window of the related rows a row
+// taking the durable path admits, of the relations its rollups follow
+// (rolledUpRelations).
 func databaseQueryRelationWindow(
 	app core.App,
 	owner, pageID, rowID string,
@@ -88,9 +91,10 @@ func databaseQueryRelationWindow(
 		return nil, 0, 0, false, errors.New(errorCodeDatabaseQueryCursorInvalid)
 	}
 	items := make([]databaseQueryRelationItem, 0, limit)
+	rolledUp := context.rolledUpRelations()
 	for propertyCursor < len(context.Properties) {
 		property := context.Properties[propertyCursor]
-		if property.Type != graphValueTypeRelation {
+		if property.Type != graphValueTypeRelation || !rolledUp[property.ID] {
 			propertyCursor++
 			itemCursor = 0
 			continue
@@ -146,4 +150,33 @@ func loadDatabaseQueryRelationItemWindow(
 		"propertyId": propertyID, "cursor": cursor, "limit": limit,
 	}).All(&window)
 	return window, err
+}
+
+// rolledUpRelations are the relations a rollup of the source follows. Only
+// rollups read the related rows a row's durable path admits, a turn's worth
+// at a time (advanceDatabaseQueryDependencyEvaluation); its formulas read
+// theirs at once (loadDatabaseRowWholeDependencyClosure). A relation of
+// 3,000 pages only a formula read was admitted all the same, 3,000 rows
+// written and cleared again a hundred to a turn. A rollup that can't be
+// read could follow any relation (databaseQueryNestedRelationIDs).
+func (context databaseQueryContext) rolledUpRelations() map[string]bool {
+	relations := map[string]bool{}
+	for _, property := range context.Properties {
+		if property.Type != graphValueTypeRollup {
+			continue
+		}
+		config, err := decodeDatabaseComputedConfig(property.Config)
+		if err != nil {
+			for _, relation := range context.Properties {
+				if relation.Type == graphValueTypeRelation {
+					relations[relation.ID] = true
+				}
+			}
+			continue
+		}
+		if relationID, _, _, setUp := context.rollupSetUp(config); setUp {
+			relations[relationID] = true
+		}
+	}
+	return relations
 }

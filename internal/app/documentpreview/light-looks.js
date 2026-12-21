@@ -4,6 +4,8 @@
 // reads but doesn't keep. The colors a file names by its theme are the theme's (SheetJS's Themes); a file without
 // a theme draws those in the sheet's own ink.
 
+import { formatOf, sayNumbers } from "./light-number-words.js";
+
 const parse = (text) => new DOMParser().parseFromString(text || "<none/>", "application/xml");
 const childrenOf = (element, name) => [...(element?.children ?? [])].filter((child) => child.localName === name);
 const childOf = (element, name) => childrenOf(element, name)[0];
@@ -144,17 +146,20 @@ export function partText(book, path, head = Infinity) {
 
 /**
  * markFormats marks each cell of a sheet's dense cells (SheetJS's !data) with the place of the cell format its
- * part names for it (xf), where that isn't the first; the first stands for a cell that names none.
+ * part names for it (xf), where that isn't the first; the first stands for a cell that names none. A number of the
+ * workbook's `book` SheetJS left without words in its format is given them then (light-number-words.js).
  */
-export function markFormats(XLSX, data, xml) {
+export function markFormats(XLSX, data, xml, book) {
+  const marked = [];
   for (const [tag] of xml.matchAll(/<(?:[\w.-]+:)?c\s[^>]*>/gu)) {
     const format = /\ss="(\d+)"/u.exec(tag)?.[1];
     const place = /\sr="([A-Z]+\d+)"/u.exec(tag)?.[1];
     if (!format || format === "0" || !place) continue;
     const { r, c } = XLSX.utils.decode_cell(place);
     const cell = data[r]?.[c];
-    if (cell) cell.xf = Number(format);
+    if (cell) marked.push(Object.assign(cell, { xf: Number(format) }));
   }
+  sayNumbers(XLSX, marked, (cell) => formatOf(XLSX, book, cell), book.Workbook?.WBProps?.date1904);
 }
 
 // Where a cell's words stand across it, by its format's horizontal place.
@@ -174,19 +179,37 @@ export function dressCell(td, look, before, above) {
   line("BlockStart", look?.edges.top ?? above?.edges.bottom, above?.fill);
 }
 
+// wordsFromTop has words taller than their cell show their first line, cut below, wherever their format (vertical)
+// stands them, as Google's sheets and previews do: in a row lower than one line of them (`line`, with the 2px under it),
+// and on more lines (`lined`: wrapped, or broken where they say so) than their row holds. One line in a row just its
+// height is short by the line over the cell: it may reach into that line and keeps its place, so only more lines than
+// one start from the top.
+export function wordsFromTop(words, vertical, lined, line, tall, over) {
+  if (tall < Math.round(line)) words.style.alignItems = "flex-start";
+  else if (lined) {
+    const above = `max(0px, ${line - tall}px + ${over})`;
+    words.style.alignItems = vertical === "center" ? "safe center" : vertical === "top" ? "flex-start" : "safe flex-end";
+    words.style.marginBlockStart = `calc(-1 * ${above})`;
+    words.style.maxHeight = `calc(${tall}px - ${over} + ${above})`;
+  }
+}
+
 // placeWords sets a cell's words where its format puts them: across and up and down it, wrapped, indented, and
-// raised or lowered at 70% of their size.
-export function placeWords(words, look) {
+// raised or lowered at 70% of their size. A row taller than its words has them at its top or in its middle where their
+// format says so (the cell's data-vertical, light.css), as the originals' sheets and previews do.
+export function placeWords(td, words, look) {
   if (look.horizontal && ACROSS[look.horizontal]) {
     words.style.justifyContent = ACROSS[look.horizontal];
     words.style.textAlign = look.horizontal === "right" ? "end" : look.horizontal.startsWith("cent") || look.horizontal === "distributed" ? "center" : "start";
   }
+  // Words not wrapped still break where they say so, as the originals' sheets and previews show them.
   if (look.wrap) {
     words.style.whiteSpace = "pre-wrap";
     words.style.overflowWrap = "anywhere";
-  }
+  } else if (words.textContent.includes("\n")) words.style.whiteSpace = "pre";
   if (look.vertical === "top") words.style.alignItems = "flex-start";
   else if (look.vertical === "center") words.style.alignItems = "center";
+  if (look.vertical === "top" || look.vertical === "center") td.dataset.vertical = look.vertical;
   if (look.indent) words.style[look.horizontal === "right" ? "paddingInlineEnd" : "paddingInlineStart"] = `${look.indent * 9}px`;
   if (look.font.shift) {
     words.style.fontSize = "70%";

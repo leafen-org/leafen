@@ -16,6 +16,7 @@ import address from "./TopBarShareInviteAddress.module.css";
 import { SelfMark } from "@/components/people/SelfMark";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
+import { WorkspaceGroupIcon } from "@/components/settings/WorkspaceGroupIcon";
 import { dimmedRowTip } from "@/lib/dimmedRowTips";
 import { ownWords } from "@/lib/textDirection";
 
@@ -173,11 +174,16 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
             </> : <>
               {option.principalType === "user"
                 ? <PersonAvatar className={styles.shareSuggestionAvatar} userId={option.principalId} name={option.label} size={32} />
-                : <span className={styles.shareSuggestionAvatar} aria-hidden="true">
-                  {nameInitial(option.label)}</span>}
+                : <span className={styles.shareSuggestionAvatar} aria-hidden="true" data-group={option.principalType === "group" ? "" : undefined}>
+                  {option.principalType === "group" ? <WorkspaceGroupIcon size={20} filled /> : nameInitial(option.label)}</span>}
               <span className={styles.shareSuggestionText}><span className={inherited.name}><span {...labelProps} {...ownWords()}>{option.label}</span>
-                <SharePersonMark guest={option.guest} restricted={option.restricted} /></span>
-                <span {...descriptionProps}>{sharePrincipalNote({ principalType: option.principalType, label: option.label, email: option.email, principalId: option.principalId }, t)}</span></span>
+                <SharePersonMark guest={option.guest} restricted={option.restricted} />
+                {/* Who keeps a group, then how many of the workspace's people are in it. */}
+                {option.principalType === "group" ? <span className={inherited.ownerTag} data-share-group-kind>
+                  {t(option.company ? "topBar:groupCompany" : "topBar:groupAdminManaged")}</span> : null}</span>
+                <span {...descriptionProps}>{option.principalType === "group" && option.members !== undefined
+                  ? t("topBar:groupMembers", { count: option.members })
+                  : sharePrincipalNote({ principalType: option.principalType, label: option.label, email: option.email, principalId: option.principalId }, t)}</span></span>
               <span className={access.check} data-checked={chosen.has(keyOf(option)) ? "true" : undefined} aria-hidden="true">
                 {chosen.has(keyOf(option)) ? <CheckIcon size="micro" /> : null}</span>
             </>}

@@ -54,7 +54,7 @@ import { FILE_DROP_BOUNDS } from "../editor/fileDrop";
 import { graphFilePropertyValue, normalizeFileAttachments } from "./files";
 import { buttonExecutionCanRestart, databaseButtonResultFromWire } from "@/lib/buttonExecution";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { recordRowDateCommand } from "@/lib/databaseDateCommandHistory";
+import { recordRowDateCommand, rowDatesShown } from "@/lib/databaseDateCommandHistory";
 import { dependencyShiftNoticesLeave, sayDependencyShift } from "@/lib/dependencyShiftNotice";
 import { requestDatabaseTemplate } from "@/lib/databaseTemplateRequests";
 import { StandaloneRowTemplates, templateBandDatabase } from "./StandaloneRowTemplates";
@@ -294,22 +294,22 @@ export function StandaloneRowPage({
   const propertyCellEnvironment = useMemo<PropertyCellEnvironment | undefined>(() => {
     if (!snapshot || !propertyValueContext) return undefined;
     const newOptions = new Map<string, DatabaseRowPageNewOption[]>();
-    // A value is written as set, or as a step of ⌘Z takes it back or makes it again; given the value it was typed on, over that,
-    // merged with another saved since; it waits in the outbox behind the row's making and the page's other changes, read again once
-    // it went (rowValuesKept.ts). A refused write takes its step out, a lock's said as such; one typed goes as rowValuesTyped.ts says.
+    // A value is written as set, or as a step of ⌘Z takes it back or makes it again; given the value it was typed on, over that, merged with
+    // another saved since; it waits in the outbox behind the row's making and the page's other changes, read again once it went (rowValuesKept.ts).
+    // A refused write takes its step out, a lock's said as such; one typed goes as rowValuesTyped.ts says; a date's is its command, a step as it shows (rowDatesShown).
     const send = (propertyId: string, written: DatabaseRowPageValue, options?: DatabaseRowPageNewOption[], read?: DatabaseRowPageValue, withdraw?: () => void, typed = false): Promise<boolean> => {
       setSnapshot((current) => current?.row.id === snapshot.row.id ? { ...current, row: { ...current.row, values: { ...current.row.values, [propertyId]: written } } } : current);
       if (typed) return holdTypedRowValue({ rowId: snapshot.row.id, propertyId, value: written, hostPageId: snapshot.row.containerPageId, before: latestSnapshot.current?.row.values[propertyId] },
         (base) => send(propertyId, written, options, read ?? base ?? undefined)).then((saved) => { if (!saved) withdraw?.(); return saved; });
-      const queue = writes.current;
+      const queue = writes.current, ahead = written.type === "date" ? rowDatesShown({ session, snapshot, product, isCurrent }) : undefined;
       queue.pending += 1;
       const sent = sendRowValues(session, snapshot.row.id, {
         values: { [propertyId]: written },
         ...(options ? { options: { [propertyId]: options } } : {}),
         ...(read ? { expected: { [propertyId]: read } } : {}),
       }, snapshot.row.containerPageId).then((response) => {
-        if (!response) return true;
-        recordRowDateCommand({ session, snapshot, response, product, isCurrent, reload: load,
+        if (!response) { ahead?.fail(); return true; }
+        recordRowDateCommand({ session, snapshot, response, product, isCurrent, reload: load, ahead,
           failed: () => notify(t("databaseView:toast.couldntSaveChanges"), "error") });
         // The server moved dependent tasks' dates with this one, or with a
         // link it drew, said so with a step back as a table's cell does — this page's, while it is shown
@@ -318,13 +318,13 @@ export function StandaloneRowPage({
         if (response.dependencyShifts ||
           response.dependencyShiftsDenied) sayDependencyShift({ notify, pageId: snapshot.row.id,
             count: response.dependencyShifts ?? 0, tasks: response.dependencyShiftTasks, denied: response.dependencyShiftsDenied,
-          step: command ? { key: `${response.containerPageId}/${command}`, shown: isCurrent,
+          step: command ? { key: ahead?.key ?? `${response.containerPageId}/${command}`, shown: isCurrent,
             back: () => writeDatabaseRowPageValues(session, snapshot.row.id,
               { mutationId: newId(), values: {}, restoreDateCommand: command })
             .then(() => undefined, (error: unknown) => notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error")).finally(() => load()) } : undefined });
         return true;
       }).catch((error) => {
-        withdraw?.();
+        withdraw?.(); ahead?.fail();
         if (read && isRowValueChanged(error)) throw error;
         notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");
         return false;
@@ -480,7 +480,7 @@ export function StandaloneRowPage({
   // Its database is named as its path names it, or as its read names the
   // source once read, as a view's row page names it.
   const relatedPages: Record<string, Page | undefined> = relationRows.pagesById;
-  const sourceName = (snapshot && relatedPages[snapshot.row.dataSourceId]?.title) || rowPathSourceTitle(pathDatabase) || database?.title || "";
+  const sourceName = (snapshot && relatedPages[snapshot.row.dataSourceId]?.title) || titleWithClosedMentions(rowPathSourceTitle(pathDatabase) || database?.title || "");
   const propertyEditing = useMemo<DatabasePropertyEditing | undefined>(() => {
     if (!snapshot?.databaseWritable || snapshot.row.trashedAt) return undefined;
     const failed = (error?: unknown) => notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");

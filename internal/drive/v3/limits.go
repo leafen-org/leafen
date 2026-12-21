@@ -167,7 +167,7 @@ func (api *API) listWithoutAccess(response http.ResponseWriter, request *http.Re
 			without = append(without, address)
 		}
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"emailAddresses": without})
+	writeJSON(response, http.StatusOK, written(withoutAccessWire{EmailAddresses: without}))
 }
 
 // mostNamed is how many people one such question names.

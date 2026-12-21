@@ -136,7 +136,7 @@ func reconcileAppLongRuns(app core.App, now time.Time) error {
 					run = &appLongRun{installID: install.ID, tenancy: workspace.TenancyKey, worker: worker.Name, function: worker.Run, nextStart: now}
 					appLongRuns.runs[key] = run
 				}
-				if !run.running && !now.Before(run.nextStart) && running < appWorkerLimits.longRuns {
+				if !run.running && !now.Before(run.nextStart) && running < appLongRunsAtOnce() {
 					// Ready to be stopped before it begins.
 					// A run ends with the server too.
 					ctx, cancel := context.WithTimeout(background.ctx, appLongRunLifetime)

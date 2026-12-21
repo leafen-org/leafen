@@ -4,12 +4,14 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { api, FOLDER, FOLDER_DEPTH, SHORTCUT, type DriveFile, type SharedDrive } from "../api";
 import { DriveHead, MembersButton } from "../drives/DriveHead";
+import { shownDrives } from "../drives/drivesShown";
 import { t, type MessageKey } from "../i18n";
 import { ApiError } from "../refusals";
 import { Icon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
 import { folderPath, go } from "../router";
 import { DetailsButton } from "../shell/DetailsButton";
+import { editedThing } from "../shownThings";
 import { useDrive } from "../state";
 import { useIntoWorkspaces } from "../views/workspaceDeeds";
 import { useActions } from "./actions";
@@ -28,7 +30,7 @@ import { ChipBar } from "./SearchChips";
 import { asksMore, parseSearch, searchAddress, wordsOf, writeSearch, type Search } from "./searchQuery";
 import { SortButton, sortedBy, SortRow } from "./Sorting";
 import { isNamedOnly } from "./NamedOnly";
-import { stillToPick, usePicking } from "./picking";
+import { letGoOfPick, stillToPick, usePicking } from "./picking";
 import { useNames } from "./names";
 import { dateGroup, recency } from "./dateGroups";
 import { announce } from "../shell/announcing";
@@ -104,12 +106,17 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   useEffect(() => void (files && knowFolders(files)), [files]);
   // The shared drives what a search found is in, for its place chip, as the original's lists them.
   const foundDrives = useMemo(() => (search ? [...new Set((files ?? []).flatMap((file) => (file.driveId ? [file.driveId] : [])))] : []), [search, files]);
-  const { selected, setSelected, clear, picked, select, anchor, setAnchor, cursor, setCursor } = usePicking(files);
+  // The place listed: a folder, or what the list is of. An item to be picked here is this list's alone.
+  const here = source.kind === "folder" ? source.id : source.kind;
+  const { selected, setSelected, clear, picked, select, anchor, setAnchor, cursor, setCursor } = usePicking(files, here);
   useEffect(() => clear(), [key, clear]);
-  // An item to be picked that isn't on the folder's first pages is read on to.
+  // An item to be picked that isn't on the list's first pages is read on to, a page at a time until it shows;
+  // the list left, it is let go, so that no other list reads on for it.
   useEffect(() => {
-    if (source.kind === "folder" && files && more && stillToPick()) void all().catch(fail);
+    const id = stillToPick(here);
+    if (id && files && more && !files.some((file) => file.id === id)) more();
   }, [key, files, more]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => letGoOfPick(here), [here]);
 
   useEffect(() => {
     if (source.kind !== "folder" || source.id === about.rootFolderId) return void (setTrail([]), setShared(null));
@@ -161,6 +168,7 @@ export function FileView({ source, title, emptyTitle, emptyBody, setup = false }
   }, [key, about.rootFolderId, tick, lostHeard]);
   // What is done to a folder on the way shows in the path as in the lists.
   useEffect(() => fileEdits.listen((edit) => setTrail((now) => (now.length ? now.map((folder) => edited(folder, edit)) : now))), []);
+  useEffect(() => shownDrives.edits.listen((edit) => setShared((now) => now && editedThing(now, edit))), []);
   useEffect(() => {
     setCurrentDrive(shared);
     return () => setCurrentDrive(null);

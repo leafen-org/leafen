@@ -86,12 +86,12 @@ func loadRowInheritedShares(
 
 // rowInheritedPeople names the people of a window, each with the page giving
 // them their role.
-func rowInheritedPeople(ctx context.Context, app core.App, workspaceID string, rows []storedRowInheritedShare) ([]publicMutationInheritedPerson, error) {
+func rowInheritedPeople(ctx context.Context, app core.App, readerID, workspaceID string, rows []storedRowInheritedShare) ([]publicMutationInheritedPerson, error) {
 	pages := []string{}
 	for _, row := range rows {
 		pages = append(pages, row.PageID)
 	}
-	titles, err := loadPageTitles(ctx, app, workspaceID, pages)
+	titles, err := loadPageTitles(ctx, app, readerID, workspaceID, pages)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func rowInheritedPeople(ctx context.Context, app core.App, workspaceID string, r
 func populatePublicMutationRowInheritedAccess(
 	ctx context.Context, app core.App, authorization pageAuthorization, state *publicMutationState,
 ) error {
-	database, err := databaseRowShareTitle(app, authorization.Page)
+	database, err := databaseRowShareTitle(app, authorization.Workspace.PrincipalID, authorization.Page)
 	if err != nil {
 		return err
 	}
@@ -140,7 +140,7 @@ func populatePublicMutationRowInheritedAccess(
 	if err != nil || len(ids) < 2 {
 		return err
 	}
-	if err := populatePublicMutationRowShareDiffers(ctx, app, authorization.Page, state, ids[1:], database); err != nil {
+	if err := populatePublicMutationRowShareDiffers(ctx, app, authorization.Workspace.PrincipalID, authorization.Page, state, ids[1:], database); err != nil {
 		return err
 	}
 	above, err := loadDatabaseAbove(app, authorization.Page)
@@ -174,7 +174,7 @@ func populatePublicMutationRowInheritedAccess(
 	})).Row(&count, &top, &low); err != nil {
 		return err
 	}
-	people, err := rowInheritedPeople(ctx, app, state.WorkspaceID, rows)
+	people, err := rowInheritedPeople(ctx, app, authorization.Workspace.PrincipalID, state.WorkspaceID, rows)
 	if err != nil {
 		return err
 	}
@@ -183,7 +183,7 @@ func populatePublicMutationRowInheritedAccess(
 		People: people, Database: true,
 	}
 	// A wiki's page sits under the page above it, which names the group.
-	if parentID, parentTitle, _, err := publicMutationPageParent(ctx, app, state.WorkspaceID, state.PageID); err != nil {
+	if parentID, parentTitle, _, err := publicMutationPageParent(ctx, app, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID); err != nil {
 		return err
 	} else if wiki, err := databaseRowInWiki(app, authorization.Page); err != nil {
 		return err
@@ -230,19 +230,22 @@ func readRowInheritedSharePeople(
 		last := rows[len(rows)-1]
 		response.NextCursor = strconv.FormatInt(last.FirstAt, 10) + ":" + last.key()
 	}
-	response.People, err = rowInheritedPeople(ctx, app, workspaceID, rows)
+	response.People, err = rowInheritedPeople(ctx, app, authorization.Workspace.PrincipalID, workspaceID, rows)
 	return response, err
 }
 
 // databaseRowShareTitle is the name of a database item's database, which its
 // share window names as the page above it.
-func databaseRowShareTitle(app core.App, rowPage *core.Record) (string, error) {
+func databaseRowShareTitle(app core.App, readerID string, rowPage *core.Record) (string, error) {
 	var title string
 	err := app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": rowPage.GetString("data_source_id")}).Row(&title)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
+	names := newListedNames()
+	names.source(rowPage.GetString("data_source_id"), &title)
+	names.asRead(app, readerID)
 	return title, err
 }
 

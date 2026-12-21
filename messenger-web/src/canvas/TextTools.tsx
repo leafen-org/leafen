@@ -1,5 +1,5 @@
 // The bar over chosen words, as Slack's: what kind of line they are, their
-// formats, a quote, code, a link, a callout, and a comment on them.
+// formats, a quote, code, a link, a callout, an emoji and a comment on them.
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { useEditorState } from "@tiptap/react";
@@ -10,7 +10,7 @@ import { Catch } from "../Under";
 import type { Word, Words } from "../words";
 import { sectionAt } from "./useBlockOver";
 
-const KINDS: [Word, (editor: Editor) => boolean, (editor: Editor) => void][] = [
+export const KINDS: [Word, (editor: Editor) => boolean, (editor: Editor) => void][] = [
   ["blockParagraph", (editor) => editor.isActive("paragraph") && !editor.isActive("listItem") && !editor.isActive("taskItem"), (editor) => void editor.chain().focus().clearNodes().run()],
   ["blockH1", (editor) => editor.isActive("heading", { level: 1 }), (editor) => void editor.chain().focus().setHeading({ level: 1 }).run()],
   ["blockH2", (editor) => editor.isActive("heading", { level: 2 }), (editor) => void editor.chain().focus().setHeading({ level: 2 }).run()],
@@ -21,7 +21,9 @@ const KINDS: [Word, (editor: Editor) => boolean, (editor: Editor) => void][] = [
   ["blockCode", (editor) => editor.isActive("codeBlock"), (editor) => void editor.chain().focus().toggleCodeBlock().run()],
 ];
 
-export function TextTools({ t, editor, onComment }: { t: Words; editor: Editor; onComment: (section: string, quote: string) => void }) {
+export function TextTools({ t, editor, onComment, onReact, onVariable }: {
+  t: Words; onVariable: (name: string) => void; editor: Editor; onComment: (section: string, quote: string) => void; onReact: (section: string, quote: string, at: DOMRect) => void;
+}) {
   const [kinds, setKinds] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const on = useEditorState({
@@ -38,18 +40,18 @@ export function TextTools({ t, editor, onComment }: { t: Words; editor: Editor; 
       callout: now.isActive("callout"),
     }),
   });
-  const tool = (word: Word, Icon: typeof I.Bold, pressed: boolean, run: () => void) => (
-    <button type="button" className="m-icon-button" aria-label={t(word)} title={t(word)} aria-pressed={pressed} onClick={run}>
+  const tool = (word: Word, Icon: typeof I.Bold, pressed: boolean, run: (button: HTMLElement) => void) => (
+    <button type="button" className="m-icon-button" aria-label={t(word)} title={t(word)} aria-pressed={pressed} onClick={(event) => run(event.currentTarget)}>
       <Icon size={16} />
     </button>
   );
   // On the words chosen, or as many of them as the block they begin in has.
-  const comment = () => {
+  const chosen = (say: (section: string, quote: string) => void) => {
     const { doc, selection } = editor.state;
     const section = sectionAt(doc, selection.from);
     const id = String(section?.node.attrs.id ?? "");
     if (!section || !id) return;
-    onComment(id, doc.textBetween(selection.from, Math.min(selection.to, section.at + section.node.nodeSize - 1), " ").trim());
+    say(id, doc.textBetween(selection.from, Math.min(selection.to, section.at + section.node.nodeSize - 1), " ").trim());
     editor.commands.setTextSelection(selection.to);
   };
   const save = () => {
@@ -88,9 +90,11 @@ export function TextTools({ t, editor, onComment }: { t: Words; editor: Editor; 
             {tool("blockQuote", I.Quote, on.quote, () => editor.chain().focus().toggleBlockquote().run())}
             {tool("code", I.Code, on.code, () => editor.chain().focus().toggleCode().run())}
             {tool("link", I.LinkIcon, on.link, () => setLink(String(editor.getAttributes("link").href ?? "")))}
+            {tool("variableNew", I.Braces, false, () => onVariable(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ").trim()))}
             {tool("blockCallout", I.Info, on.callout, () => editor.chain().focus().toggleWrap("callout").run())}
             <span className="m-composer-sep" />
-            {tool("addComment", I.Thread, false, comment)}
+            {tool("reactToSection", I.Smile, false, (button) => chosen((section, quote) => onReact(section, quote, button.getBoundingClientRect())))}
+            {tool("addComment", I.Thread, false, () => chosen(onComment))}
           </>
         ) : (
           <form className="m-canvas-link" onSubmit={(event) => (event.preventDefault(), save())}>

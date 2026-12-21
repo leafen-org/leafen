@@ -15,19 +15,8 @@ import (
 	"leafen.org/leafen/internal/drive/signing"
 )
 
-// signInput is what a signer gives: their name, their signature and initials,
-// and the words of their text fields, by field.
-type signInput struct {
-	Name      string            `json:"name"`
-	Signature *signedMark       `json:"signature"`
-	Initials  *signedMark       `json:"initials"`
-	Texts     map[string]string `json:"texts"`
-	Pictures  map[string][]byte `json:"pictures"`
-	Zone      int               `json:"zoneMinutes"`
-}
-
 // check keeps a mark to what can be drawn, nil for none.
-func (mark *signedMark) check() (*signedMark, error) {
+func (mark *signatureMarkWire) check() (*signatureMarkWire, error) {
 	if mark == nil {
 		return nil, nil
 	}
@@ -39,7 +28,7 @@ func (mark *signedMark) check() (*signedMark, error) {
 		if utf8.RuneCountInString(text) > signedNameMost {
 			return nil, invalid("A signature has at most 200 letters.")
 		}
-		return &signedMark{Text: text}, nil
+		return &signatureMarkWire{Text: text}, nil
 	}
 	spots := 0
 	for _, stroke := range mark.Strokes {
@@ -59,13 +48,13 @@ func (mark *signedMark) check() (*signedMark, error) {
 	if !(mark.Aspect > 0.05 && mark.Aspect < 50) {
 		return nil, invalid("Invalid value for a signature's aspect.")
 	}
-	return &signedMark{Strokes: mark.Strokes, Aspect: mark.Aspect}, nil
+	return &signatureMarkWire{Strokes: mark.Strokes, Aspect: mark.Aspect}, nil
 }
 
 // fill makes what a signer gives whole for their fields, refusing a field
 // left empty.
-func (wanted *signInput) fill(fields []signatureField, position int) (signedWith, error) {
-	signed := signedWith{Texts: map[string]string{}, Pictures: map[string][]byte{}}
+func (wanted *signatureGivenWire) fill(fields []signatureFieldWire, position int) (signatureSignedWire, error) {
+	signed := signatureSignedWire{Texts: map[string]string{}, Pictures: map[string][]byte{}}
 	wanted.Name = strings.Join(strings.Fields(wanted.Name), " ")
 	if wanted.Name == "" || utf8.RuneCountInString(wanted.Name) > signedNameMost {
 		return signed, invalid("A signer gives their name, of at most 200 letters.")
@@ -104,7 +93,7 @@ func (wanted *signInput) fill(fields []signatureField, position int) (signedWith
 			texts = append(texts, text)
 		}
 	}
-	for _, mark := range []*signedMark{signed.Signature, signed.Initials} {
+	for _, mark := range []*signatureMarkWire{signed.Signature, signed.Initials} {
 		if mark != nil && mark.Text != "" {
 			texts = append(texts, mark.Text)
 		}
@@ -165,7 +154,7 @@ func (api *API) sign(response http.ResponseWriter, request *http.Request, person
 		writeForbidden(response, "signedByHand", "A signature is given by its person on their own screen, not for them.")
 		return
 	}
-	var wanted signInput
+	var wanted signatureGivenWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

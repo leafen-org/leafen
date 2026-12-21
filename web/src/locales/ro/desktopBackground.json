@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Scurtătura trebuie să conțină Option, Control sau Command",
   "shortcutModifierWindows": "Scurtătura trebuie să conțină Control sau Alt",
   "shortcutTaken": "{{shortcut}} este deja folosită",
+  "shortcutRefusedLinux": "{{shortcut}} nu poate fi folosită: o folosește altă aplicație sau acest desktop nu a dat-o lui Leafen. Alege altă scurtătură sau deschide căutarea din pictograma Leafen din zona de notificări.",
   "failed": "Nu s-a putut modifica setarea. Încearcă din nou.",
   "finishSkipped": "Finalizează ce a fost omis la instalare",
   "finishSkippedSection": "Instalare",

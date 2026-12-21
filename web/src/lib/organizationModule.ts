@@ -8,7 +8,12 @@ import type { ComponentType, ReactNode } from "react";
 import type { GraphProperty } from "@/contentGraph";
 import type { OrganizationAuditExport, OrganizationAuditExportCreateInput } from "@/organizationAuditWire.generated";
 import type {
-  OrganizationAdminRole, OrganizationSettingsMember, OrganizationSettingsMutationResponse, OrganizationSettingsSnapshot,
+  OrganizationAdminRole,
+  OrganizationSettingsAdminGroup,
+  OrganizationSettingsGroup,
+  OrganizationSettingsMember,
+  OrganizationSettingsMutationResponse,
+  OrganizationSettingsSnapshot,
 } from "@/organizationWire.generated";
 import type { Session } from "@/types";
 import type {
@@ -27,8 +32,12 @@ export type OrganizationAdminRolesProps = {
   /** The members in hand: all of them where `membersWhole`, else the settings' first window. */
   members: OrganizationSettingsMember[];
   membersWhole: boolean;
-  /** Everyone who holds an admin role. */
+  /** Everyone the owner gave an admin role themselves. */
   holders: OrganizationSettingsMember[];
+  /** The company groups whose people hold one, a row for each role. */
+  groups: OrganizationSettingsAdminGroup[];
+  /** The company groups a role can be given to. */
+  companyGroups: readonly Pick<OrganizationSettingsGroup, "id" | "name">[];
   /**
    * Finds members an admin role can be given to whose name or email holds
    * the words, where those in hand aren't all of them: up to `limit`, in the

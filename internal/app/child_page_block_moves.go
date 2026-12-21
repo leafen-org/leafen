@@ -277,11 +277,8 @@ func swapChildPageBlocksForWikiLinks(app core.App, ownerID, workspaceID, actorID
 			}
 			continue
 		}
-		history, err := beginServerPageHistoryCapture(app, holder, batch.doc, swap)
+		history, err := changeServerBlocks(app, batch, ownerID, workspaceID, holder, actorID, swap, nil)
 		if err != nil {
-			return err
-		}
-		if _, err := applyStructuralGraphMutation(app, batch.doc, ownerID, workspaceID, holder, actorID, swap, false, nil); err != nil {
 			return err
 		}
 		if err := saveServerStructuralBatch(app, ownerID, holder, actorID, "wiki-page-link:"+pageID, batch, history); err != nil {
@@ -357,7 +354,7 @@ func returnWikiPageLinks(app core.App, ownerID, workspaceID, actorID, skipPageID
 			}
 			continue
 		}
-		if _, err := applyStructuralGraphMutation(app, batch.doc, ownerID, workspaceID, holder, actorID, returns, false, nil); err != nil {
+		if _, err := changeServerBlocks(app, batch, ownerID, workspaceID, holder, actorID, returns, nil); err != nil {
 			return err
 		}
 		if err := saveServerStructuralBatch(app, ownerID, holder, actorID, "wiki-page-link-return", batch, nil); err != nil {

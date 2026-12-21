@@ -33,4 +33,16 @@ func TestThemes(t *testing.T) {
 	if got := ok(t, call(t, routes, member, "users.prefs.get", nil), "users.prefs.get")["prefs"].(map[string]any)["theme"]; got != "purple" {
 		t.Fatalf("a member's own theme became %v as the workspace's changed", got)
 	}
+	// What a page asks before it draws: their own, else the workspace's, and none for one who never came, whom asking
+	// doesn't bring in.
+	drawn := func(who string) any {
+		return ok(t, call(t, routes, who, "users.theme.get", nil), "users.theme.get")["theme"]
+	}
+	people := func() int {
+		return len(ok(t, call(t, routes, admin, "users.list", nil), "users.list")["members"].([]any))
+	}
+	before := people()
+	if own, theirs, none := drawn(member), drawn(admin), drawn("stranger00000003"); own != "purple" || theirs != "navy" || none != "" || people() != before {
+		t.Fatalf("drawn in %v, %v and %v, with %d people after %d", own, theirs, none, people(), before)
+	}
 }

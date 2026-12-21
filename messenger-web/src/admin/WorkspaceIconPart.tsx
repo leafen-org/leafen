@@ -2,23 +2,25 @@
 // customize page's own tab, as Slack has it in both.
 import { useEffect, useRef, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { whyWords } from "../FailedLine";
 import type { Words } from "../words";
 import { WorkspaceIcon } from "../ui";
 
-export function WorkspaceIconPart({ t, workspace, upload }: { t: Words; workspace: string; upload: string }) {
+// The workspace is the one the pages are of (place).
+export function WorkspaceIconPart({ t, place, workspace, upload }: { t: Words; place: string; workspace: string; upload: string }) {
   const [pictured, setPictured] = useState(false);
   const [why, setWhy] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    void callMethod("admin.teams.settings.info").then((answer) => {
+    void callMethod("admin.teams.settings.info", { team_id: place }).then((answer) => {
       if (!answer.ok) return setWhy(answer.error);
       setPictured(!(answer.team as { icon?: { image_default?: boolean } }).icon?.image_default);
     });
-  }, []);
+  }, [place]);
   const setIcon = async (file?: File) => {
     const form = new FormData();
+    form.append("team_id", place);
     if (file) form.append("image", file);
     else form.append("clear", "true");
     const answer = await callMethod("admin.teams.settings.setIcon", form);

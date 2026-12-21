@@ -6,16 +6,19 @@ import type { PrintedPart } from "./printing";
 import { printPdf } from "./printPdf";
 import { mendPackage, mendQuietFiles, openPageAgainWhole } from "@leafen/shared-web/packageFiles";
 import type { Coming } from "@leafen/shared-web/wholeFiles";
+import { readEngineFile } from "@leafen/shared-web/engineFiles";
 import { drawnImage, topOf } from "./pictures";
 import type { Paged } from "./pages";
 import { lettersOf, pagesOfWorkbook } from "./sheetPages";
 import { pictureOfWorkbook } from "./sheetPicture";
-import { readSheetShows } from "./menus/sheetShows";
+import { readSheetProtections, readSheetShows } from "./menus/sheetShows";
+import { pageEngine, type PageEngine } from "./pageEngine";
 
 export type Kind = "docx" | "xlsx" | "pptx";
 
 type Engine = { app: string; /** The PDF it makes, with what it can't draw put in. */ printable?: (pdf: Uint8Array, control: Control) => Promise<Uint8Array> };
-export type EngineControl = Control;
+/** The engine as the page asks it (pageEngine.ts). */
+export type EngineControl = PageEngine<Control>;
 type Control = {
   execute: (command: string, params?: object) => Promise<unknown>;
   request: (method: string, params?: object) => Promise<unknown>;
@@ -39,11 +42,15 @@ type Host = {
   readHangulFonts?: (engine: Engine) => Promise<unknown[]>;
   addFonts: (control: Control, fonts: unknown[]) => Promise<void>;
   openFile: (engine: Engine, canvas: HTMLCanvasElement, name: string, bytes: Uint8Array) => void;
+  /** From 1.0.84: has the engines and the fonts read by the page's own way. */
+  readFilesWith?: (read: (address: string, init?: RequestInit) => Promise<Response>) => void;
   opened: (control: Control, name: string) => Promise<void>;
 };
 type Fit = {
   fitEngine: (control: Control, kind: Kind, context: { locale: string; theme: string; author: string }) => Promise<void>;
   keepOneDocument: (control: Control, canvas: HTMLCanvasElement, kind: Kind, name: () => string, told: () => void) => (() => void) | void;
+  /** From 1.0.85 to 1.0.92: what an engine took only with a document open, which fitEngine sets from 1.0.93. */
+  fitDocument?: (control: Control, kind: Kind) => Promise<void>;
   // A package before 1.0.16 has none.
   nameInAddress?: (kind: Kind, context: { author: string }) => () => void;
 };
@@ -54,7 +61,7 @@ type CellEditing = {
 
 /** The engine with a file open in it (openInEngine). */
 type OpenedEngine = {
-  control: Control;
+  control: EngineControl;
   /** Asks the engine for its save; saving by itself, false where it won't now (cell-editing.js). */
   save: (byItself?: boolean) => Promise<unknown>;
   keep: (bytes: Uint8Array) => Promise<Kept>;
@@ -103,6 +110,7 @@ export function prepareEngine(base: string, kind: Kind | null, heard?: (come: nu
   if (!kind) return;
   void (import(/* @vite-ignore */ `${base}craft-host.js`) as Promise<Host>)
     .then((host) => {
+      host.readFilesWith?.(readEngineFile);
       const coming = host.prepareEngine?.(host.engines[kind]);
       if (heard) coming?.listen?.(heard);
     })
@@ -120,6 +128,15 @@ const needed = <Part>(base: string, part: Promise<Part>, coming?: Coming): Promi
     throw error;
   });
 const partOf = <Part>(base: string, name: string) => needed(base, import(/* @vite-ignore */ `${base}${name}`) as Promise<Part>);
+
+/** Where the person pressed while the file was read first, shown in the editor (pressed-place.js). */
+export type PressedPlace = {
+  watchPresses: (kind: Kind, light: HTMLElement, tabs: HTMLElement, press: (place: object | null) => void) => Presses;
+  showPressed: (kind: Kind, control: EngineControl, canvas: HTMLCanvasElement, place: object) => Promise<boolean>;
+  pressCanvas: (canvas: HTMLCanvasElement, x: number, y: number) => Promise<void>;
+};
+export type Presses = { down: () => boolean; stop: () => void };
+export const pressedPlace = (base: string) => partOf<PressedPlace>(base, "pressed-place.js");
 
 /** The fonts `read` reads, those this browser kept cut short fetched anew and read again: a font is none of what breaks for good in a page. */
 async function wholeFonts(base: string, read: () => Promise<Fonts>): Promise<Fonts> {
@@ -210,6 +227,7 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
   },
 ): Promise<OpenedEngine> {
   const host = await partOf<Host>(base, "craft-host.js");
+  host.readFilesWith?.(readEngineFile);
   const fit = await partOf<Fit>(base, "engine-fit.js");
   const parts = await partOf<KeepParts>(base, "keep-parts.js").catch(() => null);
   const engine = host.engines[kind];
@@ -319,6 +337,13 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
   // What each sheet's view shows, which View › Show ticks and the engine answers no question of (menus/sheetShows.ts).
   if (kind === "xlsx") void readSheetShows(bytes).catch(() => undefined);
   await host.opened(control, name);
+  // What the protections of the sheets the engine has protected allow: read from the file after their cells, and only theirs.
+  if (kind === "xlsx") {
+    void control.execute("document.inspect", {}).then((book) => {
+      const { sheets = [] } = (book ?? {}) as { sheets?: { name: string; protected?: boolean }[] };
+      return readSheetProtections(bytes, new Set(sheets.filter((sheet) => sheet.protected).map((sheet) => sheet.name)));
+    }).catch(() => undefined);
+  }
   // The spreadsheet's message of what it handles differently in the file takes every key until it closes; the bar
   // above the sheet says it too, so it closes as the file opens (the package's own, which may wait for the focus).
   if (kind === "xlsx") {
@@ -328,6 +353,7 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
   // A document opens at 100%, as the original's every one, not at the zoom Word kept in it (its own, such as best fit);
   // a view, not a change: the file isn't touched.
   if (kind === "docx") await control.execute("view.zoom", { value: 100 }).catch(() => undefined);
+  await fit.fitDocument?.(control, kind);
   on.opened();
   // The page edits its one file: another document the engine opens is closed.
   const oneDocument = fit.keepOneDocument(control, canvas, kind, () => name, on.another);
@@ -374,7 +400,7 @@ export async function openInEngine(base: string, kind: Kind, canvas: HTMLCanvasE
   };
   const more = () => fonts.then((read) => read?.more(control)).catch(() => undefined);
   const made = (path: string, command: string, params: object = {}) => aside(path, command, { ...params, path });
-  return { control, save, keep, picture, pdf, made, pages, fonts: more, ran: () => oneDocument?.() };
+  return { control: pageEngine(control, kind), save, keep, picture, pdf, made, pages, fonts: more, ran: () => oneDocument?.() };
 }
 
 /** How long the file's showing waits on the spreadsheet's message closing, in milliseconds. */

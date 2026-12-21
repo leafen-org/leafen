@@ -19,7 +19,7 @@ import type { Page, Session } from "@/types";
 import { errorField } from "@/lib/errorField";
 
 export type DatabaseStarterCreationChoice = { kind: "template"; selection: DatabaseStarterSelection } | { kind: "source"; source: DatabaseContainerSource };
-export type AddRootPageDetails = { teamspaceId?: string; title?: string; databaseChoice?: DatabaseStarterCreationChoice; atEnd?: boolean };
+export type AddRootPageDetails = { teamspaceId?: string; title?: string; databaseChoice?: DatabaseStarterCreationChoice; atEnd?: boolean; draft?: boolean };
 /** What a page the server holds starts as on the server: a template's or a source's database, or a view's (a form's). */
 /** A view's start named in the start window (`name`: the page's title at the press and the words typed there). */
 export type PageDatabaseChoice = DatabaseStarterCreationChoice | { kind: "view"; view: FullPageDatabaseStart; name?: string };

@@ -37,9 +37,11 @@ const (
 	psJSONBody = "-ContentType 'application/json; charset=utf-8'"
 	// Claude Code's own program: the one running the line when it is Claude
 	// Code's, else claude on the PATH — its .exe or .cmd, never a .ps1 an
-	// execution policy may refuse.
+	// execution policy may refuse —, and Get-LeafenKey, which reads the key
+	// it keeps for an entry (psClaudeCodeKey).
 	psClaudeCode = "$C = $env:CLAUDE_CODE_EXECPATH; if ($C -and (Split-Path -Leaf $C) -notlike 'claude*') { $C = '' }; " +
-		"if (-not $C) { $C = (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }; "
+		"if (-not $C) { $C = (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }; " +
+		psClaudeCodeKey
 	// psReason is a caught error in plain words: what the server answered,
 	// and the innermost reason (a .NET call's error names the call, not why
 	// it failed).
@@ -93,7 +95,7 @@ func psClaudeCodeHeldLine(reach agentEntryReach) string {
 		`if ("$L" -match '^\s*(.+?): (\S+) \(HTTP\)') { $M = $Matches[1]; $A = $Matches[2]; ` + psAgentEntryOurs(reach) + "if ($O) { " +
 		"$G = (& $C mcp get $M 2>$null) -join [char]10; " +
 		`if ($LASTEXITCODE -eq 0 -and $G -match '(?m)^\s*URL:\s*(\S+)') { $A = $Matches[1]; ` + psAgentEntryOurs(reach) + "if ($O) { " +
-		`if ($G -match '(?m)^\s*Authorization:\s*(.+?)\s*$') { $K = $Matches[1]; ` +
+		`$K = Get-LeafenKey $M $A $G; if ($K) { ` +
 		psAgentEntryCheck(reach, `$G -match "(?mi)^\s*Scope:\s*$S "`) + "} } } } } }; "
 }
 
@@ -101,10 +103,6 @@ func psClaudeCodeHeldLine(reach agentEntryReach) string {
 // an expression whose value is Leafen's entry as `claude mcp add-json` takes
 // it, run only once no entry at this Leafen works and a name is free.
 func claudeCodeAddLinePowerShell(scope string, names []string, reach agentEntryReach, source, again, kept string) string {
-	quoted := []string{}
-	for _, name := range names {
-		quoted = append(quoted, psQuoted(name))
-	}
 	failed := `"Claude Code didn't add Leafen: $O"`
 	if again != "" {
 		failed += " + " + psQuoted(" "+again)
@@ -112,7 +110,7 @@ func claudeCodeAddLinePowerShell(scope string, names []string, reach agentEntryR
 	return psStart + psClaudeCode + "$S = " + psQuoted(scope) + "; $W = ''; $R = ''; " +
 		"if (-not $C) { 'Claude Code''s program (claude) is not found here: nothing was made' } else { " + psClaudeCodeHeldLine(reach) + psClaudeCodeMoveLine(reach) +
 		"if ($W) { " + kept + `"Claude Code is connected to this Leafen already as $W, which works: nothing was made" } ` +
-		"else { $N = ''; foreach ($T in @(" + strings.Join(quoted, ", ") + ")) { & $C mcp get $T *> $null; if ($LASTEXITCODE -ne 0) { $N = $T; break } }; " +
+		"else { " + psClaudeCodeFreeNameLine(names) +
 		"if (-not $N) { " + psQuoted("Claude Code has "+strings.Join(names, ", ")+" already: nothing was made") + " } " +
 		"else { $E = $null; try { $E = " + source + ` } catch { "Leafen gave no entry: " + ` + psReason + " }; " +
 		"if ($E) { $V = $E.headers.Authorization; " +
@@ -122,13 +120,15 @@ func claudeCodeAddLinePowerShell(scope string, names []string, reach agentEntryR
 }
 
 // claudeCodeHTTPCallPowerShell is claudeCodeHTTPCall for PowerShell: the
-// header from Claude Code's own `claude mcp get` goes straight into the
-// request, and the request's body and the answer go as UTF-8; a call that
-// fails says what Leafen answered.
+// header Claude Code keeps (Get-LeafenKey) goes straight into the request,
+// and the request's body and the answer go as UTF-8; a call that fails says
+// what Leafen answered, and one without a key that can be read says so.
 func claudeCodeHTTPCallPowerShell(name, address string) string {
 	return psStart + psClaudeCode + "if (-not $C) { 'Claude Code''s program (claude) is not found here: nothing was sent' } else { try { " +
-		"$K = ((& $C mcp get " + psQuoted(name) + `) -match '^\s*Authorization:' | Select-Object -First 1) ` +
-		`-replace '^\s*Authorization:\s*', ''; $B = [Text.Encoding]::UTF8.GetBytes(` +
+		"$M = " + psQuoted(name) + "; $G = (& $C mcp get $M 2>$null) -join [char]10; $A = ''; " +
+		`if ($G -match '(?m)^\s*URL:\s*(\S+)') { $A = $Matches[1] }; $K = Get-LeafenKey $M $A $G; ` +
+		`if (-not $K) { throw ("` + claudeCodeNoKeyWords("$M") + `") }; ` +
+		`$B = [Text.Encoding]::UTF8.GetBytes(` +
 		`'{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "<tool>", "arguments": {…}}}'); ` +
 		"$V = Invoke-WebRequest -UseBasicParsing -Method Post -Uri " + psQuoted(address) + " -Headers @{ Authorization = $K; " +
 		"Accept = 'application/json, text/event-stream' } " + psJSONBody + " -Body $B; " +

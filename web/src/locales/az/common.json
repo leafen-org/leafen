@@ -134,7 +134,7 @@
       "trashedManager": "Bu plagin zibil qutusundadır ({{date}} tarixində həmişəlik silinəcək). Onu Server idarəetməsi → Tətbiqlər → Quraşdırılmış bölməsində bərpa edə bilərsiniz.",
       "revoked": "Tətbiq kataloqu bu versiyanı ləğv etdi, buna görə plagin dayandı. Administratordan onu başqa versiyaya yeniləməsini xahiş edin.",
       "platformRevoked": "Tətbiq kataloqu bu versiyanı geri götürdü, ona görə tətbiq dayandı. Administratordan onu başqa versiyaya yeniləməsini xahiş edin.",
-      "revokedManager": "Tətbiq kataloqu bu versiyanı ləğv etdi, buna görə plagin dayandı. Yenidən istifadə etmək üçün onu Server idarəetməsi → Tətbiqlər → Quraşdırılmış bölməsində başqa versiyaya yeniləyin.",
+      "revokedManager": "Tətbiq kataloqu bu versiyanı ləğv etdiyi üçün plaqin dayandı. Server administratoru → Tətbiqlər → Quraşdırılmışlar bölməsində onu başqa versiyaya yeniləyin, sonra yenidən istifadə etmək üçün aktivləşdirin.",
       "notGranted": "Siz bu plagindən istifadə edə bilən şəxslərə daxil deyilsiniz. Administratordan soruşun.",
       "platformNotGranted": "Siz bu tətbiqdən istifadə edə bilən şəxslər sırasında deyilsiniz. Administratora müraciət edin.",
       "notGrantedManager": "Siz hələ bu plagindən istifadə edə bilən şəxslərə daxil deyilsiniz. Təşkilatın sahibi və ya IT administratoru onu Parametrlər → Təşkilat → Səhifə plaginlərində aktivləşdirir; təşkilatdan kənar iş sahələri üçün bu, Server idarəetməsi → Tətbiqlər → Quraşdırılmış bölməsindədir.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Bu tətbiq bu təşkilatın səhifələrində deaktiv edilib. Təşkilatın sahibi və ya İT administratoru onu Parametrlər → Təşkilat → Səhifə plaginləri bölməsində yenidən aktivləşdirə bilər.",
       "openOrganizationApps": "Təşkilatın səhifə plaginlərini aç",
       "platformStoppedManager": "Bu tətbiq dayandırılıb. Siz onu Server idarəetməsi → Tətbiqlər → Quraşdırılmış bölməsində yenidən aktivləşdirə bilərsiniz.",
-      "platformRevokedManager": "Tətbiq kataloqu bu versiyanı ləğv etdiyi üçün tətbiq dayandı. Yenidən istifadə etmək üçün Server idarəetməsi → Tətbiqlər bölməsində başqa versiya quraşdırın.",
+      "platformRevokedManager": "Tətbiq kataloqu bu versiyanı ləğv etdiyi üçün tətbiq dayandı. Server administratoru → Tətbiqlər bölməsində başqa versiya quraşdırın, sonra yenidən istifadə etmək üçün onu aktivləşdirin.",
       "platformNotGrantedManager": "Siz hələ bu tətbiqdən istifadə edə bilən şəxslər sırasında deyilsiniz. Kimin istifadə edə biləcəyi Server idarəetməsi → Tətbiqlər → Quraşdırılmış bölməsində müəyyən edilir."
     },
     "unreachableTitle": "Plagini açmaq alınmadı",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "{{name}} səhifəsinə qayıt",
     "loading": "Pluqin açılır…",
     "serviceLoading": "Redaktor açılır…",
     "consent": "Əvvəlcə bu pluqinin öz ekranında nə edə biləcəyinə razılaşın.",

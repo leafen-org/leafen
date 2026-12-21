@@ -29,7 +29,7 @@ import { markFreshRow, watchFreshTableRow } from "./freshRows";
 import type { SelectedRowsMenu } from "./useRowContextMenu";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { rowsUnderParents } from "./tableViewModel";
-import { HeldRowSourceContext } from "./heldRowSource";
+import { HeldRowSourceContext, heldRowIn } from "./heldRowSource";
 import type { ViewRowsTrash } from "./cardSelection";
 
 type NativeTableViewMountProps = {
@@ -343,7 +343,7 @@ export function NativeTableViewMount({
   // A row whose value's editor is open, gone from these rows, closes it (useHeldCellEditor).
   const drawnFrom = useRef(rows);
   drawnFrom.current = rows;
-  const inSource = useCallback((rowId: string) => drawnFrom.current.find((row) => row.id === rowId), []);
+  const inSource = useCallback((rowId: string) => heldRowIn(drawnFrom.current, rowId), []);
   return <HeldRowSourceContext.Provider value={inSource}>
     <TableView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} staticReadOnlySemantics={staticReadOnlySemantics} />
   </HeldRowSourceContext.Provider>;

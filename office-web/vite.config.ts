@@ -2,9 +2,11 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
-import { appFilesAgain } from "../shared-web/build/appFiles.mjs";
 import { reportForm } from "../shared-web/build/reportForm.mjs";
+import { servicePage } from "../shared-web/build/servicePage.mjs";
+import { installedAppTitle } from "../shared-web/src/installedApp";
 import { serviceFaviconLinks, serviceManifestIcons } from "../shared-web/src/serviceIcons";
+import { DRIVE_LOOK } from "../shared-web/src/serviceLooks";
 
 // Leafen Drive's office screens — the Word, Excel and PowerPoint editors' pages —
 // are served under /office/ by the server (internal/drive), which embeds this
@@ -36,6 +38,7 @@ function installManifest(app: { start: string; colour: string; names: Record<"en
       }
     },
     transformIndexHtml: () => [
+      installedAppTitle(app.names),
       { tag: "link", attrs: { rel: "manifest", href: `${base}manifest.webmanifest?v=${mark(Object.values(manifests).join(""))}` }, injectTo: "head" },
       ...serviceFaviconLinks("office").map((attrs) => ({ tag: "link", attrs, injectTo: "head" as const })),
     ],
@@ -91,7 +94,8 @@ export default defineConfig({
       names: { en: { name: "Leafen Office", shortName: "Office" }, ko: { name: "리펜 오피스", shortName: "오피스" } },
     }),
     offlineFiles(),
-    appFilesAgain(), reportForm(),
+    // Drawn as the person reads from the first; a file published to the web is light whoever reads it (src/appearance.ts).
+    servicePage({ look: { ...DRIVE_LOOK, lightAt: "^/office/p/" }, ground: ["styles-palette.css", "styles.css"].map((name) => resolve(__dirname, "src", name)) }), reportForm(),
     beginFirst(),
   ],
   resolve: {

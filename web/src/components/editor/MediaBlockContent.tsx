@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import {
   type SyntheticEvent,
   useEffect,
@@ -90,7 +91,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const shown = Boolean(isManagedFileBlock(block) ? block.content.fileId : safeMediaUrl(block.content.url));
   // At full width the page caps its drawn width, so about twice the column's is asked for.
   const previewWidth = useColumnPreviewWidth(figureRef, keptFullWidth(block.content) ? 200 : storedWidth ?? 100, shown);
-  const { managed, url, refused } = useMediaBlockUrl(block, previewWidth);
+  const { managed, url, address, refused } = useMediaBlockUrl(block, previewWidth);
   const failure = useImageLoadFailure(url, refused);
   const imageWidth = draggedWidth ?? storedWidth ?? (uploadSpansColumn(block, managed, naturalWidth) ? 100 : undefined);
   // A linked picture never sized shows as it is, at the column's start; an
@@ -162,14 +163,14 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   };
   // An address kept that opens nothing (the block API keeps "mailto:…") fails
   // to load.
-  if (!url && !managed && storedMediaAddress(block)) {
+  if (!address && !managed && storedMediaAddress(block)) {
     return <figure ref={figureRef} className={styles.imageBlock} data-align={imageAlign}>
       <div ref={frameRef} className={styles.imageFrame} data-failed="true"><ImageLoadFailure url="about:blank" /></div></figure>;
   }
-  if (!url && !managed) {
+  if (!address && !managed) {
     if (adapter.readOnly) return <BlockEmptyRow name="image" icon={emptyRowMark("image")} label={missingFileRow(block) ?? emptyText("image").row} />;
     return <MediaUploadForm adapter={adapter} block={block} kind="image" accept="image/*" icon={emptyRowMark("image")} row={missingFileRow(block)}
-      initialLink={url} onLink={(value) => giveMediaLink(adapter, block, value)} />;
+      initialLink={address} onLink={(value) => giveMediaLink(adapter, block, value)} />;
   }
 
   // The alt text the block menu saves, or one an import brought as `alt`.
@@ -186,7 +187,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
       className={styles.imageFrame} aria-busy={waiting || undefined}
       data-pending={waiting ? "true" : undefined} data-failed={failure.failed ? "true" : undefined} style={heldPlace}>
       {failure.failed
-        ? <ImageLoadFailure url={url} refused={refused} session={adapter.session} />
+        ? <ImageLoadFailure url={address} refused={refused} session={adapter.session} />
         : image && link ? <ImageLinkAnchor href={link}>{image}</ImageLinkAnchor> : image}
       {image && link && !failure.failed ? <ImageLinkLabel adapter={adapter} blockId={block.id} href={link} /> : null}
       {/* An uploaded picture's box hugs it at any alignment (a 400px upload
@@ -199,10 +200,10 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
           const live = adapter.graph.blocks.find((candidate) => candidate.id === block.id);
           if (live) adapter.updateBlock(live, { altText: text.trim() || undefined });
         }} /> : null}
-      {image && !failure.failed ? <CoverCredit cover={url} /> : null}
+      {image && !failure.failed ? <CoverCredit cover={address} /> : null}
       {pictureShown && url ? <BlockImagePreview adapter={adapter} block={block} opener={() => figureRef.current} url={url}
         onClose={() => setPictureShown(false)} /> : null}
-      {url && (!adapter.readOnly || adapter.session) ? <>
+      {address && (!adapter.readOnly || adapter.session) ? <>
         {/* Its side pills size it, its block's px kept once the drag ends (BlockCornerHandles, keptBlockWidth); a picture
             that couldn't be loaded or a reader's has none, its tools alone. */}
         {failure.failed || adapter.readOnly ? null : <BlockCornerHandles kind="image" figureRef={figureRef} boxRef={frameRef} grips="sides"
@@ -441,7 +442,7 @@ function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; bloc
       onReplace={() => requestEditorBlockCommand(block.id, "mediaReplace")} />;
   }
   if (url || stored) {
-    const name = String(block.content.name || (url && new URL(url).pathname.split("/").filter(Boolean).at(-1)) || stored || blockItemText("file.label"));
+    const name = shownFileName(String(block.content.name || (url && new URL(url).pathname.split("/").filter(Boolean).at(-1)) || stored || "")) || blockItemText("file.label");
     return <LinkedFileBlock adapter={adapter} block={block} url={url} name={name} />;
   }
   if (adapter.readOnly) return <BlockEmptyRow name="file" icon={emptyRowMark("file")} label={missingFileRow(block) ?? emptyText("file").row} />;

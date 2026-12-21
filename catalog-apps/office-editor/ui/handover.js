@@ -74,18 +74,24 @@ export function readPlace(ext, light, tabs) {
   return { slide: Number(slide?.dataset.slideIndex ?? 0) };
 }
 
-// The first of the body's paragraphs in view, by its words (the light view
-// draws pages only where the file breaks them, so not by page); how far
-// through the document, for a place where none reads alike.
+// The first of the body's paragraphs in view, by its words (the light view's
+// pages needn't end where the editor's do), those it goes on with on the next
+// page among them; how far through the document, for a place where none reads alike.
 function documentPlace(light) {
   if (light.scrollTop < 8) return null;
   const top = light.getBoundingClientRect().top;
-  const paragraphs = [...light.querySelectorAll("section.docx article p")].filter((p) => !p.closest("table") && squeezed(p.textContent));
+  const paragraphs = [];
+  for (const p of light.querySelectorAll("section.docx article p")) {
+    if (p.closest("table")) continue;
+    const text = squeezed(p.textContent), last = paragraphs.at(-1);
+    if (p.dataset.continued && last) Object.assign(last, { text: last.text + text, end: p });
+    else if (text) paragraphs.push({ text, end: p });
+  }
   const fraction = light.scrollTop / Math.max(1, light.scrollHeight);
-  const at = paragraphs.findIndex((p) => p.getBoundingClientRect().bottom > top + 1);
+  const at = paragraphs.findIndex(({ end }) => end.getBoundingClientRect().bottom > top + 1);
   if (at < 0) return { fraction };
-  const text = squeezed(paragraphs[at].textContent);
-  return { fraction, text, nth: paragraphs.slice(0, at).filter((p) => squeezed(p.textContent) === text).length };
+  const { text } = paragraphs[at];
+  return { fraction, text, nth: paragraphs.slice(0, at).filter((one) => one.text === text).length };
 }
 
 // The sheet shown, the cell at its view's top left, the rows and columns in

@@ -224,10 +224,8 @@ func validateDatabasePropertyAccessRule(app core.App, target databasePropertyAcc
 			err = app.DB().NewQuery(`SELECT COUNT(*) FROM {{users}} [[user]] WHERE [[user]].[[id]] = {:id} AND ` +
 				integrationAccountSQL("[[user]].[[id]]")).Bind(dbx.Params{"id": exception.PrincipalID}).Row(&found)
 		case propertyAccessPrincipalGroup:
-			err = app.DB().NewQuery(`
-				SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-				WHERE [[id]] = {:id} AND [[workspace_id]] = {:workspaceId} AND [[deleted_at]] IS NULL
-			`).Bind(dbx.Params{"id": exception.PrincipalID, "workspaceId": target.WorkspaceID}).Row(&found)
+			err = app.DB().NewQuery(`SELECT ` + workspaceGroupSQL("{:workspaceId}", "{:id}")).
+				Bind(dbx.Params{"id": exception.PrincipalID, "workspaceId": target.WorkspaceID}).Row(&found)
 		case propertyAccessPrincipalProperty:
 			if exception.PrincipalID == propertyAccessPageCreator {
 				found = 1
@@ -279,6 +277,10 @@ func previewDatabasePropertyAccess(app core.App, actorID, dataSourceID, property
 					DefaultLevel: draft.DefaultLevel},
 				Exceptions: draft.Exceptions,
 			}
+		}
+		// Its groups are the database's workspace's.
+		for index := range draft.Exceptions {
+			draft.Exceptions[index].WorkspaceID = target.WorkspaceID
 		}
 		// What formulas and rollups read follows the draft too.
 		sources, err := loadDatabasePropertyAccessSources(app, []string{dataSourceID})

@@ -10,13 +10,11 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // labelTools are the drive's tools on labels: what the organization's
 // labels are, and putting them on files.
 func labelTools() []agenttools.Tool {
-	labels := v3.LabelsRoot + "labels"
 	return []agenttools.Tool{
 		{
 			Name: "drive-list-labels", Title: "List labels", Reads: true,
@@ -33,7 +31,7 @@ func labelTools() []agenttools.Tool {
 				if in.All {
 					query.Set("useAdminAccess", "true")
 				}
-				return toolRequest(ctx, http.MethodGet, labels, query, nil, "")
+				return toolRequest(ctx, labelsListHTTPMethod, labelsListPath, query, nil, "")
 			},
 		},
 		{
@@ -48,7 +46,7 @@ func labelTools() []agenttools.Tool {
 				if in.FileID == "" {
 					return nil, errors.New("give fileId, the file")
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(in.FileID)+"/listLabels", url.Values{}, nil, "")
+				return toolRequest(ctx, filesListLabelsHTTPMethod, routed(filesListLabelsPath, in.FileID), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -80,26 +78,21 @@ func labelTools() []agenttools.Tool {
 				if in.FileID == "" || in.LabelID == "" {
 					return nil, errors.New("give fileId and labelId")
 				}
-				change := map[string]any{"labelId": in.LabelID}
-				if in.Remove {
-					change["removeLabel"] = true
-				}
-				fields := []any{}
+				change := labelModificationWire{ID: in.LabelID, Remove: in.Remove}
 				for _, field := range in.Fields {
 					if field.FieldID == "" || !slices.Contains(labelKinds, field.Kind) {
 						return nil, errors.New("give each field's fieldId and kind: " + strings.Join(labelKinds, ", "))
 					}
-					one := map[string]any{"fieldId": field.FieldID}
-					if len(field.Values) == 0 {
-						one["unsetValues"] = true
-					} else {
-						one["set"+strings.ToUpper(field.Kind[:1])+field.Kind[1:]+"Values"] = field.Values
+					one := labelFieldModificationWire{ID: field.FieldID, Unset: len(field.Values) == 0}
+					if !one.Unset {
+						// The values go in the field of their kind's name (setTextValues, …).
+						kinds := map[string]*[]string{"text": &one.Text, "integer": &one.Integer, "date": &one.Date, "selection": &one.Selection, "user": &one.User}
+						*kinds[field.Kind] = field.Values
 					}
-					fields = append(fields, one)
+					change.Fields = append(change.Fields, one)
 				}
-				change["fieldModifications"] = fields
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/modifyLabels", url.Values{},
-					map[string]any{"labelModifications": []any{change}}, "")
+				return toolRequest(ctx, filesModifyLabelsHTTPMethod, routed(filesModifyLabelsPath, in.FileID), url.Values{},
+					inOrder{modifyLabelsRequestWire{Changes: []labelModificationWire{change}}}, "")
 			},
 		},
 	}
@@ -108,7 +101,6 @@ func labelTools() []agenttools.Tool {
 // labelAdminTools make and change the labels themselves, as the admin
 // console's label manager does.
 func labelAdminTools() []agenttools.Tool {
-	labels := v3.LabelsRoot + "labels"
 	return []agenttools.Tool{
 		{
 			Name: "drive-admin-create-label", Title: "Make a label",
@@ -121,7 +113,7 @@ func labelAdminTools() []agenttools.Tool {
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 				var in struct {
 					Title, Description string
-					Fields             []json.RawMessage
+					Fields             json.RawMessage
 				}
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
@@ -129,11 +121,13 @@ func labelAdminTools() []agenttools.Tool {
 				if strings.TrimSpace(in.Title) == "" {
 					return nil, errors.New("give title, the label's name")
 				}
-				body := map[string]any{"labelType": "ADMIN", "properties": map[string]any{"title": in.Title, "description": in.Description}}
+				body := labelCreateWire{LabelType: "ADMIN", Properties: labelPropertiesInputWire{Title: in.Title, Description: in.Description}}
 				if len(in.Fields) > 0 {
-					body["fields"] = in.Fields
+					if err := json.Unmarshal(in.Fields, &body.Fields); err != nil {
+						return nil, errors.New("give fields as the Drive Labels API takes them: each {properties: {displayName, required}} with its kind's options")
+					}
 				}
-				return toolRequest(ctx, http.MethodPost, labels, url.Values{"useAdminAccess": {"true"}}, body, "")
+				return toolRequest(ctx, labelsCreateHTTPMethod, labelsCreatePath, url.Values{"useAdminAccess": {"true"}}, inOrder{body}, "")
 			},
 		},
 		{
@@ -149,7 +143,7 @@ func labelAdminTools() []agenttools.Tool {
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 				var in struct {
 					LabelID, Action string
-					Requests        []json.RawMessage
+					Requests        json.RawMessage
 				}
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
@@ -157,14 +151,18 @@ func labelAdminTools() []agenttools.Tool {
 				if in.LabelID == "" || !slices.Contains(labelActions, in.Action) {
 					return nil, errors.New("give labelId, and action: " + strings.Join(labelActions, ", "))
 				}
-				body := map[string]any{}
+				var body labelRequestWire
 				if in.Action == "delta" {
-					if len(in.Requests) == 0 {
+					if err := json.Unmarshal(in.Requests, &body.Requests); err != nil && len(in.Requests) > 0 {
+						return nil, errors.New("give requests as the Drive Labels API's labels.delta takes them")
+					}
+					if len(body.Requests) == 0 {
 						return nil, errors.New("give requests, the changes")
 					}
-					body["requests"] = in.Requests
 				}
-				return toolRequest(ctx, http.MethodPost, labels+"/"+url.PathEscape(in.LabelID)+":"+in.Action, url.Values{"useAdminAccess": {"true"}}, body, "")
+				// What these actions take beside the changes is the tool's to leave out.
+				return toolRequest(ctx, http.MethodPost, routed(labelActed[in.Action], in.LabelID), url.Values{"useAdminAccess": {"true"}},
+					without{body, []string{"disabledPolicy"}}, "")
 			},
 		},
 		{
@@ -179,7 +177,7 @@ func labelAdminTools() []agenttools.Tool {
 				if in.LabelID == "" {
 					return nil, errors.New("give labelId, the label")
 				}
-				return toolRequest(ctx, http.MethodDelete, labels+"/"+url.PathEscape(in.LabelID), url.Values{"useAdminAccess": {"true"}}, nil, "")
+				return toolRequest(ctx, labelsDeleteHTTPMethod, routed(labelsDeletePath, in.LabelID), url.Values{"useAdminAccess": {"true"}}, nil, "")
 			},
 		},
 	}
@@ -188,4 +186,6 @@ func labelAdminTools() []agenttools.Tool {
 var (
 	labelKinds   = []string{"text", "integer", "date", "selection", "user"}
 	labelActions = []string{"delta", "publish", "disable", "enable"}
+	// labelActed are their routes, the contract's.
+	labelActed = map[string]string{"delta": labelsDeltaPath, "publish": labelsPublishPath, "disable": labelsDisablePath, "enable": labelsEnablePath}
 )

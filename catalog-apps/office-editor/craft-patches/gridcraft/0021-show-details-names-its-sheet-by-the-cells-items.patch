@@ -1,0 +1,218 @@
+diff --git a/crates/engine/src/cmd/pivot.rs b/crates/engine/src/cmd/pivot.rs
+index 296566c..c364d61 100644
+--- a/crates/engine/src/cmd/pivot.rs
++++ b/crates/engine/src/cmd/pivot.rs
+@@ -209,7 +209,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Show Details",
+             [],
+             None,
+-            "{cell?: \"B5\" (a value, subtotal or grand total cell of a PivotTable on the active sheet; default: the active cell)} puts the source records behind that value on a new sheet before the current one → {sheet, records}. An error when the PivotTable's Enable show details option is off (`pivot.options` `{enableShowDetails: true}` turns it on).",
++            "{cell?: \"B5\" (a value, subtotal or grand total cell of a PivotTable on the active sheet; default: the active cell), language?: \"ko\" (names the new sheet in it, 세부정보1-East; as any new sheet without it, or where it has no words of its own)} puts the source records behind that value on a new sheet after the current one → {sheet, records}. An error when the PivotTable's Enable show details option is off (`pivot.options` `{enableShowDetails: true}` turns it on).",
+             has_doc,
+             show_details
+         ),
+diff --git a/crates/engine/src/cmd/pivot/create.rs b/crates/engine/src/cmd/pivot/create.rs
+index f213abe..6ecb406 100644
+--- a/crates/engine/src/cmd/pivot/create.rs
++++ b/crates/engine/src/cmd/pivot/create.rs
+@@ -217,20 +217,23 @@ pub(super) fn show_details(s: &mut Session, p: &Json) -> Result<Json> {
+         .find(|pt| pt.last_range.is_some_and(|r| r.contains(at)))
+         .ok_or_else(|| EngineError::Disabled("pivot.showDetails".into(), pv::NOT_A_VALUE_CELL.into()))?;
+     let origin = pt.last_range.map(|r| r.start).unwrap_or_default();
+-    let found = pv::detail_records(&d.wb, pt, active, at.row.saturating_sub(origin.row), at.col.saturating_sub(origin.col));
++    let found = pv::detail_records_named(&d.wb, pt, active, at.row.saturating_sub(origin.row), at.col.saturating_sub(origin.col));
+     // With the option off, a report that is out of date or a source that cannot be read is
+     // reported as the option; only a cell that is not a value cell keeps its own message.
+     if !pt.enable_show_details && !matches!(found, Ok(None)) {
+         return Err(other(SHOW_DETAILS_OFF));
+     }
+-    let (src, records) = found.map_err(other)?.ok_or_else(|| EngineError::Disabled("pivot.showDetails".into(), pv::NOT_A_VALUE_CELL.into()))?;
++    let (src, records, labels) = found.map_err(other)?.ok_or_else(|| EngineError::Disabled("pivot.showDetails".into(), pv::NOT_A_VALUE_CELL.into()))?;
++    // A language without words of its own names the sheet as any new sheet.
++    let words = str_param(p, "language").and_then(pv::PivotWords::in_language);
+     if d.wb.protected_structure {
+         return Err(other("The workbook is protected and cannot be changed."));
+     }
+     let count = records.len();
+     let mut new_sheet_at: Option<usize> = None;
+     let res = edit(s, |cx| {
+-        let si = insert_sheet_after_active(cx, None);
++        let named = words.and_then(|w| w.details).map(|word| details_sheet_name(&cx.wb, word, &labels));
++        let si = insert_sheet_after_active(cx, named.as_deref());
+         new_sheet_at = Some(si);
+         let base = cx.wb.styles.get(StyleId::default()).clone();
+         let fmts: Vec<StyleId> = src
+@@ -295,6 +298,21 @@ pub(super) fn show_details(s: &mut Session, p: &Json) -> Result<Json> {
+     Ok(res)
+ }
+ 
++/// The name Google Sheets gives the sheet Show Details makes: the language's word with the first
++/// number no such sheet has yet (세부정보2), then the labels of the value cell's row and column
++/// items (세부정보1-East-Q1), kept to the 31 characters a sheet name has and without the
++/// characters it can't hold.
++fn details_sheet_name(wb: &Workbook, word: &str, labels: &[String]) -> String {
++    let taken = |base: &str| {
++        let dash = format!("{}-", base.to_lowercase());
++        wb.sheets.iter().any(|sh| sh.name.eq_ignore_ascii_case(base) || sh.name.to_lowercase().starts_with(&dash))
++    };
++    let base = (1..10_000).map(|n| word.replace("{n}", &n.to_string())).find(|base| !taken(base)).unwrap_or_else(|| word.replace("{n}", ""));
++    let name = std::iter::once(base).chain(labels.iter().cloned()).collect::<Vec<_>>().join("-");
++    let name: String = name.chars().filter(|c| !matches!(c, ':' | '\\' | '/' | '?' | '*' | '[' | ']')).take(31).collect();
++    name.trim_end_matches(['\'', '-']).to_string()
++}
++
+ /// The message Show Details gives while Enable show details is off.
+ const SHOW_DETAILS_OFF: &str = "Show Details is turned off for this PivotTable.";
+ 
+diff --git a/crates/engine/src/cmd/pivot/tests.rs b/crates/engine/src/cmd/pivot/tests.rs
+index 8fd12fc..17dd24b 100644
+--- a/crates/engine/src/cmd/pivot/tests.rs
++++ b/crates/engine/src/cmd/pivot/tests.rs
+@@ -2195,3 +2195,24 @@ fn a_new_pivot_goes_after_the_sheet_shown_and_is_named_in_its_language() {
+     assert_eq!(d.wb.active_sheet(), 3, "Show Details' sheet goes right after the PivotTable's");
+     assert_eq!(order(&s)[4..], before[1..], "the sheets that were after it stay after it");
+ }
++
++#[test]
++fn show_details_names_its_sheet_by_the_cells_items_in_its_language() {
++    let mut s = sales();
++    s.execute("insert.pivotTable", json!({"rows": ["Region"], "columns": ["Product"], "values": ["Sales"]})).unwrap();
++    let pivot = s.doc().unwrap().wb.active().unwrap().name.clone();
++    let mut details = |cell: &str, language: Option<&str>| {
++        s.execute("sheet.activate", json!({"sheet": pivot})).unwrap();
++        let mut p = json!({"cell": cell});
++        if let Some(language) = language {
++            p["language"] = json!(language);
++        }
++        s.execute("pivot.showDetails", p).unwrap()["sheet"].as_str().unwrap().to_string()
++    };
++    // East × Apples, East's row total, the grand total, Pears' column total: the first number no
++    // details' sheet has, then the items' labels, as Google Sheets names them.
++    let named: Vec<String> = ["B5", "E5", "E8", "C8"].into_iter().map(|cell| details(cell, Some("ko"))).collect();
++    assert_eq!(named, ["세부정보1-East-Apples", "세부정보2-East", "세부정보3", "세부정보4-Pears"]);
++    // English, which has no word for it, names it as any new sheet, as Excel does.
++    assert!(details("B5", None).starts_with("Sheet"));
++}
+diff --git a/crates/engine/src/pivot.rs b/crates/engine/src/pivot.rs
+index a4ee8cf..492a251 100644
+--- a/crates/engine/src/pivot.rs
++++ b/crates/engine/src/pivot.rs
+@@ -27,7 +27,7 @@ mod words;
+ use charts::rebind_charts;
+ pub use charts::{chart_link, chart_series, clear_output, links_to, parse_chart_link};
+ use compute::compute_from;
+-pub use compute::{NOT_A_VALUE_CELL, detail_cells, detail_records};
++pub use compute::{NOT_A_VALUE_CELL, detail_cells, detail_records, detail_records_named};
+ pub use items::{distinct_labels, item_label};
+ #[cfg(test)]
+ use output::data_cols_exceed_sheet;
+diff --git a/crates/engine/src/pivot/compute.rs b/crates/engine/src/pivot/compute.rs
+index 1e76db1..5dcb1fb 100644
+--- a/crates/engine/src/pivot/compute.rs
++++ b/crates/engine/src/pivot/compute.rs
+@@ -17,15 +17,27 @@ pub const NOT_A_VALUE_CELL: &str = "select a value cell in a PivotTable";
+ /// that cell holds no value (a label, a header, a blank). An error, for any cell, when the report
+ /// on the sheet is no longer what the source computes: the cell's records would be another cell's.
+ pub fn detail_records(wb: &Workbook, pt: &PivotTable, pivot_sheet: usize, row: u32, col: u32) -> Result<Option<(Source, Vec<usize>)>, String> {
++    Ok(detail_records_named(wb, pt, pivot_sheet, row, col)?.map(|(src, records, _)| (src, records)))
++}
++
++/// [`detail_records`] with the labels of the value cell's row and column items, outermost first
++/// (none for the grand total), which name the sheet Show Details makes.
++pub fn detail_records_named(
++    wb: &Workbook,
++    pt: &PivotTable,
++    pivot_sheet: usize,
++    row: u32,
++    col: u32,
++) -> Result<Option<(Source, Vec<usize>, Vec<String>)>, String> {
+     let src = read_source(wb, &pt.source, pivot_sheet)?;
+-    let mut probe = Probe { at: Some((row as usize, col as usize)), hit: None, paths: Some(Vec::new()), cells: None };
++    let mut probe = Probe { at: Some((row as usize, col as usize)), hit: None, paths: Some(Vec::new()), cells: None, labels: Vec::new() };
+     let out = compute_from(wb, pt, &src, Some(&mut probe))?;
+     // Checked first: in a stale report even a cell that computes as a label may show a value.
+     check_current(wb, pt, pivot_sheet, &out)?;
+     let Some((rp, cp)) = probe.hit else { return Ok(None) };
+     let records =
+         probe.paths.unwrap_or_default().into_iter().filter(|(_, r, c)| r.starts_with(&rp) && c.starts_with(&cp)).map(|(i, _, _)| i).collect();
+-    Ok(Some((src, records)))
++    Ok(Some((src, records, probe.labels)))
+ }
+ 
+ /// The cells of the report grid (relative to its top-left) where [`detail_records`] finds
+@@ -33,7 +45,7 @@ pub fn detail_records(wb: &Workbook, pt: &PivotTable, pivot_sheet: usize, row: u
+ /// same errors as [`detail_records`].
+ pub fn detail_cells(wb: &Workbook, pt: &PivotTable, pivot_sheet: usize) -> Result<HashSet<(u32, u32)>, String> {
+     let src = read_source(wb, &pt.source, pivot_sheet)?;
+-    let mut probe = Probe { at: None, hit: None, paths: None, cells: Some(HashSet::new()) };
++    let mut probe = Probe { at: None, hit: None, paths: None, cells: Some(HashSet::new()), labels: Vec::new() };
+     let out = compute_from(wb, pt, &src, Some(&mut probe))?;
+     check_current(wb, pt, pivot_sheet, &out)?;
+     Ok(probe.cells.unwrap_or_default().into_iter().map(|(r, c)| (r as u32, c as u32)).collect())
+@@ -68,6 +80,8 @@ pub(super) struct Probe {
+     hit: Option<(Vec<u32>, Vec<u32>)>,
+     paths: Option<Vec<ProbePath>>,
+     cells: Option<HashSet<(usize, usize)>>,
++    /// The labels of the items of the value cell at `at`.
++    labels: Vec<String>,
+ }
+ 
+ struct AggregateInput<'a> {
+@@ -945,6 +959,7 @@ fn fill_line_values(
+         if let Some(pr) = probe.as_deref_mut() {
+             if pr.at == Some((r, l + j)) {
+                 pr.hit = Some((rp.to_vec(), cp.to_vec()));
++                pr.labels = data.last().map(|cell| cell.items.iter().map(|item| item.label.clone()).collect()).unwrap_or_default();
+             }
+             if let Some(cells) = pr.cells.as_mut() {
+                 cells.insert((r, l + j));
+diff --git a/crates/engine/src/pivot/words.rs b/crates/engine/src/pivot/words.rs
+index 56df3cd..093344b 100644
+--- a/crates/engine/src/pivot/words.rs
++++ b/crates/engine/src/pivot/words.rs
+@@ -45,6 +45,9 @@ pub struct PivotWords {
+     pub sheet: Option<&'static str>,
+     /// A new PivotTable's own name, `{n}` its number; `None`: PivotTable{n}.
+     pub table: Option<&'static str>,
++    /// The name of the sheet Show Details makes, `{n}` its number, before the labels of the value
++    /// cell's items; `None`: a new sheet's name.
++    pub details: Option<&'static str>,
+ }
+ 
+ pub(super) static ENGLISH: PivotWords = PivotWords {
+@@ -66,6 +69,7 @@ pub(super) static ENGLISH: PivotWords = PivotWords {
+     choose: "{name} — choose fields",
+     sheet: None,
+     table: None,
++    details: None,
+ };
+ 
+ static OTHERS: [PivotWords; 1] = [PivotWords {
+@@ -87,6 +91,7 @@ static OTHERS: [PivotWords; 1] = [PivotWords {
+     choose: "{name} — 필드를 선택하세요",
+     sheet: Some("피봇 테이블 {n}"),
+     table: Some("피봇 테이블 {n}"),
++    details: Some("세부정보{n}"),
+ }];
+ 
+ impl PivotWords {
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index 3f75cc9..90afa55 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -37,11 +37,12 @@ impl SheetApp {
+         params
+     }
+ 
+-    /// A new PivotTable is written in the interface language, as Google Sheets writes it (총계); the
+-    /// engine's own words are English (Grand Total).
++    /// A new PivotTable is written in the interface language, as Google Sheets writes it (총계), and
++    /// Show Details names its sheet in it (세부정보1-East); the engine's own words are English
++    /// (Grand Total).
+     fn pivot_in_language(&self, id: &str, mut params: Json) -> Json {
+         if self.ui.language != i18n::Language::En
+-            && matches!(id, "insert.pivotTable" | "insert.recommendedPivotTables" | "table.summarizePivot")
++            && matches!(id, "insert.pivotTable" | "insert.recommendedPivotTables" | "table.summarizePivot" | "pivot.showDetails")
+             && let Some(o) = params.as_object_mut()
+         {
+             o.entry("language").or_insert_with(|| json!(self.ui.language.code()));

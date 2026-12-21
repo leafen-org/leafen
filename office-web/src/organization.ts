@@ -2,26 +2,15 @@
 // (internal/drive/v3/templates.go).
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer, folderForNew, type OfficeFile } from "./api";
-import type { FileCapabilities } from "./filesWire.generated";
+import type { FileCapabilities, FileChange, FileResource } from "./filesWire.generated";
+import type { Template, TemplateCategory, TemplateChange, TemplateList } from "./templatesWire.generated";
 
-export type TemplateCategory = { id: string; name: string; builtIn: boolean };
-export type OrganizationTemplate = {
-  fileId: string;
-  categoryId?: string;
-  status: "PENDING" | "APPROVED" | "DECLINED";
-  submitter: { displayName: string; emailAddress: string; me: boolean };
-  capabilities: { canChangeCategory: boolean; canRemove: boolean };
-  file: { name: string; mimeType: string; thumbnailLink?: string };
-};
-export type OrganizationGallery = {
-  enabled: boolean;
-  submission: "OPEN" | "MODERATED" | "RESTRICTED";
-  organizationName: string;
-  canSubmit: boolean;
-  canManage: boolean;
-  categories: TemplateCategory[];
-  templates: OrganizationTemplate[];
-};
+export type { TemplateCategory };
+/** A template, with the fields the gallery asks for of it and of its file. */
+export type OrganizationTemplate = Pick<Template, "fileId" | "categoryId" | "status" | "submitter" | "capabilities">
+  & { file: Pick<FileResource, "name" | "mimeType" | "thumbnailLink"> };
+/** The gallery, with the fields asked for of it. */
+export type OrganizationGallery = Omit<TemplateList, "kind" | "templates"> & { templates: OrganizationTemplate[] };
 
 const root = "/drive/v3/templates";
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -40,10 +29,10 @@ export async function mayGive(fileId: string): Promise<Pick<FileCapabilities, "c
 
 /** Puts a file in the gallery, or a copy of it: everyone in the organization may open it from then on. */
 export async function submitTemplate(fileId: string, categoryId: string, copy: boolean): Promise<void> {
-  await answer(await fetchSignedIn(root, json("POST", { fileId, categoryId, copy })));
+  await answer(await fetchSignedIn(root, json("POST", { fileId, categoryId, copy } satisfies TemplateChange)));
 }
 
-export async function updateTemplate(fileId: string, change: { categoryId?: string; status?: "APPROVED" | "DECLINED" }): Promise<void> {
+export async function updateTemplate(fileId: string, change: Pick<TemplateChange, "categoryId" | "status">): Promise<void> {
   await answer(await fetchSignedIn(`${root}/${encodeURIComponent(fileId)}`, json("PATCH", change)));
 }
 
@@ -53,5 +42,5 @@ export async function removeTemplate(fileId: string): Promise<void> {
 
 /** A new file of a template, in the folder new files go to, under the template's name. */
 export async function copyOfTemplate({ fileId, file }: OrganizationTemplate): Promise<OfficeFile> {
-  return answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/copy?supportsAllDrives=true&fields=id,name,mimeType`, json("POST", { name: file.name, parents: [await folderForNew()] })));
+  return answer(await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/copy?supportsAllDrives=true&fields=id,name,mimeType`, json("POST", { name: file.name, parents: [await folderForNew()] } satisfies FileChange)));
 }

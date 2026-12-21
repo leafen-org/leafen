@@ -53,6 +53,9 @@ func init() {
 		"before it); " +
 		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); " +
 		serverAuditServices + " the messenger, the drive or the office turned on or off for everyone (fromValue and toValue the services off before and after); " +
+		"sso.<what> what was done in an SSO connection (fromValue its id): toValue user:<id>, the target*, a person its directory sent, changed or " +
+		"turned off (sso.scim.user.*) or a login put on or took off company groups (sso.claim.groups), and company_group:<id> <name> (+came -went) a " +
+		"company group its directory, an administrator or time changed, whose people GET /admin/sso/company-groups/{groupId}/changes names; " +
 		serverAuditWorkspaceContentField +
 		"<action> (trash_page, delete_page, take_over_page, delete_file, disable_public) an administrator's change in a workspace, " +
 		"fromValue the workspace's name and toValue the page's or file's, kept from before a workspace's content went to its owners. sign_in: one login " +

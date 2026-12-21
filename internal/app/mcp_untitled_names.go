@@ -32,14 +32,14 @@ import (
 // title: a row by its database's word for its untitled rows, a full-page
 // database by its kind, any other page a new page.
 func mcpUntitledPageName(app core.App, principalID string, page *core.Record) string {
-	return mcpUntitledPageNameIn(app, mcpReaderLanguage(app, principalID), page)
+	return mcpUntitledPageNameIn(app, principalID, mcpReaderLanguage(app, principalID), page)
 }
 
 // mcpUntitledPageNameIn is mcpUntitledPageName in the language given, for
 // words a person reads in theirs: an action waiting for them names its page
 // so (mcp_action_approval_words.go), where its question read "Untitled" on
 // a Korean screen (2026-11-26).
-func mcpUntitledPageNameIn(app core.App, language string, page *core.Record) string {
+func mcpUntitledPageNameIn(app core.App, principalID, language string, page *core.Record) string {
 	if page != nil && isDatabaseRowPageRecord(page) {
 		if name := mcpDatabaseUntitledWord(app, page.GetString("data_source_id"), language); name != "" {
 			return name
@@ -48,7 +48,7 @@ func mcpUntitledPageNameIn(app core.App, language string, page *core.Record) str
 	kind := pageNameKind{Kind: pageKindPage}
 	if page != nil {
 		// dropped read: words only; unread, the page is named as a plain page
-		if read, err := pageNameKindOf(app, page); err == nil {
+		if read, err := pageNameKindOf(app, readerCloser(app, principalID), page); err == nil {
 			kind = read
 		}
 	}

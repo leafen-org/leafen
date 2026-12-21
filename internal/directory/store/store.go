@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"leafen.org/leafen/internal/datafiles"
 	_ "modernc.org/sqlite"
 )
 
@@ -62,7 +63,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 
 // Close closes the database.
 func (store *Store) Close() error {
-	return store.db.Close()
+	return datafiles.CloseDatabase(store.db)
 }
 
 // ReadVersion reads the version a directory database's tables are at, 0 for

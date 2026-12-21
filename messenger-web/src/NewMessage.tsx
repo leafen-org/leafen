@@ -9,6 +9,7 @@ import { OutsideDM } from "./OutsideDM";
 import { act } from "./act";
 import { callMethod } from "./api";
 import { Composer } from "./Composer";
+import { ReadFailed } from "./FailedLine";
 import { GroupWelcome } from "./GroupName";
 import type { Channel, Conversation, Person } from "./Frame";
 import * as I from "./icons";
@@ -23,7 +24,7 @@ import { onLeaving } from "./leaving";
 import { clearBox, type WaitingFile } from "./useAttachments";
 import { useHistory } from "./useHistory";
 import { PeopleContext } from "./usePeople";
-import { useGuest } from "./guest";
+import { useFrontline, useGuest } from "./guest";
 import type { Words } from "./words";
 import { calledBy } from "./peopleNames";
 
@@ -34,6 +35,7 @@ const quiet: MessageActions = { me: "", onReact: () => undefined, onEdit: () => 
 const PLACE = "new message";
 let leftHere: { text: string; blocks: string; files: WaitingFile[] } | null = null;
 onLeaving(() => leftHere === null);
+const hasWords = (what: typeof leftHere) => what !== null && (what.text.trim() !== "" || what.files.length > 0);
 
 // How many places are offered at a time; the rest are found by name.
 const MOST_OFFERED = 50;
@@ -48,6 +50,7 @@ export function NewMessage(props: {
   names: Record<string, string>;
   onOpenChannel: (channel: Channel) => void;
   onSent: (conversation: Conversation) => void;
+  onSendIn: (conversation: Conversation, text: string, blocks?: string) => void;
   // Words left here unsent, kept as a draft where they were going.
   saveDraft: (channel: string, thread: string, text: string, blocks: string, files: WaitingFile[]) => Promise<boolean>;
 }) {
@@ -83,38 +86,58 @@ export function NewMessage(props: {
   const [outsider, setOutsider] = useState("");
   // Someone with it found — here, or of a connected organization who lets
   // people find them by email — comes first.
-  const [byEmail, setByEmail] = useState<{ email: string; person: Person } | null>(null);
+  // One who has it nowhere is no one found; a look that failed is said, with
+  // a try again, where who has it would be.
+  const [byEmail, setByEmail] = useState<{ email: string; person?: Person; why?: string } | null>(null);
+  const [lookAgain, setLookAgain] = useState(0);
+  // Typed, it is looked for once typing pauses; asked again, at once.
+  const atOnce = useRef(false);
   useEffect(() => {
     if (!email) return;
     let alive = true;
+    const wait = atOnce.current ? 0 : 400;
+    atOnce.current = false;
     const timer = window.setTimeout(() => void callMethod("users.lookupByEmail", { email }).then((answer) => {
-      const user = answer.ok ? (answer.user as { id: string; name?: string; real_name?: string; profile?: { display_name?: string } }) : null;
-      if (alive && user) setByEmail({ email, person: { id: user.id, name: user.profile?.display_name || user.real_name || user.name || email } });
-    }), 400);
+      if (!alive) return;
+      if (!answer.ok) return setByEmail(answer.error === "users_not_found" ? null : { email, why: answer.error });
+      const user = answer.user as { id: string; name?: string; real_name?: string; profile?: { display_name?: string } };
+      setByEmail({ email, person: { id: user.id, name: user.profile?.display_name || user.real_name || user.name || email } });
+    }), wait);
     return () => {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [email]);
-  const foundByEmail = byEmail && byEmail.email === email ? byEmail.person : null;
-  // A guest neither invites nor starts a conversation with another organization (guest.ts).
+  }, [email, lookAgain]);
+  const foundByEmail = byEmail && byEmail.email === email ? byEmail.person ?? null : null;
+  const lookFailed = byEmail && byEmail.email === email ? byEmail.why ?? "" : "";
+  // A guest neither invites nor starts a conversation with another organization, a frontline member no conversation
+  // across either (guest.ts).
   const guest = useGuest();
+  const frontline = useFrontline();
   const emailRows = foundByEmail
     ? [() => choose({ person: foundByEmail })]
-    : guest ? [] : [() => setOutsider(email), () => broadcast({ type: "open_invite", emails: email })];
+    : guest || frontline ? [] : [() => setOutsider(email), () => broadcast({ type: "open_invite", emails: email })];
 
   // Their conversation so far, as Slack shows it below: one person's, or
   // the group's when it is there (asked without making it).
   const only = chosen.length === 1 ? chosen[0] : null;
   const chosenKey = chosen.map((person) => person.id).join(",");
+  // Why their conversation couldn't be asked about ("" for nothing wrong),
+  // said where it would be, with a try again.
+  const [previewFailed, setPreviewFailed] = useState("");
+  const [askAgain, setAskAgain] = useState(0);
   useEffect(() => {
     previewRef.current = null;
     setPreviewID(null);
+    setPreviewFailed("");
     if (!chosenKey) return;
     let alive = true;
     void callMethod("conversations.open", { users: chosenKey, ...(chosen.length > 1 ? { prevent_creation: "true" } : {}) }).then((opened) => {
-      const id = opened.ok ? opened.channel?.id : undefined;
-      if (!id || !alive) return;
+      if (!alive) return;
+      if (!opened.ok) return setPreviewFailed(opened.error);
+      // A group not there yet has nothing to show but its welcome.
+      const id = opened.channel?.id;
+      if (!id) return;
       previewRef.current = id;
       setPreviewID(id);
       void preview.first(id);
@@ -122,7 +145,7 @@ export function NewMessage(props: {
     return () => {
       alive = false;
     };
-  }, [chosenKey]);
+  }, [chosenKey, askAgain]);
 
   function choose(row: { channel: Channel } | { person: Person }) {
     if ("channel" in row) {
@@ -144,7 +167,7 @@ export function NewMessage(props: {
   keepLeft.current = async () => {
     const what = written.current;
     leftHere = null;
-    if (going.current.sent || !what || (!what.text.trim() && what.files.length === 0)) return true;
+    if (going.current.sent || !what || !hasWords(what)) return true;
     written.current = null;
     const users = going.current.chosen.map((person) => person.id).join(",");
     const opened = users ? await callMethod("conversations.open", { users }) : null;
@@ -156,7 +179,7 @@ export function NewMessage(props: {
   };
   useEffect(() => {
     going.current.gone = false;
-    const off = onLeaving(() => keepLeft.current());
+    const off = onLeaving(() => keepLeft.current(), () => going.current.sent || !hasWords(written.current));
     return () => {
       off();
       going.current.gone = true;
@@ -167,6 +190,13 @@ export function NewMessage(props: {
 
   async function send(text: string, blocks?: string, files: SentFile[] = []): Promise<string | null> {
     if (chosen.length === 0) return "no_recipient";
+    // Its conversation known already, the reader is in it at once, the message there (outgoing.ts).
+    const known = previewRef.current;
+    if (known && files.length === 0 && !(chosen.length > 1 && groupName.trim())) {
+      going.current.sent = true;
+      props.onSendIn(chosen.length === 1 ? { kind: "dm", id: known, person: chosen[0] } : { kind: "group", id: known, people: chosen }, text, blocks);
+      return null;
+    }
     const opened = await callMethod("conversations.open", { users: chosen.map((person) => person.id).join(",") });
     const id = opened.ok ? opened.channel?.id : undefined;
     if (!id) return opened.ok ? "channel_not_found" : opened.error;
@@ -251,6 +281,8 @@ export function NewMessage(props: {
                 <span className="m-suggest-dim">{email}</span>
                 {highlighted === 0 && <span className="m-suggest-enter">{t("enterKey")}</span>}
               </button>
+            ) : lookFailed ? (
+              <ReadFailed t={t} why={lookFailed} words={t("emailLookupFailed", { email })} onRetry={() => ((atOnce.current = true), setLookAgain((now) => now + 1))} />
             ) : (
               <div className="m-suggest-head">{t("noMatchIn", { team: props.workspace, email })}</div>
             )}
@@ -316,6 +348,11 @@ export function NewMessage(props: {
           names={names}
           scrollKey={previewID}
         />
+      ) : previewFailed ? (
+        <div className="m-messages">
+          {welcome}
+          <ReadFailed t={t} why={previewFailed} words={t("readFailed")} onRetry={() => setAskAgain((now) => now + 1)} />
+        </div>
       ) : chosen.length > 1 ? (
         <div className="m-messages">{welcome}</div>
       ) : (

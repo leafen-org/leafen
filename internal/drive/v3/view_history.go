@@ -54,7 +54,7 @@ func (api *API) viewed(ctx context.Context, q querier, one happening) error {
 
 // ViewHistoryPath is where a file's activity dashboard is read, and a
 // person's views of it are hidden.
-const ViewHistoryPath = Root + "files/{fileId}/viewHistory"
+const ViewHistoryPath = viewHistoryGetPath
 
 // getViewHistory answers the dashboard's numbers of a file, or, for one who
 // may not see them, only whether the person's own views are shown.
@@ -64,21 +64,21 @@ func (api *API) getViewHistory(response http.ResponseWriter, request *http.Reque
 	if !api.answerFind(response, id, err) {
 		return
 	}
-	answer := map[string]any{"kind": "drive#viewHistory"}
-	if answer["you"], err = api.ownViews(ctx, db, person, id); err != nil {
+	answer := viewHistoryWire{Kind: "drive#viewHistory"}
+	if answer.You, err = api.ownViews(ctx, db, person, id); err != nil {
 		writeBackendError(response)
 		return
 	}
 	dashboard, err := api.seesDashboard(ctx, person, item, role)
 	if err == nil && dashboard {
-		err = api.dashboard(ctx, db, person, item, zoneOf(request), answer)
+		err = api.dashboard(ctx, db, person, item, zoneOf(request), &answer)
 	}
 	if err != nil {
 		writeBackendError(response)
 		return
 	}
-	answer["canSeeDashboard"] = dashboard
-	writeJSON(response, http.StatusOK, answer)
+	answer.CanSeeDashboard = dashboard
+	writeJSON(response, http.StatusOK, written(answer))
 }
 
 // zoneOf is the asker's clock: minutes east of UTC.
@@ -105,15 +105,15 @@ func (api *API) seesDashboard(ctx context.Context, person member, item *file, ro
 
 // ownViews is whether a person's own views are shown: by the organization,
 // of all their files, and of this one.
-func (api *API) ownViews(ctx context.Context, q querier, person member, id string) (map[string]any, error) {
+func (api *API) ownViews(ctx context.Context, q querier, person member, id string) (viewHistoryOwnWire, error) {
 	values, err := api.directory.SettingFor(ctx, person.UserID, viewHistory)
 	if err != nil {
-		return nil, err
+		return viewHistoryOwnWire{}, err
 	}
 	var everywhere, here bool
 	err = q.QueryRowContext(ctx, `SELECT NOT EXISTS (SELECT 1 FROM user_settings WHERE user_id = ?1 AND show_view_history = 0),
 		NOT EXISTS (SELECT 1 FROM file_views_hidden WHERE user_id = ?1 AND file_id = ?2)`, person.UserID, id).Scan(&everywhere, &here)
-	return map[string]any{"allowed": viewsShow(values), "everywhere": everywhere, "here": here}, err
+	return viewHistoryOwnWire{Allowed: viewsShow(values), Everywhere: everywhere, Here: here}, err
 }
 
 // shownViews is the SQL of the views v of a file that show: those of people
@@ -129,23 +129,24 @@ const viewersMost = 500
 // reaches back: today and the seven before.
 const trendDays = 7
 
-func (api *API) dashboard(ctx context.Context, q querier, person member, item *file, zone *time.Location, answer map[string]any) error {
+func (api *API) dashboard(ctx context.Context, q querier, person member, item *file, zone *time.Location, answer *viewHistoryWire) error {
 	comments, err := commentTrend(ctx, q, item.ID, zone)
 	if err != nil {
 		return err
 	}
-	answer["commentTrend"] = comments
+	answer.CommentTrend = comments
 	open := 0
 	if err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM comments WHERE file_id = ? AND deleted = 0 AND resolved = 0`, item.ID).Scan(&open); err != nil {
 		return err
 	}
-	answer["openComments"] = open
+	answer.OpenComments = &open
 	values, err := api.directory.SettingFor(ctx, person.UserID, viewHistory)
 	if err != nil {
 		return err
 	}
-	answer["canSeeViews"] = values.Word("viewHistoryAccess") == "ON"
-	if values.Word("viewHistoryAccess") != "ON" {
+	views := values.Word("viewHistoryAccess") == "ON"
+	answer.CanSeeViews = &views
+	if !views {
 		return nil
 	}
 	shows := api.showsViews(ctx)
@@ -180,7 +181,7 @@ func (api *API) dashboard(ctx context.Context, q querier, person member, item *f
 	}
 	// The dashboard's numbers are counted here, of everyone, not of the
 	// people listed: the lists stop at viewersMost, and say so.
-	viewers, told, counted, lastOf := []map[string]any{}, map[string]bool{}, map[string]bool{}, map[string]string{}
+	viewers, told, counted, lastOf := []viewerWire{}, map[string]bool{}, map[string]bool{}, map[string]string{}
 	for _, one := range all {
 		shown, err := shows(one.userID)
 		if err != nil {
@@ -195,12 +196,12 @@ func (api *API) dashboard(ctx context.Context, q querier, person member, item *f
 		}
 		counted[one.userID], lastOf[one.userID] = true, one.last
 		if len(viewers) < viewersMost {
-			viewers = append(viewers, map[string]any{"user": api.userByID(ctx, q, one.userID, person), "lastViewTime": one.last, "shared": shared[one.userID]})
+			viewers = append(viewers, viewerWire{User: api.userRecordByID(ctx, q, one.userID, person), LastViewTime: one.last, Shared: shared[one.userID]})
 			told[one.userID] = true
 		}
 	}
-	answer["viewerCount"] = len(counted)
-	answer["viewersCut"] = len(counted) > viewersMost
+	viewerCount, viewersCut := len(counted), len(counted) > viewersMost
+	answer.ViewerCount, answer.ViewersCut = &viewerCount, &viewersCut
 	// Those shared with by name and not listed yet, the ones who opened it
 	// first and the last of them first, then the others by who they are.
 	rest := []string{}
@@ -221,20 +222,18 @@ func (api *API) dashboard(ctx context.Context, q querier, person member, item *f
 			sharedCut = true
 			break
 		}
-		one := map[string]any{"user": api.userByID(ctx, q, userID, person), "shared": true}
-		if last, opened := lastOf[userID]; opened {
-			one["lastViewTime"] = last
-		}
+		one := viewerWire{User: api.userRecordByID(ctx, q, userID, person), Shared: true, LastViewTime: lastOf[userID]}
 		viewers = append(viewers, one)
 	}
 	others := len(shared)
 	if shared[person.UserID] {
 		others--
 	}
-	answer["sharedCount"], answer["sharedCut"] = others, sharedCut
-	answer["viewers"] = viewers
+	answer.SharedCount, answer.SharedCut = &others, &sharedCut
+	answer.Viewers = viewers
 	since := time.Now().In(zone).AddDate(0, 0, -trendDays).Format(time.DateOnly)
-	answer["viewerTrend"], answer["weekViewers"], err = viewerTrend(ctx, q, item.ID, zone, counted, since)
+	trend, week, err := viewerTrend(ctx, q, item.ID, zone, counted, since)
+	answer.ViewerTrend, answer.WeekViewers = trend, &week
 	return err
 }
 
@@ -256,13 +255,13 @@ func (api *API) showsViews(ctx context.Context) func(string) (bool, error) {
 
 // viewerTrend is how many different people opened a file each day there were
 // any, and how many different people opened it from the day since on.
-func viewerTrend(ctx context.Context, q querier, id string, zone *time.Location, counted map[string]bool, since string) ([]map[string]any, int, error) {
+func viewerTrend(ctx context.Context, q querier, id string, zone *time.Location, counted map[string]bool, since string) ([]viewerDayWire, int, error) {
 	rows, err := q.QueryContext(ctx, `SELECT v.hour, v.user_id `+shownViews+` ORDER BY v.hour`, id)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
-	days, people, last, lately := []map[string]any{}, map[string]bool{}, "", map[string]bool{}
+	days, people, last, lately := []viewerDayWire{}, map[string]bool{}, "", map[string]bool{}
 	for rows.Next() {
 		var hour, userID string
 		if err := rows.Scan(&hour, &userID); err != nil {
@@ -274,10 +273,10 @@ func viewerTrend(ctx context.Context, q querier, id string, zone *time.Location,
 		}
 		day := at.In(zone).Format(time.DateOnly)
 		if day != last {
-			days, people, last = append(days, map[string]any{"day": day}), map[string]bool{}, day
+			days, people, last = append(days, viewerDayWire{Day: day}), map[string]bool{}, day
 		}
 		people[userID] = true
-		days[len(days)-1]["viewers"] = len(people)
+		days[len(days)-1].Viewers = len(people)
 		if day >= since {
 			lately[userID] = true
 		}
@@ -287,7 +286,7 @@ func viewerTrend(ctx context.Context, q querier, id string, zone *time.Location,
 
 // commentTrend is how many threads and replies a file's comments gained each
 // day there were any.
-func commentTrend(ctx context.Context, q querier, id string, zone *time.Location) ([]map[string]any, error) {
+func commentTrend(ctx context.Context, q querier, id string, zone *time.Location) ([]commentDayWire, error) {
 	rows, err := q.QueryContext(ctx, `SELECT created_time, 0 FROM comments WHERE file_id = ?1 AND deleted = 0
 		UNION ALL SELECT r.created_time, 1 FROM comment_replies r JOIN comments c ON c.id = r.comment_id WHERE c.file_id = ?1 AND c.deleted = 0 AND r.deleted = 0
 		ORDER BY 1`, id)
@@ -295,7 +294,7 @@ func commentTrend(ctx context.Context, q querier, id string, zone *time.Location
 		return nil, err
 	}
 	defer rows.Close()
-	days, last := []map[string]any{}, ""
+	days, last := []commentDayWire{}, ""
 	for rows.Next() {
 		var made string
 		var reply bool
@@ -307,22 +306,20 @@ func commentTrend(ctx context.Context, q querier, id string, zone *time.Location
 			continue
 		}
 		if day := at.In(zone).Format(time.DateOnly); day != last {
-			days, last = append(days, map[string]any{"day": day, "threads": 0, "replies": 0}), day
+			days, last = append(days, commentDayWire{Day: day}), day
 		}
-		what := "threads"
 		if reply {
-			what = "replies"
+			days[len(days)-1].Replies++
+		} else {
+			days[len(days)-1].Threads++
 		}
-		days[len(days)-1][what] = days[len(days)-1][what].(int) + 1
 	}
 	return days, rows.Err()
 }
 
 // setViewHistory hides a person's views of a file, or shows them again.
 func (api *API) setViewHistory(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Here *bool `json:"here"`
-	}
+	var wanted viewHistoryShownWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

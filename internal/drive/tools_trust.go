@@ -7,20 +7,18 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	v3 "leafen.org/leafen/internal/drive/v3"
 )
 
 // trustTools are the trust rules of the admin console: who shares files with
 // whom, in place of the settings for sharing outside while they are on.
 func trustTools() []agenttools.Tool {
-	rules := v3.TrustRoot + "rules"
 	return []agenttools.Tool{
 		{
 			Name: "drive-list-trust-rules", Title: "List the trust rules", Reads: true,
 			Description: "Lists the trust rules of Leafen Drive's admin console and whether they are on (enabled): whose files each is for, as they share them or receive others', whom " +
 				"it is about and whether it lets that. For the server's administrators.",
 			Request: func(ctx context.Context, _ json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, rules, url.Values{}, nil, "")
+				return toolRequest(ctx, trustRulesListHTTPMethod, trustRulesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -29,11 +27,11 @@ func trustTools() []agenttools.Tool {
 				"the server's administrators.",
 			Input: schema(map[string]any{"enabled": boolean("On or off.")}, "enabled"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				body := map[string]any{}
-				if err := decode(arguments, &body); err != nil {
+				var body trustTurnWire
+				if err := decodeRecord(arguments, &body); err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPut, v3.TrustRoot+"state", url.Values{}, body, "")
+				return toolRequest(ctx, trustStateUpdateHTTPMethod, trustStateUpdatePath, url.Values{}, asGiven{body, arguments}, "")
 			},
 		},
 		{
@@ -51,7 +49,7 @@ func trustTools() []agenttools.Tool {
 					"includeVisitors": boolean("Those with no account here, too.")})},
 				"action": oneOf("What it does.", "ALLOW", "WARN", "BLOCK")}, "displayName", "scope", "conditions", "action"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return sentAs(ctx, rules, arguments)
+				return sentAs[trustRule](ctx, trustRulesCreatePath, trustRulesUpdatePath, arguments)
 			},
 		},
 		{
@@ -59,7 +57,7 @@ func trustTools() []agenttools.Tool {
 			Description: "Deletes a trust rule; a standard one is only turned off. For the server's administrators.",
 			Input:       schema(map[string]any{"id": text("The rule's id.")}, "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return deleteFrom(ctx, rules, arguments)
+				return deleteFrom(ctx, trustRulesDeletePath, arguments)
 			},
 		},
 	}

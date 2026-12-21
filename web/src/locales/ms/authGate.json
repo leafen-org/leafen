@@ -158,6 +158,7 @@
     "access": "Dalam ruang kerja yang dipilih, ia boleh melakukan semua yang anda boleh lakukan, sebagai anda: membaca, mengedit dan, jika anda pentadbir, mengurus. Ruang kerja yang tidak dipilih kekal tersembunyi.",
     "agentAccess": "Ia berfungsi sebagai anda, dengan segala yang boleh anda lakukan dalam Leafen, dalam semua ruang kerja anda — baca, sunting dan, jika anda pentadbir, urus — nama anda tertera pada perkara yang diubahnya. Anda boleh memutuskan sambungannya pada bila-bila masa dalam tetapan Leafen.",
     "agentAccessGuest": "Ia berfungsi sebagai anda, seorang tetamu di sini: hanya pada halaman yang dikongsi dengan anda, membaca dan menyunting setakat yang anda dibenarkan, dengan nama anda pada perkara yang diubahnya. Anda boleh memutuskan sambungannya pada bila-bila masa dalam tetapan Leafen.",
+    "agentAccessNoWorkspace": "Ia berfungsi sebagai anda, dengan apa yang anda boleh lakukan dalam Leafen. Anda belum berada dalam mana-mana ruang kerja, jadi ia tidak mencapai sebarang halaman: dalam pemacu dan pemesej, ia hanya membaca dan menyunting apa yang anda boleh lihat, dengan nama anda pada apa yang diubahnya. Anda boleh memutuskan sambungannya pada bila-bila masa dalam tetapan Leafen.",
     "agentMessenger": "Dalam Messenger, ejen menulis atas nama anda, termasuk dalam saluran dengan tetamu atau yang disambungkan ke Slack.",
     "agentRefusedGuest": "Anda ialah tetamu di sini, dan organisasi yang berkongsi halaman dengan anda telah mematikan ejen tetamu, jadi ejen anda tidak boleh menyambung. Pentadbir di sana boleh menghidupkannya semula.",
     "workspacesLegend": "Ruang kerja untuk disambungkan",
@@ -172,7 +173,7 @@
     "waitingFull": "Terlalu banyak sambungan yang diluluskan masih menunggu ejen masing-masing. Cuba lagi dalam beberapa minit.",
     "appTitle": "Benarkan aplikasi",
     "appAccess": {
-      "read": "Ia boleh membaca halaman, pangkalan data dan komen dalam ruang kerja yang dipilih, sebagai anda.",
+      "read": "Ia boleh membaca halaman, pangkalan data, komen dan fail dalam ruang kerja yang dipilih, sebagai anda.",
       "content": "Ia boleh membaca dan mengedit halaman, blok, komen, fail dan baris pangkalan data dalam ruang kerja yang dipilih, sebagai anda.",
       "structure": "Ia juga boleh mengubah pangkalan data, paparan, automasi, bar sisi dan perkongsian dalam ruang kerja yang dipilih, sebagai anda.",
       "admin": "Ia juga boleh mengurus ahli dan tetapan ruang kerja yang dipilih, sebagai anda."
@@ -301,6 +302,8 @@
   "invitationWorking": "Menyertai…",
   "invitationHaveAccount": "Saya sudah ada akaun di sini",
   "invitationSignIn": "E-mel jemputan ini sudah mempunyai akaun di sini. Log masuk, dan jemputan itu menjadi milik anda.",
+  "invitationAddressUsed": "Akaun di sini sudah menggunakan e-mel ini. Jika itu akaun anda, log masuk.",
+  "invitationJoinAsNew": "Bukan akaun saya — sertai baharu",
   "deviceOwnerButton": "Log masuk sebagai pemilik peranti ini",
   "deviceOwnerHelp": "Touch ID, Face ID atau kata laluan peranti menunjukkan anda memiliki peranti ini.",
   "deviceOwnerHelpWindows": "Windows Hello atau kata laluan Windows anda menunjukkan bahawa anda memiliki peranti ini.",
@@ -378,6 +381,9 @@
     "deviceTitle": "Pautan log masuk peranti",
     "deviceBody": "Ini pautan sekali guna untuk log masuk satu peranti ke akaun. Pelayar ini sudah log masuk sebagai {{account}}, jadi pautan ini tidak digunakan di sini. Buka pautan ini pada peranti yang sepatutnya log masuk, atau dalam pelayar lain atau tetingkap peribadi.",
     "deviceBodyApp": "Ini pautan sekali guna untuk log masuk satu peranti ke akaun. Aplikasi ini sudah log masuk sebagai {{account}}, jadi pautan ini tidak digunakan di sini. Buka pautan ini pada peranti yang sepatutnya log masuk, atau dalam tetingkap peribadi pelayar.",
+    "addressUsedTitle": "Akaun lain menggunakan e-mel jemputan ini",
+    "addressUsedBody": "Jika akaun itu milik anda, log masuk ke dalamnya untuk menerima jemputan. Jika bukan, anda boleh menerimanya sebagai {{account}}, yang sedang log masuk di sini sekarang.",
+    "takeHere": "Terima dengan akaun ini",
     "copy": "Salin pautan",
     "close": "Tutup",
     "copied": "Pautan disalin"

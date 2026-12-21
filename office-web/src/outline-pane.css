@@ -1,11 +1,15 @@
-/* A document's outline (OutlinePane.tsx), as the original's, read or edited: down the left over the stage, 280 wide —
-   its fold button, its heading and its headings on a guide line, the one at hand marked —, and when folded a round
-   button in its place. An editor's stands beside the engine's rulers (--outline-x, --outline-y) and over its ground. */
+/* A document's sidebar (OutlinePane.tsx), as the original's, read or edited: down the left over the stage, 280 wide —
+   its fold button, its heading, the document's tab, a pill 248 wide and 40 tall, chosen, and under it its headings on a
+   guide line, the one at hand marked —, and when folded a round button in its place. An editor's stands beside the engine's rulers (--outline-x, --outline-y) and over its ground. */
 .doc-outline { position: absolute; inset-block: var(--outline-y, 0px) 0; inset-inline-start: var(--outline-x, 0px); z-index: 2; width: 280px; overflow-y: auto; padding-block: 8px 16px; }
 .doc-outline-close { display: grid; place-items: center; width: 40px; height: 40px; margin-inline-start: 13px; border: 0; border-radius: 50%;
   background: none; color: var(--text); cursor: pointer; }
 .doc-outline-close:hover, .doc-outline-open:hover { background: var(--hover); }
 .doc-outline h2 { margin: 6px 0 0 16px; padding: 16px 0 16px 12px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
+.doc-tab { display: flex; align-items: center; gap: 4px; inline-size: 248px; block-size: 40px; margin-inline-start: 16px;
+  padding-inline-start: 20px; border-radius: 20px; background: var(--accent-soft); color: var(--accent);
+  font-size: 14px; line-height: 20px; font-weight: 500; }
+.doc-tab > svg { flex: none; }
 .doc-outline ol { margin: 0; padding: 0; list-style: none; }
 .doc-outline li { position: relative; margin-inline-start: 45px; }
 /* The guide line, 2 wide just before the words, from the first heading's middle to the last's. */
@@ -16,6 +20,12 @@
 .doc-outline li > button { display: block; width: 100%; padding-block: 10px; padding-inline-end: 0; border: 0; background: none; text-align: start;
   font: inherit; font-size: 14px; line-height: 16px; color: var(--muted); white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .doc-outline li[aria-current] > button { color: var(--accent); }
+/* Takes the heading pointed at out of the outline, as the original's: 21 square, 32 in from the sidebar's end, the words cut before it. */
+.doc-outline li > .doc-outline-remove { position: absolute; inset-block-start: 8px; inset-inline-end: 32px; display: none; place-items: center;
+  width: 21px; height: 21px; padding: 0; color: var(--text); }
+.doc-outline li:is(:hover, :focus-within) > .doc-outline-remove { display: grid; }
+.doc-outline li:is(:hover, :focus-within):has(> .doc-outline-remove) > button:first-child { padding-inline-end: 57px; }
+@media (hover: none), (pointer: coarse) { .doc-outline li > .doc-outline-remove { display: grid; } }
 .doc-outline-none { margin: 8px 16px 0 24px; font-size: 13px; line-height: 16px; font-style: italic; color: var(--muted); }
 .doc-outline-open { position: absolute; inset-block-start: calc(var(--outline-y, 0px) + 16px); inset-inline-start: calc(var(--outline-x, 0px) + 16px);
   z-index: 2; display: grid; place-items: center; width: 36px; height: 36px;

@@ -20,3 +20,9 @@ export function inNameOrder(names: Record<string, string>, language: string): [s
   sorted.set(names, { language, entries });
   return entries;
 }
+
+/** Channels in the order of their names, as the places one is picked from
+ * show them: the server answers them as they were made. */
+export function channelsByName<T extends { name?: string }>(channels: T[]): T[] {
+  return [...channels].sort((a, b) => ((a.name ?? "") < (b.name ?? "") ? -1 : (a.name ?? "") > (b.name ?? "") ? 1 : 0));
+}

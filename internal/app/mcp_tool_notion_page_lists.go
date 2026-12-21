@@ -147,7 +147,8 @@ func mcpOffsetCursor(cursor string, limit, fallback, maximum int) (int, int, err
 // as a list names it; false for one they can't read.
 func mcpListedPage(app core.App, authority mcpAuthority, pageID string) (notionMCPPageListItem, *core.Record, bool) {
 	page, err := app.FindRecordById(pagesCollection, pageID)
-	if err != nil || page == nil || page.GetBool("in_trash") || !mcpAuthorityReachesPage(app, authority, page) { // dropped read: a listing only; unread, the page isn't listed this time, never one out of reach
+	// A draft is listed once kept (page_drafts.go).
+	if err != nil || page == nil || page.GetBool("in_trash") || pageIsDraft(app, pageID) || !mcpAuthorityReachesPage(app, authority, page) { // dropped read: a listing only; unread, the page isn't listed this time, never one out of reach
 		return notionMCPPageListItem{}, nil, false
 	}
 	workspaceID := page.GetString("workspace")

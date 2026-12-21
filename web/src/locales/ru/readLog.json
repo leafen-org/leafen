@@ -30,6 +30,7 @@
     "appOpen": "Открыто в приложении",
     "appList": "Показано в списке в приложении",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Агент",
     "mcpClient": "Агент · {{client}}",
     "share": "Ссылка общего доступа",

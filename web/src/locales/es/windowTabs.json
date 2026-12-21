@@ -1,0 +1,48 @@
+{
+  "tabs": "Pestañas",
+  "home": "Inicio",
+  "newTab": "Nueva pestaña",
+  "allTabs": "Todas las pestañas",
+  "find": "Buscar pestaña",
+  "noneFound": "Ninguna pestaña coincide",
+  "pin": "Fijar",
+  "unpin": "Desfijar",
+  "duplicate": "Duplicar",
+  "openOnWeb": "Abrir en la web",
+  "close": "Cerrar",
+  "closeOthers": "Cerrar las demás pestañas",
+  "reopen": "Reabrir pestaña cerrada",
+  "closeName": "Cerrar {{name}}",
+  "menuOf": "Menú de la pestaña {{name}}",
+  "pinnedName": "{{name}}, fijada",
+  "saving": "Guardando",
+  "unread_one": "{{count}} sin leer",
+  "unread_many": "{{count}} sin leer",
+  "unread_other": "{{count}} sin leer",
+  "offline": "Sin conexión · Lo que escribiste está en este equipo",
+  "failed": "No se pudo conectar con el servidor.",
+  "again": "Reintentar",
+  "asks": {
+    "keep": "Dejarla abierta",
+    "call": {
+      "title": "Estás en una llamada",
+      "detail": "Si cierras la pestaña, termina la llamada.",
+      "close": "Colgar y cerrar"
+    },
+    "upload": {
+      "title": "Aún se están subiendo archivos",
+      "detail": "El resto no se subirá.",
+      "close": "Detener y cerrar"
+    },
+    "unsaved": {
+      "title": "Hay algo aquí que no está guardado",
+      "detail": "Si cierras la pestaña, se perderá.",
+      "close": "Descartar y cerrar"
+    },
+    "ending": {
+      "title": "Hay algo aquí que no está guardado",
+      "detail": "Si sales de la app, se perderá.",
+      "close": "Descartar y salir"
+    }
+  }
+}

@@ -123,9 +123,26 @@ after such an update (an app uninstaller or a cleaner removed it with the
 app), install Leafen again and quit it if it is open, put the contents of that
 copy's `data` folder in place of those of
 `~/Library/Application Support/Leafen/local` (on Windows
-`%APPDATA%\Leafen\local`), and open Leafen. To replace only the app on a
+`%APPDATA%\Leafen\local`; the Linux app makes no such copy, as you install its
+new versions yourself), and open Leafen. To replace only the app on a
 Mac, replace **Leafen** in Applications: an app uninstaller removes Leafen's
 data folder too.
+
+## The Linux app's window doesn't open
+
+Start it in a terminal, where it says why: `leafen-desktop`, or the AppImage's
+file.
+
+- **It says Leafen can't open its window here**: this system doesn't let the
+  AppImage keep web pages in a sandbox. On Ubuntu, install the `.deb` instead.
+  [Installing Leafen](../install.md#linux) says what to do elsewhere.
+- **It says FUSE is missing** (AppImage): install the `fuse3` package, or add
+  `--appimage-extract-and-run` after the file's name.
+- **It says a library is missing, or names `GLIBC`**: the distribution is older
+  than Ubuntu 24.04. Use [Docker](../install.md#docker) and a browser.
+- **The window stays white or flickers**: start it once with
+  `WEBKIT_DISABLE_DMABUF_RENDERER=1` before the command. Some NVIDIA drivers
+  need it.
 
 ## Names, limits and defaults
 

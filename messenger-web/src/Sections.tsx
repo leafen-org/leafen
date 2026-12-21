@@ -1,10 +1,7 @@
 // The sidebar's sections, as Slack's: how a section arranges its rows (its
-// sort and filter), its head (fold, emoji, name, ⋮ — its menu: making a
-// channel or a section, renaming it and its conversations, filter and sort
-// as submenus, deleting it), the two steps of making one ("섹션 만들기" then
-// "대화 추가"), the window deleting one asks with, and the notice with its
-// undo. Searching a section, sharing it and muting it all are left out:
-// they come with search and notifications.
+// sort and filter; its head and menu are SectionHead.tsx's), the two steps of
+// making one ("섹션 만들기" then "대화 추가"), the window deleting one asks
+// with, and the notice with its undo. Sharing a section is left out.
 import { useMemo, useState, type ReactNode } from "react";
 
 import { nameOrder } from "./nameOrder";
@@ -12,10 +9,9 @@ import { Confirm } from "./Confirm";
 import { EmojiFace } from "./EmojiFace";
 import { EmojiPicker } from "./EmojiPicker";
 import * as I from "./icons";
-import type { Section, SectionChange, SectionFilter, SectionNotice, SectionSort } from "./useSections";
+import type { Section, SectionFilter, SectionNotice, SectionSort } from "./useSections";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
-import { Submenu, SubmenuRow } from "./Submenu";
 import { Under } from "./Under";
 
 /** A sidebar row as a section arranges it. */
@@ -81,156 +77,22 @@ export function folded(rows: SectionItem[]): { bold: boolean; count: number } {
   return { bold: waiting.some((item) => item.unread > 0), count: waiting.reduce((sum, item) => sum + (item.direct ? item.unread : item.mentions), 0) };
 }
 
-/** A section's head: a button of its mark (its fold on a hover) and name
- * folding it — with ⌥, every section —, folded, what waits under it, and on
- * a hover its ⋮ menu; a row dropped on it moves there. */
-export function SectionHead(props: {
-  t: Words;
-  collapsed: boolean;
-  label: string;
-  mark: ReactNode;
-  menu?: (close: () => void) => ReactNode;
-  onFold: (all: boolean) => void;
-  onDrop?: (id: string) => void;
-  waiting?: { bold: boolean; count: number };
-}) {
-  const [over, setOver] = useState(false);
-  // Where the menu opens: under the ⋮, over the page (the sidebar's list
-  // scrolls and would cut it).
-  const [open, setOpen] = useState<{ top: number; left: number } | null>(null);
-  const waiting = props.collapsed ? props.waiting : undefined;
-  return (
-    <div
-      className={`m-section${over ? " m-drop-over" : ""}${waiting?.bold ? " m-unread" : ""}`}
-      onDragOver={(event) => {
-        if (!props.onDrop || !event.dataTransfer.types.includes(DRAGGED)) return;
-        event.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(event) => {
-        setOver(false);
-        const id = event.dataTransfer.getData(DRAGGED);
-        if (id && props.onDrop) props.onDrop(id);
-      }}
-    >
-      <button type="button" className="m-section-head" aria-expanded={!props.collapsed} onClick={(event) => props.onFold(event.altKey)}>
-        <span className="m-section-glyph">
-          <span className="m-section-mark">{props.mark}</span>
-          <span className="m-section-fold">{props.collapsed ? <I.CaretRight size={14} /> : <I.Caret size={14} />}</span>
-        </span>
-        <span className="m-section-label">{props.label}</span>
-      </button>
-      {Boolean(waiting?.count) && <span className="m-badge">{waiting?.count}</span>}
-      {props.menu && (
-        <span className={`m-section-tools m-menu-holder${open ? " m-open" : ""}`}>
-          <button
-            type="button"
-            className="m-icon-button"
-            aria-label={props.t("moreActions")}
-            aria-expanded={Boolean(open)}
-            onClick={(event) => {
-              const at = event.currentTarget.getBoundingClientRect();
-              setOpen(open ? null : { top: Math.min(at.bottom + 4, window.innerHeight - 440), left: at.left });
-            }}
-          >
-            <I.Kebab size={14} />
-          </button>
-          {open && (
-            <>
-              <div className="m-menu-catch" role="presentation" onClick={() => setOpen(null)} />
-              <div className="m-menu m-section-menu" role="menu" style={{ position: "fixed", top: Math.max(8, open.top), left: open.left }}>
-                {props.menu(() => setOpen(null))}
-              </div>
-            </>
-          )}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** A section's ⋮ menu: its own lines, then managing sections, then its
- * filter and sort as submenus, and for one of the reader's own, deleting. */
-export function SectionMenu(props: {
-  t: Words;
-  section: Section;
-  label: string;
-  close: () => void;
-  top: ReactNode;
-  onNewSection: () => void;
-  onRename?: () => void;
-  onManage?: () => void;
-  onChange: (change: SectionChange) => void;
-  onDelete?: () => void;
-}) {
-  const { t, section, close } = props;
-  const [sub, setSub] = useState<"filter" | "sort" | null>(null);
-  const item = (label: ReactNode, run: () => void, danger?: boolean) => (
-    <button type="button" role="menuitem" className={danger ? "m-danger-link" : undefined} onClick={() => (close(), run())}>
-      <span>{label}</span>
-    </button>
-  );
-  return (
-    <>
-      {props.top && <div className="m-menu-group">{props.label}</div>}
-      {props.top}
-      {props.top && <div className="m-menu-line" role="separator" />}
-      <div className="m-menu-group">{t("sectionManage")}</div>
-      {props.onRename && item(t("sectionRename"), props.onRename)}
-      {item(t("sectionNew"), props.onNewSection)}
-      {props.onManage && item(t("sectionConversations"), props.onManage)}
-      <div className="m-menu-line" role="separator" />
-      <div className="m-menu-group">{t("sectionSettings")}</div>
-      {(["filter", "sort"] as const).map((which) => (
-        <SubmenuRow key={which} open={sub === which} onOpen={() => setSub(which)} onClose={() => setSub(null)}
-          row={<><span>{t(which === "filter" ? "sectionFilter" : "sectionSort")}</span><span className="m-menu-value">{t(which === "filter" ? FILTER_WORD[section.filter] : SORT_WORD[section.sort])}</span><I.CaretRight size={12} /></>}>
-            <Submenu>
-              {(which === "filter" ? FILTERS : SORTS).map((value) => {
-                const chosen = which === "filter" ? section.filter === value : section.sort === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={chosen}
-                    onClick={() => {
-                      close();
-                      props.onChange(which === "filter" ? { filter: value as SectionFilter } : { sort: value as SectionSort });
-                    }}
-                  >
-                    <span className="m-menu-check">{chosen && <I.Check size={14} />}</span>
-                    <span>{t(which === "filter" ? FILTER_WORD[value as SectionFilter] : SORT_WORD[value as SectionSort])}</span>
-                  </button>
-                );
-              })}
-            </Submenu>
-        </SubmenuRow>
-      ))}
-      {props.onDelete && (
-        <>
-          <div className="m-menu-line" role="separator" />
-          {item(t("sectionDelete"), props.onDelete, true)}
-        </>
-      )}
-    </>
-  );
-}
-
 /** Making a section (step one of two: its name, its emoji, how it sorts)
  * or renaming one. */
 export function SectionNameDialog(props: {
   t: Words;
   renaming?: Section;
   // A suggested section's name and emoji (the gear menu's).
-  suggested?: { name?: string; emoji?: string };
+  suggested?: { name?: string; emoji?: string; sort?: SectionSort };
+  // A section of files: nothing to choose but its name and emoji.
+  plain?: boolean;
   onClose: () => void;
   onDone: (name: string, emoji: string, sort: SectionSort) => void;
 }) {
   const { t, renaming } = props;
   const [name, setName] = useState(renaming?.name ?? props.suggested?.name ?? "");
   const [emoji, setEmoji] = useState(renaming?.emoji ?? props.suggested?.emoji ?? "");
-  const [sort, setSort] = useState<SectionSort>(renaming?.sort ?? "alphabetical");
+  const [sort, setSort] = useState<SectionSort>(renaming?.sort ?? props.suggested?.sort ?? "alphabetical");
   const [picking, setPicking] = useState(false);
   const ready = name.trim() !== "" && (!renaming || name.trim() !== renaming.name || emoji !== renaming.emoji);
   return (
@@ -271,7 +133,7 @@ export function SectionNameDialog(props: {
           </span>
           <input id="m-section-name" autoFocus value={name} maxLength={80} placeholder={t("sectionNamePlaceholder")} onChange={(event) => setName(event.target.value)} />
         </div>
-        {!renaming && (
+        {!renaming && !props.plain && (
           <fieldset className="m-section-sort">
             <legend>{t("sectionSortBy")}</legend>
             {SORTS.map((value) => (
@@ -285,8 +147,8 @@ export function SectionNameDialog(props: {
           </fieldset>
         )}
         <div className="m-dialog-foot">
-          {!renaming && <span className="m-dim">{t("stepOf", { step: 1, steps: 2 })}</span>}
-          <button type="submit" className="m-green" disabled={!ready}>{renaming ? t("save") : t("sectionCreateNext")}</button>
+          {!renaming && !props.plain && <span className="m-dim">{t("stepOf", { step: 1, steps: 2 })}</span>}
+          <button type="submit" className="m-green" disabled={!ready}>{t(renaming ? "save" : props.plain ? "create" : "sectionCreateNext")}</button>
         </div>
       </form>
     </div>
@@ -315,15 +177,18 @@ export function SectionConversationsDialog(props: {
   const [chosenOnly, setChosenOnly] = useState(false);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(props.step ? (props.chosen ?? []) : props.section.ids));
   const [kinds, setKinds] = useState(false);
+  // What was chosen as it opened stands first, as Slack's.
+  const first = useMemo(() => new Set(chosen), []);
+  const items = useMemo(() => [...props.items.filter((item) => first.has(item.id)), ...props.items.filter((item) => !first.has(item.id))], [props.items]);
   const shown = useMemo(() => {
     const wanted = query.trim().toLowerCase();
-    return props.items.filter(
+    return items.filter(
       (item) =>
         (!wanted || item.name.toLowerCase().includes(wanted)) &&
         (kind === "all" || (kind === "channels") === (item.kind === "channel")) &&
         (!chosenOnly || chosen.has(item.id)),
     );
-  }, [props.items, query, kind, chosenOnly, chosen]);
+  }, [items, query, kind, chosenOnly, chosen]);
   const toggle = (id: string) => setChosen((now) => {
     const next = new Set(now);
     if (next.has(id)) next.delete(id);
@@ -437,7 +302,10 @@ export function SectionDeleteDialog(props: { t: Words; section: Section; onClose
 export function SectionNoticeBar(props: { t: Words; notice: SectionNotice }) {
   return (
     <div className="m-section-notice" role="status">
-      <span>{props.notice.text}</span>
+      <span>
+        {props.notice.title && <strong className="m-section-notice-title">{props.notice.title}</strong>}
+        {props.notice.text}
+      </span>
       {props.notice.undo && (
         <button type="button" className="m-marker-link" onClick={props.notice.undo}>
           {props.t("undo")}

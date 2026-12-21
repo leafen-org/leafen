@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "./closedMentions";
 import { useCallback, useEffect, useState } from "react";
 import { request } from "@/apiTransport";
 import {
@@ -32,7 +33,7 @@ function path(template: string, values: Record<string, string>) {
  * database's either way.
  */
 export function deletedDatabaseName(name: string | undefined, sourceTitles: readonly DatabaseSourceTitle[] | undefined): string {
-  return name?.trim() || (sourceTitles && sourceTitles.length > 1 ? untitledDatabaseSourcesName(sourceTitles) : "")
+  return titleWithClosedMentions(name ?? "").trim() || (sourceTitles && sourceTitles.length > 1 ? untitledDatabaseSourcesName(sourceTitles) : "")
     || untitledPageDisplayTitle("database");
 }
 

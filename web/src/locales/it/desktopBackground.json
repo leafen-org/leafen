@@ -24,6 +24,7 @@
   "shortcutModifierMac": "La scorciatoia deve includere Option, Control o Command",
   "shortcutModifierWindows": "La scorciatoia deve includere Control o Alt",
   "shortcutTaken": "{{shortcut}} è già in uso",
+  "shortcutRefusedLinux": "Impossibile usare {{shortcut}}: un'altra app lo utilizza o questo desktop non lo ha assegnato a Leafen. Scegli un'altra scorciatoia oppure apri la ricerca dall'icona di Leafen nell'area di notifica.",
   "failed": "Impossibile cambiare l'impostazione. Riprova.",
   "finishSkipped": "Completa quanto saltato durante l'installazione",
   "finishSkippedSection": "Installa",

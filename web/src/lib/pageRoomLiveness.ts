@@ -76,6 +76,11 @@ export function keepRoomConnectionAsked(provider: WebsocketProvider, stopped: ()
     const quiet = window.document.visibilityState === "visible" ? LIVENESS_ASK_AFTER_MS : COLLABORATION_QUIET_MS;
     if (!askedAt && now - heard > quiet) {
       askedAt = now;
+      // A socket already closing (the network gone, its close not come yet)
+      // is sent nothing — the browser says so in its console each time — and
+      // is opened again as one that never answered is, unless its close
+      // comes first.
+      if (socket.readyState !== WebSocket.OPEN) return;
       pings.push(now);
       socket.send(new Uint8Array([MESSAGE_PING]));
     }

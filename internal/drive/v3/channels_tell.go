@@ -334,6 +334,12 @@ func (api *API) sendChannel(ctx context.Context, one *channelRow) bool {
 	if json.Unmarshal([]byte(one.waiting), &message) != nil {
 		return true
 	}
+	// One whose token the server's key doesn't open isn't sent without it: its
+	// client would take the message for another's.
+	token, err := api.store.Unseal(one.token)
+	if err != nil {
+		return false
+	}
 	body := []byte{}
 	if one.resource == channelChanges && message.State != "sync" {
 		body = []byte(`{"kind":"drive#changes"}`)
@@ -347,7 +353,7 @@ func (api *API) sendChannel(ctx context.Context, one *channelRow) bool {
 	request.Header.Set("Content-Type", "application/json; charset=utf-8")
 	request.Header.Set("User-Agent", "Leafen Drive notifications")
 	for name, value := range map[string]string{
-		"X-Goog-Channel-ID": one.id, "X-Goog-Channel-Token": one.token, "X-Goog-Message-Number": strconv.FormatInt(one.number+1, 10),
+		"X-Goog-Channel-ID": one.id, "X-Goog-Channel-Token": token, "X-Goog-Message-Number": strconv.FormatInt(one.number+1, 10),
 		"X-Goog-Channel-Expiration": time.UnixMilli(one.until).UTC().Format(http.TimeFormat), "X-Goog-Resource-ID": one.resourceID,
 		"X-Goog-Resource-URI": one.uri, "X-Goog-Resource-State": message.State, "X-Goog-Changed": strings.Join(message.Changed, ","),
 	} {

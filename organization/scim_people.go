@@ -24,14 +24,17 @@ type storedSSOPerson struct {
 	ConnectionID string `db:"connection_id"`
 	UserID       string `db:"user_id"`
 	ExternalID   string `db:"external_id"`
-	Active       int    `db:"active"`
-	CreatedAt    int64  `db:"created_at"`
-	UpdatedAt    int64  `db:"updated_at"`
+	// UserName is the userName the directory sent them by where that isn't
+	// their email, "" where it is (enterprise_scim_user_name.go).
+	UserName  string `db:"user_name"`
+	Active    int    `db:"active"`
+	CreatedAt int64  `db:"created_at"`
+	UpdatedAt int64  `db:"updated_at"`
 	// The person's place in the company, as the directory sent it (enterprise_scim_profile.go).
 	scimProfile
 }
 
-const storedSSOPersonColumns = `[[id]], [[connection_id]], [[user_id]], [[external_id]], [[active]], [[created_at]], [[updated_at]],
+const storedSSOPersonColumns = `[[id]], [[connection_id]], [[user_id]], [[external_id]], [[user_name]], [[active]], [[created_at]], [[updated_at]],
 	[[title]], [[department]], [[division]], [[organization]], [[cost_center]], [[employee_number]], [[manager_id]]`
 
 // outOfReach says whether an account stays out of the directory's reach

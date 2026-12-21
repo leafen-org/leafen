@@ -221,7 +221,7 @@ func mcpToolReasons(app core.App) mcp.Middleware {
 				}
 				attributes := []any{"tool", call.Params.Name, "diagnosticReference", reference}
 				if failure := done.GetError(); failure != nil {
-					attributes = append(attributes, "causeClass", diagnosticCauseClass(failure))
+					attributes = append(attributes, diagnosticCauseAttributes(failure)...)
 				}
 				app.Logger().Warn(logged, attributes...)
 				text.Text = code + ": " + fmt.Sprintf(reason, call.Params.Name, reference)

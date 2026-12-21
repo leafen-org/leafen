@@ -17,7 +17,7 @@ import { answersMessage } from "./starters";
 import { Values } from "./Variables";
 
 const ICONS: Record<string, typeof I.Thread> = {
-  lists: I.ListTable, messages: I.Thread, people: I.Person, forms: I.Checklist, utilities: I.Gear, channels: I.Hash, canvases: I.Canvas,
+  lists: I.ListTable, messages: I.Thread, people: I.Person, forms: I.Checklist, utilities: I.Gear, channels: I.Hash, canvases: I.Canvas, sheets: I.ListTable,
 };
 /** A step's mark: its category's. */
 export const stepIcon = (type: string) => ICONS[kindOf(type)?.category ?? ""] ?? I.Workflow;
@@ -59,8 +59,9 @@ export function StepDialog(props: {
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState("");
   const tabs = step?.type === "form" && !props.step && !imported;
-  const changed = step !== null && JSON.stringify(step) !== JSON.stringify(first ?? begun(t, step.type, props.form));
-  const close = () => (changed ? setLeaving(true) : props.onClose());
+  // Changed by what it says (altered, below): a step only opened, or written in and put back as it was,
+  // closes without asking, as Slack's.
+  const close = () => (altered || (first !== null && step?.type !== first.type) ? setLeaving(true) : props.onClose());
   const wanted = find.trim().toLowerCase();
   const kind = step && kindOf(step.type);
   const title = imported || (kind ? called(t, kind) : t("wfAddStep"));
@@ -87,7 +88,7 @@ export function StepDialog(props: {
       <Over onClose={close}>
         <div className={step ? "m-modal m-wf-step" : "m-modal m-wf-steps"} role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
           <div className="m-dialog-head">
-            {step && !props.step && !props.begin && <button type="button" className="m-icon-button" aria-label={t("stepBack")} title={t("stepBack")} onClick={() => setStep(null)}><I.ArrowLeft size={16} /></button>}
+            {step && !props.step && !props.begin && <button type="button" className="m-icon-button" aria-label={t("stepBack")} title={t("stepBack")} onClick={() => setStep(null)}><I.CaretLeft size={20} /></button>}
             <h2>{title}</h2>
             <button type="button" className="m-icon-button" aria-label={t("close")} onClick={close}><I.Close size={18} /></button>
           </div>
@@ -164,6 +165,8 @@ const clean = (inputs: Record<string, unknown>) => Object.fromEntries(Object.ent
 /** What a step says of itself under its name in the builder: the words of
  * its first input that has any. */
 export function stepSays(step: Step, named: (value: string) => string): string {
+  // A spreadsheet by its name and the sheet the row goes to.
+  if (step.type === "sheet_add_row") return [step.inputs?.name, step.inputs?.sheet].filter((one) => typeof one === "string" && one).join(" · ");
   for (const field of kindOf(step.type)?.fields ?? []) {
     const value = step.inputs?.[field.name];
     if (field.kind === "questions" && Array.isArray(value)) return (value as { label: string }[]).map((one) => one.label).join(", ");

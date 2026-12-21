@@ -24,6 +24,7 @@
   "shortcutModifierMac": "ショートカットにはOption、Control、Commandのいずれかを含める必要があります。",
   "shortcutModifierWindows": "ショートカットにはControlまたはAltを含める必要があります。",
   "shortcutTaken": "{{shortcut}}はすでに使用されています",
+  "shortcutRefusedLinux": "{{shortcut}}は使用できません。別のアプリが使っているか、このデスクトップがLeafenに割り当てていないショートカットです。別のショートカットを選ぶか、トレイにあるLeafenのアイコンから検索を開いてください。",
   "failed": "この設定を変更できませんでした。やり直してください。",
   "finishSkipped": "インストール時にスキップした項目を完了",
   "finishSkippedSection": "インストール",

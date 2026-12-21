@@ -7,18 +7,10 @@ import { useSyncExternalStore } from "react";
 
 import { callMethod, list } from "./api";
 import { listen } from "./liveBus";
+import type { SubteamEvent, Usergroup as UsergroupRecord } from "./usergroupsWire.generated";
 
-export type Usergroup = {
-  id: string;
-  name: string;
-  handle: string;
-  description?: string;
-  date_delete?: number;
-  created_by?: string;
-  users?: string[];
-  user_count?: number;
-  prefs?: { channels?: string[] };
-};
+/** A group, with what the screens read of it (contracts/messenger-usergroups-wire.json). */
+export type Usergroup = Pick<UsergroupRecord, "id" | "name" | "handle"> & Partial<UsergroupRecord>;
 
 let groups: Record<string, Usergroup> = {};
 const listeners = new Set<() => void>();
@@ -30,7 +22,7 @@ function put(next: Record<string, Usergroup>) {
 
 export async function loadUsergroups() {
   const answer = await callMethod("usergroups.list", { include_users: "true", include_disabled: "true" });
-  const read = list<Usergroup>(answer, "usergroups");
+  const read = list(answer, "usergroups");
   if (read) put(Object.fromEntries(read.map((group) => [group.id, group])));
 }
 
@@ -40,7 +32,7 @@ export function keepUsergroup(group: Usergroup) {
 }
 
 listen((event) => {
-  if ((event.type === "subteam_created" || event.type === "subteam_updated") && event.subteam) keepUsergroup(event.subteam as Usergroup);
+  if ((event.type === "subteam_created" || event.type === "subteam_updated") && event.subteam) keepUsergroup((event as unknown as SubteamEvent).subteam);
   else if (event.type === "hello") void loadUsergroups();
 });
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -43,15 +44,23 @@ func listWorkspaceUnreadRoute(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, response)
 }
 
+// readWorkspaceUnread counts, of the workspaces named, those where an unread
+// personal notice may wait (workspacesWithUnreadNotices): the others' inboxes
+// count none, and counting each whole read all of its notices, the read ones
+// too.
 func readWorkspaceUnread(app core.App, userID string, workspaceIDs []string) (workspaceUnreadResponse, error) {
 	response := workspaceUnreadResponse{Unread: []string{}}
-	seen := map[string]bool{}
+	named := []string{}
 	for _, raw := range workspaceIDs {
-		workspaceID := strings.TrimSpace(raw)
-		if workspaceID == "" || seen[workspaceID] {
-			continue
+		if workspaceID := strings.TrimSpace(raw); workspaceID != "" && !slices.Contains(named, workspaceID) {
+			named = append(named, workspaceID)
 		}
-		seen[workspaceID] = true
+	}
+	waiting, err := workspacesWithUnreadNotices(app, userID, named)
+	if err != nil {
+		return response, err
+	}
+	for _, workspaceID := range waiting {
 		// The unread count the inbox shows, personal notifications only.
 		unread, err := notificationUnreadCount(app, userID, workspaceID, true)
 		if isPermissionDenied(err) {

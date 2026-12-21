@@ -25,7 +25,8 @@ going back to an earlier version of a page that still exists is
 
 The page leaves the sidebar, search and its parent page, with its sub-pages
 and the databases inside it. A notice says **Moved to Trash**, with
-**Restore** to bring it straight back.
+**Restore** to bring it straight back. Cmd+Z (Ctrl+Z) brings it back too, on Home
+and in the library until you open another page.
 
 ## Open the trash
 

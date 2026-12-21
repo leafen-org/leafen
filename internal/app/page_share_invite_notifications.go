@@ -24,27 +24,6 @@ import (
 // stays a line of its own, shown again once the page is theirs again,
 // without the words of the share that is gone (inviteMessagesNow).
 
-// pageShareStoredPrincipal is how the page's share with a principal names
-// them, or "" while the page isn't shared with them. An address matches in
-// any case.
-func pageShareStoredPrincipal(app core.App, pageID, principalType, principalID string) (string, error) {
-	condition := "[[principal_id]]={:principalId}"
-	if principalType == publicMutationPrincipalEmail {
-		condition = "lower(trim([[principal_id]]))={:principalId}"
-		principalID = normalizePageShareEmail(principalID)
-	}
-	stored := []string{}
-	err := app.DB().NewQuery(`
-		SELECT [[principal_id]] FROM {{leafen_page_permissions}}
-		WHERE [[page_id]]={:pageId} AND [[principal_type]]={:principalType} AND ` + condition + `
-		ORDER BY [[created_at]], [[id]] LIMIT 1
-	`).Bind(dbx.Params{"pageId": pageID, "principalType": principalType, "principalId": principalID}).Column(&stored)
-	if err != nil || len(stored) == 0 {
-		return "", err
-	}
-	return stored[0], nil
-}
-
 // pageShareEmailAccount is the account whose address a page of the
 // workspace is shared with — proven, or trusted there
 // (account_email_workspace_trust.go) — or "" while no one's is.

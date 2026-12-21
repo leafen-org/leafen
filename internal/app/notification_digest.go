@@ -173,7 +173,7 @@ func readableNotificationDigestItems(
 	for _, item := range readable {
 		ids = append(ids, item.PageID)
 	}
-	kinds, err := loadPageNameKinds(app, ids)
+	kinds, err := loadPageNameKinds(app, readerCloser(app, userID), ids)
 	if err != nil {
 		return nil, err
 	}

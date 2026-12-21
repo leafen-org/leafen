@@ -12,7 +12,8 @@ import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvent
 import { announcePageSharingChanged } from "@/lib/pageSharingEvents";
 import { announcePeopleChange } from "@/lib/peopleProfiles";
 import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
-import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { announceAppsChanged, announceAppsMayHaveChanged } from "@/lib/appsChangedEvents";
+import { readKeptAppsAgain } from "@/components/serviceChooser/installedServiceApps";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import { followListToken, listToken, unfollowListToken } from "@/lib/workspaceListToken";
 import { serverWebSocketUrl } from "@/lib/serverOrigin";
@@ -44,13 +45,16 @@ function serverSettingsChanged(missed = false) {
 // connections and their apps, and whether the server takes changes (2026-12-12:
 // what changed between the screen's first reads and its first socket stayed
 // unseen until the screen was hidden and shown again — an app removed and
-// installed again, among them).
-function announceChangesMissed() {
+// installed again, among them). The apps the start screen is drawn with first
+// stay meanwhile: forgotten as each page opened, they came late on every way
+// back to it.
+function announceChangesMissed(session: Session) {
   serverSettingsChanged(true);
   announcePageSharingChanged();
   announceAccountPreferencesChanged();
   announceMcpConnectionsChanged();
-  announceAppsChanged();
+  announceAppsMayHaveChanged();
+  void readKeptAppsAgain(session);
   announceServerStandingChanged();
 }
 // A closed socket is opened again after a pause twice as long each time, up
@@ -100,7 +104,8 @@ const SOCKET_RETRY_MAX_MS = 30_000;
  */
 export function useWorkspaceChangeFollow(
   session: Session,
-  workspaceId: string | null,
+  /** The workspace followed; null once the person is known to have none, undefined while that isn't known yet. */
+  workspaceId: string | null | undefined,
   refreshToken: string | undefined,
   refresh: () => Promise<unknown>,
   follow?: ListFollow,
@@ -109,8 +114,11 @@ export function useWorkspaceChangeFollow(
   latest.current = { refreshToken, refresh, follow };
   // The server counts the person as having it open by this socket; with no
   // workspace to follow, the pages hold the one every other signed-in screen
-  // holds instead (openOnServer.ts).
-  useEffect(() => (workspaceId ? undefined : holdOpenOnServer()), [workspaceId]);
+  // holds instead (openOnServer.ts) — once the person is known to have none:
+  // held while the list was still read, it was opened at every page's start
+  // and closed a moment later as the workspace came, the browser saying in
+  // its console, now and then, that it closed before it had opened.
+  useEffect(() => (workspaceId === null ? holdOpenOnServer() : undefined), [workspaceId]);
   // A list read again is the one followed (lib/workspaceListToken.ts).
   useEffect(() => {
     if (!workspaceId) return;
@@ -164,7 +172,7 @@ export function useWorkspaceChangeFollow(
       announcePeopleChange(workspaceId);
       readSidebarLayoutAgain(session, workspaceId);
       readWorkspaces();
-      announceChangesMissed();
+      announceChangesMissed(session);
       if (listenedBefore) announceGraphsChanged(graphsDrawnBeside());
       listenedBefore = true;
     };

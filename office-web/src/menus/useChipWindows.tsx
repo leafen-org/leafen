@@ -8,6 +8,7 @@
 // takes the keys as it opens, and they go back to the document as it closes
 // (keysBack.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ScreenFault } from "@leafen/shared-web/reportIssue";
 import type { Kind } from "../engine";
 import { presentationHere } from "../audience";
 import { AudienceShow } from "../AudienceShow";
@@ -22,37 +23,83 @@ import { LinkedObjects } from "../LinkedObjects";
 import { PrebuiltTables } from "../PrebuiltTables";
 import { SlidesPreview } from "../SlidesPreview";
 import { GuidesWindow } from "./GuidesWindow";
+import type { AsIf } from "../changesPreview";
+import { EditorReview } from "../EditorReview";
+import { t } from "../i18n";
+import { toastFor } from "../motion";
+import { whyNot } from "../protectedSheet";
 import { startWith } from "../startWith";
-import { rangeOf } from "./sheetsMore";
+import { rangeOf } from "./sheetCells";
 import { VariablesPanel } from "../VariablesPanel";
+import type { Control as Engine } from "../engineCalls";
+import { asOne } from "../pageEngine";
 import { ChipPicker } from "./ChipPicker";
-import { chipTags, kindOf } from "./chipColumns";
+import { kindOf } from "./chipColumns";
+import { columnKindAt } from "./typedColumns";
 import { personOf, type Chip, type ChipKind } from "./chipSources";
 import { DropdownWindow } from "./DropdownWindow";
 import { lookOf, tellColumn, tellPerson } from "./smartChips";
 import type { Ask, ChipWindows, DriveFile, Here } from "./types";
 import "./chips.css";
 
-type Control = { execute: (command: string, params?: object) => Promise<unknown>; uiInspect?: () => Promise<unknown> };
+type Control = Engine & { uiInspect?: () => Promise<unknown> };
 type Panel = "variables" | "extract" | "questions" | "templates" | "columnStats" | "cleanup" | "themeColours" | "linkedObjects" | "prebuilt";
 type ControlFound = { tag?: string; showingPlaceholder?: boolean; type?: string };
 
-export function useChipWindows({ control, kind, here, ask, again }: {
+export function useChipWindows({ control, kind, here, ask, again, bytes }: {
   control: Control | null;
+  /** The file as last saved: what a document's suggestions are counted in (EditorReview.tsx). */
+  bytes: () => Uint8Array | null;
   kind: Kind | null;
   here: Here;
   ask: (window: Ask) => void;
   /** Looks where the person is again, after the file has changed. */
   again: () => void;
-}): { chips: ChipWindows | null; over: ReactNode; panel: ReactNode } {
+}): { chips: ChipWindows | null; over: ReactNode; panel: ReactNode; /** How Review suggested edits previews the document, if it does. */ asIf: AsIf | null } {
   const [picking, setPicking] = useState<{ kind: ChipKind; then: (chip: Chip) => unknown } | null>(null);
   const [dropping, setDropping] = useState<{ then: (items: string[]) => unknown } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [windowed, setWindowed] = useState<"guides" | null>(null);
+  // Column stats and Cleanup suggestions are of the sheet they were opened on, and stand beside no other, as the original's.
+  const [panelSheet, setPanelSheet] = useState<unknown>(null);
+  const hereNow = useRef(here);
+  hereNow.current = here;
+  const sheetNow = here.view.sheet;
+  const [windowed, setWindowed] = useState<"guides" | "review" | null>(null);
+  const [asIf, setAsIf] = useState<AsIf | null>(null);
   const [importing, setImporting] = useState<{ file: DriveFile; bytes: Uint8Array; back: () => void } | null>(null);
   const [previewing, setPreviewing] = useState<{ make: (printed: object) => Promise<Uint8Array>; give: (bytes: Uint8Array) => void } | null>(null);
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
+  // What a side sheet did, said at the foot of the page; it stays as the sheet closes.
+  const [told, setTold] = useState<{ words: string } | null>(null);
+  useEffect(() => {
+    if (!told) return;
+    const gone = window.setTimeout(() => setTold(null), toastFor);
+    return () => window.clearTimeout(gone);
+  }, [told]);
   const engine = useCallback((command: string, params: object = {}) => (control ? control.execute(command, params) : Promise.reject(new Error("no editor"))), [control]);
+  /** What the person asked for, refused by the engine: why, said at the foot of the page, as the menus' lines say it. */
+  const refused = useCallback((error: unknown) => setTold({ words: t(whyNot(error)) }), []);
+
+  // For one thing a press asks for, however many commands it takes: one undo (oneUndo.ts).
+  const one = useCallback(() => {
+    const at = control && asOne(control);
+    return (command: string, params: object = {}) => (at ? at.execute(command, params) : Promise.reject(new Error("no editor")));
+  }, [control]);
+
+  const ofSheet = panel === "columnStats" || panel === "cleanup";
+  const elsewhere = ofSheet && panelSheet !== sheetNow;
+  useEffect(() => {
+    if (!elsewhere) return;
+    // The sheet may have been given another name, not left.
+    let gone = false;
+    void engine("document.inspect").then((book) => {
+      const { sheets = [] } = (book ?? {}) as { sheets?: { name: string }[] };
+      if (!gone && !sheets.some(({ name }) => name === panelSheet)) setPanelSheet(sheetNow);
+    }, () => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [elsewhere, panelSheet, sheetNow, engine]);
 
   // What the person is at, for the lines that check it: a table cell's column type, a sheet cell's person.
   useEffect(() => {
@@ -61,7 +108,9 @@ export function useChipWindows({ control, kind, here, ask, again }: {
     void (async () => {
       if (kind === "docx") {
         const found = here.table ? ((await control.execute("developer.control", {}).catch(() => null)) as ControlFound | null) : null;
-        if (!gone) tellColumn(kindOf(found));
+        // A cell of words in a typed column tells no kind of its own: its column does (typedColumns.ts).
+        const at = here.table && kindOf(found) === "none" ? ((await control.execute("document.selection").catch(() => null)) as { focus?: { path: number[] } } | null) : null;
+        if (!gone) tellColumn(at?.focus ? columnKindAt(at.focus.path) : kindOf(found));
         return;
       }
       const cell = (await control.execute("cell.get", {}).catch(() => null)) as { hyperlink?: { target?: string } | null; text?: string } | null;
@@ -89,14 +138,23 @@ export function useChipWindows({ control, kind, here, ask, again }: {
       if (kind !== "docx" || !(event.target instanceof HTMLCanvasElement) || event.button !== 0) return;
       window.setTimeout(() => void (async () => {
         const found = (await control.execute("developer.control", {}).catch(() => null)) as ControlFound | null;
-        const chip = found?.showingPlaceholder ? (found.tag === chipTags.person ? "person" : found.tag === chipTags.file ? "file" : null) : null;
+        const waiting = found?.showingPlaceholder ? kindOf(found) : null;
+        const chip = waiting === "person" || waiting === "file" ? waiting : null;
         if (!chip) return;
         setPicking({
           kind: chip,
           then: async (picked) => {
-            await control.execute("developer.removeControl", {}).catch(() => undefined);
-            await control.execute("insert.link", { url: picked.url, text: picked.name }).catch(() => undefined);
-            again();
+            const fill = one();
+            try {
+              await fill("developer.removeControl");
+            } catch (error) {
+              return refused(error);
+            }
+            // The chip waiting to be filled stays where the link isn't taken.
+            await fill("insert.link", { url: picked.url, text: picked.name }).catch(async (error: unknown) => {
+              await control.execute("edit.undo", {}).catch(() => undefined);
+              refused(error);
+            });
           },
         });
       })(), 60);
@@ -107,12 +165,12 @@ export function useChipWindows({ control, kind, here, ask, again }: {
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointerup", up, true);
     };
-  }, [control, kind, again]);
+  }, [control, kind, one, refused]);
 
   const chips = useMemo((): ChipWindows | null => (control ? {
     pick: (chipKind, then) => setPicking({ kind: chipKind, then }),
     dropdown: (then) => setDropping({ then }),
-    panel: (which) => setPanel(which),
+    panel: (which) => (setPanel(which), setPanelSheet(hereNow.current.view.sheet)),
     window: (which) => setWindowed(which),
     importChart: (file, bytes, back) => setImporting({ file, bytes, back }),
     preview: (make, give) => setPreviewing({ make, give }),
@@ -123,6 +181,7 @@ export function useChipWindows({ control, kind, here, ask, again }: {
   const close = (what: () => void) => () => what();
   const over = control && (
     <>
+      {told && <div className="toast" role="status">{told.words}</div>}
       {picking && (
         <ChipPicker kind={picking.kind} control={control} at={kind === "xlsx" ? pressedAt.current : null} onClose={close(() => setPicking(null))}
           onPick={(chip) => {
@@ -132,33 +191,36 @@ export function useChipWindows({ control, kind, here, ask, again }: {
           }} />
       )}
       {kind === "pptx" && presentationHere() && <AudienceShow control={control} fileId={presentationHere()!} />}
-      {windowed === "guides" && kind === "pptx" && <GuidesWindow engine={engine} ran={again} onClose={close(() => setWindowed(null))} />}
+      {windowed === "guides" && kind === "pptx" && <GuidesWindow engine={engine} ran={again} onRefused={refused} onClose={close(() => setWindowed(null))} />}
+      {windowed === "review" && kind === "docx" && <EditorReview run={engine} bytes={bytes} onAsIf={setAsIf} onClose={close(() => setWindowed(null))} />}
       {importing && (kind === "docx" || kind === "pptx") && (
         <ChartImport name={importing.file.name} bytes={importing.bytes} onClose={close(() => setImporting(null))}
           onBack={() => (setImporting(null), importing.back())}
           onImport={(chart, at, linked) => {
             setImporting(null);
             const fileId = fileHere();
-            void putChart(engine, kind, chart)
-              .then((anchor) => (linked && fileId ? linkChart(fileId, importing.file.id, at, anchor) : undefined))
-              .catch(() => undefined).then(again);
+            void putChart(one(), kind, chart)
+              .then((anchor) => (linked && fileId ? linkChart(fileId, importing.file.id, at, anchor).catch(() => undefined) : undefined), refused)
+              .then(again);
           }} />
       )}
       {previewing && kind === "pptx" && <SlidesPreview make={previewing.make} give={previewing.give} onClose={close(() => setPreviewing(null))} />}
       {dropping && <DropdownWindow onClose={close(() => setDropping(null))} onSave={(items) => void Promise.resolve(dropping.then(items)).then(again)} />}
     </>
   );
-  const shown: ReactNode = !control || !panel ? null
-    : panel === "variables" && kind === "docx" ? <VariablesPanel engine={engine} ask={ask} ran={again} onClose={close(() => setPanel(null))} />
-    : panel === "templates" && kind === "docx" ? <TemplatesPanel engine={engine} ran={again} onClose={close(() => setPanel(null))} />
-    : panel === "columnStats" && kind === "xlsx" ? <ColumnStats engine={engine} column={rangeOf(here.view.selection).from[0]} onClose={close(() => setPanel(null))} />
-    : panel === "cleanup" && kind === "xlsx" ? <CleanupPanel engine={engine} ran={again} onStats={() => setPanel("columnStats")} onClose={close(() => setPanel(null))} />
-    : panel === "prebuilt" && kind === "xlsx" ? <PrebuiltTables engine={engine} ran={again} onClose={close(() => setPanel(null))} />
+  const shown: ReactNode = !control || !panel || elsewhere ? null
+    : panel === "variables" && kind === "docx" ? <VariablesPanel engine={engine} one={one} ask={ask} ran={again} tell={(words) => setTold({ words })} onClose={close(() => setPanel(null))} />
+    : panel === "templates" && kind === "docx" ? <TemplatesPanel one={one} ran={again} onRefused={refused} onClose={close(() => setPanel(null))} />
+    : panel === "columnStats" && kind === "xlsx" ? <ColumnStats engine={engine} column={rangeOf(here.view.selection).from[0]} seen={here} onClose={close(() => setPanel(null))} />
+    : panel === "cleanup" && kind === "xlsx" ? <CleanupPanel engine={engine} seen={here} ran={again} onRefused={refused} onStats={() => setPanel("columnStats")} onClose={close(() => setPanel(null))} />
+    : panel === "prebuilt" && kind === "xlsx" ? <PrebuiltTables one={one} ran={again} onRefused={refused} onClose={close(() => setPanel(null))} />
     : panel === "extract" && kind === "xlsx" ? <ExtractPanel engine={engine} seen={here} ran={again} onClose={close(() => setPanel(null))} />
-    : panel === "themeColours" && kind === "pptx" ? <ThemeColours engine={engine} ran={again} onClose={close(() => setPanel(null))} />
+    : panel === "themeColours" && kind === "pptx" ? <ThemeColours engine={engine} ran={again} onRefused={refused} onClose={close(() => setPanel(null))} />
     : panel === "linkedObjects" && (kind === "docx" || kind === "pptx") && fileHere()
       ? <LinkedObjects engine={engine} fileId={fileHere()!} ran={again} onClose={close(() => setPanel(null))} />
     : panel === "questions" && kind === "pptx" && presentationHere() ? <QuestionsHistory fileId={presentationHere()!} onClose={close(() => setPanel(null))} />
     : null;
-  return { chips, over, panel: shown };
+  // A side sheet that couldn't be drawn says so in its place: the file beside it stays open, and saves.
+  const kept = shown && <ScreenFault key={panel} part="Office">{shown}</ScreenFault>;
+  return { chips, over, panel: kept, asIf: windowed === "review" ? asIf : null };
 }

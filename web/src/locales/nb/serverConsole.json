@@ -21,8 +21,7 @@
     "tunnel": "Tilgang utenfra",
     "general": "Generelt",
     "standby": "Standby-server",
-    "restore": "Gjenopprett og flytt",
-    "services": "Tjenester"
+    "restore": "Gjenopprett og flytt"
   },
   "page": {
     "title": "Serveradministrasjon",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Skriv inn klient-ID-en fra leverandøren din",
     "oidcSecretRequired": "Skriv inn klienthemmeligheten fra leverandøren din",
     "oidcScopesRequired": "Ta med openid i omfangene, atskilt med mellomrom",
-    "issuerRequired": "Skriv inn adressen til leverandøren din, for eksempel https://login.example.com."
+    "issuerRequired": "Skriv inn adressen til leverandøren din, for eksempel https://login.example.com.",
+    "connections": "Bedriftsinnlogging",
+    "connectionsRow": "OIDC- og SAML-innlogging",
+    "connectionsHelp": "Pålogging via en bedrifts egen identitetsleverandør settes opp i en SSO-tilkobling.",
+    "connectionsOpen": "Åpne SSO-tilkoblinger"
   },
   "users": {
     "title": "Serverbrukere",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Oppdater Leafen-appen automatisk",
     "appAutoUpdateHelp": "Laster ned en nyere versjon i bakgrunnen, kontrollerer hvem som har laget den, og bytter når appen startes på nytt. En kopi av dataene beholdes, og en versjon som ikke starter, rulles tilbake til den forrige.",
     "appAutoUpdateManaged": "Organisasjonen din slo av oppdatering for denne appen (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Si fra om nye versjoner",
+    "appUpdateNoticeHelp": "Sier fra når en nyere versjon er ute. Du installerer den selv.",
     "meta": "Denne serverens versjon og kontroll etter nye versjoner.",
     "currentTitle": "Gjeldende versjon",
     "securityBand": "Sikkerhetsoppdateringen {{version}} er ute. Oppdater denne serveren.",
@@ -624,6 +629,7 @@
     "title": "Tjenestedata",
     "meta": "Hver tjeneste har dataene sine i en egen fil. Én tjenestes data kan gå tilbake til en sikkerhetskopi på egen hånd, mens resten av serveren forblir som den er.",
     "open": "Åpnet normalt da serveren startet.",
+    "damaged": "Åpnet, men kontrollen etter at serveren startet, fant at den er skadet. Det som ligger i den skadede delen, kan ikke åpnes eller lagres. Gjenopprett den fra en sikkerhetskopi som ble laget før skaden.",
     "maintenance": "Under vedlikehold; resten av serveren fungerer som vanlig. {{reason}}",
     "reason": {
       "no-room": "Det var ikke nok plass på serverens disk til å oppdatere dataene til denne versjonen.",
@@ -645,20 +651,29 @@
       "app": "{{app}}-app"
     }
   },
+  "damage": {
+    "title": "Skadede datafiler",
+    "notice": "En fil med serverens data er skadet: {{files}}. Det som ligger i den skadede delen, kan ikke åpnes eller lagres.",
+    "open": "Gjenopprett og flytt",
+    "documents": "Filen med serverens kontoer, innstillinger og sider. Det som ligger i den skadede delen, kan ikke åpnes eller lagres; resten fungerer som før. Gjenopprett serveren fra en sikkerhetskopi som ble laget før skaden.",
+    "service": "Filen med dataene til {{service}}. Det som ligger i den skadede delen, kan ikke åpnes eller lagres; resten fungerer som før. Bare denne tjenestens data kan gå tilbake til en sikkerhetskopi som ble laget før skaden (Tjenestedata).",
+    "log": "Filen med serverens forespørselslogg. Den inneholder ingen av sidene eller tjenestenes data, og den er ikke med i sikkerhetskopier. Stopper du serveren og flytter filen ut av datamappen, lager neste oppstart en ny.",
+    "found": "SQLite-kontrollen fant: {{found}}"
+  },
   "apps": {
     "title": "Apper",
-    "meta": "Bla gjennom og installer apper fra Leafen og katalogene denne serveren stoler på, og administrer appene som er installert på denne serveren på ett sted. En app får tilgang til folks data og eksterne adresser bare innenfor tillatelsene du godkjenner.",
     "installFile": "Installer fra fil",
-    "empty": "Ingen apper installert",
     "loading": "Laster inn apper …",
     "more": "Vis mer",
     "readFailed": "Kunne ikke lese appene",
+    "readFailed_plugin": "Kunne ikke lese pluginene",
     "uploadFailed": "Kunne ikke lese appfilen.",
     "unsignedRefused": "Denne serveren installerer bare signerte apper, så den tok ikke imot denne filen. Hvis du vil installere den, slår du på «Tillat usignerte appfiler» i appreglene nedenfor.",
     "packageTooLarge": "Denne appfilen er større enn den største appfilen denne serveren godtar.",
-    "workerModuleTooLarge": "En av arbeidermodulene til denne appen er større enn {{limit}}, som er det meste Leafen kjører. Den som har laget appen, må gjøre den mindre før den kan installeres.",
+    "workerModuleTooLarge": "Én av worker-modulene til denne plugin-en er større enn {{limit}}, som er det største Leafen kjører. Den som har laget plugin-en, må gjøre den mindre før den kan installeres.",
     "uploadRefused": "Leafen avviste appfilen: noe i den er ikke gyldig. Kjør leafen app validate i mappen for å se hva som er galt.",
     "changeFailed": "Kunne ikke endre appen",
+    "changeFailed_plugin": "Kunne ikke endre plugin-en",
     "saved": "Lagret",
     "version": "Versjon {{version}}",
     "by": "Av {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "arbeidsområder utenfor en organisasjon",
     "remove": "Fjern",
     "removeConfirmTitle": "Vil du fjerne {{name}}?",
+    "removeConfirmTitle_plugin": "Vil du fjerne {{name}}?",
     "removeConfirmBody": "Den stoppes på denne serveren og fjernes fra listen.",
     "review": {
       "title": "Installer {{name}}",
@@ -854,7 +870,7 @@
       "fullscreen": "Fullskjerm"
     },
     "removal": {
-      "intro": "Appens data:",
+      "intro": "Data for plugin-en:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} side",
       "pagesCount_other": "{{count}} sider",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} personer",
       "held": "under lagringsplikt",
       "legalHold": "Lagringsplikt holder på disse dataene, så de kan ikke flyttes til papirkurven. Dataene beholdes som vanlige arbeidsområder.",
-      "trash_one": "Flytt appen og dataene til papirkurven (slettes for godt etter {{count}} dag)",
-      "trash_other": "Flytt appen og dataene til papirkurven (slettes for godt etter {{count}} dager)",
+      "trash_one": "Flytt plugin-en og dataene til papirkurven (slettes for godt etter {{count}} dag)",
+      "trash_other": "Flytt plugin-en og dataene til papirkurven (slettes for godt etter {{count}} dager)",
       "keep": "Behold dataene som vanlige arbeidsområder",
       "exportButton": "Eksporter"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Denne serveren kan ikke åpne den lagrede verdien (den ble kryptert med en annen nøkkel, som etter en gjenoppretting et annet sted). Skriv den inn på nytt.",
       "open": "Hemmeligheter",
       "meta": "Når appen kobler til adressene nedenfor, fyller denne serveren inn verdien. Appen kan ikke se den, og bare de fire siste tegnene vises her.",
+      "meta_plugin": "Når plugin-en kobler seg til adressene nedenfor, fyller denne serveren inn verdien. Plugin-en kan ikke se den, og bare de fire siste tegnene vises her.",
       "set": "Angitt · slutter med {{last4}}",
       "empty": "Ikke angitt",
       "usedBy": "for {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Ingen hemmelighet ennå: opprett en for å godta kall",
       "waiting_one": "{{count}} anrop venter",
       "waiting_other": "{{count}} anrop venter",
+      "waitingStopped_one": "{{count}} kall venter på at appen skal slås på igjen",
+      "waitingStopped_other": "{{count}} kall venter på at appen skal slås på igjen",
+      "failed_one": "{{count}} kall feilet de siste 7 dagene: {{reason}}",
+      "failed_other": "{{count}} kall feilet de siste 7 dagene. Det siste: {{reason}}",
       "last": "sist {{date}}",
       "make": "Opprett hemmelighet",
       "remake": "Erstatt hemmelighet",
@@ -939,7 +960,7 @@
       "events": "Kjøres ved endringer",
       "whereEmpty": "{{property}} er tom",
       "whereNotEmpty": "{{property}} er ikke tom",
-      "none": "Denne appen har ingen tidsplaner eller endringsutløsere",
+      "none": "Denne plugin-en har ingen tidsplaner eller endringsutløsere",
       "runs": "Nylige kjøringer",
       "noRuns": "Ingen kjøringer ennå.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "Ferdig",
         "failed": "Mislyktes",
         "running": "Kjører",
-        "halted": "avsluttet da appen ble stoppet"
+        "halted": "avsluttet da plugin-en ble stoppet"
       },
       "failure": {
         "serverRestarted": "Avsluttet da serveren ble startet på nytt",
         "pastLimit": "Kjørte utover tidsgrensen på {{limit}}",
         "busy": "Appen var for opptatt til å kjøre dette",
+        "busy_plugin": "Plugin-en var for opptatt til å kjøre dette",
         "outputTooLarge_one": "Utdataene overskred {{bytes}} byte",
         "outputTooLarge_other": "Utdataene overskred {{bytes}} bytes",
         "workerStopped": "Appens worker stoppet før den var ferdig",
+        "workerStopped_plugin": "Runneren til plugin-en stoppet før den var ferdig.",
         "moduleTooLarge": "Arbeidermodulen til appen er større enn {{limit}}, det meste Leafen kjører",
+        "moduleTooLarge_plugin": "Worker-modulen til plugin-en er større enn {{limit}}, som er det største Leafen kjører.",
         "moduleNotLoaded": "Kunne ikke åpne arbeidermodulen til appen",
-        "other": "Appen kunne ikke fullføre dette"
+        "moduleNotLoaded_plugin": "Leafen kunne ikke åpne worker-modulen til plugin-en",
+        "other": "Appen kunne ikke fullføre dette",
+        "other_plugin": "Plugin-en kunne ikke fullføre dette"
       },
       "longRuns": "Langvarige workere",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} feil på rad",
       "restarts_other": "{{count}} feil på rad",
       "approvals": "Godkjenninger",
-      "screen": "appskjerm",
+      "screen": "plugin-skjerm",
       "forHour": "i en time",
       "allowance": "{{person}} tillot {{action}} på {{way}} frem til {{date}}",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} slo det av",
       "zone": {
         "label": "Tidssone",
-        "default": "Appstandard ({{zone}})",
+        "default": "Plugin-standard ({{zone}})",
         "server": "Servertid ({{offset}})",
         "eachPerson": "hver persons egen tidssone"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Gjester",
       "title": "{{name}}-gjester",
-      "body_one": "Personer som bruker appen, kan lage en lenke som slipper hvem som helst inn uten å logge seg inn. Hvert rom tar imot opptil {{count}} gjest. Gjester bruker bare dette rommet og appens midlertidige lagring, og får ikke se noen data.",
-      "body_other": "Personer som bruker appen, kan lage en lenke som slipper hvem som helst inn uten å logge seg inn. Hvert rom tar imot opptil {{count}} gjester. Gjester bruker bare dette rommet og appens midlertidige lagring, og får ikke se noen data.",
+      "body_one": "Personer som bruker plugin-en, kan lage en lenke som slipper hvem som helst inn uten å logge inn. Hvert rom har plass til opptil {{count}} gjest. Gjester bruker bare det rommet og den midlertidige lagringen til plugin-en, og ser ingen data.",
+      "body_other": "Personer som bruker plugin-en, kan lage en lenke som slipper hvem som helst inn uten å logge inn. Hvert rom har plass til opptil {{count}} gjester. Gjester bruker bare det rommet og den midlertidige lagringen til plugin-en, og ser ingen data.",
       "enabled": "La personer lage gjestelenker",
       "enabledBody": "Av som standard. Slår du det av, avsluttes økten til alle gjester med en gang.",
       "links": "Åpne lenker",
@@ -1060,7 +1086,7 @@
         "installed": "Installert",
         "needsLeafen": "Trenger Leafen {{version}}"
       },
-      "fetchFailed": "Kunne ikke hente appen fra katalogen"
+      "fetchFailed": "Kunne ikke hente plugin-en fra katalogen"
     },
     "catalogs": {
       "title": "Appkataloger",
@@ -1097,18 +1123,18 @@
       "invalid": "Den katalogen kan ikke leses eller samsvarer ikke med nøkkelen. Sjekk nøkkelen og adressen.",
       "refreshFailed": "Kunne ikke oppdatere katalogen"
     },
-    "pausedBudget": "Stoppet fordi den gjorde for mange kall til Leafen over for lang tid. Slå den på igjen når appen er rettet.",
+    "pausedBudget": "Stoppet fordi den har kalt Leafen for ofte over for lang tid. Slå den på igjen når plugin-en er fikset.",
     "usage": {
       "open": "Bruk",
       "title": "{{name}}-bruk",
-      "body": "De siste 24 timene. Kall til Leafen kommer fra appens skjerm, workere og agenter som bruker verktøyene.",
+      "body": "De siste 24 timene. Kall til Leafen kommer fra skjermen til plugin-en, workerne og agentene som bruker verktøyene.",
       "calls": "Kall til Leafen",
       "reads": "Lesinger",
       "writes": "Skrivinger",
       "delayed": "Begrenset",
       "refused": "Avvist over grensen",
       "limit": "Grense",
-      "limitValue": "{{callsText}} og {{writesText}} per minutt for hver person, og like mange for selve appen",
+      "limitValue": "{{callsText}} og {{writesText}} i minuttet for hver person, og like mange for plugin-en selv",
       "callsCount_one": "{{count}} kall",
       "callsCount_other": "{{count}} kall",
       "writesCount_one": "{{count}} skriving",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Forespørsler per minutt, per person",
       "endpointConcurrent": "Samtidige forespørsler",
       "endpointPersonStorage": "Lagring per person (MiB, 0 for ingen egen lagring)",
-      "endpointLimitsNote": "Som standard {{perMinute}} i minuttet og {{concurrent}} samtidig, uten egen lagringsgrense for appen; organisasjonens lagringsgrense gjelder alltid.",
+      "endpointLimitsNote": "Som standard {{perMinute}} i minuttet og {{concurrent}} samtidig, uten egen lagringsgrense for plugin-en; organisasjonens lagringsgrense gjelder alltid.",
       "endpointLimitsSave": "Lagre grenser",
       "endpointLimitsSaved": "Lagret",
       "endpointLimitsFailed": "Kunne ikke lagre grensene",
       "endpointPublic": "Åpen uten pålogging",
-      "endpointPublicNote": "Appen erklærer dette endepunktet som offentlig. Når det er åpnet, kan hvem som helst nå appen på denne adressen uten å logge inn; en oppdatering som endrer appens tillatelser, lukker det igjen.",
+      "endpointPublicNote": "Programtillegget erklærer dette endepunktet som offentlig. Når det er åpnet, kan hvem som helst nå programtillegget på denne adressen uten å logge inn. En oppdatering som endrer tillatelsene til programtillegget, lukker det igjen.",
       "endpointPublicFailed": "Kunne ikke endre endepunktet"
     },
     "revokedNote": "Tilbakekalt av katalogen: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Innstillinger",
       "title": "{{name}}-innstillinger",
       "meta": "Appen kobler bare til disse adressene, og først når du angir dem. Legg til en port etter kolon hvis det ikke er den vanlige.",
+      "meta_plugin": "Programtillegget kobler bare til disse adressene, og bare når du har angitt dem. Legg til en port etter et kolon hvis det ikke er standardporten.",
       "set": "Angitt",
       "empty": "Ikke angitt – appen kan ikke koble til ennå",
+      "empty_plugin": "Ikke angitt – programtillegget kan ikke koble til ennå",
       "placeholder": "mail.eksempel.com:{{port}}",
       "invalid": "Skriv inn et vertsnavn eller en IP-adresse, med port etter kolon om nødvendig."
     },
     "credentials": {
       "title": "Personers legitimasjon",
-      "enabled": "La folk gi programtillegget tilgangsopplysningene sine",
-      "meta": "Hver person skriver inn sine egne i et Leafen-vindu, og programtillegget ser dem aldri. De kan fjernes når som helst.",
+      "enabled": "La personer gi denne appen tilgangsopplysningene sine",
+      "enabled_plugin": "La personer gi dette programtillegget tilgangsopplysningene sine",
+      "meta": "Hver person legger inn sine egne i et Leafen-vindu; appen ser dem aldri. Den enkelte kan når som helst fjerne dem.",
+      "meta_plugin": "Hver person legger inn sine egne i et Leafen-vindu; programtillegget ser dem aldri. Den enkelte kan når som helst fjerne dem.",
       "people_one": "{{count}} person har oppgitt sine",
       "people_other": "{{count}} personer har oppgitt sine",
       "revoke": "Slett alle",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "De må skrive den inn på nytt"
     },
     "data": {
-      "title": "Hva oppdateringen endrer i appens data",
+      "title": "Hva oppdateringen endrer i programtilleggets data",
       "add": "Legger til {{name}}",
       "remove": "Flytter {{name}} til papirkurven",
       "kept": "{{name}}: endrede innstillinger brukes ikke – personer kan ha endret dem",
       "columnsAdded": "legger til {{names}}",
       "columnsConverted": "konverterer {{names}}",
       "columnsRemoved": "flytter {{names}} til papirkurven",
-      "accept": "Det som går til papirkurven, forsvinner fra appens data i alle organisasjoner; personer kan gjenopprette det fra papirkurven. Jeg forstår.",
+      "accept": "Det som går til papirkurven, forlater programtilleggets data i alle organisasjoner, og kan gjenopprettes fra papirkurven. Jeg forstår.",
       "left": "{{name}}: beholdt som det er – den nye versjonen bruker det ikke lenger",
-      "leftRows": "Radene appen la inn i {{name}}: beholdt som de er",
+      "leftRows": "Radene programtillegget la inn i {{name}}: beholdt som de er",
       "behind": "{{line}} – der en tidligere oppdatering ikke ble fullført"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: beskrivelse",
         "input": "{{name}}: inndata"
       },
-      "summary": "Appens sammendrag",
+      "summary": "Programtilleggets sammendrag",
       "instructions": "Instruksjoner for agenter",
       "resource": {
         "add": "Ny ressurs: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Største appfil"
     },
-    "dataFailure": "Kunne ikke fullføre genereringen av appens data. Den fortsetter neste gang noen åpner appen. Årsak: {{reason}}",
-    "dataUpdateFailure": "Kunne ikke fullføre oppdateringen av appens data til den nye versjonen. Det fortsetter neste gang noen åpner appen. Årsak: {{reason}}",
-    "personDataFailure_one": "Kunne ikke fullføre opprettelsen av egne data for én person i denne appen. Det fortsetter neste gang personen bruker appen. Årsak: {{reason}}",
-    "personDataFailure_other": "Kunne ikke fullføre opprettelsen av egne data for {{count}} personer i denne appen. Det fortsetter neste gang hver av dem bruker appen. Årsak: {{reason}}",
+    "dataFailure": "Kunne ikke fullføre lagingen av dataene for dette programtillegget. Arbeidet fortsetter neste gang noen åpner programtillegget. Årsak: {{reason}}",
+    "dataUpdateFailure": "Kunne ikke fullføre oppdateringen av dataene for dette programtillegget til den nye versjonen. Arbeidet fortsetter neste gang noen åpner programtillegget. Årsak: {{reason}}",
+    "personDataFailure_one": "Kunne ikke fullføre de personlige dataene til én person for dette programtillegget. Arbeidet fortsetter neste gang vedkommende bruker programtillegget. Årsak: {{reason}}",
+    "personDataFailure_other": "Kunne ikke fullføre de personlige dataene til {{count}} personer for dette programtillegget. Arbeidet fortsetter neste gang hver av dem bruker programtillegget. Årsak: {{reason}}",
     "policiesTitle": "Appregler",
     "nobodyYet": "Ingen kan bruke den ennå.",
     "statusHint": {
       "active": "Personer kan bruke appen.",
-      "stopped": "Pågående arbeid fullføres, deretter stopper appen.",
-      "emergency": "Pågående arbeid avbrytes, og appen stopper med én gang."
+      "active_plugin": "Personer kan bruke programtillegget.",
+      "stopped": "Kjørende arbeid fullføres, deretter stopper programtillegget.",
+      "emergency": "Kjørende arbeid avbrytes, og programtillegget stopper straks."
     },
     "rowMenu": "Mer for {{name}}",
     "installedToast": "Installerte {{name}}",
+    "installedToast_plugin": "Installerte {{name}}",
     "updatedToast": "Oppdaterte {{name}} til versjon {{version}}",
+    "updatedToast_plugin": "Oppdaterte {{name}} til versjon {{version}}",
     "reinstalledToast": "Installerte {{name}} på nytt",
+    "reinstalledToast_plugin": "Installerte {{name}} på nytt",
     "downgradedToast": "Endret {{name}} tilbake til versjon {{version}}",
+    "downgradedToast_plugin": "Endret {{name}} tilbake til versjon {{version}}",
     "removedToast": "Fjernet {{name}}",
+    "removedToast_plugin": "Fjernet {{name}}.",
     "trashedToast": "Flyttet {{name}} til papirkurven",
     "restoredToast": "Gjenopprettet {{name}}. Slå den på for å bruke den igjen.",
     "updateTo": "Oppdater til {{version}}",
-    "removeConfirmTrash_one": "Appen stopper og flyttes til papirkurven. Du kan gjenopprette den innen {{count}} dag.",
-    "removeConfirmTrash_other": "Appen stopper og flyttes til papirkurven. Du kan gjenopprette den innen {{count}} dager.",
+    "removeConfirmTrash_one": "Programtillegget stopper og flyttes til papirkurven. Du kan gjenopprette det innen {{count}} dag.",
+    "removeConfirmTrash_other": "Programtillegget stopper og flyttes til papirkurven. Du kan gjenopprette det innen {{count}} dager.",
     "reachOpen": "Medlemmene i alle organisasjoner (ikke gjester). Eier eller IT-administrator i hver organisasjon kan slå den av i Innstillinger → Organisasjon → Sideprogramtillegg.",
-    "reachChosen": "Bare organisasjonene som har slått den på: den ble installert før nye apper ble åpnet for alle organisasjoner. Eier eller IT-administrator i en organisasjon slår den på i Innstillinger → Organisasjon → Sideprogramtillegg.",
+    "reachChosen": "Bare organisasjonene som har slått det på: det ble installert før nye programtillegg ble åpnet for alle organisasjoner. Eieren eller IT-administratoren av en organisasjon slår det på i Innstillinger → Organisasjon → Programtillegg for sider.",
     "kind": {
       "service-app": "App",
       "page-plugin": "Sideplugin"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Satt på pause: den kjører ingenting, og de som bruker den, ser at den er satt på pause. Dataene og hvem som kan bruke den, blir beholdt.",
       "pausedForRefusals": "Stoppet av serveren: den ble avvist mer enn 100 ganger i minuttet i ti minutter på rad. Dataene og hvem som kan bruke den, blir beholdt.",
       "pausedRevoked": "Stoppet: en katalog som denne serveren stoler på, tilbakekalte appens signeringsnøkkel eller pakke. {{reason}}",
+      "pausedSinceRevoked": "Stoppet: en katalog som denne serveren stoler på, har tilbakekalt det tidligere. Denne versjonen er ikke tilbakekalt, så du kan slå den på igjen.",
       "unavailable": "Dataene til denne appen kan ikke brukes nå, så appen kjører ikke.",
       "failedRun": "En kjøring til fast tid mislyktes: {{name}} · {{date}}",
       "trouble": "{{name}} siste døgn: {{skipped}} hoppet over, {{failed}} mislyktes",
@@ -1322,9 +1359,7 @@
       "callBy": "Som",
       "callWhat": "Forespørsel",
       "callAnswer": "Svar",
-      "removeAsk": "Appen fjernes med alt folk har tillatt for den. Dataene blir liggende til du sletter dem, og installerer du samme app igjen, gjenbrukes de.",
       "removedNote": "Fjernet {{date}} · {{size}} data beholdt",
-      "empty": "Slett data",
       "emptyTitle": "Vil du slette dataene {{name}} la igjen?",
       "emptyAsk": "Alt denne appen har beholdt, slettes og kan ikke gjenopprettes.",
       "audienceLabel": "Hvem kan bruke {{name}}",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Skjermen kan be nettleseren om: {{names}}",
       "reviewWebRTC": "Skjermen opprettholder peer-forbindelser (WebRTC) som går utenom denne serveren",
       "reviewGuests_one": "Slipper personer uten konto inn i rommene sine via en lenke, opptil {{count}} person per rom, når du lar den ta imot gjester",
-      "reviewGuests_other": "Slipper personer uten konto inn i rommene sine via en lenke, opptil {{count}} personer per rom, når du lar den ta imot gjester"
+      "reviewGuests_other": "Slipper personer uten konto inn i rommene sine via en lenke, opptil {{count}} personer per rom, når du lar den ta imot gjester",
+      "gone": "Denne appen er ikke installert på denne serveren."
     },
     "market": {
       "title": "Legg til app",
@@ -1471,7 +1507,7 @@
         "mayRead": "Leser",
         "mayChange": "Leser · endrer",
         "pluginUses": "På sider, innenfor tilgangene som ble gjennomgått da den ble installert.",
-        "license": "Åpen kildekode-lisens: {{license}}",
+        "license": "Lisens: {{license}}",
         "desktopOnly": "Bare skrivebord",
         "reviewed": "Gjennomgått av Leafen",
         "shot_one": "{{name}} skjerm {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Prøvde på nytt, men kunne fortsatt ikke lese den."
       },
       "sample": "Eksempel",
+      "englishApps": "Vis engelske apper også",
+      "inEnglish": "På engelsk",
       "publish": {
         "title": "Publiser den for andre Leafen-servere",
         "lead": "Denne appen er laget for denne serveren og installert her. Når den ligger i Leafen-applisten, finner administratorene på andre Leafen-servere den under Legg til app og installerer den også.",
-        "openSource": "Listen tar imot apper med åpen kildekode der folk kan lese koden.",
+        "openSource": "Listen tar imot apper der folk kan lese koden, under enhver lisens: åpen kildekode eller en egen lisens, også kommersiell.",
         "english": "Appens navn og beskrivelse er også på engelsk, med to eller flere skjermbilder for hver enhet.",
-        "reviewed": "Leafen gjennomgår hver versjon før listen viser den.",
+        "reviewed": "Leafen lar en agent gjennomgå hver versjon fra kildekoden før listen viser den, og derfor må kilden være offentlig.",
+        "copies": "Å be om en plass på listen lar Leafen bygge appen for å gjennomgå den, beholde kopier av pakken og skjermbildene og gjøre dem tilgjengelige for andre Leafen-servere.",
+        "versions": "Hver versjon kommer til listen som en pull-forespørsel: den første legger til appens linje, og hver senere endrer bare utgivelsestaggen på den linjen. Å bare lage en utgivelse eller åpne en sak fører ikke til at den kommer på listen.",
         "copy": "Få en agent til å klargjøre den",
         "copyHint": "Kopierer tekst som kan limes inn i chatten til AI-agenten som laget appen",
         "guide": "Slik kommer en app med i listen (utviklerveiledning)"
       }
-    }
+    },
+    "pluginsHeading": "Sideplugins",
+    "pluginsMeta": "Plugins som virker inne i sider. De når folks data og offentlige adresser bare innenfor tillatelsene du godkjenner.",
+    "pluginsEmpty": "Ingen installerte sideplugins"
   },
   "placeSearch": {
     "title": "Stedssøk",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Skriv inn API-nøkkel-ID-en fra leverandøren."
   },
   "tunnel": {
+    "plainAddress": "Denne serverens adresse {{address}} er ukryptert http, så den kobler ikke til andre organisasjoners servere: det serverne sender til hverandre, kan leses underveis. Slå på Leafens egen https-adresse nedenfor (en hurtigtunnel eller Tailscale), så kobler den til.",
     "configuredUnreached": "{{address}} når ikke lenger denne serveren, så lenker, invitasjoner og QR-koder som er laget med den, fører ingen steder. Endre LEAFEN_PUBLIC_URL til adressen du åpner nå der serveren startes (på Railway: tjenestens Variables), og distribuer den på nytt.",
     "title": "Tilgang utenfra",
     "meta": "La personer og agenter utenfor nettverket ditt (for eksempel ChatGPT eller Claude på nettet) nå denne serveren uten domene, portvideresending eller sertifikat. Bare administratorer kan slå den på.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Listen over tilbakekalte lisenser kan ikke leses her: eksterne tilkoblinger er slått av, eller denne versjonen oppgir ingen adresse for den. Lisensen er gyldig basert på signaturen."
   },
   "services": {
-    "meta": "Tjenestene denne serveren kjører, én linje hver. Meldingstjenesten, Drive og kontoret slås på eller av for alle på serveren. Innholdet i en tjeneste styres av tjenestens egne administratorer, i tjenesten.",
-    "state": {
-      "running": "Kjører",
-      "other": "Kjører ikke",
-      "off": "Av"
-    },
     "people_one": "{{count}} person",
     "people_other": "{{count}} personer",
     "storage": "{{size}} lagret",
-    "open": "Åpne",
-    "openNamed": "Åpne {{name}}",
     "readFailed": "Kunne ikke laste inn tjenestene.",
-    "platform": "Administrer apper",
     "switch": {
-      "named": "Status for {{name}}-tjenesten",
       "locked": "Innstillingen LEAFEN_SERVICES på serveren, som gis ved oppstart, bestemmer hvilke tjenester som er på. For å endre dem må du endre innstillingen og starte serveren på nytt.",
-      "needs": "Bare tilgjengelig mens {{needs}} er på.",
       "offTitle": "Slå av {{name}} for alle?",
-      "offBody": "{{name}} forsvinner for alle på serveren: tjenesten fjernes fra startskjermen og skrivebordsappen, og sidene, API-et, WebDAV og agent- og MCP-verktøyene svarer som om den ikke var der. Dataene blir liggende som de er, og kommer tilbake når du slår den på igjen.",
-      "officeFiles": "Vedlagte Word-, Excel- og PowerPoint-filer på sider åpnes i forhåndsvisningen, og Hangul-filer lastes ned.",
-      "driveOffice": "Kontoret slås av samtidig.",
       "onTitle": "Slå på {{name}} for alle?",
-      "onBody": "{{name}} kommer tilbake for alle på serveren, med dataene den beholdt mens den var av.",
-      "restartManual": "Endringen gjelder når Leafen starter serveren på nytt. Etterpå trykker du på «Start på nytt nå», eller lukker appen og åpner den igjen.",
       "waiting": "Den nye tjenestestatusen gjelder neste gang serveren eller appen starter.",
-      "turnOff": "Slå av",
-      "turnOn": "Slå på",
       "failed": "Kunne ikke endre tjenestestatusen."
     }
   },

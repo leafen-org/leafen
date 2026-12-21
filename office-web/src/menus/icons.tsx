@@ -1,12 +1,20 @@
 // The toolbar's marks, drawn on a grid of 24 in the strokes of the screens'
 // other icons (shared-web icons.tsx), which has none of these.
 import type { ReactNode } from "react";
+import { sheetFormats } from "./sheetLocale";
 import type { ToolIcon } from "./types";
 
 const lines = (...rows: [number, number, number][]) => rows.map(([y, from, to]) => <path key={y} d={`M${from} ${y}H${to}`} />);
 const letter = (text: string, style: object = {}) => <text x="12" y="17" textAnchor="middle" fontSize="15" fill="currentColor" stroke="none" style={style}>{text}</text>;
+/** The workbook's currency sign (sheetLocale.ts), one of more letters smaller so that it keeps within the mark's square. */
+const currencySign = () => {
+  const { symbol } = sheetFormats();
+  const size = [...symbol].length > 2 ? 8 : [...symbol].length > 1 ? 11 : 15;
+  return <text x="12" y={size === 15 ? 17 : 16} textAnchor="middle" fontSize={size} fill="currentColor" stroke="none">{symbol}</text>;
+};
 
-const marks: Record<ToolIcon, ReactNode> = {
+// A mark drawn anew each time is one that changes with where the person is.
+const marks: Record<ToolIcon, ReactNode | (() => ReactNode)> = {
   undo: <path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" />,
   redo: <path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3" />,
   print: <path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z" />,
@@ -21,6 +29,8 @@ const marks: Record<ToolIcon, ReactNode> = {
   fill: <path d="m10 4 8 8-6.5 6.5a1.5 1.5 0 0 1-2 0L4 13zM10 4 8 2M4.5 12.5h13M20 15s2 2.5 2 4a2 2 0 0 1-4 0c0-1.5 2-4 2-4z" />,
   link: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
   comment: <path d="M5 4h14a1 1 0 0 1 1 1v15l-4-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 7v6M9 10h6" />,
+  share: <path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20v-1.5C3 16 6.5 15 10 15s7 1 7 3.5V20zM19 8v6M16 11h6" />,
+  web: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9.5h17M3.5 14.5h17M12 3c-5 5-5 13 0 18 5-5 5-13 0-18z" />,
   image: <path d="M5 5h14v14H5zM5 16l4-4 3 3 3-3 4 4M9 9h.01" />,
   left: lines([6, 4, 20], [10, 4, 14], [14, 4, 20], [18, 4, 14]),
   center: lines([6, 4, 20], [10, 7, 17], [14, 4, 20], [18, 7, 17]),
@@ -33,7 +43,7 @@ const marks: Record<ToolIcon, ReactNode> = {
   outdent: <path d="M4 5h16M11 10h9M11 14h9M4 19h16M8 9l-3 3 3 3" />,
   indent: <path d="M4 5h16M11 10h9M11 14h9M4 19h16M5 9l3 3-3 3" />,
   clear: <path d="M6 5h12M12 5l-2 8M4 4l16 16M9.5 15 9 19" />,
-  currency: letter("₩"),
+  currency: currencySign,
   percent: letter("%"),
   fewer: <text x="12" y="16" textAnchor="middle" fontSize="11" fill="currentColor" stroke="none">.0←</text>,
   further: <text x="12" y="16" textAnchor="middle" fontSize="11" fill="currentColor" stroke="none">.00→</text>,
@@ -74,9 +84,14 @@ const marks: Record<ToolIcon, ReactNode> = {
   palette: <path d="M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2-.7-1.5.3-3 2-3H18a2 2 0 0 0 2-2c0-5-3.6-9-8-9zM8 12h.01M10 8h.01M14.5 8h.01" />,
 };
 
-export const ToolMark = ({ name, size = 20 }: { name: ToolIcon; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>{marks[name]}</svg>
-);
+export const ToolMark = ({ name, size = 20 }: { name: ToolIcon; size?: number }) => {
+  const mark = marks[name];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+      {typeof mark === "function" ? mark() : mark}
+    </svg>
+  );
+};
 
 /** Everything is in the drive: a cloud with a check in it, which the shared icons haven't. */
 export const SavedIcon = ({ size }: { size: number }) => (

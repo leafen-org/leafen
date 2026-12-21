@@ -664,14 +664,3 @@ a.m-context-item:hover {
   border: 1px solid var(--m-line);
   border-radius: 6px;
 }
-.m-connect-incoming {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--m-line);
-}
-.m-connect-incoming p {
-  margin: 2px 0 0;
-}

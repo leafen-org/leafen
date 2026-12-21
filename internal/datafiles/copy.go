@@ -122,6 +122,24 @@ func VersionOfCopy(ctx context.Context, file File, path string) (int, error) {
 	return version, errors.Join(err, db.Close())
 }
 
+// HoldsSealed says whether a service's file in the data folder holds a secret
+// that needs the server's key (File.Sealed), read from it whichever process
+// has it open; false for a service that has made no file yet or keeps none.
+func HoldsSealed(ctx context.Context, dataDir string, file File) (bool, error) {
+	path := filepath.Join(dataDir, file.Name)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) || file.Sealed == nil {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	db, err := openFile(path)
+	if err != nil {
+		return false, err
+	}
+	holds, err := file.Sealed(ctx, db)
+	return holds, errors.Join(err, db.Close())
+}
+
 // StoredKeys are some of the files a service's records say it keeps
 // (File.Stored), read from its file in the data folder, whichever process
 // has it open; none for a service that has made no file yet.

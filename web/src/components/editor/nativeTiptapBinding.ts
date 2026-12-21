@@ -8,7 +8,7 @@ import { blockRichText, showsTextAhead } from "@/lib/blockTextAhead";
 import { textHoldsEmbeds, textIndexAt, textOffsetAt } from "@/lib/collaborationCrdtCodec";
 import { emptyPiecesBefore, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt, pmOffsetPastEmptyPieces } from "./nativeTiptapInline";
 import { reconcileNativeTiptapProjection } from "./nativeTiptapProjection";
-import { nativeTiptapTextFields, type NativeTextField } from "./nativeTiptapTextFields";
+import { nativeTiptapFieldAt, nativeTiptapTextFields, type NativeTextField } from "./nativeTiptapTextFields";
 import { createNativeCompositionText, keepCompositionCaret } from "./nativeTiptapCompositionText";
 import { replacedRunIndex } from "./nativeTiptapReplacedCaret";
 import { holdTakenCaret } from "./takenCaret";
@@ -16,6 +16,7 @@ import { compositionEnds } from "@/lib/fieldKeyBoundary";
 import { nativeDomSelectionUnsettled, noteNativeDomSelectionDrawn, putNativeDomSelectionBack } from "@/lib/tiptapDomSelection";
 import { nativeWordsChange, wordsShownTracker, writeNativeWords } from "./nativeTiptapWordsChange";
 import { writeLineWords } from "./nativeTiptapLineWords";
+import { projectionKeepsMarks } from "./projectionKeepsMarks";
 
 export type NativeProjectedBlock = {
   id: string;
@@ -78,7 +79,7 @@ type RelativePoint = { projectionId: string; position: Y.RelativePosition; index
 export type NativeRelativeSelection = { anchor: RelativePoint; head: RelativePoint };
 
 function relativePoint(blocks: readonly NativeProjectedBlock[], position: number, document: Y.Doc, assoc: number) {
-  const target = nativeTiptapTextFields(blocks).find(entry => entry.contentFrom <= position && position <= entry.contentFrom + entry.node.content.size);
+  const target = nativeTiptapFieldAt(blocks, position);
   if (!target) return null;
   const { block, node, contentFrom, field } = target;
   const offset = nativeOffsetAt(node.content, position - contentFrom);
@@ -411,7 +412,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     extension: Extension.create({
       name: "nativeCollaboration",
       priority: 1000,
-      addProseMirrorPlugins: () => [plugin],
+      addProseMirrorPlugins: () => [plugin, projectionKeepsMarks((tr) => tr.getMeta(nativeProjectionMeta) === true, (tr) => tr.setMeta(nativeProjectionMeta, true))],
       addKeyboardShortcuts: () => ({
         "Mod-z": () => { options.undo(false); return true; },
         "Mod-Shift-z": () => { options.undo(true); return true; },

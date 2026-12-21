@@ -307,15 +307,23 @@
   color: inherit;
   font: inherit;
 }
-.m-time-field select {
+/* Its clock's list (SelectField) is the field's own: no box of its own. */
+.m-time-field > .m-select {
   flex: 1;
+  align-self: stretch;
   min-width: 0;
-  padding: 0;
+}
+.m-pick-field.m-time-field > .m-select > input {
+  height: 100%;
+  padding: 0 20px 0 0;
   border: 0;
   outline: 0;
   background: none;
   color: inherit;
   font: inherit;
+}
+.m-time-field > .m-select > .m-select-caret {
+  inset-inline-end: 0;
 }
 .m-menu.m-month {
   position: absolute;
@@ -368,6 +376,26 @@
 }
 .m-menu button.m-month-day:disabled {
   color: var(--m-text-dim);
+}
+/* Today ringed, as Slack's calendars. */
+.m-menu button.m-month-day.m-today {
+  position: relative;
+  color: var(--m-link);
+}
+.m-menu button.m-month-day.m-today::after {
+  position: absolute;
+  inset: 0;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  border: 1px solid var(--m-link);
+  border-radius: 50%;
+  box-sizing: border-box;
+  content: "";
+  pointer-events: none;
+}
+.m-month-turn-room {
+  width: 32px;
 }
 .m-menu button.m-month-day.m-picked {
   background: var(--m-selected);

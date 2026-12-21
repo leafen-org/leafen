@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useSyncExternalStore } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { LinkCaptureIcon } from "@/icons/leafen";
@@ -37,7 +38,7 @@ export function PhoneEmbedCard({ adapter, block, marks }: {
   /** What names the figure: its data attributes. */
   marks: Record<`data-${string}`, string | undefined>;
 }) {
-  const name = String(block.content.name ?? "");
+  const name = shownFileName(String(block.content.name ?? ""));
   const words = phoneEmbedCardWords(name, String(block.content.contentType ?? ""));
   const actions = useBlockFileActions(block, adapter.session);
   function open() {

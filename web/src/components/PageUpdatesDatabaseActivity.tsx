@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import type { MouseEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
@@ -51,7 +52,7 @@ export function databaseActivityHead({ item, database, databaseHref, titleLabel,
   const subject = koreanActorSubject(alone ? "service" : self ? "reader" : profiles.get(item.actorId)?.displayName ? "person" : "unnamed");
   const entity = entities.has(item.entityType) ? item.entityType : "page";
   // An unnamed view is called its layout, a property its type (activityNames.ts).
-  const title = item.name.trim() || untitledActivityName(entity, item.kind);
+  const title = titleWithClosedMentions(item.name).trim() || untitledActivityName(entity, item.kind);
   // A row opens as its page; a view, a property or the database itself, the database.
   const href = entity === "page" ? pageHref(item.entityId) : databaseHref;
   const icon = entity === "view" ? <ActivityViewIcon kind={item.kind} size="small" />

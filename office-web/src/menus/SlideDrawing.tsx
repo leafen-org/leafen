@@ -4,10 +4,12 @@
 // end with a double press or Enter, or with a press on the first point, which
 // closes the shape and fills it; Scribble draws as the pointer is dragged and
 // ends as it is let go. Esc lets it be. The new shape is chosen, and the next
-// press is the pointer's again. The presentations' engine makes such a shape
-// of its points (shape.freeform) and draws none with the pointer itself, so
-// the page lays a sheet over the slide while the line is drawn, the slide's
-// place and scale on the screen the engine's own (slideRect, canvasScale).
+// press is the pointer's again; where the engine won't take it, the person is
+// told why, as by any line of the menus. The presentations' engine makes such
+// a shape of its points (shape.freeform) and draws none with the pointer
+// itself, so the page lays a sheet over the slide while the line is drawn, the
+// slide's place and scale on the screen the engine's own (slideRect,
+// canvasScale).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Control } from "./context/place";
 import "./slide-drawing.css";
@@ -106,10 +108,13 @@ function Sheet({ kind, place, onDone }: { kind: Drawn; place: Place; onDone: (po
   );
 }
 
+/** How the line drawn is put in the file: the menus' own way (Doing's run), which says why where the engine won't. */
+type Put = (command: string, params: object) => Promise<unknown>;
+
 /** The drawing of a line on a presentation's slide, and the sheet it is drawn on while it is. */
-export function useSlideDrawing(control: Control | null): { draw: (kind: Drawn) => void; sheet: ReactNode } {
-  const [drawing, setDrawing] = useState<{ kind: Drawn; place: Place } | null>(null);
-  const draw = useCallback((kind: Drawn) => {
+export function useSlideDrawing(control: Control | null): { draw: (kind: Drawn, put: Put) => void; sheet: ReactNode } {
+  const [drawing, setDrawing] = useState<{ kind: Drawn; place: Place; put: Put } | null>(null);
+  const draw = useCallback((kind: Drawn, put: Put) => {
     if (!control) return;
     void (control.uiInspect() as Promise<{ slideRect?: number[]; canvasScale?: number } | null>).then((seen) => {
       const canvas = document.querySelector<HTMLCanvasElement>(".office-stage canvas:not([hidden])");
@@ -117,7 +122,7 @@ export function useSlideDrawing(control: Control | null): { draw: (kind: Drawn) 
       if (!seen?.slideRect || !seen.canvasScale || !canvas || !stage) return;
       const at = canvas.getBoundingClientRect();
       const { left, top, width, height } = stage.getBoundingClientRect();
-      setDrawing({ kind, place: { left: at.left + seen.slideRect[0], top: at.top + seen.slideRect[1], scale: seen.canvasScale, sheet: { left, top, width, height } } });
+      setDrawing({ kind, put, place: { left: at.left + seen.slideRect[0], top: at.top + seen.slideRect[1], scale: seen.canvasScale, sheet: { left, top, width, height } } });
     }, () => undefined);
   }, [control]);
   const done = useCallback((points: Point[] | null, closed: boolean) => {
@@ -127,7 +132,7 @@ export function useSlideDrawing(control: Control | null): { draw: (kind: Drawn) 
     const { place } = was;
     // The sheet's pixels as the slide's points.
     const onSlide = points.map(([x, y]) => [x + place.sheet.left - place.left, y + place.sheet.top - place.top].map((at) => Math.round((at / place.scale) * 10) / 10));
-    void control.execute("shape.freeform", { points: onSlide, closed, smooth: was.kind !== "polyline" }).catch(() => undefined);
+    void was.put("shape.freeform", { points: onSlide, closed, smooth: was.kind !== "polyline" });
   }, [control, drawing]);
   return { draw, sheet: drawing && <Sheet key={drawing.kind} kind={drawing.kind} place={drawing.place} onDone={done} /> };
 }

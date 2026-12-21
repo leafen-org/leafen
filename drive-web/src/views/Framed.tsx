@@ -123,7 +123,9 @@ export function Framed({ id }: { id: string }) {
       opened.current = true;
       return;
     }
-    if (opened.current) tell({ closed: true, ...latest.current });
+    // A window over a pane closes alone: the pane stays till its own ×, and the frame with it, which may be saving what the window was answered.
+    if (opened.current && !pane) tell({ closed: true, ...latest.current });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dialog]);
   // Told once the dialog is drawn, its scrim first: one may read what it shows before it draws (the activity
   // dashboard), and the page keeps its own dimmed till then.

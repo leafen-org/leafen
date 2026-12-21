@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fichier",
+      "newTab": "Nouvel onglet",
+      "reopenTab": "Rouvrir l’onglet fermé",
+      "closeTab": "Fermer l’onglet",
       "closeWindow": "Fermer la fenêtre",
       "switchService": "Changer de service",
       "openOnWeb": "Ouvrir sur le Web",
@@ -53,6 +56,8 @@
       "title": "Fenêtre",
       "minimize": "Réduire",
       "zoom": "Zoom",
+      "nextTab": "Onglet suivant",
+      "previousTab": "Onglet précédent",
       "bringAllToFront": "Tout ramener au premier plan"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Dépannage",
       "showLogsInFinder": "Afficher les journaux dans le Finder",
       "showLogsInExplorer": "Afficher les journaux dans l’Explorateur",
+      "showLogsInFiles": "Afficher les journaux dans le gestionnaire de fichiers",
       "openConsole": "Ouvrir la console",
       "documentation": "Ouvrir l’aide et la documentation",
       "whatsNewMac": "Ouvrir les nouveautés de Leafen pour macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Ouvert depuis son image disque ou depuis son emplacement de téléchargement, Leafen ne peut pas se mettre à jour. Déplacez-le dans le dossier Applications et ouvrez-le à nouveau.",
     "insideZip": "Leafen ouvert depuis l’intérieur de son zip ne peut pas se mettre à jour. Extrayez le zip, puis ouvrez Leafen depuis le dossier extrait.",
     "folderLocked": "Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen : l’application ne peut donc pas se mettre à jour. Téléchargez la nouvelle version et remplacez Leafen dans Applications par celle-ci.",
-    "folderLockedWindows": "Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen, l’application ne peut donc pas se mettre à jour. Téléchargez le nouveau zip et placez son dossier à la place de celui de Leafen."
+    "folderLockedWindows": "Cet utilisateur ne peut pas modifier le dossier où se trouve Leafen, l’application ne peut donc pas se mettre à jour. Téléchargez le nouveau zip et placez son dossier à la place de celui de Leafen.",
+    "byHand": "Une version plus récente de Leafen est disponible. Téléchargez-la depuis la page de téléchargement et installez-la.",
+    "openDownload": "Ouvrir la page de téléchargement"
   },
   "tray": {
     "serving": "Espace de travail en service",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Souhaitez-vous vraiment quitter cette page ?",
     "leave": "Quitter la page",
-    "stay": "Rester sur la page"
+    "stay": "Rester sur la page",
+    "useCamera": "Autoriser {{site}} à utiliser votre caméra ?",
+    "useMicrophone": "Autoriser {{site}} à utiliser votre microphone ?",
+    "useCameraAndMicrophone": "Autoriser {{site}} à utiliser votre caméra et votre microphone ?",
+    "shareScreen": "Autoriser {{site}} à partager votre écran ?",
+    "allow": "Autoriser",
+    "dontAllow": "Ne pas autoriser"
   },
   "fatal": {
     "windowFailed": "Impossible d’ouvrir la fenêtre de Leafen : {{error}}",
-    "webviewMissing": "Leafen a besoin du runtime Microsoft Edge WebView2 pour ouvrir sa fenêtre. Choisissez OK pour ouvrir la page qui le propose, installez-le, puis rouvrez Leafen."
+    "webviewMissing": "Leafen a besoin du runtime Microsoft Edge WebView2 pour ouvrir sa fenêtre. Choisissez OK pour ouvrir la page qui le propose, installez-le, puis rouvrez Leafen.",
+    "sandboxTitle": "Leafen ne peut pas ouvrir sa fenêtre ici",
+    "sandboxWhy": "La fenêtre de Leafen affiche des pages web, comme les sites que vous intégrez et les applications créées par d’autres. Elle les garde dans un bac à sable, à l’écart de vos fichiers. Cet ordinateur ne permet pas à Leafen de créer ce bac à sable, c’est pourquoi Leafen ne s’est pas ouvert.",
+    "sandboxDeb": "Installez plutôt le .deb depuis la page de téléchargement. Il configure le bac à sable. Vos données Leafen restent inchangées.",
+    "sandboxGuide": "Le guide d’installation indique quoi faire sur ce système.",
+    "sandboxMissing": "La fenêtre de Leafen affiche des pages web, comme les sites que vous intégrez et les applications créées par d’autres. Elle les garde dans un bac à sable, à l’écart de vos fichiers. Le bac à sable a besoin de {{programs}}, que cet ordinateur ne possède pas, c’est pourquoi Leafen ne s’est pas ouvert.",
+    "sandboxInstall": "Installez {{programs}} avec le gestionnaire de paquets de ce système, puis rouvrez Leafen.",
+    "openInstallGuide": "Ouvrir le guide d’installation"
   },
   "systemAsk": {
     "location": "Leafen n’utilise votre position que lorsque vous choisissez « Emplacement actuel » pour un lieu.",

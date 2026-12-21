@@ -134,7 +134,7 @@
       "trashedManager": "Bu eklenti çöp kutusunda ({{date}} tarihinde kalıcı olarak silinecek). Sunucu yönetimi → Uygulamalar → Yüklü bölümünden geri yükleyebilirsiniz.",
       "revoked": "Bir uygulama kataloğu bu sürümü geri çekti, bu yüzden eklenti durdu. Bir yöneticiden eklentiyi başka bir sürüme güncellemesini isteyin.",
       "platformRevoked": "Bir uygulama kataloğu bu sürümü geri çektiği için uygulama durdu. Başka bir sürüme güncellemesi için bir yöneticiye başvurun.",
-      "revokedManager": "Bir uygulama kataloğu bu sürümü geri çekti, bu yüzden eklenti durdu. Yeniden kullanmak için Sunucu yönetimi → Uygulamalar → Yüklü bölümünden başka bir sürüme güncelleyin.",
+      "revokedManager": "Bir uygulama kataloğu bu sürümü geri çekti, bu yüzden eklenti durdu. Sunucu yönetimi → Uygulamalar → Yüklü bölümünde başka bir sürüme güncelleyin, ardından yeniden kullanmak için açın.",
       "notGranted": "Bu eklentiyi kullanabilecek kişiler arasında değilsiniz. Bir yöneticiye sorun.",
       "platformNotGranted": "Bu uygulamayı kullanabilecek kişiler arasında değilsiniz. Bir yöneticiye başvurun.",
       "notGrantedManager": "Henüz bu eklentiyi kullanabilecek kişiler arasında değilsiniz. Kuruluş sahibi veya BT yöneticisi eklentiyi Ayarlar → Kuruluş → Sayfa eklentileri bölümünden açar; kuruluş dışındaki çalışma alanları için bu ayar Sunucu yönetimi → Uygulamalar → Yüklü bölümündedir.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Bu uygulama bu kuruluşun sayfalarında kapalı. Kuruluşun sahibi veya bir BT yöneticisi bunu Ayarlar → Kuruluş → Sayfa eklentileri bölümünden yeniden açabilir.",
       "openOrganizationApps": "Kuruluşun sayfa eklentilerini aç",
       "platformStoppedManager": "Bu uygulama durduruldu. Sunucu yönetimi → Uygulamalar → Yüklü bölümünde yeniden açabilirsiniz.",
-      "platformRevokedManager": "Bir uygulama kataloğu bu sürümü geri çektiği için uygulama durdu. Yeniden kullanmak için Sunucu yönetimi → Uygulamalar bölümünde başka bir sürüm yükleyin.",
+      "platformRevokedManager": "Bir uygulama kataloğu bu sürümü geri çekti, bu yüzden uygulama durdu. Sunucu yönetimi → Uygulamalar bölümünde başka bir sürüm yükleyin, ardından kullanmak için açın.",
       "platformNotGrantedManager": "Henüz bu uygulamayı kullanmasına izin verilen kişiler arasında değilsiniz. Kimlerin kullanabileceği Sunucu yönetimi → Uygulamalar → Yüklü bölümünde ayarlanır."
     },
     "unreachableTitle": "Eklenti açılamadı",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "{{name}} sayfasına dön",
     "loading": "Eklenti açılıyor…",
     "serviceLoading": "Düzenleyici açılıyor…",
     "consent": "Önce bu eklentinin neler yapabileceğini kendi ekranında kabul edin.",

@@ -10,33 +10,29 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// The Windows app's window opens the services in itself
-// (service_window.go). Its title bar is the app's own, drawn over the
-// page's ground before the window's three buttons
-// (service_window_windows_frame.go), and the page sits under it.
+// The Windows app's window: its title bar is the app's own, the row of tabs
+// and the window's three buttons (service_window_windows_frame.go), and the
+// window's own page sits under it.
 
 // plainWindowTitle is the window's title on its start screen.
 const plainWindowTitle = "Leafen"
 
-// drawServiceBar has the app window's title bar name the service its page
-// shows, with its buttons, or be the plain one for none; on the main
-// thread. The window's title — the taskbar's and Alt+Tab's — says the same.
+// drawServiceBar has the window's title — the taskbar's and Alt+Tab's — say
+// what its page shows, the app's name for none; on the main thread. The row
+// of tabs says it in the window.
 func drawServiceBar(window *application.WebviewWindow, words *ServiceBarWords) {
 	title := plainWindowTitle
 	if words != nil {
 		title = words.Name
 	}
 	window.SetTitle(title)
-	if bar := titleBarOf(window); bar != nil {
-		bar.say(words)
-	}
 }
 
 // matchWindowTheme draws the app window's title bar light or dark as its
-// page is, over the page's ground.
+// pages are.
 func matchWindowTheme(window *application.WebviewWindow, dark bool) {
 	if bar := titleBarOf(window); bar != nil {
-		bar.theme(dark, windowGround(window))
+		bar.theme(dark)
 	}
 }
 
@@ -44,10 +40,8 @@ func matchWindowTheme(window *application.WebviewWindow, dark bool) {
 // theme from the first, what it shows as the page loads again
 // (serviceBarKeptThrough) — followed as each page starts loading
 // (new_window_windows.go contentLoading), not as WebView2 says a navigation
-// completed, which it says of one the window never went into as well —, a
-// visit to a service's page — followed as each page starts loading, and
-// again as it has loaded, for a page the web view brought back as it was
-// left, which loads nothing — and the page kept under it: a WebView2 made
+// completed, which it says of one the window never went into as well —, and
+// the page kept under it: a WebView2 made
 // anew after its browser process ended comes in over the whole window. The
 // window's own keys are answered in its page
 // (service_window_windows_keys.go).
@@ -56,12 +50,12 @@ func followWindowPage(window *application.WebviewWindow) {
 	var first sync.Once
 	window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
 		first.Do(func() { matchLastTheme(window) })
-		visit.committed(window, pageAddress(window))
 		onMain(func() {
 			if bar := titleBarOf(window); bar != nil {
 				bar.keepPageUnder(pageNewView)
 			}
 			answerWindowKeys(window)
+			layTabs(window, false)
 		})
 	})
 }

@@ -21,8 +21,7 @@
     "tunnel": "Zugriff von außen",
     "general": "Allgemein",
     "standby": "Standby-Server",
-    "restore": "Wiederherstellen und verschieben",
-    "services": "Dienste"
+    "restore": "Wiederherstellen und verschieben"
   },
   "page": {
     "title": "Server-Admin",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Gib die Client-ID deines Anbieters ein.",
     "oidcSecretRequired": "Gib das Client-Secret deines Anbieters ein.",
     "oidcScopesRequired": "Füge openid durch Leerzeichen getrennt zu den Bereichen hinzu.",
-    "issuerRequired": "Gib die Adresse deines Anbieters ein, z. B. https://login.example.com."
+    "issuerRequired": "Gib die Adresse deines Anbieters ein, z. B. https://login.example.com.",
+    "connections": "Unternehmensanmeldung",
+    "connectionsRow": "OIDC- und SAML-Anmeldung",
+    "connectionsHelp": "Die Anmeldung über den eigenen Identitätsanbieter eines Unternehmens wird in einer SSO-Verbindung eingerichtet.",
+    "connectionsOpen": "SSO-Verbindungen öffnen"
   },
   "users": {
     "title": "Server-Nutzer/-innen",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Leafen-App automatisch aktualisieren",
     "appAutoUpdateHelp": "Lädt im Hintergrund eine neuere Version herunter, prüft, wer sie erstellt hat, und wechselt beim Neustart der App. Eine Kopie der Daten bleibt erhalten, und eine Version, die nicht startet, wird auf die vorherige zurückgesetzt.",
     "appAutoUpdateManaged": "Deine Organisation hat das Aktualisieren für diese App deaktiviert (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Über neue Versionen informieren",
+    "appUpdateNoticeHelp": "Sagt Bescheid, wenn eine neuere Version verfügbar ist. Du installierst sie selbst.",
     "meta": "Die Version dieses Servers und die Prüfung auf neue Versionen.",
     "currentTitle": "Aktuelle Version",
     "securityBand": "Sicherheitsupdate {{version}} ist verfügbar. Aktualisiere diesen Server.",
@@ -624,6 +629,7 @@
     "title": "Dienstdaten",
     "meta": "Jeder Dienst speichert seine Daten in einer eigenen Datei. Die Daten eines Dienstes können allein aus einem Backup wiederhergestellt werden, während der Rest des Servers unverändert bleibt.",
     "open": "Beim Start des Servers normal geöffnet.",
+    "damaged": "Geöffnet, aber die Prüfung nach dem Serverstart hat eine Beschädigung festgestellt. Was sich im beschädigten Teil befindet, kann nicht geöffnet oder gespeichert werden. Stelle die Daten aus einem Backup wieder her, das vor der Beschädigung erstellt wurde.",
     "maintenance": "In Wartung; der Rest des Servers funktioniert wie gewohnt. {{reason}}",
     "reason": {
       "no-room": "Auf der Festplatte des Servers war nicht genug Platz, um die Daten auf diese Version zu aktualisieren.",
@@ -645,20 +651,29 @@
       "app": "{{app}}-App"
     }
   },
+  "damage": {
+    "title": "Beschädigte Datendateien",
+    "notice": "Eine Datei der Serverdaten ist beschädigt: {{files}}. Was sich im beschädigten Teil befindet, kann nicht geöffnet oder gespeichert werden.",
+    "open": "Wiederherstellen und verschieben",
+    "documents": "Die Datei mit den Konten, Einstellungen und Seiten des Servers. Was sich im beschädigten Teil befindet, kann nicht geöffnet oder gespeichert werden; der Rest funktioniert wie zuvor. Stelle den Server aus einem Backup wieder her, das vor der Beschädigung erstellt wurde.",
+    "service": "Die Datei mit den Daten von {{service}}. Was sich im beschädigten Teil befindet, kann nicht geöffnet oder gespeichert werden; der Rest funktioniert wie zuvor. Nur die Daten dieses Dienstes lassen sich auf ein Backup zurücksetzen, das vor der Beschädigung erstellt wurde (Dienstdaten).",
+    "log": "Die Datei mit dem Anfrageprotokoll des Servers. Sie enthält keine Daten der Seiten oder der Dienste und wird bei Sicherungen nicht berücksichtigt. Wenn du sie bei gestopptem Server aus dem Datenordner verschiebst, legt der nächste Start eine neue an.",
+    "found": "SQLite-Prüfung fand: {{found}}"
+  },
   "apps": {
     "title": "Apps",
-    "meta": "Durchsuche und installiere Apps von Leafen und aus den Katalogen, denen dieser Server vertraut, und verwalte die auf diesem Server installierten Apps an einem Ort. Eine App greift nur im Rahmen der Berechtigungen, die du genehmigst, auf Daten und externe Adressen von Personen zu.",
     "installFile": "Aus Datei installieren",
-    "empty": "Keine Apps installiert",
     "loading": "Apps werden geladen …",
     "more": "Mehr anzeigen",
     "readFailed": "Apps konnten nicht gelesen werden",
+    "readFailed_plugin": "Die Plugins konnten nicht gelesen werden.",
     "uploadFailed": "Die App-Datei konnte nicht gelesen werden.",
     "unsignedRefused": "Dieser Server installiert nur signierte Apps und hat diese Datei deshalb nicht angenommen. Um sie zu installieren, aktiviere unten in den App-Richtlinien „Nicht signierte App-Dateien zulassen“.",
     "packageTooLarge": "Diese App-Datei ist größer als die größte App-Datei, die dieser Server annimmt.",
-    "workerModuleTooLarge": "Eines der Worker-Module dieser App ist größer als {{limit}}, der Höchstwert, den Leafen ausführt. Wer die App erstellt hat, muss es verkleinern, bevor sie installiert werden kann.",
+    "workerModuleTooLarge": "Eines der Worker-Module dieses Plugins ist größer als {{limit}}, der Höchstwert, den Leafen ausführt. Wer das Plugin erstellt hat, muss es verkleinern, bevor es installiert werden kann.",
     "uploadRefused": "Leafen hat die App-Datei abgelehnt: Etwas darin ist ungültig. Führe im Ordner der App den Befehl leafen app validate aus, um zu sehen, was nicht stimmt.",
     "changeFailed": "Die App konnte nicht geändert werden",
+    "changeFailed_plugin": "Das Plugin konnte nicht geändert werden.",
     "saved": "Gespeichert",
     "version": "Version {{version}}",
     "by": "Von {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "Workspaces außerhalb einer Organisation",
     "remove": "Entfernen",
     "removeConfirmTitle": "{{name}} entfernen?",
+    "removeConfirmTitle_plugin": "{{name}} entfernen?",
     "removeConfirmBody": "Die App wird auf diesem Server gestoppt und aus der Liste entfernt.",
     "review": {
       "title": "{{name}} installieren",
@@ -854,7 +870,7 @@
       "fullscreen": "Vollbild"
     },
     "removal": {
-      "intro": "Daten der App:",
+      "intro": "Die Daten des Plugins:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} Seite",
       "pagesCount_other": "{{count}} Seiten",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} Personen",
       "held": "unter rechtlicher Sperre",
       "legalHold": "Diese Daten unterliegen einer rechtlichen Sperre und können nicht in den Papierkorb verschoben werden; sie bleiben als normale Workspaces erhalten.",
-      "trash_one": "App und ihre Daten in den Papierkorb verschieben (wird nach {{count}} Tag endgültig gelöscht)",
-      "trash_other": "App und ihre Daten in den Papierkorb verschieben (wird nach {{count}} Tagen endgültig gelöscht)",
+      "trash_one": "Plugin und seine Daten in den Papierkorb verschieben (nach {{count}} Tag endgültig gelöscht)",
+      "trash_other": "Plugin und seine Daten in den Papierkorb verschieben (nach {{count}} Tagen endgültig gelöscht)",
       "keep": "Daten als normale Workspaces beibehalten",
       "exportButton": "Exportieren"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Dieser Server kann den gespeicherten Wert nicht öffnen (er wurde mit einem anderen Schlüssel verschlüsselt, etwa nach einer Wiederherstellung an anderer Stelle). Gib ihn erneut ein.",
       "open": "Geheimnisse",
       "meta": "Wenn die App sich mit den Adressen unten verbindet, trägt dieser Server den Wert ein. Die App sieht ihn nicht, hier erscheinen nur die letzten vier Zeichen.",
+      "meta_plugin": "Wenn das Plugin sich mit den unten stehenden Adressen verbindet, trägt dieser Server den Wert ein. Das Plugin kann ihn nicht sehen, und hier werden nur die letzten vier Zeichen angezeigt.",
       "set": "Festgelegt · endet auf {{last4}}",
       "empty": "Nicht festgelegt",
       "usedBy": "für {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Noch kein Geheimnis: Erstelle eines, um Aufrufe anzunehmen",
       "waiting_one": "{{count}} wartender Aufruf",
       "waiting_other": "{{count}} wartende Aufrufe",
+      "waitingStopped_one": "{{count}} Aufruf wartet darauf, dass die App wieder eingeschaltet wird",
+      "waitingStopped_other": "{{count}} Aufrufe warten darauf, dass die App wieder eingeschaltet wird",
+      "failed_one": "{{count}} Aufruf ist in den letzten 7 Tagen fehlgeschlagen: {{reason}}",
+      "failed_other": "{{count}} Aufrufe sind in den letzten 7 Tagen fehlgeschlagen. Der letzte: {{reason}}",
       "last": "Zuletzt {{date}}",
       "make": "Geheimnis erstellen",
       "remake": "Geheimnis ersetzen",
@@ -939,7 +960,7 @@
       "events": "Änderungsauslöser",
       "whereEmpty": "{{property}} ist leer",
       "whereNotEmpty": "{{property}} ist nicht leer",
-      "none": "Diese App hat keine Zeitpläne oder Änderungsauslöser.",
+      "none": "Dieses Plugin hat keine Zeitpläne oder Änderungsauslöser",
       "runs": "Letzte Ausführungen",
       "noRuns": "Noch keine Ausführungen.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "Erledigt",
         "failed": "Fehlgeschlagen",
         "running": "Wird ausgeführt",
-        "halted": "beendet, als die App gestoppt wurde"
+        "halted": "Beendet, als das Plugin gestoppt wurde"
       },
       "failure": {
         "serverRestarted": "Beendet, als der Server neu gestartet wurde",
         "pastLimit": "Zeitlimit von {{limit}} überschritten",
         "busy": "Die App war zu beschäftigt, um dies auszuführen.",
+        "busy_plugin": "Das Plugin war zu beschäftigt, um dies auszuführen",
         "outputTooLarge_one": "Die Ausgabe hat {{bytes}} Byte überschritten.",
         "outputTooLarge_other": "Die Ausgabe hat {{bytes}} Byte überschritten.",
         "workerStopped": "Der Runner der App wurde vor dem Abschluss angehalten.",
+        "workerStopped_plugin": "Der Runner des Plugins wurde vor dem Abschluss beendet",
         "moduleTooLarge": "Das Worker-Modul der App ist größer als {{limit}}, der Höchstwert, den Leafen ausführt",
+        "moduleTooLarge_plugin": "Das Worker-Modul des Plugins ist größer als {{limit}}, der Höchstwert, den Leafen ausführt",
         "moduleNotLoaded": "Leafen konnte das Worker-Modul der App nicht öffnen",
-        "other": "Die App konnte diesen Vorgang nicht abschließen."
+        "moduleNotLoaded_plugin": "Leafen konnte das Worker-Modul des Plugins nicht öffnen",
+        "other": "Die App konnte diesen Vorgang nicht abschließen.",
+        "other_plugin": "Das Plugin konnte dies nicht abschließen"
       },
       "longRuns": "Lang laufende Worker",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} Fehler in Folge",
       "restarts_other": "{{count}} Fehler in Folge",
       "approvals": "Genehmigungen",
-      "screen": "App-Bildschirm",
+      "screen": "Plugin-Bildschirm",
       "forHour": "für eine Stunde",
       "allowance": "{{person}} hat {{action}} für {{way}} bis {{date}} erlaubt",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "Von {{count}} deaktiviert",
       "zone": {
         "label": "Zeitzone",
-        "default": "App-Standard ({{zone}})",
+        "default": "Plugin-Standard ({{zone}})",
         "server": "Serverzeit ({{offset}})",
         "eachPerson": "Zeitzone jeder Person"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Gäste",
       "title": "{{name}}-Gäste",
-      "body_one": "Personen, die die App nutzen, können einen Link erstellen, über den jeder ohne Anmeldung beitritt. Jeder Raum fasst bis zu {{count}} Gast. Gäste nutzen nur diesen Raum und den temporären Speicher der App und sehen keine Daten.",
-      "body_other": "Personen, die die App nutzen, können einen Link erstellen, über den jeder ohne Anmeldung beitritt. Jeder Raum fasst bis zu {{count}} Gäste. Gäste nutzen nur diesen Raum und den temporären Speicher der App und sehen keine Daten.",
+      "body_one": "Wer das Plugin verwendet, kann einen Link erstellen, über den jeder ohne Anmeldung hereinkommt. Jeder Raum fasst bis zu {{count}} Gast. Gäste nutzen nur diesen Raum und den temporären Speicher des Plugins und sehen keine Daten.",
+      "body_other": "Wer das Plugin verwendet, kann einen Link erstellen, über den jeder ohne Anmeldung hereinkommt. Jeder Raum fasst bis zu {{count}} Gäste. Gäste nutzen nur diesen Raum und den temporären Speicher des Plugins und sehen keine Daten.",
       "enabled": "Personen erlauben, Gastlinks zu erstellen",
       "enabledBody": "Standardmäßig deaktiviert. Wenn du es deaktivierst, werden alle Gastsitzungen sofort beendet.",
       "links": "Offene Links",
@@ -1060,7 +1086,7 @@
         "installed": "Installiert",
         "needsLeafen": "Erfordert Leafen {{version}}"
       },
-      "fetchFailed": "Die App konnte nicht aus ihrem Katalog abgerufen werden."
+      "fetchFailed": "Das Plugin konnte nicht aus seinem Katalog abgerufen werden"
     },
     "catalogs": {
       "title": "App-Kataloge",
@@ -1097,18 +1123,18 @@
       "invalid": "Der Katalog kann nicht gelesen werden oder passt nicht zum Schlüssel. Überprüfe den Schlüssel und die Adresse.",
       "refreshFailed": "Der Katalog konnte nicht aktualisiert werden"
     },
-    "pausedBudget": "Gestoppt, weil Leafen zu oft und zu lange aufgerufen wurde. Schalte die App wieder ein, sobald sie repariert ist.",
+    "pausedBudget": "Gestoppt, weil Leafen zu lange zu oft aufgerufen wurde. Schalte das Plugin wieder ein, nachdem es behoben wurde.",
     "usage": {
       "open": "Nutzung",
       "title": "{{name}}-Nutzung",
-      "body": "Die letzten 24 Stunden. Aufrufe an Leafen kommen vom Bildschirm der App, von ihren Workern und von Agenten, die ihre Tools verwenden.",
+      "body": "Die letzten 24 Stunden. Aufrufe an Leafen kommen vom Bildschirm des Plugins, von seinen Workern und von Agenten, die seine Tools verwenden.",
       "calls": "Aufrufe an Leafen",
       "reads": "Lesen",
       "writes": "Schreiben",
       "delayed": "Gedrosselt",
       "refused": "Über dem Limit abgelehnt",
       "limit": "Limit",
-      "limitValue": "{{callsText}} und {{writesText}} pro Minute für jede Person, für die App selbst ebenso viel",
+      "limitValue": "{{callsText}} und {{writesText}} pro Minute für jede Person und ebenso viele für das Plugin selbst",
       "callsCount_one": "{{count}} Aufruf",
       "callsCount_other": "{{count}} Aufrufe",
       "writesCount_one": "{{count}} Schreibzugriff",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Anfragen pro Minute, pro Person",
       "endpointConcurrent": "Gleichzeitige Anfragen",
       "endpointPersonStorage": "Speicherplatz pro Person (MiB, 0 = kein eigener)",
-      "endpointLimitsNote": "Standardmäßig {{perMinute}} pro Minute und {{concurrent}} gleichzeitig, ohne eigenes Speicherplatzlimit der App; das Speicherplatzlimit der Organisation gilt immer.",
+      "endpointLimitsNote": "Standardmäßig {{perMinute}} pro Minute und {{concurrent}} gleichzeitig, ohne eigenes Speicherplatzlimit des Plugins; das Speicherplatzlimit der Organisation gilt immer.",
       "endpointLimitsSave": "Limits speichern",
       "endpointLimitsSaved": "Gespeichert",
       "endpointLimitsFailed": "Die Limits konnten nicht gespeichert werden.",
       "endpointPublic": "Ohne Anmeldung offen",
-      "endpointPublicNote": "Die App erklärt diesen Endpunkt für öffentlich. Sobald er geöffnet ist, kann jeder die App unter dieser Adresse ohne Anmeldung erreichen; ein Update, das die Berechtigungen der App ändert, schließt ihn wieder.",
+      "endpointPublicNote": "Das Plugin erklärt diesen Endpunkt für öffentlich. Sobald er geöffnet ist, kann jeder das Plugin unter dieser Adresse ohne Anmeldung erreichen; ein Update, das die Berechtigungen des Plugins ändert, schließt ihn wieder.",
       "endpointPublicFailed": "Der Endpunkt konnte nicht geändert werden."
     },
     "revokedNote": "Von seinem Katalog widerrufen: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Einstellungen",
       "title": "{{name}}-Einstellungen",
       "meta": "Die App verbindet sich nur mit diesen Adressen – und erst, wenn du sie festgelegt hast. Gib einen Port nach einem Doppelpunkt an, wenn er nicht der übliche ist.",
+      "meta_plugin": "Das Plugin verbindet sich nur mit diesen Adressen und erst, nachdem du sie festgelegt hast. Gib einen Port nach einem Doppelpunkt an, wenn es nicht der übliche ist.",
       "set": "Festgelegt",
       "empty": "Nicht festgelegt – die App kann sich noch nicht verbinden",
+      "empty_plugin": "Nicht festgelegt – das Plugin kann sich noch nicht verbinden",
       "placeholder": "mail.beispiel.com:{{port}}",
       "invalid": "Gib einen Hostnamen oder eine IP-Adresse ein, bei Bedarf mit Port nach einem Doppelpunkt."
     },
     "credentials": {
       "title": "Anmeldeinformationen von Personen",
       "enabled": "Personen können dieser App ihre Anmeldeinformationen geben",
+      "enabled_plugin": "Personen können diesem Plugin ihre Anmeldeinformationen geben",
       "meta": "Jede Person gibt ihre Anmeldeinformationen in einem Leafen-Fenster ein; die App sieht sie nie. Personen können sie jederzeit entfernen.",
+      "meta_plugin": "Jede Person gibt ihre Anmeldeinformationen in einem Leafen-Fenster ein; das Plugin sieht sie nie. Personen können sie jederzeit entfernen.",
       "people_one": "{{count}} Person hat ihre Angaben eingegeben",
       "people_other": "{{count}} Personen haben ihre Angaben eingegeben",
       "revoke": "Alle löschen",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Betroffene müssen sie erneut eingeben"
     },
     "data": {
-      "title": "Was das Update an den App-Daten ändert",
+      "title": "Was das Update an den Daten des Plugins ändert",
       "add": "Fügt {{name}} hinzu",
       "remove": "Verschiebt {{name}} in den Papierkorb",
       "kept": "{{name}}: geänderte Einstellungen werden nicht angewendet – Personen haben sie möglicherweise geändert",
       "columnsAdded": "fügt {{names}} hinzu",
       "columnsConverted": "wandelt {{names}} um",
       "columnsRemoved": "verschiebt {{names}} in den Papierkorb",
-      "accept": "Was in den Papierkorb wandert, verlässt die App-Daten in jeder Organisation; Personen können es aus dem Papierkorb wiederherstellen. Ich habe verstanden.",
+      "accept": "Was in den Papierkorb wandert, wird aus den Daten des Plugins in jeder Organisation entfernt; Personen können es aus dem Papierkorb wiederherstellen. Ich habe verstanden.",
       "left": "{{name}}: bleibt unverändert – die neue Version verwendet es nicht mehr",
-      "leftRows": "Die Zeilen, die die App in {{name}} eingefügt hat: bleiben unverändert",
+      "leftRows": "Die Zeilen, die das Plugin in {{name}} eingefügt hat: bleiben unverändert",
       "behind": "{{line}} — dort, wo ein früheres Update nicht abgeschlossen wurde"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: Beschreibung",
         "input": "{{name}}: Eingabe"
       },
-      "summary": "Zusammenfassung der App",
+      "summary": "Zusammenfassung des Plugins",
       "instructions": "Anweisungen für Agenten",
       "resource": {
         "add": "Neue Ressource: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Größte App-Datei"
     },
-    "dataFailure": "Die Daten dieser App konnten nicht fertig erstellt werden. Beim nächsten Öffnen der App wird fortgesetzt. Grund: {{reason}}",
-    "dataUpdateFailure": "Die Daten dieser App konnten nicht vollständig auf die neue Version gebracht werden. Beim nächsten Öffnen der App wird es fortgesetzt. Grund: {{reason}}",
-    "personDataFailure_one": "Die eigenen Daten einer Person für diese App konnten nicht fertig erstellt werden. Es wird beim nächsten Mal fortgesetzt, wenn diese Person die App verwendet. Grund: {{reason}}",
-    "personDataFailure_other": "Die eigenen Daten von {{count}} Personen für diese App konnten nicht fertig erstellt werden. Es wird beim nächsten Mal fortgesetzt, wenn jede dieser Personen die App verwendet. Grund: {{reason}}",
+    "dataFailure": "Die Daten dieses Plugins konnten nicht fertig erstellt werden. Es wird fortgesetzt, wenn jemand das Plugin das nächste Mal öffnet. Grund: {{reason}}",
+    "dataUpdateFailure": "Die Daten dieses Plugins konnten nicht fertig auf die neue Version gebracht werden. Es wird fortgesetzt, wenn jemand das Plugin das nächste Mal öffnet. Grund: {{reason}}",
+    "personDataFailure_one": "Die eigenen Daten einer Person für dieses Plugin konnten nicht fertig erstellt werden. Es wird fortgesetzt, wenn diese Person das Plugin das nächste Mal verwendet. Grund: {{reason}}",
+    "personDataFailure_other": "Die eigenen Daten von {{count}} Personen für dieses Plugin konnten nicht fertig erstellt werden. Es wird fortgesetzt, wenn jede von ihnen das Plugin das nächste Mal verwendet. Grund: {{reason}}",
     "policiesTitle": "App-Richtlinien",
     "nobodyYet": "Noch kann es niemand verwenden.",
     "statusHint": {
       "active": "Personen können die App verwenden.",
-      "stopped": "Laufende Arbeit wird abgeschlossen, dann stoppt die App.",
-      "emergency": "Laufende Arbeit wird abgebrochen, die App stoppt sofort."
+      "active_plugin": "Personen können das Plugin verwenden.",
+      "stopped": "Laufende Arbeit endet, dann stoppt das Plugin.",
+      "emergency": "Laufende Arbeit wird abgebrochen, das Plugin stoppt sofort."
     },
     "rowMenu": "Mehr für {{name}}",
     "installedToast": "{{name}} installiert",
+    "installedToast_plugin": "{{name}} installiert",
     "updatedToast": "{{name}} auf Version {{version}} aktualisiert",
+    "updatedToast_plugin": "{{name}} auf Version {{version}} aktualisiert",
     "reinstalledToast": "{{name}} erneut installiert",
+    "reinstalledToast_plugin": "{{name}} erneut installiert",
     "downgradedToast": "{{name}} auf Version {{version}} zurückgesetzt",
+    "downgradedToast_plugin": "{{name}} auf Version {{version}} zurückgesetzt",
     "removedToast": "{{name}} wurde entfernt",
+    "removedToast_plugin": "{{name}} entfernt.",
     "trashedToast": "{{name}} wurde in den Papierkorb verschoben",
     "restoredToast": "{{name}} wiederhergestellt. Schalte die App ein, um sie wieder zu verwenden.",
     "updateTo": "Auf Version {{version}} aktualisieren",
-    "removeConfirmTrash_one": "Die App wird angehalten und in den Papierkorb verschoben. Du kannst sie innerhalb von {{count}} Tag wiederherstellen.",
-    "removeConfirmTrash_other": "Die App wird angehalten und in den Papierkorb verschoben. Du kannst sie innerhalb von {{count}} Tagen wiederherstellen.",
+    "removeConfirmTrash_one": "Das Plugin stoppt und wandert in den Papierkorb. Du kannst es innerhalb von {{count}} Tag wiederherstellen.",
+    "removeConfirmTrash_other": "Das Plugin stoppt und wandert in den Papierkorb. Du kannst es innerhalb von {{count}} Tagen wiederherstellen.",
     "reachOpen": "Alle Mitglieder jeder Organisation (keine Gäste). Der/die Organisationsbesitzer/-in oder die IT-Administration jeder Organisation kann es unter Einstellungen → Organisation → Seiten-Plugins deaktivieren.",
-    "reachChosen": "Nur Organisationen, die es aktiviert haben: Die App wurde installiert, bevor neue Apps für alle Organisationen geöffnet wurden. Der/die Organisationsbesitzer/-in oder die IT-Administration einer Organisation aktiviert es unter Einstellungen → Organisation → Seiten-Plugins.",
+    "reachChosen": "Nur die Organisationen, die es eingeschaltet haben: Es wurde installiert, bevor neue Plugins für alle Organisationen geöffnet wurden. Die Besitzer/-in oder ein IT-Admin der Organisation schaltet es ein unter Einstellungen → Organisation → Seiten-Plugins.",
     "kind": {
       "service-app": "App",
       "page-plugin": "Seiten-Plugin"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Angehalten: Es führt nichts aus, und die Personen, die es nutzen, sehen, dass es angehalten ist. Die Daten und die Zugriffsrechte bleiben erhalten.",
       "pausedForRefusals": "Vom Server gestoppt: Es wurde zehn Minuten in Folge mehr als 100 Mal pro Minute abgelehnt. Die Daten und die Zugriffsrechte bleiben erhalten.",
       "pausedRevoked": "Gestoppt: Ein Katalog, dem dieser Server vertraut, hat den Signaturschlüssel oder das Paket dieser App widerrufen. {{reason}}",
+      "pausedSinceRevoked": "Angehalten: Wurde zuvor von einem Katalog widerrufen, dem dieser Server vertraut. Diese Version ist nicht widerrufen, du kannst sie also wieder einschalten.",
       "unavailable": "Die Daten dieser App können derzeit nicht verwendet werden, deshalb läuft die App nicht.",
       "failedRun": "Ausführung zu einer festen Zeit fehlgeschlagen: {{name}} · {{date}}",
       "trouble": "{{name}} in den letzten 24 Stunden: {{skipped}} übersprungen, {{failed}} fehlgeschlagen",
@@ -1322,9 +1359,7 @@
       "callBy": "Als",
       "callWhat": "Anfrage",
       "callAnswer": "Antwort",
-      "removeAsk": "Die App wird entfernt, samt allem, was Personen ihr erlaubt haben. Ihre Daten bleiben, bis du sie löschst, und eine Neuinstallation übernimmt sie wieder.",
       "removedNote": "Entfernt am {{date}} · {{size}} Daten erhalten",
-      "empty": "Daten löschen",
       "emptyTitle": "Daten von {{name}} löschen?",
       "emptyAsk": "Alles, was diese App aufbewahrt hat, wird gelöscht und kann nicht wiederhergestellt werden.",
       "audienceLabel": "Wer {{name}} verwenden kann",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Der Bildschirm der App kann den Browser um Folgendes bitten: {{names}}",
       "reviewWebRTC": "Der Bildschirm der App unterhält Peer-Verbindungen (WebRTC), die über diesen Server hinausgehen",
       "reviewGuests_one": "Lässt Personen ohne Konto per Link in seine Räume – bis zu {{count}} Person pro Raum –, sobald du erlaubst, dass es Gäste aufnimmt",
-      "reviewGuests_other": "Lässt Personen ohne Konto per Link in seine Räume – bis zu {{count}} Personen pro Raum –, sobald du erlaubst, dass es Gäste aufnimmt"
+      "reviewGuests_other": "Lässt Personen ohne Konto per Link in seine Räume – bis zu {{count}} Personen pro Raum –, sobald du erlaubst, dass es Gäste aufnimmt",
+      "gone": "Diese App ist auf diesem Server nicht installiert."
     },
     "market": {
       "title": "App hinzufügen",
@@ -1471,7 +1507,7 @@
         "mayRead": "Liest",
         "mayChange": "Liest · ändert",
         "pluginUses": "In Seiten, im Rahmen der Berechtigungen, die bei der Installation überprüft werden.",
-        "license": "Open-Source-Lizenz: {{license}}",
+        "license": "Lizenz: {{license}}",
         "desktopOnly": "Nur Desktop",
         "reviewed": "Von Leafen geprüft",
         "shot_one": "{{name}}: Bildschirm {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Beim erneuten Versuch konnte er immer noch nicht gelesen werden."
       },
       "sample": "Beispiel",
+      "englishApps": "Auch englische Apps anzeigen",
+      "inEnglish": "Auf Englisch",
       "publish": {
         "title": "Für andere Leafen-Server veröffentlichen",
         "lead": "Diese App wurde für diesen Server erstellt und hier installiert. Sobald sie in der App-Liste von Leafen steht, finden die Administratoren anderer Leafen-Server sie unter „App hinzufügen“ und können sie ebenfalls installieren.",
-        "openSource": "Die Liste nimmt Open-Source-Apps auf, deren Code jeder lesen kann.",
+        "openSource": "Die Liste nimmt Apps auf, deren Code jeder lesen kann, unter jeder Lizenz: Open Source oder eine eigene, auch kommerzielle.",
         "english": "Der Name und die Beschreibung der App sind ebenfalls auf Englisch, mit mindestens zwei Screenshots pro Gerät.",
-        "reviewed": "Leafen prüft jede Version, bevor sie in der Liste erscheint.",
+        "reviewed": "Leafen prüft jede Version mit einem Agenten anhand ihrer Quelle, bevor sie in der Liste erscheint – deshalb muss die Quelle öffentlich sein.",
+        "copies": "Wenn du einen Platz in der Liste anfragst, darf Leafen die App bauen, um sie zu prüfen, Kopien ihres Pakets und ihrer Screenshots aufbewahren und sie anderen Leafen-Servern bereitstellen.",
+        "versions": "Jede Version kommt als Pull Request in die Liste: Die erste fügt die Zeile der App hinzu, jede weitere ändert nur das Release-Tag dieser Zeile. Ein Release allein oder ein Issue nimmt die App nicht in die Liste auf.",
         "copy": "Von einem Agenten vorbereiten lassen",
         "copyHint": "Kopiert einen Text zum Einfügen in den Chat des KI-Agenten, der die App erstellt hat.",
         "guide": "Wie eine App in die Liste kommt (Entwicklerhandbuch)"
       }
-    }
+    },
+    "pluginsHeading": "Seiten-Plugins",
+    "pluginsMeta": "Plugins, die in Seiten arbeiten. Sie erreichen Daten und öffentliche Adressen nur mit den Berechtigungen, die du genehmigst.",
+    "pluginsEmpty": "Keine Seiten-Plugins installiert"
   },
   "placeSearch": {
     "title": "Ortssuche",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Gib die API-Schlüssel-ID deines Anbieters ein."
   },
   "tunnel": {
+    "plainAddress": "Die Adresse dieses Servers ({{address}}) ist unverschlüsseltes http, deshalb verbindet er sich nicht mit Servern anderer Organisationen: Was Server einander senden, könnte unterwegs gelesen werden. Schalte unten Leafens eigene https-Adresse ein (einen Schnell-Tunnel oder Tailscale), dann verbindet er sich.",
     "configuredUnreached": "{{address}} erreicht diesen Server nicht mehr, daher führen damit erstellte Links, Einladungen und QR-Codes ins Leere. Ändere LEAFEN_PUBLIC_URL an der Stelle, an der der Server gestartet wird (bei Railway in den Variables des Dienstes), auf die Adresse, die du jetzt öffnest, und deploye erneut.",
     "title": "Zugriff von außen",
     "meta": "Lass Personen und Agenten außerhalb deines Netzwerks (etwa ChatGPT oder Claude im Web) diesen Server ohne Domain, Portweiterleitung oder Zertifikat erreichen. Nur Admins können ihn einschalten.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Die Liste der widerrufenen Lizenzen kann hier nicht gelesen werden: Verbindungen nach außen sind ausgeschaltet, oder diese Version nennt dafür keine Adresse. Die Lizenz gilt über ihre Signatur."
   },
   "services": {
-    "meta": "Die Dienste, die dieser Server ausführt, jeweils eine Zeile. Messenger, Drive und Office werden für alle auf dem Server ein- oder ausgeschaltet. Die Inhalte eines Dienstes werden von dessen eigenen Administrator/-innen im Dienst verwaltet.",
-    "state": {
-      "running": "Wird ausgeführt",
-      "other": "Nicht aktiv",
-      "off": "Aus"
-    },
     "people_one": "{{count}} Person",
     "people_other": "{{count}} Personen",
     "storage": "{{size}} gespeichert",
-    "open": "Öffnen",
-    "openNamed": "{{name}} öffnen",
     "readFailed": "Die Dienste konnten nicht geladen werden.",
-    "platform": "Apps verwalten",
     "switch": {
-      "named": "Dienststatus {{name}}",
       "locked": "Die Servereinstellung LEAFEN_SERVICES, die beim Start angegeben wird, legt fest, welche Dienste eingeschaltet sind. Um sie zu ändern, ändere diese Einstellung und starte den Server neu.",
-      "needs": "Nur verfügbar, solange {{needs}} eingeschaltet ist.",
       "offTitle": "{{name}} für alle deaktivieren?",
-      "offBody": "{{name}} verschwindet für alle auf dem Server: Der Dienst wird vom Startbildschirm und aus der Desktop-App entfernt, und seine Seiten, API, WebDAV sowie Agent- und MCP-Tools antworten, als wäre er nicht vorhanden. Seine Daten bleiben unverändert und sind wieder verfügbar, wenn du den Dienst erneut einschaltest.",
-      "officeFiles": "An Seiten angehängte Word-, Excel- und PowerPoint-Dateien werden in der Vorschau geöffnet, und Hangul-Dateien werden heruntergeladen.",
-      "driveOffice": "Office wird dabei ebenfalls deaktiviert.",
       "onTitle": "{{name}} für alle aktivieren?",
-      "onBody": "{{name}} kehrt für alle auf dem Server zurück, zusammen mit den Daten, die während der Deaktivierung erhalten geblieben sind.",
-      "restartManual": "Die Änderung wird wirksam, wenn Leafen seinen Server neu startet. Drücke danach auf „Jetzt neu starten“ oder schließe die App und öffne sie erneut.",
       "waiting": "Der neue Dienststatus gilt beim nächsten Start des Servers oder der App.",
-      "turnOff": "Deaktivieren",
-      "turnOn": "Aktivieren",
       "failed": "Der Dienststatus konnte nicht geändert werden."
     }
   },

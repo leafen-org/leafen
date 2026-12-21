@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-versions",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["VersionRestore"], "methods": ["versions.list", "versions.restore"] }
+  ],
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "versionsList", "tsName": "list", "name": "versions.list", "http": { "method": "GET", "path": "/drive/v3/versions" }, "answer": "VersionChangeList" },
+    { "goName": "versionsDays", "tsName": "days", "name": "versions.days", "http": { "method": "GET", "path": "/drive/v3/versions/days" }, "answer": "VersionCounts" },
+    { "goName": "versionsRestore", "tsName": "restore", "name": "versions.restore", "http": { "method": "POST", "path": "/drive/v3/versions/restore" }, "request": "VersionRestore", "answer": "VersionRestored" }
+  ],
+  "records": [
+    {
+      "goName": "versionChangeWire",
+      "tsName": "VersionChange",
+      "about": "A change to the content of one of the person's files in My Drive, as the\noriginal's page that restores file versions lists it: when, the version it\nmade, to which file and by whom. Leafen's resource beside Google's, whose\nAPI has none for the page.",
+      "fields": [
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" },
+        { "goName": "RevisionID", "jsonName": "revisionId", "goType": "string", "tsType": "string" },
+        { "goName": "SaveKind", "jsonName": "saveKind", "goType": "string", "tsType": "\"\" | \"saved\" | \"autosaved\" | \"restored\"", "about": "How an editor made the version, as the revisions' saveKind; \"\" for one\nuploaded." },
+        { "goName": "File", "jsonName": "file", "goType": "versionChangeFileWire", "tsType": "VersionChangeFile" },
+        { "goName": "User", "jsonName": "user", "goType": "driveUserWire", "tsType": "DriveUser" }
+      ]
+    },
+    {
+      "goName": "versionChangeFileWire",
+      "tsName": "VersionChangeFile",
+      "about": "The file a change was to.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "versionChangeListWire",
+      "tsName": "VersionChangeList",
+      "about": "The changes between two times, the newest first.",
+      "fields": [
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Changes", "jsonName": "changes", "goType": "[]versionChangeWire", "tsType": "VersionChange[]" }
+      ]
+    },
+    {
+      "goName": "versionCountsWire",
+      "tsName": "VersionCounts",
+      "about": "How many changes each span between the times asked of had, the newest\nfirst as they were given: the page's days, as the person's own calendar\ncuts them.",
+      "fields": [
+        { "goName": "Counts", "jsonName": "counts", "goType": "[]int", "tsType": "number[]" }
+      ]
+    },
+    {
+      "goName": "versionRestoreWire",
+      "tsName": "VersionRestore",
+      "about": "The time My Drive's files go back to, an RFC 3339 time within the last\n25 days.",
+      "fields": [
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "versionRestoredWire",
+      "tsName": "VersionRestored",
+      "about": "How many files went back, how many locked ones stayed as they were, and\nthe time to go back to in turn to put back what each held.",
+      "fields": [
+        { "goName": "Restored", "jsonName": "restored", "goType": "int", "tsType": "number" },
+        { "goName": "Locked", "jsonName": "locked", "goType": "int", "tsType": "number" },
+        { "goName": "UndoTime", "jsonName": "undoTime", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

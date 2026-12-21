@@ -89,3 +89,33 @@ const (
 	huddleStatusWords = "In a huddle"
 	huddleEmoji       = ":headphones:"
 )
+
+// endHuddleStatuses takes a huddle's status off those no huddle has in it
+// any more, as leaving one does: one a server stopped in left on them.
+func (w *web) endHuddleStatuses(ctx context.Context, data *store.Store) {
+	left, err := data.StatusesOutHuddles(ctx, huddleStatusWords)
+	if err != nil || len(left) == 0 {
+		return
+	}
+	workspaces, err := data.Workspaces(ctx)
+	if err != nil {
+		return
+	}
+	for _, one := range left {
+		for _, workspace := range workspaces {
+			if workspace.Org != one.Org {
+				continue
+			}
+			people, err := data.PeopleByPK(ctx, workspace, []int64{one.User})
+			someone, ok := people[one.User]
+			if err != nil || !ok {
+				continue
+			}
+			if changed, err := w.huddleStatus(ctx, data, workspace, someone, false); err == nil && changed {
+				_, _ = w.personChanged(ctx, caller{data: data, workspace: workspace, user: store.User{PK: someone.PK, ID: someone.ID}}, someone.PK,
+					profileChanged, statusChanged)
+			}
+			break
+		}
+	}
+}

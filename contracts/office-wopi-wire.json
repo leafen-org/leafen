@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "name": "office-wopi",
+  "goPackage": "wopi",
+  "methods": [
+    { "goName": "checkFileInfo", "tsName": "checkFileInfo", "name": "CheckFileInfo", "http": { "method": "GET", "path": "/office/wopi/files/{fileId}" }, "answer": "CheckFileInfo" },
+    { "goName": "getFile", "tsName": "getFile", "name": "GetFile", "http": { "method": "GET", "path": "/office/wopi/files/{fileId}/contents" } },
+    { "goName": "putFile", "tsName": "putFile", "name": "PutFile", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}/contents" }, "answer": "PutFileResponse" },
+    { "goName": "lock", "tsName": "lock", "name": "Lock", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } },
+    { "goName": "refreshLock", "tsName": "refreshLock", "name": "RefreshLock", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } },
+    { "goName": "unlock", "tsName": "unlock", "name": "Unlock", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } },
+    { "goName": "getLock", "tsName": "getLock", "name": "GetLock", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } },
+    { "goName": "putRelativeFile", "tsName": "putRelativeFile", "name": "PutRelativeFile", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" }, "answer": "PutRelativeFileResponse" },
+    { "goName": "renameFile", "tsName": "renameFile", "name": "RenameFile", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" }, "answer": "RenameFileResponse" },
+    { "goName": "deleteFile", "tsName": "deleteFile", "name": "DeleteFile", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } },
+    { "goName": "letGo", "tsName": "letGo", "name": "LeafenLetGo", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } },
+    { "goName": "restoreVersion", "tsName": "restoreVersion", "name": "LeafenRestoreVersion", "http": { "method": "POST", "path": "/office/wopi/files/{fileId}" } }
+  ],
+  "records": [
+    {
+      "goName": "FileInfo",
+      "tsName": "CheckFileInfo",
+      "about": "What a file is and what the editor's person may do with it, as WOPI's CheckFileInfo answers. The\nfields are in the order of their names, as the answer has always written them.",
+      "fields": [
+        { "goName": "BaseFileName", "jsonName": "BaseFileName", "goType": "string", "tsType": "string" },
+        { "goName": "CloseURL", "jsonName": "CloseUrl", "goType": "*string", "tsType": "string", "optional": true, "about": "Where an outside editor sends its person when they close the file: the drive." },
+        { "goName": "DisableExport", "jsonName": "DisableExport", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DisablePrint", "jsonName": "DisablePrint", "goType": "bool", "tsType": "boolean" },
+        { "goName": "FileExtension", "jsonName": "FileExtension", "goType": "string", "tsType": "string" },
+        { "goName": "HostEditURL", "jsonName": "HostEditUrl", "goType": "string", "tsType": "string", "about": "The page the file is edited at: the office's own, or, for an outside editor, its whole address." },
+        { "goName": "IsAnonymousUser", "jsonName": "IsAnonymousUser", "goType": "bool", "tsType": "boolean" },
+        { "goName": "LastModifiedTime", "jsonName": "LastModifiedTime", "goType": "string", "tsType": "string" },
+        { "goName": "OwnerID", "jsonName": "OwnerId", "goType": "string", "tsType": "string", "about": "Whose the file is: its owner's ID, or its shared drive's." },
+        { "goName": "PostMessageOrigin", "jsonName": "PostMessageOrigin", "goType": "*string", "tsType": "string", "optional": true, "about": "The origin an outside editor's messages go to, the page its person has the file open in." },
+        { "goName": "ReadOnly", "jsonName": "ReadOnly", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Size", "jsonName": "Size", "goType": "int64", "tsType": "number" },
+        { "goName": "SupportsDeleteFile", "jsonName": "SupportsDeleteFile", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsExtendedLockLength", "jsonName": "SupportsExtendedLockLength", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsGetLock", "jsonName": "SupportsGetLock", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsLocks", "jsonName": "SupportsLocks", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsRename", "jsonName": "SupportsRename", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsUpdate", "jsonName": "SupportsUpdate", "goType": "bool", "tsType": "boolean" },
+        { "goName": "UserCanNotWriteRelative", "jsonName": "UserCanNotWriteRelative", "goType": "bool", "tsType": "boolean" },
+        { "goName": "UserCanRename", "jsonName": "UserCanRename", "goType": "bool", "tsType": "boolean" },
+        { "goName": "UserCanWrite", "jsonName": "UserCanWrite", "goType": "bool", "tsType": "boolean" },
+        { "goName": "UserFriendlyName", "jsonName": "UserFriendlyName", "goType": "string", "tsType": "string" },
+        { "goName": "UserID", "jsonName": "UserId", "goType": "string", "tsType": "string" },
+        { "goName": "Version", "jsonName": "Version", "goType": "string", "tsType": "string", "about": "The file's newest version, which a save over another is told of." }
+      ]
+    },
+    {
+      "goName": "RelativeFile",
+      "tsName": "PutRelativeFileResponse",
+      "about": "A copy saved beside the file, as WOPI's PutRelativeFile answers: its name, the address the editor's\nserver goes on with it at, with its own access token, and the page its person goes on at.",
+      "fields": [
+        { "goName": "HostEditURL", "jsonName": "HostEditUrl", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "Name", "goType": "string", "tsType": "string" },
+        { "goName": "URL", "jsonName": "Url", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "RenamedFile",
+      "tsName": "RenameFileResponse",
+      "about": "The name a file was renamed to, as WOPI's RenameFile answers.",
+      "fields": [
+        { "goName": "Name", "jsonName": "Name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "SavedFile",
+      "tsName": "PutFileResponse",
+      "about": "Collabora Online's alone, which goes by the time it knew the file by: the time a save leaves.",
+      "fields": [
+        { "goName": "LastModifiedTime", "jsonName": "LastModifiedTime", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "CoolStatus",
+      "tsName": "CoolStatus",
+      "about": "Collabora Online's, answered with 409 to a save over a newer version: 1010.",
+      "fields": [
+        { "goName": "COOLStatusCode", "jsonName": "COOLStatusCode", "goType": "int", "tsType": "number" }
+      ]
+    }
+  ]
+}

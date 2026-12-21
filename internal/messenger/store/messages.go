@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"time"
 )
 
@@ -12,19 +13,35 @@ import (
 // left. A thread's parent has its own time as its thread time once it has a
 // reply (countReply), so one index read finds them all.
 func (store *Store) Replies(ctx context.Context, conversation, thread, after int64, limit int) ([]Stored, bool, error) {
+	return store.RepliesIn(ctx, conversation, thread, after, Range{}, limit)
+}
+
+// RepliesIn is Replies within a range of times (its After and Before, each
+// taking a message at it only with its In; zero bounds nothing).
+func (store *Store) RepliesIn(ctx context.Context, conversation, thread, after int64, bounds Range, limit int) ([]Stored, bool, error) {
+	newest := int64(math.MaxInt64)
+	if bounds.Before > 0 {
+		newest = bounds.Before
+		if !bounds.BeforeIn {
+			newest--
+		}
+	}
+	if bounds.After > 0 {
+		from := bounds.After
+		if bounds.AfterIn {
+			from--
+		}
+		after = max(after, from)
+	}
 	rows, err := store.db.QueryContext(ctx, `SELECT `+storedColumns+` FROM messages AS m INDEXED BY messages_thread
-		WHERE m.conversation = ? AND m.thread_ts = ? AND m.ts > ? ORDER BY m.ts LIMIT ?`,
-		conversation, thread, after, limit+1)
+		WHERE m.conversation = ? AND m.thread_ts = ? AND m.ts > ? AND m.ts <= ? ORDER BY m.ts LIMIT ?`,
+		conversation, thread, after, newest, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
-	page, err := collect(rows)
+	page, more, err := collectPage(rows, limit)
 	if err != nil {
 		return nil, false, err
-	}
-	more := len(page) > limit
-	if more {
-		page = page[:limit]
 	}
 	return page, more, store.gather(ctx, conversation, page)
 }
@@ -157,5 +174,17 @@ func (store *Store) Started(ctx context.Context, conversation int64, limit int) 
 // without it counting as edited.
 func (w *Writer) SetBlocks(conversation, ts int64, blocks string) error {
 	_, err := w.exec(`UPDATE messages SET blocks = ? WHERE conversation = ? AND ts = ? AND deleted_at IS NULL`, blocks, conversation, ts)
+	return err
+}
+
+// SetBroadcast puts a reply in its channel beside its thread, or takes it out
+// of it again: its kind is the channel's broadcast or a reply's own.
+func (w *Writer) SetBroadcast(conversation, ts int64, on bool) error {
+	subtype, flag := "", 0
+	if on {
+		subtype, flag = "thread_broadcast", 1
+	}
+	_, err := w.exec(`UPDATE messages SET reply_broadcast = ?, subtype = ? WHERE conversation = ? AND ts = ? AND thread_ts IS NOT NULL
+		AND thread_ts != ts AND subtype IN ('', 'thread_broadcast') AND deleted_at IS NULL`, flag, subtype, conversation, ts)
 	return err
 }

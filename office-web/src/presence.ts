@@ -4,15 +4,9 @@
 // edit it. One person edits a file at a time; these make the wait short.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { t } from "./i18n";
+import type { EditorHolder, EditorState } from "./editorWire.generated";
 
-export type Holder = {
-  displayName: string;
-  emailAddress: string;
-  since: string;
-  me: boolean;
-  /** The outside editor they have it open in, where others edit it together with them. */
-  outsideEditor?: { id: string; name: string };
-};
+export type Holder = EditorHolder;
 
 /**
  * How long an editor may sit untouched before it saves and lets the file go:
@@ -39,7 +33,7 @@ export function watchRelease(fileId: string, done: () => void, held: (holder: Ho
     try {
       const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/editor`);
       if (response.ok) {
-        const { editing } = (await response.json()) as { editing: Holder | null };
+        const { editing } = (await response.json()) as EditorState;
         if (!editing) {
           stopped = true;
           return done();

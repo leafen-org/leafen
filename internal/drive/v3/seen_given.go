@@ -37,10 +37,7 @@ func readGivenWords(request *http.Request) (givenWords, io.Reader, error) {
 		return words, request.Body, nil
 	}
 	parts := multipart.NewReader(request.Body, params["boundary"])
-	var wanted struct {
-		Sheets json.RawMessage `json:"sheets"`
-		Cut    json.RawMessage `json:"cut"`
-	}
+	var wanted pagesGivenWire
 	first, err := parts.NextPart()
 	if err == nil {
 		err = json.NewDecoder(io.LimitReader(first, pagesWordsMost)).Decode(&wanted)

@@ -10,7 +10,8 @@ import (
 
 // What Leafen says of a call beside what the call answers — the workspaces
 // it worked in (mcp_answer_workspaces.go), that the connection's key ends
-// soon (mcp_token_expiry_notice.go) — goes inside the answer, in a field of
+// soon (mcp_token_expiry_notice.go), that a file of the server's data is
+// damaged (data_damage.go) — goes inside the answer, in a field of
 // its own, never after it (2026-11-26: an agent tidying some 200 rows read
 // each answer's JSON with a workspace's name on a line after it, and could
 // not read the result as it came). Notion's MCP answers a call with one
@@ -29,11 +30,13 @@ import (
 var mcpAnswerNoteFields = map[string]string{
 	mcpAnswerWorkedInField: "the workspaces the call worked in, by id and name, on a connection reaching several",
 	mcpAnswerKeyEndsField:  "that the connection's key ends soon and what its person does before then",
+	mcpAnswerServerField:   "that a file of the server's data is damaged and the way back, to an administrator's agent",
 }
 
 const (
 	mcpAnswerWorkedInField = "workspaces_worked_in"
 	mcpAnswerKeyEndsField  = "connection_notice"
+	mcpAnswerServerField   = "server_notice"
 )
 
 // mcpAnswerNote puts a note in an answer as its field, or as its first part

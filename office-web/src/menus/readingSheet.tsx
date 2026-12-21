@@ -5,6 +5,7 @@
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { t, type MessageKey } from "../i18n";
 import { ColumnStats } from "../SheetPanels";
+import { rangeOf } from "./sheetCells";
 import type { Ask, Line } from "./types";
 import "./reading-sheet.css";
 
@@ -75,13 +76,15 @@ function NamedRanges() {
   );
 }
 
-/**
- * The sheet read as the editors' panels read a sheet from their engine (its sheet.read): its used range, then its
- * cells' values from A1.
- */
+/** The sheet read as the editors' panels read a sheet from their engine (menus/sheetCells.ts): how far it goes from A1, then a range's values. */
 async function readEngine(command: string, params?: object): Promise<unknown> {
-  if (command !== "sheet.read") return null;
   const rows = read()?.bookRead?.rows() ?? [];
-  if ((params as { range?: string } | undefined)?.range) return { values: rows };
-  return { range: `A1:${letters(Math.max(1, ...rows.map((row) => row.length)) - 1)}${Math.max(1, rows.length)}` };
+  if (command === "document.inspect") {
+    // Counted a row at a time: a sheet has more rows than a call takes arguments.
+    const widest = rows.reduce((most, row) => Math.max(most, row.length), 1);
+    return { sheets: [{ name: "", usedRange: rows.length ? `A1:${letters(widest - 1)}${rows.length}` : null }], activeSheet: 0 };
+  }
+  if (command !== "sheet.read") return null;
+  const { from, to } = rangeOf((params as { range?: string } | undefined)?.range);
+  return { values: rows.slice(from[1] - 1, to[1]).map((row) => row.slice(from[0] - 1, to[0])) };
 }

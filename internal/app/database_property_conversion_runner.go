@@ -22,6 +22,12 @@ type databasePropertyConversionRunner struct {
 	mu     sync.Mutex
 	cancel context.CancelFunc
 	done   chan struct{}
+	// links are the properties made text whose cells are being linked
+	// (linkDatabaseTextCells), a turn each in their order, between the
+	// conversions' turns.
+	links []databaseTextLinking
+	// linkedLast says the last turn linked cells, so a conversion goes next.
+	linkedLast bool
 }
 
 func newDatabasePropertyConversionRunner(app core.App, ygo *pocketBaseYgoPersistence) *databasePropertyConversionRunner {
@@ -63,6 +69,36 @@ func (runner *databasePropertyConversionRunner) notify() {
 	}
 }
 
+// running says whether the runner takes turns now.
+func (runner *databasePropertyConversionRunner) running() bool {
+	runner.mu.Lock()
+	defer runner.mu.Unlock()
+	return runner.cancel != nil
+}
+
+// queueTextLinking queues a property's cells to link.
+func (runner *databasePropertyConversionRunner) queueTextLinking(linking databaseTextLinking) {
+	runner.mu.Lock()
+	runner.links = append(runner.links, linking)
+	runner.mu.Unlock()
+	runner.notify()
+}
+
+// nextTextLinking is the first queued, taken off the queue when take says
+// so, with whether there was one.
+func (runner *databasePropertyConversionRunner) nextTextLinking(take bool) (databaseTextLinking, bool) {
+	runner.mu.Lock()
+	defer runner.mu.Unlock()
+	if len(runner.links) == 0 {
+		return databaseTextLinking{}, false
+	}
+	linking := runner.links[0]
+	if take {
+		runner.links = runner.links[1:]
+	}
+	return linking, true
+}
+
 func (runner *databasePropertyConversionRunner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
 	failures := 0
@@ -94,10 +130,27 @@ func (runner *databasePropertyConversionRunner) run(ctx context.Context, done ch
 	}
 }
 
-// runTurn advances the oldest pending conversion that doesn't rest
+// runTurn links a turn of cells (linkTextCells) and advances a conversion
+// by turns, each going on at once while the other waits.
+func (runner *databasePropertyConversionRunner) runTurn(ctx context.Context) (time.Duration, error) {
+	if !runner.linkedLast {
+		if linking, queued := runner.nextTextLinking(true); queued {
+			runner.linkedLast = true
+			return 0, runner.linkTextCells(ctx, linking)
+		}
+	}
+	runner.linkedLast = false
+	wait, err := runner.convertTurn(ctx)
+	if _, queued := runner.nextTextLinking(false); queued && wait != 0 {
+		return 0, err
+	}
+	return wait, err
+}
+
+// convertTurn advances the oldest pending conversion that doesn't rest
 // (runner_item_rests.go); it waits for a wake-up, the next recovery expiry or
 // a rest's end when there is none.
-func (runner *databasePropertyConversionRunner) runTurn(ctx context.Context) (time.Duration, error) {
+func (runner *databasePropertyConversionRunner) convertTurn(ctx context.Context) (time.Duration, error) {
 	began := time.Now()
 	now := began.UTC().UnixMilli()
 	rests := runnerItemRests(runner.app, "property conversions", databasePropertyConversionFailureDelay)
@@ -126,6 +179,8 @@ func (runner *databasePropertyConversionRunner) runTurn(ctx context.Context) (ti
 	if err != nil {
 		return -1, err
 	}
+	// Each turn is work behind people's edits, which go first.
+	yieldToPeople(ctx)
 	if err := guardedError(runner.app, "property conversion", func() error {
 		return runner.ygo.advanceDatabasePropertyConversion(ctx, id)
 	}); err != nil {

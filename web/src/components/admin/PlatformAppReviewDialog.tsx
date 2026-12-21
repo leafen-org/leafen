@@ -22,6 +22,8 @@ export type PlatformReview = {
   developer?: string;
   /** The fingerprint of the key its package is signed by, "" for an unsigned one. */
   signedBy: string;
+  /** Its source's license, as its manifest names it; none where it names none. */
+  license?: string;
   uses: PlatformUseNamed[];
   /** What it lets a person's agent do: by its actions from a file, whether at all from a catalog. */
   agent?: PlatformAgent | boolean | null;
@@ -77,11 +79,11 @@ type ReviewProps = {
 
 /**
  * What an app on the app platform asks for, before it is installed or
- * updated: who made it, its version and the key its package is signed by,
- * what it does as the people at it, what it gives their agents, and who may
- * use it once installed. An unsigned package installs only with its maker
- * trusted, ticked here. Until its package is read the same window says what
- * is being read (AppPackageReading.tsx).
+ * updated: who made it, its version, the key its package is signed by and
+ * its source's license, what it does as the people at it, what it gives
+ * their agents, and who may use it once installed. An unsigned package
+ * installs only with its maker trusted, ticked here. Until its package is
+ * read the same window says what is being read (AppPackageReading.tsx).
  */
 export function PlatformAppReviewDialog({ review, reading, onReadAgain, ...props }: Omit<ReviewProps, "review"> & {
   /** The app's review, once read. */
@@ -144,6 +146,7 @@ function PlatformAppReviewBody({ review, busy, error, onInstall, onClose, titleI
         {review.developer ? <span>{t("apps.by", { developer: appDeveloperName(review.developer, i18n.language) })}</span> : null}
         <span>{t("apps.version", { version: review.version })}</span>
         <span data-platform-app-signed={unsigned ? "false" : "true"}>{t(unsigned ? "apps.platform.unsigned" : "apps.platform.signed")}</span>
+        {review.license ? <span data-platform-app-license>{t("apps.market.detail.license", { license: review.license })}</span> : null}
       </div>
       {review.signedBy ? (
         <div className={styles.reviewMeta}>

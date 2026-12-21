@@ -28,7 +28,7 @@ import { endSharedReads, readSharedInTask } from "./lib/sameTaskReads";
 import { readTogether } from "./lib/readBatch";
 import { admissionRefusal, fetchAskingAgain, refusalWait, waitUnlessAborted } from "./lib/serverBusy";
 import type { Session } from "./types";
-import { API_ROOT, keepRenewedSignIn, nameJSONBody, signRequest } from "../../shared-web/src/signedInRequests";
+import { API_ROOT, keepRenewedSignIn, nameJSONBody, renewedSince, signRequest } from "../../shared-web/src/signedInRequests";
 import { inAppWindow } from "../../shared-web/src/appWindow";
 import { workspaceMembershipErrorCodes } from "./workspaceMembershipWire.generated";
 import { noteServerClock } from "@/lib/serverClock";
@@ -281,7 +281,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     init: RequestInit,
     session?: Session | null,
   ): Promise<string> {
-    const requestToken = session?.token;
+    let requestToken = session?.token;
     const headers = new Headers(init.headers);
     // A body of text is named JSON, as every app's request names it; a form,
     // a file or bytes go as their caller, or else the browser, names them.
@@ -392,6 +392,9 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
         captureErrorFactoryCaller(error, request);
         throw error;
       }
+      // Refused with a token from before its renewal, it goes again with the one held by now.
+      const renewed = await renewedSince(response.status, session, requestToken);
+      if (renewed) { signRequest(headers, renewed); requestToken = renewed.token; continue; }
       const wait = await refusalWait(response, attempt, started);
       if (wait === null && response.status === 429 && method === "GET" && attempt < LIMITED_READ_RETRIES && !await admissionRefusal(response)) {
         const seconds = Math.min(5, Number(response.headers.get("retry-after")) || 2);

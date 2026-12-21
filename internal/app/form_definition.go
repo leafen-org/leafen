@@ -242,7 +242,9 @@ func readFormDefinition(
 		if principalID != "" {
 			response.Audience = link.Audience
 		}
-		return nil
+		// The pictures other sites keep that it draws (public_content_pictures.go).
+		response.Pictures, err = publicPictureSignatures(txApp, response)
+		return err
 	})
 	return response, err
 }

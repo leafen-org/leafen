@@ -9,10 +9,12 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
@@ -74,6 +76,40 @@ func generateTOTPSecret() (string, error) {
 		return "", err
 	}
 	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(random), nil
+}
+
+// errMFASecretUnreadable is a factor's secret the settings key at hand
+// doesn't open — the key is missing or damaged, or another than the one it
+// was sealed with —: no code can be checked, and none is counted wrong, until
+// the key is put back or the server starts over without it (lost-settings-key).
+// Its person goes on with a recovery code meanwhile.
+var errMFASecretUnreadable = errors.New(errorCodeMFASecretUnreadable)
+
+// mfaSecretUnreadableWords say so, and what is left: a recovery code, and
+// the server's administrator, with the line that says what to do.
+func mfaSecretUnreadableWords() string {
+	return "This server can't check 2-step codes now: its settings key is missing, damaged or not the one they were saved with. " +
+		"Log in with a recovery code, or ask the server's administrator — `" + leafenCommand("lost-settings-key") +
+		"` on the server says how to bring the key back or start over without it."
+}
+
+// openTOTPSecret is a factor's secret as its codes are checked against. One
+// let go of with a settings key lost for good (settings_key_forget.go) is a
+// new secret nobody has, never "", whose codes anyone could work out: no
+// code matches it, and each try counts as a wrong one does, so its person
+// goes on with a recovery code. One the key doesn't open is
+// errMFASecretUnreadable, the key read as the server reads it, never made.
+func openTOTPSecret(app core.App, cipher string) (string, error) {
+	secret, err := decryptAdministratorSetting(app, cipher)
+	if errors.Is(err, errSecretForgotten) {
+		return generateTOTPSecret()
+	}
+	if err != nil {
+		if found, probed := probeSettingsKey(app.DataDir()); probed == nil && !found.opens(cipher) {
+			return "", errors.Join(errMFASecretUnreadable, err)
+		}
+	}
+	return secret, err
 }
 
 func generateMFATicket() (string, error) {

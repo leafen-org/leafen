@@ -193,13 +193,16 @@ func fileOpeningPerson(app core.App, userID string) (bool, error) {
 		return false, nil
 	}
 	held := false
+	// Asked from the person — the workspaces they own, then those they are a
+	// member of, each by its index —, never by reading every workspace on the
+	// server, which a guest with none would read to the end each time.
+	ordinary := `[[workspace]].[[deletion_job_id]] = '' AND NOT EXISTS (SELECT 1 FROM {{leafen_app_workspaces}} [[app_own]]
+		WHERE [[app_own]].[[workspace_id]] = [[workspace]].[[id]])`
 	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_workspaces}} [[workspace]]
-		LEFT JOIN {{leafen_workspace_memberships}} [[membership]]
-			ON [[membership]].[[workspace_id]] = [[workspace]].[[id]] AND [[membership]].[[user_id]] = {:user}
-			AND [[membership]].[[role]] = 'member'
-		WHERE [[workspace]].[[deletion_job_id]] = ''
-			AND (` + workspacePermissionOwnerSQL(app, "[[workspace]]") + ` = {:user} OR [[membership]].[[user_id]] IS NOT NULL)
-			AND [[workspace]].[[id]] NOT IN (SELECT [[workspace_id]] FROM {{leafen_app_workspaces}}))`).
+			WHERE ` + workspacePermissionOwnerSQL(app, "[[workspace]]") + ` = {:user} AND ` + ordinary + `)
+		OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
+			CROSS JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[membership]].[[workspace_id]]
+			WHERE [[membership]].[[user_id]] = {:user} AND [[membership]].[[role]] = 'member' AND ` + ordinary + `)`).
 		Bind(dbx.Params{"user": userID}).Row(&held)
 	return held, err
 }

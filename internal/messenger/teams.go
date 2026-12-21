@@ -183,6 +183,12 @@ func (w *web) teamsCreate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		return nil, err
 	}
 	w.people.forget(call.Person.UserID)
+	// The apps installed over the organization that each new workspace gets.
+	if len(workspaces) > 0 {
+		if err := w.addToNewTeam(ctx, me, workspaces[0].Org, workspace); err != nil {
+			return nil, err
+		}
+	}
 	return slackapi.Result{"team": workspace}, nil
 }
 

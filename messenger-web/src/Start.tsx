@@ -41,6 +41,7 @@ export function Unmade({ t, onLook }: { t: Words; onLook: () => void }) {
   const look = useRef(onLook);
   look.current = () => {
     onLook();
+    // quiet: unread, the card team.info gave stays, with its check again, and it is asked again in a while.
     void callMethod("workspaces.list").then((answer) => setTeams(answer.ok ? ((answer.teams as Joinable[]) ?? []) : null));
   };
   useEffect(() => {

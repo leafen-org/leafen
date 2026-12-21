@@ -33,9 +33,20 @@ func accountWayBack(app core.App, user *core.Record, currentSessionID string, pa
 		// Settings never saved have no mail or provider set.
 		mail := settings.SMTPEnabled && settings.SMTPHost != "" && settings.SenderAddress != ""
 		google := settings.GoogleEnabled && settings.GoogleClientID != "" && settings.GoogleSecretCipher != ""
-		oidc := settings.OIDCEnabled && settings.OIDCClientID != "" && settings.OIDCSecretCipher != ""
-		if mail || google || oidc {
+		if mail || google {
 			return true, nil
+		}
+		// A connection's login takes whoever its provider vouches for, or the
+		// people of its domains.
+		connections, err := oidcProvidersSigningIn(app)
+		if err != nil {
+			return false, err
+		}
+		for _, connection := range connections {
+			onDomain, err := ssoConnectionHoldsAddress(app, connection.ConnectionID, email)
+			if err != nil || onDomain || connection.People == oidcPeopleAnyone {
+				return err == nil, err
+			}
 		}
 	}
 	held := 0

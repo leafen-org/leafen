@@ -16,28 +16,11 @@ import (
 // (includeLabels). Who changes them edits the file and may apply the label;
 // who sees them sees the file and may see the label.
 
-// fieldWanted is a FieldModification: a field's values replaced, or cleared.
-type fieldWanted struct {
-	ID        string   `json:"fieldId"`
-	Text      []string `json:"setTextValues"`
-	Integer   []string `json:"setIntegerValues"`
-	Date      []string `json:"setDateValues"`
-	Selection []string `json:"setSelectionValues"`
-	User      []string `json:"setUserValues"`
-	Unset     bool     `json:"unsetValues"`
-}
-
-type labelWanted struct {
-	ID     string        `json:"labelId"`
-	Remove bool          `json:"removeLabel"`
-	Fields []fieldWanted `json:"fieldModifications"`
-}
-
 // labelsOnFile is how many labels a file carries at most, as Google's.
 const labelsOnFile = 150
 
 // valuesOf are a field's new values as they are kept, or why they can't be.
-func (api *API) valuesOf(ctx context.Context, field *labelField, wanted fieldWanted) ([]any, error) {
+func (api *API) valuesOf(ctx context.Context, field *labelField, wanted labelFieldModificationWire) ([]any, error) {
 	given := map[string][]string{"text": wanted.Text, "integer": wanted.Integer, "date": wanted.Date, "selection": wanted.Selection, "user": wanted.User}
 	for kind, values := range given {
 		if kind != field.Kind && len(values) > 0 {
@@ -99,9 +82,7 @@ func (api *API) valuesOf(ctx context.Context, field *labelField, wanted fieldWan
 
 // modifyLabels answers files.modifyLabels: all the changes, or none.
 func (api *API) modifyLabels(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Changes []labelWanted `json:"labelModifications"`
-	}
+	var wanted modifyLabelsRequestWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

@@ -1,15 +1,18 @@
 // Looking after the workspace, as Slack's admin pages: its parts at the
 // left, the one open beside them.
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { broadcast } from "../liveBus";
 import type { Choice } from "../PeoplePicker";
 import * as I from "../icons";
+import { ScreenBoundary } from "../ScreenBoundary";
 import type { Words } from "../words";
-import { GROUPS, partWord, type AdminPart } from "./parts";
+import { pagesOf } from "./adminCalls";
+import { GROUPS, ORG_PARTS, partWord, type AdminPart } from "./parts";
 
 const Workspaces = lazy(() => import("./Workspaces"));
 const Members = lazy(() => import("./Members"));
+const Groups = lazy(() => import("./Groups"));
 const Invitations = lazy(() => import("./Invitations"));
 const Rules = lazy(() => import("./Rules"));
 const Channels = lazy(() => import("./Channels"));
@@ -39,6 +42,8 @@ export type AdminShared = {
   t: Words;
   language: string;
   workspace: string;
+  // The workspace these pages are of, by its ID: what they list is asked of it.
+  place: string;
   me: string;
   names: Record<string, string>;
   people: Choice[];
@@ -57,6 +62,9 @@ const MEMBERS_SEE: AdminPart[] = ["analytics", "analyticsChannels"];
 export function AdminPage(props: AdminShared & { heading: string; admin: boolean; part: AdminPart; onClose: () => void; onApps: () => void }) {
   const { t } = props;
   const part = props.part;
+  // What its parts ask is of the workspace they are of, the organization's of all of it.
+  pagesOf(ORG_PARTS.includes(part) ? "" : props.place);
+  useEffect(() => () => pagesOf(""), []);
   const theirs = props.admin || MEMBERS_SEE.includes(part);
   const groups = props.admin ? GROUPS : GROUPS.flatMap(([label, parts]) => {
     const seen = parts.filter(([id]) => MEMBERS_SEE.includes(id));
@@ -65,6 +73,7 @@ export function AdminPage(props: AdminShared & { heading: string; admin: boolean
   const shown: Record<AdminPart, ReactNode> = {
     workspaces: <Workspaces {...props} />,
     members: <Members {...props} />,
+    groups: <Groups {...props} />,
     invites: <Invitations {...props} />,
     profiles: <ProfileFields {...props} />,
     rules: <Rules {...props} />,
@@ -109,7 +118,10 @@ export function AdminPage(props: AdminShared & { heading: string; admin: boolean
       </nav>
       <div className="m-admin-part">
         {theirs ? (
-          <Suspense fallback={<div aria-busy="true" />}>{shown[part]}</Suspense>
+          // A part that can't be drawn says so beside the list of parts, the others there to go to.
+          <ScreenBoundary t={t} of={part}>
+            <Suspense fallback={<div aria-busy="true" />}>{shown[part]}</Suspense>
+          </ScreenBoundary>
         ) : (
           <>
             <AdminHead title={t(partWord(part))} />

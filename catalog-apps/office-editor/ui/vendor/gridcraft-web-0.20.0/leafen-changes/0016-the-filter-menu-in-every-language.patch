@@ -1,0 +1,507 @@
+diff --git a/crates/ui-egui/src/grid/menus.rs b/crates/ui-egui/src/grid/menus.rs
+index d832c2d..293da95 100644
+--- a/crates/ui-egui/src/grid/menus.rs
++++ b/crates/ui-egui/src/grid/menus.rs
+@@ -3,6 +3,21 @@ use super::geo::Geo;
+ use super::tables::filter_table_range;
+ use super::{Arc, Drag, FillTag, RangeRef, Rect, Sense, Sheet, SheetApp, Stroke, Tokens, col_to_letters, json, pos2, vec2};
+ 
++/// What a filter list entry shows. The blanks' own entry is the engine's English `(Blanks)`, shown in
++/// the interface language; a value is shown as it is, but quoted when it reads as the translated
++/// blanks' entry, as the engine quotes a value that reads `(Blanks)`, so the two stay apart.
++fn filter_choice_label(label: &str, blanks_entry: bool, lang: crate::i18n::Language) -> std::borrow::Cow<'_, str> {
++    if blanks_entry {
++        return lang.tr(label).into();
++    }
++    let blanks = lang.tr("(Blanks)");
++    let mut inner = label;
++    while let Some(unquoted) = inner.strip_prefix('\'').and_then(|rest| rest.strip_suffix('\'')) {
++        inner = unquoted;
++    }
++    if blanks != "(Blanks)" && inner.eq_ignore_ascii_case(blanks) { format!("'{label}'").into() } else { label.into() }
++}
++
+ /// Draws the filter-header popup: sort, search/select-all, apply/clear, a lazily installed table autofilter, new-open search focus and dismissal.
+ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_open: bool) {
+     let Some((col, row, at)) = app.grid.filter_menu else { return };
+@@ -37,25 +52,26 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
+     let enter = !on_button && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+     let mut close = false;
+     let area = egui::Area::new(egui::Id::unique("filter_menu")).fixed_pos(at + vec2(-180.0, 10.0)).order(egui::Order::Foreground);
++    let lang = crate::i18n::current(ui.ctx());
+     let response = area.show(ui.ctx(), |ui| {
+         egui::Frame::popup(ui.style()).show(ui, |ui| {
+             ui.set_width(230.0);
+-            let ascending = ui.button("↑  Sort Ascending");
++            let ascending = ui.button(format!("↑  {}", lang.tr("Sort Ascending")));
+             if ascending.clicked() {
+                 let _ = app.run("data.sortAscending", json!({"column": col_to_letters(col)}));
+                 close = true;
+             }
+-            let descending = ui.button("↓  Sort Descending");
++            let descending = ui.button(format!("↓  {}", lang.tr("Sort Descending")));
+             if descending.clicked() {
+                 let _ = app.run("data.sortDescending", json!({"column": col_to_letters(col)}));
+                 close = true;
+             }
+             ui.separator();
+-            ui.label(egui::RichText::new("Filter").strong());
++            ui.label(egui::RichText::new(lang.tr("Filter")).strong());
+             let mut checks = app.grid.filter_checks.clone().unwrap_or_else(|| gridcraft_engine::cmd::data::filter_choices(&wb, si, col));
+             // A search narrows the list; Select All and Apply then only cover the matches.
+             let mut search = app.grid.filter_search.clone();
+-            let field = ui.add(egui::TextEdit::singleline(&mut search).hint_text("Search").desired_width(f32::INFINITY));
++            let field = ui.add(egui::TextEdit::singleline(&mut search).hint_text(lang.tr("Search")).desired_width(f32::INFINITY));
+             if !was_open {
+                 field.request_focus();
+             }
+@@ -63,7 +79,7 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
+             let matches = |v: &str| needle.is_empty() || v.to_lowercase().contains(&needle);
+             let all = checks.iter().filter(|c| matches(&c.label)).all(|c| c.checked);
+             let mut all_new = all;
+-            let label = if needle.is_empty() { "(Select All)" } else { "(Select All Search Results)" };
++            let label = lang.tr(if needle.is_empty() { "(Select All)" } else { "(Select All Search Results)" });
+             if ui.checkbox(&mut all_new, label).changed() {
+                 for c in checks.iter_mut().filter(|c| matches(&c.label)) {
+                     c.checked = all_new;
+@@ -73,7 +89,8 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
+             // worked over the values themselves (#432).
+             egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
+                 for c in checks.iter_mut().filter(|c| matches(&c.label)) {
+-                    ui.checkbox(&mut c.checked, c.label.as_str());
++                    let shown = filter_choice_label(&c.label, c.value.is_none(), lang);
++                    ui.checkbox(&mut c.checked, shown.as_ref());
+                 }
+             });
+             app.grid.filter_checks = Some(checks.clone());
+@@ -88,14 +105,14 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
+                 .collect();
+             ui.separator();
+             ui.horizontal(|ui| {
+-                let clear = ui.button("Clear Filter");
++                let clear = ui.button(lang.tr("Clear Filter"));
+                 if clear.clicked() {
+                     let _ = app.run("data.filterBy", json!({"column": col_to_letters(col), "clear": true}));
+                     close = true;
+                 }
+                 // Nothing checked would hide every row, so Enter (unlike a click on Apply) does nothing then.
+                 let any = visible_checks.iter().any(|c| c.checked);
+-                let apply = ui.button("Apply");
++                let apply = ui.button(lang.tr("Apply"));
+                 app.grid.filter_buttons = vec![ascending.id, descending.id, clear.id, apply.id];
+                 if apply.clicked() || (enter && any) {
+                     let mut merged = gridcraft_engine::cmd::data::filter_choices_selection(&wb, si, col, &visible_checks);
+diff --git a/crates/ui-egui/src/i18n.rs b/crates/ui-egui/src/i18n.rs
+index 7a9df25..ec8ac8e 100644
+--- a/crates/ui-egui/src/i18n.rs
++++ b/crates/ui-egui/src/i18n.rs
+@@ -657,6 +657,33 @@ mod tests {
+         }
+     }
+ 
++    /// The filter menu a column header's button opens (its sorts, search, select-all and blanks
++    /// entries and its buttons) has a row in every catalog, with no silent English fallback.
++    #[test]
++    fn the_filter_menu_is_translated_in_every_catalog() {
++        let keys = [
++            "Sort Ascending",
++            "Sort Descending",
++            "Filter",
++            "Search",
++            "(Select All)",
++            "(Select All Search Results)",
++            "(Blanks)",
++            "Clear Filter",
++            "Apply",
++        ];
++        for key in keys {
++            assert_eq!(Language::En.tr(key), key);
++            for language in Language::ALL.into_iter().filter(|l| *l != Language::En) {
++                let code = language.code();
++                let shown = language.translated(key).unwrap_or_else(|| panic!("{code}: no row for {key:?}"));
++                assert!(!shown.trim().is_empty() && !shown.contains(['\n', '|']), "{code}: bad translation of {key:?}: {shown:?}");
++                assert_eq!(shown.starts_with('('), key.starts_with('('), "{code}: {key:?} => {shown:?}");
++            }
++        }
++        assert_ne!(Language::Uk.tr("Clear Filter"), "Clear Filter");
++    }
++
+     #[test]
+     fn fill_puts_each_value_in_once() {
+         // A value holding a placeholder (a macro named `{steps}`) is shown as it is.
+diff --git a/crates/ui-egui/src/i18n/cs.rs b/crates/ui-egui/src/i18n/cs.rs
+index 02a1f48..438e108 100644
+--- a/crates/ui-egui/src/i18n/cs.rs
++++ b/crates/ui-egui/src/i18n/cs.rs
+@@ -813,6 +813,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "Tabulkové",
+         "Insert Calculated Field" => "Vložit počítané pole",
+         "Formula:" => "Vzorec:",
++        // The filter menu.
++        "Sort Ascending" => "Seřadit vzestupně",
++        "Sort Descending" => "Seřadit sestupně",
++        "Search" => "Hledat",
++        "(Select All)" => "(Vybrat vše)",
++        "(Select All Search Results)" => "(Vybrat všechny výsledky hledání)",
++        "(Blanks)" => "(Prázdné)",
++        "Apply" => "Použít",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/de.rs b/crates/ui-egui/src/i18n/de.rs
+index 2b09148..cfb40dd 100644
+--- a/crates/ui-egui/src/i18n/de.rs
++++ b/crates/ui-egui/src/i18n/de.rs
+@@ -738,6 +738,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "Tabellenformat",
+         "Insert Calculated Field" => "Berechnetes Feld einfügen",
+         "Formula:" => "Formel:",
++        // The filter menu.
++        "Sort Ascending" => "Aufsteigend sortieren",
++        "Sort Descending" => "Absteigend sortieren",
++        "Search" => "Suchen",
++        "(Select All)" => "(Alles auswählen)",
++        "(Select All Search Results)" => "(Alle Suchergebnisse auswählen)",
++        "(Blanks)" => "(Leer)",
++        "Clear Filter" => "Filter löschen",
++        "Apply" => "Anwenden",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/el.rs b/crates/ui-egui/src/i18n/el.rs
+index 488b8d4..d0867ae 100644
+--- a/crates/ui-egui/src/i18n/el.rs
++++ b/crates/ui-egui/src/i18n/el.rs
+@@ -1181,6 +1181,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Percentile" => "Εκατοστημόριο",
+         "Formula" => "Τύπος",
+         "More Rules…" => "Περισσότεροι κανόνες…",
++        // The filter menu.
++        "Sort Ascending" => "Αύξουσα ταξινόμηση",
++        "Sort Descending" => "Φθίνουσα ταξινόμηση",
++        "Search" => "Αναζήτηση",
++        "(Select All)" => "(Επιλογή όλων)",
++        "(Select All Search Results)" => "(Επιλογή όλων των αποτελεσμάτων αναζήτησης)",
++        "(Blanks)" => "(Κενά)",
++        "Apply" => "Εφαρμογή",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/es.rs b/crates/ui-egui/src/i18n/es.rs
+index 4323b50..515467b 100644
+--- a/crates/ui-egui/src/i18n/es.rs
++++ b/crates/ui-egui/src/i18n/es.rs
+@@ -714,6 +714,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Light Red Fill" => "Relleno rojo claro",
+         "Red Text" => "Texto rojo",
+         "Red Border" => "Borde rojo",
++        // The filter menu.
++        "Sort Ascending" => "Orden ascendente",
++        "Sort Descending" => "Orden descendente",
++        "Search" => "Buscar",
++        "(Select All)" => "(Seleccionar todo)",
++        "(Select All Search Results)" => "(Seleccionar todos los resultados de la búsqueda)",
++        "(Blanks)" => "(Vacías)",
++        "Clear Filter" => "Borrar filtro",
++        "Apply" => "Aplicar",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/fr.rs b/crates/ui-egui/src/i18n/fr.rs
+index e706ea6..56d52d9 100644
+--- a/crates/ui-egui/src/i18n/fr.rs
++++ b/crates/ui-egui/src/i18n/fr.rs
+@@ -706,6 +706,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "Forme tabulaire",
+         "Insert Calculated Field" => "Insérer un champ calculé",
+         "Formula:" => "Formule :",
++        // The filter menu.
++        "Sort Ascending" => "Trier par ordre croissant",
++        "Sort Descending" => "Trier par ordre décroissant",
++        "Search" => "Rechercher",
++        "(Select All)" => "(Sélectionner tout)",
++        "(Select All Search Results)" => "(Sélectionner tous les résultats de la recherche)",
++        "(Blanks)" => "(Vides)",
++        "Clear Filter" => "Effacer le filtre",
++        "Apply" => "Appliquer",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/it.rs b/crates/ui-egui/src/i18n/it.rs
+index 84b4a4b..cccf3a8 100644
+--- a/crates/ui-egui/src/i18n/it.rs
++++ b/crates/ui-egui/src/i18n/it.rs
+@@ -1185,6 +1185,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Percentile" => "Percentile",
+         "Formula" => "Formula",
+         "More Rules…" => "Altre regole…",
++        // The filter menu.
++        "Sort Ascending" => "Ordinamento crescente",
++        "Sort Descending" => "Ordinamento decrescente",
++        "Search" => "Cerca",
++        "(Select All)" => "(Seleziona tutto)",
++        "(Select All Search Results)" => "(Seleziona tutti i risultati della ricerca)",
++        "(Blanks)" => "(Vuote)",
++        "Apply" => "Applica",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/ja.rs b/crates/ui-egui/src/i18n/ja.rs
+index ba79d1e..a4314ad 100644
+--- a/crates/ui-egui/src/i18n/ja.rs
++++ b/crates/ui-egui/src/i18n/ja.rs
+@@ -1377,6 +1377,10 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
+     ("Compact", "コンパクト形式"),
+     ("Tabular", "表形式"),
+     ("Report Layout|Outline", "アウトライン形式"),
++    // The filter menu.
++    ("(Select All)", "(すべて選択)"),
++    ("(Select All Search Results)", "(検索結果をすべて選択)"),
++    ("(Blanks)", "(空白セル)"),
+ ];
+ 
+ /// Translates an interface label; `None` for a label the catalog does not know, so `i18n.rs` can
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index 8eeb341..d2f0352 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -727,6 +727,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "The PivotTable report can't overlap its source data. Choose a different location." => "피봇 테이블은 원본 데이터와 겹칠 수 없습니다. 다른 위치를 선택하세요.",
+         "A PivotTable report cannot overlap another PivotTable report." => "피봇 테이블은 다른 피봇 테이블과 겹칠 수 없습니다.",
+         "A PivotTable report cannot overlap a table." => "피봇 테이블은 표와 겹칠 수 없습니다.",
++        // The filter menu.
++        "Sort Ascending" => "오름차순 정렬",
++        "Sort Descending" => "내림차순 정렬",
++        "Search" => "검색",
++        "(Select All)" => "(모두 선택)",
++        "(Select All Search Results)" => "(검색 결과 모두 선택)",
++        "(Blanks)" => "(필드 값 없음)",
++        "Clear Filter" => "필터 지우기",
++        "Apply" => "적용",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/nl.rs b/crates/ui-egui/src/i18n/nl.rs
+index fa041e5..dbadaf7 100644
+--- a/crates/ui-egui/src/i18n/nl.rs
++++ b/crates/ui-egui/src/i18n/nl.rs
+@@ -776,6 +776,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "Tabelvorm",
+         "Insert Calculated Field" => "Berekend veld invoegen",
+         "Formula:" => "Formule:",
++        // The filter menu.
++        "Sort Ascending" => "Oplopend sorteren",
++        "Sort Descending" => "Aflopend sorteren",
++        "Search" => "Zoeken",
++        "(Select All)" => "(Alles selecteren)",
++        "(Select All Search Results)" => "(Alle zoekresultaten selecteren)",
++        "(Blanks)" => "(Leeg)",
++        "Apply" => "Toepassen",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/pl.rs b/crates/ui-egui/src/i18n/pl.rs
+index 33c4c61..5f5e88a 100644
+--- a/crates/ui-egui/src/i18n/pl.rs
++++ b/crates/ui-egui/src/i18n/pl.rs
+@@ -1173,6 +1173,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Percentile" => "Percentyl",
+         "Formula" => "Formuła",
+         "More Rules…" => "Więcej reguł…",
++        // The filter menu.
++        "Sort Ascending" => "Sortuj rosnąco",
++        "Sort Descending" => "Sortuj malejąco",
++        "Search" => "Wyszukaj",
++        "(Select All)" => "(Zaznacz wszystko)",
++        "(Select All Search Results)" => "(Zaznacz wszystkie wyniki wyszukiwania)",
++        "(Blanks)" => "(Puste)",
++        "Apply" => "Zastosuj",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/pt.rs b/crates/ui-egui/src/i18n/pt.rs
+index 194f977..4d49c80 100644
+--- a/crates/ui-egui/src/i18n/pt.rs
++++ b/crates/ui-egui/src/i18n/pt.rs
+@@ -1219,6 +1219,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Compact" => "Compacto",
+         "Tabular" => "Tabular",
+         "Report Layout|Outline" => "Estrutura de tópicos",
++        // The filter menu.
++        "Sort Ascending" => "Classificar em Ordem Crescente",
++        "Sort Descending" => "Classificar em Ordem Decrescente",
++        "Search" => "Pesquisar",
++        "(Select All)" => "(Selecionar Tudo)",
++        "(Select All Search Results)" => "(Selecionar Todos os Resultados da Pesquisa)",
++        "(Blanks)" => "(Vazias)",
++        "Apply" => "Aplicar",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/ro.rs b/crates/ui-egui/src/i18n/ro.rs
+index f01faca..1886f44 100644
+--- a/crates/ui-egui/src/i18n/ro.rs
++++ b/crates/ui-egui/src/i18n/ro.rs
+@@ -1235,6 +1235,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Percentile" => "Percentilă",
+         "Formula" => "Formulă",
+         "More Rules…" => "Mai multe reguli…",
++        // The filter menu.
++        "Sort Ascending" => "Sortare ascendentă",
++        "Sort Descending" => "Sortare descendentă",
++        "Search" => "Căutare",
++        "(Select All)" => "(Selectare totală)",
++        "(Select All Search Results)" => "(Selectați toate rezultatele căutării)",
++        "(Blanks)" => "(Necompletate)",
++        "Apply" => "Aplicare",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/ru.rs b/crates/ui-egui/src/i18n/ru.rs
+index 00a5f16..c92f620 100644
+--- a/crates/ui-egui/src/i18n/ru.rs
++++ b/crates/ui-egui/src/i18n/ru.rs
+@@ -1240,6 +1240,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Formula" => "Формула",
+         "More Rules…" => "Другие правила…",
+         // Conditional formatting: the formatting presets the rule editor offers.
++        // The filter menu.
++        "Sort Ascending" => "Сортировка по возрастанию",
++        "Sort Descending" => "Сортировка по убыванию",
++        "Search" => "Поиск",
++        "(Select All)" => "(Выделить все)",
++        "(Select All Search Results)" => "(Выделить все результаты поиска)",
++        "(Blanks)" => "(Пустые)",
++        "Apply" => "Применить",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/sr.rs b/crates/ui-egui/src/i18n/sr.rs
+index 235a141..8f084f1 100644
+--- a/crates/ui-egui/src/i18n/sr.rs
++++ b/crates/ui-egui/src/i18n/sr.rs
+@@ -697,6 +697,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "Tabelarno",
+         "Insert Calculated Field" => "Umetni izračunato polje",
+         "Formula:" => "Formula:",
++        // The filter menu.
++        "Sort Ascending" => "Sortiraj rastuće",
++        "Sort Descending" => "Sortiraj opadajuće",
++        "Search" => "Pretraga",
++        "(Select All)" => "(Izaberi sve)",
++        "(Select All Search Results)" => "(Izaberi sve rezultate pretrage)",
++        "(Blanks)" => "(Prazno)",
++        "Clear Filter" => "Obriši filter",
++        "Apply" => "Primeni",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/tr.rs b/crates/ui-egui/src/i18n/tr.rs
+index 75777dc..db2888a 100644
+--- a/crates/ui-egui/src/i18n/tr.rs
++++ b/crates/ui-egui/src/i18n/tr.rs
+@@ -667,6 +667,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "Tablo",
+         "Insert Calculated Field" => "Hesaplanmış Alan Ekle",
+         "Formula:" => "Formül:",
++        // The filter menu.
++        "Sort Ascending" => "Artan Sırada Sırala",
++        "Sort Descending" => "Azalan Sırada Sırala",
++        "Search" => "Ara",
++        "(Select All)" => "(Tümünü Seç)",
++        "(Select All Search Results)" => "(Tüm Arama Sonuçlarını Seç)",
++        "(Blanks)" => "(Boş)",
++        "Clear Filter" => "Filtreyi Temizle",
++        "Apply" => "Uygula",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/uk.rs b/crates/ui-egui/src/i18n/uk.rs
+index 4c49559..03af07a 100644
+--- a/crates/ui-egui/src/i18n/uk.rs
++++ b/crates/ui-egui/src/i18n/uk.rs
+@@ -901,7 +901,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Cell Styles" => "Cell Styles",
+         "Change Chart Type" => "Змінити тип діаграми",
+         "Check Accessibility" => "Check Accessibility",
+-        "Clear Filter" => "Clear Filter",
++        "Clear Filter" => "Очистити фільтр",
+         "Column or Bar" => "Column or Bar",
+         "Comments pane" => "Comments pane",
+         "Convert the last ink stroke to a shape" => "Convert the last ink stroke to a shape",
+@@ -1177,6 +1177,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Percentile" => "Перцентиль",
+         "Formula" => "Формула",
+         "More Rules…" => "Більше правил…",
++        // The filter menu.
++        "Sort Ascending" => "Сортування за зростанням",
++        "Sort Descending" => "Сортування за спаданням",
++        "Search" => "Пошук",
++        "(Select All)" => "(Виділити все)",
++        "(Select All Search Results)" => "(Виділити всі результати пошуку)",
++        "(Blanks)" => "(Пусті)",
++        "Apply" => "Застосувати",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/vi.rs b/crates/ui-egui/src/i18n/vi.rs
+index ea1d01b..e542633 100644
+--- a/crates/ui-egui/src/i18n/vi.rs
++++ b/crates/ui-egui/src/i18n/vi.rs
+@@ -1371,6 +1371,10 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Formula" => "Công thức",
+         "More Rules…" => "Thêm quy tắc…",
+         // Conditional formatting: the formatting presets the rule editor offers.
++        // The filter menu.
++        "(Select All)" => "(Chọn Tất cả)",
++        "(Select All Search Results)" => "(Chọn Tất cả Kết quả Tìm kiếm)",
++        "(Blanks)" => "(Trống)",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/zh.rs b/crates/ui-egui/src/i18n/zh.rs
+index d743970..acdde02 100644
+--- a/crates/ui-egui/src/i18n/zh.rs
++++ b/crates/ui-egui/src/i18n/zh.rs
+@@ -702,6 +702,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Tabular" => "表格形式",
+         "Insert Calculated Field" => "插入计算字段",
+         "Formula:" => "公式:",
++        // The filter menu.
++        "Sort Ascending" => "升序",
++        "Sort Descending" => "降序",
++        "Search" => "搜索",
++        "(Select All)" => "(全选)",
++        "(Select All Search Results)" => "(选择所有搜索结果)",
++        "(Blanks)" => "(空白)",
++        "Clear Filter" => "清除筛选",
++        "Apply" => "应用",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/tests/it/cascading_filter_values.rs b/crates/ui-egui/tests/it/cascading_filter_values.rs
+index da6cc24..aac7599 100644
+--- a/crates/ui-egui/tests/it/cascading_filter_values.rs
++++ b/crates/ui-egui/tests/it/cascading_filter_values.rs
+@@ -344,3 +344,21 @@ fn dropdown_can_change_and_clear_a_column_while_another_filter_stays_active() {
+         assert_eq!(hidden(&h), [false, false, true, false], "clearing Job keeps Company filtered");
+     }
+ }
++
++#[test]
++fn a_value_that_reads_as_the_translated_blanks_entry_is_told_apart() {
++    let mut session = Session::new();
++    session.new_workbook();
++    session.execute("range.setValues", json!({"range": "A1", "values": [["Job", "Id"], ["(Vazias)", 1], [null, 2], ["Beta", 3]]})).unwrap();
++    session.execute("data.filterBy", json!({"column": "A", "values": ["Beta"]})).unwrap();
++    session.execute("selection.set", json!({"cell": "A1"})).unwrap();
++    let mut h = common::os_harness(session, egui::os::OperatingSystem::Windows);
++    h.state_mut().run("app.language.set", json!({"code": "pt-BR"})).unwrap();
++    h.run_steps(2);
++    key(&mut h, Key::ArrowDown, Modifiers::ALT);
++    let checkbox = egui::accesskit::Role::CheckBox;
++    // Portuguese names the blanks' entry (Vazias): a cell holding that text is quoted, as one holding
++    // (Blanks) is in English.
++    assert_eq!(h.query_all_by_role_and_label(checkbox, "(Vazias)").count(), 1, "one entry reads as the blanks'");
++    assert!(h.query_by_role_and_label(checkbox, "'(Vazias)'").is_some(), "the cell that holds (Vazias)");
++}

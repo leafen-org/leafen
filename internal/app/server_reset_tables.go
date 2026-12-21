@@ -19,11 +19,13 @@ package app
 
 // serverResetTable is a table a reset keeps: all of its rows, or with
 // ownerKey the rows of the owner's account, and with condition only the rows
-// it names ($owner standing for the owner's id).
+// it names ($owner standing for the owner's id). beside is another table the
+// condition reads, without which, in data from before it, nothing is kept.
 type serverResetTable struct {
 	table     string
 	ownerKey  string
 	condition string
+	beside    string
 }
 
 // serverResetKeptTables are the tables a reset keeps, in the order they come
@@ -57,6 +59,12 @@ func serverResetKeptTables() []serverResetTable {
 		owned("leafen_mcp_connection_owner_revisions", "owner_id"),
 		owned("leafen_mcp_consent_principal_revisions", "principal_id"),
 		whole("leafen_server_settings"),
+		// The server's own OIDC logins, which take whoever their provider
+		// vouches for, with the SSO connections they are on: how the owner may
+		// log in. A company's connection goes with its domains and people.
+		{table: ssoConnectionsTable, beside: oidcProvidersTable,
+			condition: `"id" IN (SELECT "connection_id" FROM "` + oidcProvidersTable + `" WHERE "people" = '` + oidcPeopleAnyone + `')`},
+		{table: oidcProvidersTable, condition: `"people" = '` + oidcPeopleAnyone + `'`},
 		whole("leafen_server_identity"),
 		whole("leafen_server_tunnel"),
 		whole("leafen_server_administrator_addresses"),

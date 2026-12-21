@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type { CommentNotifications, CommentNotificationsChange } from "./commentsWire.generated";
+import type { EditNotifications, EditNotificationsChange } from "./editNotificationsWire.generated";
 import { t, type MessageKey } from "./i18n";
 import { refusalOf, saidOf } from "./refusals";
 import { answerOf } from "./wopi";
@@ -18,15 +20,21 @@ const levels: [Level, MessageKey, MessageKey][] = [
 ];
 const editLevels: [Edits, MessageKey, MessageKey][] = [["changes", "notices.changes", "notices.changesWhat"], ["none", "notices.none", "notices.editsNoneWhat"]];
 
+/** A choice of the person's on a file: of its comments (commentNotifications), or of its edits (editNotifications). */
+type Choice = CommentNotifications | EditNotifications;
+
 /** What the drive answers for a choice of the person's on a file. */
-export async function levelAt(at: string): Promise<string> {
+export async function levelAt(at: string): Promise<Choice["level"]> {
   const answer = await fetchSignedIn(at);
   if (!answer.ok) throw await refusalOf(answer);
-  return ((await answer.json()) as { level: string }).level;
+  return ((await answer.json()) as Choice).level;
 }
 /** Keeps a choice of the person's on a file in the drive. */
-export const keepLevel = (at: string, level: string) =>
-  fetchSignedIn(at, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level }) }).then((answer) => answerOf(answer));
+export const keepLevel = (at: string, level: Choice["level"]) =>
+  fetchSignedIn(at, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ level } satisfies CommentNotificationsChange | EditNotificationsChange),
+  }).then((answer) => answerOf(answer));
 
 export function NotificationSettings({ fileId, edits = false, onClose, onFailed }: {
   fileId: string;

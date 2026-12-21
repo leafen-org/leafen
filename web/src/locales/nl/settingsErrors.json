@@ -11,6 +11,7 @@
   "unreachableSave": "Kon de wijziging niet opslaan: de server kan niet worden bereikt.",
   "backend": {
     "groupNameTaken": "Er bestaat al een groep met deze naam.",
+    "groupCompanyKept": "Dit is een bedrijfsgroep die wordt beheerd door de directory van het bedrijf of door een serverbeheerder. De groep kan niet in een workspace worden gewijzigd.",
     "workspaceAdminRequired": "Toegang als workspace-beheerder is vereist.",
     "workspaceOwnerRequired": "Toegang als workspace-eigenaar is vereist.",
     "onlyOwnersAssignAdmin": "Alleen workspace-eigenaren kunnen de beheerdersrol toewijzen.",

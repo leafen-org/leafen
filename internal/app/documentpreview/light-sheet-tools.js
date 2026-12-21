@@ -70,3 +70,19 @@ export function rowsOf(XLSX, ws) {
     return cell.t === "n" || cell.t === "b" ? cell.v : words(cell);
   }));
 }
+
+// wordsIn is the cells whose words hold the ones looked for, whatever their letters' case, a row after another: where
+// each is and what it says. A hidden row's or column's aren't among them, nor one under a merged cell (`covered`).
+export function wordsIn(ws, covered, wanted) {
+  const words = wanted.toLowerCase();
+  const found = [];
+  if (words) (ws["!data"] ?? []).forEach((row, r) => {
+    if (!row || ws["!rows"]?.[r]?.hidden) return;
+    row.forEach((value, c) => {
+      if (!value || value.t === "z" || covered.has(`${r},${c}`) || ws["!cols"]?.[c]?.hidden) return;
+      const text = value.w ?? (value.v == null ? "" : String(value.v));
+      if (text.toLowerCase().includes(words)) found.push({ r, c, text });
+    });
+  });
+  return found;
+}

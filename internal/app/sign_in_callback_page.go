@@ -33,6 +33,12 @@ type signInCallbackPage struct {
 	Code, Call string
 }
 
+// canceled answers someone who pressed Cancel as they were asked whose it was.
+func (page signInCallbackPage) canceled(event *core.RequestEvent) error {
+	page.Done = [2]string{"Nothing was connected.", "연결하지 않았습니다."}
+	return page.write(event, true)
+}
+
 func (page signInCallbackPage) write(event *core.RequestEvent, ok bool) error {
 	language := 0
 	if strings.HasPrefix(strings.ToLower(event.Request.Header.Get("Accept-Language")), "ko") {

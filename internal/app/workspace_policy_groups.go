@@ -1,9 +1,8 @@
 package app
 
 import (
-	"encoding/base64"
 	"encoding/json"
-	"strings"
+	"errors"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -69,7 +68,9 @@ func requireWorkspacePolicy(
 					ON [[membership]].[[id]] = [[member]].[[organization_member_id]]
 				WHERE [[membership]].[[user]] = {:userId} AND [[membership]].[[status]] = {:active}
 					AND [[member]].[[group_id]] IN (SELECT [[value]] FROM json_each({:groups})))
-		`).Bind(dbx.Params{"userId": principalID, "active": organizationMemberStatusActive, "groups": string(encoded)}).
+				OR EXISTS (SELECT 1 FROM (` + workspaceGroupsOfSQL("{:workspaceId}", "{:userId}") + `) [[theirs]]
+					WHERE [[theirs]].[[group_id]] IN (SELECT [[value]] FROM json_each({:groups})))
+		`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": principalID, "active": organizationMemberStatusActive, "groups": string(encoded)}).
 			Row(&member); err != nil {
 			return err
 		}
@@ -81,40 +82,20 @@ func requireWorkspacePolicy(
 }
 
 // workspacePolicyGroupChoices are a window of the groups of the workspace's
-// organization a policy may name, by name from the cursor, and where the
-// next window starts ("" at the end).
+// organization a policy may name, the company's groups its people are on
+// among them, by name from the cursor, and where the next window starts (""
+// at the end).
 func workspacePolicyGroupChoices(app core.App, organizationID, cursor string) ([]workspacePolicyGroup, string, error) {
-	afterName, afterID := "", ""
-	if cursor = strings.TrimSpace(cursor); cursor != "" {
-		decoded, err := base64.RawURLEncoding.DecodeString(cursor)
-		name, id, found := strings.Cut(string(decoded), "\x00")
-		if err != nil || !found || id == "" {
-			return nil, "", errWorkspaceConnectionPolicyInvalid
-		}
-		afterName, afterID = name, id
+	rows, next, err := organizationGroupWindow(app, organizationID, cursor, workspacePolicyGroupWindow)
+	if errors.Is(err, errAppGroupCursorInvalid) {
+		return nil, "", errWorkspaceConnectionPolicyInvalid
 	}
-	rows := []struct {
-		workspacePolicyGroup
-		Key string `db:"normalized_name"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[name]], [[normalized_name]] FROM {{leafen_organization_groups}}
-		WHERE [[organization_id]] = {:organizationId} AND ([[normalized_name]], [[id]]) > ({:afterName}, {:afterID})
-		ORDER BY [[normalized_name]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"organizationId": organizationID, "afterName": afterName, "afterID": afterID, "limit": workspacePolicyGroupWindow + 1,
-	}).All(&rows); err != nil {
+	if err != nil {
 		return nil, "", err
-	}
-	next := ""
-	if len(rows) > workspacePolicyGroupWindow {
-		rows = rows[:workspacePolicyGroupWindow]
-		last := rows[len(rows)-1]
-		next = base64.RawURLEncoding.EncodeToString([]byte(last.Key + "\x00" + last.ID))
 	}
 	groups := make([]workspacePolicyGroup, len(rows))
 	for index, row := range rows {
-		groups[index] = row.workspacePolicyGroup
+		groups[index] = workspacePolicyGroup{ID: row.ID, Name: row.Name}
 	}
 	return groups, next, nil
 }
@@ -122,20 +103,5 @@ func workspacePolicyGroupChoices(app core.App, organizationID, cursor string) ([
 // validWorkspacePolicyGroups holds named groups to the organization's.
 func validWorkspacePolicyGroups(app core.App, organizationID string, groups []string) (bool, error) {
 	// Each named group is found by its id, however many the organization has.
-	distinct := map[string]struct{}{}
-	for _, group := range groups {
-		distinct[group] = struct{}{}
-	}
-	encoded, err := json.Marshal(groups)
-	if err != nil {
-		return false, err
-	}
-	var found int
-	if err := app.DB().NewQuery(`
-		SELECT COUNT(DISTINCT [[id]]) FROM {{leafen_organization_groups}}
-		WHERE [[organization_id]] = {:organizationId} AND [[id]] IN (SELECT [[value]] FROM json_each({:groups}))
-	`).Bind(dbx.Params{"organizationId": organizationID, "groups": string(encoded)}).Row(&found); err != nil {
-		return false, err
-	}
-	return found == len(distinct), nil
+	return organizationHasGroups(app, organizationID, groups)
 }

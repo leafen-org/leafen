@@ -50,6 +50,8 @@ type samlResponseContext struct {
 	RelayState   string
 	AppReturn    string
 	AppChallenge string
+	// Back is where the response came, the address the request named.
+	Back         string
 	IDPInitiated bool
 }
 
@@ -134,6 +136,10 @@ func acceptSAMLAssertion(
 	completionCode, err := leafen.NewAuthProviderToken("lsc_", 32)
 	if err != nil {
 		return "", "", err
+	}
+	// A login a browser started is for that browser (internal/app/sign_in_returned.go).
+	if responseContext.RequestID != "" && responseContext.AppReturn == "" {
+		completionCode = leafen.LoginCodeFor(completionCode, responseContext.Back, responseContext.RequestID)
 	}
 	completionHash := leafen.HashAuthProviderToken(completionCode)
 	relayState, err := validateSAMLRelayState(responseContext.RelayState)

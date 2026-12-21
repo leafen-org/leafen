@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -79,19 +80,27 @@ type authProviderExchangeOutcome struct {
 // address it proved is held unproven by holderID: logging in to that account
 // always, a new account where the server's sign-up admits one for the
 // address, as on a first sign-in (findOrCreateAuthProviderUser).
-func authProviderChoiceFor(app core.App, codeHash, provider string, claims authProviderClaims, holderID string, expiresAt int64, asked serviceInvitationsAsked) (*authProviderChoice, error) {
-	admitted, err := signupAddressAdmitted(app, claims.Email, asked)
+func authProviderChoiceFor(
+	app core.App,
+	codeHash, provider string,
+	connection *storedOIDCProvider,
+	claims authProviderClaims,
+	holderID string,
+	expiresAt int64,
+	asked serviceInvitationsAsked,
+) (*authProviderChoice, error) {
+	onDomain, err := requireProvenLoginEmail(app, connection, claims)
 	if err != nil {
 		return nil, err
 	}
-	_, err = authorizeSelfServiceAccountCreation(app, providerSignupAdmission(claims, admitted, asked))
+	err = authorizeProviderNewcomer(app, connection, claims, onDomain, asked)
 	if err != nil && !errors.Is(err, errSignupRestricted) && !errors.Is(err, errInvitationServiceAway) {
 		return nil, err
 	}
 	return &authProviderChoice{
 		CodeHash: codeHash, HolderID: holderID, Email: claims.Email, Name: claims.Name,
 		Provider: provider, Issuer: claims.Issuer, Subject: claims.Subject,
-		Account: true, NewAccount: err == nil, ExpiresAt: expiresAt,
+		Account: true, NewAccount: err == nil, Claims: keptLoginClaims(claims), ExpiresAt: expiresAt,
 	}, nil
 }
 
@@ -107,31 +116,45 @@ func settleAuthProviderChoice(app core.App, codeHash string, exchange *storedAut
 		}
 		return false, err
 	}
-	claims := authProviderClaims{Issuer: choice.Issuer, Subject: choice.Subject, Email: choice.Email, EmailVerified: true, Name: choice.Name}
-	switch ask.Choice {
-	case "":
+	if ask.Choice == "" {
 		answer := choice.answer()
 		outcome.Choice = &answer
 		return true, nil
+	}
+	// The provider proved the address as it signed in, or no choice waits.
+	claims := authProviderClaims{Issuer: choice.Issuer, Subject: choice.Subject, Email: choice.Email, EmailVerified: true,
+		Name: choice.Name, Raw: readKeptLoginClaims(choice.Claims)}
+	connection, err := connectionOfLogin(app, choice.Provider)
+	if err != nil {
+		return false, refusedUnlessStorage(errAuthProviderExchangeInvalid, err)
+	}
+	now := time.Now().UTC()
+	switch ask.Choice {
 	case authProviderChoiceAccount:
 		if err := takeHeldAccount(app, choice, ask.SignedIn); err != nil {
 			return false, err
 		}
 		outcome.Joined = true
-		return false, createAuthProviderExternalIdentity(app, choice.Provider, claims, ask.SignedIn)
+		if err := createAuthProviderExternalIdentity(app, choice.Provider, claims, ask.SignedIn, true); err != nil {
+			return false, err
+		}
+		return false, followConnectionLogin(app, connection, ask.SignedIn, claims, now)
 	case authProviderChoiceNewAccount:
 		if err := freeAddressForNewAccount(app, choice); err != nil {
 			return false, err
 		}
 		// The sign-up policy refuses as on a first sign-in; an address held
 		// again meanwhile refuses the choice as a stale one.
-		user, err := findOrCreateAuthProviderUser(app, claims, ask.NewPassword, ask.Asked)
+		user, err := findOrCreateAuthProviderUser(app, connection, claims, ask.NewPassword, ask.Asked)
 		if errors.Is(err, errAddressHeldUnproven) {
 			return false, errAuthProviderExchangeInvalid
 		} else if err != nil {
 			return false, err
 		}
-		if err := createAuthProviderExternalIdentity(app, choice.Provider, claims, user); err != nil {
+		if err := createAuthProviderExternalIdentity(app, choice.Provider, claims, user, true); err != nil {
+			return false, err
+		}
+		if err := followConnectionLogin(app, connection, user, claims, now); err != nil {
 			return false, err
 		}
 		if _, err := app.DB().NewQuery(`UPDATE {{leafen_auth_provider_exchanges}} SET [[user_id]] = {:userId} WHERE [[id]] = {:id}`).

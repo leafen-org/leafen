@@ -97,6 +97,10 @@ func beginEnterpriseSCIMGroupOperation(
 			return err
 		}
 		if currentPayloadHash == payloadHash {
+			// The same list again: the directory matched the group now.
+			if err := leafen.CompanyGroupsSynced(txApp, []string{groupID}, nil, now); err != nil {
+				return err
+			}
 			operationID, err = findCompletedSCIMGroupOperation(
 				txApp, connectionID, groupID, payloadHash,
 			)
@@ -149,12 +153,7 @@ func prepareSCIMGroupMutation(
 	now int64,
 ) (int, string, error) {
 	if create {
-		_, err := app.DB().Insert(leafen.CompanyGroupsTable, dbx.Params{
-			"id": groupID, "connection_id": connectionID, "source": leafen.CompanyGroupSourceSCIM,
-			"display_name": payload.DisplayName, "normalized_name": normalizeSCIMGroupName(payload.DisplayName),
-			"external_id": payload.ExternalID, "active_generation": 0, "current_payload_hash": "",
-			"deleted_at": 0, "created_by": "", "created_at": now, "updated_at": now,
-		}).Execute()
+		generation, err := makeSCIMGroup(app, connectionID, groupID, payload, now)
 		if err != nil {
 			return 0, "", err
 		}
@@ -162,7 +161,7 @@ func prepareSCIMGroupMutation(
 			context.Background(), app, connectionID, groupID,
 			payload.ExternalID, payload.ExternalID, false,
 		)
-		return 0, "", err
+		return generation, "", err
 	}
 	var activeGeneration int
 	var currentPayloadHash string

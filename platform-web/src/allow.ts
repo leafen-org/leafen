@@ -1,7 +1,9 @@
 // A person lets an app use the server's services as them, the first time
 // they open it, on this page rather than in the app's own screen: what it
 // asks for stands here, and nothing of the app runs until they chose. They
-// take it back from the bar whenever they like.
+// take it back whenever they like in the window of what it may do, which the
+// menu of the app's icon on the start screen opens over the app's page
+// (shared-web appMayDo.ts), beside its notices and what it does at set times.
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { element, refusalOf, Refused, unsaid } from "./parts";
@@ -51,15 +53,15 @@ function choices(text: ReturnType<typeof wordsIn<"allow">>, made: { label: strin
   return acts;
 }
 
-/** Asks the person, where they haven't said yet, before the app opens. */
-export function askFirst(app: Asking, place: HTMLElement, session: Session, language: string): Promise<void> {
-  if (asked(app).length === 0 || app.allowed || window.sessionStorage.getItem(laterKey(app))) return Promise.resolve();
+/** Asks the person, where they haven't said yet, before the app opens; answers whether it asked. */
+export function askFirst(app: Asking, place: HTMLElement, session: Session, language: string): Promise<boolean> {
+  if (asked(app).length === 0 || app.allowed || window.sessionStorage.getItem(laterKey(app))) return Promise.resolve(false);
   const text = wordsIn(language, "allow");
   return new Promise((opened) => {
     const card = element("section", undefined, "card asking");
     card.append(element("h2", withApp(text.title, app.name)), useLines(asked(app), language), ...unreviewed(app, text), element("p", text.note), element("p", text.back, "muted"), choices(text, [
-      { label: text.allow, first: true, run: async () => { await tell(app, session, true); opened(); } },
-      { label: text.without, run: () => { window.sessionStorage.setItem(laterKey(app), "1"); opened(); } },
+      { label: text.allow, first: true, run: async () => { await tell(app, session, true); opened(true); } },
+      { label: text.without, run: () => { window.sessionStorage.setItem(laterKey(app), "1"); opened(true); } },
     ]));
     place.replaceChildren(card);
   });
@@ -83,31 +85,32 @@ function switchLine(label: string, state: { on: boolean }, sent: (on: boolean) =
   return line;
 }
 
-/** The bar's button that shows what the app may do, and lets it or takes it back. */
-export function allowedButton(app: Asking, session: Session, language: string): HTMLElement | undefined {
-  if (asked(app).length === 0 && !app.notices?.sends && !app.schedules?.length) return undefined;
+/**
+ * Opens the window of what the app may do as its person, over its page: what
+ * it uses, to let or take back, its notices and what it does at set times,
+ * each a switch of their own. Closed, the focus goes back to `back`, else to
+ * the page.
+ */
+export function showMayDo(app: Asking, session: Session, language: string, back?: HTMLElement): void {
   const text = wordsIn(language, "allow");
-  const button = element("button", text.button, "allowed");
-  button.type = "button";
-  button.addEventListener("click", () => {
-    // The browser's own dialog: the page under it waits, and Escape closes it.
-    const card = element("dialog", undefined, "card window");
-    card.setAttribute("aria-label", text.button);
-    const draw = () => {
-      const uses = asked(app).length > 0;
-      card.replaceChildren(element("h2", !uses ? app.name : app.allowed ? withApp(text.held, app.name) : withApp(text.title, app.name)),
-        ...(uses ? [useLines(asked(app), language), ...unreviewed(app, text), element("p", text.note)] : []), ...(uses && !app.allowed ? [element("p", text.ended, "muted")] : []),
-        ...(app.schedules?.length ? [element("strong", text.schedules), ...app.schedules.map((each) => switchLine(each.name, each, (on) => ({ path: "schedules", body: { key: each.key, on } }), app, session))] : []),
-        ...(app.notices?.sends ? [switchLine(text.notices, app.notices, (on) => ({ path: "notices", body: { on } }), app, session)] : []), choices(text, [
-          ...(uses ? [{ label: app.allowed ? text.end : text.allowOnly, first: !app.allowed, run: async () => { await tell(app, session, !app.allowed); draw(); } }] : []),
-          { label: text.close, run: () => card.close() },
-        ]));
-      card.querySelector("button")?.focus();
-    };
-    card.addEventListener("close", () => { card.remove(); button.focus(); });
-    document.body.append(card);
-    draw();
-    card.showModal();
-  });
-  return button;
+  // The browser's own dialog: the page under it waits, and Escape closes it.
+  const card = element("dialog", undefined, "card window");
+  card.setAttribute("aria-label", text.button);
+  const draw = () => {
+    const uses = asked(app).length > 0;
+    const nothing = !uses && !app.notices?.sends && !app.schedules?.length;
+    card.replaceChildren(element("h2", !uses ? app.name : app.allowed ? withApp(text.held, app.name) : withApp(text.title, app.name)),
+      ...(uses ? [useLines(asked(app), language), ...unreviewed(app, text), element("p", text.note)] : []), ...(uses && !app.allowed ? [element("p", text.ended, "muted")] : []),
+      ...(nothing ? [element("p", text.nothing)] : []),
+      ...(app.schedules?.length ? [element("strong", text.schedules), ...app.schedules.map((each) => switchLine(each.name, each, (on) => ({ path: "schedules", body: { key: each.key, on } }), app, session))] : []),
+      ...(app.notices?.sends ? [switchLine(text.notices, app.notices, (on) => ({ path: "notices", body: { on } }), app, session)] : []), choices(text, [
+        ...(uses ? [{ label: app.allowed ? text.end : text.allowOnly, first: !app.allowed, run: async () => { await tell(app, session, !app.allowed); draw(); } }] : []),
+        { label: text.close, run: () => card.close() },
+      ]));
+    card.querySelector("button")?.focus();
+  };
+  card.addEventListener("close", () => { card.remove(); back?.focus(); });
+  document.body.append(card);
+  draw();
+  card.showModal();
 }

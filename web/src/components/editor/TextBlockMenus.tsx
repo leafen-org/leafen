@@ -7,11 +7,24 @@ import { MentionMenu, type MentionPick } from "./MentionMenu";
 import { showTodoMenuPreview, todoMenuPreviewOf, type TodoMenuTask } from "./todoTask";
 import { SlashMenu, type SlashMenuAnchor, type SlashPageIn } from "./SlashMenu";
 import type { SlashMadeHere } from "./slashMadeHere";
+import { keyboardAnew } from "../../../../shared-web/src/keyboardAnew";
 
 const slashBounds = {
   // Whatever is typed after "/" is searched (no length the menu stops at).
   search: { maxQueryCharacters: Number.MAX_SAFE_INTEGER, maxQueryTokens: Number.MAX_SAFE_INTEGER },
 };
+
+/**
+ * A pick that changed the line, the phone's keyboard told of it (keyboardAnew.ts) once the line has the caret again:
+ * else its next Korean letter went on the syllable typed before the menu opened, and what it wrote that over took the
+ * line's words with it.
+ */
+function told<A extends unknown[]>(pick: (...args: A) => void): (...args: A) => void {
+  return (...args) => {
+    pick(...args);
+    requestAnimationFrame(() => keyboardAnew(document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  };
+}
 
 export type TextInlineMenu = {
   kind: "slash" | "mention" | "page-link" | "emoji" | "pasted-url";
@@ -81,6 +94,9 @@ export function TextBlockMenus({
 }) {
   // A pasted link's menu belongs to the text block.
   if (!menu || menu.kind === "pasted-url") return null;
+  const [pickMention, pickBlock] = [told(onPickMention), told(onPickBlock)];
+  const pickEmoji = onPickEmoji && told(onPickEmoji), inline = onInline && told(onInline);
+  const pickCustom = customEmoji && told(customEmoji.onPick);
   if (menu.kind === "slash") {
     return (
       <SlashMenu
@@ -96,19 +112,19 @@ export function TextBlockMenus({
         onClose={onClose}
         onPick={(definition: BlockDef) => {
           if (definition.inline) {
-            if (onInline) onInline(definition.inline);
+            if (inline) inline(definition.inline);
             else onClose();
             return;
           }
-          onPickBlock(definition);
+          pickBlock(definition);
           onClose();
         }}
       />
     );
   }
   if (menu.kind === "emoji") {
-    return onPickEmoji ? <InlineEmojiMenu anchor={menu.anchor} query={menu.query} onPick={onPickEmoji} onClose={onClose}
-      custom={customEmoji ? { workspaceId: customEmoji.workspaceId, pageId, onPick: customEmoji.onPick, onHold: customEmoji.onHold } : undefined} /> : null;
+    return pickEmoji ? <InlineEmojiMenu anchor={menu.anchor} query={menu.query} onPick={pickEmoji} onClose={onClose}
+      custom={customEmoji && pickCustom ? { workspaceId: customEmoji.workspaceId, pageId, onPick: pickCustom, onHold: customEmoji.onHold } : undefined} /> : null;
   }
   if (!mentionSnapshot) return null;
   return (
@@ -126,7 +142,7 @@ export function TextBlockMenus({
       snapshot={mentionSnapshot}
       task={menu.kind === "mention" ? task : undefined}
       onActive={task && menu.kind === "mention" ? (item) => showTodoMenuPreview(todoMenuPreviewOf(blockId, item)) : undefined}
-      onPick={onPickMention}
+      onPick={pickMention}
       onClose={onClose}
       docked
     />

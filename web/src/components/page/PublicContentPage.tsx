@@ -9,6 +9,7 @@ import { inlineDatabaseFullPage, inlineDatabasePageView } from "@/lib/inlineData
 import { StructuredEditor } from "@/StructuredEditor";
 import type { PublicContentPageDocument } from "@/lib/publicContentDocument";
 import type { PublicContentPageSummary } from "@/publicContentWire.generated";
+import { LinkMentionIconStyles } from "../editor/LinkMentionIconStyles";
 import { PublicMentionIconStyles } from "../editor/PublicMentionIconStyles";
 import { PublicMentionPreview } from "../editor/PublicMentionPreview";
 import { PageView } from "./PageView";
@@ -149,6 +150,7 @@ export function PublicContentPage({
     </PageView>
     {pages ? (
       <>
+        <LinkMentionIconStyles />
         <PublicMentionIconStyles workspaceId={document.page.workspaceId} listed={pages} />
         <PublicMentionPreview pages={pages} workspaceId={document.page.workspaceId} />
       </>

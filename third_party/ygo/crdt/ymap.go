@@ -191,10 +191,13 @@ func (m *YMap) Set(txn *Transaction, key string, value any) {
 		if !exists {
 			m.prelimKeys = append(m.prelimKeys, key)
 		}
-		if exists && old != value {
-			// Overwriting displaces the previous value: if it was a staged
-			// handle, it leaves this map and becomes re-stageable.
-			releaseStaged(old)
+		if st, ok := old.(sharedType); ok && st != value {
+			// Overwriting displaces a staged handle: it leaves this map and
+			// becomes re-stageable. This is an identity test, not attrEqual:
+			// deep equality calls two distinct empty handles equal and would
+			// skip the release. Only a handle is compared, as a map or slice
+			// value would make != panic.
+			releaseStaged(st)
 		}
 		if m.prelim == nil {
 			m.prelim = make(map[string]any)
@@ -285,7 +288,7 @@ func (m *YMap) Get(key string) (any, bool) {
 	// nested Y.Text/Y.Map/Y.Array reads back as (nil, false) even though the
 	// type is fully materialised and reachable via ToJSON.
 	if ct, ok := item.Content.(*ContentType); ok {
-		return ct.Type.owner, ct.Type.owner != nil
+		return readOwner(ct.Type.owner), ct.Type.owner != nil
 	}
 	return lastPlainVal(item.Content)
 }

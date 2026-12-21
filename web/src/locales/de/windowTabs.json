@@ -1,0 +1,47 @@
+{
+  "tabs": "Tabs",
+  "home": "Home",
+  "newTab": "Neuer Tab",
+  "allTabs": "Alle Tabs",
+  "find": "Tab suchen",
+  "noneFound": "Keine Treffer",
+  "pin": "Anheften",
+  "unpin": "Lösen",
+  "duplicate": "Duplizieren",
+  "openOnWeb": "Im Web öffnen",
+  "close": "Schließen",
+  "closeOthers": "Andere Tabs schließen",
+  "reopen": "Tab erneut öffnen",
+  "closeName": "{{name}} schließen",
+  "menuOf": "Menü des Tabs {{name}}",
+  "pinnedName": "{{name}}, angeheftet",
+  "saving": "Wird gespeichert",
+  "unread_one": "{{count}} ungelesen",
+  "unread_other": "{{count}} ungelesen",
+  "offline": "Offline · Was du geschrieben hast, ist auf diesem Computer",
+  "failed": "Verbindung zum Server nicht möglich",
+  "again": "Erneut versuchen",
+  "asks": {
+    "keep": "Geöffnet lassen",
+    "call": {
+      "title": "Du bist in einem Anruf",
+      "detail": "Wenn du den Tab schließt, endet der Anruf.",
+      "close": "Beenden und schließen"
+    },
+    "upload": {
+      "title": "Dateien werden noch hochgeladen",
+      "detail": "Der Rest wird nicht hochgeladen.",
+      "close": "Stoppen und schließen"
+    },
+    "unsaved": {
+      "title": "Hier ist etwas nicht gespeichert",
+      "detail": "Es geht verloren, wenn du den Tab schließt.",
+      "close": "Verwerfen und schließen"
+    },
+    "ending": {
+      "title": "Hier ist etwas nicht gespeichert",
+      "detail": "Es geht verloren, wenn du die App beendest.",
+      "close": "Verwerfen und beenden"
+    }
+  }
+}

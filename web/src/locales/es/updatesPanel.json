@@ -181,6 +181,9 @@
     "acknowledge": "Confirmar",
     "deadlineAcknowledged": "Confirmado",
     "acknowledgeFailed": "No se pudo confirmar. Inténtalo de nuevo.",
+    "appCallsLost_one": "{{count}} llamada sin ejecutar",
+    "appCallsLost_many": "{{count}} llamadas sin ejecutar",
+    "appCallsLost_other": "{{count}} llamadas sin ejecutar",
     "addressFixes": "Tu sesión sigue activa. Actualiza a la nueva dirección: {{list}}",
     "quickAddressCut": "Lo que queda desconectado: los dispositivos y teléfonos con sesión iniciada en la dirección anterior, las invitaciones y los enlaces de páginas enviados con ella, y los agentes externos. Envía a las personas la nueva dirección y, a quienes no tengan contraseña, un código de dispositivo desde Servidor → Usuarios; los agentes se vuelven a conectar. La dirección fija elegida en Servidor → Acceso desde fuera se mantiene igual entre reinicios.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "El inicio de sesión con <page>{{title}}</page> requiere que se agregue el nuevo URI de redireccionamiento del servidor en el proveedor: hasta entonces, los inicios de sesión pasan por la dirección anterior",
       "appRevoked": "La app <page>{{title}}</page> fue revocada por su catálogo y se detuvo",
       "appStopped": "La app <page>{{title}}</page> siguió superando su presupuesto y se detuvo",
+      "appCallsLost": "<page>{{title}}</page> estuvo detenida durante una semana, por lo que las llamadas de webhook que había recibido nunca se ejecutaron y se eliminaron",
       "appNotice": "La app <page>{{title}}</page> te envió un aviso",
       "system": "<page>{{title}}</page>",
       "appRequest": "Alguien solicitó la app <page>{{title}}</page>",

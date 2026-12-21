@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AddressPicture } from "@/components/AddressPicture";
 import { LinkIcon } from "@/icons/leafen";
 import { hoverCardAnchor, listenHoverCardKeys } from "@/lib/hoverCard";
 import { placeAround, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
@@ -92,7 +93,7 @@ export function ButtonLinkPreview({ session }: { session: Session }) {
         {facts.title ? <div className={styles.title}>{facts.title}</div> : null}
         {facts.description ? <div className={styles.description}>{facts.description}</div> : null}
         <div className={styles.site}>
-          {facts.iconUrl ? <img className={styles.siteIcon} src={facts.iconUrl} alt="" draggable={false} />
+          {facts.iconUrl ? <AddressPicture className={styles.siteIcon} src={facts.iconUrl} alt="" draggable={false} />
             : <LinkIcon size="small" className={styles.siteLink} aria-hidden="true" />}
           <span className={styles.host}>{hostOf(url)}</span>
         </div>

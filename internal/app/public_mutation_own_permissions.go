@@ -12,7 +12,8 @@ import (
 // workspace's, which its general access says, nor one no wider than what a
 // page above gives the same one (ownShareCoveredSQL), which the window lists
 // under that page. A read of one person's or address's lines (read.Of) lists
-// theirs alone, by the page's one share for each.
+// theirs alone, by whichever name the page has them: a share given to one by
+// another name changes the one they have (storedSharePrincipal).
 func populatePublicMutationOwnPermissions(
 	ctx context.Context, app core.App, authorization pageAuthorization, state *publicMutationState, read shareWindowRead,
 ) error {
@@ -22,16 +23,24 @@ func populatePublicMutationOwnPermissions(
 	if err != nil {
 		return err
 	}
-	// An address is compared as a share's address is (pageShareStoredPrincipal):
+	// An address is compared as a share's address is (storedSharePrincipal):
 	// one kept before addresses were lowered is still theirs.
-	index, of := "idx_leafen_page_permissions_roster", ""
-	switch read.Of.Type {
-	case publicMutationPrincipalUser:
-		index = "idx_leafen_page_permissions_page_principal"
-		of = ` AND [[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:ofId}`
-	case publicMutationPrincipalEmail:
-		index = "idx_leafen_page_permissions_email_address"
-		of = ` AND [[permission]].[[principal_type]]='email' AND lower(trim([[permission]].[[principal_id]]))={:ofId}`
+	index, of, person, address := "INDEXED BY [[idx_leafen_page_permissions_roster]]", "", "", ""
+	if read.Of.Type != "" {
+		if person, err = sharedPerson(app, state.WorkspaceID, read.Of.Type, read.Of.ID); err != nil {
+			return err
+		}
+		if read.Of.Type == publicMutationPrincipalEmail {
+			address = read.Of.ID
+		}
+		index = ""
+		of = ` AND [[permission]].[[id]] IN (
+			SELECT [[id]] FROM {{leafen_page_permissions}} INDEXED BY [[idx_leafen_page_permissions_page_principal]]
+			WHERE [[page_id]]={:pageId} AND [[principal_type]]='user' AND [[principal_id]]={:ofPerson}
+			UNION ALL SELECT [[id]] FROM {{leafen_page_permissions}}
+			WHERE [[page_id]]={:pageId} AND [[principal_type]]='email' AND lower(trim([[principal_id]]))={:ofAddress}
+			UNION ALL SELECT [[share]].[[id]] FROM {{leafen_page_permissions}} [[share]]
+			WHERE [[share]].[[page_id]]={:pageId} AND [[share]].[[principal_type]]='email' AND ` + accountShareEmailSQL("[[share]]", "ofPerson") + `)`
 	}
 	above, err := publicMutationSharesAbove(app, state.WorkspaceID, state.PageID)
 	if err != nil {
@@ -61,7 +70,7 @@ func populatePublicMutationOwnPermissions(
 				FROM {{leafen_page_invite_emails}} [[mail]] WHERE [[mail]].[[share_id]]=[[permission]].[[id]]), '') ELSE '' END AS [[invite_mail]],
 			COALESCE((SELECT [[next_attempt_at]] FROM {{leafen_page_invite_emails}}
 				WHERE [[share_id]]=[[permission]].[[id]] AND [[invited]].[[id]] IS NULL AND ` + inviteMailWaitingSQL("status", "error_code") + `), 0) AS [[mail_waits_until]]
-		FROM {{leafen_page_permissions}} [[permission]] INDEXED BY [[` + index + `]]
+		FROM {{leafen_page_permissions}} [[permission]] ` + index + `
 		` + publicMutationPrincipalJoinsSQL + `
 		WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[page_id]]={:pageId}` + of + `
 			AND [[permission]].[[principal_type]]!='workspace' AND NOT ` + ownShareCoveredSQL("[[permission]]") + `
@@ -70,7 +79,7 @@ func populatePublicMutationOwnPermissions(
 		ORDER BY [[permission]].[[created_at]],[[permission]].[[id]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(database.bind(dbx.Params{
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID, "pages": above, "ownerId": state.AccessOwner.PrincipalID,
-		"afterCreated": cursor.CreatedAt, "afterId": cursor.ID, "ofId": read.Of.ID,
+		"afterCreated": cursor.CreatedAt, "afterId": cursor.ID, "ofPerson": person, "ofAddress": address,
 		"limit": publicMutationPermissionWindow + 1,
 	})).All(&permissions)
 	if err != nil {

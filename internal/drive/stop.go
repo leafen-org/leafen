@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/drive/thumbs"
 )
 
 // The server's stop: the drive's requests under way that may write end
@@ -33,6 +34,10 @@ func (service *Service) close(ctx context.Context) error {
 // use takes the server's checks as its routes are made, for the file it has
 // open now.
 func (service *Service) use(checks account.Checks) {
+	// The pictures being drawn hold a share of the memory the server plans for.
+	if checks.Memory != nil {
+		thumbs.Plan(checks.Memory())
+	}
 	service.mu.Lock()
 	defer service.mu.Unlock()
 	service.checks, service.checked = checks, service.openings.Now()

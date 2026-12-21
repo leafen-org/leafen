@@ -422,9 +422,8 @@ func BenchmarkTwoPeerConvergence(b *testing.B) {
 // path in Item.integrate (issue #54-C). N peers each insert one element at
 // position 0 of an empty doc, so every item shares Origin=nil and OriginRight=nil
 // — the maximal-contention case. Converging all N updates into one doc forces
-// integrate to walk a conflict group that grows toward N, which is exactly where
-// the `conflicting` / `beforeOrigin` maps (item.go) are allocated and reset.
-// Measure this before deciding whether pooling those maps is worthwhile.
+// integrate to walk a conflict group that grows toward N, which is where the
+// conflict scan marks the items it passes (item.go).
 func BenchmarkConcurrentSamePositionInsert(b *testing.B) {
 	for _, peers := range []int{20, 100, 400} {
 		b.Run(fmt.Sprintf("peers=%d", peers), func(b *testing.B) {
@@ -477,11 +476,10 @@ func BenchmarkConcurrentSamePositionInsert(b *testing.B) {
 // inserting one character at a time at a random position, each in its own
 // transaction. Two things matter about this shape:
 //
-//   - One transaction per character means squashRuns (transaction.go) — which
-//     only merges items created within the SAME transaction — never collapses
-//     them back together, so the linked list stays genuinely fragmented into
-//     target separate Items. That is what makes a cold linear walk from
-//     t.start expensive.
+//   - No insert continues the previous one (fragmenter), so the
+//     transaction-end merge never joins two of them, and the linked list stays
+//     genuinely fragmented into target separate Items. That is what makes a
+//     cold linear walk from t.start expensive.
 //   - Every item has length exactly 1, so a later Insert at any position
 //     always lands ON an item boundary (leftNeighbourAt's offset is always
 //     == len) and never INSIDE the middle of a multi-character item. That
@@ -498,9 +496,9 @@ func BenchmarkConcurrentSamePositionInsert(b *testing.B) {
 func buildFragmentedTextDoc(target int, seed int64) (*Doc, *YText) {
 	doc := newTestDoc(1)
 	txt := doc.GetText("text")
-	rng := rand.New(rand.NewSource(seed))
+	nextPos := fragmenter(rand.New(rand.NewSource(seed)))
 	for i := 0; i < target; i++ {
-		pos := rng.Intn(txt.Len() + 1)
+		pos := nextPos(txt.Len() + 1)
 		doc.Transact(func(txn *Transaction) {
 			txt.Insert(txn, pos, "a", nil)
 		})
@@ -514,14 +512,29 @@ func buildFragmentedTextDoc(target int, seed int64) (*Doc, *YText) {
 func buildFragmentedArrayDoc(target int, seed int64) (*Doc, *YArray) {
 	doc := newTestDoc(1)
 	arr := doc.GetArray("arr")
-	rng := rand.New(rand.NewSource(seed))
+	nextPos := fragmenter(rand.New(rand.NewSource(seed)))
 	for i := 0; i < target; i++ {
-		pos := rng.Intn(arr.Len() + 1)
+		pos := nextPos(arr.Len() + 1)
 		doc.Transact(func(txn *Transaction) {
 			arr.Insert(txn, pos, []any{i})
 		})
 	}
 	return doc, arr
+}
+
+// fragmenter returns a source of random insert positions below n. An insert
+// directly after the previous one would continue that item and merge with it
+// at transaction end, so it goes before the previous one instead.
+func fragmenter(rng *rand.Rand) func(n int) int {
+	last := -2
+	return func(n int) int {
+		pos := rng.Intn(n)
+		if pos == last+1 {
+			pos = last
+		}
+		last = pos
+		return pos
+	}
 }
 
 // benchInsertRandom measures inserting a single character at a
@@ -1109,6 +1122,41 @@ func BenchmarkUndoManager_UndoMapClear(b *testing.B) {
 	}
 }
 
+// BenchmarkUndoManager_UndoInsertsThroughRedoneCopies undoes 1k one-element
+// inserts whose elements two earlier undos restored as one run each, so every
+// undo follows a redone chain into the middle of both copies.
+func BenchmarkUndoManager_UndoInsertsThroughRedoneCopies(b *testing.B) {
+	const n = 1_000
+	for range b.N {
+		b.StopTimer()
+		doc := New(WithClientID(1))
+		a := doc.GetArray("a")
+		um := NewUndoManager(doc, []SharedType{a})
+		step := func(fn func(*Transaction)) {
+			doc.Transact(fn)
+			um.StopCapturing()
+		}
+		step(func(txn *Transaction) { a.InsertType(txn, 0, NewArrayPrelim()) })
+		nested := a.Get(0).(*YArray)
+		for i := range n {
+			step(func(txn *Transaction) { nested.Insert(txn, i, []any{i}) })
+		}
+		for range 2 {
+			step(func(txn *Transaction) {
+				a.Delete(txn, 0, 1)
+				a.Insert(txn, 0, []any{-1})
+			})
+			um.Undo()
+		}
+		b.StartTimer()
+		for range n {
+			if !um.Undo() {
+				b.Fatal("nothing undone")
+			}
+		}
+	}
+}
+
 // buildScatteredFormattedText builds a text of n one-character items inserted
 // at seeded-random positions, so no two merge and a walk over it is O(n).
 func buildScatteredFormattedText(n int) (*Doc, *YText) {
@@ -1168,6 +1216,65 @@ func BenchmarkYText_InsertEmbedFormatted(b *testing.B) {
 					})
 					at++
 				}
+			})
+		}
+	}
+}
+
+// BenchmarkApplyUpdateV1_ConflictScan applies 200 items that each name the
+// first item of a 2,000-item list as their left origin and no right origin, so
+// each item's conflict scan passes the whole list.
+func BenchmarkApplyUpdateV1_ConflictScan(b *testing.B) { benchConflictScan(b, 2_000, 200) }
+
+// benchConflictScan applies originAtTheStart(n) to a fresh copy of
+// chainedList(l) on each iteration; loading the copy is not timed.
+func benchConflictScan(b *testing.B, l, n int) {
+	state := EncodeStateAsUpdateV1(chainedList(b, l), nil)
+	update := originAtTheStart(n)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		b.StopTimer()
+		doc := New()
+		if err := ApplyUpdateV1(doc, state, nil); err != nil {
+			b.Fatal(err)
+		}
+		b.StartTimer()
+		if err := ApplyUpdateV1(doc, update, nil); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// BenchmarkUndoManager_UndoRedo undoes and redoes the newest of depth stack
+// items, so the stack depth stays fixed.
+func BenchmarkUndoManager_UndoRedo(b *testing.B) {
+	for _, depth := range []int{100, 1_000, 10_000} {
+		b.Run(fmt.Sprintf("depth=%d", depth), func(b *testing.B) {
+			um := undoStackOfDepth(depth)
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				if !um.Undo() || !um.Redo() {
+					b.Fatal("nothing undone")
+				}
+			}
+		})
+	}
+}
+
+// BenchmarkUndoManager_CaptureMergedTyping types and backspaces 1,000 times
+// into one stack item, so each capture merges into a growing delete set.
+func BenchmarkUndoManager_CaptureMergedTyping(b *testing.B) {
+	b.ReportAllocs()
+	for range b.N {
+		doc := newTestDoc(1)
+		txt := doc.GetText("t")
+		NewUndoManager(doc, []SharedType{txt}, mergeWindow)
+		for range 1_000 {
+			doc.Transact(func(txn *Transaction) {
+				txt.Insert(txn, 0, "ab", nil)
+				txt.Delete(txn, 0, 1)
 			})
 		}
 	}

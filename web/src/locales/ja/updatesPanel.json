@@ -161,6 +161,7 @@
     "acknowledge": "承諾して機能を使用",
     "deadlineAcknowledged": "確認済み",
     "acknowledgeFailed": "確認できませんでした。もう一度お試しください。",
+    "appCallsLost_other": "{{count}}件の呼び出しが未実行",
     "addressFixes": "ログイン状態は維持されます。新しいアドレスに更新してください：{{list}}",
     "quickAddressCut": "切断されたもの：古いアドレスでログインしたデバイスやスマートフォン、そのアドレスで送った招待やページリンク、外部エージェント。新しいアドレスを関係者に送り、パスワードのない人にはサーバー → ユーザーでデバイスコードを発行してください。エージェントは再接続します。サーバー → 外部からのアクセスで選択した固定アドレスは、再起動しても変わりません。",
     "permissionRoles": {
@@ -267,6 +268,7 @@
       "signInReturn": "<page>{{title}}</page>でのログインには、サーバーの新しいリダイレクトURIをプロバイダー側で追加する必要があります。それまでは以前のアドレス経由でログインします",
       "appRevoked": "<page>{{title}}</page>はカタログによって取り消され、停止されました",
       "appStopped": "<page>{{title}}</page>は予算を繰り返し超過したため、停止されました",
+      "appCallsLost": "<page>{{title}}</page>は1週間停止していたため、受け取ったウェブフック呼び出しは実行されないまま削除されました",
       "appNotice": "<page>{{title}}</page>から通知が届きました",
       "system": "<page>{{title}}</page>",
       "appRequest": "誰かが<page>{{title}}</page>アプリをリクエストしました",

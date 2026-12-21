@@ -15,7 +15,7 @@
   left: 50%; /* physical: centred on its own box in either direction */
   /* Clear of the connection notice, and over a touch screen's editing tools or a soft keyboard at the foot of what shows (phoneToolsRoom.ts). */
   bottom: max(
-    var(--toast-stack-safe-bottom, calc(28px + var(--developer-bar-height, 0px) + env(safe-area-inset-bottom, 0px))),
+    var(--toast-stack-safe-bottom, calc(28px + var(--developer-bar-height, 0px) + var(--foot-bar-room, 0px) + env(safe-area-inset-bottom, 0px))),
     var(--phone-tools-room, 0px)
   );
   /* Ordinary feedback stays above page chrome but below the layers over the

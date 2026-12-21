@@ -20,6 +20,8 @@
     "moveToApplications": "Megjelent a Leafen {{version}}. A lemezképről vagy a letöltés helyéről megnyitott Leafen nem tudja magát frissíteni: mozgasd át az Alkalmazások mappába, és nyisd meg újra.",
     "insideZip": "Megjelent a Leafen {{version}}. A zipből megnyitott Leafen nem tudja magát frissíteni: csomagold ki a zipet, majd nyisd meg a Leafent a kicsomagolt mappából.",
     "folderLocked": "Megjelent a Leafen {{version}}. Ez a felhasználó nem tudja megváltoztatni azt a mappát, amelyben a Leafen van, ezért töltsd le az új verziót, és cseréld le a régit.",
+    "byHand": "Megjelent a Leafen {{version}}. Töltsd le a letöltési oldalról, és telepítsd.",
+    "byHandSecurity": "Megjelent a Leafen {{version}} biztonsági frissítés. Töltsd le a letöltési oldalról, és telepítsd.",
     "update": "Frissítés",
     "serverNewer": "Ez a szerver a Leafen {{version}} verzióját futtatja. Frissítsd az alkalmazást, hogy lépést tarts az új funkcióival és linkjeivel.",
     "serverNewerHere": "Ez a szerver a Leafen {{version}} verzióját futtatja, ami újabb ennél az alkalmazásnál. Az alkalmazás frissítése megnyithatja ezt a címet.",
@@ -48,7 +50,8 @@
         "otherServer": "A(z) {{host}} egy másik Leafen-szerver. Add meg ennek a szervernek az új címét.",
         "unproven": "A(z) {{host}} nem igazolta, hogy ez a szerver, ezért ez a lap semmit nem küldött oda. Ellenőrizd a címet egy adminisztrátorral.",
         "locked": "Az ezen az eszközön a jelmondatoddal zárolt változtatások nem tudnak veled átmenni ide: {{host}}. Ha magaddal vinnéd őket, előbb oldd fel a zárolást; ha nélkülük folytatnád, nyomd meg ismét.",
-        "services": "Az ebben a böngészőben offline módosított fájlok még nincsenek a kiszolgálón. Ezen a címen maradnak, és nem tudnak veled átmenni ide: {{host}}. Nyomd meg ismét, hogy nélkülük folytasd.",
+        "services": "Valami, amit ebben a böngészőben a Messengerben, a Drive-ban vagy az Office-ban hagytál, még nincs a szerveren. Ezen a címen marad, és nem tud veled együtt a(z) {{host}} címre átkerülni. Nyomd meg újra, hogy nélküle folytasd.",
+        "servicesUnknown": "A böngésző tárhelye nem válaszolt, ezért nem lehetett ellenőrizni, hogy a hírnökben, a meghajtóban vagy az Office-ban itt hagyott dolgok közül van-e olyan, ami még nincs a kiszolgálón. Az ilyen dolgok ezen a címen maradnak, és nem jöhetnek át a {{host}} címre. Nyomj rá újra, ha nélkülük akarsz továbbmenni.",
         "unsent": "A lap néhány módosítása még nem érte el a(z) {{host}} címet. Próbáld újra; addig ezek a lapon maradnak.",
         "failed": "Nem sikerült megnyitni ezt az oldalt a(z) {{host}} címen. Próbáld újra."
       }

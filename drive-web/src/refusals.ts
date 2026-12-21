@@ -11,6 +11,8 @@
 //   saidOf(error, { failedPrecondition: "admin.unit.notEmpty" })
 import { apiAnswered } from "@leafen/shared-web/apiAnswered";
 import { logFailure } from "@leafen/shared-web/failureLog";
+import { readShowingFileNames } from "@leafen/shared-web/fileNames";
+import type { ErrorBody } from "./errorsWire.generated";
 import { t, type MessageKey } from "./i18n";
 
 /** A refusal the API answered, in Google's error shape. */
@@ -44,6 +46,7 @@ const byReason: Record<string, MessageKey> = {
   reauth_required_final: "admin.reauth.finalNeeded",
   required: "refused.signIn",
   authError: "refused.signIn",
+  signInChanged: "refused.signInChanged",
   domainPolicy: "refused.policy",
   fileCreationDisabled: "refused.making",
   matterNotOpen: "vault.notOpen",
@@ -83,6 +86,7 @@ const byReason: Record<string, MessageKey> = {
   pdfUnreadable: "refused.pdfUnreadable",
   signingUnavailable: "refused.signingUnavailable",
   cannotDownloadFile: "refused.download",
+  archiveTooLarge: "refused.archiveTooLarge",
   previewProtected: "refused.protected",
   previewPending: "refused.previewPending",
   fileNotDownloadable: "refused.download",
@@ -122,9 +126,7 @@ const notReached = (response: Response) => new ApiError(0, "network", `Something
 export async function refusalOf(response: Response): Promise<ApiError> {
   // A refusal no one of the server's made says nothing of what the person may do; a fault says it is one, whoever's.
   if (response.status < 500 && !(await apiAnswered(response))) return notReached(response);
-  const body = (await response.json().catch(() => null)) as {
-    error?: { message?: string; errors?: { reason?: string; location?: string }[]; leafenDeletedForever?: boolean; leafenReauthAction?: string };
-  } | null;
+  const body = (await response.json().catch(() => null)) as { error?: Partial<ErrorBody> } | null;
   const error = body?.error;
   const about = (error?.errors ?? []).flatMap((each) => each.location ?? []);
   const reason = error?.errors?.[0]?.reason ?? "";
@@ -153,5 +155,17 @@ export async function answer<T>(response: Response): Promise<T> {
   if (!response.ok) throw await refusalOf(response);
   if (!(await apiAnswered(response))) throw notReached(response);
   const text = await response.text();
-  return (text ? JSON.parse(text) : {}) as T;
+  return (text ? readDriveAnswer(text) : {}) as T;
 }
+
+/**
+ * An answer's JSON, each item it tells of — any object with a name and a
+ * MIME type: a file, a folder, a version, an activity's item — named as its
+ * name shows (readShowingFileNames): a name kept before the rule every file
+ * name is kept by is shown and said by it too, wherever a screen takes it
+ * from.
+ */
+export function readDriveAnswer(text: string): unknown {
+  return readShowingFileNames(text, (one) => typeof one.mimeType === "string", DRIVE_FILE_NAMES);
+}
+const DRIVE_FILE_NAMES = ["name", "title", "originalFilename"] as const;

@@ -1,5 +1,6 @@
 // The two dialogs comments open: people named who can't open the file yet,
 // and which comments on the file the person is told of.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { Fragment, useEffect, useState } from "react";
 import { api, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
@@ -51,7 +52,7 @@ export function AccessForNamed({ file, people, onAnswer }: { file: DriveFile; pe
   );
   return (
     <Dialog
-      title={t("comment.accessTitle", { name: file.name })}
+      title={t("comment.accessTitle", { name: fileNameInLine(file.name) })}
       onClose={() => leave(false)}
       actions={
         <>

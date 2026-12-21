@@ -21,8 +21,7 @@
     "tunnel": "Access from outside",
     "general": "General",
     "standby": "Standby server",
-    "restore": "Restore and move",
-    "services": "Services"
+    "restore": "Restore and move"
   },
   "page": {
     "title": "Server admin",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Enter the client ID from your provider",
     "oidcSecretRequired": "Enter the client secret from your provider",
     "oidcScopesRequired": "Include openid in the scopes, separated by spaces",
-    "issuerRequired": "Enter your provider’s address, like https://login.example.com."
+    "issuerRequired": "Enter your provider’s address, like https://login.example.com.",
+    "connections": "Company login",
+    "connectionsRow": "OIDC and SAML login",
+    "connectionsHelp": "Login through a company’s own identity provider is set up on an SSO connection.",
+    "connectionsOpen": "Open SSO connections"
   },
   "users": {
     "title": "Server users",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Update the Leafen app automatically",
     "appAutoUpdateHelp": "Downloads a newer version in the background, verifies who made it, and switches when the app restarts. A copy of the data is kept, and a version that fails to start rolls back to the previous one.",
     "appAutoUpdateManaged": "Your organization turned updating off for this app (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Tell me about new versions",
+    "appUpdateNoticeHelp": "Says when a newer version is out. You install it yourself.",
     "meta": "This server’s version, and checking for new ones.",
     "currentTitle": "Current version",
     "securityBand": "Security update {{version}} is out. Update this server.",
@@ -624,6 +629,7 @@
     "title": "Service data",
     "meta": "Each service keeps its data in a file of its own. One service’s data can go back to a backup alone, while the rest of the server stays as it is.",
     "open": "Opened normally as the server started.",
+    "damaged": "Opened, but the check after the server started found it damaged. What is in its damaged part can’t be opened or saved. Restore it from a backup made before the damage.",
     "maintenance": "Under maintenance; the rest of the server works as usual. {{reason}}",
     "reason": {
       "no-room": "There wasn’t enough room on the server’s disk to bring its data up to this version.",
@@ -645,20 +651,29 @@
       "app": "{{app}} app"
     }
   },
+  "damage": {
+    "title": "Damaged data files",
+    "notice": "A file of the server’s data is damaged: {{files}}. What is in its damaged part can’t be opened or saved.",
+    "open": "Restore and move",
+    "documents": "The file with the server’s accounts, settings and pages. What is in its damaged part can’t be opened or saved; the rest works as before. Restore the server from a backup made before the damage.",
+    "service": "The file with {{service}}’s data. What is in its damaged part can’t be opened or saved; the rest works as before. This service’s data alone can go back to a backup made before the damage (Service data).",
+    "log": "The file with the server’s request log. It holds none of the pages or the services’ data, and backups leave it out. With the server stopped, moving it out of the data folder has the next start make a new one.",
+    "found": "SQLite’s check found: {{found}}"
+  },
   "apps": {
     "title": "Apps",
-    "meta": "Browse and install apps from Leafen and the catalogs this server trusts, and manage the apps installed on this server in one place. An app reaches people’s data and external addresses only within the permissions you approve.",
     "installFile": "Install from file",
-    "empty": "No apps installed",
     "loading": "Loading apps…",
     "more": "Show more",
     "readFailed": "Couldn’t read the apps",
+    "readFailed_plugin": "Couldn’t read the plugins",
     "uploadFailed": "Couldn’t read the app file.",
     "unsignedRefused": "This server installs only signed apps, so it didn’t take this file. To install it, turn on “Allow unsigned app files” in the app policies below.",
     "packageTooLarge": "This app file is bigger than the largest app file this server takes.",
-    "workerModuleTooLarge": "One of this app’s worker modules is bigger than {{limit}}, the most Leafen runs. Whoever made the app has to make it smaller before it can be installed.",
+    "workerModuleTooLarge": "One of this plugin’s worker modules is bigger than {{limit}}, the most Leafen runs. Whoever made the plugin has to make it smaller before it can be installed.",
     "uploadRefused": "Leafen rejected the app file: something in it isn’t valid. Run leafen app validate in its folder to see what.",
     "changeFailed": "Couldn’t change the app",
+    "changeFailed_plugin": "Couldn’t change the plugin",
     "saved": "Saved.",
     "version": "Version {{version}}",
     "by": "By {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "workspaces outside an organization",
     "remove": "Remove",
     "removeConfirmTitle": "Remove {{name}}?",
+    "removeConfirmTitle_plugin": "Remove {{name}}?",
     "removeConfirmBody": "It stops on this server and is removed from the list.",
     "review": {
       "title": "Install {{name}}",
@@ -854,7 +870,7 @@
       "fullscreen": "full screen"
     },
     "removal": {
-      "intro": "The app’s data:",
+      "intro": "The plugin’s data:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} page",
       "pagesCount_other": "{{count}} pages",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} people",
       "held": "under a legal hold",
       "legalHold": "A legal hold keeps this data, so it can’t be moved to Trash; it’s kept as ordinary workspaces.",
-      "trash_one": "Move the app and its data to Trash (deleted for good after {{count}} day)",
-      "trash_other": "Move the app and its data to Trash (deleted for good after {{count}} days)",
+      "trash_one": "Move the plugin and its data to Trash (deleted for good after {{count}} day)",
+      "trash_other": "Move the plugin and its data to Trash (deleted for good after {{count}} days)",
       "keep": "Keep the data as ordinary workspaces",
       "exportButton": "Export"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "This server can’t open the saved value (it was encrypted with another key, as after a restore elsewhere). Enter it again.",
       "open": "Secrets",
       "meta": "When the app connects to the addresses below, this server fills the value in. The app can’t see it, and only its last four characters show here.",
+      "meta_plugin": "When the plugin connects to the addresses below, this server fills the value in. The plugin can’t see it, and only its last four characters show here.",
       "set": "Set · ends in {{last4}}",
       "empty": "Not set",
       "usedBy": "for {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "No secret yet: create one to accept calls",
       "waiting_one": "{{count}} call waiting",
       "waiting_other": "{{count}} calls waiting",
+      "waitingStopped_one": "{{count}} call waiting for the app to be turned on again",
+      "waitingStopped_other": "{{count}} calls waiting for the app to be turned on again",
+      "failed_one": "{{count}} call failed in the last 7 days: {{reason}}",
+      "failed_other": "{{count}} calls failed in the last 7 days. The last one: {{reason}}",
       "last": "last {{date}}",
       "make": "Create secret",
       "remake": "Replace secret",
@@ -939,7 +960,7 @@
       "events": "Runs on changes",
       "whereEmpty": "{{property}} is empty",
       "whereNotEmpty": "{{property}} is not empty",
-      "none": "This app has no schedules or change triggers",
+      "none": "This plugin has no schedules or change triggers",
       "runs": "Recent runs",
       "noRuns": "No runs yet.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "done",
         "failed": "failed",
         "running": "running",
-        "halted": "ended when the app was stopped"
+        "halted": "ended when the plugin was stopped"
       },
       "failure": {
         "serverRestarted": "Ended when the server restarted",
         "pastLimit": "Ran past the {{limit}} time limit",
         "busy": "The app was too busy to run this",
+        "busy_plugin": "The plugin was too busy to run this",
         "outputTooLarge_one": "The output went past {{bytes}} byte",
         "outputTooLarge_other": "The output went past {{bytes}} bytes",
         "workerStopped": "The app’s runner stopped before it finished",
+        "workerStopped_plugin": "The plugin’s runner stopped before it finished",
         "moduleTooLarge": "The app’s worker module is bigger than {{limit}}, the most Leafen runs",
+        "moduleTooLarge_plugin": "The plugin’s worker module is bigger than {{limit}}, the most Leafen runs",
         "moduleNotLoaded": "Leafen couldn’t open the app’s worker module",
-        "other": "The app couldn’t finish this"
+        "moduleNotLoaded_plugin": "Leafen couldn’t open the plugin’s worker module",
+        "other": "The app couldn’t finish this",
+        "other_plugin": "The plugin couldn’t finish this"
       },
       "longRuns": "Long-running workers",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} failure in a row",
       "restarts_other": "{{count}} failures in a row",
       "approvals": "Approvals",
-      "screen": "app screen",
+      "screen": "plugin screen",
       "forHour": "for an hour",
       "allowance": "{{person}} allowed {{action}} on {{way}} until {{date}}",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} turned it off",
       "zone": {
         "label": "Time zone",
-        "default": "App default ({{zone}})",
+        "default": "Plugin default ({{zone}})",
         "server": "Server time ({{offset}})",
         "eachPerson": "each person’s own time zone"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Guests",
       "title": "{{name}} guests",
-      "body_one": "People using the app can make a link that lets anyone in without logging in. Each room holds up to {{count}} guest. Guests use only that room and the app’s temporary storage, and don’t see any data.",
-      "body_other": "People using the app can make a link that lets anyone in without logging in. Each room holds up to {{count}} guests. Guests use only that room and the app’s temporary storage, and don’t see any data.",
+      "body_one": "People using the plugin can make a link that lets anyone in without logging in. Each room holds up to {{count}} guest. Guests use only that room and the plugin’s temporary storage, and don’t see any data.",
+      "body_other": "People using the plugin can make a link that lets anyone in without logging in. Each room holds up to {{count}} guests. Guests use only that room and the plugin’s temporary storage, and don’t see any data.",
       "enabled": "Let people make guest links",
       "enabledBody": "Off by default. Turning it off ends every guest’s session at once.",
       "links": "Open links",
@@ -1060,7 +1086,7 @@
         "installed": "Installed",
         "needsLeafen": "Needs Leafen {{version}}"
       },
-      "fetchFailed": "Couldn’t fetch the app from its catalog"
+      "fetchFailed": "Couldn’t fetch the plugin from its catalog"
     },
     "catalogs": {
       "title": "App catalogs",
@@ -1097,18 +1123,18 @@
       "invalid": "That catalog can’t be read or doesn’t match the key. Check the key and the address.",
       "refreshFailed": "Couldn’t refresh the catalog"
     },
-    "pausedBudget": "Stopped for calling Leafen too often for too long. Turn it on again once the app is fixed.",
+    "pausedBudget": "Stopped for calling Leafen too often for too long. Turn it on again once the plugin is fixed.",
     "usage": {
       "open": "Usage",
       "title": "{{name}} usage",
-      "body": "The last 24 hours. Calls to Leafen come from the app’s screen, its workers and agents using its tools.",
+      "body": "The last 24 hours. Calls to Leafen come from the plugin’s screen, its workers and agents using its tools.",
       "calls": "Calls to Leafen",
       "reads": "Reads",
       "writes": "Writes",
       "delayed": "Throttled",
       "refused": "Refused over the limit",
       "limit": "Limit",
-      "limitValue": "{{callsText}} and {{writesText}} a minute for each person, and as many for the app itself",
+      "limitValue": "{{callsText}} and {{writesText}} a minute for each person, and as many for the plugin itself",
       "callsCount_one": "{{count}} call",
       "callsCount_other": "{{count}} calls",
       "writesCount_one": "{{count}} write",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Requests a minute, each person",
       "endpointConcurrent": "Requests at once",
       "endpointPersonStorage": "Storage for each person (MiB, 0 for none of its own)",
-      "endpointLimitsNote": "By default {{perMinute}} a minute and {{concurrent}} at once, with no storage limit of the app’s own; the organization’s storage limit always applies.",
+      "endpointLimitsNote": "By default {{perMinute}} a minute and {{concurrent}} at once, with no storage limit of the plugin’s own; the organization’s storage limit always applies.",
       "endpointLimitsSave": "Save limits",
       "endpointLimitsSaved": "Saved.",
       "endpointLimitsFailed": "Couldn’t save the limits",
       "endpointPublic": "Open without logging in",
-      "endpointPublicNote": "The app declares this endpoint public. Once opened, anyone can reach the app at this address without logging in; an update that changes the app’s permissions closes it again.",
+      "endpointPublicNote": "The plugin declares this endpoint public. Once opened, anyone can reach the plugin at this address without logging in; an update that changes the plugin’s permissions closes it again.",
       "endpointPublicFailed": "Couldn’t change the endpoint"
     },
     "revokedNote": "Revoked by its catalog: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Settings",
       "title": "{{name}} settings",
       "meta": "The app connects to these addresses only, and only once you set them. Add a port after a colon if it isn’t the usual one.",
+      "meta_plugin": "The plugin connects to these addresses only, and only once you set them. Add a port after a colon if it isn’t the usual one.",
       "set": "Set",
       "empty": "Not set — the app can’t connect yet",
+      "empty_plugin": "Not set — the plugin can’t connect yet",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Enter a host name or IP address, with a port after a colon if needed."
     },
     "credentials": {
       "title": "People’s credentials",
-      "enabled": "Let people give this plugin their credentials",
-      "meta": "Each person enters theirs in a Leafen window; the plugin never sees it. People can remove theirs anytime.",
+      "enabled": "Let people give this app their credentials",
+      "enabled_plugin": "Let people give this plugin their credentials",
+      "meta": "Each person enters theirs in a Leafen window; the app never sees it. People can remove theirs anytime.",
+      "meta_plugin": "Each person enters theirs in a Leafen window; the plugin never sees it. People can remove theirs anytime.",
       "people_one": "{{count}} person has entered theirs",
       "people_other": "{{count}} people have entered theirs",
       "revoke": "Delete all",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "They’ll need to enter them again"
     },
     "data": {
-      "title": "What the update changes in the app’s data",
+      "title": "What the update changes in the plugin’s data",
       "add": "Adds {{name}}",
       "remove": "Moves {{name}} to Trash",
       "kept": "{{name}}: changed settings aren’t applied — people may have changed them",
       "columnsAdded": "adds {{names}}",
       "columnsConverted": "converts {{names}}",
       "columnsRemoved": "moves {{names}} to Trash",
-      "accept": "What goes to Trash leaves the app’s data in every organization; people can restore it from Trash. I understand.",
+      "accept": "What goes to Trash leaves the plugin’s data in every organization; people can restore it from Trash. I understand.",
       "left": "{{name}}: left as it is — the new version no longer uses it",
-      "leftRows": "The rows the app put in {{name}}: left as they are",
+      "leftRows": "The rows the plugin put in {{name}}: left as they are",
       "behind": "{{line}} — where an earlier update didn’t finish"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: description",
         "input": "{{name}}: input"
       },
-      "summary": "The app’s summary",
+      "summary": "The plugin’s summary",
       "instructions": "Instructions for agents",
       "resource": {
         "add": "New resource: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Largest app file"
     },
-    "dataFailure": "Couldn’t finish making this app’s data. It carries on the next time someone opens the app. Reason: {{reason}}",
-    "dataUpdateFailure": "Couldn’t finish bringing this app’s data up to the new version. It carries on the next time someone opens the app. Reason: {{reason}}",
-    "personDataFailure_one": "Couldn’t finish making one person’s own data for this app. It carries on the next time they use the app. Reason: {{reason}}",
-    "personDataFailure_other": "Couldn’t finish making {{count}} people’s own data for this app. It carries on the next time each of them uses the app. Reason: {{reason}}",
+    "dataFailure": "Couldn’t finish making this plugin’s data. It carries on the next time someone opens the plugin. Reason: {{reason}}",
+    "dataUpdateFailure": "Couldn’t finish bringing this plugin’s data up to the new version. It carries on the next time someone opens the plugin. Reason: {{reason}}",
+    "personDataFailure_one": "Couldn’t finish making one person’s own data for this plugin. It carries on the next time they use the plugin. Reason: {{reason}}",
+    "personDataFailure_other": "Couldn’t finish making {{count}} people’s own data for this plugin. It carries on the next time each of them uses the plugin. Reason: {{reason}}",
     "policiesTitle": "App policies",
     "nobodyYet": "No one can use it yet.",
     "statusHint": {
       "active": "People can use the app.",
-      "stopped": "Running work finishes, then the app stops.",
-      "emergency": "Running work is cut off and the app stops at once."
+      "active_plugin": "People can use the plugin.",
+      "stopped": "Running work finishes, then the plugin stops.",
+      "emergency": "Running work is cut off and the plugin stops at once."
     },
     "rowMenu": "More for {{name}}",
     "installedToast": "Installed {{name}}",
+    "installedToast_plugin": "Installed {{name}}",
     "updatedToast": "Updated {{name}} to version {{version}}",
+    "updatedToast_plugin": "Updated {{name}} to version {{version}}",
     "reinstalledToast": "Reinstalled {{name}}",
+    "reinstalledToast_plugin": "Reinstalled {{name}}",
     "downgradedToast": "Changed {{name}} back to version {{version}}",
+    "downgradedToast_plugin": "Changed {{name}} back to version {{version}}",
     "removedToast": "Removed {{name}}.",
+    "removedToast_plugin": "Removed {{name}}.",
     "trashedToast": "Moved {{name}} to Trash",
     "restoredToast": "Restored {{name}}. Turn it on to use it again.",
     "updateTo": "Update to {{version}}",
-    "removeConfirmTrash_one": "The app stops and moves to Trash. You can restore it within {{count}} day.",
-    "removeConfirmTrash_other": "The app stops and moves to Trash. You can restore it within {{count}} days.",
+    "removeConfirmTrash_one": "The plugin stops and moves to Trash. You can restore it within {{count}} day.",
+    "removeConfirmTrash_other": "The plugin stops and moves to Trash. You can restore it within {{count}} days.",
     "reachOpen": "Every organization’s members (not guests). Each organization’s owner or IT admin can turn it off in Settings → Organization → Page plugins.",
-    "reachChosen": "Only the organizations that turned it on: it was installed before new apps opened to every organization. An organization’s owner or IT admin turns it on in Settings → Organization → Page plugins.",
+    "reachChosen": "Only the organizations that turned it on: it was installed before new plugins opened to every organization. An organization’s owner or IT admin turns it on in Settings → Organization → Page plugins.",
     "kind": {
       "service-app": "App",
       "page-plugin": "Page plugin"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Paused: it runs nothing, and its people see that it’s paused. Its data and who may use it stay.",
       "pausedForRefusals": "Stopped by the server: it was refused more than 100 times a minute for ten minutes in a row. Its data and who may use it stay.",
       "pausedRevoked": "Stopped: a catalog this server trusts revoked this app’s signing key or package. {{reason}}",
+      "pausedSinceRevoked": "Stopped: a catalog this server trusts revoked it before. This version isn’t revoked, so you can turn it on again.",
       "unavailable": "This app’s data can’t be used now, so the app doesn’t run.",
       "failedRun": "A run at a set time failed: {{name}} · {{date}}",
       "trouble": "{{name}} in the last day: {{skipped}} skipped, {{failed}} failed",
@@ -1322,9 +1359,7 @@
       "callBy": "As",
       "callWhat": "Request",
       "callAnswer": "Answer",
-      "removeAsk": "The app goes, with what people allowed it. Its data stays until you delete it, and installing the same app again picks it up.",
       "removedNote": "Removed {{date}} · {{size}} of data kept",
-      "empty": "Delete data",
       "emptyTitle": "Delete the data {{name}} left?",
       "emptyAsk": "Everything this app kept is deleted, and it can’t be restored.",
       "audienceLabel": "Who can use {{name}}",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Its screen may ask the browser for: {{names}}",
       "reviewWebRTC": "Its screen keeps peer connections (WebRTC), which reach past this server",
       "reviewGuests_one": "Lets people with no account into its rooms by a link, up to {{count}} person a room, once you let it take guests",
-      "reviewGuests_other": "Lets people with no account into its rooms by a link, up to {{count}} people a room, once you let it take guests"
+      "reviewGuests_other": "Lets people with no account into its rooms by a link, up to {{count}} people a room, once you let it take guests",
+      "gone": "This app isn’t installed on this server."
     },
     "market": {
       "title": "Add app",
@@ -1471,7 +1507,7 @@
         "mayRead": "Reads",
         "mayChange": "Reads · changes",
         "pluginUses": "Inside pages, within the permissions reviewed when it’s installed.",
-        "license": "Open-source licence: {{license}}",
+        "license": "License: {{license}}",
         "desktopOnly": "Desktop only",
         "reviewed": "Reviewed by Leafen",
         "shot_one": "{{name}} screen {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Tried again, and still couldn’t read it."
       },
       "sample": "Sample",
+      "englishApps": "Show English apps too",
+      "inEnglish": "In English",
       "publish": {
         "title": "Publish it for other Leafen servers",
         "lead": "This app was made for this server and installed here. Once it is in Leafen’s list of apps, the administrators of other Leafen servers find it in Add app and install it too.",
-        "openSource": "The list takes open source apps whose code people can read.",
+        "openSource": "The list takes apps whose source anyone can read, under any license: open source, or one of your own, commercial too.",
         "english": "The app’s name and description are in English too, with two or more screenshots for each device.",
-        "reviewed": "Leafen reviews every version before the list shows it.",
+        "reviewed": "Leafen has an agent review every version from its source before the list shows it, which is why the source must be public.",
+        "copies": "Asking for a place on the list lets Leafen build the app to review it, keep copies of its package and screenshots, and serve them to other Leafen servers.",
+        "versions": "Each version comes to the list as a pull request: the first adds the app’s line, and each later one changes only that line’s release tag. Making a release alone, or opening an issue, doesn’t list it.",
         "copy": "Have an agent get it ready",
         "copyHint": "Copies words to paste into the chat of the AI agent that made the app",
         "guide": "How an app joins the list (developer guide)"
       }
-    }
+    },
+    "pluginsHeading": "Page plugins",
+    "pluginsMeta": "Plugins that work inside pages. They reach people’s data and public addresses only within the permissions you approve.",
+    "pluginsEmpty": "No page plugins installed"
   },
   "placeSearch": {
     "title": "Place search",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Enter the API key ID from your provider."
   },
   "tunnel": {
+    "plainAddress": "This server’s address {{address}} is plain http, so it doesn’t connect with other organizations’ servers: what servers send each other could be read on the way. Turn on Leafen’s own https address below (a quick tunnel or Tailscale) and it connects.",
     "configuredUnreached": "{{address}} no longer reaches this server, so links, invitations and QR codes made with it lead nowhere. Change LEAFEN_PUBLIC_URL to the address you open now where the server is started (on Railway, the service’s Variables) and deploy it again.",
     "title": "Access from outside",
     "meta": "Let people and agents outside your network (such as ChatGPT or Claude on the web) reach this server without a domain, port forwarding or certificate. Only administrators can turn it on.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "The list of revoked licenses can’t be read here: outside connections are off, or this version names no address for it. The license holds by its signature."
   },
   "services": {
-    "meta": "The services this server runs, one line each. The messenger, the drive and the office are turned on or off for everyone on the server. What is inside a service is managed by that service’s own administrators, in the service.",
-    "state": {
-      "running": "Running",
-      "other": "Not running",
-      "off": "Off"
-    },
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
     "storage": "{{size}} stored",
-    "open": "Open",
-    "openNamed": "Open {{name}}",
     "readFailed": "Couldn’t load the services.",
-    "platform": "Manage apps",
     "switch": {
-      "named": "{{name}} service status",
       "locked": "The server’s LEAFEN_SERVICES setting, given at startup, sets which services are on. To change them, change that setting and restart the server.",
-      "needs": "Available only while {{needs}} is on.",
       "offTitle": "Turn {{name}} off for everyone?",
-      "offBody": "{{name}} goes away for everyone on the server: it leaves the start screen and the desktop app, and its pages, API, WebDAV and agent and MCP tools answer as if it weren’t there. Its data stays as it is and comes back when you turn it on again.",
-      "officeFiles": "Word, Excel and PowerPoint files attached to pages open in the preview, and Hangul files download.",
-      "driveOffice": "The office turns off with it.",
       "onTitle": "Turn {{name}} on for everyone?",
-      "onBody": "{{name}} comes back for everyone on the server, with the data it kept while it was off.",
-      "restartManual": "It changes when Leafen restarts its server. Afterwards, press Restart now, or close the app and open it again.",
       "waiting": "The new service status applies when the server or the app next starts.",
-      "turnOff": "Turn off",
-      "turnOn": "Turn on",
       "failed": "Couldn’t change the service status."
     }
   },

@@ -106,8 +106,12 @@ func withTailnet(ctx context.Context, allowed bool) context.Context {
 
 // clientFor is the client another server is reached at: one that also
 // reaches tailnet addresses for a server known here, or where the call says
-// so.
+// so; none at all while this server's address or that one's is read on the
+// way (federation_plain.go).
 func (w *web) clientFor(ctx context.Context, data *store.Store, address string) *http.Client {
+	if w.plainWith(address) != "" {
+		return plainClient
+	}
 	if w.tailnetClient == nil {
 		return w.appClient
 	}
@@ -135,12 +139,12 @@ func inviteWaits(ctx context.Context, data *store.Store, body []byte) (admin boo
 	if invite, err := data.ConnectInviteByID(ctx, asked.Invite); err == nil {
 		// A share link, open still, by the hash of its secret (connect_links.go).
 		link := invite.ExpiresAt > 0 && linkOpen(invite, time.Now()) && subtle.ConstantTimeCompare([]byte(invite.SecretHash), []byte(store.ShareLinkHash(asked.Secret))) == 1
-		if !link && (invite.Direction != "outgoing" || invite.Status != "pending" || invite.Secret == "" || invite.Secret != asked.Secret || invite.Requested == 1 || invite.Requested == 3) {
+		if !link && (invite.Direction != "outgoing" || invite.Status != "pending" || !isSecret(data, invite.Secret, asked.Secret) || invite.Requested == 1 || invite.Requested == 3) {
 			return false, false
 		}
 		return data.IsAdminPK(ctx, invite.InvitedBy), true
 	}
-	if invite, err := data.DMInviteByID(ctx, asked.Invite); err == nil && invite.Status == "pending" && invite.Secret == asked.Secret {
+	if invite, err := data.DMInviteByID(ctx, asked.Invite); err == nil && invite.Status == "pending" && isSecret(data, invite.Secret, asked.Secret) {
 		return data.IsAdminPK(ctx, invite.InvitedBy), true
 	}
 	return false, false

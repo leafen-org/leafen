@@ -83,7 +83,7 @@ func TestAgentQuestions(t *testing.T) {
 		"admin.workspace.delete":   {},
 		"admin.users.access.pause": {"user_ids": ids[member]}, "admin.users.access.resume": {"user_ids": ids[member]}, "admin.users.setFrontline": user, "admin.frontline.set": {"enabled": "true"},
 		"admin.users.setOwner": user, "admin.users.setAdmin": user, "admin.users.setRegular": user, "admin.users.setGuest": with(user, "channel_ids", plans), "admin.users.setExpiration": user,
-		"admin.users.remove": user, "admin.users.deactivate": user, "admin.users.restore": user, "admin.users.invite": {"email": "guest@example.com", "channel_ids": plans, "is_restricted": "true"},
+		"admin.users.remove": user, "admin.users.deactivate": user, "admin.users.restore": user, "admin.users.invite": {"team_id": team, "email": "guest@example.com", "channel_ids": plans, "is_restricted": "true"},
 		"admin.roles.addAssignments": {"entity_ids": plans, "user_ids": ids[member], "role_id": channelManagerRole}, "admin.roles.removeAssignments": {"entity_ids": plans, "user_ids": ids[member], "role_id": channelManagerRole},
 		"admin.usergroups.create": {"name": "More", "handle": "more"}, "admin.usergroups.update": {"id": group, "name": "The planners"},
 		"admin.usergroups.addUsers": {"id": group, "users": ids[third]}, "admin.usergroups.removeUsers": {"id": group, "users": ids[member]},
@@ -109,8 +109,10 @@ func TestAgentQuestions(t *testing.T) {
 		"admin.legalHolds.release": {"hold_id": hold}, "admin.discovery.create": {"users": ids[member], "channels": plans}, "admin.export.link": {}, "admin.export.schedule.set": {"frequency": "weekly"},
 		"admin.dlp.alerts.resolve": {"alert_id": alert, "action": "delete"}, "admin.dlp.rules.remove": {"rule_id": rule}, "admin.barriers.delete": {"barrier_id": barrier},
 		"apps.install": {"app_id": app}, "apps.remove": {"app_id": app}, "apps.manifest.delete": {"app_id": app}, "apps.secrets.renew": {"app_id": app, "kind": "client_secret"}, "apps.tokens.create": {"app_id": app},
+		"apps.tokens.revoke": {"app_id": app, "token_id": "0123456789abcdef"}, "apps.tokens.revokeAll": {"app_id": app},
+		"apps.auth.external.clientSecret.add": {"app_id": app, "provider_key": "docs", "client_secret": "x"}, "apps.auth.external.start": {"app_id": app, "provider_key": "docs"},
 		"apps.webhooks.create": {"app_id": app, "channel": plans}, "apps.collaborators.set": {"app_id": app, "users": ids[member]},
-		"bridges.connect": {}, "imports.people.claim": {"imported": "U1", "user": ids[member]}, "team.profile.set": {},
+		"bridges.connect": {}, "imports.people.claim": {"imported": "U1", "user": ids[member]}, "imports.remove": {"import_id": "Im1"}, "team.profile.set": {},
 
 		"admin.audit.anomaly.allow.updateItem": {"trusted_cidr": "10.0.0.0/8", "trusted_asns": "64512"},
 		"admin.functions.permissions.set":      {"function_id": "Fn" + steps[1:] + "file_ticket", "visibility": "no_one"},
@@ -119,7 +121,9 @@ func TestAgentQuestions(t *testing.T) {
 		"admin.apps.clearResolution": {"app_id": blocked}, "admin.conversations.removeCustomRetention": channel,
 		"admin.barriers.update":   {"barrier_id": barrier, "primary_usergroup_id": group, "barriered_from_usergroup_ids": others, "restricted_subjects": "im"},
 		"admin.legalHolds.update": {"hold_id": hold, "name": "A case", "users": ids[third]}, "admin.emoji.add": {"name": "wave2", "url": "https://example.com/wave.png"},
-		"admin.dlp.rules.set": {"rule_id": rule, "name": "Secrets", "action": "tombstone", "conditions": `{"words":["zzsecret"]}`, "is_enabled": "false"},
+		"admin.dlp.rules.set":    {"rule_id": rule, "name": "Secrets", "action": "tombstone", "conditions": `{"words":["zzsecret"]}`, "is_enabled": "false"},
+		"admin.accountTypes.set": {"permission": "archive_channel", "kinds": "admin"},
+		"admin.apps.teams.add":   {"app_id": app, "team_ids": team}, "admin.apps.teams.remove": {"app_id": app, "team_ids": team},
 	}
 	for method, args := range asked {
 		got, err := ask(admin, method, args)

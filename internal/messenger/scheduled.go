@@ -115,7 +115,7 @@ func (w *web) scheduledAnswer(ctx context.Context, me caller, channel store.Chan
 		}
 		message.BotID = me.bot
 		if bot, ok := people[me.user.PK]; ok {
-			message.AppID, message.BotProfile = bot.App, botProfileRecord(me.bot, bot)
+			message.AppID, message.BotProfile = bot.App, botProfileRecord(me.bot, bot, me.workspace.ID)
 		}
 	}
 	if item.ThreadTS != 0 {
@@ -226,11 +226,15 @@ func (w *web) forgetUploads(ctx context.Context) {
 func (w *web) runSchedule() {
 	ctx, ticker := w.loops.ctx(), time.NewTicker(5*time.Second)
 	defer ticker.Stop()
+	lasting := false
 	for tick := 0; ; tick++ {
 		select {
 		case <-ticker.C:
 		case <-w.loops.over():
 			return
+		}
+		if !lasting {
+			lasting = w.longInvites(ctx)
 		}
 		if tick%uploadsEvery == 0 {
 			w.forgetUploads(ctx)
@@ -251,6 +255,7 @@ func (w *web) runSchedule() {
 		}
 		if tick%uploadsEvery == 0 {
 			w.workflows.forget(ctx)
+			w.forgetRemoteRuns(ctx)
 			w.forgetSent(ctx)
 		}
 		w.live.Settle()

@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} 版已推出。從磁碟映像檔或下載位置直接開啟的 Leafen 無法自行更新：請將它移到「應用程式」資料夾，然後重新開啟。",
     "insideZip": "Leafen {{version}} 已推出。從 zip 內開啟的 Leafen 無法自行更新：請解壓縮 zip，然後從解壓縮後的資料夾開啟 Leafen。",
     "folderLocked": "Leafen {{version}} 版已推出。此使用者無法變更 Leafen 所在的資料夾，請下載新版本並加以替換。",
+    "byHand": "Leafen {{version}} 已推出。請至下載頁面取得並安裝。",
+    "byHandSecurity": "安全性更新 Leafen {{version}} 已推出。請至下載頁面取得並安裝。",
     "update": "更新",
     "serverNewer": "此伺服器執行 Leafen {{version}}。更新應用程式，即可使用其新功能和連結。",
     "serverNewerHere": "此伺服器執行 Leafen {{version}}，版本比此應用程式新。更新應用程式可能會開啟此地址。",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} 是另一個 Leafen 伺服器。請輸入此伺服器的新地址。",
         "unproven": "{{host}} 未顯示自己是這部伺服器，因此這個分頁沒有傳送任何內容。請向管理員確認地址。",
         "locked": "此裝置上以你的密語鎖定的變更無法一起帶到 {{host}}。請先解鎖再帶過去，或再按一次以略過這些變更繼續。",
-        "services": "在此瀏覽器中離線變更的檔案尚未上傳到伺服器。它們會留在這個地址，無法一起帶到 {{host}}。再按一次可略過這些檔案繼續。",
+        "services": "你在 Messenger、Drive 或 Office 中留在這個瀏覽器、但尚未存到伺服器的內容，會留在這個地址，無法一起帶到 {{host}}。請再按一次，即可不帶上這些內容繼續。",
+        "servicesUnknown": "這個瀏覽器的儲存空間沒有回應，因此無法確認你在訊息、雲端硬碟或 Office 留在這裡的內容是否還有尚未存到伺服器的部分。這類內容會留在這個網址，無法一起帶到 {{host}}。請再按一次，即可在不帶上這些內容的情況下繼續。",
         "unsent": "此分頁的部分變更尚未送達 {{host}}。請再試一次；在那之前，這些變更會留在這個分頁。",
         "failed": "無法在 {{host}} 開啟此頁面。請再試一次。"
       }

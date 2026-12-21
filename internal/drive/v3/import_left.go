@@ -34,15 +34,15 @@ func (api *API) importFailures(response http.ResponseWriter, request *http.Reque
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "drive#importFailureList"}
+	answer := importFailureListWire{Kind: "drive#importFailureList", Failures: []importFailureWire{}}
 	if len(lines) > failuresPage {
 		lines = lines[:failuresPage]
-		answer["nextPageToken"] = strconv.FormatInt(lines[failuresPage-1].Seq, 10)
+		answer.NextPageToken = strconv.FormatInt(lines[failuresPage-1].Seq, 10)
 	}
-	if lines == nil {
-		lines = []importFailure{}
+	for _, line := range lines {
+		answer.Failures = append(answer.Failures, importFailureWire{Path: line.Path, Reason: line.Reason, Message: line.Message, Count: line.Count})
 	}
-	answer["failures"] = lines
+	// Written field by field in the records' order, as it always was.
 	writeJSON(response, http.StatusOK, answer)
 }
 

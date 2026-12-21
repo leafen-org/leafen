@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 import type { Session } from "@/types";
 import type { UsableAppFileOpener } from "@/appPlatformWire.generated";
 import type { FileOpenerApp } from "./serviceFileOpeners";
@@ -99,6 +100,7 @@ function AwayFileLock({ opened }: { opened: AppFileOpening & { away: NonNullable
 
 /** The window of the file opened, which can still edit while its page can. */
 export function AppFileOpeningHost() {
+  const { t } = useTranslation("common");
   useSyncExternalStore(subscribe, () => version, () => 0);
   // Signing out, the window goes with the product.
   useEffect(() => closeAppFile, []);
@@ -109,6 +111,6 @@ export function AppFileOpeningHost() {
   return <>
     {away ? <AwayFileLock key={`${opening.file.pageId}:${place}`} opened={{ ...opening, away }} /> : null}
     <AppFileOpener key={`${place}:${opening.opener.key}`} session={opening.session} app={opening.app}
-      opener={opening.opener} file={opening.file} canEditNow={access?.canEdit ?? true} lockedNow={access?.locked ?? false} onClose={closeAppFile} />
+      opener={opening.opener} file={opening.file} from={away ? t("sidebar:library") : undefined} canEditNow={access?.canEdit ?? true} lockedNow={access?.locked ?? false} onClose={closeAppFile} />
   </>;
 }

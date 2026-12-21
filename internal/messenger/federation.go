@@ -11,7 +11,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -28,16 +27,18 @@ import (
 // two Leafen servers): each has an Ed25519 key pair made the first time,
 // its public half told at /messenger/.well-known/leafen-messenger; every
 // request one sends another is signed over its method, path, time, a nonce,
-// its body's digest and the server it is for, and a signature is taken once:
-// the digest goes in a header, so the signature is checked before any of the
-// body is read. A server is known by its key: an address that changes (a
-// quick tunnel restarted) changes nothing else.
+// its body's digest, the server it is for and the address it comes from, and
+// a signature is taken once: the digest goes in a header, so the signature is
+// checked before any of the body is read. Answers are signed too
+// (federation_answers.go). A server is known by its key: an address that
+// changes (a quick tunnel restarted) changes nothing else.
 
 const (
 	federationPath = "federation/"
 	signatureLasts = 5 * time.Minute
-	// federationMost is the most one request or its answer may hold: what a
-	// canvas or a list's page does. What has no end goes in pages.
+	// federationMost is the most any request or answer may hold: what a
+	// canvas or a list's page does. What has no end goes in pages, and what
+	// holds less has a smaller size (federationSizes).
 	federationMost = 32 << 20
 	// askWait is how long a server is given to answer at all, and a little
 	// more for what is sent it (askPace bytes a second) or read of it.
@@ -60,18 +61,22 @@ func fingerprint(public ed25519.PublicKey) string {
 
 // identity is the server's key pair, made the first time it is asked for.
 func (w *web) identity(ctx context.Context, data *store.Store) (ed25519.PrivateKey, error) {
-	private, _, err := data.ServerIdentity(ctx)
+	private, err := data.ServerIdentity(ctx)
 	if errors.Is(err, store.ErrNotFound) {
 		public, made, err := ed25519.GenerateKey(rand.Reader)
 		if err != nil {
 			return nil, err
 		}
+		sealed, err := data.Seal(base64.StdEncoding.EncodeToString(made))
+		if err != nil {
+			return nil, err
+		}
 		if err := data.Write(ctx, func(writer *store.Writer) error {
-			return writer.KeepServerIdentity(base64.StdEncoding.EncodeToString(made), base64.StdEncoding.EncodeToString(public), w.now())
+			return writer.KeepServerIdentity(sealed, base64.StdEncoding.EncodeToString(public), w.now())
 		}); err != nil {
 			return nil, err
 		}
-		private, _, err = data.ServerIdentity(ctx)
+		private, err = data.ServerIdentity(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -111,10 +116,13 @@ func digestOf(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// signed is what a request's signature covers: a nonce of its own makes two
-// alike requests in a second two signatures.
-func signed(method, path, at, nonce, digest, to string) []byte {
-	return []byte(strings.Join([]string{method, path, at, nonce, digest, to}, "\n"))
+// signed is what a request's signature covers — its method, path, time,
+// nonce, digest and the server it is for —, and with the address it is from,
+// what its second signature does (Leafen-From-Signature), which servers from
+// before it neither send nor read: a nonce of its own makes two alike
+// requests in a second two signatures.
+func signed(fields ...string) []byte {
+	return []byte(strings.Join(fields, "\n"))
 }
 
 // signedRequest is a request to another server, signed as this one.
@@ -135,50 +143,9 @@ func (w *web) signedRequest(ctx context.Context, data *store.Store, method, to, 
 	request.Header.Set("Leafen-Nonce", nonce)
 	request.Header.Set("Leafen-Digest", digest)
 	request.Header.Set("Leafen-Signature", base64.StdEncoding.EncodeToString(ed25519.Sign(private, signed(method, request.URL.Path, at, nonce, digest, to))))
+	request.Header.Set("Leafen-From-Signature", base64.StdEncoding.EncodeToString(ed25519.Sign(private, signed(method, request.URL.Path, at, nonce, digest, to,
+		w.issuer()))))
 	return request, nil
-}
-
-// federate sends another server a signed request and reads its JSON answer.
-func (w *web) federate(ctx context.Context, data *store.Store, to, op string, job any) (map[string]any, error) {
-	body, err := json.Marshal(job)
-	if err != nil {
-		return nil, err
-	}
-	if len(body) > federationMost {
-		return nil, slackapi.Refuse("too_large")
-	}
-	// One that takes the request and never answers isn't waited for longer.
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	waiting := time.AfterFunc(askWait+time.Duration(len(body)/askPace)*time.Second, cancel)
-	defer waiting.Stop()
-	request, err := w.signedRequest(ctx, data, http.MethodPost, to, op, body)
-	if err != nil {
-		return nil, err
-	}
-	request.Header.Set("Content-Type", "application/json")
-	response, err := w.clientFor(ctx, data, to).Do(request)
-	if err != nil {
-		return nil, err
-	}
-	defer response.Body.Close()
-	waiting.Reset(askWait + time.Duration(max(response.ContentLength, 1<<20)/askPace)*time.Second)
-	read, err := io.ReadAll(io.LimitReader(response.Body, federationMost+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(read) > federationMost {
-		return nil, slackapi.Refuse("too_large")
-	}
-	answer := map[string]any{}
-	if err := json.Unmarshal(read, &answer); err != nil {
-		return nil, fmt.Errorf("messenger: %s answered %d, not JSON", to, response.StatusCode)
-	}
-	if ok, _ := answer["ok"].(bool); !ok {
-		code, _ := answer["error"].(string)
-		return answer, &slackapi.Error{Code: code}
-	}
-	return answer, nil
 }
 
 // fetchIdentity reads another server's name tag at its address.
@@ -186,6 +153,9 @@ func (w *web) fetchIdentity(ctx context.Context, address string) (ed25519.Public
 	address, ok := federationAddress(address)
 	if !ok {
 		return nil, errBadSignature
+	}
+	if code := w.plainWith(address); code != "" {
+		return nil, plainRefusal(code)
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address+"/.well-known/leafen-messenger", nil)
 	if err != nil {
@@ -242,7 +212,12 @@ func (seen *signatures) once(signature string, now time.Time) bool {
 // neither fill its minute nor stop it. One not known goes on only where
 // unknown lets it, by the body, and only then is it fetched: all such are
 // counted together, and nothing of one alone is kept (federation_guard.go).
-func (w *web) verify(request *http.Request, unknown func(context.Context, []byte) (tailnet, ok bool)) (body []byte, from string, key ed25519.PublicKey, err error) {
+// The body is at most most bytes, the room it takes held by whoever asks.
+// The address a request says it is from is taken where it was signed, or
+// where this server is reached over https alone, so none on the way can say
+// another: one from before addresses were signed is otherwise taken by the
+// address it is known at, and as a server not known yet, not at all.
+func (w *web) verify(request *http.Request, held *heldBody, most int64, unknown func(context.Context, []byte) (tailnet, ok bool)) (body []byte, from string, key ed25519.PublicKey, err error) {
 	ctx := request.Context()
 	from, fine := federationAddress(request.Header.Get("Leafen-From"))
 	at, digest := request.Header.Get("Leafen-Date"), request.Header.Get("Leafen-Digest")
@@ -255,16 +230,30 @@ func (w *web) verify(request *http.Request, unknown func(context.Context, []byte
 	if data == nil {
 		return nil, "", nil, errors.New("messenger: not ready")
 	}
+	fromTaken := strings.HasPrefix(w.issuer(), "https://")
 	right := func(key ed25519.PublicKey) bool {
-		return len(key) == ed25519.PublicKeySize &&
-			ed25519.Verify(key, signed(request.Method, request.URL.Path, at, request.Header.Get("Leafen-Nonce"), digest, w.issuer()), signature) &&
-			w.signaturesSeen.once(string(signature), w.now())
-	}
-	known, err := data.RemoteServerAt(ctx, from)
-	if errors.Is(err, store.ErrNotFound) {
-		if named := request.Header.Get("Leafen-Key"); named != "" {
-			known, err = data.RemoteServerByID(ctx, "S"+strings.ToUpper(named))
+		if len(key) != ed25519.PublicKeySize {
+			return false
 		}
+		nonce := request.Header.Get("Leafen-Nonce")
+		if !ed25519.Verify(key, signed(request.Method, request.URL.Path, at, nonce, digest, w.issuer()), signature) {
+			return false
+		}
+		if withFrom, err := base64.StdEncoding.DecodeString(request.Header.Get("Leafen-From-Signature")); err == nil && len(withFrom) > 0 &&
+			ed25519.Verify(key, signed(request.Method, request.URL.Path, at, nonce, digest, w.issuer(), request.Header.Get("Leafen-From")), withFrom) {
+			fromTaken = true
+		}
+		return w.signaturesSeen.once(string(signature), w.now())
+	}
+	// One at a known address naming another key than the one known there —
+	// started over with a new key, or another installed in its place — is
+	// one not known yet, its key fetched there.
+	known, err := data.RemoteServerAt(ctx, from)
+	switch named := request.Header.Get("Leafen-Key"); {
+	case err == nil && named != "" && known.ID != "S"+strings.ToUpper(named):
+		known, err = store.RemoteServer{}, store.ErrNotFound
+	case errors.Is(err, store.ErrNotFound) && named != "":
+		known, err = data.RemoteServerByID(ctx, "S"+strings.ToUpper(named))
 	}
 	switch {
 	case err == nil:
@@ -273,10 +262,14 @@ func (w *web) verify(request *http.Request, unknown func(context.Context, []byte
 		if known.Trust == "blocked" || !right(key) {
 			return nil, "", nil, errBadSignature
 		}
+		if !fromTaken {
+			from = known.Address
+		}
 		if !w.federationRates.allow("server:"+known.ID, requestsPerServer, w.now()) {
 			return nil, "", nil, errTooMany
 		}
-		if body, err = bodyOf(request, digest, federationMost); err != nil {
+		held.as(known.ID)
+		if body, err = bodyOf(request, held, digest, most); err != nil {
 			return nil, "", nil, err
 		}
 	case !errors.Is(err, store.ErrNotFound):
@@ -285,33 +278,32 @@ func (w *web) verify(request *http.Request, unknown func(context.Context, []byte
 		if unknown == nil || !w.federationRates.allow("strangers", strangersPerMinute, w.now()) {
 			return nil, "", nil, errBadSignature
 		}
-		if body, err = bodyOf(request, digest, strangerBody); err != nil {
+		held.as("strangers")
+		if body, err = bodyOf(request, held, digest, strangerBody); err != nil {
 			return nil, "", nil, err
 		}
 		tailnet, ok := unknown(ctx, body)
 		if !ok || !w.federationRates.allow("fetch:"+from, unknownPerAddress, w.now()) || !w.federationRates.allow("fetch", unknownPerMinute, w.now()) {
 			return nil, "", nil, errBadSignature
 		}
-		if key, err = w.fetchIdentity(withTailnet(ctx, tailnet), from); err != nil || !right(key) {
+		if key, err = w.fetchIdentity(withTailnet(ctx, tailnet), from); err != nil || !right(key) || !fromTaken {
 			return nil, "", nil, errBadSignature
 		}
 	}
 	return body, from, key, nil
 }
 
-// bodyOf is a request's body, as its signed digest says it is.
-func bodyOf(request *http.Request, digest string, most int64) ([]byte, error) {
-	body, err := io.ReadAll(io.LimitReader(request.Body, most+1))
+// bodyOf is a request's body, as its signed digest says it is, with room
+// taken for it read as JSON.
+func bodyOf(request *http.Request, held *heldBody, digest string, most int64) ([]byte, error) {
+	body, err := held.read(request.Context(), request.Body, request.ContentLength, most)
 	if err != nil {
 		return nil, err
-	}
-	if int64(len(body)) > most {
-		return nil, errTooLarge
 	}
 	if digestOf(body) != digest {
 		return nil, errBadSignature
 	}
-	return body, nil
+	return body, held.toDecode(request.Context(), body)
 }
 
 // federationOp is what another server asks of this one, as the signed
@@ -334,8 +326,15 @@ func (w *web) federationOps() map[string]federationOp {
 		"channel.history":   w.takeHistory,
 		"server.moved":      w.takeMoved,
 		"dm.open":           w.takeDMOpen,
+		"group.check":       w.takeGroupCheck,
+		"group.open":        w.takeGroupOpen,
 		"people.lookup":     w.takePeopleLookup,
+		"people.home":       w.takePeopleHome,
+		"people.introduce":  w.takeIntroduce,
+		"featured.set":      w.takeListElsewhere,
 		"api.call":          w.takeCall,
+		"workflow.call":     w.takeWorkflowCall,
+		"workflow.run":      w.takeWorkflowRun,
 		"file.event":        w.takeFileEvent,
 		"people.profile":    w.takeProfile,
 		"message.post":      w.takePost,
@@ -357,11 +356,7 @@ func (w *web) federationOps() map[string]federationOp {
 
 // serveFederation answers another server's signed request.
 func (w *web) serveFederation(response http.ResponseWriter, request *http.Request) {
-	answer := func(status int, body map[string]any) {
-		response.Header().Set("Content-Type", "application/json")
-		response.WriteHeader(status)
-		_ = json.NewEncoder(response).Encode(body)
-	}
+	answer := func(status int, body map[string]any) { w.writeAnswer(response, request, status, body) }
 	op, known := w.federationOps()[request.PathValue("op")]
 	if !known {
 		answer(http.StatusNotFound, map[string]any{"ok": false, "error": "unknown_method"})
@@ -373,7 +368,15 @@ func (w *web) serveFederation(response http.ResponseWriter, request *http.Reques
 	if named := request.PathValue("op"); named == "invite.accept" || named == "invite.look" {
 		unknown = func(ctx context.Context, body []byte) (bool, bool) { return inviteWaits(ctx, w.service.Data(), body) }
 	}
-	body, from, key, err := w.verify(request, unknown)
+	// A server at an address read on the way answers nothing but that, and
+	// where it is (federation_plain.go).
+	if w.plainWith("") == plainHere {
+		answer(http.StatusOK, w.plainAnswer(request.Context(), plainHere))
+		return
+	}
+	held := w.requestsRooms.hold("")
+	defer held.letGo()
+	body, from, key, err := w.verify(request, held, sizeOf(request.PathValue("op")).asked, unknown)
 	switch {
 	case errors.Is(err, errTooLarge):
 		answer(http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "too_large"})
@@ -386,6 +389,10 @@ func (w *web) serveFederation(response http.ResponseWriter, request *http.Reques
 		return
 	}
 	w.noteAddress(request.Context(), w.service.Data(), from, key)
+	if w.plainWith(from) == plainThere {
+		answer(http.StatusOK, w.plainAnswer(request.Context(), plainThere))
+		return
+	}
 	// One an administrator here cut off asks for nothing more: it may take
 	// an invitation sent it since, and say what it ends itself.
 	if known, err := w.service.Data().RemoteServerByID(request.Context(), "S"+strings.ToUpper(fingerprint(key))); err == nil && known.Ended && !fromCutOff[request.PathValue("op")] {

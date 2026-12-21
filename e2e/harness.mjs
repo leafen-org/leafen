@@ -149,8 +149,9 @@ export function personBrowser(browser) {
  * Sets a new server up from its first screen as its first administrator:
  * the language (English), the name, and the first run's two questions — a
  * public address and connecting an agent — answered "later". The server's
- * service chooser shows then, and its Pages card opens the workspace: it
- * ends with the workspace open.
+ * service chooser shows then, and its Pages icon opens the workspace: it
+ * ends with the workspace open, and answers the tab it is open in, which
+ * the walk goes on in.
  */
 export async function setUpFromFirstScreen(page, origin, name) {
   await page.goto(origin)
@@ -159,18 +160,24 @@ export async function setUpFromFirstScreen(page, origin, name) {
   await page.locator('[data-testid="instance-setup"] button[type="submit"]').click()
   await page.locator('[data-remote-choice="later"]').click()
   await page.locator('[data-first-run-agents-later]').click()
-  await openPagesFromChooser(page, name)
+  return openPagesFromChooser(page, name)
 }
 
 /**
- * Presses the service chooser's Pages card, shown at the server's root, and
- * waits for the workspace: its switcher holding the name (`name`, the
+ * Presses the service chooser's Pages icon, shown at the server's root, which
+ * opens the pages in a tab of their own, the chooser staying in its tab, and
+ * waits there for the workspace: its switcher holding the name (`name`, the
  * workspace's or a part of it, when given) once the list has come — before
- * that the switcher is there with its mark and name empty.
+ * that the switcher is there with its mark and name empty. Answers the pages'
+ * tab; the chooser's, not walked any further, is closed.
  */
 export async function openPagesFromChooser(page, name) {
-  await page.locator('[data-service-chooser] [data-desktop-landing-card="pages"]').click()
-  await page.locator('[data-sidebar-workspace-button]').filter({ hasText: name ?? /\S/u }).waitFor()
+  const icon = page.locator('[data-service-chooser] [data-desktop-landing-card="pages"]')
+  const [pages] = await Promise.all([page.context().waitForEvent('page'), icon.click()])
+  await pages.locator('[data-sidebar-workspace-button]').filter({ hasText: name ?? /\S/u }).waitFor()
+  await icon.waitFor()
+  await page.close()
+  return pages
 }
 
 /**

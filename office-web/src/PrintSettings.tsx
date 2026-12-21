@@ -12,10 +12,12 @@ import { ArrowLeftIcon, CaretDownIcon, CaretUpIcon, PlusIcon } from "@leafen/sha
 import { together, type Call, type Control } from "./engineCalls";
 import { entered } from "./entered";
 import { t, type MessageKey } from "./i18n";
+import { PageBreaks } from "./PageBreaks";
+import type { Breaks, PageList } from "./pageBreakLines";
 import { drawAside, drawPage, putDrawn, readPdf, type Drawable } from "./printPages";
 import type { PrintedPart } from "./printing";
 import {
-  asFields, centimetres, dated, frozenOf, hasField, inchesOf, joined, marginSet, marginsOf, papers, partsOf, scaled, scalingOf, sideNames, withField, written,
+  asFields, breaking, broken, centimetres, dated, frozenOf, hasField, inchesOf, joined, marginSet, marginsOf, papers, partsOf, scaled, scalingOf, sideNames, unbroken, withField, written,
   type Field, type Margins, type Printed, type Scaling, type Setup, type Side,
 } from "./printSetup";
 import "./print-settings.css";
@@ -69,9 +71,14 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
   const [customMargins, setCustomMargins] = useState(false);
   const [customScale, setCustomScale] = useState(false);
   const [writing, setWriting] = useState(false);
+  // Set custom page breaks, over the screen (PageBreaks.tsx), with the breaks and the scale it opens with.
+  const [breakingAt, setBreakingAt] = useState<Breaks | null>(null);
   /** What was chosen here, put on the sheets printed; how many steps of the engine's undo stand for it, the reading of a sheet's settings one too; and the sheets there are. */
   const changes = useRef<Record<string, unknown>>({});
   const steps = useRef(0);
+  /** The page breaks chosen for the sheet shown, and those turned off, which turning them on has back. */
+  const breaks = useRef<object>({});
+  const heldBreaks = useRef<Breaks | null>(null);
   const sheets = useRef<{ all: Sheet[]; active: number }>({ all: [], active: 0 });
   const doing = useRef<Promise<unknown>>(Promise.resolve());
   const asked = useRef(0);
@@ -96,7 +103,7 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
     const fit = new ResizeObserver(measure);
     fit.observe(at);
     return () => fit.disconnect();
-  }, [writing]);
+  }, [writing, breakingAt]);
   /** The pages that show where the list stands, drawn now. */
   const drawnInView = useCallback(async (made: Drawable, sizes: Size[]) => {
     const drawn = new Map<number, HTMLCanvasElement>();
@@ -109,7 +116,7 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
     }
     return drawn;
   }, []);
-  useEffect(() => void ((setup || !control) && box.current?.focus()), [writing, Boolean(setup), control]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void ((setup || !control) && box.current?.focus()), [writing, breakingAt, Boolean(setup), control]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The sheets printed, by their places. */
   const printedSheets = (printed: Printed): number[] =>
@@ -118,7 +125,10 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
   const put = useCallback((printed: Printed): Call[] => {
     const on = printedSheets(printed);
     const back = Array.from({ length: steps.current }, (): Call => ["edit.undo"]);
-    const chosen = Object.keys(changes.current).length ? on.map((sheet): Call => ["pageLayout.pageSetup", { sheet, ...changes.current }]) : [];
+    const chosen = on.flatMap((sheet): Call[] => {
+      const own = { ...changes.current, ...(sheet === sheets.current.active ? breaks.current : {}) };
+      return Object.keys(own).length ? [["pageLayout.pageSetup", { sheet, ...own }]] : [];
+    });
     steps.current = chosen.length;
     return [...back, ...chosen];
   }, []);
@@ -180,14 +190,44 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
     Object.assign(changes.current, next);
     draw(what, chosen);
   };
+  /** The pages the sheet shown has with breaks tried in it, in place of what was tried before: at once after it. */
+  const pagesWith = useCallback((tried: Breaks): Promise<PageList> => {
+    asked.current += 1;
+    const pages = doing.current.then(async () => {
+      if (!control) return [];
+      breaks.current = breaking(tried);
+      await together(control, put("active"));
+      return ((await control.execute("file.printPreview", { sheets: "active" })) as { pageList: PageList }).pageList;
+    });
+    doing.current = pages.catch(() => undefined);
+    return pages;
+  }, [control, put]);
+  const setBreaks = (next: Breaks | null) => {
+    breaks.current = next ? breaking(next) : unbroken;
+    draw(what, chosen);
+  };
   const choose = (next: Printed) => (setWhat(next), draw(next, chosen));
   const next = () => {
     if (!control || !pages) return;
     void doing.current.then(() => together(control, put(what))).catch(() => undefined).then(() => (onPrint(pages.bytes), onClose()));
   };
   if (writing && setup) return <HeaderFields setup={setup} onClose={() => setWriting(false)} onDone={(words) => (setWriting(false), change(words))} />;
+  const breaksNow: Breaks | null = setup && broken(setup) ? { rows: setup.row_breaks, columns: setup.col_breaks, scale: Math.round(setup.scale) } : null;
+  if (breakingAt && setup && control) {
+    const before = breaksNow ? breaking(breaksNow) : breaks.current;
+    return <PageBreaks control={control} name={sheets.current.all[sheets.current.active].name} active={sheets.current.active} start={breakingAt} pagesWith={pagesWith}
+      onCancel={() => (setBreakingAt(null), (breaks.current = before), draw(what, chosen))}
+      onDone={(next) => (setBreakingAt(null), setCustomScale(false), setBreaks(next.rows.length + next.columns.length ? next : null))} />;
+  }
+  /** Turned off, the pages are as wide as the paper, as the original has them; turned on, the breaks they had are back. */
+  const turnBreaks = (on: boolean, way: Scaling = "width", percent = 100) => {
+    if (on) return heldBreaks.current ? setBreaks(heldBreaks.current) : setBreakingAt({ rows: [], columns: [], scale: Math.round(setup?.scale ?? 100) });
+    heldBreaks.current = breaksNow;
+    Object.assign(changes.current, scaled(way, percent));
+    setBreaks(null);
+  };
   const margins = setup && (customMargins ? "custom" : marginsOf(setup));
-  const scaling = setup && (customScale ? "custom" : scalingOf(setup));
+  const scaling = setup && (breaksNow ? "breaks" : customScale ? "custom" : scalingOf(setup));
   return (
     <div className="print-settings" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="print-title" onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), void cancel())}>
       <header>
@@ -222,12 +262,26 @@ export function PrintSettings({ control, pdf, hold, keeping = false, onPrint, on
               ))}
             </fieldset>
             <div className="print-scale">
-              <Choice label={t("print.scale")} value={scaling} choices={scalings.map(([way, label]) => [way, t(label)])}
-                onChoose={(way) => (setCustomScale(way === "custom"), change(scaled(way, Math.round(setup.scale))))} />
+              <Choice<Scaling | "breaks"> label={t("print.scale")} value={scaling}
+                choices={[...scalings.map(([way, label]): [Scaling, string] => [way, t(label)]), ...(breaksNow ? [["breaks", t("print.fitBreaks", { percent: breaksNow.scale })] as ["breaks", string]] : [])]}
+                onChoose={(way) => {
+                  if (way === "breaks") return;
+                  setCustomScale(way === "custom");
+                  if (breaksNow) turnBreaks(false, way, breaksNow.scale);
+                  else change(scaled(way, Math.round(setup.scale)));
+                }} />
               {scaling === "custom" && <Percent value={Math.round(setup.scale)} onSet={(percent) => change(scaled("custom", percent))} />}
             </div>
             <Choice label={t("print.margins")} value={margins} choices={marginNames.map(([name, label]) => [name, t(label)])}
               onChoose={(name) => (setCustomMargins(name === "custom"), name !== "custom" && change(marginSet(name)))} />
+            {breaksNow || heldBreaks.current ? (
+              <div className="print-breaks">
+                <label>{t("print.breaksOn")}<input type="checkbox" role="switch" className="switch" checked={breaksNow !== null} onChange={(event) => turnBreaks(event.target.checked)} /></label>
+                <button type="button" className="print-link" disabled={!breaksNow} onClick={() => setBreakingAt(breaksNow)}>{t("print.breaksEdit")}</button>
+              </div>
+            ) : (
+              <button type="button" className="print-link" onClick={() => setBreakingAt({ rows: [], columns: [], scale: Math.round(setup.scale) })}>{t("print.breaks")}</button>
+            )}
             <Part title={t("print.look")} open={open === "look"} onOpen={() => setOpen(open === "look" ? null : "look")}>
               <Check label={t("print.gridlines")} on={setup.gridlines} onChange={(gridlines) => change({ gridlines })} />
               <Choice label={t("print.order")} value={setup.page_order} choices={[["downThenOver", t("print.down")], ["overThenDown", t("print.over")]]} onChoose={(pageOrder) => change({ pageOrder })} />

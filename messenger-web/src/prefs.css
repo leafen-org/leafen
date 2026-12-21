@@ -26,6 +26,56 @@
   color: var(--m-text);
   font: 700 15px/22.5px var(--m-font);
 }
+/* A tick or a radio and its words, as Slack's: a row a line of words high,
+   its 13px box at the part's own edge beside the first line, the words 12
+   after it, 4 under each row. */
+.m-preferences-pane .m-preferences-choice {
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 4px;
+  padding: 0;
+  font: 15px/22.5px var(--m-font);
+}
+.m-preferences-pane .m-preferences-choice > input {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 4.5px 0 0;
+}
+.m-preferences-pane .m-pref-home > h3 {
+  margin-block-end: 8px;
+}
+/* A row with a mark before its words (홈's), as Slack's: 27 high, 8 under it. */
+.m-preferences-pane .m-pref-marked {
+  box-sizing: border-box;
+  min-height: 27px;
+  margin-block-end: 8px;
+  padding-block-start: 2.25px;
+}
+.m-pref-marked > input {
+  margin-block-start: 5.75px;
+}
+.m-pref-marked svg {
+  vertical-align: -3px;
+}
+/* Home's mark with the dot the row is about. */
+.m-pref-dotted {
+  position: relative;
+}
+.m-pref-dotted::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.m-preferences-pane .m-badge {
+  display: inline-block;
+  margin-inline: 4px;
+}
 .m-pref-about {
   margin: 0 0 8px;
   color: var(--m-text-dim);
@@ -58,23 +108,47 @@
 .m-preferences-pick.m-wide {
   max-width: none;
 }
+/* A time typed or picked, as Slack's: a clock inside the field, before the time. */
 .m-preferences-clock {
-  display: inline-flex;
+  position: relative;
   width: 200px;
-  box-sizing: border-box;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
   margin: 4px 0;
-  padding-inline: 10px;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
 }
-.m-preferences-clock select {
-  border: 0;
-  background: none;
-  color: var(--m-text-bright);
-  font: 14px var(--m-font);
+.m-preferences-clock > svg {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 12px;
+  z-index: 1;
+  color: var(--m-text-dim);
+  pointer-events: none;
+}
+.m-preferences-clock .m-select > input {
+  padding-inline-start: 36px;
+}
+/* The smaller of Slack's selects in Preferences: every one of
+   Notifications, a row's days and hours, music's delay. Language & region's
+   are the larger, the whole pane wide. */
+:is(.m-pref-small, .m-preferences-clock, .m-pref-days, .m-pref-time, .m-pref-music) .m-select > :is(button, input) {
+  height: 36px;
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-pref-hours {
+  flex-wrap: nowrap;
+  margin-block-start: 8px;
+}
+.m-pref-days {
+  width: 160px;
+  margin-inline-end: 8px;
+}
+.m-pref-time {
+  width: 130px;
+}
+.m-pref-music {
+  width: 300px;
+  margin: 4px 0;
+}
+.m-pref-about-line {
+  color: var(--m-text-dim);
 }
 textarea.m-preferences-words {
   height: auto;
@@ -158,47 +232,13 @@ textarea.m-preferences-words {
 .m-pref-plain {
   font-weight: 400;
 }
-/* The beginning of a channel the sign-up made: what it is for, and Slack's
-   cards for starting out, each a tile with its words and a mark. */
+/* The beginning of a channel the sign-up made: what it is for (its cards are headCards.css). */
 .m-welcome h2.m-welcome-big {
   font-size: 28px;
 }
 .m-welcome-about {
   margin: 4px 0 16px;
   font-size: 17px;
-}
-.m-welcome-cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.m-welcome-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 180px;
-  min-height: 220px;
-  padding: 14px 12px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-raised);
-  color: var(--m-text-bright);
-  text-align: start;
-}
-.m-welcome-card:hover {
-  background: var(--m-hover);
-}
-.m-welcome-card > span:not(.m-welcome-card-mark) {
-  color: var(--m-text-dim);
-  font-size: 13px;
-}
-.m-welcome-card-mark {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  align-self: stretch;
-  color: var(--m-text-dim);
 }
 /* Slack's blue note in a part (비공개 및 가시성's "only this workspace"): an
    info mark, a bold first line and the words under it, a link in them. */
@@ -226,4 +266,99 @@ textarea.m-preferences-words {
 }
 .m-pref-alert-link {
   text-decoration: underline;
+}
+/* What a screen reader says of a message (ReadingPreferences.tsx), as
+   Slack's: a row a part, its grip before its box and the two arrows at its
+   end while the pointer or the keys are on it. */
+.m-reading {
+  margin-block: 12px;
+  border-radius: 8px;
+}
+.m-reading-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 40.5px;
+  padding-block: 9px;
+  padding-inline: 24px 56px;
+  border-radius: 6px;
+  font: 15px/22.5px var(--m-font);
+}
+.m-reading-row > input {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 4.5px 0 0;
+  pointer-events: none;
+}
+.m-reading-row small {
+  display: block;
+  font: 13px/19.5px var(--m-font);
+}
+.m-reading-grip {
+  position: absolute;
+  inset-inline-start: 4px;
+  color: var(--m-icon);
+  cursor: grab;
+}
+.m-reading-moves {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 0;
+  display: flex;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-reading-row:not(:hover, :focus-within) > :is(.m-reading-grip, .m-reading-moves) {
+  opacity: 0;
+}
+.m-reading:focus-visible > .m-reading-at {
+  outline: 2px solid var(--m-link);
+  outline-offset: -2px;
+}
+.m-reading:focus-visible > .m-reading-at > :is(.m-reading-grip, .m-reading-moves) {
+  opacity: 1;
+}
+.m-reading-foot {
+  display: flex;
+  gap: 12px;
+  margin-block-end: 20px;
+}
+/* 모양's unsaved theme asked about, as Slack's: the window dimmed, a band at its foot. */
+.m-pref-save-dim {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--m-view) 70%, transparent);
+}
+.m-pref-save-band {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 20px 24px;
+  border-top: 1px solid var(--m-row-line);
+  border-radius: 0 0 8px 8px;
+  background: var(--m-view);
+}
+.m-pref-save-band > p {
+  margin: 0 0 24px;
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+}
+.m-pref-save-buttons {
+  display: flex;
+  gap: 12px;
+}
+.m-pref-save-buttons > span {
+  flex: 1;
+}
+.m-pref-save-buttons > button {
+  min-width: 80px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: 700 15px/22px var(--m-font);
 }

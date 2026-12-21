@@ -31,6 +31,9 @@ type asking struct {
 	// is "".
 	once bool
 	kind string
+	// always is one asked on any connection, one handed everything too: an
+	// agent's only proof of its person (account.Checks.TakeReauth) is their yes.
+	always bool
 	// outside is one someone in no workspace yet calls too (people.joiner).
 	outside bool
 	// about names what it is done to, and what more to say of it.
@@ -87,6 +90,7 @@ var questions = map[string]asking{
 	"slackLists.items.deleteMultiple": {ko: "리스트 항목 삭제", en: "Delete items of a list", final: true, about: (*question).items},
 	"files.delete":                    {ko: "파일 영구 삭제", en: "Delete a file for good", final: true, about: (*question).file},
 	"files.sharedPublicURL":           {ko: "링크가 있는 누구나 파일을 보게 하기", en: "Let anyone with the link see a file", about: (*question).file},
+	"files.sharing.limit":             {ko: "캔버스나 리스트를 공유할 수 있는 사람 바꾸기", en: "Change who can share a canvas or a list", about: (*question).limited},
 	"files.comments.delete":           {ko: "댓글 삭제", en: "Delete a comment", final: true, about: (*question).comment},
 	"emoji.add":                       {ko: "사용자 지정 이모티콘 추가", en: "Add a custom emoji", about: (*question).emoji},
 	"emoji.remove":                    {ko: "사용자 지정 이모티콘 삭제", en: "Delete a custom emoji", final: true, about: (*question).emoji},
@@ -101,6 +105,7 @@ var questions = map[string]asking{
 	"users.invites.resend":            {ko: "초대 다시 보내기", en: "Send an invitation again"},
 	"users.invites.extend":            {ko: "초대 연장", en: "Extend an invitation"},
 	"users.invites.revoke":            {ko: "초대 취소", en: "Take an invitation back"},
+	"users.invites.revokeAll":         {ko: "보류 중인 초대 모두 삭제", en: "Revoke every pending invitation"},
 	"workflows.delete":                {ko: "워크플로 삭제", en: "Delete a workflow", final: true, about: (*question).workflow},
 	"workflows.publish":               {ko: "워크플로 게시", en: "Publish a workflow", about: (*question).workflow},
 	"workflows.unpublish":             {ko: "워크플로 게시 취소", en: "Unpublish a workflow", about: (*question).workflow},
@@ -166,7 +171,7 @@ func (service *Service) AppQuestion(request *http.Request, language string) (acc
 	if asked.once {
 		kind = ""
 	}
-	return account.AppQuestion{Does: does, Details: worded.lines, Sent: worded.sent, Final: asked.final || worded.final, Kind: kind}, nil
+	return account.AppQuestion{Does: does, Details: worded.lines, Sent: worded.sent, Final: asked.final || worded.final, Kind: kind, Always: asked.always}, nil
 }
 
 // AgentAsks says which requests a connection's key makes wait for its
@@ -314,7 +319,7 @@ func (asked *question) invited() error {
 	return asked.channel()
 }
 
-var accessWords = map[string][2]string{"read": {"보기", "can view"}, "write": {"편집", "can edit"}, "owner": {"소유", "owner"}}
+var accessWords = map[string][2]string{"read": {"보기", "can view"}, "comment": {"코멘트", "can comment"}, "write": {"편집", "can edit"}, "owner": {"소유", "owner"}}
 
 func (asked *question) shared() error {
 	id := arg(asked.call, "canvas_id")

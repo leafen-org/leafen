@@ -19,10 +19,11 @@ export function settingsDraft(settings: AdministratorSettings): AdministratorSet
     // return address, one it had before) isn't the draft's.
     providers: {
       google: { enabled: settings.providers.google.enabled, clientId: settings.providers.google.clientId, clientSecret: null, clearSecret: false },
-      oidc: {
+      // A server of an earlier release keeps OIDC here; later ones on an SSO connection (AdministratorEarlierOIDC.tsx).
+      ...(settings.providers.oidc.connectionId === undefined ? { oidc: {
         enabled: settings.providers.oidc.enabled, name: settings.providers.oidc.name, issuer: settings.providers.oidc.issuer,
         clientId: settings.providers.oidc.clientId, scopes: settings.providers.oidc.scopes, clientSecret: null, clearSecret: false,
-      },
+      } } : {}),
     },
     map: mapDraft(settings),
     placeSearch:placeSearchDraft(settings),

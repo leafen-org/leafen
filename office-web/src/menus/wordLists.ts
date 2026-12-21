@@ -2,6 +2,7 @@
 // file, as Google Docs' (word.ts): the mark of the level the caret's list
 // item is at, numbering restarted or continued from the list before, another
 // bullet, a number's prefix and suffix; and the checklist's two kinds.
+import { aside, perFrame, together, type Call } from "../engineCalls";
 import { toggleChecklist } from "./checklist";
 import { quietly, type Do, type Doing, type DrawnTile, type Here, type Line } from "./types";
 
@@ -36,18 +37,23 @@ export const checklistLines: Line[] = [{ label: "format.checklistMenu", drawn: {
 async function neighbours(doing: Doing): Promise<{ story: string; first: number[]; last: number[]; before: number | null } | null> {
   const { focus } = ((await doing.run("document.selection")) ?? {}) as { focus?: Spot };
   if (!focus || focus.path.length !== 1) return null;
-  const numOf = async (index: number) => (((await quietly(doing)("document.paragraph", { path: [index] }).catch(() => null)) as Numbered)?.resolved?.numbering?.num ?? null);
-  const own = await numOf(focus.path[0]);
+  const here = focus.path[0];
+  const engine = quietly(doing);
+  /** The lists' numbers the paragraphs have from one on, down or up, a frame's worth at once. */
+  const numsFrom = async (from: number, step: 1 | -1) => ((await together({ execute: (command, params) => engine(command, params).catch(() => null) },
+    Array.from({ length: perFrame }, (_, n): Call => ["document.paragraph", { path: [from + step * n] }]))) as Numbered[]).map((read) => read?.resolved?.numbering?.num ?? null);
+  const [own] = await numsFrom(here, 1);
   if (own === null) return null;
-  let last = focus.path[0];
-  for (let index = last + 1; index < last + 500; index++) {
-    if ((await numOf(index)) !== own) break;
-    last = index;
+  let last = here;
+  for (let from = here + 1; from < here + 500; from += perFrame) {
+    const nums = await numsFrom(from, 1);
+    const end = nums.findIndex((num) => num !== own);
+    last = from + (end < 0 ? nums.length : end) - 1;
+    if (end >= 0) break;
   }
   let before: number | null = null;
-  for (let index = focus.path[0] - 1; index >= 0 && index > focus.path[0] - 500 && before === null; index--) {
-    const num = await numOf(index);
-    if (num !== null && num !== own) before = num;
+  for (let from = here - 1; from >= 0 && from > here - 500 && before === null; from -= perFrame) {
+    before = (await numsFrom(from, -1)).find((num) => num !== null && num !== own) ?? null;
   }
   return { story: focus.story, first: focus.path, last: [last], before };
 }
@@ -58,8 +64,8 @@ const continued: Do = async (doing) => {
   const list = (await doing.run("list.get", { num: found.before })) as List | undefined;
   if (!list?.levels) return;
   const end = ((await doing.run("document.paragraph", { path: found.last })) as { paragraph?: { text?: string } } | undefined)?.paragraph?.text ?? "";
-  await doing.run("select.range", { anchor: { story: found.story, path: found.first, off: 0 }, focus: { story: found.story, path: found.last, off: new TextEncoder().encode(end).length } });
-  await doing.run("list.define", { levels: list.levels, num: found.before });
+  const items = { anchor: { story: found.story, path: found.first, off: 0 }, focus: { story: found.story, path: found.last, off: new TextEncoder().encode(end).length } };
+  await aside({ execute: doing.run }, [[["select.range", items], ["list.define", { levels: list.levels, num: found.before }]]]);
 };
 /** A number's words before and after it, as its level writes it: "(" and ")" about "%1". */
 const prefixSuffix: Do = async (doing) => {

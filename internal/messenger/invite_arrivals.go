@@ -149,6 +149,10 @@ func (service *Service) inviteArrived(ctx context.Context, arrival account.Arriv
 	if !fresh || invite.Email == "" && !invite.Notify || invite.InvitedBy == 0 || invite.InvitedBy == user.PK {
 		return nil
 	}
+	// Whoever asked not to be told of these again isn't.
+	if prefs, err := data.Prefs(ctx, invite.InvitedBy); err != nil || prefs[prefArrivals] == "false" {
+		return err
+	}
 	return w.greetInviter(ctx, caller{data: data, user: user, workspace: workspace}, invite.InvitedBy)
 }
 

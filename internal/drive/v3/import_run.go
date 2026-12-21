@@ -303,7 +303,7 @@ func (run *importRun) makePlace(ctx context.Context) error {
 		for day, number := name, 2; slices.Contains(taken, name); number++ {
 			name = fmt.Sprintf("%s (%d)", day, number)
 		}
-		_, err = api.insertFile(ctx, q, run.person, metadata{ID: &id, Name: &name, MimeType: &kind, Parents: []string{one.parentID}, unseen: true}, nil)
+		_, err = api.insertFile(ctx, q, run.person, metadata{fileChangeWire: fileChangeWire{ID: &id, Name: &name, MimeType: &kind, Parents: []string{one.parentID}}, unseen: true}, nil)
 		var refused *apiError
 		if errors.As(err, &refused) {
 			return importStop("noAccess")

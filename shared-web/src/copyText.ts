@@ -172,3 +172,14 @@ export function showTextToCopy(text: string, opener: HTMLElement | null = null):
   field.focus({ preventScroll: true });
   field.select();
 }
+
+/** The text on the clipboard, read the one way the screens read it (a menu's
+ * "붙여넣기"); "" where the browser gives none — over plain http on the
+ * local network, where it is missing, or where it is refused. */
+export async function clipboardText(): Promise<string> {
+  try {
+    return (await navigator.clipboard?.readText?.()) ?? "";
+  } catch {
+    return "";
+  }
+}

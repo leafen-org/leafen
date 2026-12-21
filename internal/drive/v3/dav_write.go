@@ -86,7 +86,7 @@ func (api *API) davPut(ctx context.Context, response http.ResponseWriter, reques
 		return
 	}
 	name := segments[len(segments)-1]
-	id, wanted := "", metadata{Name: &name, Parents: []string{node.folder}}
+	id, wanted := "", metadata{fileChangeWire: fileChangeWire{Name: &name, Parents: []string{node.folder}}}
 	if found {
 		id, wanted = node.item.ID, metadata{}
 	}
@@ -100,7 +100,7 @@ func (api *API) davPut(ctx context.Context, response http.ResponseWriter, reques
 		davFail(response, err)
 		return
 	}
-	if _, err := api.writeUpload(ctx, person, id, wanted, body, "", ""); err != nil {
+	if _, err := api.writeUploadAfter(ctx, person, id, wanted, body, "", "", api.davBegun); err != nil {
 		api.letGo(request, body)
 		davFail(response, err)
 		return
@@ -110,6 +110,33 @@ func (api *API) davPut(ctx context.Context, response http.ResponseWriter, reques
 		return
 	}
 	response.WriteHeader(http.StatusCreated)
+}
+
+// davBegun is told the version a PUT's content takes the place of: where that is
+// the empty one the same person made the file with a moment before, and the
+// file's only one, it goes — Finder and others make a file so, empty, and then
+// send what is in it, and the file's history begins with its content, not with
+// nothing. A file left empty keeps its one empty version.
+func (api *API) davBegun(ctx context.Context, tx *sql.Tx, person member, item *file) error {
+	if !item.HeadRevision.Valid || !item.Size.Valid || item.Size.Int64 != 0 {
+		return nil
+	}
+	var begun bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM revisions r JOIN files f ON f.id = r.file_id WHERE r.id = ?1 AND f.size > 0
+		AND r.last_modifying_user_id = ?2 AND r.received_time > ?3 AND r.keep_forever = 0 AND r.name = '' AND r.save_kind = ''
+		AND (SELECT COUNT(*) FROM revisions o WHERE o.file_id = r.file_id) = 2
+		AND NOT EXISTS (SELECT 1 FROM published_files p WHERE p.revision_id = r.id AND p.live = 1)
+		AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.file_id = r.file_id))`,
+		item.HeadRevision.String, person.UserID, time.Now().Add(-davMoment).UTC().Format(timeLayout)).Scan(&begun); err != nil || !begun {
+		return err
+	}
+	if err := api.dropRevisions(ctx, tx, []string{item.HeadRevision.String}, time.Now()); err != nil {
+		return err
+	}
+	// The file was made with its content: no edit of it is told.
+	_, err := tx.ExecContext(ctx, `DELETE FROM activities WHERE id = (SELECT MAX(id) FROM activities WHERE file_id = ? AND actor_id = ? AND action = 'edit')`,
+		item.ID, person.UserID)
+	return err
 }
 
 func (api *API) davMkcol(ctx context.Context, response http.ResponseWriter, request *http.Request, person member, segments []string) {
@@ -133,7 +160,7 @@ func (api *API) davMkcol(ctx context.Context, response http.ResponseWriter, requ
 		return
 	}
 	name, folder := segments[len(segments)-1], FolderType
-	if _, err := api.insertFile(ctx, tx, person, metadata{Name: &name, MimeType: &folder, Parents: []string{node.folder}}, nil); err != nil {
+	if _, err := api.insertFile(ctx, tx, person, metadata{fileChangeWire: fileChangeWire{Name: &name, MimeType: &folder, Parents: []string{node.folder}}}, nil); err != nil {
 		davFail(response, err)
 		return
 	}
@@ -177,7 +204,7 @@ func (api *API) davDelete(ctx context.Context, response http.ResponseWriter, per
 		return
 	}
 	if !node.item.isFolder() {
-		davRemember(person.UserID, node.item.Parent.String, node.name, davGone{id: node.item.ID, deleted: true})
+		davRemember(person.UserID, node.within, node.name, davGone{id: node.item.ID, deleted: true})
 	}
 	response.WriteHeader(http.StatusNoContent)
 }
@@ -301,7 +328,7 @@ func (api *API) davMoveOrCopy(ctx context.Context, response http.ResponseWriter,
 		var body *content
 		if body, err = contentOf(ctx, tx, source.item); err == nil {
 			var id string
-			if id, err = api.insertFile(ctx, tx, person, metadata{Name: &name, Parents: []string{there.folder}}, body); err == nil && body != nil {
+			if id, err = api.insertFile(ctx, tx, person, metadata{fileChangeWire: fileChangeWire{Name: &name, Parents: []string{there.folder}}}, body); err == nil && body != nil {
 				err = api.roomFor(ctx, tx, id, body.size)
 			}
 		}
@@ -323,7 +350,8 @@ func (api *API) davMoveOrCopy(ctx context.Context, response http.ResponseWriter,
 			wanted.Name = &name
 		}
 		add, remove := "", ""
-		if source.item.Parent.String != there.folder {
+		// Only its name changes where it stays in the folder the path shows it in.
+		if source.within != there.folder {
 			add, remove = there.folder, source.item.Parent.String
 			if err = api.davMayMove(ctx, tx, person, source.item, source.role, there.folder); err != nil {
 				davFail(response, err)
@@ -331,7 +359,7 @@ func (api *API) davMoveOrCopy(ctx context.Context, response http.ResponseWriter,
 			}
 		}
 		if err = api.applyUpdate(ctx, tx, person, source.item, source.role, wanted, add, remove, nil); err == nil && file && wanted.Name != nil {
-			davRemember(person.UserID, source.item.Parent.String, source.item.Name, davGone{id: source.item.ID, newName: name})
+			davRemember(person.UserID, source.within, source.item.Name, davGone{id: source.item.ID, newName: name})
 		}
 	}
 	if err != nil {

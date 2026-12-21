@@ -1,0 +1,6 @@
+/* The marks on a typed column's cells of other words, over the engine's canvas and under what opens over it. */
+.column-marks { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+/* Each from its cell's end corner, inside its border: 8 by 8, as the original's. */
+.column-marks > i { position: absolute; inset-block-start: 1px; inset-inline-start: -8.5px; inline-size: 8px; block-size: 8px; background: var(--danger); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.column-marks > p { position: absolute; inset-block-start: 1px; inset-inline-start: 1px; box-sizing: border-box; max-inline-size: 320px; margin: 0; padding: 16px; border-radius: 8px;
+  background: var(--panel); color: var(--text); font-size: 14px; line-height: 20px; box-shadow: 0 2px 6px 2px var(--shade-15); }

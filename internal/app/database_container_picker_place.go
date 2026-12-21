@@ -91,7 +91,7 @@ func databaseContainerPickerPlaceHolds(app core.App, reader string, page *core.R
 	if err != nil {
 		return false, err
 	}
-	place := []string{page.GetString("title")}
+	place := []string{pageTitleAsRead(app, reader, page)}
 	for _, piece := range pieces {
 		place = append(place, piece.Title)
 	}

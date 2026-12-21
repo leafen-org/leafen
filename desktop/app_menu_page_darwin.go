@@ -58,10 +58,15 @@ func nextZoom(now float64, change int) float64 {
 }
 
 // serviceShown has the menu bar's items for a service's screen follow whether
-// the window shows one; on the main thread.
+// the window shows one; on the main thread. With tabs, those for the pages
+// alone (pagesItems) follow whether the tab shown is one of theirs.
 func (background *Background) serviceShown(shown bool) {
+	id, own := tabs.shownOwn()
 	for _, item := range background.pageItems {
 		item.SetEnabled(shown)
+	}
+	for _, item := range background.pagesItems {
+		item.SetEnabled(shown && (!windowHasTabs || id != "" && own))
 	}
 }
 
@@ -73,14 +78,19 @@ func asks(event string) func(*application.Context) {
 // edits is an item of 편집 the page in front does as its own key does: the
 // app window's or the command search's. Where neither is in front — a site's
 // page in a pop-up, a save panel's name — it is AppKit's own command, for
-// what has the focus there; so it is for a service's page the app window
-// shows (service_visit.go), which hears none of the app's events.
+// what has the focus there; so it is for a server's page in a tab
+// (window_tabs.go), which hears none of the app's events.
 func edits(event, command string) func(*application.Context) {
 	return func(*application.Context) {
 		window := application.Get().Window.Current()
-		if app := links.appWindow(); app != nil && visit.visiting() && (window == nil || window == app) {
-			onMain(func() { editVisitPage(app, command) })
-			return
+		if app := links.appWindow(); app != nil && (window == nil || window == app) {
+			if id, own := tabs.shownOwn(); !own {
+				onMain(func() { editShownPage(app, command) })
+				return
+			} else if id != "" {
+				tellTab(app, id, event, app.Name())
+				return
+			}
 		}
 		if window != nil {
 			application.Get().Event.Emit(event, window.Name())
@@ -128,8 +138,7 @@ func (background *Background) onWindow(do func(window *application.WebviewWindow
 func (background *Background) zoomPage(change int) func(*application.Context) {
 	return background.onWindow(func(window *application.WebviewWindow) {
 		onMain(func() {
-			background.zoom = nextZoom(background.zoom, change)
-			setPageZoom(window, background.zoom)
+			setPageZoom(window, nextZoom(pageZoom(window), change))
 		})
 	})
 }
@@ -142,16 +151,23 @@ func (background *Background) pageItem(menu *application.Menu, words string, do 
 	return item
 }
 
+// pagesItem adds an item the pages alone do: their sidebar, their printing.
+func (background *Background) pagesItem(menu *application.Menu, words, event string) *application.MenuItem {
+	item := menu.Add(words).SetEnabled(false).OnClick(asks(event))
+	background.pagesItems = append(background.pagesItems, item)
+	return item
+}
+
 // viewMenu is 보기: the page loaded again, the web inspector, its sidebar,
 // its zoom and the whole screen.
 func (background *Background) viewMenu(menu *application.Menu, words shellWords) {
 	menu.Add(words.say("menu.view.reload")).SetAccelerator("CmdOrCtrl+r").OnClick(background.onWindow(reloadPage))
 	menu.Add(words.say("menu.view.forceReload")).SetAccelerator("CmdOrCtrl+Shift+r").
-		OnClick(background.onWindow(func(window *application.WebviewWindow) { window.ForceReload() }))
+		OnClick(background.onWindow(loadShownAgain))
 	menu.Add(words.say("menu.view.developerTools")).SetAccelerator("CmdOrCtrl+Alt+i").OnClick(background.onWindow(toggleDevTools))
 	menu.AddSeparator()
 	// The page's own ⌘\ answers first.
-	background.pageItem(menu, words.say("menu.view.sidebar"), asks(toggleSidebarEvent)).SetAccelerator("CmdOrCtrl+\\")
+	background.pagesItem(menu, words.say("menu.view.sidebar"), toggleSidebarEvent).SetAccelerator("CmdOrCtrl+\\")
 	menu.AddSeparator()
 	menu.Add(words.say("menu.view.zoomIn")).SetAccelerator("CmdOrCtrl+plus").OnClick(background.zoomPage(1))
 	menu.Add(words.say("menu.view.zoomOut")).SetAccelerator("CmdOrCtrl+-").OnClick(background.zoomPage(-1))
@@ -166,7 +182,7 @@ func (background *Background) viewMenu(menu *application.Menu, words shellWords)
 // among the places it has been.
 func (background *Background) historyMenu(menu *application.Menu, words shellWords) {
 	menu.Add(words.say("menu.history.back")).SetAccelerator("CmdOrCtrl+[").
-		OnClick(background.onWindow(func(window *application.WebviewWindow) { window.ExecJS("history.back()") }))
+		OnClick(background.onWindow(func(window *application.WebviewWindow) { runShown(window, "history.back()") }))
 	menu.Add(words.say("menu.history.forward")).SetAccelerator("CmdOrCtrl+]").
-		OnClick(background.onWindow(func(window *application.WebviewWindow) { window.ExecJS("history.forward()") }))
+		OnClick(background.onWindow(func(window *application.WebviewWindow) { runShown(window, "history.forward()") }))
 }

@@ -226,6 +226,11 @@ func authMFACompletionAPIError(
 		message = failure.Message
 		stage = failure.Stage
 		causeCode = failure.CauseCode
+	case errors.Is(err, errMFASecretUnreadable):
+		status = http.StatusServiceUnavailable
+		code = errorCodeMFASecretUnreadable
+		message = mfaSecretUnreadableWords()
+		causeCode = errorCodeMFASecretUnreadable
 	case errors.Is(err, errMFACodeInvalid):
 		status = http.StatusUnauthorized
 		code = errorCodeMFACodeInvalid
@@ -244,7 +249,7 @@ func authMFACompletionAPIError(
 	case errors.Is(err, errSAMLRequired):
 		status = http.StatusForbidden
 		code = errorCodeSAMLRequired
-		message = "This organization requires SAML login."
+		message = "This organization requires its single sign-on."
 		stage = "enterprise-sso"
 		causeCode = errorCodeSAMLRequired
 	}

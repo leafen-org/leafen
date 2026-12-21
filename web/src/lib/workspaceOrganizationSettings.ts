@@ -96,6 +96,7 @@ function snapshotPublication(
     organization: { ...snapshot.organization },
     members: snapshot.members.map((member) => ({ ...member })),
     adminRoleMembers: snapshot.adminRoleMembers.map((member) => ({ ...member })),
+    adminGroups: snapshot.adminGroups.map((group) => ({ ...group })),
     groups: snapshot.groups.map((group) => ({
       ...group,
       members: group.members.map((member) => ({ ...member })),

@@ -207,7 +207,7 @@ func keepMCPServiceReturnsBefore(app core.App, previous, address string) {
 		}
 	}
 	for person, names := range needed {
-		NotifyReturnChange(app, []string{person}, "", address, strings.Join(names, ", "), "/settings?section=integrations")
+		NotifyReturnChange(app, []string{person}, "services", address, strings.Join(names, ", "), "/settings?section=integrations")
 	}
 }
 

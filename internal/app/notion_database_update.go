@@ -82,10 +82,6 @@ func serveNotionDatabaseUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 		return serveNotionDatabaseObject(event, workspace.Identity, container.ID)
 	}
 	err = applyNotionDatabaseUpdate(event, ygo, workspace.Identity, container, page, input)
-	if err == nil {
-		err = recordConnectionStoredMark(event.App, workspace.Identity, connectionAuthoredDatabase, container.ID, false,
-			notionBlockEditMark(container.Updated))
-	}
 	if errors.Is(err, errBlockMoveNeedsFullAccess) {
 		return notionCompatibilityError(event, http.StatusForbidden, notionErrorRestrictedResource,
 			"Moving the database to another page takes full access to the page it is on.")
@@ -93,7 +89,7 @@ func serveNotionDatabaseUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	return serveNotionDatabaseObject(event, workspace.Identity, container.ID)
+	return answerNotionEditedDatabase(event, workspace.Identity, container, input.Title)
 }
 
 // updateNotionDatabase applies every change except trash: the source title
@@ -345,7 +341,7 @@ func updateNotionDatabaseSource(
 	// Its times stay as they were (notion_database_edit_times_kept.go).
 	ctx = withDatabaseEditTimesKept(ctx)
 	kept := &databaseEditTimes{}
-	return applyNotionDataSourceMutationReach(
+	_, err = applyNotionDataSourceMutationReach(
 		ctx, ygo, authorization, "notion-public-database-update:"+newDiagnosticReference(),
 		func(txApp core.App, current notionDatabaseRowPageAuthorization, _ *crdt.Doc) ([]graphOperation, error) {
 			if current.Container.ContainerID != container.ID {
@@ -358,6 +354,7 @@ func updateNotionDatabaseSource(
 		},
 		kept.restore, inPlace, "",
 	)
+	return err
 }
 
 // updateNotionDatabasePage changes the page of a full-page database from its

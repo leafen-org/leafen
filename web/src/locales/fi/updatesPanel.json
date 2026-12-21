@@ -171,6 +171,8 @@
     "acknowledge": "Vahvista",
     "deadlineAcknowledged": "Vahvistettu",
     "acknowledgeFailed": "Vahvistaminen epäonnistui. Yritä uudelleen.",
+    "appCallsLost_one": "{{count}} kutsu jäi suorittamatta",
+    "appCallsLost_other": "{{count}} kutsua jäi suorittamatta",
     "addressFixes": "Pysyt kirjautuneena. Päivitä uuteen osoitteeseen: {{list}}",
     "quickAddressCut": "Katkesi: vanhalla osoitteella kirjautuneet laitteet ja puhelimet, sillä lähetetyt kutsut ja sivulinkit sekä ulkopuoliset palvelijat. Lähetä ihmisille uusi osoite ja ilman salasanaa oleville laitekoodi kohdasta Palvelin → Käyttäjät; palvelijat yhdistävät uudelleen. Kohdassa Palvelin → Yhteydet ulkopuolelta valittu kiinteä osoite pysyy samana uudelleenkäynnistysten yli.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "<page>{{title}}</page>-kirjautuminen vaatii, että palvelimen uusi uudelleenohjauksen URI-osoite lisätään palveluntarjoajalle: siihen asti kirjautumiset kulkevat vanhan osoitteen kautta",
       "appRevoked": "<page>{{title}}</page> peruutettiin sen luettelosta ja pysäytettiin",
       "appStopped": "<page>{{title}}</page> ylitti toistuvasti budjettinsa ja pysäytettiin",
+      "appCallsLost": "<page>{{title}}</page> pysäytettiin viikoksi, joten sen vastaanottamat webhook-kutsut jäivät suorittamatta ja poistettiin.",
       "appNotice": "<page>{{title}}</page> lähetti sinulle ilmoituksen",
       "system": "<page>{{title}}</page>",
       "appRequest": "Joku pyysi <page>{{title}}</page>-sovellusta",

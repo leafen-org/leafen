@@ -8,7 +8,7 @@ import {
   type OrganizationSettingsMutation,
 } from "@/lib/workspaceOrganizationSettings";
 import { loadWorkspaceOrganizationContext } from "@/lib/workspaceOrganizationContext";
-import type { Organization, OrganizationSettingsMutationResponse, OrganizationSettingsSnapshot } from "@/organizationWire.generated";
+import type { Organization, OrganizationSettingsMember, OrganizationSettingsMutationResponse, OrganizationSettingsSnapshot } from "@/organizationWire.generated";
 import type { Session, Workspace } from "@/types";
 import { membersChanged } from "./useOrganizationMembers";
 
@@ -31,6 +31,9 @@ type OrganizationSettingsState = {
   snapshotRead: number;
 };
 
+/** Whether the owner gave the member an admin role themselves: one they hold by a company group alone is listed as the group's. */
+const givenAdminRole = (member: OrganizationSettingsMember) => member.adminRoles.some((role) => !member.groupAdminRoles.includes(role));
+
 /**
  * The settings as a change leaves them, by what the server answered it,
  * until they are read again: the members it changed, those holding admin
@@ -38,13 +41,14 @@ type OrganizationSettingsState = {
  * the list's own to change (useOrganizationMembers, useOrganizationGroupMembers).
  */
 function withAnswer(snapshot: OrganizationSettingsSnapshot, answer: OrganizationSettingsMutationResponse): OrganizationSettingsSnapshot {
-  const holders = membersChanged(snapshot.adminRoleMembers, answer).filter((member) => member.adminRoles.length > 0);
-  const gained = answer.members.filter((member) => member.adminRoles.length > 0 && !holders.some((holder) => holder.id === member.id));
+  const holders = membersChanged(snapshot.adminRoleMembers, answer).filter(givenAdminRole);
+  const gained = answer.members.filter((member) => givenAdminRole(member) && !holders.some((holder) => holder.id === member.id));
   const { group } = answer;
   return {
     ...snapshot,
     members: membersChanged(snapshot.members, answer),
     adminRoleMembers: gained.length ? [...holders, ...gained] : holders,
+    adminGroups: answer.adminGroups ?? snapshot.adminGroups,
     groups: !group || group.membersNextCursor !== null ? snapshot.groups
       : snapshot.groups.map((held) => held.id === group.id && held.managedBy === group.managedBy && held.membersNextCursor === null ? group : held),
   };

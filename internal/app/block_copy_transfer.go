@@ -252,7 +252,7 @@ func copyBlockCopyWindow(
 			return err
 		}
 	}
-	if err := saveBlockCopyDestination(app, job, structures, targetText, affected, false, !target.reachesPastPage, len(items)); err != nil {
+	if err := saveBlockCopyDestination(app, job, structures, target, targetText, affected, false, len(items)); err != nil {
 		return err
 	}
 	if err := projectBlockCopyDatabaseContainers(app, job, containers); err != nil {
@@ -356,7 +356,7 @@ func rollbackBlockCopyWindow(
 		}
 		affected[entry.ParentID] = struct{}{}
 	}
-	return saveBlockCopyDestination(app, job, structures, targetText, affected, true, !target.reachesPastPage, len(items))
+	return saveBlockCopyDestination(app, job, structures, target, targetText, affected, true, len(items))
 }
 
 // pastedBlockCopySpot is where a paste's copy lands: right after the block
@@ -422,16 +422,15 @@ func saveBlockCopyDestination(
 	app core.App,
 	job storedBlockMoveJob,
 	structures *blockMoveStructures,
+	target *blockMoveDocument,
 	targetText *crdt.Doc,
 	affected map[string]struct{},
-	rollback, blocksOnly bool,
+	rollback bool,
 	count int,
 ) error {
 	destination := structures.batches[job.DestinationPageID]
 	for parentID := range affected {
-		if err := publishStructuralOrderProjection(
-			app, destination.doc, job.OwnerID, job.DestinationPageID, parentID, job.ActorID,
-		); err != nil {
+		if err := target.publishOrder(app, job.OwnerID, job.DestinationPageID, parentID); err != nil {
 			return err
 		}
 	}
@@ -451,7 +450,7 @@ func saveBlockCopyDestination(
 		return err
 	}
 	if err := recordBlockMoveStructuralChange(
-		app, job, job.DestinationPageID, update, rollback, count, blocksOnly,
+		app, job, job.DestinationPageID, update, rollback, count, &target.blocks,
 	); err != nil {
 		return err
 	}

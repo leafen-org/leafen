@@ -16,6 +16,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+	"leafen.org/leafen/internal/apart"
 )
 
 const (
@@ -26,7 +27,6 @@ const (
 	memoryPressureRetrySeconds       = 1
 	memoryHighPercent                = int64(80)
 	memoryRecoveryPercent            = int64(75)
-	memoryMinimumHeadroom            = int64(256) * memoryMiB
 	memoryCriticalPercent            = int64(95)
 	memoryCriticalHeadroom           = int64(64) * memoryMiB
 	memoryUnlimitedThreshold         = int64(1) << 60
@@ -76,6 +76,12 @@ type memoryPressureController struct {
 }
 
 func registerMemoryPressure(event *core.ServeEvent) error {
+	// What a file's work done apart holds is a share of the same plan
+	// (internal/apart).
+	if serverMemoryKnown() {
+		limit, _ := serverMemoryLimit()
+		apart.Plan(limit)
+	}
 	// Idle, the server gives back what its last work left it holding
 	// (memory_idle_release.go).
 	app := event.App
@@ -115,12 +121,19 @@ func registerMemoryPressure(event *core.ServeEvent) error {
 	debug.SetMemoryLimit(memoryHighThreshold(initial.LimitBytes))
 	controller := newMemoryPressureController(sample, time.Now)
 	serverMemoryPressure.Store(controller)
+	// Held past the critical mark, the server lets go of what it keeps idle
+	// (memory_critical_let_go.go).
+	serverBackgroundOf(app).run("memory past its critical mark", func(ctx context.Context) { watchMemoryCritical(ctx, app, controller) })
 	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
 		Id:       memoryPressureHandlerID,
 		Priority: apis.DefaultRateLimitMiddlewarePriority - 20,
 		Func: func(request *core.RequestEvent) error {
 			decision := controller.admit()
-			if decision.Allowed {
+			// The health check is answered near the limit too, saying so
+			// (health.go): the server is up and lets people in again in a
+			// moment, and a platform that restarts what fails its check
+			// would end it instead.
+			if decision.Allowed || decision.denial == memoryAdmissionPressure && isHealthCheck(request.Request) {
 				return request.Next()
 			}
 			request.Response.Header().Set("Retry-After", strconv.Itoa(decision.RetryAfterSeconds))
@@ -166,6 +179,29 @@ func (controller *memoryPressureController) admit() memoryAdmissionDecision {
 	defer controller.mu.Unlock()
 	controller.refresh()
 	return controller.cached
+}
+
+// memoryState is how the server's memory stands as its reading says, for the
+// health check: "normal", "high" past the high mark, where the long work
+// gives way, "critical" past the critical one, where people's requests wait;
+// "" for a server that reads none.
+func memoryState() string {
+	controller := serverMemoryPressure.Load()
+	if controller == nil {
+		return ""
+	}
+	controller.mu.Lock()
+	defer controller.mu.Unlock()
+	controller.refresh()
+	switch {
+	case controller.sampleFailed != nil:
+		return ""
+	case controller.critical:
+		return "critical"
+	case controller.underPressure:
+		return "high"
+	}
+	return "normal"
 }
 
 // refresh reads the memory again when the last reading is old, and moves
@@ -238,20 +274,27 @@ func retryAfterForPressure(underPressure bool) int {
 	return 0
 }
 
+// The marks follow the limit at every size (2026-12-20: a high mark kept
+// 256 MiB under the limit came at half of a 512 MiB container and at one
+// byte on a 256 MiB one, where the Go runtime then collected without pause,
+// a fifth of a processor while idle). Only the critical mark keeps a floor
+// of its own, 64 MiB under the limit: the room the system and the program's
+// own pages need near the edge, which doesn't shrink with the limit. From
+// 1280 MiB up the marks are 80, 75, 95 and 92.5% of the limit; on 512 MiB
+// 371, 346, 448 and 435 MiB.
+
+// memoryHighThreshold is the mark past which the long work gives way, and
+// the memory the Go runtime keeps under: 80% of the limit, or on a smaller
+// one as far under the critical mark as 80% is under 95%.
 func memoryHighThreshold(limit int64) int64 {
-	byRatio := limit * memoryHighPercent / 100
-	byHeadroom := limit - memoryMinimumHeadroom
-	if byHeadroom < byRatio {
-		return max(byHeadroom, int64(1))
-	}
-	return byRatio
+	underCritical := memoryCriticalThreshold(limit) - limit*(memoryCriticalPercent-memoryHighPercent)/100
+	return max(min(limit*memoryHighPercent/100, underCritical), int64(1))
 }
 
 // memoryCriticalThreshold is the mark close to the limit past which people's
-// requests wait too: 95%, or the limit less 64 MiB on a small one, and never
-// under the high mark.
+// requests wait too: 95%, or the limit less 64 MiB on a smaller one.
 func memoryCriticalThreshold(limit int64) int64 {
-	return max(min(limit*memoryCriticalPercent/100, limit-memoryCriticalHeadroom), memoryHighThreshold(limit))
+	return max(min(limit*memoryCriticalPercent/100, limit-memoryCriticalHeadroom), int64(1))
 }
 
 // memoryCriticalRecoveryThreshold is the mark people's requests go in again
@@ -324,7 +367,7 @@ func memorySnapshotFromCgroupFiles(files map[string]string) (memorySnapshot, err
 			files["memory.current"],
 			files["memory.max"],
 			files["memory.stat"],
-			"inactive_file",
+			memoryStatFileKeys{"inactive_file", "active_file", "file_dirty", "file_writeback"},
 		)
 	}
 	if _, ok := files["memory.usage_in_bytes"]; ok {
@@ -333,18 +376,30 @@ func memorySnapshotFromCgroupFiles(files map[string]string) (memorySnapshot, err
 			files["memory.usage_in_bytes"],
 			files["memory.limit_in_bytes"],
 			files["memory.stat"],
-			"total_inactive_file",
+			memoryStatFileKeys{"total_inactive_file", "total_active_file", "total_dirty", "total_writeback"},
 		)
 	}
 	return memorySnapshot{}, errors.New("unsupported cgroup memory file set")
 }
 
+// memoryStatFileKeys names, in a cgroup's memory.stat, its cached files'
+// inactive and active pages and those of them still to be written.
+type memoryStatFileKeys struct{ inactive, active, dirty, writeback string }
+
+// parseMemorySnapshot reads a cgroup's use as what the kernel can't take
+// back at once: its use less the cached files' pages, active or inactive,
+// that are written already. The kernel reclaims those before it ever ends
+// the server, and the database's memory map is among them (2026-12-20: in a
+// 512 MiB container under four agents at once, 163 MiB of active file pages
+// were counted as use and every request, the health check too, was refused,
+// while the server's own memory stayed under 350 MiB). Pages still to be
+// written, the program's own and the system's count as use.
 func parseMemorySnapshot(
 	version int,
 	rawValue string,
 	limitValue string,
 	statValue string,
-	inactiveKey string,
+	keys memoryStatFileKeys,
 ) (memorySnapshot, error) {
 	rawBytes, err := parseNonnegativeMemoryValue(rawValue)
 	if err != nil {
@@ -354,15 +409,21 @@ func parseMemorySnapshot(
 	if err != nil {
 		return memorySnapshot{}, err
 	}
-	inactiveBytes, ok := memoryStatValue(statValue, inactiveKey)
-	workingSetBytes := rawBytes
-	if ok {
-		workingSetBytes = max(rawBytes-inactiveBytes, int64(0))
+	reclaimable := int64(0)
+	for _, key := range []string{keys.inactive, keys.active} {
+		if value, ok := memoryStatValue(statValue, key); ok {
+			reclaimable += value
+		}
+	}
+	for _, key := range []string{keys.dirty, keys.writeback} {
+		if value, ok := memoryStatValue(statValue, key); ok {
+			reclaimable -= value
+		}
 	}
 	return memorySnapshot{
 		Version:         version,
 		RawBytes:        rawBytes,
-		WorkingSetBytes: workingSetBytes,
+		WorkingSetBytes: max(rawBytes-max(reclaimable, 0), 0),
 		LimitBytes:      limitBytes,
 	}, nil
 }

@@ -103,6 +103,13 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 	if !child.loaded[key] {
 		margin += compileLimit
 	}
+	// A long call ends, its child with it, as its caller's ctx ends: a run
+	// that asks the host nothing hears of no stop, and would otherwise hold
+	// its child for the rest of its hour.
+	called := ctx
+	if call.Long {
+		defer context.AfterFunc(called, child.Stop)()
+	}
 	// What a host call does ends with the run it is for.
 	ctx, end := context.WithCancel(ctx)
 	defer end()
@@ -133,6 +140,9 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 		reply, err := readFrame(child.out)
 		if err != nil {
 			child.Stop()
+			if call.Long && called.Err() != nil {
+				return nil, called.Err()
+			}
 			// The child didn't come back in the call's time and its margin.
 			if time.Since(started) >= timeout {
 				return nil, PastLimit{Text: fmt.Sprintf("the call ran past %s", timeout)}

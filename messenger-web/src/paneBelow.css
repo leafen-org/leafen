@@ -1,0 +1,30 @@
+/* A thread, a profile or a file's pane beside the conversation (paneRoom.ts)
+   stands under the view's head, as Slack's: the conversation's header and
+   tabs run over both columns, the pane starts where they end (their height
+   measured into --view-head), and what is under the head keeps out of the
+   pane's column; a page of the view whose head is its own (data-view-page,
+   the directory) the same. The split view's box stands beside the view
+   whole. */
+.m-panel.m-pane-below {
+  grid-template-rows: var(--view-head, 0px) minmax(0, 1fr);
+}
+.m-panel.m-pane-below > :is(.m-sidebar, .m-list-pane) {
+  grid-row: 1 / -1;
+}
+.m-panel.m-pane-below > .m-view {
+  grid-row: 1 / -1;
+  grid-column: 2 / -1;
+}
+.m-panel.m-pane-below > .m-view > :not([data-view-head], [data-view-page]),
+.m-panel.m-pane-below > .m-view > [data-view-page] > :not([data-view-head]) {
+  margin-inline-end: var(--pane-in-view);
+}
+.m-panel.m-pane-below > .m-thread {
+  grid-row: 2;
+  grid-column: 3;
+}
+/* The conversation's tab row is 38 high with its line, as Slack's, so the
+   pane under it starts where Slack's does. */
+.m-tabs[data-view-head] {
+  box-sizing: border-box;
+}

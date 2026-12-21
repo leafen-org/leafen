@@ -60,7 +60,7 @@ func (service *Service) kv(app *installed, person account.Identity, reads bool) 
 		if err := json.Unmarshal(payload, &request); err != nil {
 			return nil, errors.New(`leafen_kv takes {"command", "key", …}`)
 		}
-		if reads && !slices.Contains([]string{"GET", "HGET", "HGETALL", "LRANGE", "LLEN", "ZRANGE", "ZSCORE", "EXISTS", "TTL"}, request.Command) {
+		if reads && !request.Reads() {
 			return nil, errors.New("the manifest says this action only reads (reads): the store's reads alone")
 		}
 		release, admitted := kvLimits.Admit(app.manifest.ID, person.UserID, time.Now())
@@ -78,7 +78,7 @@ func (service *Service) kv(app *installed, person account.Identity, reads bool) 
 
 // longRun is one app's action kept running.
 type longRun struct {
-	stop      chan struct{}
+	stop      *runStop
 	running   bool
 	failures  int
 	nextStart time.Time
@@ -110,7 +110,7 @@ func (service *Service) keepLongRuns(ctx interface {
 	}
 	for id, run := range service.longs.runs {
 		if wanted[id] == nil && run.running {
-			close(run.stop)
+			run.stop.tell()
 			run.running = false
 		}
 		if wanted[id] == nil {
@@ -127,7 +127,7 @@ func (service *Service) keepLongRuns(ctx interface {
 		if run.running || now.Before(run.nextStart) {
 			continue
 		}
-		run.running, run.stop = true, make(chan struct{})
+		run.running, run.stop = true, newRunStop()
 		stop := run.stop
 		ctx.Go("an app's long run", func() {
 			started := time.Now()
@@ -139,7 +139,7 @@ func (service *Service) keepLongRuns(ctx interface {
 			switch {
 			case err != nil && !errors.Is(err, context.Canceled):
 				run.failures++
-				run.lastError = hookError(err)
+				run.lastError = runFailureCode(err)
 				run.nextStart = time.Now().Add(min(time.Duration(run.failures*run.failures)*longRunRest, longRunBackoffMax))
 			case time.Since(started) >= appengine.MaxLongCall-longRunWaitMax:
 				// It ran its hour: again at once.
@@ -154,7 +154,7 @@ func (service *Service) keepLongRuns(ctx interface {
 // wait is leafen_wait for a long run: it rests up to a minute, and says
 // whether to stop — the app stopped or the server stops, or its hour is
 // nearly up.
-func wait(stop chan struct{}) appengine.HostFunc {
+func wait(stop *runStop) appengine.HostFunc {
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		if stop == nil {
 			return nil, errors.New("leafen_wait is for an action the manifest marks longRunning")
@@ -165,13 +165,14 @@ func wait(stop chan struct{}) appengine.HostFunc {
 		_ = json.Unmarshal(payload, &request)
 		timer := time.NewTimer(min(max(time.Duration(request.Ms)*time.Millisecond, 0), longRunWaitMax))
 		defer timer.Stop()
-		stopped := false
-		select {
-		case <-timer.C:
-		case <-stop:
-			stopped = true
-		case <-ctx.Done():
+		if told, stopped := stop.now(); !stopped {
+			select {
+			case <-timer.C:
+			case <-told:
+			case <-ctx.Done():
+			}
 		}
+		_, stopped := stop.now()
 		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < longRunWaitMax {
 			stopped = true
 		}

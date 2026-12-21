@@ -34,11 +34,11 @@ const (
 )
 
 func (api *API) seenRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+Root+"files/{fileId}/preview/picture", api.seenBy(api.seenPicture))
-	handle("GET "+Root+"files/{fileId}/preview/text", api.seenBy(api.seenText))
-	handle("GET "+Root+"files/{fileId}/preview/pages", api.seenBy(api.seenPages))
-	handle("GET "+Root+"files/{fileId}/preview/pages/{page}", api.seenBy(api.seenPage))
-	handle("GET "+Root+"files/{fileId}/preview/stream", api.seenBy(api.seenStream))
+	handle(previewPictureHTTPMethod+" "+previewPicturePath, api.seenBy(api.seenPicture))
+	handle(previewTextHTTPMethod+" "+previewTextPath, api.seenBy(api.seenText))
+	handle(previewPagesHTTPMethod+" "+previewPagesPath, api.seenBy(api.seenPages))
+	handle(previewPageHTTPMethod+" "+previewPagePath, api.seenBy(api.seenPage))
+	handle(previewStreamHTTPMethod+" "+previewStreamPath, api.seenBy(api.seenStream))
 	handle(PagesRoute, api.givePages)
 }
 
@@ -69,16 +69,30 @@ func writeNoPreview(response http.ResponseWriter) {
 	writeError(response, http.StatusUnprocessableEntity, "previewUnavailable", "The file has no preview.")
 }
 
-// writeSeen answers a drawn picture. It is the person's own, kept by their
-// browser while the page shows it.
-func writeSeen(response http.ResponseWriter, request *http.Request, picture []byte) {
-	response.Header().Set("Cache-Control", "private, max-age=3600")
-	servedfiles.ServeSignedIn(response, request, servedfiles.File{Name: "preview.jpg", Type: "image/jpeg"}, bytes.NewReader(picture))
+// seenFile is a picture drawn of a file's version, as it goes out: under
+// the version's tag, as its address draws the next version once the file is
+// edited, and a browser that has it already takes no other (seenUnchanged).
+func seenFile(item *file) servedfiles.File {
+	return servedfiles.File{Name: "preview.jpg", Type: "image/jpeg", Version: item.HeadRevision.String}
+}
+
+// seenUnchanged answers, before anything is drawn, that the browser's
+// picture of the file is still the one it would draw.
+func seenUnchanged(response http.ResponseWriter, request *http.Request, item *file) bool {
+	return servedfiles.Unchanged(response, request, seenFile(item))
+}
+
+// writeSeen answers a picture drawn of a file.
+func writeSeen(response http.ResponseWriter, request *http.Request, item *file, picture []byte) {
+	servedfiles.ServeSignedIn(response, request, seenFile(item), bytes.NewReader(picture))
 }
 
 func (api *API) seenPicture(response http.ResponseWriter, request *http.Request, _ member, item *file, blob string) {
 	if !thumbs.Draws(item.MimeType) {
 		writeNoPreview(response)
+		return
+	}
+	if seenUnchanged(response, request, item) {
 		return
 	}
 	content, ok := api.openKey(response, request, blob)
@@ -95,7 +109,7 @@ func (api *API) seenPicture(response http.ResponseWriter, request *http.Request,
 	case err != nil:
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 	default:
-		writeSeen(response, request, picture.JPEG)
+		writeSeen(response, request, item, picture.JPEG)
 	}
 }
 
@@ -117,7 +131,7 @@ func (api *API) seenText(response http.ResponseWriter, request *http.Request, _ 
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"data": base64.StdEncoding.EncodeToString(start), "cut": item.Size.Int64 > int64(len(start))})
+	writeJSON(response, http.StatusOK, written(seenTextWire{Data: base64.StdEncoding.EncodeToString(start), Cut: item.Size.Int64 > int64(len(start))}))
 }
 
 // readsAsText says whether a kind that isn't named a text is one to read, as
@@ -158,25 +172,24 @@ func (api *API) seenPages(response http.ResponseWriter, request *http.Request, _
 		writePagesError(response, err)
 		return
 	}
-	pages := make([]map[string]float64, len(sizes))
+	answer := seenPagesWire{Pages: make([]seenPageWire, len(sizes))}
 	for at, size := range sizes {
-		pages[at] = map[string]float64{"width": size.Width, "height": size.Height}
+		answer.Pages[at] = seenPageWire{Width: size.Width, Height: size.Height}
 	}
-	answer := map[string]any{"pages": pages}
 	// A workbook's pages are its sheets' (seen_sheets.go).
 	sheets, err := api.sheetsShown(ctx, item)
-	if err == nil && len(sheets) > 0 {
-		answer["sheets"] = sheets
+	if err == nil {
+		answer.Sheets = sheets
 	}
 	// Pages that stop short of their document say how many pages it has, a
 	// workbook's how many sheets.
 	switch all := api.pagesAll(ctx, item); {
 	case len(sheets) > 0 && all > len(sheets):
-		answer["cut"] = map[string]int{"sheets": all}
+		answer.Cut = &seenCutWire{Sheets: all}
 	case len(sheets) == 0 && all > len(sizes):
-		answer["cut"] = map[string]int{"pages": all}
+		answer.Cut = &seenCutWire{Pages: all}
 	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, written(answer))
 }
 
 func (api *API) seenPage(response http.ResponseWriter, request *http.Request, _ member, item *file, blob string) {
@@ -191,6 +204,9 @@ func (api *API) seenPage(response http.ResponseWriter, request *http.Request, _ 
 	}
 	// By steps of 160, so that a page is drawn at a few sizes whatever is asked.
 	width = (min(width, pdfpages.WidthMost) + pageWidthLeast - 1) / pageWidthLeast * pageWidthLeast
+	if seenUnchanged(response, request, item) {
+		return
+	}
 	ctx, stop := context.WithTimeout(request.Context(), seenWait)
 	defer stop()
 	source, err := api.seenDocument(ctx, item, blob)
@@ -203,7 +219,7 @@ func (api *API) seenPage(response http.ResponseWriter, request *http.Request, _ 
 		writePagesError(response, err)
 		return
 	}
-	writeSeen(response, request, picture)
+	writeSeen(response, request, item, picture)
 }
 
 // seenStream answers where a film or a sound is played from.
@@ -216,7 +232,7 @@ func (api *API) seenStream(response http.ResponseWriter, _ *http.Request, person
 	caller, _ := through(person.Identity)
 	key := strings.Join([]string{person.UserID, item.ID, playedOnly, base64.RawURLEncoding.EncodeToString([]byte(caller)), strconv.FormatInt(until, 10),
 		contentSignature(person.UserID, item.ID, playedOnly, caller, until)}, ".")
-	writeJSON(response, http.StatusOK, map[string]any{"url": ContentPath + key})
+	writeJSON(response, http.StatusOK, written(seenStreamWire{URL: ContentPath + key}))
 }
 
 // playedOnly stands in a content address, in a version's place, for the

@@ -672,6 +672,8 @@
     "currentPasswordNext": "Parolayı unuttuysanız çıkış yapıp giriş sayfasından sıfırlayın.",
     "code": "Kod yanlış veya zaten kullanılmış.",
     "codeNext": "Kimlik doğrulayıcı uygulamanızın şu anda gösterdiği kodu girin.",
+    "twoStepUnreadable": "Bu sunucu şu anda 2 adımlı kodları doğrulayamıyor: ayarlar anahtarı eksik ya da bu kodların kaydedildiği anahtar değil.",
+    "twoStepUnreadableNext": "Bir kurtarma koduyla oturum açın veya sunucu yöneticisine haber verin — sunucuda leafen lost-settings-key komutu ne yapılacağını söyler.",
     "recoveryCode": "Kurtarma kodu yanlış veya zaten kullanılmış.",
     "recoveryCodeNext": "Henüz kullanmadığınız bir kurtarma kodu girin.",
     "accountDeactivated": "Bu hesap sunucu yöneticisi tarafından devre dışı bırakıldı.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Başka bir ad kullanın veya zaten var olan seçeneği seçin.",
     "optionsInUseLeftOut": "Bu değişiklik, sayfaların kullandığı seçenekleri dışarıda bırakıyor.",
     "keepOptionsOrDeleteOneByOne": "Bu seçenekleri koruyun veya her seçeneğin menüsünden tek tek silin.",
-    "optionsRefusedUntilKeptOrDeleted": "Olduğu gibi yeniden denemek aynı nedenle reddedilir."
+    "optionsRefusedUntilKeptOrDeleted": "Olduğu gibi yeniden denemek aynı nedenle reddedilir.",
+    "providerEmailUnverified": "Giriş sağlayıcısı bu e-posta adresinin doğrulanmış olduğunu belirtmiyor.",
+    "providerEmailUnverifiedNext": "Yöneticinizden sağlayıcının bu adresi doğrulanmış olarak göndermesini ya da sizi şirket dizini aracılığıyla eklemesini isteyin."
   }
 }

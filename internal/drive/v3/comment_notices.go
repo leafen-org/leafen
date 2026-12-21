@@ -160,9 +160,7 @@ func (api *API) commentLevelOf(response http.ResponseWriter, request *http.Reque
 	}
 	ctx := request.Context()
 	if request.Method == http.MethodPatch {
-		var wanted struct {
-			Level string `json:"level"`
-		}
+		var wanted commentNotificationsChangeWire
 		if err := readJSON(request.Body, &wanted); err != nil {
 			writeUnreadJSON(response, err)
 			return
@@ -182,7 +180,7 @@ func (api *API) commentLevelOf(response http.ResponseWriter, request *http.Reque
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#commentNotifications", "level": level})
+	writeJSON(response, http.StatusOK, written(commentNotificationsWire{Kind: "drive#commentNotifications", Level: level}))
 }
 
 // commentMade records a comment's making on its file, as Google's does: the

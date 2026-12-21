@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-domains",
+  "methods": [
+    { "goName": "domainsList", "tsName": "list", "name": "domains.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/customer/{customer}/domains" }, "answer": "Domains" }
+  ],
+  "records": [
+    {
+      "goName": "domainsWire",
+      "tsName": "Domains",
+      "about": "The organization's own domains, as Google's domains.list answers them (its\nDomains2): those its people's addresses are at, a guest's left out, the primary\nfirst and the others after it by name. Its fields, and each domain's, are in\nthe order the answer writes them, by name.",
+      "fields": [
+        { "goName": "Domains", "jsonName": "domains", "goType": "[]domainWire", "tsType": "Domain[]" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#domains\"" }
+      ]
+    },
+    {
+      "goName": "domainWire",
+      "tsName": "Domain",
+      "about": "A domain (Google's Domains). The server keeps addresses, not domains, so none\nis said to be verified.",
+      "fields": [
+        { "goName": "DomainName", "jsonName": "domainName", "goType": "string", "tsType": "string" },
+        { "goName": "IsPrimary", "jsonName": "isPrimary", "goType": "bool", "tsType": "boolean", "about": "The domain of the most people, the first by name among as many." },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#domain\"" }
+      ]
+    }
+  ]
+}

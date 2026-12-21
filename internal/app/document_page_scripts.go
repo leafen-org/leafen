@@ -1,13 +1,11 @@
 package app
 
 import (
-	"crypto/sha256"
-	"encoding/base64"
 	"io/fs"
-	"regexp"
 	"sync"
 	"time"
 
+	"leafen.org/leafen/internal/webscreens"
 	"leafen.org/leafen/web"
 )
 
@@ -19,8 +17,6 @@ import (
 // mark alone with no word (2026-11-25). The policy lets it run by its hash,
 // read from the page this server serves, so nothing else written into a
 // page runs.
-
-var pageOwnScript = regexp.MustCompile(`<script>([\s\S]*?)</script>`)
 
 type pageScriptHashes struct {
 	size     int64
@@ -49,11 +45,7 @@ func appPageScriptSources() []string {
 	if err != nil {
 		return nil
 	}
-	sources := []string{}
-	for _, script := range pageOwnScript.FindAllSubmatch(page, -1) {
-		sum := sha256.Sum256(script[1])
-		sources = append(sources, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
-	}
+	sources := webscreens.OwnScriptSources(page)
 	pageScriptHashesKept = &pageScriptHashes{size: info.Size(), modified: info.ModTime(), sources: sources}
 	return sources
 }

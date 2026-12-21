@@ -14,7 +14,7 @@ import {
   listenForDatabaseTemplateRequests, offerDatabaseTemplateActions, offerDatabaseTemplates,
   type DatabaseTemplateActions, type DatabaseTemplateChoice,
 } from "@/lib/databaseTemplateRequests";
-import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
+import { databaseDisplayTitle } from "../editor/databaseTitles";
 import type { Session } from "@/types";
 import type { RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
 import { DatabaseSprintCompleteAction } from "./DatabaseSprintCompleteAction";
@@ -405,7 +405,7 @@ export function DatabaseToolbar({
   useEffect(() => templatesWritable ? offerDatabaseTemplateActions(snapshot.dataSource.id, offeredTemplateActions) : undefined,
     [offeredTemplateActions, snapshot.dataSource.id, templatesWritable]);
 
-  const databaseTitle = snapshot.dataSource.title.trim() || inlineDatabasePlaceholderTitle();
+  const databaseTitle = databaseDisplayTitle(snapshot.dataSource.title);
   const viewDefault = viewDefaultTemplate(snapshot.templates, snapshot.activeView);
   // "기본으로 설정" asks how far it reaches: the database's views, which leaves this
   // view no default of its own (others keep theirs), or this view alone, whose
@@ -567,7 +567,7 @@ export function DatabaseToolbar({
         }} />
       {editingTemplate && (
         <DatabaseTemplateEditor session={session} template={editingTemplate} focusTitle={editingMade}
-          databaseTitle={snapshot.dataSource.title.trim() || inlineDatabasePlaceholderTitle()}
+          databaseTitle={databaseDisplayTitle(snapshot.dataSource.title)}
           databaseIcon={templateBandDatabaseIcon(databasePage, snapshot.dataSource, snapshot.workspaceId)}
           properties={snapshot.properties} propertyCells={snapshot.templatePropertyCells}
           writable={snapshot.writable} workspaceId={snapshot.workspaceId}

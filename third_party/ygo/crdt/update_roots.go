@@ -12,7 +12,7 @@ import "sort"
 // (Leafen fork: a page's history names each block whose text a stored update
 // writes, also an update stored ahead of the text it builds on.)
 func UpdateRootsV1(doc *Doc, update []byte) ([]string, error) {
-	perClient, _, _, err := buildMergeStore([][]byte{update}, decodeStructsV1)
+	perClient, _, err := buildMergeStore([][]byte{update}, decodeStructsV1)
 	if err != nil {
 		return nil, err
 	}

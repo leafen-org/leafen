@@ -1,6 +1,6 @@
-/* An app on the app platform's row in Server admin › Apps: under its name,
-   what it uses and who may use it, each label in its own column and its
-   value beside it, as a page plugin's row says who may use it. */
+/* An app on the app platform in "앱 정보와 권한" (PlatformAppAbout.tsx): under
+   its name, what it uses and who may use it, each label in its own column and
+   its value beside it, as a page plugin's row says who may use it. */
 
 /* A sample's name, cut short before its mark beside it. */
 .nameLine {
@@ -114,4 +114,12 @@
 
 .endpoint > p {
   margin: 0 0 4px;
+}
+
+/* An app that isn't installed here any more, or not read yet. */
+.gone {
+  margin: 0;
+  padding: 24px 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
 }

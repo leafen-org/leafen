@@ -3,12 +3,13 @@
 // messages, its icon, the statuses it suggests and its channel prefixes.
 import { useEffect, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { EmojiFace } from "../EmojiFace";
 import { EmojiPicker } from "../EmojiPicker";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { statusWords } from "../Presence";
+import { SelectField } from "../SelectField";
 import { Under } from "../Under";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
@@ -83,7 +84,7 @@ export default function Customize(shared: AdminShared) {
           {tab === "icon" && (
             <section className="m-app-part">
               <p className="m-dim">{t("customizeIconHelp")}</p>
-              <WorkspaceIconPart t={t} workspace={shared.workspace} upload={t("customizeUploadIcon")} />
+              <WorkspaceIconPart t={t} place={shared.place} workspace={shared.workspace} upload={t("customizeUploadIcon")} />
             </section>
           )}
           {tab === "status" && <section className="m-app-part">
@@ -94,9 +95,7 @@ export default function Customize(shared: AdminShared) {
                 <div key={at} className="m-admin-preset">
                   {face(`status-${at}`, one[0], t("statusEmoji"), (picked) => change(at, { 0: `:${picked}:` }))}
                   <input value={statusWords(t, one[1], one[2])} maxLength={100} required aria-label={t("whatStatus")} onChange={(event) => change(at, { 1: event.target.value, 2: "" })} />
-                  <select value={one[3]} aria-label={t("clearAfter")} onChange={(event) => change(at, { 3: event.target.value })}>
-                    {LASTS.map(([id, word]) => <option key={id} value={id}>{t(word)}</option>)}
-                  </select>
+                  <SelectField small label={t("clearAfter")} value={one[3]} onChange={(last) => change(at, { 3: last })} options={LASTS.map(([id, word]) => ({ value: id, label: t(word) }))} />
                   <button type="button" className="m-icon-button" aria-label={t("delete")} title={t("delete")} onClick={() => setPresets(presets.filter((_, i) => i !== at))}><I.Close size={16} /></button>
                 </div>
               ))}

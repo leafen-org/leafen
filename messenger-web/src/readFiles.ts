@@ -7,7 +7,8 @@ import { callMethod } from "./api";
 import { filesOf, type ShownFile } from "./MessageFiles";
 import type { Page } from "./useRead";
 
-export type Filed = ShownFile & { created: number };
+/** A file of a list: when it was made, last changed, and last opened by the reader (0 for never). */
+export type Filed = ShownFile & { created: number; updated?: number; viewed?: number };
 
 const PAGE = 100;
 
@@ -16,9 +17,15 @@ export async function readFiles(args: Record<string, string>, cursor: string): P
   const page = Number(cursor || 1);
   const answer = await callMethod("files.list", { ...args, count: String(PAGE), page: String(page) });
   if (!answer.ok) return { why: answer.error };
-  const raw = (answer.files as { id?: string; created?: number }[]) ?? [];
-  const created = new Map(raw.map((one) => [one.id, one.created ?? 0]));
-  return { items: (filesOf(raw) ?? []).map((file) => ({ ...file, created: created.get(file.id) ?? 0 })), next: raw.length === PAGE ? String(page + 1) : "" };
+  const raw = (answer.files as { id?: string; created?: number; updated?: number; last_viewed?: number }[]) ?? [];
+  const times = new Map(raw.map((one) => [one.id, one]));
+  return {
+    items: (filesOf(raw) ?? []).map((file) => {
+      const one = times.get(file.id);
+      return { ...file, created: one?.created ?? 0, updated: one?.updated ?? one?.created ?? 0, viewed: one?.last_viewed ?? 0 };
+    }),
+    next: raw.length === PAGE ? String(page + 1) : "",
+  };
 }
 
 /** A value once it has stood still for a moment. */

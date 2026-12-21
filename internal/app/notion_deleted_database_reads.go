@@ -231,22 +231,26 @@ func restoreNotionDeletedDatabaseBlock(
 	if err != nil {
 		return notionBlockMutationError(event, err)
 	}
-	block, found, err := loadStoredNotionBlock(event.App, blockID)
-	if err != nil || !found {
-		return notionBlockProjectionError(event, errors.Join(errDatabaseRowPageNotFound, err))
-	}
-	page, err := authorizePageBody(event.App, identity.PrincipalID, block.PageID, permissionWorkspaceRead)
-	if err != nil {
-		return notionBlockProjectionError(event, err)
-	}
-	authorization := notionBlockAuthorization{Identity: identity, Page: page, Block: block}
-	response, err := loadNotionBlockReadSnapshot(event.App, authorization, newNotionBlockFileCapabilityIssuer(event.Request, identity))
-	if err != nil {
-		return notionBlockProjectionError(event, err)
-	}
-	response["in_trash"] = false
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return answerKeptNotionWrite(event, func() map[string]any {
+		return map[string]any{"object": "block", "id": notionDashedUUID(blockID), "type": "child_database", "in_trash": false}
+	}, func() error {
+		block, found, err := loadStoredNotionBlock(event.App, blockID)
+		if err != nil || !found {
+			return notionBlockProjectionError(event, errors.Join(errDatabaseRowPageNotFound, err))
+		}
+		page, err := authorizePageBody(event.App, identity.PrincipalID, block.PageID, permissionWorkspaceRead)
+		if err != nil {
+			return notionBlockProjectionError(event, err)
+		}
+		authorization := notionBlockAuthorization{Identity: identity, Page: page, Block: block}
+		response, err := loadNotionBlockReadSnapshot(event.App, authorization, newNotionBlockFileCapabilityIssuer(event.Request, identity))
+		if err != nil {
+			return notionBlockProjectionError(event, err)
+		}
+		response["in_trash"] = false
+		event.Response.Header().Set("Cache-Control", "no-store")
+		return event.JSON(http.StatusOK, response)
+	})
 }
 
 // keepDeletedDatabasePublicID keeps the public ID of a database whose block

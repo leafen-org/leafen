@@ -61,14 +61,25 @@ func tomlBasicString(value string) string {
 // claudeCodeHTTPCall is the line that calls Leafen's MCP at address as the
 // entry Claude Code keeps under name does, for a conversation that doesn't
 // show Leafen's tools yet and has no Leafen program beside it (Leafen in
-// Docker, on another computer): the header comes from Claude Code's own
-// `claude mcp get` straight into curl's standard input, so the key is in no
-// command, output or conversation. The connection text's Claude Code script
-// gives the same line (agent_connect_script_claude.go).
+// Docker, on another computer): the header Claude Code keeps — from its own
+// `claude mcp get`, or its settings file where that hides it
+// (shClaudeCodeHeader) — goes straight into curl's standard input, so the
+// key is in no command, output or conversation; where none can be read, the
+// line says so, and Leafen answers that the call carries no key. The
+// connection text's Claude Code script gives the same line
+// (agent_connect_script_claude.go).
 func claudeCodeHTTPCall(name, address string) string {
-	return `"${CLAUDE_CODE_EXECPATH:-claude}" mcp get ` + name + ` | sed -n 's/^ *\(Authorization: .*\)$/\1/p' | curl -sS ` +
+	return `{ C="${CLAUDE_CODE_EXECPATH:-claude}"; M=` + shellQuoted(name) + `; G="$("$C" mcp get "$M" 2>/dev/null)"; ` +
+		`A="$(printf '%s\n' "$G" | sed -n 's/^ *URL: *//p')"; ` + shClaudeCodeHeader + ` || echo "` + claudeCodeNoKeyWords("$M") + `" >&2; } | curl -sS ` +
 		shellQuoted(address) + ` -H @- -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' ` +
 		`-d '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "<tool>", "arguments": {…}}}'`
+}
+
+// claudeCodeNoKeyWords say, in plain letters for any shell, that the key
+// Claude Code keeps for the entry can't be read where the line runs.
+func claudeCodeNoKeyWords(name string) string {
+	return "Claude Code holds no key for " + name + " that can be read here (not in what claude mcp get shows, nor in its settings " +
+		"file for this folder): connect Claude Code to Leafen again; an entry of that name stays as it is"
 }
 
 // claudeCodeHTTPCallHow says how the agent goes on with that line: what

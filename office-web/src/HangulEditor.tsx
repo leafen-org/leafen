@@ -14,19 +14,23 @@ import { EditorHead } from "./EditorHead";
 import { useFileFate } from "./fileFate";
 import { CommentsPanel } from "./CommentsPanel";
 import type { Leaving } from "./AccountMenu";
-import { keepSaves, watchSaveKeys, type SaveState } from "./saves";
+import { keepSaves, watchSaveKeys } from "./saves";
+import { useSaveState } from "./saveFailure";
 import { Band } from "./Band";
 import { keepPages, pagesIfWanted, pagesOfHangul } from "./pages";
 import { hangulFile } from "./read";
 import { keepPictures, pictureOfPage } from "./pictures";
-import { download } from "./download";
+import { download, renamedAfter } from "./download";
 import { editorAddress } from "./kinds";
+import { leftHere, same } from "./leftSaves";
 import { lockName } from "./lockName";
 import { reachFile } from "./offline";
 import { keepApart, openAgain, openApart, openedAgain } from "./reopen";
 import { VersionHistory, type Reading } from "./VersionHistory";
 import { isHwpx, openStudio, printPages, readPages, savedBytes, type Studio } from "./hangul";
 import { t, type MessageKey } from "./i18n";
+import { standAsStudio } from "./hangulPlace";
+import { pictured } from "./pictured";
 import { keysToDocument } from "./keysBack";
 import { readSeenOnceMade } from "./seen";
 import { usePrintHeld } from "./printHeld";
@@ -35,7 +39,8 @@ import { askForAccess, LockedElsewhere, NewerVersion, NotOpened, onPhone, whyNot
 import { Said, saidOf } from "./refusals";
 import { useComing } from "./coming";
 import { begunOpening } from "./firstLook";
-import { holdKeys } from "./holdKeys";
+import { studioTakes, watchPages } from "./hangulAhead";
+import { useKeptKeys } from "./useKeptKeys";
 import { useFilePage } from "./useFilePage";
 import { useHangulMenus } from "./menus/useHangulMenus";
 import { useReadingMenus } from "./menus/reading";
@@ -49,14 +54,17 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   // Till the studio has the file, its pages are drawn to read by rhwp's core, which comes and starts sooner (firstLook.ts's
   // way), and how much of the studio has come is said in the head where that takes more than a moment (coming.tsx).
-  const [opening, setOpening] = useState(true);
+  // With the file in it, the studio is drawn under them first, and they go once it is ("under").
+  const [opening, setOpening] = useState<boolean | "under">(true);
   const [looked, setLooked] = useState(false);
   const coming = useComing();
-  const holding = phase.kind === "editing" && opening;
-  useEffect(() => (holding ? holdKeys(coming.held) : undefined), [holding, coming.held]);
+  // Shown while the opening waits for what a page left here to go to the drive, too (leftSaves.ts).
+  const holding = (phase.kind === "editing" && Boolean(opening)) || (phase.kind === "loading" && looked);
+  // Pressed and typed on them meanwhile, it goes in there (hangulAhead.ts).
+  const keys = useKeptKeys(stage, holding, coming.held, session.user.id, fileId);
   const [name, setName] = useState("");
   const [facts, setFacts] = useState<DriveFacts | null>(null);
-  const [state, setState] = useState<SaveState>("saved");
+  const { state, failing, told } = useSaveState();
   // What is saved is on this device, the drive not reached (offline.ts).
   const [away, setAway] = useState(false);
   const [banner, setBanner] = useState<MessageKey | null>(null);
@@ -115,6 +123,8 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
     // A page is drawn as it comes near; printed, all of them are (print.css).
     let printsAll: () => void = () => undefined;
     const printing = () => printsAll();
+    let unplace: () => void = () => undefined;
+    let unwatchPages: () => void = () => undefined;
     window.addEventListener("beforeprint", printing);
     (async () => {
       const [base, known, openIt] = await begunOpening(fileId, true);
@@ -131,7 +141,29 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
         if (pages.current) await readSeenOnceMade(fileId, pages.current, null, () => live, (waits) => setBanner(waits ? "refused.previewPending" : null));
         return;
       }
+      let drawn: ReturnType<typeof readPages> | null = null;
+      // Drawn where the studio will show them (hangulPlace.ts), and shown once there are pages: till then it says it opens.
+      const stand = (at: HTMLElement) => {
+        unplace();
+        unwatchPages();
+        unplace = standAsStudio(at);
+        unwatchPages = watchPages(at, (place) => keys.current?.press(place));
+      };
+      // What a page of the person's left of it here, while that goes to the drive, which the opening waits for.
+      const left = known.capabilities?.canEdit === false || onPhone() ? Promise.resolve(null) : leftHere(session.user.id, fileId).catch(() => null);
+      let shownLeft: Uint8Array | null = null;
+      let open = false;
+      void left.then((bytes) => {
+        if (!bytes || open || !live || !pages.current) return;
+        shownLeft = bytes;
+        named(known.name ?? "");
+        setFacts(known);
+        stand(pages.current);
+        drawn = readPages(base, bytes, pages.current);
+        void drawn.then(() => live && setLooked(true), () => undefined);
+      });
       const { opened, file, here } = await openIt();
+      open = true;
       // Its information; what the drive keeps of it was read as the opening began (known), not asked again.
       const info = await file.info();
       if (!live) return;
@@ -143,12 +175,19 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
       const { bytes } = latest.current;
       // The file edited here: one made on this device becomes another in the drive.
       let fileNow = fileId;
-      let drawn: ReturnType<typeof readPages> | null = null;
-      const draw = () => (drawn ??= readPages(base, bytes, pages.current!));
+      // The file as it is, where what was left here was drawn first and it is another.
+      if (shownLeft && !same(shownLeft, bytes)) drawn = (await (drawn as ReturnType<typeof readPages> | null)?.catch(() => undefined), null);
+      // Once, and anew after it failed: what failed for a file of the engine's that came broken is read again whole.
+      const draw = () => {
+        const drawing = (drawn ??= readPages(base, bytes, pages.current!));
+        void drawing.catch(() => drawn === drawing && (drawn = null));
+        return drawing;
+      };
       const read = async (why: MessageKey | null) => {
         if (!live || !pages.current) return;
         setBanner(why);
         setPhase({ kind: "reading" });
+        unplace();
         printsAll = await draw();
       };
       if (!opened.canWrite || !info.UserCanWrite) return read(whyNotEdited(known));
@@ -177,7 +216,7 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
         signedOut: signInAgain(() => saves, (now) => live && setOut(now)),
       });
       const reach = reachFile({
-        fileId: () => fileNow, held, lock, here, away: (now) => live && setAway(now),
+        user: session.user.id, fileId: () => fileNow, held, lock, here, away: (now) => live && setAway(now),
         again: () => (saves.changed(), void saves.settle()),
         changed: () => void reopen("newer", null),
         became: (id, version) => {
@@ -191,14 +230,26 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
       release = () => held.stop(true);
       if (!live || !stage.current || !pages.current) return;
       setPhase({ kind: "editing" });
-      setLooked(true);
-      void draw().catch(() => undefined);
+      // What a page of it left here goes to the drive once the studio has it: till then the head says it is on its way.
+      if (latest.current.changed && !here) told("saving");
+      if (!shownLeft) stand(pages.current);
+      void draw().then(() => live && setLooked(true), () => undefined);
       const again = openedAgain(fileId);
       if (again) setBanner(again);
       let studio: Studio;
+      // How many changes the studio counts in what is saved: as it opened the file, before what was typed meanwhile goes in.
+      let savedAt: number | undefined;
+      const changes = async () => (await studio.getDocumentState().catch(() => null))?.changeSeq;
       try {
         studio = await openStudio(base, stage.current, language, (bytes) => live && coming.engine(bytes, 0));
+        // The page's bar and toolbar stand in for the studio's own, which go before anything is seen in it.
+        await studio.chrome.set({ menu: false, toolbar: false, statusbar: false }).catch(() => undefined);
         await studio.loadFile(bytes.slice().buffer, current);
+        if (live) (setOpening("under"), await pictured(() => studio.pageCount()));
+        savedAt = await changes();
+        const frame = stage.current?.querySelector("iframe");
+        if (live && frame && pages.current) await keys.current?.hand(studioTakes(frame, pages.current));
+        unwatchPages();
         if (live) (setOpening(false), coming.editable(), setStudioOpen(studio));
       } catch (error) {
         // The studio didn't start or open the file: it is read instead, and left for someone else to edit.
@@ -210,14 +261,12 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
         return read("editor.engineFailed");
       }
       let hwpx = isHwpx(bytes);
-      // Whether anything is unsaved: the studio counts every change.
-      const changes = async () => (await studio.getDocumentState().catch(() => null))?.changeSeq;
-      let savedAt = await changes();
       // Writes the file as the studio has it, after any save before it.
       const save = () =>
-        saves.handed(async (byItself) => {
+        saves.handed(async (byItself, here) => {
           savedAt = await changes();
           const { bytes: out, asHwpx } = await savedBytes(studio, hwpx);
+          if (here) return reach.keep(out, { from: latest.current, byItself });
           try {
             latest.current = await reach.save(out, { from: latest.current, byItself });
           } catch (error) {
@@ -245,7 +294,7 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
       // Opened by one who may edit it, a file its readers may only see has its pages made at once where the drive asks.
       wantedPages.current = () => void pagesIfWanted(fileNow, async () => pagesOfHangul(await hangulFile(base, await studio.exportHwpx()))).catch(() => undefined);
       wantedPages.current();
-      const saves = keepSaves(save, (now) => live && setState(now));
+      const saves = keepSaves(save, (now, why) => live && told(now, why));
       const letGo = async () => {
         saves.stop();
         reach.stop();
@@ -256,7 +305,7 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
       // outside it, or someone else editing it now: it is opened again as it
       // is, what was changed here and isn't in it kept apart.
       const reopen = async (why: "newer" | "taken", changed: Uint8Array | null) => {
-        const copy = changed && (await keepApart(held.file(), changed, current, known.mimeType));
+        const copy = changed && (await keepApart(held.file(), changed, current, known.mimeType, session.user.id));
         if (copy) await reach.copied();
         await letGo();
         if (copy && reach.apart()) return openApart("hwp", copy);
@@ -286,17 +335,20 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
         // With nothing changed there is nothing to save, nor a version to make.
         else if (data.leafenStudio === "save") void changes().then((now) => (saves.now() !== "saved" || now !== savedAt ? save() : undefined));
         else if (data.leafenStudio === "print" && Array.isArray(data.pages)) printPages(data.pages, String(data.title ?? current));
-        else if (data.leafenStudio === "download" && data.blob instanceof Blob) download(data.blob, String(data.name || current));
+        else if (data.leafenStudio === "download" && data.blob instanceof Blob) download(data.blob, renamedAfter(current, String(data.name || current)));
       };
       window.addEventListener("message", heard);
+      void look();
       keysToDocument();
       saveAgain.current = () => void saves.settle();
-      leaving.current = { settle: saves.settle, letGo };
+      leaving.current = { settle: saves.settle, finish: saves.finish, letGo };
+      // What a page of it left here, not in the drive yet (leftSaves.ts).
+      if (latest.current?.changed && !here) saves.changed();
       // A version restored is the file's newest again under the lock, in the
       // form it has — what is unsaved saved first, as its own version, or
       // nothing is restored — and the editor opens the file again.
       restore.current = async (version: string) => {
-        if (!(await saves.settle())) throw new Said(t("versions.unsaved"));
+        if (!(await saves.finish())) throw new Said(t("versions.unsaved"));
         await held.under((at) => at.restoreVersion(lock, version));
         await letGo();
         openAgain(fileNow, "restored");
@@ -342,9 +394,10 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
       window.clearInterval(watch);
       window.removeEventListener("message", heard);
       window.removeEventListener("beforeprint", printing);
+      unplace();
       release();
     };
-  }, [fileId]);
+  }, [fileId, told]);
   const held = useCallback(() => (latest.current?.changed ? null : latest.current), []);
   const readingPrints = useMemo(() => ({ print: () => window.print(), keep: () => undefined, look: async () => null, bytes: () => latest.current?.bytes ?? null }), []);
   const toLeave = useCallback(() => leaving.current, []);
@@ -352,7 +405,7 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
   // What becomes of the file elsewhere meanwhile — the trash, a new name, the person's access — as the other editors tell it (fileFate.tsx).
   const fate = useFileFate({ user: session.user.id, fileId, name, facts, phase: phase.kind, released, state, unsent, leaving: toLeave, onNamed: named, pagesWanted: wantedPages });
   const ext = /\.hwpx$/iu.test(name) ? "hwpx" : "hwp";
-  const settle = useCallback(() => leaving.current?.settle() ?? Promise.resolve(true), []);
+  const settle = useCallback(() => leaving.current?.finish() ?? Promise.resolve(true), []);
   const letGo = useCallback(() => leaving.current?.letGo() ?? Promise.resolve(), []);
   const { page, over } = useFilePage({
     fileId, name, home: "hwp", facts, session, language, settle, letGo, download,
@@ -362,7 +415,7 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
     onPane: useCallback((which: DrivePaneKind) => (setCommenting(false), setPane(which)), []), onShared: shared,
   });
   // Google Docs' menu bar and toolbar over the studio, in place of its own (menus/hangul.ts).
-  const menus = useHangulMenus({ studio: released ? null : studioOpen, page, korean: /^ko\b/iu.test(language), hwpx: ext === "hwpx", stem: name.replace(/\.hwpx?$/iu, "") });
+  const menus = useHangulMenus({ studio: released ? null : studioOpen, waiting: holding, page, korean: /^ko\b/iu.test(language), hwpx: ext === "hwpx", stem: name });
   // Read and not edited, the file has a document viewer's menus, as the original's viewer keeps its menus (menus/reading.tsx); its pages print as drawn.
   const reads = useReadingMenus({ kind: "hwp", hwpx: ext === "hwpx", page, reading: phase.kind === "reading", taken: facts?.capabilities?.canDownload !== false,
     editor: Boolean(facts?.capabilities?.canEdit), prints: readingPrints, base: null });
@@ -375,6 +428,7 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
         format={name ? { mark: "H", kindClass: "kind-hwp", ext, home: "hwp" } : null}
         facts={facts}
         state={phase.kind === "editing" ? (away && state === "saved" ? "away" : state) : phase.kind === "reading" ? "readOnly" : null}
+        failing={failing}
         session={session}
         leaving={toLeave}
         menus={menus.bar ?? reads.bar}
@@ -396,7 +450,8 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
       )}
       <div>
       {menus.tools}
-      <Band fileId={fileId} free={free} banner={banner} holder={holder} keptApart={keptApart} failure={failure} onHere={() => takeHere.current()} onClose={() => setBanner(null)} />
+      <Band fileId={fileId} failing={released ? null : failing}
+        free={free} banner={banner} holder={holder} keptApart={keptApart} failure={failure} onHere={() => takeHere.current()} onClose={() => setBanner(null)} />
       </div>
       {unsavedAtIdle && <UnsavedAtIdle onKeep={() => setUnsavedAtIdle(false)} onSave={() => (setUnsavedAtIdle(false), saveAgain.current())} />}
       {released && <Released />}
@@ -411,14 +466,14 @@ export function HangulEditor({ fileId, session, language }: { fileId: string; se
             {phase.key !== "home.off" && <a className="pill" href={`/drive/file/d/${encodeURIComponent(fileId)}/view`}>{t("editor.openInDrive")}</a>}
           </div>
         )}
-        {phase.kind === "loading" && <div className="office-message">{t("app.loading")}</div>}
+        {phase.kind === "loading" && !looked && <div className="office-message">{t("app.loading")}</div>}
         {phase.kind === "editing" && opening && (
           <div className={`office-opening covered${looked ? " looked" : ""}`}>
             {!looked && <div className="office-message">{t("app.loading")}</div>}
           </div>
         )}
-        <div className={`studio-stage${looked && opening ? " behind" : ""}`} ref={stage} hidden={phase.kind !== "editing"} />
-        <main className="hwp-pages" ref={pages} hidden={!(phase.kind === "reading" || (looked && phase.kind === "editing" && opening))} />
+        <div className={`studio-stage${!looked || !opening ? "" : opening === "under" ? " under" : " behind"}`} ref={stage} hidden={phase.kind !== "editing"} />
+        <main className="hwp-pages" ref={pages} hidden={!(phase.kind === "reading" || (looked && (phase.kind === "loading" || (phase.kind === "editing" && opening))))} />
       </div>
       {commenting ? <CommentsPanel fileId={fileId} mayComment={facts?.capabilities?.canComment !== false} onClose={() => setCommenting(false)} />
         : pane && <DrivePane key={pane} fileId={fileId} which={pane} onClose={() => setPane(null)} />}

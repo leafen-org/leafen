@@ -8,6 +8,7 @@ import { Dialog } from "../dialogs/Dialog";
 import { t, type MessageKey } from "../i18n";
 import { saidOf } from "../refusals";
 import type { ReportReason } from "../share/sharingApi";
+import type { AbuseReportSent } from "../reportsWire.generated";
 import "../share/share.css";
 
 const reasons: ReportReason[] = ["spam", "intimate", "offensive", "harmful", "illegal"];
@@ -25,7 +26,7 @@ export function LinkReport({ file, onClose }: { file: DriveFile; onClose: () => 
     if (!reason) return;
     setBusy(true);
     setSaid("");
-    call<void>(`/drive/v3/files/${encodeURIComponent(file.id)}/leafenReport`, { method: "POST", body: JSON.stringify({ reason, words: words.trim() }) })
+    call<void>(`/drive/v3/files/${encodeURIComponent(file.id)}/leafenReport`, { method: "POST", body: JSON.stringify({ reason, words: words.trim() } satisfies AbuseReportSent) })
       .then(() => setSent(true), (error: unknown) => (setSaid(saidOf(error)), setBusy(false)));
   };
   if (sent) {

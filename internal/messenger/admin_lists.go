@@ -12,8 +12,7 @@ import (
 )
 
 // The rest of what Slack's administrators read and do by its Web API: who
-// looks after the workspace, the channels a user group's people are in,
-// the workflows whoever made them, an invitation as admin.users.invite
+// looks after the workspace, the workflows whoever made them, an invitation as admin.users.invite
 // says one, and what the workspace is set to.
 
 func (w *web) registerAdminLists(api *slackapi.API) {
@@ -22,9 +21,6 @@ func (w *web) registerAdminLists(api *slackapi.API) {
 	api.Handle("admin.teams.owners.list", reading(w.adminTeamRoles("owner_ids", "owner", "primary_owner")))
 	api.Handle("admin.users.getExpiration", reading(w.adminExpiration))
 	api.Handle("admin.users.invite", changing(w.adminUserInvite))
-	api.Handle("admin.usergroups.listChannels", reading(w.adminGroupChannels))
-	api.Handle("admin.usergroups.addChannels", changing(w.adminGroupChannelsSet(true)))
-	api.Handle("admin.usergroups.removeChannels", changing(w.adminGroupChannelsSet(false)))
 	api.Handle("admin.workflows.search", reading(w.adminWorkflows))
 	api.Handle("admin.workflows.unpublish", changing(w.adminWorkflowsUnpublish))
 	api.Handle("admin.workflows.collaborators.add", changing(w.adminWorkflowPeople(true)))
@@ -128,65 +124,6 @@ func (w *web) adminUserInvite(ctx context.Context, call *slackapi.Call) (slackap
 		return nil, slackapi.Refuse(why)
 	}
 	return answer, nil
-}
-
-// adminGroup is the user group an administrator's call names.
-func (w *web) adminGroup(ctx context.Context, call *slackapi.Call) (caller, store.Usergroup, error) {
-	me, err := w.adminOf(ctx, call)
-	if err != nil {
-		return me, store.Usergroup{}, err
-	}
-	group, err := me.data.Usergroup(ctx, me.workspace.Org, arg(call, "usergroup_id"))
-	return me, group, found(err, "usergroup_not_found")
-}
-
-func (w *web) adminGroupChannels(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, group, err := w.adminGroup(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	objects := []map[string]any{}
-	for _, id := range group.Channels {
-		channel, err := w.anyChannel(ctx, me, id)
-		if err != nil {
-			return nil, err
-		}
-		object := map[string]any{"id": channel.ID, "name": channel.Name, "team_id": me.workspace.ID}
-		if flag(call, "include_num_members") {
-			object["num_members"] = channel.Members
-		}
-		objects = append(objects, object)
-	}
-	return slackapi.Result{"channels": objects}, nil
-}
-
-// adminGroupChannelsSet puts a group's people in more channels, or no
-// longer brings its newcomers into some; whoever is in one stays.
-func (w *web) adminGroupChannelsSet(add bool) func(context.Context, *slackapi.Call) (slackapi.Result, error) {
-	return func(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-		me, group, err := w.adminGroup(ctx, call)
-		if err != nil {
-			return nil, err
-		}
-		named := listed(call, "channel_ids")
-		if len(named) == 0 || len(named) > mostAtOnce {
-			return nil, slackapi.Refuse("invalid_arguments")
-		}
-		kept := slices.DeleteFunc(slices.Clone(group.Channels), func(one string) bool { return slices.Contains(named, one) })
-		if add {
-			kept = append(kept, named...)
-		}
-		channels := []store.Channel{}
-		for _, id := range kept {
-			channel, err := w.anyChannel(ctx, me, id)
-			if err != nil {
-				return nil, err
-			}
-			channels = append(channels, channel)
-		}
-		_, err = w.keepUsergroup(ctx, me, group, nil, channels, "subteam_updated")
-		return slackapi.Result{}, err
-	}
 }
 
 // adminWorkflows are the workspace's, whoever manages them.
@@ -298,6 +235,10 @@ func (w *web) adminWorkflowPeople(add bool) func(context.Context, *slackapi.Call
 		}
 		action := map[bool]string{true: "workflow_collaborator_added", false: "workflow_collaborator_removed"}[add]
 		return w.onWorkflows(ctx, call, action, func(me caller, writer *store.Writer, one store.Workflow) error {
+			// One an app brought is its app's alone to change.
+			if one.App != "" {
+				return slackapi.Refuse("restricted_action")
+			}
 			managers, chosen, err := me.data.WorkflowPeople(ctx, one.ID)
 			if err != nil {
 				return err
@@ -392,8 +333,10 @@ type integrationLog struct {
 	UserName   string `json:"user_name"`
 	Date       int64  `json:"date"`
 	ChangeType string `json:"change_type"`
-	AppType    string `json:"app_type"`
-	AppID      string `json:"app_id"`
+	// Reason is why an app was taken out.
+	Reason  string `json:"reason,omitempty"`
+	AppType string `json:"app_type"`
+	AppID   string `json:"app_id"`
 }
 
 // integrationLogs are a page of an organization's integration logs, the
@@ -419,7 +362,13 @@ func integrationLogs(ctx context.Context, data *store.Store, org string, actions
 		if err := json.Unmarshal([]byte(one.Actor), &actor); err != nil {
 			return nil, 0, err
 		}
-		logs = append(logs, integrationLog{UserID: actor.User.ID, UserName: actor.User.Name, Date: one.At, ChangeType: changes[one.Action], AppType: entity.App.Name, AppID: entity.App.ID})
+		// One taken out before its reason was kept says none.
+		details := struct {
+			Reason string `json:"reason"`
+		}{}
+		_ = json.Unmarshal([]byte(one.Details), &details)
+		logs = append(logs, integrationLog{UserID: actor.User.ID, UserName: actor.User.Name, Date: one.At, ChangeType: changes[one.Action], Reason: details.Reason,
+			AppType: entity.App.Name, AppID: entity.App.ID})
 	}
 	return logs, total, nil
 }

@@ -49,6 +49,8 @@ export class FormulaRichText {
 
 export type FormulaValue = string | number | boolean | null | FormulaDate | FormulaRichText | FormulaReference | FormulaValue[];
 
+// The list items a value holds, more where a property the formula read held
+// more (formulaValues.ts formulaListItemsRead).
 export const MAX_FORMULA_LIST_ITEMS = 1_000;
 export const MAX_FORMULA_LIST_DEPTH = 10;
 // A value's text, in UTF-16 units: a table shows a 10,000,000 character

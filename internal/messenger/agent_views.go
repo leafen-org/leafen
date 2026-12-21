@@ -128,10 +128,7 @@ func (w *web) agentSetView(ctx context.Context, call *slackapi.Call) (slackapi.R
 			return nil, slackapi.Refuse("invalid_arguments")
 		}
 		// The channel's people may do with it what the agent let them.
-		// The messenger's canvases are commented on by whoever reads them:
-		// comment is reading there.
-		level := map[string]string{"comment": "read"}[body.Access]
-		granting := with(call, map[string]any{"canvas_id": body.Canvas, "access_level": cmpOr(level, body.Access), "channel_ids": channel.ID})
+		granting := with(call, map[string]any{"canvas_id": body.Canvas, "access_level": body.Access, "channel_ids": channel.ID})
 		owner, file, access, err := w.canvas(ctx, granting, "write")
 		if err == nil {
 			_, err = w.accessSet(ctx, owner, file, access, granting)

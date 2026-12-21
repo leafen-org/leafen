@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fájl",
+      "newTab": "Új lap",
+      "reopenTab": "Lezárt lap újranyitása",
+      "closeTab": "Lap bezárása",
       "closeWindow": "Ablak bezárása",
       "switchService": "Szolgáltatás váltása",
       "openOnWeb": "Megnyitás a weben",
@@ -53,6 +56,8 @@
       "title": "Ablak",
       "minimize": "Kis méret",
       "zoom": "Nagyítás",
+      "nextTab": "Következő lap",
+      "previousTab": "Előző lap",
       "bringAllToFront": "Összes előrehozása"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Hibaelhárítás",
       "showLogsInFinder": "Naplók megjelenítése a Finderben",
       "showLogsInExplorer": "Naplók megjelenítése az Intézőben",
+      "showLogsInFiles": "Naplók megjelenítése a fájlkezelőben",
       "openConsole": "Konzol megnyitása",
       "documentation": "Súgó és dokumentáció megnyitása",
       "whatsNewMac": "A Leafen újdonságainak megnyitása macOS-en"
@@ -73,7 +79,9 @@
     "moveToApplications": "A lemezképről vagy a letöltés helyéről megnyitott Leafen nem tudja magát frissíteni. Mozgasd át az Alkalmazások mappába, és nyisd meg újra.",
     "insideZip": "A zip fájlból megnyitott Leafen nem tudja magát frissíteni. Csomagold ki a zipet, majd nyisd meg a Leafent a kicsomagolt mappából.",
     "folderLocked": "Ez a felhasználó nem módosíthatja azt a mappát, amelyben a Leafen található, ezért az alkalmazás nem tudja magát frissíteni. Töltsd le az új verziót, és cseréld ki vele a Leafent az Alkalmazások mappában.",
-    "folderLockedWindows": "Ez a felhasználó nem módosíthatja a Leafen mappáját, ezért az alkalmazás nem tudja magát frissíteni. Töltsd le az új zipet, és tedd a mappáját a Leafen mappája helyére."
+    "folderLockedWindows": "Ez a felhasználó nem módosíthatja a Leafen mappáját, ezért az alkalmazás nem tudja magát frissíteni. Töltsd le az új zipet, és tedd a mappáját a Leafen mappája helyére.",
+    "byHand": "Megjelent a Leafen újabb verziója. Töltsd le a letöltési oldalról, és telepítsd.",
+    "openDownload": "Letöltési oldal megnyitása"
   },
   "tray": {
     "serving": "A munkaterület kiszolgálása",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Biztosan el akarod hagyni ezt az oldalt?",
     "leave": "Oldal elhagyása",
-    "stay": "Oldalon maradás"
+    "stay": "Oldalon maradás",
+    "useCamera": "Engedélyezed, hogy a(z) {{site}} használja a kamerádat?",
+    "useMicrophone": "Engedélyezed, hogy a(z) {{site}} használja a mikrofonodat?",
+    "useCameraAndMicrophone": "Engedélyezed, hogy a(z) {{site}} használja a kamerádat és a mikrofonodat?",
+    "shareScreen": "Engedélyezed, hogy a(z) {{site}} megossza a képernyődet?",
+    "allow": "Engedélyezés",
+    "dontAllow": "Ne engedélyezd"
   },
   "fatal": {
     "windowFailed": "A Leafen nem tudta megnyitni az ablakát: {{error}}",
-    "webviewMissing": "A Leafen ablakának megnyitásához a Microsoft Edge WebView2 Runtime szükséges. Válassza az OK gombot az ezt kínáló oldal megnyitásához, telepítse a futtatókörnyezetet, majd nyissa meg újra a Leafent."
+    "webviewMissing": "A Leafen ablakának megnyitásához a Microsoft Edge WebView2 Runtime szükséges. Válassza az OK gombot az ezt kínáló oldal megnyitásához, telepítse a futtatókörnyezetet, majd nyissa meg újra a Leafent.",
+    "sandboxTitle": "A Leafen itt nem tudja megnyitni az ablakát",
+    "sandboxWhy": "A Leafen ablaka weboldalakat jelenít meg, például az általad beágyazott webhelyeket és mások által készített alkalmazásokat. Ezeket egy sandboxban tartja, távol a fájljaidtól. Ez a számítógép nem engedi a Leafennek, hogy létrehozza ezt a sandboxot, ezért a Leafen nem nyílt meg.",
+    "sandboxDeb": "Telepítsd inkább a letöltési oldalról származó .deb csomagot. Ez beállítja a sandboxot. A Leafen-adataid változatlanok maradnak.",
+    "sandboxGuide": "A telepítési útmutató megmondja, mit kell tenned ezen a rendszeren.",
+    "sandboxMissing": "A Leafen ablaka weboldalakat jelenít meg, például az általad beágyazott webhelyeket és mások által készített alkalmazásokat. Ezeket egy sandboxban tartja, távol a fájljaidtól. A sandboxhoz {{programs}} szükséges, ezek pedig nincsenek meg ezen a számítógépen, ezért a Leafen nem nyílt meg.",
+    "sandboxInstall": "Telepítsd a {{programs}} programot a rendszer csomagkezelőjével, majd nyisd meg újra a Leafent.",
+    "openInstallGuide": "Telepítési útmutató megnyitása"
   },
   "systemAsk": {
     "location": "A Leafen csak akkor használja a helyzetedet, ha egy helynél a „Jelenlegi hely” lehetőséget választod.",

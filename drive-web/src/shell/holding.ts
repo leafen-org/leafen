@@ -7,12 +7,16 @@
 // before it takes the page away; and a place of Leafen's own the window would
 // go to opens in the browser instead (openPlace).
 
+import { losesTab } from "@leafen/shared-web/tabRest";
+import { tellTab } from "@leafen/shared-web/tabState";
+
 const held = new Set<string>();
 
-/** Says that the page holds something, or no longer does, by a name of its own. */
+/** Says that the page holds something, or no longer does, by a name of its own; the tab it is in hears of files going up. */
 export function holds(what: string, on: boolean): void {
   if (on) held.add(what);
   else held.delete(what);
+  tellTab({ uploading: held.has("uploads") || held.has("imports") });
 }
 
 /** Whether the page holds anything leaving it would lose. */
@@ -23,3 +27,5 @@ export function holdsAny(): boolean {
 window.addEventListener("beforeunload", (event) => {
   if (held.size) event.preventDefault();
 });
+// Files going up the tab asks about itself (tabState.ts).
+losesTab(() => [...held].some((what) => what !== "uploads" && what !== "imports"));

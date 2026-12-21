@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -37,8 +36,9 @@ type App struct {
 	ID, Org, Name string
 	Manifest      string
 	ClientID      string
-	ClientSecret  string
-	SigningSecret string
+	// ClientHash proves ClientSecret without opening it (ProvedBy).
+	ClientSecret, SigningSecret Secret
+	ClientHash                  string
 	// Socket says it is told things over its own connection instead of at
 	// an address of its.
 	Socket      bool
@@ -49,12 +49,12 @@ type App struct {
 	Deleted     bool
 }
 
-const appColumns = `a.id, ifnull(a.org, ''), a.name, a.manifest, a.client_id, a.client_secret, a.signing_secret, a.socket, a.verified_url,
+const appColumns = `a.id, ifnull(a.org, ''), a.name, a.manifest, a.client_id, a.client_secret_hash, a.client_secret, a.signing_secret, a.socket, a.verified_url,
 	ifnull(a.created_by, 0), a.created_at, a.updated_at, a.deleted_at IS NOT NULL`
 
 func scanApp(scan func(...any) error) (App, error) {
 	app := App{}
-	err := scan(&app.ID, &app.Org, &app.Name, &app.Manifest, &app.ClientID, &app.ClientSecret, &app.SigningSecret, &app.Socket, &app.VerifiedURL,
+	err := scan(&app.ID, &app.Org, &app.Name, &app.Manifest, &app.ClientID, &app.ClientHash, &app.ClientSecret, &app.SigningSecret, &app.Socket, &app.VerifiedURL,
 		&app.CreatedBy, &app.CreatedAt, &app.UpdatedAt, &app.Deleted)
 	if errors.Is(err, sql.ErrNoRows) {
 		return app, ErrNotFound
@@ -98,7 +98,7 @@ func (w *Writer) SaveApp(app App, commands []SlashCommand, shortcuts []Shortcut)
 		ON CONFLICT (id) DO UPDATE SET name = excluded.name, manifest = excluded.manifest, client_secret_hash = excluded.client_secret_hash,
 			client_secret = excluded.client_secret, signing_secret = excluded.signing_secret, socket = excluded.socket,
 			verified_url = excluded.verified_url, updated_at = excluded.updated_at`,
-		app.ID, app.Org, app.Name, app.Manifest, app.ClientID, HashToken(app.ClientSecret), app.ClientSecret, app.SigningSecret, app.Socket, app.VerifiedURL,
+		app.ID, app.Org, app.Name, app.Manifest, app.ClientID, app.ClientHash, app.ClientSecret, app.SigningSecret, app.Socket, app.VerifiedURL,
 		app.CreatedBy, app.CreatedAt, app.UpdatedAt); err != nil {
 		return err
 	}
@@ -191,134 +191,6 @@ func (store *Store) Commands(ctx context.Context, workspace Workspace) ([]SlashC
 	return commands, shortcuts, more.Err()
 }
 
-// Installation is an app in a workspace, or ("" Workspace) over its whole
-// organization, with its bot and what it was granted.
-type Installation struct {
-	ID, App, Org, Workspace string
-	// BotUser and Bot are its bot as a user (U…) and as a bot (B…); 0 and ""
-	// for an app without one.
-	BotUser     int64
-	Bot         string
-	BotScopes   []string
-	UserScopes  []string
-	InstalledBy int64
-	InstalledAt int64
-}
-
-const installationColumns = `i.id, i.app, i.org, ifnull(i.workspace, ''), ifnull(i.bot_user, 0), ifnull(i.bot, ''), i.bot_scopes, i.user_scopes, ifnull(i.installed_by, 0), i.installed_at`
-
-func scanInstallation(scan func(...any) error) (Installation, error) {
-	one, bot, user := Installation{}, "", ""
-	err := scan(&one.ID, &one.App, &one.Org, &one.Workspace, &one.BotUser, &one.Bot, &bot, &user, &one.InstalledBy, &one.InstalledAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return one, ErrNotFound
-	}
-	one.BotScopes, one.UserScopes = scopes(bot), scopes(user)
-	return one, err
-}
-
-func scopes(kept string) []string {
-	return strings.FieldsFunc(kept, func(letter rune) bool { return letter == ',' || letter == ' ' })
-}
-
-// Installations are an organization's, or an app's of it.
-func (store *Store) Installations(ctx context.Context, org, app string) ([]Installation, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT `+installationColumns+` FROM app_installations AS i
-		WHERE i.org = ?1 AND (?2 = '' OR i.app = ?2) AND i.uninstalled_at IS NULL ORDER BY i.installed_at`, org, app)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	installations := []Installation{}
-	for rows.Next() {
-		one, err := scanInstallation(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		installations = append(installations, one)
-	}
-	return installations, rows.Err()
-}
-
-// InstallationByID is an installation that stands.
-func (store *Store) InstallationByID(ctx context.Context, id string) (Installation, error) {
-	return scanInstallation(store.db.QueryRowContext(ctx, `SELECT `+installationColumns+` FROM app_installations AS i WHERE i.id = ? AND i.uninstalled_at IS NULL`, id).Scan)
-}
-
-// InstallationIn is an app's installation in a workspace, its own or its
-// organization's.
-func (store *Store) InstallationIn(ctx context.Context, app string, workspace Workspace) (Installation, error) {
-	return scanInstallation(store.db.QueryRowContext(ctx, `SELECT `+installationColumns+` FROM app_installations AS i
-		WHERE i.app = ? AND i.org = ? AND (i.workspace IS NULL OR i.workspace = ?) AND i.uninstalled_at IS NULL
-		ORDER BY i.workspace IS NULL LIMIT 1`, app, workspace.Org, workspace.ID).Scan)
-}
-
-// InstallationOfBot is the installation a bot (B…) is of, ended or not.
-func (store *Store) InstallationOfBot(ctx context.Context, bot string) (Installation, error) {
-	return scanInstallation(store.db.QueryRowContext(ctx, `SELECT `+installationColumns+` FROM app_installations AS i WHERE i.bot = ?
-		ORDER BY i.uninstalled_at IS NOT NULL, i.installed_at DESC LIMIT 1`, bot).Scan)
-}
-
-// FormerBot is the bot an app had in a workspace it was installed in
-// before, "" and 0 for none.
-func (store *Store) FormerBot(ctx context.Context, app string, workspace Workspace) (string, int64, error) {
-	bot, user := "", int64(0)
-	err := store.db.QueryRowContext(ctx, `SELECT bot, bot_user FROM app_installations
-		WHERE app = ? AND org = ? AND ifnull(workspace, '') = ? AND bot_user IS NOT NULL ORDER BY installed_at DESC LIMIT 1`, app, workspace.Org, workspace.ID).Scan(&bot, &user)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", 0, nil
-	}
-	return bot, user, err
-}
-
-// Install keeps an installation, new or granted anew.
-func (w *Writer) Install(one Installation, name string) error {
-	var workspace, user, bot any
-	if one.Workspace != "" {
-		workspace = one.Workspace
-	}
-	if one.BotUser != 0 {
-		user, bot = one.BotUser, one.Bot
-	}
-	if _, err := w.exec(`INSERT INTO app_installations (id, app, org, workspace, bot_user, bot, bot_scopes, user_scopes, installed_by, installed_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET bot_user = excluded.bot_user, bot = excluded.bot, bot_scopes = excluded.bot_scopes, user_scopes = excluded.user_scopes`,
-		one.ID, one.App, one.Org, workspace, user, bot, strings.Join(one.BotScopes, ","), strings.Join(one.UserScopes, ","), one.InstalledBy, one.InstalledAt); err != nil {
-		return err
-	}
-	if one.BotUser == 0 {
-		return nil
-	}
-	_, err := w.exec(`INSERT INTO bots (id, app, installation, user, name, created_at) VALUES (?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET name = excluded.name, installation = excluded.installation, deleted_at = NULL`,
-		one.Bot, one.App, one.ID, one.BotUser, name, one.InstalledAt)
-	return err
-}
-
-// Uninstall ends an installation: its tokens and webhooks stop and its bot
-// leaves the channels it was in.
-func (w *Writer) Uninstall(id string, at time.Time) error {
-	for _, change := range []string{
-		`UPDATE app_installations SET uninstalled_at = ?1 WHERE id = ?2 AND uninstalled_at IS NULL`,
-		`UPDATE tokens SET revoked_at = ?1 WHERE installation = ?2 AND revoked_at IS NULL`,
-		`UPDATE incoming_webhooks SET revoked_at = ?1 WHERE installation = ?2 AND revoked_at IS NULL`,
-		`UPDATE bots SET deleted_at = ?1 WHERE installation = ?2`,
-	} {
-		if _, err := w.exec(change, at.Unix(), id); err != nil {
-			return err
-		}
-	}
-	for _, change := range []string{
-		`DELETE FROM conversation_members WHERE user = (SELECT bot_user FROM app_installations WHERE id = ?) AND conversation IN (SELECT pk FROM conversations WHERE kind IN ('public', 'private'))`,
-		`DELETE FROM event_deliveries WHERE installation = ? AND status = 'pending'`,
-	} {
-		if _, err := w.exec(change, id); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // Token is what a token is kept as: never itself, only its hash.
 type Token struct {
 	Kind         string // bot, user, app
@@ -374,17 +246,21 @@ func (w *Writer) revokeRefresh(installation, kind string, user int64, at time.Ti
 }
 
 // GiveUpToken ends a token its app gives up, and what it would be refreshed
-// with.
+// with — a configuration token's refresh token too.
 func (w *Writer) GiveUpToken(token string, at time.Time) (bool, error) {
 	changed, err := w.RevokeToken(token, at)
 	if err != nil || !changed {
 		return changed, err
 	}
-	var installation, kind string
+	var installation, kind, scopes string
 	var user int64
 	// A token for one step of a workflow is refreshed with nothing.
-	if err := w.row(`SELECT iif(function_run IS NULL, ifnull(installation, ''), ''), kind, ifnull(user, 0) FROM tokens WHERE hash = ?`, HashToken(token)).
-		Scan(&installation, &kind, &user); err != nil {
+	if err := w.row(`SELECT iif(function_run IS NULL, ifnull(installation, ''), ''), kind, ifnull(user, 0), scopes FROM tokens WHERE hash = ?`, HashToken(token)).
+		Scan(&installation, &kind, &user, &scopes); err != nil {
+		return changed, err
+	}
+	if kind == "config" {
+		_, err := w.exec(`UPDATE tokens SET revoked_at = ? WHERE user = ? AND app IS NULL AND kind = 'refresh' AND scopes = ? AND revoked_at IS NULL`, at.Unix(), user, scopes)
 		return changed, err
 	}
 	if installation == "" || kind != "bot" && kind != "user" {
@@ -419,14 +295,6 @@ func (store *Store) TokenByValue(ctx context.Context, token string) (Token, erro
 	return one, err
 }
 
-// AppTokens are the tokens that let an app open its own connection, by what
-// is kept of them: how many stand.
-func (store *Store) AppTokens(ctx context.Context, app string) (int, error) {
-	count := 0
-	err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM tokens WHERE app = ? AND kind = 'app' AND revoked_at IS NULL`, app).Scan(&count)
-	return count, err
-}
-
 // Grant is a person's yes to an app, waiting for the app to trade it for
 // its tokens.
 type Grant struct {
@@ -442,26 +310,32 @@ type Grant struct {
 	// Challenge is a PKCE code challenge (S256) its code is traded with,
 	// and Nonce what Sign in with Slack's id_token says back.
 	Challenge, Nonce string
+	// Org is a yes to install it over the person's whole organization, and
+	// Teams the workspaces of it they chose to add it to now (app_teams.go).
+	Org   bool
+	Teams []string
 }
 
 // KeepGrant keeps a person's yes under the code the app is handed.
 func (w *Writer) KeepGrant(code string, one Grant) error {
-	_, err := w.exec(`INSERT INTO oauth_grants (code_hash, app, user, workspace, scopes, user_scopes, redirect_uri, channel, created_at, code_challenge, nonce)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), nullif(?, ''))`,
-		HashToken(code), one.App, one.User, one.Workspace, strings.Join(one.BotScopes, ","), strings.Join(one.UserScopes, ","), one.Redirect, one.Channel, one.CreatedAt, one.Challenge, one.Nonce)
+	_, err := w.exec(`INSERT INTO oauth_grants (code_hash, app, user, workspace, scopes, user_scopes, redirect_uri, channel, created_at, code_challenge, nonce,
+		org_install, team_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), nullif(?, ''), ?, ?)`,
+		HashToken(code), one.App, one.User, one.Workspace, strings.Join(one.BotScopes, ","), strings.Join(one.UserScopes, ","), one.Redirect, one.Channel, one.CreatedAt, one.Challenge, one.Nonce,
+		one.Org, strings.Join(one.Teams, ","))
 	return err
 }
 
 // TakeGrant is the yes a code is of, taken once.
 func (w *Writer) TakeGrant(code string, at time.Time) (Grant, error) {
-	one, bot, user := Grant{}, "", ""
+	one, bot, user, teams := Grant{}, "", "", ""
 	err := w.row(`UPDATE oauth_grants SET used_at = ? WHERE code_hash = ? AND used_at IS NULL
-		RETURNING app, user, ifnull(workspace, ''), scopes, user_scopes, redirect_uri, channel, created_at, ifnull(code_challenge, ''), ifnull(nonce, '')`, at.Unix(), HashToken(code)).
-		Scan(&one.App, &one.User, &one.Workspace, &bot, &user, &one.Redirect, &one.Channel, &one.CreatedAt, &one.Challenge, &one.Nonce)
+		RETURNING app, user, ifnull(workspace, ''), scopes, user_scopes, redirect_uri, channel, created_at, ifnull(code_challenge, ''), ifnull(nonce, ''),
+		org_install, team_ids`, at.Unix(), HashToken(code)).
+		Scan(&one.App, &one.User, &one.Workspace, &bot, &user, &one.Redirect, &one.Channel, &one.CreatedAt, &one.Challenge, &one.Nonce, &one.Org, &teams)
 	if errors.Is(err, sql.ErrNoRows) {
 		return one, ErrNotFound
 	}
-	one.BotScopes, one.UserScopes = scopes(bot), scopes(user)
+	one.BotScopes, one.UserScopes, one.Teams = scopes(bot), scopes(user), scopes(teams)
 	return one, err
 }
 
@@ -516,78 +390,6 @@ func (store *Store) Webhooks(ctx context.Context, installation string) ([]Webhoo
 	return webhooks, rows.Err()
 }
 
-// Delivery is something an app is told, waiting to reach it.
-type Delivery struct {
-	ID           int64
-	Installation string
-	EventID      string
-	Payload      json.RawMessage
-	Attempts     int
-	NextAt       int64
-	CreatedAt    int64
-	LastError    string
-}
-
-// QueueDelivery keeps something to tell an app.
-func (w *Writer) QueueDelivery(one Delivery) error {
-	_, err := w.exec(`INSERT INTO event_deliveries (installation, event_id, payload, next_at, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-		one.Installation, one.EventID, string(one.Payload), one.NextAt, one.CreatedAt)
-	return err
-}
-
-// DueDeliveries are those whose time came, the oldest first.
-func (store *Store) DueDeliveries(ctx context.Context, now time.Time, limit int) ([]Delivery, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT id, installation, event_id, payload, attempts, next_at, created_at, last_error FROM event_deliveries
-		WHERE status = 'pending' AND next_at <= ? ORDER BY next_at, id LIMIT ?`, now.UnixMilli(), limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	due := []Delivery{}
-	for rows.Next() {
-		one, payload := Delivery{}, ""
-		if err := rows.Scan(&one.ID, &one.Installation, &one.EventID, &payload, &one.Attempts, &one.NextAt, &one.CreatedAt, &one.LastError); err != nil {
-			return nil, err
-		}
-		one.Payload = json.RawMessage(payload)
-		due = append(due, one)
-	}
-	return due, rows.Err()
-}
-
-// SettleDelivery keeps how telling an app went: it was told, it is told
-// again later (next), or it is given up.
-func (w *Writer) SettleDelivery(id int64, told bool, next int64, why string) error {
-	status := "pending"
-	if told {
-		status = "delivered"
-	} else if next == 0 {
-		status = "failed"
-	}
-	_, err := w.exec(`UPDATE event_deliveries SET status = ?, attempts = attempts + 1, next_at = ?, last_error = ? WHERE id = ?`, status, next, why, id)
-	return err
-}
-
-// stepSentLetGo lets what apps were told, and the windows they opened, be
-// let go of by when they were made, and a window be found by its first.
-const stepSentLetGo = `
-CREATE INDEX event_deliveries_done ON event_deliveries(created_at) WHERE status != 'pending';
-CREATE INDEX views_made ON views(created_at) WHERE kind != 'home';
-CREATE INDEX views_root ON views(root_view) WHERE root_view IS NOT NULL;
-`
-
-// ForgetDeliveries lets go of what was told, or given up, before a time,
-// at most most of them.
-func (w *Writer) ForgetDeliveries(before time.Time, most int) (int, error) {
-	result, err := w.exec(`DELETE FROM event_deliveries WHERE id IN (SELECT id FROM event_deliveries
-		WHERE status != 'pending' AND created_at < ? LIMIT ?)`, before.UnixMilli(), most)
-	if err != nil {
-		return 0, err
-	}
-	gone, _ := result.RowsAffected()
-	return int(gone), nil
-}
-
 // VerifyApp keeps the address an app proved its own.
 func (w *Writer) VerifyApp(app, address string) error {
 	_, err := w.exec(`UPDATE apps SET verified_url = ? WHERE id = ?`, address, app)
@@ -611,19 +413,4 @@ func (store *Store) TokenPeople(ctx context.Context, installation string) ([]Use
 		people = append(people, one)
 	}
 	return people, rows.Err()
-}
-
-// AddConfigToken keeps a person's app configuration token, or its refresh
-// token, of a workspace: it is no app's.
-func (w *Writer) AddConfigToken(token, kind string, user int64, workspace string, expires int64, at time.Time) error {
-	_, err := w.exec(`INSERT INTO tokens (hash, kind, user, scopes, created_at, expires_at) VALUES (?, ?, ?, ?, ?, nullif(?, 0))`,
-		HashToken(token), kind, user, "config,workspace:"+workspace, at.Unix(), expires)
-	return err
-}
-
-// RevokeConfigTokens ends a person's configuration tokens of a workspace.
-func (w *Writer) RevokeConfigTokens(user int64, workspace string, at time.Time) error {
-	_, err := w.exec(`UPDATE tokens SET revoked_at = ? WHERE user = ? AND app IS NULL AND kind IN ('config', 'refresh') AND scopes = ? AND revoked_at IS NULL`,
-		at.Unix(), user, "config,workspace:"+workspace)
-	return err
 }

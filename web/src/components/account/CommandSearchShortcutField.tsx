@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { shortcutKeys } from "@/lib/desktopBackground";
+import { packagedLinux } from "@/lib/desktopMenuCommands";
 import { KEYBOARD_SHORTCUTS, matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import styles from "./CommandSearchShortcutField.module.css";
 
@@ -68,7 +69,7 @@ function usedByApp(held: Held, mac: boolean): boolean {
 export function CommandSearchShortcutField({ value, mac, refused, onChange }: {
   value: string;
   mac: boolean;
-  /** The key the system refused, given to another app (shown). */
+  /** The key the system refused, given to another app, or on Linux to none (shown). */
   refused: string;
   onChange: (text: string) => void;
 }) {
@@ -124,7 +125,7 @@ export function CommandSearchShortcutField({ value, mac, refused, onChange }: {
     if (held.current.size === 0 && combo.current) commit();
   };
 
-  const errorText = error || (refused ? t("shortcutTaken", { shortcut: display(refused) }) : "");
+  const errorText = error || (refused ? t(packagedLinux() ? "shortcutRefusedLinux" : "shortcutTaken", { shortcut: display(refused) }) : "");
   return (
     <div className={styles.field}>
       <input className={styles.input} readOnly value={shown === null ? display(value) : shown ? display(shown) : ""}

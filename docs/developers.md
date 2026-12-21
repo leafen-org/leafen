@@ -50,6 +50,12 @@ it runs — it is busy, stopping or near its memory limit — or that was under
 way as it stopped, with nothing of it saved, is answered
 `529 service_overload` with the wait in `Retry-After` and
 `additional_data.retry_after`; send it again after that, a write too.
+One whose storage failed for a moment, with nothing of it saved, is answered
+`503 service_unavailable` with `Retry-After`: send it again as well. A write
+that was saved is answered `200` even when the server couldn't finish a step
+after it, such as reading the object back: the answer then holds what was
+written — at the least its `object` and `id` — and a `500` on a create means
+nothing was made, or that the server couldn't tell.
 
 ## Choose how to connect
 
@@ -178,6 +184,61 @@ connection, MCP token or app —, what it reaches, whether it
 reaches all your workspaces, whether you are the server's administrator, and
 how to get more). The MCP tool `leafen_operations` answers the same. The
 contracts themselves are the JSON files in [`contracts/`](../contracts/).
+
+## Read a page
+
+`GET /pages/{pageId}/markdown` reads a page's text in one request, with the
+`read` scope:
+
+```sh
+curl -H "Authorization: Bearer $LEAFEN_TOKEN" https://leafen.example.com/api/leafen/v1/pages/$PAGE_ID/markdown
+```
+
+```json
+{
+  "id": "2c662602-7434-4786-b740-973abf439bdc",
+  "workspaceId": "u3rttm05x2egkhu",
+  "title": "Weekly review",
+  "content": "## Agenda\n\n- Last week\n- <b>Next</b> week",
+  "url": "https://leafen.example.com/pages/2c66260274344786b740973abf439bdc",
+  "revision": 4,
+  "version": 1422292034219162,
+  "truncated": false,
+  "inTrash": false
+}
+```
+
+- **`content` is the page's body in Leafen page Markdown**, the form
+  `leafen_fetch` gives an agent: headings, lists and tables as Markdown, and
+  tags for what Markdown has no form for (colors, callouts, mentions, synced
+  blocks). An MCP agent reads its whole specification by giving `notion-fetch`
+  the id `notion://docs/notion-flavored-markdown-spec`.
+- **A database page has its values too**, in `properties` by name, with
+  formulas and rollups worked out. Its page reads by the row's id.
+- **Files are named, not included.** A file in the text stands at a stable
+  `notion-file-block://…` address, and `fileVersions` gives each one's
+  `fileId`, which `GET /files/{id}` downloads.
+- **It reads what the person may open.** A page they can't open answers `404`,
+  and a mention of one doesn't say its title. A page shared with a guest reads
+  as that guest sees it.
+- **`version` names the page as read.** The same page gives the same one, and
+  any change to the page gives it another, so a program can tell whether to
+  read it again. It isn't the `cursor` that `GET /pages/{pageId}` gives and
+  changes take as `baseCursor`.
+- **`truncated` is true for a page of more than 20,000 blocks**, whose text
+  stops there; an export (below) holds all of it.
+
+What stands beside the text reads with the same scope: the workspaces the key
+or app was let into (`GET /mcp/connections/current/workspaces`), a workspace's
+search (`GET /workspaces/{workspaceId}/search`), a database's columns and views
+(`GET /pages/{pageId}/content-graph`), its rows (`POST
+/pages/{pageId}/database-query`), comments (`GET /pages/{pageId}/comments`) and
+past versions (`GET /pages/{pageId}/history`).
+
+To get a file instead — a page as Markdown with its pictures, as PDF-ready
+HTML, or with its sub-pages — ask for an export (`POST
+/workspaces/{workspaceId}/exports`), which runs as a job and answers with a
+download once it is done.
 
 ## Write page content
 
@@ -309,7 +370,9 @@ happened, and only for pages its maker can still read.
    `code_challenge` and a `state`.
 3. Exchange the returned `code` at `/oauth/token` (`grant_type=authorization_code`,
    the same `redirect_uri`, `client_id`, `code_verifier` and `resource`) for an
-   access token and a refresh token.
+   access token and a refresh token. `GET
+   /api/leafen/v1/mcp/connections/current/workspaces` with the access token
+   names the workspaces the person chose.
 
 People remove an app's connection in Settings → Features → **Agents** (**Connected
 agents**, its menu → **Disconnect**) or on its page under the developer tools'

@@ -263,7 +263,7 @@ func (taking *carrying) merge(ctx context.Context, q querier, item handover.Item
 	locked, _ := here.locked()
 	edited := !item.Folder && here.HeadRevision.String != held.revision
 	changed := carriedTime(item.Changed, Now())
-	wanted := metadata{ModifiedTime: &changed}
+	wanted := metadata{fileChangeWire: fileChangeWire{ModifiedTime: &changed}}
 	if item.Name != held.appName && !renamed && !locked && atLeast(role, "writer") {
 		wanted.Name = &item.Name
 	}

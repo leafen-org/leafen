@@ -33,27 +33,29 @@ import (
 //   - dav/ takes files and folders as rclone and other WebDAV programs send
 //     them (import_dav.go).
 
-// DoorPath is where imports' doors are.
+// DoorPath is where imports' doors are; their routes and what they carry are
+// contracts/drive-import-door-wire.json's.
 const DoorPath = ImportPath + "in/"
 
 // DoorRoutes are the doors' routes that take a file's content or a list of
 // all there is, as the server's body limits name them.
-var DoorRoutes = []string{"PUT " + DoorPath + "{importId}/archives/{seq}", "PUT " + DoorPath + "{importId}/content", "PUT " + DoorPath + "{importId}/dav/{path...}",
-	"PUT " + DoorPath + "{importId}/list", "POST " + DoorPath + "{importId}/list"}
+var DoorRoutes = []string{doorArchiveHTTPMethod + " " + doorArchivePath, importsContentHTTPMethod + " " + importsContentPath, doorDavHTTPMethod + " " + doorDavPath,
+	doorListHTTPMethod + " " + doorListPath, doorListPostHTTPMethod + " " + doorListPostPath}
 
 func (api *API) doorRoutes() {
 	handle := func(pattern string, method func(http.ResponseWriter, *http.Request, *importRun, *importRow)) {
 		api.mux.HandleFunc(pattern, api.door(method))
 	}
-	handle("GET "+DoorPath+"{importId}/archives/{seq}", api.archiveHeld)
-	handle("PUT "+DoorPath+"{importId}/archives/{seq}", func(response http.ResponseWriter, request *http.Request, run *importRun, _ *importRow) {
+	handle(doorArchiveStateHTTPMethod+" "+doorArchiveStatePath, api.archiveHeld)
+	handle(doorArchiveHTTPMethod+" "+doorArchivePath, func(response http.ResponseWriter, request *http.Request, run *importRun, _ *importRow) {
 		api.receiveArchive(response, request, run.person)
 	})
-	handle("PUT "+DoorPath+"{importId}/list", api.receiveList)
-	handle("POST "+DoorPath+"{importId}/list", api.receiveList)
-	handle("GET "+DoorPath+"{importId}/needed", api.listNeeded)
-	handle("PUT "+DoorPath+"{importId}/content", api.receiveContent)
-	handle(DoorPath+"{importId}/dav/{path...}", api.serveDoorDav)
+	handle(doorListHTTPMethod+" "+doorListPath, api.receiveList)
+	handle(doorListPostHTTPMethod+" "+doorListPostPath, api.receiveList)
+	handle(doorNeededHTTPMethod+" "+doorNeededPath, api.listNeeded)
+	handle(importsContentHTTPMethod+" "+importsContentPath, api.receiveContent)
+	// WebDAV's every method; a PUT takes a file's bytes.
+	handle(doorDavPath, api.serveDoorDav)
 }
 
 func doorMark(secret string) string {
@@ -61,16 +63,18 @@ func doorMark(secret string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// openDoor gives an import a new door, the one before closing, and writes
-// where it is in the answer: door, its address, and doorLogin, a netrc file's
-// line with its name and secret, which a command reads from a file.
-func openDoor(ctx context.Context, q querier, person member, id string, answer map[string]any) error {
+// importDoor is where an import's door is, told once as it is opened:
+// its address, and a netrc file's line with its name and secret, which a
+// command reads from a file (the import's door and doorLogin).
+type importDoor struct{ door, login string }
+
+// openDoor gives an import a new door, the one before closing.
+func openDoor(ctx context.Context, q querier, person member, id string) (*importDoor, error) {
 	secret := NewID()
 	if _, err := q.ExecContext(ctx, `UPDATE imports SET door = ? WHERE id = ?`, doorMark(secret), id); err != nil {
-		return err
+		return nil, err
 	}
-	answer["door"], answer["doorLogin"] = person.origin+DoorPath+id, "default login "+id+" password "+secret
-	return nil
+	return &importDoor{door: person.origin + DoorPath + id, login: "default login " + id + " password " + secret}, nil
 }
 
 // newDoor answers a new door for an import that goes on.
@@ -85,8 +89,8 @@ func (api *API) newDoor(response http.ResponseWriter, request *http.Request, per
 		writeFailure(response, &apiError{status: http.StatusConflict, reason: "conflict", message: "The import has ended or stopped; let it go on first, or start another."})
 		return
 	}
-	answer := map[string]any{}
-	if err := openDoor(request.Context(), api.store.DB(), person, id, answer); err != nil {
+	answer, err := openDoor(request.Context(), api.store.DB(), person, id)
+	if err != nil {
 		writeBackendError(response)
 		return
 	}

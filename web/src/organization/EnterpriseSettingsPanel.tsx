@@ -158,7 +158,7 @@ export function EnterpriseSettingsPanel({
   if (view === "identity") {
     return (
       <div className={enterpriseStyles.enterpriseSections} data-enterprise-identity>
-        <IdentityServerSignIn session={session} part="saml" title={t("enterpriseSsoTitle")} workspaceId={snapshot.currentWorkspaceId} />
+        <IdentityServerSignIn session={session} part="saml" title={t("identityServerSignIn.ssoTitle")} workspaceId={snapshot.currentWorkspaceId} />
         {areas.integrations ? <EnterpriseMcpConnections {...shared} /> : null}
         <IdentityServerSignIn session={session} part="scim" title={t("enterpriseScimTitle")} workspaceId={snapshot.currentWorkspaceId} />
       </div>

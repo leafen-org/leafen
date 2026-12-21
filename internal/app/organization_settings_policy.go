@@ -40,7 +40,9 @@ func organizationSettingsRequirement(action string) (organizationPermissionRequi
 		organizationSettingsActionRename,
 		organizationSettingsActionOwnerTransfer,
 		organizationSettingsActionAdminRoleAdd,
-		organizationSettingsActionAdminRoleRemove:
+		organizationSettingsActionAdminRoleRemove,
+		organizationSettingsActionAdminGroupAdd,
+		organizationSettingsActionAdminGroupRemove:
 		return permissionOrganizationOwner, nil
 	default:
 		return permissionOrganizationActive, errOrganizationSettingsInvalid

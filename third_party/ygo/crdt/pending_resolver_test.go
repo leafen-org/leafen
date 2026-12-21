@@ -125,7 +125,7 @@ func TestUnit_PendingResolver_ReverseCheckpoint(t *testing.T) {
 		if version == 2 {
 			encode, apply = encodeStructStoreV2, ApplyUpdateV2
 		}
-		data := encode(groups, newDeleteSet(), nil, source.store)
+		data := encode(groups, newDeleteSet(), nil)
 		source.Destroy()
 		target := New(WithMaxPendingItems(16))
 		require.NoError(t, apply(target, data, nil))
@@ -204,7 +204,7 @@ func referenceWithinUpdatePending(txn *Transaction, pending []*Item) error {
 			for _, item := range remaining {
 				if client, parkedAt, isFuture := itemFutureDep(item, txn.doc.store); isFuture {
 					if txn.doc.store.pending != nil && len(txn.doc.store.pending.items) >= txn.doc.maxPendingItemsLimit() {
-						return wrapUpdateErr(ErrInvalidUpdate)
+						return ErrInvalidUpdate
 					}
 					if txn.doc.store.pending == nil {
 						txn.doc.store.pending = &pendingUpdate{
@@ -269,9 +269,9 @@ func resolverMultiStructUpdate(version, n int) []byte {
 		}
 	}
 	if version == 2 {
-		return encodeStructStoreV2(groups, newDeleteSet(), nil, source.store)
+		return encodeStructStoreV2(groups, newDeleteSet(), nil)
 	}
-	return encodeStructStoreV1(groups, newDeleteSet(), nil, source.store)
+	return encodeStructStoreV1(groups, newDeleteSet(), nil)
 }
 
 func TestUnit_PendingResolver_MultiStructCheckpoint(t *testing.T) {

@@ -22,6 +22,10 @@
 //     token (ServeSignedIn), which a program reads by its type: it keeps the
 //     type its record names, under the same policy.
 //
+// Through either, a browser keeps the bytes only to ask again whether they
+// are still the file's (Kept), unless their service says their address never
+// changes them.
+//
 // A service hands its stored bytes out through one of the two and writes
 // none of their type, policy or disposition itself;
 // `go run ./scripts/check-service-boundaries` refuses one that answers them
@@ -133,13 +137,16 @@ type File struct {
 	Type string
 	// Modified is when its bytes were last changed; the zero time says nothing.
 	Modified time.Time
+	// Version names the bytes its address has now — a version's ID, a
+	// checksum —, another once they change; "" says nothing.
+	Version string
 }
 
 // ServeByAddress answers a stored file's bytes at an address that opens by
 // itself, with ranges: opened in place where nothing in it can run, saved
-// otherwise or where save asks for it. What else the answer says — how long
-// it is kept, its ETag — its service sets before. It fails, with nothing
-// written, only where a drawing's or a text's bytes can't be read.
+// otherwise or where save asks for it. How long it is kept, and its tag, are
+// as Kept writes them. It fails, with nothing written, only where a drawing's
+// or a text's bytes can't be read.
 func ServeByAddress(response http.ResponseWriter, request *http.Request, file File, save bool, content io.ReadSeeker) error {
 	serving := Decide(file.Name, file.Type, save)
 	if serving.Drawing {
@@ -169,6 +176,7 @@ func ServeByAddress(response http.ResponseWriter, request *http.Request, file Fi
 		return err
 	}
 	write(response.Header(), served, serving.Policy, Disposition(kind, file.Name))
+	Kept(response.Header(), file)
 	http.ServeContent(response, request, "", file.Modified, content)
 	return nil
 }
@@ -184,8 +192,10 @@ func ServeSignedIn(response http.ResponseWriter, request *http.Request, file Fil
 // carries a sign-in, for an answer its service writes itself, such as one made
 // of parts of a file. It is a program's, which reads the type, so it stays the
 // one the file is kept as — but for a script's, which a page could load as one
-// and which goes as plain text, and for one that is no type.
+// and which goes as plain text, and for one that is no type. How long it is
+// kept, and its tag, are as Kept writes them.
 func SignedInHeader(header http.Header, file File) {
+	Kept(header, file)
 	base, parameters := keptType(file.Type)
 	if servedTypes[base] && opensInPlace(base) {
 		write(header, mime.FormatMediaType(base, parameters), policyOf(base), "")

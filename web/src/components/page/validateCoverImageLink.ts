@@ -1,5 +1,8 @@
+import { pictureShownAt } from "@/lib/outsidePictures";
+
 /** A submitted image link must load as an image before it replaces a cover.
- * This reads directly in the browser, never through the server's credentials. */
+ * It is read as the cover will be drawn, another site's where the server shows it
+ * (lib/outsidePictures.ts), never with the server's credentials. */
 export function validateCoverImageLink(url: string, signal: AbortSignal) {
   return new Promise<boolean>(resolve => {
     const image = new Image();
@@ -19,6 +22,9 @@ export function validateCoverImageLink(url: string, signal: AbortSignal) {
     image.onload = () => finish(image.naturalWidth > 0 && image.naturalHeight > 0);
     image.onerror = cancel;
     signal.addEventListener("abort", cancel, { once: true });
-    if (signal.aborted) cancel(); else image.src = url;
+    if (signal.aborted) cancel();
+    else void pictureShownAt(url, signal).then((shown) => {
+      if (!settled) { if (shown) image.src = shown; else cancel(); }
+    });
   });
 }

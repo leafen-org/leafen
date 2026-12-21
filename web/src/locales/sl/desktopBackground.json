@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Bližnjica mora vsebovati tipko Option, Control ali Command.",
   "shortcutModifierWindows": "Bližnjica mora vsebovati tipko Control ali Alt.",
   "shortcutTaken": "{{shortcut}} je že v uporabi.",
+  "shortcutRefusedLinux": "Bližnjice {{shortcut}} ni mogoče uporabiti: ima jo drug program ali pa je to namizje ni dodelilo aplikaciji Leafen. Izberite drugo bližnjico ali odprite iskanje z ikone Leafen v sistemski vrstici.",
   "failed": "Nastavitve ni bilo mogoče spremeniti. Poskusite znova.",
   "finishSkipped": "Dokončajte, kar je bilo izpuščeno pri namestitvi",
   "finishSkippedSection": "Namestitev",

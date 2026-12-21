@@ -11,13 +11,32 @@ import type { Words } from "./words";
 
 type Session = { title: string; status: "active" | "processing" | "suspended" | "closed"; stoppable: boolean };
 
+// The answers that say there is no session here: no bar, nothing to ask again.
+const NONE = ["session_not_found", "channel_not_found", "thread_ts_not_allowed", "thread_ts_required"];
+// How long one that couldn't be read waits to be asked again.
+const READ_AGAIN = 30_000;
+
 export function SessionBar({ t, channel, thread }: { t: Words; channel: string; thread?: string }) {
   const [session, setSession] = useState<Session | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
   const place = { channel_id: channel, ...(thread ? { thread_ts: thread } : {}) };
   useEffect(() => {
     setSession(null);
-    void callMethod("agents.sessions.info", place).then((answer) => setSession(answer.ok ? (answer.session as Session) : null));
+    let alive = true;
+    let again = 0;
+    // One that couldn't be read is asked again in a while; what the live
+    // line tells of it meanwhile draws it at once.
+    const read = () =>
+      void callMethod("agents.sessions.info", place).then((answer) => {
+        if (!alive) return;
+        if (answer.ok) setSession(answer.session as Session);
+        else if (!NONE.includes(answer.error)) again = window.setTimeout(read, READ_AGAIN);
+      });
+    read();
+    return () => {
+      alive = false;
+      window.clearTimeout(again);
+    };
   }, [channel, thread]);
   useLive((event) => {
     if (event.type !== "agent_session" || event.channel !== channel || (event.thread_ts ?? undefined) !== thread) return;

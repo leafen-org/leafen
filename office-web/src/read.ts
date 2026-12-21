@@ -5,8 +5,9 @@
 // /office/read.js — so what a file someone else uploaded may draw on a page
 // of the server's own origin is judged in one place (svgOf).
 import { mendPackage, mendQuietFiles, watchPackage } from "@leafen/shared-web/packageFiles";
+import { readEngineFile } from "@leafen/shared-web/engineFiles";
 import { dressSheets } from "./sheetLooks";
-import { readOnce } from "./readOnce";
+import { forgetRead, readOnce } from "./readOnce";
 
 /** rhwp's version as the Hangul Documents app carries it. */
 export const RHWP_VERSION = "0.9.2";
@@ -36,6 +37,7 @@ async function withPackage<Done>(base: string, run: (from: string) => Promise<Do
   } catch (error) {
     // Two that break together are mended by the first of them.
     if (from || !((await mendPackage(base)) || elsewhere.has(base))) throw error;
+    forgetRead(base);
     elsewhere.set(base, again(base));
     return run(again(base));
   }
@@ -250,6 +252,10 @@ export function readyLight(base: string, kind: string): void {
   }).catch(() => undefined);
 }
 
+/** Has the light view read the editor's faces as the editor does, from what is kept of them here (a package from the Office Editor 1.0.84). */
+const keptFaces = (from: string) => (import(/* @vite-ignore */ `${from}light-fonts.js`) as Promise<{ readFontFilesWith?: (read: typeof readEngineFile) => void }>)
+  .then((faces) => faces.readFontFilesWith?.(readEngineFile), () => undefined);
+
 /**
  * Draws the file to read with the package's light view — the one the
  * documents' Office Editor reads with where it doesn't edit — as the engines
@@ -260,7 +266,7 @@ export async function readInLight(base: string, kind: string, bytes: Uint8Array,
   const dressed = dress(base);
   await withPackage(base, async (from) => {
     const light = (await import(/* @vite-ignore */ `${from}light.js`)) as Light;
-    await dressed;
+    await Promise.all([dressed, keptFaces(from)]);
     const say = language.toLowerCase().startsWith("ko") ? light.lightWords.ko : light.lightWords.en;
     // The package has the editor's fonts beside its light view: the file is drawn in the faces the editor draws it with, and
     // with `changes` a document's suggested changes drawn, as the original's viewer shows them (reading-doc.css, ReadingReview.tsx).

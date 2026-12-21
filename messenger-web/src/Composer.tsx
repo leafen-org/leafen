@@ -6,51 +6,47 @@
 // someone — a list of the workspace's people under the caret, ↑↓ to move,
 // Enter or Tab to pick, Esc to close. What it sends is Slack's rich text
 // blocks with their text beside them (richtext.ts).
-import { useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type MutableRefObject, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MutableRefObject, type ReactNode } from "react";
 
-import { BOX_LIMIT, overLimit } from "./boxLimit";
-import { conversationName, type Conversation, type Person } from "./Frame";
+import { overLimit } from "./boxLimit";
+import { caretToEnd, useComposing } from "./boxWords";
+import type { Conversation, Person } from "./Frame";
+import { useNamed } from "./hidePeople";
 import { ClipRecorder } from "./ClipRecorder";
 import * as I from "./icons";
-import { blockAt, caretInto, ensureLines, escapeHTML, insertEmoji, insertWhole, kindOf, lineAt, markdown, textBeforeCaret, upFromField, type LineKind } from "./editing";
-import { addDivider, inlineCodeHTML, lineKeys, setLineKind } from "./composerLines";
+import { blockAt, caretInto, choose, ensureLines, escapeHTML, insertWhole, kindOf, lineAt, markdown, textBeforeCaret, upFromField, type LineKind } from "./editing";
+import { addDivider, lineKeys, setLineKind } from "./composerLines";
+import { lineAfterWord, linesAtWord } from "./lineBreaks";
+import { plainOnceEmpty, toggleCode } from "./inlineCode";
 import { CustomTime } from "./CustomTime";
 import { clearOfCard } from "./earlyCard";
-import { emojiChar, ownEmojiPicture } from "./emoji";
-import { EmojiPicker } from "./EmojiPicker";
+import { useBoxEmoji } from "./BoxEmoji";
 import { FormatTools } from "./FormatTools";
 import { GivenInBox } from "./GivenInBox";
 import { FailedLine } from "./FailedLine";
 import { LinkDialog } from "./LinkDialog";
-import { fromEditor, toText, trimmedStart } from "./richtext";
 import { ComposerSend } from "./ComposerSend";
 import { whenLabel } from "./schedule";
 import { IconButton } from "./ui";
-import { Catch } from "./Under";
 import { AttachMenu, useAttachments, type WaitingFile } from "./useAttachments";
 import { TypingLine } from "./TypingLine";
 import { smartTyping, typedEmoticons } from "./composeTyping";
 import { sayTyping } from "./typing";
 import { useSuggestions } from "./useSuggestions";
-import { KEPT, mayShare, reachOf } from "./askShare";
-import type { SentFile } from "./sendFiles";
+import type { SentFile, ShownFile } from "./sendFiles";
 import type { SlashBox } from "./slash";
 import { SoundRecorder } from "./SoundRecorder";
 import { PeopleContext } from "./usePeople";
-import { narrow } from "./phone";
+import { narrow, phoneKeys } from "./phone";
 import type { Words } from "./words";
 import { useBoxDraft } from "./useBoxDraft";
+import { failedAt, useBoxSend, type Taken } from "./useBoxSend";
+import { snippetKey } from "./snippetKeys";
 import { prefNow, useMyPref } from "./myPrefs";
 import { chosenWords, copyWhole, insertChip, pastedLink } from "./simpleLink";
 import { ShareGreeting } from "./ShareLink";
 
-// Why a send failed at a place whose box had gone by then (another
-// conversation opened), told when the box there opens again.
-const failedAt = new Map<string, string>();
-
-/** What a box held, taken to be sent — with putting it back, saying why,
- * when it didn't go — or that it was empty, or refused (too long) and kept. */
-export type Taken = { text: string; blocks: string; restore: (why: string) => void } | "empty" | "refused";
+export type { Taken } from "./useBoxSend";
 
 export function Composer(props: {
   t: Words;
@@ -62,7 +58,7 @@ export function Composer(props: {
   onSend?: (text: string, alsoChannel: boolean, blocks?: string) => Promise<string | null> | void;
   // Sends a message with files put in the box (useAttachments); none: the
   // box takes no files.
-  onSendFiles?: (text: string, blocks: string | undefined, files: SentFile[]) => Promise<string | null>;
+  onSendFiles?: (text: string, blocks: string | undefined, files: SentFile[], shown: ShownFile[]) => Promise<string | null>;
   onSchedule?: (text: string, at: Date, blocks?: string) => Promise<string | null> | void;
   // What "/" lists and runs; none: a box that takes no commands.
   slash?: SlashBox;
@@ -96,9 +92,12 @@ export function Composer(props: {
   // A note sent by its window's own button (a forward's): below it only Aa,
   // emoji and @, and what it holds taken from here.
   takeRef?: MutableRefObject<(() => Taken) | null>;
-  // More tools of the box's window's own (a workflow's values), each putting
-  // what it makes (HTML) where the caret was.
-  tools?: (insert: (html: string | string[]) => void) => ReactNode;
+  // More tools of the box's window's own (a workflow's values, a code
+  // channel's files), each putting what it makes (HTML) where the caret
+  // was, or files in the box; and whether the box opens with its formatting
+  // tools away (Aa brings them).
+  tools?: (insert: (html: string | string[]) => void, addFiles: (files: File[]) => void) => ReactNode;
+  toolsAway?: boolean;
   // A scheduled message being edited, as Slack's: its button saves the
   // changes (✓, Enter too), its ▾ sends it now or keeps it as a draft.
   editing?: {
@@ -120,18 +119,21 @@ export function Composer(props: {
   // 환경설정 › 고급 "태그로 메시지 서식 지정": the tools away, the box's words
   // written with Slack's marks (*bold*, _italic_…) as they are.
   const markup = useMyPref("format_markup") === "true";
-  const [showTools, setShowTools] = useState(() => !narrow() && prefNow("format_markup") !== "true");
+  const [showTools, setShowTools] = useState(() => !narrow() && !props.toolsAway && prefNow("format_markup") !== "true");
   const [link, setLink] = useState<{ text: string; url: string } | null>(null);
   const linkRange = useRef<Range | null>(null);
-  const emojiRange = useRef<Range | null>(null);
   const toolRange = useRef<Range | null>(null);
-  const [emojiAt, setEmojiAt] = useState<CSSProperties | null>(null);
 
   const editor = useRef<HTMLDivElement>(null);
   // Whether a Korean, Chinese or Japanese word is being put together in the
   // box: its letters are the input method's until the word is done.
-  const composing = useRef(false);
+  const composing = useComposing();
+  // The box's lines as the word now put together was begun, the caret's first.
+  const wordLines = useRef<HTMLElement[]>([]);
   const [ready, setReady] = useState(false);
+  // The first word is being put together: the box changes nothing about itself yet, but its button sends it. An
+  // Android keyboard has all of a word so until a space.
+  const [begun, setBegun] = useState(false);
   // How far over Slack's length what is written is (0: not), said at the box's corner.
   const [over, setOver] = useState(0);
   // Why the last send or schedule failed, what was written back in the box.
@@ -150,6 +152,7 @@ export function Composer(props: {
   filesRef.current = attach.waiting;
   const kept = useBoxDraft({
     editor,
+    composing,
     draft: props.draft,
     draftsKnown: props.draftsKnown,
     onDraft: props.onDraft,
@@ -161,6 +164,8 @@ export function Composer(props: {
     hasContent,
     onFilled: () => (setReady(true), setOver(overLimit(editor.current, pickedRef.current))),
   });
+  // A box gone with a word unfinished: what waited for it is done, as with a box gone.
+  useEffect(() => () => composing.settled(), []);
   // Said by name where the box's other hooks, made before this one, call it.
   function keepDraft() {
     kept.keep();
@@ -170,18 +175,15 @@ export function Composer(props: {
     const box = editor.current;
     if (!box || !(props.inlineEdit || props.opensToWrite)) return;
     box.focus();
-    // At the end of the last line, inside it, so the first word typed is
-    // typed into that line.
     ensureLines(box);
-    let end: HTMLElement = box;
-    while (end.lastElementChild && /^(DIV|UL|OL|LI|PRE|BLOCKQUOTE)$/.test(end.lastElementChild.tagName)) end = end.lastElementChild as HTMLElement;
-    caretInto(end);
+    caretToEnd(box);
   }, []);
   // The video clip's window, and why a sound couldn't be recorded.
   const [clipping, setClipping] = useState(false);
   const [recordWhy, setRecordWhy] = useState("");
   const everyone = useContext(PeopleContext).users;
   const me = everyone[people.find((person) => person.me)?.id ?? ""];
+  const named = useNamed(t, language);
   const placeholder =
     props.placeholder ??
     (thread
@@ -189,117 +191,45 @@ export function Composer(props: {
       : current?.kind === "channel"
         ? t("messageTo", { channel: current.name })
         : current?.kind === "dm"
-          ? t(current.person.me ? "ownSpaceWrite" : "messageToPerson", { name: current.person.name })
-          : // A group not made yet, as Slack's new message; one that is, by its name.
-            current?.id
-            ? t("messageToPerson", { name: conversationName(current) })
-            : t("messageToGroup", { names: current ? conversationName(current) : "" }));
+          ? t(current.person.me ? "ownSpaceWrite" : "messageToPerson", { name: named.name(current.person) })
+          : // A group not made yet, as Slack's new message; one that is, by its name (one the reader hid unnamed).
+            t(current?.id ? "messageToPerson" : "messageToGroup", { name: current ? named.conversation(current) : "", names: current ? named.conversation(current) : "" }));
 
-  // What the box holds, as Slack's rich text and its text, then emptied —
-  // with a way to put it back when sending it failed. A message over Slack's
-  // length is refused here, the box kept.
-  function take(): Taken {
-    const box = editor.current;
-    if (!box) return "empty";
-    const elements = fromEditor(box, picked);
-    const text = toText(elements);
-    if (!text.trim() && !elements.some((element) => element.type === "rich_text_divider")) return "empty";
-    if (text.length > BOX_LIMIT) return (setOver(text.length - BOX_LIMIT), "refused");
-    const written = box.innerHTML;
-    const named = picked;
-    const keep = props.onDraft;
-    const blocks = JSON.stringify([{ type: "rich_text", elements: trimmedStart(elements) }]);
-    const place = props.place;
-    kept.taken();
-    box.innerHTML = '<div data-kind="p"><br></div>';
-    // The caret goes into the empty line, not beside it: words typed beside
-    // it would be moved into a line as they are typed.
-    if (document.activeElement === box) caretInto(box.firstChild as HTMLElement);
-    setPicked({});
-    suggest.clear();
-    setReady(false);
-    setOver(0);
-    setFailed(null);
-    // A send that failed puts what was written back — before what has been
-    // written since, or, the box gone (another conversation opened), as
-    // that place's draft — so it is never lost.
-    const restore = (reason: string) => {
-      // One kept back by its sender says nothing went wrong.
-      const why = reason === KEPT ? "" : reason;
-      if (!kept.mounted.current || !editor.current) {
-        const since = kept.lastKept.current;
-        if (since) keep?.(`${text}\n${since.text}`, JSON.stringify([{ type: "rich_text", elements: [...elements, ...since.elements] }]), filesRef.current());
-        else keep?.(text, blocks, filesRef.current());
-        if (place) failedAt.set(place, why);
-        return;
-      }
-      editor.current.innerHTML = written + (hasContent() ? editor.current.innerHTML : "");
-      setPicked((now) => ({ ...named, ...now }));
-      setReady(true);
-      setFailed(why);
-      keepDraft();
-    };
-    return { text: text.trim() ? text : "---", blocks, restore };
-  }
+  const emoji = useBoxEmoji({ t, editor, onPicked: () => (setReady(true), keepDraft()) });
+  const { send, schedule, giveRef, snippet } = useBoxSend({
+    editor,
+    picked,
+    setPicked,
+    clearSuggestions: suggest.clear,
+    composing,
+    kept,
+    keepDraft,
+    files: () => filesRef.current(),
+    attach,
+    me: me?.id ?? "",
+    alsoChannel,
+    setReady,
+    setBegun,
+    setOver,
+    setFailed,
+    setCustom,
+    current,
+    place: props.place,
+    onSend,
+    onSendFiles: props.onSendFiles,
+    onSchedule,
+    onDraft: props.onDraft,
+    slash: props.slash,
+    takeRef: props.takeRef,
+    editing: props.editing,
+    inlineEdit: props.inlineEdit,
+  });
 
-  if (props.takeRef) props.takeRef.current = take;
-
-  // What its cards of canvases and lists give the people it goes to, first.
-  const giveRef = useRef<(() => (() => Promise<string | null>) | null) | null>(null);
-  async function send(how: "save" | "now" | "draft" = "save") {
-    if (attach.has && props.onSendFiles) {
-      // What goes is all that is in the box, or nothing: a file that isn't
-      // up, or words too long, stop it there.
-      if (attach.busy) return;
-      if (attach.failed) return setFailed("upload_failed");
-      if (current && !(await mayShare("file", reachOf(current)))) return;
-      const give = giveRef.current?.();
-      if (give && current && !(await mayShare("canvas", reachOf(current)))) return;
-      const words = take();
-      if (words === "refused") return;
-      const pictures = attach.pictures();
-      const why = (await give?.()) ?? await props.onSendFiles(words === "empty" ? "" : words.text, words === "empty" ? undefined : words.blocks, attach.files());
-      if (!why) (attach.clear(), void attach.remind(pictures));
-      else if (words === "empty") setFailed(why);
-      else words.restore(why);
-      return;
-    }
-    const give = giveRef.current?.();
-    if (give && current && !(await mayShare("canvas", reachOf(current)))) return;
-    const taken = take();
-    if (typeof taken === "string") return;
-    const edit = props.editing;
-    const command = edit || props.inlineEdit ? undefined : props.slash?.run(taken.text);
-    if (command !== undefined) {
-      const why = await command;
-      // A command that ran is no draft here, as a sent message isn't; one that didn't is put back.
-      if (why) taken.restore(why);
-      else props.onDraft?.("", "", attach.waiting());
-      return;
-    }
-    const why = props.inlineEdit
-      ? await props.inlineEdit.onSave(taken.text, taken.blocks)
-      : edit
-        ? await (how === "now" ? edit.onSendNow : how === "draft" ? edit.onToDraft : edit.onSave)(taken.text, taken.blocks)
-        : (await give?.()) ?? await onSend?.(taken.text, alsoChannel, taken.blocks);
-    if (why) taken.restore(why);
-  }
-
-  async function schedule(at: Date) {
-    setCustom(false);
-    const give = giveRef.current?.();
-    if (give && current && !(await mayShare("canvas", reachOf(current)))) return;
-    const taken = take();
-    if (typeof taken === "string") return;
-    const why = (await give?.()) ?? await onSchedule?.(taken.text, at, taken.blocks);
-    if (why) taken.restore(why);
-    // What is scheduled is no longer a draft here.
-    else props.onDraft?.("", "", attach.waiting());
-  }
-
+  // Asked under every key and letter: by the box's words as they are, never its layout, which would be laid out
+  // there and then while an input method is between two keys (on Windows the first letter after a space or a break was lost).
   function hasContent(): boolean {
     const box = editor.current;
-    return Boolean(box && (box.innerText.replace(/\u200b/g, "").trim() || box.querySelector('[data-kind="divider"]')));
+    return Boolean(box && ((box.textContent ?? "").replace(/\u200b/g, "").trim() || box.querySelector('[data-kind="divider"]')));
   }
 
   // One of the box's formatting commands, on what is chosen.
@@ -312,15 +242,12 @@ export function Composer(props: {
   // Where the caret was as the box was left, for what its window's tools put in (several: a line each).
   function insertTool(html: string | string[]) {
     const box = editor.current;
-    const selection = window.getSelection();
-    if (!box || !selection) return;
+    if (!box) return;
     const left = toolRange.current;
     box.focus();
     ensureLines(box);
-    if (left && box.contains(left.startContainer)) {
-      selection.removeAllRanges();
-      selection.addRange(left);
-    } else if (box.lastElementChild instanceof HTMLElement) caretInto(box.lastElementChild);
+    if (left && box.contains(left.startContainer)) choose(left);
+    else if (box.lastElementChild instanceof HTMLElement) caretInto(box.lastElementChild);
     [html].flat().forEach((one, at) => (at > 0 && document.execCommand("insertParagraph"), insertWhole(one)));
     setReady(true);
     keepDraft();
@@ -348,8 +275,10 @@ export function Composer(props: {
     setReady(true);
   }
   function inlineCode() {
-    const html = editor.current && inlineCodeHTML(editor.current);
-    if (html) format("insertHTML", html);
+    if (!editor.current) return;
+    toggleCode(editor.current);
+    setReady(hasContent());
+    keepDraft();
   }
 
   function lookForMention(event?: FormEvent<HTMLDivElement>) {
@@ -361,8 +290,12 @@ export function Composer(props: {
     // around it stays as it is — moved, styled or redrawn, the word would end
     // half made (안녕 coming out as ㅇ ㅏ녕). All of it catches up once the
     // word is done (compositionend).
-    if (composing.current || (event?.nativeEvent as InputEvent | undefined)?.isComposing) return;
+    if (composing.now() || (event?.nativeEvent as InputEvent | undefined)?.isComposing) return setBegun(hasContent());
+    setBegun(false);
+    if (event) composing.settled();
     ensureLines(box);
+    lineAfterWord(box, wordLines.current.splice(0));
+    if (/^delete/.test((event?.nativeEvent as InputEvent | undefined)?.inputType ?? "")) plainOnceEmpty(box);
     if (!markup) markdown(box);
     smartTyping(box, event?.nativeEvent as InputEvent | undefined);
     typedEmoticons(box, event?.nativeEvent as InputEvent | undefined);
@@ -378,10 +311,12 @@ export function Composer(props: {
     // "the input method has this key").
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (suggest.keyDown(event)) return;
+    if (snippet && snippetKey(event.nativeEvent)) return void (event.preventDefault(), snippet());
     // Which Enter sends (환경설정 › 고급): in a code block, ⇧Enter when the
-    // reader chose so; with Enter for a new line, ⌘Enter; else Enter alone.
+    // reader chose so; with Enter for a new line, ⌘Enter; else Enter alone —
+    // none on a phone, whose return starts a new line (phoneKeys).
     const inCode = prefNow("code_enter_newline") === "true" && editor.current !== null && kindOf(lineAt(editor.current)) === "pre";
-    const sends = event.key === "Enter" && (inCode ? event.shiftKey : prefNow("enter_newline") === "true" ? event.metaKey || event.ctrlKey : !event.shiftKey);
+    const sends = event.key === "Enter" && !phoneKeys() && (inCode ? event.shiftKey : prefNow("enter_newline") === "true" ? event.metaKey || event.ctrlKey : !event.shiftKey);
     if (sends) {
       event.preventDefault();
       send();
@@ -447,9 +382,9 @@ export function Composer(props: {
         onKeyDown={onKeyDown}
         onFocus={() => editor.current && ensureLines(editor.current)}
         onInput={lookForMention}
-        onCompositionStart={() => (composing.current = true)}
-        onCompositionEnd={() => {
-          composing.current = false;
+        onCompositionStart={() => ((wordLines.current = linesAtWord(editor.current)), composing.begun())}
+        onCompositionEnd={(event) => {
+          composing.done(event.data);
           lookForMention();
         }}
         onBlur={() => {
@@ -491,23 +426,9 @@ export function Composer(props: {
       )}
       {over > 0 && <span className="m-over" role="status">-{over.toLocaleString(language)}</span>}
       <div className="m-composer-bottom">
-        {props.onSendFiles ? <AttachMenu t={t} onFiles={attach.add} /> : null}
+        {snippet ? <AttachMenu t={t} onFiles={attach.add} onSnippet={snippet} /> : null}
         {!markup && <IconButton label={t("formatting")} onClick={() => setShowTools(!showTools)}><I.Formatting size={18} /></IconButton>}
-        <button
-          type="button"
-          className="m-icon-button"
-          aria-label={t("emoji")}
-          title={t("emoji")}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={(event) => {
-            const selection = window.getSelection();
-            emojiRange.current = selection && selection.rangeCount > 0 && editor.current?.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
-            const button = event.currentTarget.getBoundingClientRect(), box = event.currentTarget.closest(".m-composer")?.getBoundingClientRect() ?? button;
-            setEmojiAt({ position: "fixed", left: box.left - 4, bottom: window.innerHeight - button.top + 8 }); // at the box's start, as Slack's
-          }}
-        >
-          <I.Smile size={18} />
-        </button>
+        {emoji.button}
         <IconButton
           label={t("mention")}
           onClick={() => {
@@ -522,7 +443,7 @@ export function Composer(props: {
         >
           <I.At size={18} />
         </IconButton>
-        {props.tools?.(insertTool)}
+        {props.tools?.(insertTool, attach.add)}
         {!props.addLabel && !props.takeRef && !props.inlineEdit && (
           <>
             <span className="m-composer-sep" />
@@ -536,7 +457,7 @@ export function Composer(props: {
           t={t}
           language={language}
           kind={props.inlineEdit ? "inline" : props.addLabel ? "todo" : props.takeRef ? "note" : props.editing ? "scheduled" : "message"}
-          ready={(ready || (attach.has && !attach.busy)) && over === 0}
+          ready={(ready || begun || (attach.has && !attach.busy)) && over === 0}
           addLabel={props.addLabel}
           canSchedule={Boolean(onSchedule)}
           onSend={(how) => void send(how)}
@@ -547,31 +468,7 @@ export function Composer(props: {
       </div>
       {!props.editing && !props.inlineEdit && <TypingLine t={t} place={props.place} names={props.names ?? {}} />}
       {(ready || props.editing) && !thread && !props.addLabel && !props.takeRef && !props.inlineEdit && <div className="m-newline-hint">{t("newLineHint")}</div>}
-      {emojiAt && (
-        <>
-          <Catch onClose={() => setEmojiAt(null)} />
-          <EmojiPicker
-            t={t}
-            style={emojiAt}
-            onClose={() => setEmojiAt(null)}
-            onPick={(name) => {
-              setEmojiAt(null);
-              const box = editor.current;
-              if (!box) return;
-              box.focus();
-              ensureLines(box);
-              const selection = window.getSelection();
-              if (emojiRange.current && selection) {
-                selection.removeAllRanges();
-                selection.addRange(emojiRange.current);
-              }
-              insertEmoji(emojiChar(name) ?? `:${name}:`, name, ownEmojiPicture(name));
-              setReady(true);
-              keepDraft();
-            }}
-          />
-        </>
-      )}
+      {emoji.picker}
       {link && (
         <LinkDialog
           t={t}
@@ -581,11 +478,7 @@ export function Composer(props: {
             const box = editor.current;
             if (!box) return;
             box.focus();
-            const selection = window.getSelection();
-            if (linkRange.current && selection) {
-              selection.removeAllRanges();
-              selection.addRange(linkRange.current);
-            }
+            if (linkRange.current) choose(linkRange.current);
             format("insertHTML", `<a href="${escapeHTML(url).replace(/"/g, "&quot;")}">${escapeHTML(text || url)}</a>\u200b`);
             setLink(null);
           }}

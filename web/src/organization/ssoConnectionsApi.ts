@@ -12,10 +12,13 @@ import {
   type SSOManagementSnapshot,
 } from "@/enterpriseSAMLWire.generated";
 import type {
+  CompanyGroupChangeList,
   SCIMConfiguration,
   SCIMConfigurationInput,
   SCIMTokenCreateInput,
   SCIMTokenCreation,
+  SSOGroupsClaim,
+  SSOGroupsClaimInput,
 } from "@/enterpriseSCIMWire.generated";
 import type {
   EnterpriseIdentityService,
@@ -72,6 +75,12 @@ export const ssoConnectionsApi = {
     } while (cursor);
     return people;
   },
+  // What changed a group, newest first, a window at a time.
+  readGroupChanges: (session: Session, groupId: string, cursor: string, signal?: AbortSignal) =>
+    request<CompanyGroupChangeList>(`${groupPath(groupId)}/changes${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal }, session),
+  // How the connection takes the groups its logins say; what is left out stays.
+  setGroupsClaim: (session: Session, connectionId: string, input: SSOGroupsClaimInput) =>
+    request<SSOGroupsClaim>(`${connectionPath(connectionId)}/groups-claim`, json("PUT", input), session),
   createGroup: (session: Session, connectionId: string, name: string) =>
     request<CompanyGroup>(`${connectionPath(connectionId)}/company-groups`, json("POST", { name }), session),
   renameGroup: (session: Session, groupId: string, name: string) => request<CompanyGroup>(groupPath(groupId), json("PATCH", { name }), session),
@@ -94,10 +103,10 @@ export const serverSignInApi = {
       json("PUT", { workspaceId: target }), session),
 };
 
-/** A connection's SAML and SCIM, as EnterpriseIdentityProvisioning shows them. */
+/** A connection's SAML and SCIM, as ConnectionSAMLLogin and EnterpriseScimProvisioning show them. */
 export function connectionIdentitySnapshot(connection: SSOConnection, domains: ServerDomain[], read: number): EnterpriseIdentitySnapshot {
   return {
-    snapshotIdentity: JSON.stringify([connection.id, connection.revision, connection.provider?.revision ?? 0, connection.scim.revision, read]),
+    snapshotIdentity: JSON.stringify([connection.id, connection.revision, connection.provider?.revision ?? 0, connection.oidc?.revision ?? 0, connection.scim.revision, read]),
     saml: {
       provider: connection.provider,
       domains: domains.filter((domain) => domain.connectionId === connection.id)

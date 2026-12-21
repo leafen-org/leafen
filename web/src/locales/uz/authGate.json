@@ -160,6 +160,7 @@
     "access": "Tanlangan ish maydonlarida u siz qila oladigan hamma narsani siz sifatida qila oladi: o‘qish, tahrirlash va agar administrator bo‘lsangiz, boshqarish. Siz tanlamagan ish maydonlari yashirin qoladi.",
     "agentAccess": "U siz sifatida ishlaydi va Leafen’da qila oladigan barcha ishlarni barcha ish maydonlaringizda bajaradi — o‘qish, tahrirlash va agar administrator bo‘lsangiz, boshqarish — o‘zgartirgan narsalariga sizning ismingiz qo‘yiladi. Uni Leafen sozlamalarida istalgan vaqtda uzishingiz mumkin.",
     "agentAccessGuest": "U bu yerda mehmon sifatida sizning nomingizdan ishlaydi: faqat sizga ulashilgan sahifalarda, qila oladiganingiz darajasida o‘qib va tahrirlab, o‘zgartirgan narsalariga ismingizni qo‘yadi. Uni istalgan vaqtda Leafen sozlamalarida uzishingiz mumkin.",
+    "agentAccessNoWorkspace": "U sizning nomingizdan, Leafenda qila oladigan ishlaringiz doirasida ishlaydi. Siz hali hech qanday ish maydonida emassiz, shuning uchun u hech bir sahifaga yeta olmaydi: disk va messenjerda faqat siz ko‘ra oladigan narsalarni o‘qiydi va tahrirlaydi, o‘zgartirgan narsalarida esa sizning ismingiz turadi. Uni Leafen sozlamalarida istalgan vaqtda uzishingiz mumkin.",
     "agentMessenger": "Messenger’da agent sizning nomingizdan yozadi, jumladan, mehmonlar ishtirok etgan yoki Slack’ga ulangan kanallarda ham.",
     "agentRefusedGuest": "Siz bu yerda mehmonsiz va sizga sahifalar ulashgan tashkilot mehmonlarning agentlarini o‘chirib qo‘ygan, shuning uchun sizning agentingiz ulana olmaydi. O‘sha yerdagi administrator ularni qayta yoqishi mumkin.",
     "workspacesLegend": "Ulanish uchun ish maydonlari",
@@ -175,7 +176,7 @@
     "waitingFull": "Agentlarini kutayotgan tasdiqlangan ulanishlar juda ko‘p. Bir necha daqiqadan so‘ng qayta urinib ko‘ring.",
     "appTitle": "Ilovani tasdiqlash",
     "appAccess": {
-      "read": "U tanlangan ish maydonlaridagi sahifalarni, ma’lumotlar bazalarini va izohlarni siz sifatida o‘qiy oladi.",
+      "read": "U tanlangan ish maydonlaridagi sahifalar, ma’lumotlar bazalari, izohlar va fayllarni siz sifatida o‘qiy oladi.",
       "content": "U tanlangan ish maydonlaridagi sahifalarni, bloklarni, izohlarni, fayllarni va ma’lumotlar bazasi qatorlarini siz sifatida o‘qishi va tahrirlashi mumkin.",
       "structure": "Shuningdek, u tanlangan ish maydonlarida ma’lumotlar bazalarini, ko‘rinishlarni, avtomatlashtirishlarni, yon panelni va ulashishni siz sifatida o‘zgartirishi mumkin.",
       "admin": "Shuningdek, u tanlangan ish maydonlarining a’zolarini va sozlamalarini siz sifatida boshqarishi mumkin."
@@ -307,6 +308,8 @@
   "invitationWorking": "Qo‘shilmoqda…",
   "invitationHaveAccount": "Bu yerda allaqachon hisobim bor",
   "invitationSignIn": "Bu taklifnomadagi email uchun bu yerda allaqachon hisob bor. Kirsangiz, taklifnoma sizniki bo‘ladi.",
+  "invitationAddressUsed": "Bu yerda bu elektron pochta manzilini allaqachon bir hisob ishlatadi. Agar u sizniki bo‘lsa, tizimga kiring.",
+  "invitationJoinAsNew": "Hisobim emas — yangi bo‘lib qo‘shilish",
   "deviceOwnerButton": "Bu qurilma egasi sifatida kirish",
   "deviceOwnerHelp": "Touch ID, Face ID yoki qurilma paroli bu qurilma sizga tegishli ekanini tasdiqlaydi.",
   "deviceOwnerHelpWindows": "Windows Hello yoki Windows parolingiz bu qurilma sizga tegishli ekanini tasdiqlaydi.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Bu havola qurilmani tizimga kiritadi",
     "deviceBody": "Bu bir martalik havola bitta qurilmani hisobga kiritadi. Bu brauzer allaqachon {{account}} sifatida tizimga kirgan, shuning uchun bu yerda ishlatilmadi. Uni tizimga kirishi kerak bo‘lgan qurilmada yoki boshqa brauzerda yoki maxfiy oynada oching.",
     "deviceBodyApp": "Bu bir martalik havola bitta qurilmani hisobga kiritadi. Bu ilova allaqachon {{account}} sifatida tizimga kirgan, shuning uchun bu yerda ishlatilmadi. Uni tizimga kirishi kerak bo‘lgan qurilmada yoki brauzerning maxfiy oynasida oching.",
+    "addressUsedTitle": "Taklif manzilidan boshqa hisob foydalanadi",
+    "addressUsedBody": "Agar o‘sha hisob sizniki bo‘lsa, taklifni qabul qilish uchun o‘shanga kiring. Agar sizniki bo‘lmasa, taklifni hozir shu yerda tizimga kirgan {{account}} sifatida qabul qilishingiz mumkin.",
+    "takeHere": "Bu hisob bilan qabul qilish",
     "copy": "Havolani nusxalash",
     "close": "Yopish",
     "copied": "Havola nusxalandi"

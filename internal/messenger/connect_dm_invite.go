@@ -38,8 +38,8 @@ func (w *web) inviteSharedDM(ctx context.Context, call *slackapi.Call) (slackapi
 	if err != nil {
 		return nil, slackapi.Refuse("invalid_email")
 	}
-	if w.outsideOff() {
-		return nil, slackapi.Refuse("outside_access_off")
+	if err := w.outsideRefused(); err != nil {
+		return nil, err
 	}
 	if err := w.refuseAcross(ctx, me, me.workspace.ID, "dms"); err != nil {
 		return nil, err
@@ -50,14 +50,18 @@ func (w *web) inviteSharedDM(ctx context.Context, call *slackapi.Call) (slackapi
 	}
 	// Its ID says it is one to direct messages (IM…), so the server taking it
 	// knows before it is taken.
-	made := w.now()
+	made, secret := w.now(), newSecret("", 16)
+	sealed, err := me.data.Seal(secret)
+	if err != nil {
+		return nil, err
+	}
 	invite := store.DMInvite{ID: newSecret(dmInvitePrefix, 8), InvitedBy: me.user.PK, Org: me.workspace.Org, Workspace: me.workspace.ID, Email: strings.ToLower(address.Address),
-		Secret: newSecret("", 16), CreatedAt: made.Unix(), MadeMs: made.UnixMilli()}
+		Secret: sealed, CreatedAt: made.Unix(), MadeMs: made.UnixMilli()}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddDMInvite(invite) }); err != nil {
 		return nil, err
 	}
 	w.mailDM(ctx, invite)
-	return slackapi.Result{"invite_id": invite.ID, "url": inviteLink(w.issuer(), store.ConnectInvite{ID: invite.ID, Secret: invite.Secret}, private)}, nil
+	return slackapi.Result{"invite_id": invite.ID, "url": inviteLink(w.issuer(), invite.ID, secret, private)}, nil
 }
 
 // mayAcceptDM is the invitation to direct messages another server's person
@@ -68,7 +72,7 @@ func (w *web) mayAcceptDM(ctx context.Context, data *store.Store, key ed25519.Pu
 		return invite, found(err, "invite_not_found")
 	}
 	switch {
-	case invite.Secret != asked.Secret:
+	case !isSecret(data, invite.Secret, asked.Secret):
 		return invite, slackapi.Refuse("invalid_link")
 	case !strings.EqualFold(invite.Email, asked.User.Email):
 		return invite, slackapi.Refuse("email_does_not_match")
@@ -103,15 +107,20 @@ func (w *web) takeDMAccepted(ctx context.Context, data *store.Store, from string
 	server := store.RemoteServer{ID: "S" + strings.ToUpper(fingerprint(key)), Name: asked.Team.Name, Address: from,
 		PublicKey: base64.StdEncoding.EncodeToString(key), Trust: "trusted", CreatedAt: w.now().Unix()}
 	var person store.User
+	aside := ""
 	if err := data.Write(ctx, func(writer *store.Writer) error {
-		// Read again where it is written: one cut off meanwhile stays so.
-		if err := writer.MadeBeforeCut(server.ID, invite.MadeMs); err != nil {
-			return err
-		}
-		if err := writer.KnowServer(server); err != nil {
+		// One not known yet had its key fetched at the address it asks from
+		// (verify): it takes the place of another known there before.
+		var err error
+		if aside, err = writer.KnowServerInPlace(server, w.now()); err != nil {
 			return err
 		}
 		if err := writer.KnowTeam(asked.Team.ID, server.ID, asked.Team.Name, w.now()); err != nil {
+			return err
+		}
+		// Read again where it is written, its organization's cuts with it:
+		// one cut off meanwhile stays so.
+		if err := writer.MadeBeforeCut(server.ID, invite.MadeMs); err != nil {
 			return err
 		}
 		person, err = writer.RemoteUser(invite.Org, server.ID, asked.User.ID, asked.User.Name, "", w.now())
@@ -119,6 +128,7 @@ func (w *web) takeDMAccepted(ctx context.Context, data *store.Store, from string
 	}); err != nil {
 		return nil, wordsRefused(err)
 	}
+	w.letGoSetAside(ctx, data, aside)
 	conversation, err := data.DirectMessage(ctx, invite.Org, invite.InvitedBy, person.PK)
 	made := false
 	if errors.Is(err, store.ErrNotFound) {
@@ -184,19 +194,23 @@ func (w *web) takeDMCopy(ctx context.Context, me caller, host string, key ed2551
 	}
 	var made store.Made
 	var opener store.User
+	aside := ""
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		// Its host answered in between: one cut off here meanwhile stays so.
-		if err := writer.MadeBeforeCut(server, sent); err != nil {
-			return err
-		}
-		if err := writer.KnowServer(store.RemoteServer{ID: server, Name: mcpArg(team, "name"), Address: host, PublicKey: base64.StdEncoding.EncodeToString(key),
-			Trust: "trusted", CreatedAt: w.now().Unix()}); err != nil {
+		// Its key was fetched at its address, or known there: it takes the
+		// place of another known there before.
+		var err error
+		if aside, err = writer.KnowServerInPlace(store.RemoteServer{ID: server, Name: mcpArg(team, "name"), Address: host, PublicKey: base64.StdEncoding.EncodeToString(key),
+			Trust: "trusted", CreatedAt: w.now().Unix()}, w.now()); err != nil {
 			return err
 		}
 		if err := writer.KnowTeam(mcpArg(team, "id"), server, mcpArg(team, "name"), w.now()); err != nil {
 			return err
 		}
-		var err error
+		// Its host answered in between, and its organization's cuts are read
+		// with it: one cut off here meanwhile stays so.
+		if err := writer.MadeBeforeCut(server, sent); err != nil {
+			return err
+		}
 		if opener, err = writer.RemoteUser(me.workspace.Org, server, by, byName, "", w.now()); err != nil {
 			return err
 		}
@@ -216,6 +230,7 @@ func (w *web) takeDMCopy(ctx context.Context, me caller, host string, key ed2551
 	}); err != nil {
 		return nil, wordsRefused(err)
 	}
+	w.letGoSetAside(ctx, me.data, aside)
 	w.federation.fill(made.PK)
 	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "im_created", "user": opener.ID, "channel": map[string]any{"id": made.ID}})
 	return slackapi.Result{"implicit_approval": true, "channel_id": made.ID, "invite_id": invite, "is_im": true}, nil
@@ -268,6 +283,10 @@ func (service *Service) dmLetter(ctx context.Context, item delivery.Queued, _ ti
 		if err != nil {
 			return delivery.Mail{}, err
 		}
+		secret, err := data.Unseal(invite.Secret)
+		if err != nil {
+			return delivery.Mail{}, err
+		}
 		people, err := data.PeopleByPK(ctx, store.Workspace{Org: invite.Org, ID: invite.Workspace}, []int64{invite.InvitedBy})
 		if err != nil {
 			return delivery.Mail{}, err
@@ -282,7 +301,7 @@ func (service *Service) dmLetter(ctx context.Context, item delivery.Queued, _ ti
 			words = dmWords[delivery.English]
 		}
 		by := people[invite.InvitedBy].Name()
-		link := inviteLink(methods.issuer(), store.ConnectInvite{ID: invite.ID, Secret: invite.Secret}, private)
+		link := inviteLink(methods.issuer(), invite.ID, secret, private)
 		origin := ""
 		if server != nil {
 			origin = server.LinkOrigin()

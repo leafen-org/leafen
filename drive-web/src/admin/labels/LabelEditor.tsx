@@ -93,113 +93,116 @@ export function LabelEditor({ id, rules, data, open, notify }: ScreenProps & { i
           <ConsoleLink path={`dc/labels/${id}`} className={rules ? "" : "current"}>{t("admin.labels.editLabel")}</ConsoleLink>
           <ConsoleLink path={`dc/labels/${id}/rules`} className={rules ? "current" : ""}>{t("admin.labels.rules")}</ConsoleLink>
         </nav>
-        {rules ? (
-          <LabelRules label={label} data={data} notify={notify} />
-        ) : (
-          <div className="label-editor-main" inert={locked}>
-            <h1>
-              {t(published || changed ? "admin.labels.editLabel" : "admin.labels.new")} <span className="label-state">{changed ? t("admin.labels.draft") : stateOf(label)}</span>
-            </h1>
-            <SavedText label={t("admin.labels.name")} required most={40} value={title} onSave={(words) => draft.say({ title: words })} />
-            {description || about ? (
-              <div className="label-optional">
-                <SavedText label={t("admin.labels.description")} most={255} value={description ?? ""} focus={about && !description} onSave={(words) => draft.say({ description: words })} />
-                <button className="icon-button" aria-label={t("admin.labels.dropDescription")} onClick={() => (setAbout(false), draft.say({ description: "" }))}>
-                  <Icon name="close" />
-                </button>
-              </div>
-            ) : (
-              <button className="outline-button" onClick={() => setAbout(true)}>
-                {t("admin.labels.addDescription")}
-              </button>
-            )}
-            {label.fields.some(badged) &&
-              (label.learnMoreUri || link ? (
+        {/* The label and the card beside it; the card goes under it where the two haven't the room side by side. */}
+        <div className="label-editor-panes">
+          {rules ? (
+            <LabelRules label={label} data={data} notify={notify} />
+          ) : (
+            <div className="label-editor-main" inert={locked}>
+              <h1>
+                {t(published || changed ? "admin.labels.editLabel" : "admin.labels.new")} <span className="label-state">{changed ? t("admin.labels.draft") : stateOf(label)}</span>
+              </h1>
+              <SavedText label={t("admin.labels.name")} required most={40} value={title} onSave={(words) => draft.say({ title: words })} />
+              {description || about ? (
                 <div className="label-optional">
-                  <SavedText label={t("admin.labels.link")} web most={2048} hint={t("admin.labels.linkWhat")} value={label.learnMoreUri ?? ""} focus={link && !label.learnMoreUri} onSave={(words) => draft.say({ learnMoreUri: words })} />
-                  <button className="icon-button" aria-label={t("admin.labels.dropLink")} onClick={() => (setLink(false), draft.say({ learnMoreUri: "" }))}>
+                  <SavedText label={t("admin.labels.description")} most={255} value={description ?? ""} focus={about && !description} onSave={(words) => draft.say({ description: words })} />
+                  <button className="icon-button" aria-label={t("admin.labels.dropDescription")} onClick={() => (setAbout(false), draft.say({ description: "" }))}>
                     <Icon name="close" />
                   </button>
                 </div>
               ) : (
-                <button className="outline-button" onClick={() => setLink(true)}>
-                  {t("admin.labels.addLink")}
+                <button className="outline-button" onClick={() => setAbout(true)}>
+                  {t("admin.labels.addDescription")}
                 </button>
-              ))}
-            <h3>{t("admin.labels.apps")}</h3>
-            <p>{t("admin.labels.appsWhat")}</p>
-            <div className="label-app">
-              <label className="label-check">
-                <Icon name="drive" size={22} />
-                <span className="grow">{t("admin.nav.driveDocs")}</span>
-                <input type="checkbox" checked={inDrive(label)} onChange={(event) => useIn(event.target.checked)} />
-              </label>
-              <label className="label-select wide">
-                <span>{t("admin.labels.onCopy")}</span>
-                <select value={label.appliedLabelPolicy?.copyMode} disabled={!inDrive(label)} onChange={(event) => void draft.after(() => labelAdminApi.copyMode(id, event.target.value as CopyMode))}>
-                  {copies.map((mode) => (
-                    <option key={mode} value={mode}>
-                      {t(`admin.labels.copy.${mode}` as MessageKey)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <h3>{t("admin.labels.fields")}</h3>
-            {label.fields.length > 0 && (
-              <div className="label-field-cards">
-                {label.fields.map((field, at) => (
-                  <FieldCard key={field.id} draft={draft} field={field} at={at} count={label.fields.length} open={opened === field.id} setOpen={(on) => setOpened(on ? field.id : null)} />
+              )}
+              {label.fields.some(badged) &&
+                (label.learnMoreUri || link ? (
+                  <div className="label-optional">
+                    <SavedText label={t("admin.labels.link")} web most={2048} hint={t("admin.labels.linkWhat")} value={label.learnMoreUri ?? ""} focus={link && !label.learnMoreUri} onSave={(words) => draft.say({ learnMoreUri: words })} />
+                    <button className="icon-button" aria-label={t("admin.labels.dropLink")} onClick={() => (setLink(false), draft.say({ learnMoreUri: "" }))}>
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                ) : (
+                  <button className="outline-button" onClick={() => setLink(true)}>
+                    {t("admin.labels.addLink")}
+                  </button>
                 ))}
+              <h3>{t("admin.labels.apps")}</h3>
+              <p>{t("admin.labels.appsWhat")}</p>
+              <div className="label-app">
+                <label className="label-check">
+                  <Icon name="drive" size={22} />
+                  <span className="grow">{t("admin.nav.driveDocs")}</span>
+                  <input type="checkbox" checked={inDrive(label)} onChange={(event) => useIn(event.target.checked)} />
+                </label>
+                <label className="label-select wide">
+                  <span>{t("admin.labels.onCopy")}</span>
+                  <select value={label.appliedLabelPolicy?.copyMode} disabled={!inDrive(label)} onChange={(event) => void draft.after(() => labelAdminApi.copyMode(id, event.target.value as CopyMode))}>
+                    {copies.map((mode) => (
+                      <option key={mode} value={mode}>
+                        {t(`admin.labels.copy.${mode}` as MessageKey)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
-            )}
-            <button
-              className="outline-button"
-              disabled={label.fields.length >= FIELDS_MOST}
-              title={label.fields.length >= FIELDS_MOST ? t("admin.labels.fieldsMost") : undefined}
-              onClick={() => openDialog(<AddFields label={label} onAdd={(fields) => void draft.send(fields.map((field) => ({ createField: { field } })))} />)}
-            >
-              {t("admin.labels.addField")}
-            </button>
-          </div>
-        )}
-        <aside className="label-editor-side">
-          <section>
-            <h3>{t("admin.labels.preview")}</h3>
-            {!inDrive(label) && (
-              <p className="label-off-note">
-                <Icon name="info" size={18} /> {t("admin.labels.notUsed", { name: title })}
-              </p>
-            )}
-            <Previewed label={label} changed={changed} />
-          </section>
-          <section>
-            <div className="label-side-head">
-              <h3>{t("admin.labels.permissions.menu")}</h3>
-              <button className="text-button" onClick={setPermissions}>
-                {t("admin.labels.edit")}
+              <h3>{t("admin.labels.fields")}</h3>
+              {label.fields.length > 0 && (
+                <div className="label-field-cards">
+                  {label.fields.map((field, at) => (
+                    <FieldCard key={field.id} draft={draft} field={field} at={at} count={label.fields.length} open={opened === field.id} setOpen={(on) => setOpened(on ? field.id : null)} />
+                  ))}
+                </div>
+              )}
+              <button
+                className="outline-button"
+                disabled={label.fields.length >= FIELDS_MOST}
+                title={label.fields.length >= FIELDS_MOST ? t("admin.labels.fieldsMost") : undefined}
+                onClick={() => openDialog(<AddFields label={label} onAdd={(fields) => void draft.send(fields.map((field) => ({ createField: { field } })))} />)}
+              >
+                {t("admin.labels.addField")}
               </button>
             </div>
-            {permissions && (
-              <span className={`label-permission-mark${everyone ? "" : " off"}`} title={t(`admin.labels.all.${everyone ?? "none"}` as MessageKey)}>
-                <Icon name={everyone ? "people" : "lock"} size={18} label={t(`admin.labels.all.${everyone ?? "none"}` as MessageKey)} />
-              </span>
-            )}
-          </section>
-          <section>
-            <h3>{t("admin.labels.details")}</h3>
-            <dl>
-              <dt>{t("admin.labels.state")}</dt>
-              <dd>{changed ? t("admin.labels.savedDraft", { state: stateOf(label) }) : stateOf(label)}</dd>
-              <dt>{t("admin.labels.id")}</dt>
-              <dd>{label.id}</dd>
-              <dt>{t("admin.labels.creator")}</dt>
-              <dd>{named(label.creator.person)}</dd>
-              <dt>{t("admin.labels.changed")}</dt>
-              <dd>{[formatDay(label.revisionCreateTime), named(label.revisionCreator.person)].filter(Boolean).join(" • ")}</dd>
-            </dl>
-          </section>
-        </aside>
+          )}
+          <aside className="label-editor-side">
+            <section>
+              <h3>{t("admin.labels.preview")}</h3>
+              {!inDrive(label) && (
+                <p className="label-off-note">
+                  <Icon name="info" size={18} /> {t("admin.labels.notUsed", { name: title })}
+                </p>
+              )}
+              <Previewed label={label} changed={changed} />
+            </section>
+            <section>
+              <div className="label-side-head">
+                <h3>{t("admin.labels.permissions.menu")}</h3>
+                <button className="text-button" onClick={setPermissions}>
+                  {t("admin.labels.edit")}
+                </button>
+              </div>
+              {permissions && (
+                <span className={`label-permission-mark${everyone ? "" : " off"}`} title={t(`admin.labels.all.${everyone ?? "none"}` as MessageKey)}>
+                  <Icon name={everyone ? "people" : "lock"} size={18} label={t(`admin.labels.all.${everyone ?? "none"}` as MessageKey)} />
+                </span>
+              )}
+            </section>
+            <section>
+              <h3>{t("admin.labels.details")}</h3>
+              <dl>
+                <dt>{t("admin.labels.state")}</dt>
+                <dd>{changed ? t("admin.labels.savedDraft", { state: stateOf(label) }) : stateOf(label)}</dd>
+                <dt>{t("admin.labels.id")}</dt>
+                <dd>{label.id}</dd>
+                <dt>{t("admin.labels.creator")}</dt>
+                <dd>{named(label.creator.person)}</dd>
+                <dt>{t("admin.labels.changed")}</dt>
+                <dd>{[formatDay(label.revisionCreateTime), named(label.revisionCreator.person)].filter(Boolean).join(" • ")}</dd>
+              </dl>
+            </section>
+          </aside>
+        </div>
       </div>
       <span className="label-saving" role="status" key={saving}>
         {saving && t(saving === "saving" ? "admin.labels.saving" : "admin.labels.saved")}

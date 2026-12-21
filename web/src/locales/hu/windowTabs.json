@@ -1,0 +1,47 @@
+{
+  "tabs": "Lapok",
+  "home": "Kezdőlap",
+  "newTab": "Új lap",
+  "allTabs": "Minden lap",
+  "find": "Lap keresése",
+  "noneFound": "Nincs egyező lap",
+  "pin": "Rögzítés",
+  "unpin": "Rögzítés feloldása",
+  "duplicate": "Duplikálás",
+  "openOnWeb": "Megnyitás a weben",
+  "close": "Bezárás",
+  "closeOthers": "Minden más lap bezárása",
+  "reopen": "Bezárt lap újranyitása",
+  "closeName": "{{name}} bezárása",
+  "menuOf": "A(z) {{name}} lap menüje",
+  "pinnedName": "{{name}}, rögzítve",
+  "saving": "Mentés",
+  "unread_one": "{{count}} olvasatlan",
+  "unread_other": "{{count}} olvasatlan",
+  "offline": "Offline · Amit írtál, ezen a gépen van",
+  "failed": "Nem sikerült csatlakozni a szerverhez",
+  "again": "Próbáld újra",
+  "asks": {
+    "keep": "Tartsd nyitva",
+    "call": {
+      "title": "Hívásban vagy",
+      "detail": "Ha bezárod a lapot, a hívás véget ér.",
+      "close": "Befejezd és zárd be"
+    },
+    "upload": {
+      "title": "A fájlok feltöltése még folyamatban van",
+      "detail": "A maradék fájlok nem lesznek feltöltve.",
+      "close": "Állítsd le és zárd be"
+    },
+    "unsaved": {
+      "title": "Valami itt nincs mentve",
+      "detail": "Ha bezárod a lapot, elveszik.",
+      "close": "Dobd el és zárd be"
+    },
+    "ending": {
+      "title": "Valami itt nincs mentve",
+      "detail": "Ha kilépsz az alkalmazásból, elveszik.",
+      "close": "Dobd el és lépj ki"
+    }
+  }
+}

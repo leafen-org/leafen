@@ -39,6 +39,8 @@ type TunnelStatus = AddressCertificateStatus & {
   configuredInUse?: boolean;
   configuredUnreached?: boolean;
   stage?: string;
+  /** The server's address where it is plain http on the open internet, which keeps it from other organizations' servers. */
+  plainAddress?: string;
   /** The packaged app's own server, which answers only its window. */
   localOnly?: boolean;
   /** A certificate for the Tailscale address the server didn't get, found in the public logs. */
@@ -290,6 +292,9 @@ export function AdministratorTunnel({ session }: { session: Session }) {
   return (
     <section className={styles.section} aria-labelledby="administrator-tunnel-title" data-server-tunnel>
       <SettingsSectionTitle id="administrator-tunnel-title" className={styles.sectionTitle} restates>{t("tunnel.title")}</SettingsSectionTitle>
+      {/* Why the server shares nothing with other organizations' servers, above the way that changes it. */}
+      {status?.plainAddress ? <p className={styles.errorText} role="alert" data-tunnel-plain-address>
+        {t("tunnel.plainAddress", { address: status.plainAddress })}</p> : null}
       {/* The way in is the status read's: no choice until it is in (2026-11-20: a
           failed read offered "끄기" as if it were off). */}
       {status ? <div className={styles.settingRows}>

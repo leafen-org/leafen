@@ -169,6 +169,37 @@
   min-width: 80px;
   padding: 0 12px;
 }
+/* An invitation from another organization, where it waits: what it is to at
+   its start, its answers at its end. */
+.m-connect-incoming {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+.m-connect-incoming + .m-connect-incoming {
+  border-top: 1px solid var(--m-line);
+}
+.m-connect-incoming p {
+  margin: 0;
+}
+.m-connect-answers {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+/* Over the External tab's people, as far in as its search box is. */
+.m-outside-waiting {
+  padding: 4px 34px 12px;
+}
+.m-outside-waiting:empty {
+  display: none;
+}
+.m-blocked-who {
+  display: flex;
+  flex-direction: column;
+}
 /* A note an invitation from another organization carries, where it waits. */
 .m-connect-note {
   margin: 4px 0 0;

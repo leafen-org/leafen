@@ -38,6 +38,13 @@ differences are in [Differences from Slack](differences-from-slack.md).
   **General access** and the warnings about sharing outside name the
   organization as the server does, as the messenger does too; renaming it in
   the admin console renames the server.
+- **One organization for the whole server.** Everyone with an account on the
+  server, guests aside, is in the drive's and the office's one organization,
+  whichever SSO connection they sign in through, and finds the others and the
+  company groups in the share window. An administrator narrows who finds whom
+  with **Custom directories** and by hiding a group
+  ([Drive: Sharing](drive.md#sharing)); companies that must be kept apart each
+  have a server of their own.
 - **Someone without an account becomes a guest of this server.** Sharing with
   an address that has no account makes an invitation: it goes by mail where
   the server sends mail, and the share window gives its link to pass on
@@ -105,8 +112,10 @@ differences are in [Differences from Slack](differences-from-slack.md).
   approval was asked and given on are listed.
 - **A presentation's Q&A for anyone takes questions without signing in**, as
   most of a server's audience has no account on it. A question has at most
-  300 characters and a session keeps at most 1,000. One for the
-  organization's people still asks them to sign in.
+  300 characters, and a session keeps at most 1,000 questions and 10,000
+  votes, one for each person and question; once the presenter stops taking
+  questions, it takes no votes either. One for the organization's people
+  still asks them to sign in.
 - **No Chromecast** in the slideshow list.
 - **A file whose readers may not download, print or copy it** is laid out for
   them by the browser of someone who may edit it. A reader waits only for a

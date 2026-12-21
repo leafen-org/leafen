@@ -38,6 +38,7 @@ import { propertyDeletion } from "@/lib/relatedPropertyDeletion";
 import { rowMoveStep, saveRowMove, stepRowMove, type RowMoveStep } from "@/lib/nativeRowMoveSteps";
 import { createTableRowSteps, type RecordRows, type RowStep } from "@/lib/nativeTableRowSteps";
 import { sameCell, sameValue } from "@/lib/valueSteps";
+import { rowsWhoseDatesMove, type RecordDatesShown } from "@/lib/datesShownAhead";
 import { viewWriteFollowingTitle } from "@/lib/databaseTitleShown";
 import { peopleAboutsOf, peopleOwnValue, peopleRowsWritten, savePeopleAbouts } from "@/components/database/peopleSourceCells";
 
@@ -155,6 +156,8 @@ type AdapterOptions = {
   graphStore?: PageGraphStore | null;
   /** Records a step of values as it shows; what it gives takes the step back if the server refuses the save. */
   recordValues?(changes: readonly ValueChange[]): (() => void) | void;
+  /** Dates moved, a step as they show, the server's date command taking them back (useDatabaseDateCommandHistory). */
+  recordDates?: RecordDatesShown;
   /** A row made or rows trashed here, which join it too; what it gives takes the step out again. */
   recordRows?: RecordRows;
   /** A property's type changed with nothing to convert, which joins it too. */
@@ -212,6 +215,7 @@ export function createNativeTableProductAdapter({
   setGraph,
   setMessage,
   recordValues,
+  recordDates,
   recordRows,
   recordProperties,
   recordMove,
@@ -245,6 +249,7 @@ export function createNativeTableProductAdapter({
     let written = false;
     const steps = record ? valueChangesOf(graph, changes) : [];
     const withdraw = steps.length ? recordValues?.(steps) : undefined;
+    const datesAnswered = record ? recordDates?.(rowsWhoseDatesMove(graph, changes)) : undefined;
     // People's rows keep to the way its own values go (peopleSourceCells.ts).
     const cell = typed && session && changes.length === 1 && graph.dataSources.find(({ id }) => id === changes[0].dataSourceId)?.peopleDatabase !== true
       ? typedRowValueIn(changes[0]) : null;
@@ -269,6 +274,7 @@ export function createNativeTableProductAdapter({
       .then((saved) => saved || refused()))
       : async (operations: GraphOperation[]) => (written = await persistRows(operations, typed));
     const shown = await saveRowsShownAtOnce(graph, pageId, changes, persisted, isCurrent, setGraph, session?.user.id);
+    datesAnswered?.();
     if (!written) withdraw?.();
     if (shown) setMessage(i18next.t("databaseView:status.saved"));
     return written;

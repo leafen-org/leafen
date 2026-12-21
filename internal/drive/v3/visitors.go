@@ -113,7 +113,8 @@ func (api *API) stillInvites(ctx context.Context, share invited) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	wanted, to := permissionInput{Type: "user", Role: share.role, EmailAddress: share.address}, recipient{address: share.address, outside: true, shown: share.address}
+	wanted := permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", Role: share.role, EmailAddress: share.address}}
+	to := recipient{address: share.address, outside: true, shown: share.address}
 	if item.Drive.Valid {
 		err = api.driveAllows(ctx, db, sharer, item, wanted, to)
 	}
@@ -237,5 +238,5 @@ func (api *API) shareInvitation(response http.ResponseWriter, request *http.Requ
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"link": person.origin + link})
+	writeJSON(response, http.StatusOK, written(invitationLinkWire{Link: person.origin + link}))
 }

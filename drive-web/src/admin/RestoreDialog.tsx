@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Dialog } from "../dialogs/Dialog";
 import { t } from "../i18n";
+import type { Restored } from "../restoreWire.generated";
 import { failed, type Notify } from "./useAdmin";
 
 /** A day as its field keeps it, by the person's own clock. */
@@ -13,7 +14,7 @@ export const day = (offset: number) => {
 };
 
 export function RestoreDialog({ name, restore, close, done, notify }: {
-  name: string; restore: (from: string, to: string) => Promise<{ restored: number }>; close: () => void; done: () => void; notify: Notify;
+  name: string; restore: (from: string, to: string) => Promise<Restored>; close: () => void; done: () => void; notify: Notify;
 }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");

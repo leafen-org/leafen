@@ -88,7 +88,7 @@ func databasePageTitleSpans(app core.App, ownerID, pageID, title string) []graph
 // mention: one closed to them in marks on a screen, "Untitled" to an app
 // that lists them (mcp_reader_mentions.go).
 func pageTitlesAsRead(app core.App, readerID string, titles map[string]*string, screen bool) {
-	pageTitlesAsReadBy(app, readerCloser(app, readerID), titles, screen)
+	pageTitlesAsReadKnowing(app, personCloserKnowing(app, readerID), titles, screen)
 }
 
 // pageTitlesAsReadBy is pageTitlesAsRead by a reader's closer: a person's,
@@ -96,24 +96,48 @@ func pageTitlesAsRead(app core.App, readerID string, titles map[string]*string, 
 // database's page with no name of its own they read by its source's name
 // now, or, that database closed to them, without a name (madeNamesAsRead).
 func pageTitlesAsReadBy(app core.App, closer func() searchMentionCloser, titles map[string]*string, screen bool) {
+	pageTitlesAsReadKnowing(app, closerAsGiven(closer), titles, screen)
+}
+
+// pageTitlesAsReadKnowing reads the names that hold a mention together, and
+// works out the pages they name together where the closer can
+// (page_names_together.go).
+func pageTitlesAsReadKnowing(app core.App, knowing closerKnowing, titles map[string]*string, screen bool) {
 	ids := make([]string, 0, len(titles))
 	for id := range titles {
 		ids = append(ids, id)
 	}
-	for id, read := range madeNamesAsRead(app, closer, ids) {
+	named, err := pagesNamedWithMentions(app, ids)
+	// dropped read: names only; unread, the titles go as kept
+	if err != nil {
+		named = nil
+	}
+	spans, err := pageNamesSpans(app, named)
+	// dropped read: names only; unread, each is read by itself, as before
+	if err != nil {
+		spans = nil
+	}
+	targets := []mentionTarget{}
+	for _, name := range spans {
+		targets = spansMentionTargets(targets, name)
+	}
+	closer := knowing(targets)
+	made := madeNamesAsRead(app, closer, ids, screen)
+	for id, read := range made {
 		if title := titles[id]; title != nil {
 			*title = read
 		}
 	}
-	named, err := pagesNamedWithMentions(app, ids)
-	// dropped read: names only; unread, the titles go as kept
-	if err != nil || len(named) == 0 {
-		return
-	}
 	for _, id := range named {
 		title := titles[id]
+		_, goesByMade := made[id]
+		name, together := spans[id]
 		switch {
 		case title == nil:
+		case screen && together && !goesByMade:
+			if read, marked := typedSpansAsRead(name, closer); marked {
+				*title = spelledName(read)
+			}
 		case screen:
 			*title = pageTitleAsReadBy(app, closer, id, *title)
 		default:
@@ -167,7 +191,7 @@ func pagesNamedWith(app core.App, pageIDs []string, holds func(spans string) str
 // database's page with no name of its own by its source's name now, none
 // where that database is closed to them (madeNamesAsRead).
 func pageTitleAsReadBy(app core.App, closer func() searchMentionCloser, pageID, title string) string {
-	if read, made := pageMadeNameAsRead(app, closer, pageID, title); made {
+	if read, made := pageMadeNameAsRead(app, closer, pageID, title, true); made {
 		return read
 	}
 	spans, mentions := pageNameSpans(app, pageID)
@@ -252,6 +276,12 @@ func databaseNameSpansAsRead(closer func() searchMentionCloser, title string, sp
 // ID) as a reader's closer reads them on a screen: a mention closed to them
 // in marks, for the few whose name holds a page or database mention.
 func sourceNamesAsReadBy(app core.App, closer func() searchMentionCloser, names map[string]*string) {
+	sourceNamesAsReadKnowing(app, closerAsGiven(closer), names)
+}
+
+// sourceNamesAsReadKnowing works out the pages the names name together where
+// the closer can (page_names_together.go).
+func sourceNamesAsReadKnowing(app core.App, knowing closerKnowing, names map[string]*string) {
 	ids := make([]string, 0, len(names))
 	for id := range names {
 		ids = append(ids, id)
@@ -271,9 +301,15 @@ func sourceNamesAsReadBy(app core.App, closer func() searchMentionCloser, names 
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&rows) != nil {
 		return
 	}
-	for _, row := range rows {
+	targets, spans := []mentionTarget{}, make([][]graphTextSpan, len(rows))
+	for index, row := range rows {
+		spans[index] = decodeStoredTextSpans(row.Spans)
+		targets = spansMentionTargets(targets, spans[index])
+	}
+	closer := knowing(targets)
+	for index, row := range rows {
 		if name := names[row.ID]; name != nil && *name == row.Title {
-			*name = databaseNameAsRead(closer, row.Title, decodeStoredTextSpans(row.Spans))
+			*name = databaseNameAsRead(closer, row.Title, spans[index])
 		}
 	}
 }
@@ -343,7 +379,7 @@ func withoutMentionMarks(words string) string {
 func pageTitleWrittenAsStored(app core.App, writerID, pageID, written string) (string, error) {
 	// A made name sent back as its writer reads it — its source's name now,
 	// or none — stays the made name (madeNamesAsRead).
-	_, made := madeNamesAsRead(app, readerCloser(app, writerID), []string{pageID})[pageID]
+	_, made := madeNamesAsRead(app, readerCloser(app, writerID), []string{pageID}, true)[pageID]
 	if !holdsMentionMarks(written) && !made {
 		return written, nil
 	}
@@ -387,6 +423,9 @@ func searchPageTitleWords(app core.App, page *core.Record) string {
 // the words of the page or database mentions of the name spelling it, nor a
 // custom emoji's the workspace never had.
 func searchNameWords(app core.App, pageID, title string) string {
+	if made, found := linkedPageMadeName(app, pageID); found {
+		return made
+	}
 	spans, _ := pageNameSpans(app, pageID)
 	return searchWordsOf(spans, title)
 }

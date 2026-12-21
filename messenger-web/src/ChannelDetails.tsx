@@ -5,6 +5,7 @@ import { useContext, useEffect, useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { ChannelSettings } from "./ChannelSettings";
+import { SelectField } from "./SelectField";
 import { TabsManager } from "./TabsManager";
 import { ChannelApps, ChannelAutomation } from "./ChannelApps";
 import { Catch } from "./Under";
@@ -16,9 +17,10 @@ import { ReadFailed, whyWords } from "./FailedLine";
 import * as I from "./icons";
 import { SlackText } from "./mrkdwn";
 import { Avatar } from "./ui";
+import type { RawChannel } from "./raw";
 import type { Words } from "./words";
 import { AddPeople } from "./AddPeople";
-import { mayAddAndLeave, useGuest } from "./guest";
+import { mayAddAndLeave, useFrontline, useGuest } from "./guest";
 import { ChannelPlaces, placedIn, type PlacedInfo, type Place } from "./ChannelPlaces";
 import { EditDialog, type Editing, type Info } from "./ChannelEdit";
 import { ManagersAdd } from "./ManagersAdd";
@@ -35,16 +37,20 @@ export function ChannelDetails(props: {
   t: Words;
   language: string;
   channel: string;
+  // The channel as the sidebar knows it: the window opens with it, what only
+  // reading it tells (its managers, who it is shared with) coming after.
+  known?: RawChannel;
   tab: "about" | "members" | "apps" | "automation" | "tabs" | "settings";
   // Opened to add people at once (Slackbot's Invite people); or one of its
   // dialogs alone, the channel's beginning's buttons, closing as it closes.
   adding?: boolean;
-  only?: "adding" | "purpose";
+  only?: "adding" | "purpose" | "topic" | "name";
   me: string;
   names: Record<string, string>;
   onClose: () => void;
   onChanged: () => void;
   onLeft: () => void;
+  onLeave: () => void;
   onArchived: () => void;
   // The workspace's name, which making a channel private names.
   workspace?: string;
@@ -55,14 +61,14 @@ export function ChannelDetails(props: {
   buttons?: ReactNode;
 }) {
   const { t, language, names, me } = props;
-  const [info, setInfo] = useState<Info | null>(null);
+  const [info, setInfo] = useState<Info | null>(() => (props.known ? { ...props.known, name: props.known.name ?? "" } : null));
   // Everyone in it; its people, and its apps (their bots) apart.
   const [joined, setMembers] = useState<string[]>([]);
   const users = useContext(PeopleContext).users;
   const members = joined.filter((id) => !users[id]?.is_bot);
   const apps = joined.filter((id) => users[id]?.is_bot);
   const [tab, setTab] = useState<"about" | "members" | "apps" | "automation" | "tabs" | "settings">(props.tab);
-  const [editing, setEditing] = useState<Editing>(props.only === "purpose" ? "purpose" : null);
+  const [editing, setEditing] = useState<Editing>(props.only && props.only !== "adding" ? props.only : null);
   // Why the last thing done here was refused.
   const [why, setWhy] = useState("");
   // Copying the channel's ID, said for a moment when it copied.
@@ -74,6 +80,7 @@ export function ChannelDetails(props: {
   const [naming, setNaming] = useState(false);
   // What a guest may change of a channel (guest.ts).
   const guestKind = useGuest();
+  const frontline = useFrontline();
   const [admin, setAdmin] = useState(false);
   const [menu, setMenu] = useState("");
   const [asking, setAsking] = useState<{ id: string; what: "make" | "unmake" | "remove" } | null>(null);
@@ -89,6 +96,7 @@ export function ChannelDetails(props: {
   useEffect(() => {
     loadInfo();
     loadMembers();
+    // quiet: an administrator's own actions are offered once known.
     void callMethod("users.info", { user: me }).then((answer) => answer.ok && setAdmin(Boolean((answer.user as { is_admin?: boolean }).is_admin)));
   }, [props.channel]);
   // Who comes and goes while it is open, as its header counts them — an
@@ -135,8 +143,8 @@ export function ChannelDetails(props: {
     .sort((a, b) => nameOf(a).localeCompare(nameOf(b), language));
 
   const mayManage = admin || managers.includes(me);
-  // Anyone of a private channel but a guest takes people out of it, as Slack's account types have it.
-  const mayRemove = mayManage || (Boolean(info.is_private) && !guestKind);
+  // Anyone of a private channel but a guest takes people out of it, as Slack's account types have it; a frontline member no one.
+  const mayRemove = !frontline && (mayManage || (Boolean(info.is_private) && !guestKind));
   async function act(id: string, what: "make" | "unmake" | "remove") {
     if (!info) return;
     setAsking(null);
@@ -149,14 +157,6 @@ export function ChannelDetails(props: {
     loadInfo();
     loadMembers();
     props.onChanged();
-  }
-
-  async function leave() {
-    if (!info) return;
-    setWhy("");
-    const answer = await callMethod("conversations.leave", { channel: info.id });
-    if (answer.ok) props.onLeft();
-    else setWhy(answer.error);
   }
 
   const dialogs = (
@@ -189,9 +189,11 @@ export function ChannelDetails(props: {
       )}
       {editing && (
         <EditDialog
+          key={editing}
           t={t}
           info={info}
           editing={editing}
+          onDrawn={setInfo}
           onClose={() => (props.only ? props.onClose() : setEditing(null))}
           onSaved={(next) => {
             setEditing(null);
@@ -224,7 +226,7 @@ export function ChannelDetails(props: {
           </button>
           {!info.is_archived && (
             <button type="button" role="tab" aria-selected={tab === "members"} className="m-tab" onClick={() => setTab("members")}>
-              {t("membersTab", { count: members.length })}
+              {t("membersTab", { count: joined.length > 0 ? members.length : (info.num_members ?? 0) })}
             </button>
           )}
           <button type="button" role="tab" aria-selected={tab === "apps"} className="m-tab" onClick={() => setTab("apps")}>
@@ -261,6 +263,7 @@ export function ChannelDetails(props: {
               people={members.map((id) => ({ id, name: names[id] ?? id }))}
               manages={mayManage}
               admin={admin}
+              grid={(props.places?.length ?? 0) > 1}
               onRename={() => setEditing("name")}
               onAddPeople={() => setAdding(true)}
               onArchived={props.onArchived}
@@ -277,7 +280,7 @@ export function ChannelDetails(props: {
                     <strong>{t("channelNameCard")}</strong>
                     <p># {info.name}</p>
                   </div>
-                  {!guestKind && <button type="button" className="m-link-button" onClick={() => setEditing("name")}>{t("edit")}</button>}
+                  {!guestKind && !frontline && <button type="button" className="m-link-button" onClick={() => setEditing("name")}>{t("edit")}</button>}
                 </div>
               </div>
               <div className="m-card">
@@ -314,9 +317,9 @@ export function ChannelDetails(props: {
                     <p>{t("createdLine", { name: nameOf(info.creator), date: madeOn })}</p>
                   </div>
                 </div>
-                {!info.is_general && !info.is_archived && mayAddAndLeave(guestKind, info) && (
+                {!info.is_general && !info.is_archived && mayAddAndLeave(guestKind, info, frontline) && (
                   <div className="m-card-row">
-                    <button type="button" className="m-danger-link" onClick={() => void leave()}>{t("leaveChannel")}</button>
+                    <button type="button" className="m-danger-link" onClick={props.onLeave}>{t("leaveChannel")}</button>
                   </div>
                 )}
               </div>
@@ -341,14 +344,15 @@ export function ChannelDetails(props: {
                   <I.Search size={16} />
                   <input autoFocus value={query} placeholder={t("findMembers")} onChange={(event) => setQuery(event.target.value)} />
                 </label>
-                <select value={filter} onChange={(event) => setFilter(event.target.value as Filter)} aria-label={t("filterEveryone")}>
-                  <option value="everyone">{t("filterEveryone")} {members.length}</option>
-                  <option value="managers">{t("filterManagers")} {managers.length}</option>
-                  <option value="members">{t("filterMembers")} {members.filter((id) => !guest(id)).length}</option>
-                  <option value="guests">{t("filterGuests")} {members.filter(guest).length}</option>
-                </select>
+                {/* As Slack's: the field says which, its list how many each holds. */}
+                <SelectField small listWidth={322} label={t("filterBy")} value={filter} onChange={(value) => setFilter(value as Filter)} options={[
+                  { value: "everyone", label: t("filterEveryone"), count: members.length },
+                  { value: "managers", label: t("filterManagers"), count: managers.length },
+                  { value: "members", label: t("filterMembers"), count: members.filter((id) => !guest(id)).length },
+                  { value: "guests", label: t("filterGuests"), count: members.filter(guest).length },
+                ]} />
               </div>
-              {mayAddAndLeave(guestKind, info) && (
+              {mayAddAndLeave(guestKind, info, frontline) && (
                 <button type="button" className="m-member-row" onClick={() => setAdding(true)}>
                   <span className="m-add-person"><I.PersonPlus size={20} /></span>
                   <strong>{t("addPeople")}</strong>
@@ -382,8 +386,7 @@ export function ChannelDetails(props: {
                               role="menuitem"
                               onClick={() => {
                                 setMenu("");
-                                if (managers.includes(id)) void act(id, "unmake");
-                                else setAsking({ id, what: "make" });
+                                setAsking({ id, what: managers.includes(id) ? "unmake" : "make" });
                               }}
                             >
                               <span>{managers.includes(id) ? t("unmakeManager") : t("makeManager")}</span>
@@ -416,10 +419,12 @@ export function ChannelDetails(props: {
           title={
             asking.what === "make"
               ? t("makeManagerAsk", { name: nameOf(asking.id), channel: `# ${info.name}` })
-              : t("removeAsk", { name: nameOf(asking.id), channel: `# ${info.name}` })
+              : asking.what === "unmake"
+                ? t("unmakeManagerAsk", { name: nameOf(asking.id), channel: `#${info.name}` })
+                : t("removeAsk", { name: nameOf(asking.id), channel: `# ${info.name}` })
           }
-          help={asking.what === "make" ? t("makeManagerHelp") : t("removeHelp")}
-          yes={asking.what === "make" ? t("makeManager") : t("remove")}
+          help={t(asking.what === "make" ? "makeManagerHelp" : asking.what === "unmake" ? "unmakeManagerHelp" : "removeHelp")}
+          yes={t(asking.what === "make" ? "makeManager" : asking.what === "unmake" ? "unmakeManagerYes" : "remove")}
           danger={asking.what === "remove"}
           onClose={() => setAsking(null)}
           onYes={() => void act(asking.id, asking.what)}

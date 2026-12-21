@@ -11,6 +11,7 @@
   "unreachableSave": "無法儲存變更：無法連線至伺服器。",
   "backend": {
     "groupNameTaken": "已有其他群組使用此名稱。",
+    "groupCompanyKept": "這是公司群組，由公司的目錄或伺服器管理員維護，無法在工作空間中變更。",
     "workspaceAdminRequired": "需要工作空間管理員權限。",
     "workspaceOwnerRequired": "需要工作空間擁有者權限。",
     "onlyOwnersAssignAdmin": "只有工作空間擁有者可以指派管理員角色。",

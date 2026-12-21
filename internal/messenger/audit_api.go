@@ -36,6 +36,8 @@ var auditActions = map[string]string{
 	"barrier":    "barrier_created barrier_updated barrier_deleted",
 	"legal_hold": "legal_hold_policy_created legal_hold_policy_updated legal_hold_policy_released",
 	"file":       "file_public_link_created file_public_link_revoked",
+	"usergroup": "usergroup_workspace_connected usergroup_workspace_disconnected usergroup_workspace_required usergroup_workspace_optional " +
+		"usergroup_channels_changed usergroup_mention_on usergroup_mention_off",
 }
 
 func (w *web) serveAudit(response http.ResponseWriter, request *http.Request) {

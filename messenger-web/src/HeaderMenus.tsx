@@ -2,8 +2,9 @@
 // ("Move channel" while not starred, "Currently in Starred" once it is,
 // filled) opens "Move to…" with Starred to tick or untick; the ⋮ menu has
 // the channel's details, copying its name or link, starring it, moving it,
-// its settings and leaving it. Its summaries, templates, workflows and split
-// view are Slack's AI, its apps and its desktop app's, left out here.
+// its settings, opening it in the split view and leaving it — in the split
+// view's narrow header, how the reader hears of it and searching it first.
+// Its summaries, templates and workflows are Slack's AI and its apps', left out here.
 import { useState, type ReactNode } from "react";
 
 import { EmojiFace } from "./EmojiFace";
@@ -11,6 +12,7 @@ import * as I from "./icons";
 import { IconButton } from "./ui";
 import type { Words } from "./words";
 import { Submenu, SubmenuRow } from "./Submenu";
+import { NotifyLines, NotifyMore } from "./NotifyMenu";
 
 /** The reader's own sections a conversation can move to, which one holds it,
  * and making one (the first, or another). */
@@ -24,8 +26,10 @@ export type MovePlaces = {
 // the reader's own (ticked one again: back to its built-in section) — and
 // making one ("첫 섹션 만들기" before there is any). A sidebar row's own menu
 // words making one its way and adds taking it out of the section it is in.
-export function MoveLines({ t, starred, onStar, onDone, move, newWord, removeFrom, starredWord }: {
+export function MoveLines({ t, starred, onStar, onDone, move, newWord, removeFrom, onEditAll, starredWord }: {
   t: Words; starred: boolean; onStar: (add: boolean) => void; onDone: () => void; move?: MovePlaces; newWord?: string; removeFrom?: () => void;
+  // Managing every section at once, the sidebar's bulk management.
+  onEditAll?: () => void;
   // What Starred is called where it stands (the Files tab's: "Starred").
   starredWord?: string;
 }) {
@@ -82,13 +86,15 @@ export function MoveLines({ t, starred, onStar, onDone, move, newWord, removeFro
               <span>{t("sectionRemoveFrom", { section: here.name })}</span>
             </button>
           )}
+          {onEditAll && <div className="m-menu-line" role="separator" />}
+          {onEditAll && <button type="button" role="menuitem" onClick={() => (onDone(), onEditAll())}><span className="m-menu-check" /><span>{t("sectionEditAll")}</span></button>}
         </>
       )}
     </>
   );
 }
 
-function MoveMenu(props: { t: Words; starred: boolean; onStar: (add: boolean) => void; onDone: () => void; move?: MovePlaces; starredWord?: string }) {
+function MoveMenu(props: { t: Words; starred: boolean; onStar: (add: boolean) => void; onDone: () => void; move?: MovePlaces; newWord?: string; starredWord?: string }) {
   return (
     <div className="m-menu m-move-menu" role="menu">
       <MoveLines {...props} />
@@ -98,10 +104,11 @@ function MoveMenu(props: { t: Words; starred: boolean; onStar: (add: boolean) =>
 
 /** The star and its sections' menu: an icon in a conversation's header, a
  * bordered "☆ ▾" (pill) in its details window. */
-export function StarButton({ t, starred, onStar, move, pill, named, starredWord }: {
+export function StarButton({ t, starred, onStar, move, pill, named, newWord, starredWord }: {
   t: Words; starred: boolean; onStar: (add: boolean) => void; move?: MovePlaces; pill?: boolean;
-  // What it says over something not a conversation (a file: "파일 이동"), and what Starred is called there.
+  // What it says over something not a conversation (a file: "파일 이동"), and what Starred and making a section are called there.
   named?: string;
+  newWord?: string;
   starredWord?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -123,7 +130,7 @@ export function StarButton({ t, starred, onStar, move, pill, named, starredWord 
       {open && (
         <>
           <div className="m-menu-catch" role="presentation" onClick={() => setOpen(false)} />
-          <MoveMenu t={t} starred={starred} onStar={onStar} onDone={() => setOpen(false)} move={move} starredWord={starredWord} />
+          <MoveMenu t={t} starred={starred} onStar={onStar} onDone={() => setOpen(false)} move={move} newWord={newWord} starredWord={starredWord} />
         </>
       )}
     </div>
@@ -136,6 +143,9 @@ export function ChannelMenu(props: {
   onStar: (add: boolean) => void;
   onDetails: () => void;
   onSettings?: () => void;
+  // A channel's "채널에 템플릿 추가", in Slack's place before its settings.
+  onTemplate?: () => void;
+  onWorkflow?: () => void;
   onCopyName: () => void;
   onCopyLink: () => void;
   onLeave?: () => void;
@@ -146,10 +156,13 @@ export function ChannelMenu(props: {
   vip?: { on: boolean; set: (on: boolean) => void };
   onHide?: () => void;
   move?: MovePlaces;
+  notify?: { chosen: string; onSet: Parameters<typeof NotifyLines>[0]["onSet"] };
+  onSearch?: () => void;
+  onSplit?: () => void;
 }) {
   const { t } = props;
   const [open, setOpen] = useState(false);
-  const [sub, setSub] = useState<"" | "details" | "copy" | "move">("");
+  const [sub, setSub] = useState<"" | "details" | "copy" | "move" | "more">("");
   const done = () => {
     setOpen(false);
     setSub("");
@@ -158,6 +171,9 @@ export function ChannelMenu(props: {
     <button type="button" role="menuitem" className={danger ? "m-danger-item" : undefined} onClick={() => { done(); run(); }}>
       <span>{word}</span>
     </button>
+  );
+  const splitLine = props.onSplit && (
+    <button type="button" role="menuitem" onClick={() => (done(), props.onSplit?.())}><I.SidePane size={16} /><span>{t("openInSplit")}</span></button>
   );
   const holder = (key: "details" | "copy" | "move", word: string, inner: ReactNode) => (
     <SubmenuRow open={sub === key} onOpen={() => setSub(key)} onClose={() => setSub("")} row={<><span>{word}</span><I.CaretRight size={14} /></>}>
@@ -173,6 +189,14 @@ export function ChannelMenu(props: {
         <>
           <div className="m-menu-catch" role="presentation" onClick={done} />
           <div className="m-menu m-channel-menu" role="menu">
+            {props.notify && (
+              <>
+                <NotifyLines t={t} chosen={props.notify.chosen} onSet={props.notify.onSet} close={done} plain />
+                <NotifyMore t={t} open={sub === "more"} onOpen={() => setSub("more")} onClose={() => setSub("")} onSet={props.notify.onSet} close={done} className="m-submenu-left" />
+                <div className="m-menu-line" role="separator" />
+              </>
+            )}
+            {props.onSearch && <>{item(t(props.dm ? "searchInConversation" : "searchInChannel"), props.onSearch)}<div className="m-menu-line" role="separator" /></>}
             {holder("details", t(props.dm ? "dmDetailsMenu" : "detailsMenu"),
               <Submenu className="m-submenu-left">{item(t(props.dm ? "dmOpenDetails" : "openDetails"), props.onDetails)}</Submenu>)}
             {props.onProfile && item(t("viewFullProfile"), props.onProfile)}
@@ -186,12 +210,12 @@ export function ChannelMenu(props: {
             )}
             {item(t(props.dm ? (props.starred ? "dmRemoveFromStarred" : "dmAddToStarred") : props.starred ? "removeFromStarred" : "addToStarred"), () => props.onStar(!props.starred))}
             {holder("move", t(props.dm ? "dmMove" : "starChannel"), <div className="m-submenu-left-holder"><MoveMenu t={t} starred={props.starred} onStar={props.onStar} onDone={done} move={props.move} /></div>)}
-            {props.onSettings && (
-              <>
-                <div className="m-menu-line" role="separator" />
-                {item(t("editSettings"), props.onSettings)}
-              </>
-            )}
+            {(props.onTemplate || props.onSettings) && <div className="m-menu-line" role="separator" />}
+            {props.onTemplate && item(t("ctAddToChannelMenu"), props.onTemplate)}
+            {props.onWorkflow && item(t("wfAddHere"), props.onWorkflow)}
+            {props.onSettings && item(t("editSettings"), props.onSettings)}
+            {props.onSplit && !props.vip && <div className="m-menu-line" role="separator" />}
+            {props.onSplit && !props.vip && splitLine}
             {props.onLeave && (
               <>
                 <div className="m-menu-line" role="separator" />
@@ -202,6 +226,7 @@ export function ChannelMenu(props: {
               <>
                 <div className="m-menu-line" role="separator" />
                 {item(t(props.vip.on ? "vipRemove" : "vipAdd"), () => props.vip?.set(!props.vip.on))}
+                {props.onSplit && splitLine}
               </>
             )}
             {props.onHide && (

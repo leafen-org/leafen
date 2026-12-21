@@ -1,23 +1,23 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { hasDesktopMenuBar, onDesktopWindowEvent, packagedWindows } from "./desktopMenuCommands";
+import { hasDesktopMenuBar, onDesktopWindowEvent, packagedWithoutMenuBar } from "./desktopMenuCommands";
 import { servicesInAppWindow } from "./packagedOrigins";
 import { rightPressChose } from "./rightPressChoice";
 import { setSpellingMarked } from "./spellingSwitch";
 import { fetchAheadInTurn } from "./startSettled";
 
-// A right press in the Mac or Windows app's pages opens the page's own short
+// A right press in the Mac, Windows or Linux app's pages opens the page's own short
 // menu where its own screens take no right press, so the person gets the few
 // things they can do there, drawn as the page's other menus are: the menu a
 // press in a block, a row or the sidebar opens stays theirs, and the web
 // view's whole menu (WebKit's 찾아보기·번역·서체·말하기·공유·서비스 …,
 // WebView2's 이모지·쓰기 방향·검사 …) never shows. What it offers comes from
 // the press (here) and from the app (desktop/text_menu_darwin.go,
-// text_menu_windows*.go: spelling, cut, copy, paste, and on a Mac look-up) —
+// text_menu_windows*.go, text_menu_linux.go: spelling, cut, copy, paste, and on a Mac look-up) —
 // whether a word is misspelt as the checker that draws the web view's red
 // underline has it; the menu is components/desktop/DesktopTextMenu.tsx. What
 // the page doesn't draw — a frame inside a page, a site in a pop-up — keeps
 // the app's own short menu on a Mac (desktop/text_menu_darwin.m), the web
-// view's on Windows.
+// view's on Windows and Linux.
 
 /** What a right press was on, read as it came. */
 export type TextMenuPress = {
@@ -36,7 +36,7 @@ export type TextMenuPress = {
   /** The choice at the press, put back before the menu's line acts. */
   restore: () => void;
   /**
-   * On Windows, where a right press only moves the caret, the word the caret
+   * On Windows and Linux, where a right press only moves the caret, the word the caret
    * stands in when nothing is chosen: chosen once its spelling turns out
    * wrong, as the web view's own menu chooses a misspelt word for its
    * corrections.
@@ -70,7 +70,7 @@ function readPress(event: MouseEvent): TextMenuPress | null {
       context: { text: field.value, at: from }, selectionRect: null,
       restore: () => { if (document.activeElement !== field) field.focus({ preventScroll: true }); field.setSelectionRange(from, to); } });
     const press = fieldPress(start, end);
-    const around = editable && start === end && packagedWindows() ? wordAround(field.value, start) : null;
+    const around = editable && start === end && packagedWithoutMenuBar() ? wordAround(field.value, start) : null;
     return around ? { ...press, caretWord: { ...around, context: field.value, choose: () => fieldPress(around.at, around.at + around.text.length) } } : press;
   }
   const chosen = window.getSelection();
@@ -93,7 +93,7 @@ function readPress(event: MouseEvent): TextMenuPress | null {
   };
   const press = pagePress(range, selection, context);
   const node = range?.startContainer;
-  const around = editable && !selection && context && node instanceof Text && packagedWindows() ? wordAround(context.text, context.at) : null;
+  const around = editable && !selection && context && node instanceof Text && packagedWithoutMenuBar() ? wordAround(context.text, context.at) : null;
   if (!around || !context || !(node instanceof Text)) return press;
   return { ...press, caretWord: { ...around, context: context.text, choose: () => {
     const word = document.createRange();
@@ -147,15 +147,15 @@ function openTextMenu(event: MouseEvent): void {
   void loadTextMenu().then(({ showDesktopTextMenu }) => showDesktopTextMenu(press), () => undefined);
 }
 
-/** Whether this page draws the right press's menu: the Mac or Windows app's window's. */
+/** Whether this page draws the right press's menu: the app's window's on a computer. */
 function drawsTextMenu(): boolean {
-  return servicesInAppWindow() && (hasDesktopMenuBar() || packagedWindows());
+  return servicesInAppWindow() && (hasDesktopMenuBar() || packagedWithoutMenuBar());
 }
 
-/** In the Mac or Windows app's window, gives a right press no screen took the page's own short menu. */
+/** In the app's window on a computer, gives a right press no screen took the page's own short menu. */
 export function installDesktopTextMenu(): void {
   if (!drawsTextMenu()) return;
-  if (packagedWindows()) followSpellcheck();
+  if (packagedWithoutMenuBar()) followSpellcheck();
   // Last, after every screen's own right press: one that opened its own menu
   // has prevented the press's default.
   window.addEventListener("contextmenu", giveTextMenu);
@@ -174,8 +174,8 @@ export function keepRightPress(event: ReactMouseEvent<HTMLElement>): void {
 }
 
 /**
- * Spelling checked as one types in the Windows app's pages, as the menu's
- * "맞춤법 검사 비활성화" leaves it (desktop/text_menu_windows.go): the red
+ * Spelling checked as one types in the Windows and Linux apps' pages, as the
+ * menu's "맞춤법 검사 비활성화" leaves it (desktop/text_menu_windows.go, text_menu_linux.go): the red
  * underlines of all its text come and go with it (lib/spellingSwitch.ts), in
  * a page loaded after it too. The page tells the app it draws its own menu as
  * it asks.

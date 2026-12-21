@@ -15,7 +15,7 @@
         { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string", "optional": true, "about": "Who wrote it; none for a deleted thread's parent." },
         { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
         { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
-        { "goName": "Team", "jsonName": "team", "goType": "string", "tsType": "string", "about": "The workspace it was read in, or the organization of its writer\nwhere that is another server's." },
+        { "goName": "Team", "jsonName": "team", "goType": "string", "tsType": "string", "optional": true, "about": "A plain message's, as Slack's: the workspace it was read in, or the\norganization of its writer where that is another server's." },
         { "goName": "BotID", "jsonName": "bot_id", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "BotProfile", "jsonName": "bot_profile", "goType": "*messageBotProfileWire", "tsType": "MessageBotProfile", "optional": true },
         { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app whose bot wrote it." },
@@ -43,6 +43,7 @@
         { "goName": "Metadata", "jsonName": "metadata", "goType": "json.RawMessage", "tsType": "unknown", "optional": true, "about": "What an app's message tells other apps." },
         { "goName": "ThreadTS", "jsonName": "thread_ts", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ParentUserID", "jsonName": "parent_user_id", "goType": "string", "tsType": "string", "optional": true, "about": "A reply's: who wrote its thread's parent (one also sent to the\nconversation says none, as Slack's)." },
+        { "goName": "Root", "jsonName": "root", "goType": "*messageWire", "tsType": "MessageObject", "optional": true, "about": "The message that began its thread, of a reply also sent to the\nconversation." },
         { "goName": "ReplyCount", "jsonName": "reply_count", "goType": "int", "tsType": "number", "optional": true, "about": "A thread's parent's: how many answered it, when, and who (written with\nreply_count, none of them left out)." },
         { "goName": "LatestReply", "jsonName": "latest_reply", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ReplyUsers", "jsonName": "reply_users", "goType": "[]string", "tsType": "string[]", "optional": true, "keepsEmpty": true },
@@ -69,7 +70,11 @@
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "IsWorkflowBot", "jsonName": "is_workflow_bot", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean", "about": "Whether its app was taken out since." },
+        { "goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number", "optional": true, "about": "An app's bot's: when it was installed (Unix seconds)." },
         { "goName": "AppID", "jsonName": "app_id", "goType": "string", "tsType": "string", "optional": true, "about": "The app it is the bot of." },
+        { "goName": "UserID", "jsonName": "user_id", "goType": "string", "tsType": "string", "optional": true, "about": "The bot as a user, and the workspace it wrote in." },
+        { "goName": "TeamID", "jsonName": "team_id", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Icons", "jsonName": "icons", "goType": "*messageBotIconsWire", "tsType": "MessageBotIcons", "optional": true }
       ]
     },
@@ -128,7 +133,7 @@
         { "goName": "PinCount", "jsonName": "pin_count", "goType": "int", "tsType": "number" },
         { "goName": "ChannelActionsTS", "jsonName": "channel_actions_ts", "goType": "*string", "tsType": "string | null" },
         { "goName": "ChannelActionsCount", "jsonName": "channel_actions_count", "goType": "int", "tsType": "number" },
-        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "*conversationsCursorWire", "tsType": "ConversationsCursor", "optional": true, "about": "Where the next page starts; none after the last, as Slack's." }
       ]
     },
     {
@@ -138,7 +143,7 @@
       "fields": [
         { "goName": "Messages", "jsonName": "messages", "goType": "[]messageWire", "tsType": "MessageObject[]" },
         { "goName": "HasMore", "jsonName": "has_more", "goType": "bool", "tsType": "boolean" },
-        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "conversationsCursorWire", "tsType": "ConversationsCursor" }
+        { "goName": "ResponseMetadata", "jsonName": "response_metadata", "goType": "*conversationsCursorWire", "tsType": "ConversationsCursor", "optional": true, "about": "Where the next page starts; none after the last, as Slack's." }
       ]
     }
   ]

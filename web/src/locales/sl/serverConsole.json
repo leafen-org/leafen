@@ -21,8 +21,7 @@
     "tunnel": "Dostop od zunaj",
     "general": "Splošno",
     "standby": "Rezervni strežnik",
-    "restore": "Obnovitev in premik",
-    "services": "Storitve"
+    "restore": "Obnovitev in premik"
   },
   "page": {
     "title": "Upravljanje strežnika",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Vnesite ID odjemalca svojega ponudnika.",
     "oidcSecretRequired": "Vnesite skrivnost odjemalca svojega ponudnika.",
     "oidcScopesRequired": "V obsege vključite openid; obsege ločite s presledki.",
-    "issuerRequired": "Vnesite naslov svojega ponudnika, na primer https://login.example.com."
+    "issuerRequired": "Vnesite naslov svojega ponudnika, na primer https://login.example.com.",
+    "connections": "Prijava podjetja",
+    "connectionsRow": "Prijava OIDC in SAML",
+    "connectionsHelp": "Prijava prek lastnega ponudnika identitete podjetja se nastavi v povezavi SSO.",
+    "connectionsOpen": "Odpri povezave SSO"
   },
   "users": {
     "title": "Uporabniki strežnika",
@@ -319,6 +322,8 @@
     "appAutoUpdate": "Samodejno posodabljanje aplikacije Leafen",
     "appAutoUpdateHelp": "V ozadju prenese novejšo različico, preveri, kdo jo je izdelal, in jo zamenja ob ponovnem zagonu aplikacije. Ohrani se kopija podatkov, različica, ki se ne zažene, pa se povrne na prejšnjo.",
     "appAutoUpdateManaged": "Vaša organizacija je izklopila posodabljanje te aplikacije (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Obveščaj me o novih različicah",
+    "appUpdateNoticeHelp": "Pove, kdaj je na voljo novejša različica. Namestite jo sami.",
     "meta": "Različica tega strežnika in preverjanje novih različic.",
     "currentTitle": "Trenutna različica",
     "securityBand": "Varnostna posodobitev {{version}} je izšla. Posodobite ta strežnik.",
@@ -660,6 +665,7 @@
     "title": "Podatki storitev",
     "meta": "Vsaka storitev hrani svoje podatke v lastni datoteki. Podatke ene storitve je mogoče posebej vrniti na varnostno kopijo, preostali del strežnika pa ostane tak, kot je.",
     "open": "Odprlo se je normalno ob zagonu strežnika.",
+    "damaged": "Odprto, vendar je preverjanje po zagonu strežnika ugotovilo, da je poškodovano. Tega, kar je v poškodovanem delu, ni mogoče odpreti ali shraniti. Obnovite podatke iz varnostne kopije, narejene pred poškodbo.",
     "maintenance": "Med vzdrževanjem; preostali del strežnika deluje kot običajno. {{reason}}",
     "reason": {
       "no-room": "Na strežnikovem disku ni bilo dovolj prostora, da bi se podatki posodobili na to različico.",
@@ -681,20 +687,29 @@
       "app": "Aplikacija {{app}}"
     }
   },
+  "damage": {
+    "title": "Poškodovane podatkovne datoteke",
+    "notice": "Datoteka s podatki strežnika je poškodovana: {{files}}. Tega, kar je v poškodovanem delu, ni mogoče odpreti ali shraniti.",
+    "open": "Obnovi in premakni",
+    "documents": "Datoteka z računi, nastavitvami in stranmi strežnika. Tega, kar je v poškodovanem delu, ni mogoče odpreti ali shraniti; ostalo deluje kot prej. Strežnik obnovite iz varnostne kopije, narejene pred poškodbo.",
+    "service": "Datoteka s podatki storitve {{service}}. Tega, kar je v poškodovanem delu, ni mogoče odpreti ali shraniti; ostalo deluje kot prej. Samo podatki te storitve se lahko povrnejo iz varnostne kopije, narejene pred poškodbo (Podatki storitve).",
+    "log": "Datoteka z dnevnikom zahtev strežnika. Ne vsebuje nobenih strani ali podatkov storitev, varnostne kopije pa je ne vključujejo. Če strežnik ustavite in jo premaknete iz mape s podatki, bo ob naslednjem zagonu nastala nova.",
+    "found": "SQLite je našel: {{found}}"
+  },
   "apps": {
     "title": "Aplikacije",
-    "meta": "Prebrskajte in namestite aplikacije, ki jih ponuja Leafen, in aplikacije iz katalogov, ki jim ta strežnik zaupa, ter na enem mestu upravljajte aplikacije, nameščene na tem strežniku. Aplikacija dostopa do podatkov ljudi in zunanjih naslovov le v okviru dovoljenj, ki jih odobrite.",
     "installFile": "Namesti iz datoteke",
-    "empty": "Ni nameščenih aplikacij",
     "loading": "Nalaganje aplikacij…",
     "more": "Prikaži več",
     "readFailed": "Aplikacij ni bilo mogoče prebrati",
+    "readFailed_plugin": "Vtičnikov ni bilo mogoče prebrati",
     "uploadFailed": "Datoteke aplikacije ni bilo mogoče prebrati.",
     "unsignedRefused": "Ta strežnik namešča samo podpisane aplikacije, zato te datoteke ni sprejel. Če jo želite namestiti, v spodnjih pravilih za aplikacije vklopite »Dovoli nepodpisane datoteke aplikacij«.",
     "packageTooLarge": "Ta datoteka aplikacije je večja od največje datoteke aplikacije, ki jo ta strežnik sprejme.",
-    "workerModuleTooLarge": "Eden od delovnih modulov te aplikacije je večji od {{limit}}, kar je največ, kar Leafen izvaja. Kdor je izdelal aplikacijo, jo mora zmanjšati, preden jo je mogoče namestiti.",
+    "workerModuleTooLarge": "Eden od delovnih modulov tega vtičnika je večji od {{limit}}, največje velikosti, ki jo Leafen še izvaja. Kdor je naredil vtičnik, mora ta modul zmanjšati, preden je vtičnik mogoče namestiti.",
     "uploadRefused": "Leafen je datoteko aplikacije zavrnil: nekaj v njej ni veljavno. Zaženite ukaz leafen app validate v mapi aplikacije, da vidite, kaj.",
     "changeFailed": "Aplikacije ni bilo mogoče spremeniti",
+    "changeFailed_plugin": "Vtičnika ni bilo mogoče spremeniti",
     "saved": "Shranjeno.",
     "version": "Različica {{version}}",
     "by": "Avtor: {{developer}}",
@@ -721,6 +736,7 @@
     "serverTenancy": "delovni prostori zunaj organizacije",
     "remove": "Odstrani",
     "removeConfirmTitle": "Odstranim {{name}}?",
+    "removeConfirmTitle_plugin": "Odstraniti {{name}}?",
     "removeConfirmBody": "Aplikacija se ustavi na tem strežniku in odstrani s seznama.",
     "review": {
       "title": "Namesti {{name}}",
@@ -902,7 +918,7 @@
       "fullscreen": "celoten zaslon"
     },
     "removal": {
-      "intro": "Podatki aplikacije:",
+      "intro": "Podatki vtičnika:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} stran",
       "pagesCount_two": "{{count}} strani",
@@ -918,10 +934,10 @@
       "peopleCount_other": "{{count}} oseb",
       "held": "pod pravnim zadržanjem",
       "legalHold": "Pravno zadržanje ohrani te podatke, zato jih ni mogoče premakniti v smeti; ostanejo kot običajni delovni prostori.",
-      "trash_one": "Premakni aplikacijo in njene podatke v smeti (po {{count}} dnevu dokončno izbrisani)",
-      "trash_two": "Premakni aplikacijo in njene podatke v smeti (po {{count}} dneh dokončno izbrisani)",
-      "trash_few": "Premakni aplikacijo in njene podatke v smeti (po {{count}} dneh dokončno izbrisani)",
-      "trash_other": "Premakni aplikacijo in njene podatke v smeti (po {{count}} dneh dokončno izbrisani)",
+      "trash_one": "Premaknite vtičnik in njegove podatke v smeti (trajno izbrisano po {{count}} dnevu)",
+      "trash_two": "Premaknite vtičnik in njegove podatke v smeti (trajno izbrisano po {{count}} dneh)",
+      "trash_few": "Premaknite vtičnik in njegove podatke v smeti (trajno izbrisano po {{count}} dneh)",
+      "trash_other": "Premaknite vtičnik in njegove podatke v smeti (trajno izbrisano po {{count}} dneh)",
       "keep": "Ohrani podatke kot običajne delovne prostore",
       "exportButton": "Izvozi"
     },
@@ -944,6 +960,7 @@
       "needsEntry": "Ta strežnik ne more odpreti shranjene vrednosti (šifrirana je bila z drugim ključem, kot po obnovitvi drugje). Vnesite jo znova.",
       "open": "Skrivnosti",
       "meta": "Ko se aplikacija poveže z naslovi spodaj, ta strežnik vstavi vrednost. Aplikacija je ne vidi, tukaj pa so prikazani le njeni zadnji štirje znaki.",
+      "meta_plugin": "Ko se vtičnik poveže z naslovi spodaj, ta strežnik vpiše vrednost. Vtičnik je ne vidi, tukaj pa so prikazani le njeni zadnji štirje znaki.",
       "set": "Nastavljeno · konča se s {{last4}}",
       "empty": "Ni nastavljeno",
       "usedBy": "za {{hosts}}",
@@ -967,6 +984,14 @@
       "waiting_two": "{{count}} klica čakata",
       "waiting_few": "{{count}} klici čakajo",
       "waiting_other": "{{count}} klicev čaka",
+      "waitingStopped_one": "{{count}} klic čaka na ponovni vklop aplikacije",
+      "waitingStopped_two": "{{count}} klica čakata na ponovni vklop aplikacije",
+      "waitingStopped_few": "{{count}} klici čakajo na ponovni vklop aplikacije",
+      "waitingStopped_other": "{{count}} klicev čaka na ponovni vklop aplikacije",
+      "failed_one": "{{count}} klic ni uspel v zadnjih 7 dneh: {{reason}}",
+      "failed_two": "{{count}} klica nista uspela v zadnjih 7 dneh. Zadnji: {{reason}}",
+      "failed_few": "{{count}} klici niso uspeli v zadnjih 7 dneh. Zadnji: {{reason}}",
+      "failed_other": "{{count}} klicev ni uspelo v zadnjih 7 dneh. Zadnji: {{reason}}",
       "last": "zadnji {{date}}",
       "make": "Ustvari skrivnost",
       "remake": "Zamenjaj skrivnost",
@@ -997,7 +1022,7 @@
       "events": "Zažene se ob spremembah",
       "whereEmpty": "{{property}} je prazen",
       "whereNotEmpty": "{{property}} ni prazen",
-      "none": "Ta aplikacija nima razporedov ali sprožilcev ob spremembah",
+      "none": "Ta vtičnik nima urnikov ali sprožilcev sprememb",
       "runs": "Nedavne izvedbe",
       "noRuns": "Še ni izvedb.",
       "duration": "{{ms}} ms",
@@ -1018,20 +1043,25 @@
         "ok": "opravljeno",
         "failed": "neuspešno",
         "running": "se izvaja",
-        "halted": "končano, ko je bila aplikacija ustavljena"
+        "halted": "končano, ko je bil vtičnik ustavljen"
       },
       "failure": {
         "serverRestarted": "Končalo se je, ko se je strežnik znova zagnal",
         "pastLimit": "Izvajanje je preseglo časovno omejitev {{limit}}",
         "busy": "Aplikacija je bila preveč zaposlena, da bi to izvedla",
+        "busy_plugin": "Vtičnik je bil preveč zaseden, da bi to izvedel",
         "outputTooLarge_one": "Izhod je presegel {{bytes}} bajt",
         "outputTooLarge_two": "Izhod je presegel {{bytes}} bajta",
         "outputTooLarge_few": "Izhod je presegel {{bytes}} bajte",
         "outputTooLarge_other": "Izhod je presegel {{bytes}} bajtov",
         "workerStopped": "Izvajalec aplikacije se je ustavil pred dokončanjem",
+        "workerStopped_plugin": "Izvajalnik vtičnika se je ustavil, preden je končal",
         "moduleTooLarge": "Delovni modul aplikacije je večji od {{limit}}, kar je največ, kar Leafen izvaja",
+        "moduleTooLarge_plugin": "Delovni modul vtičnika je večji od {{limit}}, največje velikosti, ki jo Leafen še izvaja",
         "moduleNotLoaded": "Leafnu ni uspelo odpreti delovnega modula aplikacije",
-        "other": "Aplikacija tega ni mogla dokončati"
+        "moduleNotLoaded_plugin": "Leafen ni mogel odpreti delovnega modula vtičnika",
+        "other": "Aplikacija tega ni mogla dokončati",
+        "other_plugin": "Vtičnik tega ni mogel dokončati"
       },
       "longRuns": "Dolgotrajni delavci",
       "longStatus": {
@@ -1046,7 +1076,7 @@
       "restarts_few": "{{count}} zaporedne napake",
       "restarts_other": "{{count}} zaporednih napak",
       "approvals": "Odobritve",
-      "screen": "zaslon aplikacije",
+      "screen": "zaslon vtičnika",
       "forHour": "za eno uro",
       "allowance": "{{person}} ima dovoljenje: {{action}} · {{way}} · do {{date}}.",
       "approval": {
@@ -1063,7 +1093,7 @@
       "optedOut_other": "{{count}} oseb je izklopilo",
       "zone": {
         "label": "Časovni pas",
-        "default": "Privzeto v aplikaciji ({{zone}})",
+        "default": "Privzeto za vtičnik ({{zone}})",
         "server": "Čas strežnika ({{offset}})",
         "eachPerson": "lastni časovni pas vsake osebe"
       },
@@ -1074,10 +1104,10 @@
     "guests": {
       "open": "Gostje",
       "title": "Gostje: {{name}}",
-      "body_one": "Osebe, ki uporabljajo aplikacijo, lahko ustvarijo povezavo, ki vsakomur omogoči vstop brez prijave. Vsaka soba sprejme do {{count}} gosta. Gostje uporabljajo samo to sobo in začasno shrambo aplikacije ter ne vidijo nobenih podatkov.",
-      "body_two": "Osebe, ki uporabljajo aplikacijo, lahko ustvarijo povezavo, ki vsakomur omogoči vstop brez prijave. Vsaka soba sprejme do {{count}} gostov. Gostje uporabljajo samo to sobo in začasno shrambo aplikacije ter ne vidijo nobenih podatkov.",
-      "body_few": "Osebe, ki uporabljajo aplikacijo, lahko ustvarijo povezavo, ki vsakomur omogoči vstop brez prijave. Vsaka soba sprejme do {{count}} gostov. Gostje uporabljajo samo to sobo in začasno shrambo aplikacije ter ne vidijo nobenih podatkov.",
-      "body_other": "Osebe, ki uporabljajo aplikacijo, lahko ustvarijo povezavo, ki vsakomur omogoči vstop brez prijave. Vsaka soba sprejme do {{count}} gostov. Gostje uporabljajo samo to sobo in začasno shrambo aplikacije ter ne vidijo nobenih podatkov.",
+      "body_one": "Osebe, ki uporabljajo vtičnik, lahko ustvarijo povezavo, s katero vsakdo vstopi brez prijave. Vsaka soba sprejme do {{count}} gosta. Gostje uporabljajo samo to sobo in začasno shrambo vtičnika ter ne vidijo nobenih podatkov.",
+      "body_two": "Osebe, ki uporabljajo vtičnik, lahko ustvarijo povezavo, s katero vsakdo vstopi brez prijave. Vsaka soba sprejme do {{count}} gostov. Gostje uporabljajo samo to sobo in začasno shrambo vtičnika ter ne vidijo nobenih podatkov.",
+      "body_few": "Osebe, ki uporabljajo vtičnik, lahko ustvarijo povezavo, s katero vsakdo vstopi brez prijave. Vsaka soba sprejme do {{count}} gostov. Gostje uporabljajo samo to sobo in začasno shrambo vtičnika ter ne vidijo nobenih podatkov.",
+      "body_other": "Osebe, ki uporabljajo vtičnik, lahko ustvarijo povezavo, s katero vsakdo vstopi brez prijave. Vsaka soba sprejme do {{count}} gostov. Gostje uporabljajo samo to sobo in začasno shrambo vtičnika ter ne vidijo nobenih podatkov.",
       "enabled": "Dovoli ustvarjanje povezav za goste",
       "enabledBody": "Privzeto izklopljeno. Izklop takoj konča seje vseh gostov.",
       "links": "Odprte povezave",
@@ -1126,7 +1156,7 @@
         "installed": "Nameščeno",
         "needsLeafen": "Potrebuje Leafen {{version}}"
       },
-      "fetchFailed": "Aplikacije ni bilo mogoče pridobiti iz njenega kataloga"
+      "fetchFailed": "Vtičnika ni bilo mogoče pridobiti iz kataloga"
     },
     "catalogs": {
       "title": "Katalogi aplikacij",
@@ -1165,18 +1195,18 @@
       "invalid": "Tega kataloga ni mogoče prebrati ali pa se ne ujema s ključem. Preverite ključ in naslov.",
       "refreshFailed": "Kataloga ni bilo mogoče osvežiti"
     },
-    "pausedBudget": "Ustavljeno, ker je aplikacija predolgo prepogosto klicala Leafen. Ko jo popravite, jo znova vklopite.",
+    "pausedBudget": "Ustavljeno, ker je vtičnik predolgo prepogosto klical Leafen. Znova ga vklopite, ko je vtičnik popravljen.",
     "usage": {
       "open": "Uporaba",
       "title": "Uporaba: {{name}}",
-      "body": "Zadnjih 24 ur. Klici Leafena prihajajo z zaslona aplikacije, iz njenih delavcev in agentov, ki uporabljajo njena orodja.",
+      "body": "Zadnjih 24 ur. Klici Leafena prihajajo iz zaslona vtičnika, njegovih delavcev in agentov, ki uporabljajo njegova orodja.",
       "calls": "Klici Leafena",
       "reads": "Branja",
       "writes": "Pisanja",
       "delayed": "Omejeno",
       "refused": "Zavrnjeno zaradi omejitve",
       "limit": "Omejitev",
-      "limitValue": "{{callsText}} in {{writesText}} na minuto na osebo, prav toliko pa za samo aplikacijo",
+      "limitValue": "{{callsText}} in {{writesText}} na minuto za vsako osebo, prav toliko pa tudi za vtičnik samega",
       "callsCount_one": "{{count}} klic",
       "callsCount_two": "{{count}} klica",
       "callsCount_few": "{{count}} klici",
@@ -1218,12 +1248,12 @@
       "endpointPerMinute": "Zahteve na minuto na osebo",
       "endpointConcurrent": "Hkratne zahteve",
       "endpointPersonStorage": "Shramba na osebo (MiB, 0 pomeni brez lastne omejitve)",
-      "endpointLimitsNote": "Privzeto je {{perMinute}} na minuto in {{concurrent}} hkrati, aplikacija pa nima lastne omejitve shrambe; omejitev shrambe organizacije velja vedno.",
+      "endpointLimitsNote": "Privzeto {{perMinute}} na minuto in {{concurrent}} hkrati, brez lastne omejitve shranjevanja vtičnika; omejitev shranjevanja organizacije vedno velja.",
       "endpointLimitsSave": "Shrani omejitve",
       "endpointLimitsSaved": "Shranjeno.",
       "endpointLimitsFailed": "Omejitev ni bilo mogoče shraniti",
       "endpointPublic": "Odprto brez prijave",
-      "endpointPublicNote": "Aplikacija to končno točko razglasi za javno. Ko je odprta, lahko vsakdo brez prijave dostopa do aplikacije na tem naslovu; posodobitev, ki spremeni dovoljenja aplikacije, jo znova zapre.",
+      "endpointPublicNote": "Vtičnik to končno točko razglasi za javno. Ko jo odprete, lahko vsakdo doseže vtičnik na tem naslovu brez prijave; posodobitev, ki spremeni dovoljenja vtičnika, jo znova zapre.",
       "endpointPublicFailed": "Končne točke ni bilo mogoče spremeniti"
     },
     "revokedNote": "Katalog ga je preklical: {{reason}}",
@@ -1231,15 +1261,19 @@
       "open": "Nastavitve",
       "title": "Nastavitve za {{name}}",
       "meta": "Aplikacija se povezuje le na te naslove in šele, ko jih nastavite. Če vrata niso običajna, jih dodajte za dvopičjem.",
+      "meta_plugin": "Vtičnik se poveže samo s temi naslovi in šele, ko jih nastavite. Če vrata niso običajna, jih dodajte za dvopičjem.",
       "set": "Nastavljeno",
       "empty": "Ni nastavljeno – aplikacija se še ne more povezati",
+      "empty_plugin": "Ni nastavljeno — vtičnik se še ne more povezati",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Vnesite ime gostitelja ali naslov IP; če je treba, za dvopičjem dodajte vrata."
     },
     "credentials": {
       "title": "Prijavni podatki oseb",
-      "enabled": "Dovolite ljudem, da temu vtičniku dajo svoje poverilnice",
-      "meta": "Vsak svoje poverilnice vnese v oknu Leafen; vtičnik jih nikoli ne vidi. Ljudje jih lahko kadar koli odstranijo.",
+      "enabled": "Dovolite ljudem, da tej aplikaciji dajo svoje prijavne podatke",
+      "enabled_plugin": "Dovolite ljudem, da temu vtičniku dajo svoje prijavne podatke",
+      "meta": "Vsak jih vnese v oknu Leafen; aplikacija jih nikoli ne vidi. Ljudje jih lahko kadar koli odstranijo.",
+      "meta_plugin": "Vsak jih vnese v oknu Leafen; vtičnik jih nikoli ne vidi. Ljudje jih lahko kadar koli odstranijo.",
       "people_one": "{{count}} oseba je vnesla svoje",
       "people_two": "{{count}} osebi sta vnesli svoje",
       "people_few": "{{count}} osebe so vnesle svoje",
@@ -1249,16 +1283,16 @@
       "revokeConfirmDetail": "Ponovno jih bodo morali vnesti"
     },
     "data": {
-      "title": "Kaj posodobitev spremeni v podatkih aplikacije",
+      "title": "Kaj posodobitev spremeni v podatkih vtičnika",
       "add": "Doda {{name}}",
       "remove": "Premakne {{name}} v smeti",
       "kept": "{{name}}: spremenjene nastavitve se ne uporabijo – osebe so jih morda spremenile",
       "columnsAdded": "doda {{names}}",
       "columnsConverted": "pretvori {{names}}",
       "columnsRemoved": "premakne {{names}} v smeti",
-      "accept": "Kar gre v smeti, se odstrani iz podatkov aplikacije v vseh organizacijah; osebe lahko to obnovijo iz smeti. Razumem.",
+      "accept": "Kar gre v Smeti, izgine iz podatkov vtičnika v vseh organizacijah; ljudje lahko to obnovijo iz Smeti. Razumem.",
       "left": "{{name}}: ostane kot je – nova različica tega ne uporablja več",
-      "leftRows": "Vrstice, ki jih je aplikacija vstavila v {{name}}: ostanejo kot so",
+      "leftRows": "Vrstice, ki jih je vtičnik vnesel v {{name}}: ostanejo takšne, kot so",
       "behind": "{{line}} — kjer se prejšnja posodobitev ni dokončala"
     },
     "agentWords": {
@@ -1270,7 +1304,7 @@
         "description": "{{name}}: opis",
         "input": "{{name}}: vnos"
       },
-      "summary": "Povzetek aplikacije",
+      "summary": "Povzetek vtičnika",
       "instructions": "Navodila za agente",
       "resource": {
         "add": "Nov vir: {{name}}",
@@ -1336,34 +1370,40 @@
     "packageLimit": {
       "title": "Največja datoteka aplikacije"
     },
-    "dataFailure": "Priprave podatkov te aplikacije ni bilo mogoče dokončati. Nadaljevala se bo, ko bo nekdo naslednjič odprl aplikacijo. Razlog: {{reason}}",
-    "dataUpdateFailure": "Ni bilo mogoče dokončati posodobitve podatkov te aplikacije na novo različico. Postopek se nadaljuje, ko naslednjič nekdo odpre aplikacijo. Razlog: {{reason}}",
-    "personDataFailure_one": "Ni bilo mogoče dokončati priprave podatkov za eno osebo v tej aplikaciji. Postopek se nadaljuje ob naslednji uporabi aplikacije. Razlog: {{reason}}",
-    "personDataFailure_two": "Ni bilo mogoče dokončati priprave podatkov za {{count}} osebi v tej aplikaciji. Postopek se nadaljuje, ko naslednjič uporabita aplikacijo. Razlog: {{reason}}",
-    "personDataFailure_few": "Ni bilo mogoče dokončati priprave podatkov za {{count}} osebe v tej aplikaciji. Postopek se nadaljuje, ko naslednjič uporabijo aplikacijo. Razlog: {{reason}}",
-    "personDataFailure_other": "Ni bilo mogoče dokončati priprave podatkov za {{count}} oseb v tej aplikaciji. Postopek se nadaljuje, ko naslednjič uporabijo aplikacijo. Razlog: {{reason}}",
+    "dataFailure": "Ustvarjanja podatkov tega vtičnika ni bilo mogoče dokončati. Nadaljuje se, ko kdo naslednjič odpre vtičnik. Razlog: {{reason}}",
+    "dataUpdateFailure": "Posodobitve podatkov tega vtičnika na novo različico ni bilo mogoče dokončati. Nadaljuje se, ko kdo naslednjič odpre vtičnik. Razlog: {{reason}}",
+    "personDataFailure_one": "Ustvarjanja podatkov za eno osebo pri tem vtičniku ni bilo mogoče dokončati. Nadaljuje se, ko bo ta oseba naslednjič uporabila vtičnik. Razlog: {{reason}}",
+    "personDataFailure_two": "Ustvarjanja podatkov za {{count}} osebi pri tem vtičniku ni bilo mogoče dokončati. Nadaljuje se, ko vsaka od njiju naslednjič uporabi vtičnik. Razlog: {{reason}}",
+    "personDataFailure_few": "Ustvarjanja podatkov za {{count}} osebe pri tem vtičniku ni bilo mogoče dokončati. Nadaljuje se, ko vsaka od njih naslednjič uporabi vtičnik. Razlog: {{reason}}",
+    "personDataFailure_other": "Ustvarjanja podatkov za {{count}} oseb pri tem vtičniku ni bilo mogoče dokončati. Nadaljuje se, ko vsaka od njih naslednjič uporabi vtičnik. Razlog: {{reason}}",
     "policiesTitle": "Pravila aplikacij",
     "nobodyYet": "Nihče ga še ne more uporabljati.",
     "statusHint": {
       "active": "Osebe lahko uporabljajo aplikacijo.",
-      "stopped": "Tekoče delo se dokonča, nato se aplikacija ustavi.",
-      "emergency": "Tekoče delo se prekine in aplikacija se takoj ustavi."
+      "active_plugin": "Ljudje lahko uporabljajo vtičnik.",
+      "stopped": "Tekoče delo se konča, nato se vtičnik ustavi.",
+      "emergency": "Tekoče delo se prekine in vtičnik se takoj ustavi."
     },
     "rowMenu": "Več za {{name}}",
     "installedToast": "{{name}} je nameščen",
+    "installedToast_plugin": "Vtičnik {{name}} je nameščen",
     "updatedToast": "{{name}} je posodobljen na različico {{version}}",
+    "updatedToast_plugin": "Vtičnik {{name}} je posodobljen na različico {{version}}",
     "reinstalledToast": "{{name}} je znova nameščen",
+    "reinstalledToast_plugin": "Vtičnik {{name}} je znova nameščen",
     "downgradedToast": "{{name}} je vrnjen na različico {{version}}",
+    "downgradedToast_plugin": "Vtičnik {{name}} je vrnjen na različico {{version}}",
     "removedToast": "{{name}} je odstranjen.",
+    "removedToast_plugin": "Vtičnik {{name}} je odstranjen.",
     "trashedToast": "{{name}} je premaknjen v Smetnjak",
     "restoredToast": "{{name}} je obnovljen. Vklopite ga, da ga boste lahko znova uporabljali.",
     "updateTo": "Posodobi na {{version}}",
-    "removeConfirmTrash_one": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dnevu.",
-    "removeConfirmTrash_two": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh.",
-    "removeConfirmTrash_few": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh.",
-    "removeConfirmTrash_other": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh.",
+    "removeConfirmTrash_one": "Vtičnik se ustavi in premakne v Smeti. Obnovite ga lahko v {{count}} dnevu.",
+    "removeConfirmTrash_two": "Vtičnik se ustavi in premakne v Smeti. Obnovite ga lahko v {{count}} dneh.",
+    "removeConfirmTrash_few": "Vtičnik se ustavi in premakne v Smeti. Obnovite ga lahko v {{count}} dneh.",
+    "removeConfirmTrash_other": "Vtičnik se ustavi in premakne v Smeti. Obnovite ga lahko v {{count}} dneh.",
     "reachOpen": "Člani vseh organizacij (ne gostje). Lastnik ali IT skrbnik vsake organizacije jo lahko izklopi v Nastavitve → Organizacija → Vtičniki za strani.",
-    "reachChosen": "Samo organizacije, ki so jo vklopile: nameščena je bila, preden so se nove aplikacije odprle vsem organizacijam. Lastnik ali IT skrbnik organizacije jo vklopi v Nastavitve → Organizacija → Vtičniki za strani.",
+    "reachChosen": "Samo organizacije, ki so ga vklopile: nameščen je bil, preden so se novi vtičniki odprli vsem organizacijam. Lastnik organizacije ali njen skrbnik IT ga vklopi v Nastavitve → Organizacija → Vtičniki strani.",
     "kind": {
       "service-app": "Aplikacija",
       "page-plugin": "Vtičnik strani"
@@ -1402,6 +1442,7 @@
       "pausedByYou": "Zaustavljena: ne izvaja ničesar, njeni uporabniki pa vidijo, da je zaustavljena. Njeni podatki in dovoljenja za uporabo ostanejo.",
       "pausedForRefusals": "Strežnik jo je zaustavil: več kot 100-krat na minuto je bila zavrnjena deset minut zapored. Njeni podatki in dovoljenja za uporabo ostanejo.",
       "pausedRevoked": "Zaustavljena: katalog, ki mu ta strežnik zaupa, je preklical podpisni ključ ali paket te aplikacije. {{reason}}",
+      "pausedSinceRevoked": "Ustavljeno: katalog, ki mu ta strežnik zaupa, ga je že prej preklical. Ta različica ni preklicana, zato ga lahko znova vklopite.",
       "unavailable": "Podatkov te aplikacije zdaj ni mogoče uporabljati, zato aplikacija ne deluje.",
       "failedRun": "Načrtovano izvajanje ni uspelo: {{name}} · {{date}}",
       "trouble": "{{name}} v zadnjem dnevu: preskočeno {{skipped}}, neuspešno {{failed}}",
@@ -1416,9 +1457,7 @@
       "callBy": "Kdo",
       "callWhat": "Zahteva",
       "callAnswer": "Odgovor",
-      "removeAsk": "Aplikacija se odstrani skupaj z odobritvami uporabnikov. Njeni podatki ostanejo, dokler jih ne izbrišete; ob ponovni namestitvi iste aplikacije se znova prevzamejo.",
       "removedNote": "Odstranjeno {{date}} · ohranjenih {{size}} podatkov",
-      "empty": "Izbriši podatke",
       "emptyTitle": "Izbrisati preostale podatke aplikacije {{name}}?",
       "emptyAsk": "Vse, kar je ta aplikacija shranila, bo izbrisano in tega ni mogoče obnoviti.",
       "audienceLabel": "Kdo lahko uporablja {{name}}",
@@ -1540,7 +1579,8 @@
       "reviewGuests_one": "Omogoča ljudem brez računa, da po povezavi vstopijo v njene sobe, do {{count}} osebe na sobo, ko ji dovolite, da sprejema goste.",
       "reviewGuests_two": "Omogoča ljudem brez računa, da po povezavi vstopijo v njene sobe, do {{count}} osebi na sobo, ko ji dovolite, da sprejema goste.",
       "reviewGuests_few": "Omogoča ljudem brez računa, da po povezavi vstopijo v njene sobe, do {{count}} osebe na sobo, ko ji dovolite, da sprejema goste.",
-      "reviewGuests_other": "Omogoča ljudem brez računa, da po povezavi vstopijo v njene sobe, do {{count}} oseb na sobo, ko ji dovolite, da sprejema goste."
+      "reviewGuests_other": "Omogoča ljudem brez računa, da po povezavi vstopijo v njene sobe, do {{count}} oseb na sobo, ko ji dovolite, da sprejema goste.",
+      "gone": "Ta aplikacija ni nameščena na tem strežniku."
     },
     "market": {
       "title": "Dodaj aplikacijo",
@@ -1583,7 +1623,7 @@
         "mayRead": "Bere",
         "mayChange": "Bere · spreminja",
         "pluginUses": "Znotraj strani, v okviru pravic, pregledanih ob namestitvi.",
-        "license": "Odprtokodna licenca: {{license}}",
+        "license": "Licenca: {{license}}",
         "desktopOnly": "Samo računalnik",
         "reviewed": "Pregledano pri Leafenu",
         "shot_one": "{{name}} – zaslon {{count}}",
@@ -1655,17 +1695,24 @@
         "stillUnread": "Znova smo poskusili, a ga še vedno ni bilo mogoče prebrati."
       },
       "sample": "Vzorec",
+      "englishApps": "Prikaži tudi angleške aplikacije",
+      "inEnglish": "V angleščini",
       "publish": {
         "title": "Objava za druge strežnike Leafen",
         "lead": "Ta aplikacija je bila ustvarjena za ta strežnik in nameščena tukaj. Ko je na seznamu aplikacij Leafen, jo skrbniki drugih strežnikov Leafen najdejo v oknu »Dodaj aplikacijo« in jo namestijo.",
-        "openSource": "Seznam sprejema odprtokodne aplikacije, katerih kodo lahko ljudje preberejo.",
+        "openSource": "Seznam sprejema aplikacije, katerih kodo lahko ljudje preberejo, pod katero koli licenco: odprtokodno ali lastno, tudi komercialno.",
         "english": "Ime in opis aplikacije sta tudi v angleščini, z dvema ali več posnetki zaslona za vsako napravo.",
-        "reviewed": "Leafen pregleda vsako različico, preden se prikaže na seznamu.",
+        "reviewed": "Leafen vsako različico pregleda z agentom iz njenega vira, preden se prikaže na seznamu, zato mora biti njen vir javen.",
+        "copies": "Ko zaprosite za mesto na seznamu, Leafen dovolite, da aplikacijo zgradi za pregled, hrani kopije njenega paketa in posnetkov zaslona ter jih streže drugim strežnikom Leafen.",
+        "versions": "Vsaka različica na seznam pride kot pull request: prva doda vrstico aplikacije, vsaka naslednja pa spremeni samo oznako izdaje te vrstice. Če samo ustvarite izdajo ali odprete issue, se aplikacija ne uvrsti na seznam.",
         "copy": "Pripravi z agentom",
         "copyHint": "Kopira besedilo, ki ga prilepite v klepet AI agenta, ki je ustvaril aplikacijo.",
         "guide": "Kako se aplikacija uvrsti na seznam (vodnik za razvijalce)"
       }
-    }
+    },
+    "pluginsHeading": "Vtičniki strani",
+    "pluginsMeta": "Vtičniki, ki delujejo znotraj strani. Do podatkov ljudi in javnih naslovov dostopajo samo v okviru dovoljenj, ki jih odobrite.",
+    "pluginsEmpty": "Ni nameščenih vtičnikov strani"
   },
   "placeSearch": {
     "title": "Iskanje krajev",
@@ -1687,6 +1734,7 @@
     "apiKeyIdRequired": "Vnesite ID API ključa svojega ponudnika."
   },
   "tunnel": {
+    "plainAddress": "Naslov tega strežnika {{address}} je nešifriran http, zato se ne poveže s strežniki drugih organizacij: kar si strežniki pošiljajo, bi bilo mogoče prebrati na poti. Spodaj vklopite Leafenov lasten naslov https (hitri tunel ali Tailscale) in povezal se bo.",
     "configuredUnreached": "{{address}} ne doseže več tega strežnika, zato povezave, povabila in kode QR, ustvarjene s tem naslovom, ne vodijo nikamor. Spremenite LEAFEN_PUBLIC_URL v naslov, ki ga zdaj odpirate, tam, kjer se strežnik zažene (na Railwayu v Variables storitve), in ga znova objavite.",
     "title": "Dostop od zunaj",
     "meta": "Omogočite ljudem in agentom zunaj vašega omrežja (na primer ChatGPT ali Claude v spletu) dostop do tega strežnika brez domene, posredovanja vrat ali potrdila. Vklopijo ga lahko le skrbniki.",
@@ -2318,35 +2366,17 @@
     "unreachableOff": "Tu ni mogoče prebrati seznama preklicanih licenc: zunanje povezave so izklopljene ali pa ta različica ne navaja naslova zanj. Licenca velja na podlagi podpisa."
   },
   "services": {
-    "meta": "Storitve, ki jih poganja ta strežnik, ena na vrstico. Messenger, Drive in Office so za vse na strežniku vklopljeni ali izklopljeni. Vsebino posamezne storitve upravljajo njeni skrbniki v tej storitvi.",
-    "state": {
-      "running": "Deluje",
-      "other": "Ne deluje",
-      "off": "Izklopljeno"
-    },
     "people_one": "{{count}} oseba",
     "people_two": "{{count}} osebi",
     "people_few": "{{count}} osebe",
     "people_other": "{{count}} oseb",
     "storage": "Shranjeno: {{size}}",
-    "open": "Odpri",
-    "openNamed": "Odpri {{name}}",
     "readFailed": "Storitev ni bilo mogoče naložiti.",
-    "platform": "Upravljanje aplikacij",
     "switch": {
-      "named": "Stanje storitve {{name}}",
       "locked": "Nastavitev strežnika LEAFEN_SERVICES, podana ob zagonu, določa, katere storitve so vklopljene. Če jih želite spremeniti, spremenite to nastavitev in znova zaženite strežnik.",
-      "needs": "Na voljo le, ko je storitev {{needs}} vklopljena.",
       "offTitle": "Izklopiti storitev {{name}} za vse?",
-      "offBody": "Storitev {{name}} izgine za vse na strežniku: umakne se z začetnega zaslona in iz namizne aplikacije, njene strani, API, WebDAV ter orodja agenta in MCP pa se odzivajo, kot da je ni. Njeni podatki ostanejo takšni, kot so, in se vrnejo, ko jo znova vklopite.",
-      "officeFiles": "Datoteke Word, Excel in PowerPoint, priložene stranem, se odprejo v predogledu, datoteke Hangul pa se prenesejo.",
-      "driveOffice": "Z njo se izklopi tudi Office.",
       "onTitle": "Vklopiti storitev {{name}} za vse?",
-      "onBody": "Storitev {{name}} se vrne vsem na strežniku, skupaj s podatki, ki jih je hranila, medtem ko je bila izklopljena.",
-      "restartManual": "Spremeni se, ko Leafen znova zažene svoj strežnik. Nato pritisnite »Znova zaženi zdaj« ali zaprite aplikacijo in jo znova odprite.",
       "waiting": "Novo stanje storitve začne veljati ob naslednjem zagonu strežnika ali aplikacije.",
-      "turnOff": "Izklopite",
-      "turnOn": "Vklopite",
       "failed": "Stanja storitve ni bilo mogoče spremeniti."
     }
   },

@@ -16,6 +16,13 @@ import { ExpiryButton, inThirtyDays, writtenEnd } from "./Expiry";
 import { driveRoleHint, driveRoles, roleName, roles, rolesNote, type Role } from "./roles";
 import { invitedHint, useInvitationMail } from "./serverReach";
 import { isFolder, permissionFor } from "./sharing";
+import { editorKind, kinds } from "../files/editors";
+
+/** A Word, Excel or PowerPoint file keeps its comments and suggestions in it, so its viewers read them too: the original says so as one is added a viewer. */
+const holdsComments = (file: DriveFile) => {
+  const kind = editorKind(file.mimeType);
+  return kind !== null && kinds[kind].pack === "office";
+};
 
 export function AddPeople({ files, title, first, members = false, as = {}, onBack, onSettings, onCopy, onShared }: {
   files: DriveFile[]; title: string; first: Chip[]; /** Added to a shared drive itself, its top folder given. */ members?: boolean; as?: Asking;
@@ -28,6 +35,7 @@ export function AddPeople({ files, title, first, members = false, as = {}, onBac
   const [notify, setNotify] = useState(true);
   // An end given to the access being added, as the original's role menu adds it: a line under the field.
   const [ends, setEnds] = useState("");
+  const pencil = useRef<HTMLButtonElement | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -91,8 +99,9 @@ export function AddPeople({ files, title, first, members = false, as = {}, onBac
   }));
   // On a folder only a viewer's access ends, as the original says under it and makes the role a viewer's; a shared drive's members never do.
   const folders = files.some(isFolder);
-  if (!members && !ends) {
-    picks.push("separator", {
+  // Once there is one, the line is to change when: the calendar the pencil under the field opens.
+  if (!members) {
+    picks.push("separator", ends ? { label: t("share.editExpiration"), onPick: () => pencil.current?.click() } : {
       label: t("share.addExpiration"), hint: folders ? t("share.expiryViewers") : undefined,
       onPick: () => (folders && setRole("reader"), setEnds(inThirtyDays())),
     });
@@ -128,7 +137,7 @@ export function AddPeople({ files, title, first, members = false, as = {}, onBac
           <div className="share-ends">
             <Icon name="clock" size={20} />
             <span>{t("share.expires", { date: writtenEnd(ends) })}</span>
-            <ExpiryButton value={ends} onPick={setEnds} />
+            <ExpiryButton value={ends} onPick={setEnds} held={(button) => void (pencil.current = button)} />
             <button type="button" className="icon-button small" aria-label={t("share.removeExpiration")} onClick={() => setEnds("")}>
               <Icon name="trash" size={18} />
             </button>
@@ -137,6 +146,12 @@ export function AddPeople({ files, title, first, members = false, as = {}, onBac
         <Check checked={notify} label={t("share.notify")} onChange={setNotify} />
         {strangers.length > 0 && <p className="share-hint">{invitedHint(notify, mail)}</p>}
         {notify && <MessageField value={message} onChange={setMessage} />}
+        {role === "reader" && files.some(holdsComments) && (
+          <div className="share-note share-viewers" role="note">
+            <Icon name="info" size={20} />
+            <span>{t("share.viewersSeeComments")}</span>
+          </div>
+        )}
         {error && <p className="error-text" role="alert">{error}</p>}
         {files.length > 1 && (
           <div className="share-files">

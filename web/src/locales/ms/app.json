@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} telah tersedia. Leafen yang dibuka daripada imej cakera atau tempat ia dimuat turun tidak boleh mengemas kini sendiri: pindahkannya ke folder Applications dan buka semula.",
     "insideZip": "Leafen {{version}} telah dikeluarkan. Leafen yang dibuka dari dalam fail zipnya tidak boleh mengemas kini sendiri: ekstrak fail zip itu, kemudian buka Leafen dari folder yang telah diekstrak.",
     "folderLocked": "Leafen {{version}} telah tersedia. Pengguna ini tidak boleh mengubah folder tempat Leafen berada, jadi muat turun versi baharu dan gantikannya.",
+    "byHand": "Leafen {{version}} telah dikeluarkan. Dapatkannya daripada halaman muat turun dan pasang.",
+    "byHandSecurity": "Kemas kini keselamatan, Leafen {{version}}, telah dikeluarkan. Dapatkannya daripada halaman muat turun dan pasang.",
     "update": "Kemas kini",
     "serverNewer": "Pelayan ini menjalankan Leafen {{version}}. Kemas kini aplikasi untuk mengikuti ciri dan pautan baharunya.",
     "serverNewerHere": "Pelayan ini menjalankan Leafen {{version}}, lebih baharu daripada aplikasi ini. Mengemas kini aplikasi mungkin membuka alamat ini.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} ialah pelayan Leafen yang lain. Masukkan alamat baharu pelayan ini.",
         "unproven": "{{host}} tidak menunjukkan bahawa ia ialah pelayan ini, jadi tab ini tidak menghantar apa-apa ke sana. Semak alamat itu dengan pentadbir.",
         "locked": "Perubahan yang dikunci dengan frasa laluan anda pada peranti ini tidak dapat dibawa ke {{host}}. Buka kuncinya dahulu untuk membawanya, atau tekan sekali lagi untuk meneruskan tanpanya.",
-        "services": "Fail yang diubah secara luar talian dalam pelayar ini belum ada di pelayan. Fail ini kekal di alamat ini dan tidak dapat dibawa ke {{host}}. Tekan sekali lagi untuk meneruskan tanpanya.",
+        "services": "Sesuatu yang ditinggalkan dalam Messenger, Drive atau Office dalam pelayar ini belum ada di pelayan. Ia kekal di alamat ini dan tidak boleh dibawa ke {{host}}. Tekan lagi untuk meneruskan tanpanya.",
+        "servicesUnknown": "Storan pelayar ini tidak menjawab, jadi tidak dapat disemak sama ada apa-apa yang ditinggalkan di sini dalam Messenger, Drive atau Office belum ada di pelayan. Apa-apa yang seperti itu kekal di alamat ini dan tidak boleh ikut ke {{host}}. Tekan sekali lagi untuk meneruskan tanpanya.",
         "unsent": "Sebahagian perubahan tab ini belum sampai ke {{host}}. Cuba lagi; sehingga itu ia kekal dalam tab ini.",
         "failed": "Tidak dapat membuka halaman ini di {{host}}. Cuba lagi."
       }

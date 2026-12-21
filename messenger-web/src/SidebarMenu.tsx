@@ -4,13 +4,13 @@
 // inside the window. Its lines act on that row's conversation, not the open
 // one: its details and searching it, copying its name and links, starring it
 // and moving it to a section, how the reader hears of it, a person on the
-// VIP list or hidden, and leaving or closing it. Slack's summaries are its AI
-// and its split view a second pane the messenger doesn't have: neither is here.
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+// VIP list or hidden, opening it in the split view (splitView.ts), and
+// leaving or closing it. Slack's summaries are its AI, not here.
+import { useCallback, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
-import { act } from "./act";
 import { callMethod } from "./api";
+import { closeConversation, leaveConversation, starConversation } from "./channelDrawn";
 import type { Channel, Conversation, FrameProps, Group, Person } from "./Frame";
 import { MoveLines } from "./HeaderMenus";
 import { HidePerson } from "./hidePeople";
@@ -20,8 +20,9 @@ import { NotifyLines, NotifyMore, notifyChosen } from "./NotifyMenu";
 import { movePlaces } from "./SectionDialogs";
 import { peopleNames } from "./sidebar";
 import { Submenu, SubmenuRow } from "./Submenu";
-import { Catch } from "./Under";
+import { AtPointer } from "./Under";
 import { mutedNow } from "./useNotifyPrefs";
+import { openInSplit, splitKeys, useSplitOffered } from "./splitView";
 import { setVip, useVips } from "./vips";
 import type { Word } from "./words";
 
@@ -39,9 +40,6 @@ export function menuOpeners(onMenu: OnRowMenu | undefined, target: RowTarget) {
   };
 }
 
-// How far from the window's edges the menu stays (Slack's: 10px).
-const EDGE = 10;
-
 const nameOf = (target: RowTarget) =>
   target.kind === "channel" ? target.channel.name : target.kind === "group" ? target.group.name || peopleNames(target.group.people) : target.person.name;
 const conversationOf = (target: RowTarget): Conversation =>
@@ -53,6 +51,14 @@ const conversationOf = (target: RowTarget): Conversation =>
 // Whether the open conversation is the row's.
 const isOpen = (target: RowTarget, current: Conversation | null) =>
   Boolean(current) && (target.kind === "person" ? current?.kind === "dm" && current.person.id === target.person.id : current?.id === conversationOf(target).id);
+
+/** The open conversation as its row: its header's title has the same menu. */
+export function rowOf({ current, channels, groups, people }: Pick<FrameProps, "current" | "channels" | "groups" | "people">): RowTarget | null {
+  const channel = current?.kind === "channel" && current.member !== false && channels.find((one) => one.id === current.id);
+  const group = current?.kind === "group" && groups.find((one) => one.id === current.id);
+  const person = current?.kind === "dm" && people.find((one) => one.id === current.person.id);
+  return channel ? { kind: "channel", channel } : group ? { kind: "group", group } : person ? { kind: "person", person } : null;
+}
 
 /** The rows' menu: what a row calls as its menu is asked for, and the menu
  * (with the windows its lines open) to draw. */
@@ -95,19 +101,9 @@ function RowMenu(o: {
 }) {
   const { props, target, close } = o;
   const { t } = props;
-  const own = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<CSSProperties>({ left: o.at.x, top: o.at.y, right: "auto", visibility: "hidden" });
-  // At the pointer; where the room below is short, above it, and where that
-  // is short too, as low as the window takes it whole.
-  useLayoutEffect(() => {
-    const box = own.current?.getBoundingClientRect();
-    if (!box) return;
-    const bottom = window.innerHeight - EDGE;
-    const top = o.at.y + box.height <= bottom ? o.at.y : o.at.y - box.height >= EDGE ? o.at.y - box.height : Math.max(EDGE, bottom - box.height);
-    setPlace({ left: Math.max(EDGE, Math.min(o.at.x, window.innerWidth - EDGE - box.width)), top, right: "auto" });
-  }, []);
   const [sub, setSub] = useState("");
   const vips = useVips().ids;
+  const offered = useSplitOffered();
   const person = target.kind === "person" ? target.person : null;
   const app = Boolean(person?.bot);
   const me = Boolean(person?.me);
@@ -139,7 +135,7 @@ function RowMenu(o: {
   const sx = props.sections;
   const ownSections = (sx?.sections ?? []).some((one) => one.type === "standard");
   const movable = Boolean(sx) && !channel?.temporary;
-  const star = (add: boolean) => withId((id) => void act(add ? "stars.add" : "stars.remove", { channel: id }))();
+  const star = (add: boolean) => withId((id) => void starConversation(id, add))();
   const notify = props.notify;
   const pref = known ? notify?.prefs[known] : undefined;
   const setNotify = (how: "desktop" | "muted", value: string, until?: number) => withId((id) => notify?.set(id, how, value, until))();
@@ -151,13 +147,12 @@ function RowMenu(o: {
   };
   const leave = () => {
     if (isOpen(target, props.current)) return props.onLeave?.();
-    void act("conversations.leave", { channel: conversationOf(target).id });
+    void leaveConversation(conversationOf(target).id);
   };
 
   return (
     <>
-      <Catch onClose={close} />
-      <div ref={own} className="m-menu m-conversation-menu" role="menu" aria-label={label} style={place}>
+      <AtPointer at={o.at} label={label} onClose={close}>
         {holder("details", kindWord("detailsMenu", "dmDetailsMenu", "appDetailsMenu"), (
           <>
             {item(kindWord("viewChannelDetails", "viewConversationDetails", "viewAppDetails"), () =>
@@ -175,7 +170,7 @@ function RowMenu(o: {
         {movable && sx && (ownSections && known ? (
           holder("move", kindWord("starChannel", "dmMove"), (
             <MoveLines t={t} starred={starred} onStar={star} onDone={close} move={movePlaces(t, sx, known, label)} newWord={t("sectionCreateNew")}
-              removeFrom={() => movePlaces(t, sx, known, label).onMove(null)} />
+              removeFrom={() => movePlaces(t, sx, known, label).onMove(null)} onEditAll={() => broadcast({ type: "manage_sidebar" })} />
           ))
         ) : (
           <>
@@ -200,11 +195,19 @@ function RowMenu(o: {
               : item(t("hidePersonNamed", { name }), () => o.onHide(person), true)}
           </>
         )}
+        {offered && line}
+        {offered && (
+          <button type="button" role="menuitem" onClick={() => (close(), openInSplit({ kind: "place", place: conversationOf(target) }))}>
+            <I.SidePane size={16} />
+            <span>{t("openInSplit")}</span>
+            <kbd>{`${splitKeys} ${t("clickWord")}`}</kbd>
+          </button>
+        )}
         {line}
         {channel
           ? !channel.archived && item(t("leaveChannel"), leave, true)
-          : known && item(t("closeConversation"), () => void act("conversations.close", { channel: known }), true)}
-      </div>
+          : known && item(t("closeConversation"), () => void closeConversation(known), true)}
+      </AtPointer>
     </>
   );
 }

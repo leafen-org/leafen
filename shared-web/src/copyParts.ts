@@ -87,22 +87,28 @@ async function copyByEvent(entries: [string, CopyPart][]): Promise<boolean> {
   }
 }
 
+/** The pictures a clipboard is read for; a browser keeps one it was given as the first of them. */
+const pictureTypes = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"];
+
 /**
- * What the clipboard holds of the types asked, each as text (absent where it
- * holds none of that type); null where the page may not read it — the
- * browser has no clipboard here (plain http), or refuses — and the screen
- * tells the person to paste with the keys.
+ * What the clipboard holds as a paste's event brings it — words, HTML and a
+ * picture as a file —, for a screen's own Paste to hand on as its keys do;
+ * null where the page may not read it — the browser has no clipboard here
+ * (plain http), or refuses — and the screen tells the person to paste with
+ * the keys.
  */
-export async function readParts(types: string[]): Promise<Record<string, string | undefined> | null> {
+export async function readPaste(): Promise<DataTransfer | null> {
   if (typeof navigator === "undefined" || !navigator.clipboard?.read) return null;
   try {
-    const items = await navigator.clipboard.read();
-    const read: Record<string, string | undefined> = {};
-    for (const type of types) {
-      const item = items.find((one) => one.types.includes(type));
-      read[type] = item ? await (await item.getType(type)).text() : undefined;
+    const held = new DataTransfer();
+    for (const item of await navigator.clipboard.read()) {
+      for (const type of ["text/plain", "text/html"]) {
+        if (item.types.includes(type) && !held.getData(type)) held.setData(type, await (await item.getType(type)).text());
+      }
+      const picture = pictureTypes.find((type) => item.types.includes(type));
+      if (picture) held.items.add(new File([await item.getType(picture)], `image.${picture.slice("image/".length)}`, { type: picture }));
     }
-    return read;
+    return held;
   } catch {
     return null;
   }

@@ -31,6 +31,19 @@ func (w *web) conversationsInfo(ctx context.Context, call *slackapi.Call) (slack
 	if err := w.unreadOn(ctx, me, []store.Channel{channel}, []*conversationWire{&object}); err != nil {
 		return nil, err
 	}
+	// How many are in it is said where asked, as Slack's.
+	if !flag(call, "include_num_members") {
+		object.NumMembers = nil
+	}
+	// How many messages it holds, where asked: what a code channel's card
+	// says, counted whole by the server.
+	if flag(call, "include_num_messages") {
+		said, err := me.data.MessagesSaid(ctx, channel.PK)
+		if err != nil {
+			return nil, err
+		}
+		object.NumMessages = &said
+	}
 	if flag(call, "include_locale") {
 		object.Locale = slackLocale(w.service.workspaceLocale(ctx, me.data, me.workspace))
 	}
@@ -42,23 +55,24 @@ func (w *web) conversationsInfo(ctx context.Context, call *slackapi.Call) (slack
 // and unread_count_display of those that matter: all of a direct
 // message's).
 func (w *web) unreadOn(ctx context.Context, me caller, channels []store.Channel, objects []*conversationWire) error {
-	var unreads map[int64]int
+	var direct []int64
+	for _, channel := range channels {
+		if channel.Kind == "im" {
+			direct = append(direct, channel.PK)
+		}
+	}
+	if len(direct) == 0 {
+		return nil
+	}
+	unreads, err := me.data.UnreadsOf(ctx, me.user.PK, direct)
+	if err != nil {
+		return err
+	}
 	for at, channel := range channels {
-		if channel.Kind != "im" {
-			continue
+		if channel.Kind == "im" {
+			count, shown := unreads[channel.PK], unreads[channel.PK]
+			objects[at].UnreadCount, objects[at].UnreadCountDisplay = &count, &shown
 		}
-		if unreads == nil {
-			listed, err := me.data.Unreads(ctx, me.user.PK)
-			if err != nil {
-				return err
-			}
-			unreads = map[int64]int{}
-			for _, unread := range listed {
-				unreads[unread.Conversation] = unread.Count
-			}
-		}
-		count, shown := unreads[channel.PK], unreads[channel.PK]
-		objects[at].UnreadCount, objects[at].UnreadCountDisplay = &count, &shown
 	}
 	return nil
 }

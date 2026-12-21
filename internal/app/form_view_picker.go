@@ -134,7 +134,7 @@ func readFormViewPicker(event *core.RequestEvent) error {
 	for _, item := range items {
 		pageIDs = append(pageIDs, item.PageID)
 	}
-	kinds, err := loadPageNameKinds(event.App, pageIDs)
+	kinds, err := loadPageNameKinds(event.App, readerCloser(event.App, user.Id), pageIDs)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the forms.", err)
 	}

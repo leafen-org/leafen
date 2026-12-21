@@ -28,6 +28,7 @@
     "appOpen": "በመተግበሪያው ውስጥ ተከፍቷል",
     "appList": "በመተግበሪያው ውስጥ በዝርዝር ታይቷል",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "ኤጀንት",
     "mcpClient": "ኤጀንት · {{client}}",
     "share": "የማጋሪያ አገናኝ",

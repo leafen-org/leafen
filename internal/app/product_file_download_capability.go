@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -16,6 +17,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/filenames"
 )
 
 const fileDownloadCapabilityFormatVersion = 1
@@ -177,13 +180,16 @@ func showProductTextFileInline(request *http.Request, header http.Header) {
 
 // A block or property can name the same stored file differently. The
 // download name is response presentation; storage identity and ACL do not
-// depend on it. Keep the existing upload name bound and reject controls.
+// depend on it. Keep the existing upload name bound and reject controls. The
+// name a download goes by keeps what shows of it, by the rule every file name
+// is kept by (filenames.Kept), so a direction override in a link's name, or
+// in one kept before that rule, never turns a saved file's name around.
 func productFileResponseName(request *http.Request, original string) string {
 	name := strings.TrimSpace(request.URL.Query().Get("filename"))
 	if name == "" || !utf8.ValidString(name) || len([]rune(name)) > 2000 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
-		return original
+		name = original
 	}
-	return name
+	return cmp.Or(filenames.Kept(name), name)
 }
 
 func authorizeProductFileRead(

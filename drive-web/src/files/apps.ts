@@ -10,26 +10,10 @@ import { useEffect, useState } from "react";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { DriveFile } from "../api";
 import { refusalOf } from "../refusals";
+import type { App, AppList, AppMake } from "../appsWire.generated";
 
-export type AppMake = { key: string; name: string; mimeType: string; fileExtension: string };
-
-export type InstalledApp = {
-  id: string;
-  name: string;
-  shortDescription?: string;
-  authorized: boolean;
-  useByDefault: boolean;
-  productUrl: string;
-  openUrlTemplate?: string;
-  createInFolderTemplate?: string;
-  primaryMimeTypes: string[];
-  secondaryMimeTypes: string[];
-  primaryFileExtensions: string[];
-  secondaryFileExtensions: string[];
-  icons: { category: string; iconUrl: string; size: number }[];
-  leafenMakes?: AppMake[];
-  leafenSharedDrives?: boolean;
-};
+/** An installed app as the drive lists it: one installed on the server has its own page. */
+export type InstalledApp = App & Required<Pick<App, "productUrl">>;
 
 let asked: Promise<void> | null = null;
 let known: InstalledApp[] = [];
@@ -47,8 +31,8 @@ export function knowInstalledApps(): Promise<void> {
   asked ??= fetchSignedIn("/drive/v3/apps?fields=items")
     .then(async (response) => {
       if (!response.ok) return;
-      const { items } = (await response.json()) as { items: InstalledApp[] };
-      known = items.filter((app) => app.id.startsWith("app:"));
+      const { items } = (await response.json()) as Pick<AppList, "items">;
+      known = items.filter((app): app is InstalledApp => app.id.startsWith("app:"));
       for (const listener of listeners) listener();
     })
     .catch(() => undefined);

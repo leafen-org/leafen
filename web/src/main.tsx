@@ -1,6 +1,8 @@
 // Nothing of the app runs in another site's frame (packagedPageFrames.ts).
 import "@/lib/packagedPageFrames";
 import "@/lib/fetchDeadlineInstall";
+// Tab named as Tab in every engine (shared-web tabKeyNamed.ts).
+import "../../shared-web/src/tabKeyNamed";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
@@ -19,7 +21,7 @@ import { initI18n } from "@/i18n";
 import { AppLocale } from "@/lib/appLocale";
 import { startLocalBundleFreshnessWatch } from "@/lib/devBundleFreshness";
 import { FirstRunPending, LocalServerFailedError, startPackagedClient, type ServerStartState } from "@/lib/packagedClient";
-import { openKeptAccountsOnFirstStart } from "@/lib/firstStartAccounts";
+import { openKeptAccountsOnFirstStart, openSignInKeptBeyondWindow } from "@/lib/firstStartAccounts";
 import { followAgentSignIns } from "@/lib/agentCodeSignIn";
 import { followKeychainPrompt, keychainPromptShowing } from "@/lib/keychainPrompt";
 import { FirstInstall } from "@/components/firstInstall/FirstInstall";
@@ -39,6 +41,7 @@ import { watchTypingFade } from "@/lib/typingFade";
 import { startEachInputFresh } from "@/lib/inputUpdateCount";
 import { watchFocusThroughWaits } from "@/lib/focusThroughWaits";
 import { watchPressesBehindHeldTyping } from "@/lib/pressBehindHeldTyping";
+import { tellHomeGround } from "@/lib/windowTab";
 import { watchSwitchTurns } from "@/lib/switchTurns";
 import { watchWebKitPressFocus } from "@/lib/webkitPressFocus";
 import { followDesktopMenuKeys } from "@/lib/desktopMenuKeys";
@@ -50,7 +53,7 @@ import { forgetRetiredGenerationValues, takeCarriedDeviceValues } from "@/lib/br
 import { absorbSwitcherAddress } from "@/lib/switcherLists";
 import { absorbAppComputerMark } from "@/lib/appComputerMark";
 import { appWindowAccount, rememberAppWindowAccount } from "@/lib/appWindowAccount";
-import { absorbRemoteSignOutAddress, checkRemoteSignOutRequest, takeRemoteSignOutRequest } from "@/lib/remoteSignOut";
+import { absorbRemoteSignOutAddress, checkRemoteSignOutRequest, signOutAhead, takeRemoteSignOutRequest } from "@/lib/remoteSignOut";
 import { openHandedAccount } from "@/lib/serverAccounts";
 import { forwardOldPageAddress } from "@/lib/router";
 import { isQuickSearchWindow, markQuickSearchWindow, quickSearchWithoutSearch } from "@/lib/quickSearchWindow";
@@ -95,6 +98,8 @@ startLocalBundleFreshnessWatch();
 startEachInputFresh();
 // A press waits behind the words typed before it, still on their way to their place.
 watchPressesBehindHeldTyping();
+// Home goes on into this page where it is the window's own, under the row of tabs.
+tellHomeGround();
 
 const rootElement = document.getElementById("root");
 
@@ -169,7 +174,8 @@ function boot() {
   // page's storage lost them (signInsOnDisk.ts); then a sign-in carried over
   // from the server's earlier address; then the account another server's page
   // asked this one to open in, or to sign out of, becomes the one used here.
-  void signInsRead().then(takeAddressHandoff).then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
+  // A page that comes up to sign out waits for the disk's whole answer.
+  void signInsRead(signOutAhead()).then(takeAddressHandoff).then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
     const initialSession = loadSession();
     // Another server's page asking this one to sign out finds nobody signed
     // in here: nothing to end, so it goes straight back (a signed-in page
@@ -229,14 +235,14 @@ function startPackaged() {
     if (error instanceof FirstRunPending) {
       // A first start asks before anything; starting fresh here starts the
       // app's own server, and the page then finds it. One where another of
-      // the maker's apps signed in opens on those accounts instead.
+      // the maker's apps signed in opens on those accounts instead, and a
+      // later one whose window lost a sign-in the app kept opens on that.
       const render = () => root.render(<StrictMode><FirstInstall onStartHere={() => {
         started = false;
         startPackaged();
       }} /></StrictMode>);
       const ask = () => void initI18n(appWindowAccount()).then(render, render);
-      if (error.firstStart) void openKeptAccountsOnFirstStart().then((opened) => { if (!opened) ask(); }, ask);
-      else ask();
+      void (error.firstStart ? openKeptAccountsOnFirstStart() : openSignInKeptBeyondWindow()).then((opened) => { if (!opened) ask(); }, ask);
       return;
     }
     failed(error);

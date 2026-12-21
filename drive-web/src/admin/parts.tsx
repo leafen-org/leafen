@@ -81,23 +81,36 @@ export function UnitTurn({ data, row, turn }: { data: AdminData; row: UnitRow; t
   const name = unitName(data, row.unit);
   return (
     <button className="ac-turn" aria-expanded={row.opened} aria-label={t(row.opened ? "admin.units.close" : "admin.units.open", { unit: name })} onClick={() => turn(row.id)}>
-      <Icon name={row.opened ? "down" : "right"} size={16} />
+      <Icon name={row.opened ? "drop" : "submenu"} size={20} />
     </button>
   );
 }
 
-/** The units as a tree to choose one from, a dot beside those `marked` says hold a setting of their own. */
-export function UnitTree({ data, current, choose, marked }: { data: AdminData; current: string | null; choose: (id: string) => void; marked?: (id: string) => boolean }) {
+/**
+ * The units as a tree to choose one from — or, with `many`, several, each turned on and off —, found by a few letters in
+ * the original's round search box; a dot beside those `marked` says hold a setting of their own.
+ */
+export function UnitTree({ data, current, choose, marked, many, under }: {
+  data: AdminData; current: string | null; choose: (id: string) => void; marked?: (id: string) => boolean; many?: string[];
+  /** What stands between the search box and the units: the shared drives page's single or multi select. */
+  under?: ReactNode;
+}) {
   const [text, setText] = useState("");
   const [rows, turn] = useUnitRows(data, current ?? "", text);
+  const on = (id: string) => (many ? many.includes(id) : id === current);
   return (
     <div className="ac-tree">
-      <input className="ac-line-search" type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("admin.units.search")} aria-label={t("admin.units.search")} />
+      <label className="ac-pill-search">
+        <Icon name="search" size={20} />
+        <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("admin.units.search")} aria-label={t("admin.units.search")} />
+      </label>
+      {under}
       {text && rows.length === 0 && <p className="muted small">{t("admin.units.none")}</p>}
       {rows.map((row) => (
-        <span key={row.id} className={`ac-unit-row${row.id === current ? " current" : ""}`} style={{ paddingInlineStart: row.depth * 20 }}>
+        <span key={row.id} className={`ac-unit-row${on(row.id) ? " current" : ""}`} style={{ paddingInlineStart: row.depth * 20 }}>
           <UnitTurn data={data} row={row} turn={turn} />
-          <button className="ac-unit" aria-current={row.id === current} title={row.unit.orgUnitPath} onClick={() => choose(row.id)}>
+          <button className="ac-unit" aria-current={!many && on(row.id)} aria-pressed={many ? on(row.id) : undefined} title={row.unit.orgUnitPath}
+            onClick={() => choose(row.id)}>
             {unitName(data, row.unit)}
             {row.path && row.path !== "/" && <span className="muted small"><br />{row.path}</span>}
           </button>

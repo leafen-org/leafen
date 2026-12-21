@@ -215,7 +215,7 @@ func (l *line) next() []byte {
 
 // write sends what waits, until the line closes or its person may no longer
 // stay.
-func (l *line) write(mayStay func() bool) {
+func (l *line) write(mayStay func() bool, asked <-chan struct{}) {
 	defer l.end()
 	ping, check := time.NewTicker(pingEvery), time.NewTicker(30*time.Second)
 	defer ping.Stop()
@@ -235,6 +235,10 @@ func (l *line) write(mayStay func() bool) {
 				return
 			}
 		case <-check.C:
+			if !mayStay() {
+				return
+			}
+		case <-asked:
 			if !mayStay() {
 				return
 			}

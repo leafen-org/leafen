@@ -11,14 +11,16 @@ import (
 // The administrators' log, as Google's Admin SDK Reports API answers an
 // administrator's activity (activities.list for the application admin): who
 // changed what in the admin console, the newest first. It is the server's
-// administrator's alone, and nothing here changes or deletes it.
+// administrator's alone, and nothing here changes or deletes it. It answers
+// in the records of the drive's log (contracts/drive-log-wire.json), whose
+// other applications the drive answers.
 
 // listActivities answers activities.list: everyone's, or with a userKey one
 // person's, narrowed by eventName, startTime and endTime, and, beside
 // Google's, by query, a text in what the events name.
 func (api *API) listActivities(response http.ResponseWriter, request *http.Request) {
 	ctx, query := request.Context(), request.URL.Query()
-	if request.PathValue("application") != "admin" {
+	if request.PathValue("applicationName") != "admin" {
 		writeError(response, http.StatusNotFound, "notFound", "Resource Not Found: applicationName")
 		return
 	}
@@ -69,17 +71,37 @@ func (api *API) listActivities(response http.ResponseWriter, request *http.Reque
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "admin#reports#activities"}
+	answer := logActivitiesWire{Items: []logActivityWire{}, Kind: "admin#reports#activities"}
 	if len(events) > size {
 		events = events[:size]
-		answer["nextPageToken"] = strconv.FormatInt(events[size-1].ID, 10)
+		answer.NextPageToken = strconv.FormatInt(events[size-1].ID, 10)
 	}
-	items := []map[string]any{}
 	for _, event := range events {
-		items = append(items, map[string]any{"kind": "admin#reports#activity",
-			"id":    map[string]any{"time": event.Time, "uniqueQualifier": strconv.FormatInt(event.ID, 10), "applicationName": "admin", "customerId": organization.ID},
-			"actor": map[string]any{"callerType": event.Caller, "email": event.ActorEmail, "profileId": event.ActorID, "displayName": event.ActorName}, "events": event.Acts})
+		answer.Items = append(answer.Items, logActivityWire{
+			Actor:  logActorWire{CallerType: event.Caller, DisplayName: event.ActorName, Email: event.ActorEmail, ProfileID: event.ActorID},
+			Events: acted(event.Acts),
+			ID:     logActivityIDWire{ApplicationName: "admin", CustomerID: organization.ID, Time: event.Time, UniqueQualifier: strconv.FormatInt(event.ID, 10)},
+			Kind:   "admin#reports#activity"})
 	}
-	answer["items"] = items
 	writeJSON(response, http.StatusOK, answer)
+}
+
+// acted are an event's acts as the log's events, each as it is kept: none, or
+// no parameters, where it keeps none.
+func acted(acts []directory.Act) []logEventWire {
+	if acts == nil {
+		return nil
+	}
+	events := make([]logEventWire, 0, len(acts))
+	for _, act := range acts {
+		event := logEventWire{Type: act.Type, Name: act.Name}
+		if act.Parameters != nil {
+			event.Parameters = make([]logParameterWire, 0, len(act.Parameters))
+			for _, parameter := range act.Parameters {
+				event.Parameters = append(event.Parameters, logParameterWire{Name: parameter.Name, Value: parameter.Value})
+			}
+		}
+		events = append(events, event)
+	}
+	return events
 }

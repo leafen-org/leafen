@@ -2,6 +2,7 @@
 // 25 days with how many changes each had, opened to the changes one by one;
 // a day or a change picked draws the line the drive goes back to, all above
 // it covered as what will be undone.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { openPlace } from "../shell/openPlace";
 import { useEffect, useMemo, useState } from "react";
 import { api, type Change } from "../api";
@@ -122,11 +123,11 @@ function Changes({ day, cut, onCut }: { day: Day; cut: string | null; onCut: (ti
               <span className="rewind-file">
                 <KindIcon kind={kindOf(change.file.mimeType)} size={16} />
                 <span className="file-name">
-                  {t("rewind.change", { file: change.file.name, who: change.user.me ? t("activity.you") : t("activity.someone", { name: change.user.displayName || change.user.emailAddress }) })}
+                  {t("rewind.change", { file: fileNameInLine(change.file.name), who: change.user.me ? t("activity.you") : t("activity.someone", { name: change.user.displayName || change.user.emailAddress }) })}
                 </span>
               </span>
             </button>
-            <button className="icon-button small" aria-label={t("rewind.preview", { name: change.file.name })} onClick={() => openPlace(`/drive/file/d/${change.file.id}/view`)}>
+            <button className="icon-button small" aria-label={t("rewind.preview", { name: fileNameInLine(change.file.name) })} onClick={() => openPlace(`/drive/file/d/${change.file.id}/view`)}>
               <Icon name="eye" size={18} />
             </button>
           </div>

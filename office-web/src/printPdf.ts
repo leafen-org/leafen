@@ -4,8 +4,17 @@
 /** How long the frame stays for the print window, which tells no one when it closed. */
 const stay = 10 * 60_000;
 
+/** Leafen's app on Linux prints a PDF downloaded under this name itself: its WebKit shows a PDF but prints no frame of one. */
+const printedByApp = "leafen-print.pdf";
+
 export function printPdf(bytes: Uint8Array): void {
   const address = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+  if (document.documentElement.hasAttribute("data-leafen-app-window") && /Linux/u.test(navigator.userAgent)) {
+    const link = Object.assign(document.createElement("a"), { href: address, download: printedByApp });
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(address), stay);
+    return;
+  }
   const frame = document.createElement("iframe");
   frame.style.cssText = "position: fixed; width: 0; height: 0; border: 0; visibility: hidden;";
   // The frame prints without being given the keys: they stay in the document, where the next one goes once the window

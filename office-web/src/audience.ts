@@ -4,12 +4,13 @@
 // sessions that were. A page with no sign-in is told apart by a key it makes
 // once and keeps.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type {
+  AudienceQuestion, AudienceQuestionAsked, AudienceSession, AudienceSessionChange, AudienceSessionList, AudienceSessionStart, AudienceVote,
+} from "./audienceWire.generated";
+import type { ErrorBody } from "./errorsWire.generated";
 
-export type Question = { id: string; text: string; askedBy: string; createdTime: string; likes: number; dislikes: number; myVote: number; mine: boolean; presented: boolean };
-export type Session = {
-  id: string; code: string; link: string; audience: "anyone" | "organization"; accepting: boolean; ended: boolean; startedTime: string; endedTime: string;
-  title: string; presenter: string; mine: boolean; questions: Question[];
-};
+export type Question = AudienceQuestion;
+export type Session = AudienceSession;
 export type Refused = { refused: true; status: number; reason?: string };
 
 const keyKept = "leafen:office:audience-key";
@@ -30,7 +31,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T | Refuse
   const answer = await fetchSignedIn(path, { ...init, headers }).catch(() => null);
   if (!answer) return { refused: true, status: 0 };
   if (!answer.ok) {
-    const said = (await answer.json().catch(() => null)) as { error?: { errors?: { reason?: string }[] } } | null;
+    const said = (await answer.json().catch(() => null)) as { error?: Partial<ErrorBody> } | null;
     return { refused: true, status: answer.status, reason: said?.error?.errors?.[0]?.reason };
   }
   return (await answer.json()) as T;
@@ -41,15 +42,16 @@ export const refused = (answer: unknown): answer is Refused => Boolean((answer a
 const files = (fileId: string) => `/drive/v3/files/${encodeURIComponent(fileId)}/audienceSessions`;
 const codes = (code: string) => `/drive/v3/audience/${encodeURIComponent(code)}`;
 
-export const startSession = (fileId: string, audience: Session["audience"]) => call<Session>(files(fileId), { method: "POST", body: JSON.stringify({ audience }) });
-export const sessionsOf = (fileId: string) => call<{ sessions: Session[] }>(files(fileId));
-export const changeSession = (fileId: string, id: string, change: { accepting?: boolean; presented?: string; ended?: boolean }) =>
+export const startSession = (fileId: string, audience: Session["audience"]) =>
+  call<Session>(files(fileId), { method: "POST", body: JSON.stringify({ audience } satisfies AudienceSessionStart) });
+export const sessionsOf = (fileId: string) => call<AudienceSessionList>(files(fileId));
+export const changeSession = (fileId: string, id: string, change: AudienceSessionChange) =>
   call<Session>(`${files(fileId)}/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(change) });
 export const sessionAt = (code: string) => call<Session>(codes(code));
 export const ask = (code: string, text: string, anonymous: boolean) =>
-  call<Session>(`${codes(code)}/questions`, { method: "POST", body: JSON.stringify({ text, anonymous }) });
-export const vote = (code: string, question: string, value: -1 | 0 | 1) =>
-  call<Session>(`${codes(code)}/questions/${encodeURIComponent(question)}/vote`, { method: "POST", body: JSON.stringify({ value }) });
+  call<Session>(`${codes(code)}/questions`, { method: "POST", body: JSON.stringify({ text, anonymous } satisfies AudienceQuestionAsked) });
+export const vote = (code: string, question: string, value: AudienceVote["value"]) =>
+  call<Session>(`${codes(code)}/questions/${encodeURIComponent(question)}/vote`, { method: "POST", body: JSON.stringify({ value } satisfies AudienceVote) });
 
 /** What a presentation's editor and its presenter view tell each other, by its file. */
 export const presenting = (fileId: string) => new BroadcastChannel(`leafen-presenting-${fileId}`);

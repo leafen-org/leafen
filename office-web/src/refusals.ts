@@ -5,6 +5,7 @@
 // only that it couldn't be done, its English the log having only what kind it is and where (shared-web failureLog).
 import { logFailure } from "@leafen/shared-web/failureLog";
 import { t, type MessageKey } from "./i18n";
+import type { ErrorBody } from "./errorsWire.generated";
 
 /** A refusal the drive answered: its status, its reason, and its English for a log. */
 export class Refusal extends Error {
@@ -52,6 +53,9 @@ const byReason: Record<string, MessageKey> = {
   revisionKeepForeverLimitReached: "refused.keptVersions",
   cannotDeleteHeadRevision: "refused.lastVersion",
   publishOutNotPermitted: "refused.publishOut",
+  publishedUnshown: "refused.publishedUnshown",
+  publishedNothing: "refused.publishedNothing",
+  publishedPending: "refused.publishedPending",
   sensitiveContentBlocked: "refused.sensitive",
   sharingNotSupported: "refused.sharing",
   backendError: "refused.server",
@@ -65,7 +69,7 @@ const byStatus: Record<number, MessageKey> = {
 
 /** The refusal an answer that isn't ok is; `doing` says for a log what was asked. */
 export async function refusalOf(response: Response, doing = ""): Promise<Refusal> {
-  const body = (await response.json().catch(() => null)) as { error?: { message?: string; errors?: { reason?: string }[] } } | null;
+  const body = (await response.json().catch(() => null)) as { error?: Partial<ErrorBody> } | null;
   const english = body?.error?.message ?? response.statusText;
   return new Refusal(response.status, body?.error?.errors?.[0]?.reason ?? "", doing ? `${doing}: ${english}` : english);
 }

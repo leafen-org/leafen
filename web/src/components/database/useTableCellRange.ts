@@ -66,12 +66,14 @@ export function useTableCellRange(options: {
   }, [lines, moved]); // eslint-disable-line react-hooks/exhaustive-deps
   // Within the lines of its part as they are now: a paste's rows still to come, or taken back by ⌘Z, are no lines of it.
   const cells = useMemo(() => range && rangeCells(range, lines, columnsKey.split("\n"), latest.current.part), [range, lines, columnsKey]);
+  // Its rows, where others stand among them, by their places: each cell drawn asks, and walked them all.
+  const scattered = useMemo(() => cells && !cells.whole ? new Set(cells.rows) : null, [cells]);
 
   const make = (anchor: CellPoint, focus: CellPoint) => setRange(rangeOf(anchor, focus, latest.current.lines, latest.current.columns));
 
   function inRange(row: number, column: number) {
     return Boolean(cells && column >= cells.left && column <= cells.right && row >= cells.rows[0] && row <= cells.rows[cells.rows.length - 1]
-      && (cells.whole || cells.rows.includes(row)));
+      && (!scattered || scattered.has(row)));
   }
 
   /** Handles a key on a chosen cell; true when the range took it. */

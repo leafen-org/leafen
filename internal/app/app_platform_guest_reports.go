@@ -149,10 +149,16 @@ func loadAppGuestReports(app core.App, installID string, after timeIDCursor) ([]
 	return reports, next, nil
 }
 
-// pruneAppGuestReports lets blocks go with their links and reports after 90
-// days, each table read outside the write lock (retire_rows_window.go).
+// pruneAppGuestReports lets a link go once it ran out, as the app platform's
+// do, blocks go with their links, and reports after 90 days, each table read
+// outside the write lock (retire_rows_window.go).
 func pruneAppGuestReports(app core.App, now time.Time) error {
 	if err := retireAllBoundRows(app, "leafen_app_guest_blocks", appGuestBlockGoneSQL, dbx.Params{"now": now.UnixMilli()}); err != nil {
+		return err
+	}
+	if err := retireAllBoundRows(app, "leafen_app_guest_links", func(alias string) string {
+		return alias + `.[[expires_at]] <= {:now}`
+	}, dbx.Params{"now": now.UnixMilli()}); err != nil {
 		return err
 	}
 	return retireAllBoundRows(app, "leafen_app_guest_reports", func(alias string) string {

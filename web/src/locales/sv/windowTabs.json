@@ -1,0 +1,47 @@
+{
+  "tabs": "Flikar",
+  "home": "Hem",
+  "newTab": "Ny flik",
+  "allTabs": "Alla flikar",
+  "find": "Sök efter flik",
+  "noneFound": "Ingen flik matchar",
+  "pin": "Fäst",
+  "unpin": "Lossa",
+  "duplicate": "Duplicera",
+  "openOnWeb": "Öppna på webben",
+  "close": "Stäng",
+  "closeOthers": "Stäng alla andra flikar",
+  "reopen": "Öppna stängd flik igen",
+  "closeName": "Stäng {{name}}",
+  "menuOf": "Meny för fliken {{name}}",
+  "pinnedName": "{{name}}, fäst",
+  "saving": "Sparar",
+  "unread_one": "{{count}} oläst",
+  "unread_other": "{{count}} olästa",
+  "offline": "Offline · Det du skrev finns på den här datorn",
+  "failed": "Det går inte att ansluta till servern",
+  "again": "Försök igen",
+  "asks": {
+    "keep": "Behåll den öppen",
+    "call": {
+      "title": "Du är i ett samtal",
+      "detail": "Stänger du fliken avslutas samtalet.",
+      "close": "Avsluta och stäng"
+    },
+    "upload": {
+      "title": "Filer laddas fortfarande upp",
+      "detail": "Resten laddas inte upp.",
+      "close": "Stoppa och stäng"
+    },
+    "unsaved": {
+      "title": "Något här är inte sparat",
+      "detail": "Det går förlorat om du stänger fliken.",
+      "close": "Kasta och stäng"
+    },
+    "ending": {
+      "title": "Något här är inte sparat",
+      "detail": "Det går förlorat om du avslutar appen.",
+      "close": "Kasta och avsluta"
+    }
+  }
+}

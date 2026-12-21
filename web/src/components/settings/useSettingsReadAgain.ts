@@ -17,7 +17,7 @@ import type { WorkspaceSettingsAccess } from "./WorkspaceSettingsPage";
 // search, a new account's form) keeps the section as it is. Remote access
 // follows in place, and the sections the window's server settings draw take
 // them as they are read again (useAdministratorAccess.ts).
-const SERVER_SECTIONS_READ_AGAIN = new Set(["server-data", "server-standby", "server-restore", "server-users", "server-services", "server-apps", "server-audit"]);
+const SERVER_SECTIONS_READ_AGAIN = new Set(["server-data", "server-standby", "server-restore", "server-users", "server-apps", "server-audit"]);
 
 /**
  * The settings window's section read again once the server answers after a

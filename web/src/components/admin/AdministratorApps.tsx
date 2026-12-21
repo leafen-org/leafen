@@ -30,11 +30,7 @@ import { AppRemovalDialog } from "./AppRemovalDialog";
 import { AppRowIcon } from "./AppRowIcon";
 import { AppDataFailureNotes } from "./AppDataFailureNotes";
 import { AppMarket } from "@/components/appMarket/AppMarket";
-import type { MarketKind } from "@/components/appMarket/appMarketModel";
-import type { AppsTab } from "./AdministratorAppsTabs";
 import { AdministratorAppPolicies } from "./AdministratorAppPolicies";
-import { PlatformAppRows, type PlatformRowsRead } from "./PlatformAppRows";
-import { usePlatformAppInstall } from "./usePlatformAppInstall";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { AppGuestsDialog } from "./AppGuestsDialog";
 import { AdministratorAppsListEnd } from "./AdministratorAppsListEnd";
@@ -49,30 +45,31 @@ import pageStyles from "./AdministratorSettingsPage.module.css";
 import styles from "./AdministratorApps.module.css";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
 import { displayDate } from "@/lib/displayDate";
-import { serverBeforePlatform } from "@/lib/earlierServer";
 import { AppSelect } from "@/components/AppSelect";
 import { AppRowMenu } from "./AppRowMenu";
 import { pushRoute } from "@/lib/router";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 
-/** The market an address opens over the page — of the apps on the app platform or of the page plugins —, none where it names an app's row. */
-function marketAt(tab: AppsTab | undefined, row: string | undefined): MarketKind | "" {
-  return row ? "" : tab === "browse" ? "service-app" : tab === "plugins" ? "page-plugin" : "";
-}
-
 /**
- * Server admin › Apps, the server's one list of the apps installed here of
- * both kinds — apps on the app platform and page plugins — for its
- * administrators: each with who made it, how far it is trusted, whether it
- * runs and whom it reaches (AppReach; the platform's apps in
- * PlatformAppRows), its secrets, and under them the server's rules for apps
- * (AdministratorAppPolicies). "앱 추가" opens the app market over the page
- * (AppMarket), as an address naming its former Browse does, and "플러그인
- * 추가" the same market of the page plugins — which an organization's
- * settings browse too, but a server's administrator installs them, and may
- * administer no organization; a link naming an app's row lands on it.
+ * The page plugins installed on the server, under the apps in "앱 관리" ›
+ * "설치됨" (ManageApps), for its administrators: each with who made it, how
+ * far it is trusted, whether it runs and whom it reaches (AppReach), its
+ * secrets, and under them the server's rules for apps of both kinds
+ * (AdministratorAppPolicies). "플러그인 추가" opens the market of the page
+ * plugins over the screen (AppMarket), as an address asking for it does
+ * (`market`) — an organization's settings browse it too, but a server's
+ * administrator installs them, and may administer no organization; a link
+ * naming a plugin's row lands on it.
  */
-export function AdministratorApps({ session, appInstall, appRow, appTab }: { session: Session; appInstall?: string; appRow?: string; appTab?: AppsTab }) {
+export function AdministratorApps({ session, appInstall, appRow, market: marketAsked = false }: {
+  session: Session;
+  /** A catalog's plugin whose review opens, as a link names it ("<catalog>/<id>"). */
+  appInstall?: string;
+  /** A plugin whose row it comes to, by its id or slug. */
+  appRow?: string;
+  /** Opens on the market of the page plugins. */
+  market?: boolean;
+}) {
   const { t, i18n } = useTranslation("serverConsole");
   const [installs, setInstalls] = useState<AppInstall[]>([]);
   // "사용할 사람 정하기" on the apps page lands on its app's row, its "who can
@@ -103,7 +100,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
   // nothing, and a refusal showed under the whole list).
   const toast = useOptionalProductToast();
   const sayFailed = (failure: unknown) => {
-    const message = settingsErrorMessage(failure, t("apps.changeFailed"));
+    const message = settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" }));
     setError(message);
     toast?.notify(message, "error");
   };
@@ -114,12 +111,9 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
   const [jobsFor, setJobsFor] = useState<AppInstall | null>(null);
   const [usageFor, setUsageFor] = useState<AppInstall | null>(null);
   const [guestsFor, setGuestsFor] = useState<AppInstall | null>(null);
-  const [market, setMarket] = useState<MarketKind | "">(() => marketAt(appTab, appRow));
-  // The app platform's rows: how their read stands, and another turn of it.
-  const [platformRead, setPlatformRead] = useState<PlatformRowsRead>({ rows: 0, reading: true, failed: "" }), [platformTurn, setPlatformTurn] = useState(0);
-  const [platformRow, setPlatformRow] = useState(appRow ? { slug: appRow, turn: 0 } : undefined);
-  useEffect(() => { if (appTab || appRow) setMarket(marketAt(appTab, appRow)); if (appRow) setPlatformRow({ slug: appRow, turn: 0 }); }, [appTab, appRow]);
-  const addRef = useRef<HTMLButtonElement>(null), reviewOpener = useRef<HTMLElement | null>(null);
+  const [market, setMarket] = useState(marketAsked && !appRow);
+  useEffect(() => { if (marketAsked) setMarket(!appRow); }, [appRow, marketAsked]);
+  const reviewOpener = useRef<HTMLElement | null>(null);
 
   // A change saved while a reading of the list was on its way wins over it:
   // the list reread when installing changed the session came back after the
@@ -138,7 +132,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
       // A newer version shows on the app's row; only opening Browse apps said so.
       void listAppCatalogs(session).then((browse) => setUpdates(browse.apps.filter((app) => app.installedVersion && !app.revoked)), () => undefined);
     } catch (failure) {
-      setReadFailed(settingsErrorMessage(failure, t("apps.readFailed")));
+      setReadFailed(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" })));
     } finally {
       setLoading(false);
     }
@@ -178,7 +172,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
       replace(installed);
       announceAppsChanged();
       setReview(null);
-      toast?.notify(t(installedLine(review.installed ? review.installed.change || "update" : undefined), { name: appText(installed.name, i18n.language),
+      toast?.notify(t(installedLine(review.installed ? review.installed.change || "update" : undefined), { context: "plugin", name: appText(installed.name, i18n.language),
         version: installed.version }), "success");
       // What the app needs before it works — its secrets and the addresses the
       // administrator sets — right after installing; an update asks only for
@@ -198,7 +192,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
         if (setUp) setSecretsFor(installed);
       });
     } catch (failure) {
-      setReviewError(appPackageRefusal(failure, t, t("apps.changeFailed")));
+      setReviewError(appPackageRefusal(failure, t, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -228,7 +222,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
     try {
       preview = await readAppRemoval(session, install.installId);
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
       return;
     }
     // A workspace the app made and nothing went into has nothing to decide about.
@@ -239,11 +233,11 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
     }
     const name = appText(install.name, i18n.language);
     const confirmed = await confirmAction({
-      message: t("apps.removeConfirmTitle", { name }),
+      message: t("apps.removeConfirmTitle", { context: "plugin", name }),
       detail: preview.workspaces.length ? t("apps.removeConfirmTrash", { count: preview.keepDays, days: preview.keepDays }) : t("apps.removeConfirmBody"), confirmLabel: t("apps.remove"), danger: true,
     });
     if (confirmed && preview.workspaces.length) await confirmRemoval("trash", install);
-    else if (confirmed) await change(() => removeInstalledApp(session, install.installId), install.installId, t("apps.removedToast", { name }));
+    else if (confirmed) await change(() => removeInstalledApp(session, install.installId), install.installId, t("apps.removedToast", { context: "plugin", name }));
   }
 
   async function confirmRemoval(mode: "trash" | "keep", target = removal?.install) {
@@ -255,9 +249,9 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
       await removeInstalledApp(session, target.installId, mode);
       announceAppsChanged();
       setRemoval(null);
-      toast?.notify(t(mode === "trash" ? "apps.trashedToast" : "apps.removedToast", { name }), "success");
+      toast?.notify(t(mode === "trash" ? "apps.trashedToast" : "apps.removedToast", { context: "plugin", name }), "success");
     } catch (failure) {
-      setRemovalError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setRemovalError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
       // Focus goes to what the removal left: the row's way back.
@@ -289,26 +283,15 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
 
 
   const [choosing, setChoosing] = useState<{ install: AppInstall; tenancy: AppTenancy } | null>(null);
-  // An app on the app platform installed lands on its row in Installed, as a page plugin does.
-  const platformInstall = usePlatformAppInstall(session, {
-    installed: (slug, name, version, change) => {
-      void load();
-      setPlatformRow({ slug, turn: Date.now() });
-      toast?.notify(t(installedLine(change), { name, version }), "success");
-    },
-  });
   // Back from the market the page reads its list again: an app installed there, or a catalog trusted there that revoked a version here.
-  const closeMarket = () => { setMarket(""); void load(); };
+  const closeMarket = () => { setMarket(false); void load(); };
   return (
-    <section className={pageStyles.section} aria-label={t("apps.title")} data-administrator-apps>
-      {/* The page's own title names it: what it is for, beside "앱 추가". */}
+    <section className={pageStyles.section} aria-label={t("apps.pluginsHeading")} data-administrator-apps>
       <div className={pageStyles.sectionHeader}>
-        <div className={pageStyles.organizationMeta}>{t("apps.meta")}</div>
+        <div className={pageStyles.organizationMeta}>{t("apps.pluginsMeta")}</div>
         <div className={pageStyles.sectionActions}>
           <button type="button" className={`${pageStyles.secondaryButton} ${styles.headerButton}`} aria-haspopup="dialog" data-plugin-add
-            onClick={() => setMarket("page-plugin")}>{t("apps.market.pluginsTitle")}</button>
-          {serverBeforePlatform() ? null : <button ref={addRef} type="button" className={`${pageStyles.primaryButton} ${styles.headerButton}`} data-app-add
-            onClick={() => setMarket("service-app")}>{t("apps.market.title")}</button>}
+            onClick={() => setMarket(true)}>{t("apps.market.pluginsTitle")}</button>
         </div>
       </div>
       <div data-app-installed>
@@ -332,7 +315,9 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
                 ) : null}
                 <AppDataFailureNotes install={install} />
                 {!install.removedAt && (install.status === "stopped" || install.status === "emergency") ? (
-                  <span className={styles.trashNote} data-app-stopped-note>{t(`apps.statusNote.${install.status}`)}</span>
+                  // One revoked before stays off with its new version until it is turned on here, as an app of the platform does.
+                  install.pausedReason === "revoked" ? <span className={styles.trashNote} data-app-since-revoked>{t("apps.platform.pausedSinceRevoked")}</span>
+                    : <span className={styles.trashNote} data-app-stopped-note>{t(`apps.statusNote.${install.status}`)}</span>
                 ) : null}
                 {install.status === "revoked" ? (
                   <span className={styles.trashNote} data-app-revoked>{t("apps.revokedNote", { reason: install.revokedReason || "—" })}</span>
@@ -357,7 +342,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
                   aria-label={t("apps.statusLabel", { name })} menuWidth={280} menuAlign="end" data-app-status
                   onChange={(event) => void change(() => setInstalledAppStatus(session, install.installId,
                     event.target.value as "active" | "stopped" | "emergency"))}>
-                  <option value="active" data-description={t("apps.statusHint.active")}>{t("apps.status.active")}</option>
+                  <option value="active" data-description={t("apps.statusHint.active", { context: "plugin" })}>{t("apps.status.active")}</option>
                   <option value="stopped" data-description={t("apps.statusHint.stopped")}>{t("apps.status.stopped")}</option>
                   <option value="emergency" data-description={t("apps.statusHint.emergency")}>{t("apps.status.emergency")}</option>
                 </AppSelect>
@@ -381,15 +366,9 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
             </div>
           );
         })}
-        <PlatformAppRows session={session} rowAsked={platformRow} catalog={updates} busy={busy} readTurn={platformTurn}
-          onRead={setPlatformRead} onFailed={(message) => { setError(message); toast?.notify(message, "error"); }}
-          onUpdate={platformInstall.fromCatalog}
-          onCheckGitHub={(app) => platformInstall.fromGitHub({ app: app.slug }, { name: app.name, detail: app.source?.repo,
-            upToDate: (version) => toast?.notify(t("apps.platform.upToDate", { name: app.name, version }), "success") })} />
       </div>
-      <AdministratorAppsListEnd readFailed={readFailed || platformRead.failed} loading={loading || platformRead.reading}
-        onReadAgain={() => { if (readFailed) { setReadFailed(""); void load(); } if (platformRead.failed) setPlatformTurn((turn) => turn + 1); }}
-        empty={!installs.length && !platformRead.rows} error={error} />
+      <AdministratorAppsListEnd readFailed={readFailed} loading={loading} onReadAgain={() => { setReadFailed(""); void load(); }}
+        empty={!installs.length} error={error} />
       <AdministratorAppPolicies session={session} settings={settings} tenancies={tenancies} busy={busy} loading={loading}
         hidden={(loading || Boolean(readFailed)) && !installs.length} saveSettings={(next) => void saveSettings(next)} setTenancies={setTenancies}
         />
@@ -411,7 +390,6 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
         <AppJobsDialog session={session} installId={jobsFor.installId} name={appText(jobsFor.name, i18n.language)}
           onClose={() => setJobsFor(null)} />
       ) : null}
-      {platformInstall.dialog}
       {guestsFor ? (
         <AppGuestsDialog session={session} installId={guestsFor.installId} name={appText(guestsFor.name, i18n.language)}
           onClose={() => setGuestsFor(null)} />
@@ -428,7 +406,7 @@ export function AdministratorApps({ session, appInstall, appRow, appTab }: { ses
           onReadAgain={packages.again}
           returnFocusRef={reviewOpener} onClose={() => { packages.stop(); setReview(null); }} />
       ) : null}
-      {market ? <AppMarket session={session} kind={market} back={t("apps.title")} onClose={closeMarket} open={pushRoute} onInstalledApps={() => undefined} /> : null}
+      {market ? <AppMarket session={session} kind="page-plugin" back={t("apps.title")} onClose={closeMarket} open={pushRoute} onInstalledApps={() => undefined} /> : null}
     </section>
   );
 }

@@ -22,14 +22,19 @@ func recordWorkspaceDatabaseActivities(app core.App, page *core.Record, version 
 			source = now.Source
 		}
 		// A view's or a property's line names its database (workspaceActivityMetadata.DatabaseName).
-		databaseName := ""
+		databaseName, nameSpans := "", []string{}
 		if source != nil {
-			databaseName = source.Title
-		} else if was.Source != nil {
-			databaseName = was.Source.Title
+			databaseName, nameSpans = source.Title, append(nameSpans, source.TitleSpans)
 		}
+		if was.Source != nil {
+			nameSpans = append(nameSpans, was.Source.TitleSpans)
+			if source == nil {
+				databaseName = was.Source.Title
+			}
+		}
+		mentions := workspaceActivityNameMentions(nameSpans...)
 		write := func(entity, id, action, name, previousName, kind string) error {
-			metadata := workspaceActivityMetadata{OperationJobID: jobID, Name: name, PreviousName: previousName, Kind: kind, LocationID: page.Id, SourceID: sourceID}
+			metadata := workspaceActivityMetadata{OperationJobID: jobID, Name: name, PreviousName: previousName, Mentions: mentions, Kind: kind, LocationID: page.Id, SourceID: sourceID}
 			if entity != "dataSource" {
 				metadata.DatabaseName = databaseName
 			}

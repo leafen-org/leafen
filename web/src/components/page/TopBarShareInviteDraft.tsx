@@ -8,7 +8,7 @@ import { usePrincipalSearch, withPrincipalsFound } from "@/components/people/use
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { useOptionalProductToast } from "@/lib/productToast";
 import { accessRequestMessage } from "@/lib/accessRequestMessage";
-import { publicMutationService } from "@/lib/publicMutationService";
+import { publicMutationService, subjectOf } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
 import { publicMutationErrorCodes, type PublicMutationInput, type PublicMutationPrincipalOption, type PublicMutationRole, type PublicMutationState } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
@@ -95,9 +95,6 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
       return;
     }
     if (!(error instanceof LeafenApiError && error.code === accessRequestErrorCodes.guestInviteRequiresApproval) || !("action" in input)) return;
-    // The owners are asked for a guest on a page: a database shared on its own would ask for its whole page, so its
-    // window says the refusal (only owners invite guests) instead.
-    if (subject !== pageId) return;
     const grant = input as Grant;
     if (grant.action === "grant_permission" && grant.principalType && grant.principalId && grant.role) {
       approval.current = { principal: pending.current ?? principalForInvite(grant.principalId, null), role: grant.role };
@@ -205,11 +202,14 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   async function askOwners(principal: SelectedPrincipal, requested: PublicMutationRole) {
     if (principal.principalType !== "user" && principal.principalType !== "email") { setGuestRequest(false); return false; }
     setBusy(true);
+    // A database's own window asks for that database alone, as it shares it.
+    const { database } = subjectOf(subject);
     try {
       await api.requestGuestInvite(session, pageId, {
         principalType: principal.principalType, principalId: principal.principalId, role: requested as Exclude<PublicMutationRole, "content_edit">,
         // The note goes to them with the share once an owner approves it.
         ...(message.trim() ? { message: accessRequestMessage(message) } : {}),
+        ...(database ? { databaseId: database } : {}),
       });
       setErrorCode("");
       return true;

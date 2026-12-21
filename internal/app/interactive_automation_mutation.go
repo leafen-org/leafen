@@ -300,9 +300,10 @@ func applyInteractiveAutomationPlanSaying(
 	if plan.SystemAuthored {
 		author = leafenSystemAuthorID
 	}
+	placed := &structuralPlacesNoted{}
 	if _, err := applyStructuralGraphMutation(app, doc, authorization.Workspace.OwnerID,
 		authorization.Workspace.WorkspaceID, authorization.Page.Id, author,
-		operations, false, starts); err != nil {
+		operations, false, starts, placed); err != nil {
 		return false, graphChangedParts{}, err
 	}
 	if err := applyDatabaseGraphMutation(app, doc, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
@@ -317,7 +318,8 @@ func applyInteractiveAutomationPlanSaying(
 		return false, graphChangedParts{}, err
 	}
 	// Its rows' icons and archives, written after, record changes of their own (announceDatabaseRowPageChange).
-	parts := graphChangeParts(input, contentGraphMutationHooks{}, graphMutationReceipt{}, nil, before, nil, nil)
+	// A run only adds blocks, so its operations name them all but those placed again (no deltas beside them).
+	parts := graphChangeParts(input, contentGraphMutationHooks{}, graphMutationReceipt{}, nil, before, []pageHistoryGraphDelta{}, placed.ids)
 	// Icons set and pages archived once what the run writes is written, so a refused write leaves them.
 	return true, parts, applyInteractiveAutomationRowPageWrites(app, authorization, plan)
 }

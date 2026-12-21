@@ -1,0 +1,47 @@
+{
+  "tabs": "Tabbladen",
+  "home": "Startpagina",
+  "newTab": "Nieuw tabblad",
+  "allTabs": "Alle tabbladen",
+  "find": "Tabblad zoeken",
+  "noneFound": "Geen overeenkomsten",
+  "pin": "Vastmaken",
+  "unpin": "Losmaken",
+  "duplicate": "Dupliceren",
+  "openOnWeb": "Op het web openen",
+  "close": "Sluiten",
+  "closeOthers": "Alle andere tabbladen sluiten",
+  "reopen": "Tabblad opnieuw openen",
+  "closeName": "{{name}} sluiten",
+  "menuOf": "Menu van het tabblad {{name}}",
+  "pinnedName": "{{name}}, vastgemaakt",
+  "saving": "Opslaan...",
+  "unread_one": "{{count}} ongelezen",
+  "unread_other": "{{count}} ongelezen",
+  "offline": "Offline · Wat je hebt geschreven staat op deze computer",
+  "failed": "Kan geen verbinding maken met de server",
+  "again": "Probeer het opnieuw",
+  "asks": {
+    "keep": "Openhouden",
+    "call": {
+      "title": "Je bent in een gesprek",
+      "detail": "Als je het tabblad sluit, eindigt het gesprek.",
+      "close": "Beëindigen en sluiten"
+    },
+    "upload": {
+      "title": "Bestanden worden nog geüpload",
+      "detail": "De rest wordt niet geüpload.",
+      "close": "Stoppen en sluiten"
+    },
+    "unsaved": {
+      "title": "Er is hier iets niet opgeslagen",
+      "detail": "Het gaat verloren als je het tabblad sluit.",
+      "close": "Verwijderen en sluiten"
+    },
+    "ending": {
+      "title": "Er is hier iets niet opgeslagen",
+      "detail": "Het gaat verloren als je de app afsluit.",
+      "close": "Verwijderen en afsluiten"
+    }
+  }
+}

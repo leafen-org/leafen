@@ -58,7 +58,7 @@ func organizationSettingsGroupMembersOf(
 	source.from = `FROM {{leafen_company_group_members}} [[link]]
 			JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[organization]]={:organizationId}
 				AND [[membership]].[[user]]=[[link]].[[user_id]]`
-	source.where = `WHERE [[link]].[[group_id]]={:groupId} AND [[link]].[[generation]]={:generation}`
+	source.where = `WHERE [[link]].[[group_id]]={:groupId} AND [[link]].[[generation]]={:generation} AND ` + companyGroupMemberKeptSQL("[[link]]")
 	source.tie = `[[membership]].[[id]]`
 	source.reader = `[[link]].[[user_id]]={:reader}`
 	return source, nil

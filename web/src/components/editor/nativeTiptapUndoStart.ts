@@ -68,24 +68,30 @@ export function typedUndoStart(before: EditorState, transaction: Transaction, ty
  * takes the lines' words out as it starts, and the engine reads that as a
  * change of its own before the composed letters come (2026-11-13: the first
  * ⌘Z took back only the composed letter and left the lines joined). Typing on
- * goes with it as typing goes with typing (TEXT_UNDO_CAPTURE_MS apart, or one
- * composition); a paste, a cut, a pause or anything else ends it.
+ * goes with it as typing goes with typing (under TEXT_UNDO_CAPTURE_MS after
+ * it, or one composition); a paste, a cut, a pause or anything else ends it.
  */
 export function typingOverLines<Action>() {
   // The composition going on in the join: null for the one whose start took the lines out.
-  let starting = false, joining: { action: Action; time: number; composition: unknown } | null = null;
+  let starting = false, joining: { action: Action; since: number; composition?: number | null } | null = null, compositions = 0;
+  const compositionOf = (transaction: Transaction) => done(transaction).getMeta("composition") === undefined ? undefined : compositions;
   return {
     /** A composition starts in the page (before the engine reads what the browser took out). */
     start(view: EditorView) {
+      compositions += 1;
       starting = !imeComposing(view) && overLines(view.state.selection);
       if (starting) joining = null;
     },
+    /**
+     * Which of the page's compositions a change is of, counted as they start: the engine gives the first change of one
+     * the number of the one before it, when the page's marks changed as that ended.
+     */
+    composition: compositionOf,
     /** The action a change goes into: what took the lines out, for what is typed in their place. */
     joins(transaction: Transaction, typing: boolean) {
-      const own = done(transaction), composition = own.getMeta("composition");
-      if (!joining || !typing || own.getMeta("uiEvent") || !(own.time - joining.time < TEXT_UNDO_CAPTURE_MS
+      const own = done(transaction), composition = compositionOf(transaction);
+      if (!joining || !typing || own.getMeta("uiEvent") || !(own.time - joining.since < TEXT_UNDO_CAPTURE_MS
         || composition && (joining.composition === null || joining.composition === composition))) { joining = null; return null; }
-      joining.time = own.time;
       joining.composition = composition;
       return joining.action;
     },
@@ -93,7 +99,7 @@ export function typingOverLines<Action>() {
     made(action: Action | null | undefined, before: EditorState, transaction: Transaction) {
       const own = done(transaction);
       if (action && (starting || overwritesLines(before, transaction))) {
-        joining = { action, time: own.time, composition: own.getMeta("composition") ?? (starting ? null : undefined) };
+        joining = { action, since: own.time, composition: compositionOf(transaction) ?? (starting ? null : undefined) };
       }
       starting = false;
     },

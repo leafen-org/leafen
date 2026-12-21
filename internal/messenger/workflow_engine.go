@@ -10,7 +10,6 @@ import (
 
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/ids"
-	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/messenger/workflowdoc"
@@ -51,6 +50,8 @@ type runState struct {
 	// Person is who the run last heard from — its starter, who pressed a
 	// button — by ID: a form opens for them.
 	Person string `json:"person,omitempty"`
+	// Starter is who started it, whoever it heard from since.
+	Starter string `json:"starter,omitempty"`
 	// Log is what each step did and when.
 	Log []stepLog `json:"log,omitempty"`
 	// Origin is the server's address for the links its messages carry.
@@ -60,6 +61,8 @@ type runState struct {
 	ByApp bool `json:"by_app,omitempty"`
 	// Said is why an app couldn't do its step, in its own words.
 	Said string `json:"said,omitempty"`
+	// Overfilled says what started it named its values past fillbound.Most.
+	Overfilled bool `json:"overfilled,omitempty"`
 	// Bounded is the step the run waits on that fails, not passes, once its
 	// time comes: an app's that never answered.
 	Bounded string `json:"bounded,omitempty"`
@@ -91,10 +94,14 @@ type happening struct {
 	byApp bool
 	// once names it, for a workflow that starts once for each ("" for none).
 	once string
+	// data is what happened as an app's workflow is told of it, and given
+	// what whoever started it gave its inputs (app_workflows.go).
+	data, given map[string]any
 }
 
 // happened starts the published workflows something starts. What a workflow
-// does starts none, so they don't start each other without end.
+// does starts none, so they don't start each other without end; what
+// someone of another organization did starts those they may run alone.
 func (w *web) happened(ctx context.Context, me caller, watch store.Watch, what happening) {
 	if w.workflows == nil || me.itself {
 		return
@@ -106,7 +113,7 @@ func (w *web) happened(ctx context.Context, me caller, watch store.Watch, what h
 	what.byApp = what.byApp || me.account.App.ID != ""
 	for _, workflow := range found {
 		definition := workflowdoc.Definition{}
-		if json.Unmarshal([]byte(workflow.Published), &definition) != nil || !what.fits(definition.Trigger) {
+		if json.Unmarshal([]byte(workflow.Published), &definition) != nil || !what.fits(definition.Trigger) || !w.mayStart(ctx, me.data, workflow, definition, what) {
 			continue
 		}
 		_, _ = w.workflows.start(ctx, me.data, workflow, what)
@@ -115,7 +122,7 @@ func (w *web) happened(ctx context.Context, me caller, watch store.Watch, what h
 
 // start keeps a new run of a workflow and goes on with it at once.
 func (engine *workflowEngine) start(ctx context.Context, data *store.Store, workflow store.Workflow, what happening) (store.Run, error) {
-	state := runState{Vars: workflowdoc.Vars{}, At: []frame{{}}, Person: what.person, Origin: engine.web.origin(), ByApp: what.byApp}
+	state := runState{Vars: workflowdoc.Vars{}, At: []frame{{}}, Person: what.person, Starter: what.person, Origin: engine.web.origin(), ByApp: what.byApp}
 	if err := json.Unmarshal([]byte(workflow.Published), &state.Definition); err != nil {
 		return store.Run{}, err
 	}
@@ -124,6 +131,9 @@ func (engine *workflowEngine) start(ctx context.Context, data *store.Store, work
 		state.Vars["trigger."+name] = value
 	}
 	state.Vars["trigger.time"] = workflowdoc.Value{Type: workflowdoc.Time, Is: float64(now.Unix())}
+	if state.Definition.App != "" {
+		appBegins(&state, what.data, what.given, now)
+	}
 	if what.person != "" {
 		state.Vars["trigger.user"] = workflowdoc.Value{Type: workflowdoc.User, Is: what.person}
 	}
@@ -198,9 +208,11 @@ func (engine *workflowEngine) due(ctx context.Context) {
 		if json.Unmarshal([]byte(workflow.Published), &definition) != nil {
 			continue
 		}
-		next, err := definition.Trigger.Next(now)
-		if err != nil {
-			next = time.Time{}
+		next, what := time.Time{}, happening{how: workflowdoc.Schedule}
+		if definition.App != "" {
+			next, what.data = appDue(ctx, data, workflow, now)
+		} else if at, err := definition.Trigger.Next(now); err == nil {
+			next = at
 		}
 		at := int64(0)
 		if !next.IsZero() {
@@ -209,7 +221,7 @@ func (engine *workflowEngine) due(ctx context.Context) {
 		if err := data.Write(ctx, func(writer *store.Writer) error { return writer.NextStart(workflow.ID, at) }); err != nil {
 			continue
 		}
-		_, _ = engine.start(ctx, data, workflow, happening{how: workflowdoc.Schedule})
+		_, _ = engine.start(ctx, data, workflow, what)
 	}
 }
 
@@ -423,40 +435,6 @@ func (engine *workflowEngine) end(ctx context.Context, data *store.Store, workfl
 		return
 	}
 	engine.tell(ctx, data, workflow, *run, state)
-}
-
-// tell tells the one a run is with how it stands: the form that waits for
-// them, that it goes on, that it ended.
-func (engine *workflowEngine) tell(ctx context.Context, data *store.Store, workflow store.Workflow, run store.Run, state runState) {
-	accounts, err := data.AccountsOf(ctx, []int64{run.StartedBy, run.WaitingUser})
-	if err != nil {
-		return
-	}
-	to := []string{}
-	for _, account := range accounts {
-		to = append(to, account)
-	}
-	engine.web.live.Send(to, realtime.Event{"type": "workflow_run", "run": runObject(workflow, run, state)})
-}
-
-// runObject is a run as its person's screen shows it: how far it is, and the
-// form that waits for them.
-func runObject(workflow store.Workflow, run store.Run, state runState) map[string]any {
-	object := map[string]any{"id": run.ID, "workflow_id": run.Workflow, "title": workflow.Title, "status": run.Status,
-		"error": run.Error, "error_step": run.ErrorStep, "started": run.StartedAt, "updated": run.UpdatedAt, "done": len(state.Log), "said": state.Said}
-	count := 0
-	state.Definition.Walk(func(step workflowdoc.Step, _ []workflowdoc.Step) {
-		count++
-		if step.ID != run.WaitingFor || run.WaitingFor == "" {
-			return
-		}
-		object["waiting_for"] = map[string]any{"id": step.ID, "type": step.Type}
-		if step.Type == "form" {
-			object["form"] = map[string]any{"step": step.ID, "title": state.Vars.Fill(step.Word("title")), "questions": step.Questions()}
-		}
-	})
-	object["steps"] = count
-	return object
 }
 
 // answer takes someone's answer to what a run waits for — a form's answers,

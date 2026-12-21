@@ -54,8 +54,8 @@ server.
 **Settings** (the gear) → **Start page** decides whether `/drive/` opens
 **Home** or **My Drive**.
 
-The drive is in early access: the start screen says **Early access** under its
-name, and the first time you open it each day a card in the corner says what that
+The drive is in early access: on the start screen a small orange dot before its
+name says so (**Early access** when you point at it), and the first time you open it each day a card in the corner says what that
 means. Close the card with its × and it stays closed on all your devices for the
 rest of the day — your day, in the time zone of your account's settings (or the
 server's, if you set none); what you make in the drive stays as it is in later
@@ -83,7 +83,9 @@ Press **New** (top left), or press Ctrl+N:
   **Reset** puts back what was saved), then **Start import** and upload each
   line's ZIPs in its status report. **Data export** beside it, for the
   server's administrator, opens the server admin page's backups, which take
-  all of the organization's data out.
+  all of the organization's data out. **Takeout** under it says who may export
+  the files in their own My Drive at once, by organizational unit or group:
+  allowed unless you choose **Don't allow**.
 - The Word, Excel, PowerPoint and Hangul lines make a new file and open it in
   its editor.
 
@@ -143,7 +145,11 @@ pictures, video, sound, PDF, text and code, archives and office files.
 Double-clicking a file previews it too, unless an editor or an app you
 chose opens it, or it is a PDF and **Open PDFs** is **New tab**. Its bar has
 **Download**, **Print** and **Full screen**; ← and → (or **Previous** and
-**Next**) go to the file before or after it in the list, and Esc closes it. **Download** (or Download in an item's menu) saves the file as it
+**Next**) go to the file before or after it in the list, and Esc closes it.
+**Open with** at its head, as in an item's menu and under **File** › **Open**,
+shows it in a new tab or opens it in an app that takes its kind; an office
+file has **Open with Office** there, with the rest behind its arrow.
+**Download** (or Download in an item's menu) saves the file as it
 is; several items, or a folder, come as one ZIP file.
 
 ### Caption tracks
@@ -174,9 +180,35 @@ button, or **View** › **Show** › **Captions**.
 or groups by address and give each a role: **Viewer**, **Commenter** or
 **Editor**. **General access** decides who else may open it with the link:
 **Restricted**, your organization, or **Anyone with the link**, who reads
-and downloads it without signing in; changing it or commenting on it takes a
-sign-in, whatever role the link gives. **Copy link** copies its address.
+and downloads it without signing in (a folder as one ZIP file of up to 10,000
+items) and reads its comments beside it, without who wrote them or whom they
+name (**View › Comments** hides them or shows the resolved too); changing it or commenting
+on it takes a sign-in, whatever role the link gives. **Copy link** copies its address.
 Items others share with you are in **Shared with me**.
+
+The drive and the office have one organization for the whole server: everyone
+with an account on it, guests aside, is in it, whichever company, SSO
+connection or workspace they come from. So the share window finds all of them
+by name or address, and every company group by name with how many people it
+has. The server's administrator narrows that in the admin console, under
+**Directory**:
+
+- **Groups** → a group → **Other users can find this group**, turned off,
+  hides that group. Nobody can then share with it by its name or its ID
+  either; what was already shared with it stays.
+- **Directory settings** → **Custom directories** makes a directory of the
+  members of the groups you choose. Then under **Directory visibility**, for
+  an organizational unit, **Users in a custom directory** lets that unit's
+  people find only the people and groups of that directory.
+
+Both hide names from people; neither makes two organizations. Companies that
+must be kept apart each have a server of their own.
+
+**Transfer ownership**, in the menu of someone in the organization the item is
+shared with, makes it theirs; you keep it as an editor. Unless they already
+have the folder it is in, it goes to their My Drive and a shortcut to it stays
+where it was. The **Activity** tab says so to both of you: it was removed
+automatically from where you had it, and added automatically to theirs.
 
 An address with no account here gets an invitation by mail. Where the
 server sends no mail, none goes; where it has no public address others can
@@ -200,6 +232,10 @@ report**.
 **Shared drives** → **New** makes a shared drive that belongs to its members
 rather than to one person. Its members are **Manager**, **Content manager**,
 **Contributor**, **Commenter** or **Viewer**.
+Moving an item of yours into a shared drive asks first: the drive then owns
+it, and everyone who sees the drive reaches it. The drive's **Activity** tells
+its making, its renaming, the members added, changed or removed, and each
+change to its settings.
 
 ## Trash
 
@@ -216,7 +252,10 @@ In a folder you can edit, what someone else put there isn't yours to trash: its
 menu has **Remove**, which takes it out of the folder to its owner's My Drive.
 Moving your folder to the trash doesn't take what others own in it along either:
 each of those goes to its owner's My Drive, where searching `is:unorganized`
-finds it. What you own in a folder you can no longer open — its sharing was
+finds it, and nobody opens it through the folder any more. Restoring the folder
+puts them back in it, with what was written in them meanwhile. One stays in its
+owner's My Drive when its owner has moved it, given it a new name, changed its
+sharing or trashed it since, or can no longer open the folder. What you own in a folder you can no longer open — its sharing was
 taken from you, or it went to its owner's My Drive as your folder above it went
 to the trash — stays in that folder for those who can open it, and shows in
 your My Drive, where `is:unorganized` finds it too. Moving it to a folder of
@@ -230,10 +269,12 @@ yours takes it out of the one you can't open.
   **Workspaces**, **Appearance** (**Light**, **Dark**, **Device default**),
   **Density** (**Comfortable**, **Cozy**, **Compact**), **Open PDFs**
   (**New tab** or **Preview**), **Hover cards**, **Sounds**, **Sharing** (suggested people),
-  **Hangul files**, **Language** and **Export your data**.
+  **Hangul files** and **Language**.
 - **Notifications**: **Browser** and **Email**.
 - **Manage apps**: the apps that open the drive's files.
-- **Privacy**: **Search history**.
+- **Privacy**: **Search history**, **Activity dashboard**, **Blocked people**
+  and **Export your data**, which is gone where the organization doesn't allow
+  it.
 
 ## Names, limits and defaults
 
@@ -258,14 +299,31 @@ it in `leafenDescription`, Leafen's own field: lines, each with `listed` and
 its `runs` of `text`, `bold`, `italic`, `underline` and `link`. Writing one
 writes the other.
 
+A word of a `properties` or `appProperties` value written `drive:` and an
+item's ID names that item, as a document's chart linked to a spreadsheet names
+the spreadsheet. The drive takes it only from someone who may read the item,
+as a shortcut's target, and answers `notFound` otherwise: whoever reads the
+file later may follow it as themselves. A value written as it already is, or
+as the file a copy is made of has it, names nothing new.
+
+What a link opens is read without a key too: `files.get` of the item, and
+`files.list` of a folder (`'<ID>' in parents`). A page of such a list may come
+short, or empty, with a `nextPageToken`, where it passed over items the link
+doesn't open: ask on until there is none, for the same folder in the same
+order. A ZIP file of more than 10,000 items asked for without a key is refused
+as `archiveTooLarge`.
+
 Publishing a Word, Excel, PowerPoint or Hangul file to the web goes by its
 version, as in that API: `published`, `publishAuto` (later versions follow) and
 `publishedOutsideDomain` on `files/{fileId}/revisions/head`. Anyone then reads
 it without signing in, at /drive/published/ followed by the last part of its
-`publishedLink`: its name there, its content under `/content`, and a report
-to the server's administrators posted to `/report`. Without
-`publishedOutsideDomain` it opens to the organization's people alone. An agent
-asks its person before it publishes one.
+`publishedLink`: its name there, under `/content` a copy of it that holds what
+its page shows, and a report to the server's administrators posted to
+`/report`. A file no such copy is made of — a Hangul file kept as .hwp — is
+refused there as `publishedUnshown`. Without `publishedOutsideDomain` it opens to
+the organization's people alone. `leafenPublishedSheets` names the sheets of a spreadsheet to
+publish, an empty list every one it shows. An agent asks its person before it
+publishes one.
 
 Send a key as `Authorization: Bearer …`: an agent connection's, or the token
 of an app registered on the server that a person allowed. A key acts as its
@@ -278,7 +336,8 @@ In the admin console's API, a request for what can't be undone is refused as
 it from `POST /api/leafen/v1/account/reauth` with that `action` and your
 password, code or the server's name, and send the request again with the proof
 in the `X-Leafen-Reauth` header. A key's request instead waits for its
-person's yes each time.
+person's yes each time. A body that gives one name twice, alike or but for its
+case, is refused as `invalid` there.
 
 ```sh
 curl -H "Authorization: Bearer $LEAFEN_TOKEN" \

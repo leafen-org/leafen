@@ -29,14 +29,18 @@ CREATE TABLE released_blobs (
 	key TEXT NOT NULL
 );`}
 	for _, place := range held {
-		table, column := place[0], place[1]
-		statements = append(statements, `
-CREATE TRIGGER released_`+table+`_deleted AFTER DELETE ON `+table+`
-	WHEN OLD.`+column+` IS NOT NULL AND OLD.`+column+` <> ''
-	BEGIN INSERT INTO released_blobs (key) VALUES (OLD.`+column+`); END;
-CREATE TRIGGER released_`+table+`_changed AFTER UPDATE OF `+column+` ON `+table+`
-	WHEN OLD.`+column+` IS NOT NULL AND OLD.`+column+` <> '' AND OLD.`+column+` IS NOT NEW.`+column+`
-	BEGIN INSERT INTO released_blobs (key) VALUES (OLD.`+column+`); END;`)
+		statements = append(statements, releasing(place[0], place[1]))
 	}
 	return strings.Join(statements, "\n") + "\n"
+}
+
+// releasing is the triggers that write down the keys a table's column lets go of.
+func releasing(table, column string) string {
+	return `
+CREATE TRIGGER released_` + table + `_deleted AFTER DELETE ON ` + table + `
+	WHEN OLD.` + column + ` IS NOT NULL AND OLD.` + column + ` <> ''
+	BEGIN INSERT INTO released_blobs (key) VALUES (OLD.` + column + `); END;
+CREATE TRIGGER released_` + table + `_changed AFTER UPDATE OF ` + column + ` ON ` + table + `
+	WHEN OLD.` + column + ` IS NOT NULL AND OLD.` + column + ` <> '' AND OLD.` + column + ` IS NOT NEW.` + column + `
+	BEGIN INSERT INTO released_blobs (key) VALUES (OLD.` + column + `); END;`
 }

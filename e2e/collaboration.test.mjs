@@ -35,7 +35,7 @@ describe('two people editing one page', () => {
     ownerContext.setDefaultTimeout(seen)
     await ownerContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: server.origin })
     owner = await ownerContext.newPage()
-    await setUpFromFirstScreen(owner, server.origin, 'Owner Person')
+    owner = await setUpFromFirstScreen(owner, server.origin, 'Owner Person')
     agent = await connectAgent(server)
     pageId = await makePage(agent, 'Shared draft')
     await addBlocks(agent, pageId, paragraphs.map((text) => ({ type: 'paragraph', text })))

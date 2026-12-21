@@ -161,6 +161,7 @@
     "acknowledge": "Konfirmasi",
     "deadlineAcknowledged": "Dikonfirmasi",
     "acknowledgeFailed": "Tidak dapat mengonfirmasi. Coba lagi.",
+    "appCallsLost_other": "{{count}} panggilan tidak pernah berjalan",
     "addressFixes": "Anda tetap login. Perbarui ke alamat baru: {{list}}",
     "quickAddressCut": "Terputus: perangkat dan ponsel yang login di alamat lama, undangan dan tautan halaman yang dikirim dengan alamat itu, serta agen eksternal. Kirimkan alamat baru kepada orang-orang, dan kode perangkat dari Server → Pengguna kepada mereka yang tidak memiliki kata sandi; agen akan terhubung lagi. Alamat tetap yang dipilih di Server → Akses dari luar tidak berubah saat server dimulai ulang.",
     "permissionRoles": {
@@ -267,6 +268,7 @@
       "signInReturn": "Login dengan <page>{{title}}</page> memerlukan URI pengalihan baru server ditambahkan di penyedia; hingga saat itu, login melalui alamat lama",
       "appRevoked": "<page>{{title}}</page> dicabut oleh katalognya dan dihentikan",
       "appStopped": "<page>{{title}}</page> terus melebihi anggarannya dan dihentikan",
+      "appCallsLost": "<page>{{title}}</page> dihentikan selama seminggu, sehingga panggilan webhook yang telah diterimanya tidak pernah berjalan dan telah dihapus",
       "appNotice": "<page>{{title}}</page> mengirimi Anda pemberitahuan",
       "system": "<page>{{title}}</page>",
       "appRequest": "Seseorang meminta aplikasi <page>{{title}}</page>",

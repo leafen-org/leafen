@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Жарлықта Option, Control немесе Command болуы керек",
   "shortcutModifierWindows": "Жарлықта Control немесе Alt болуы керек",
   "shortcutTaken": "{{shortcut}} әлдеқашан қолданылуда",
+  "shortcutRefusedLinux": "{{shortcut}} пернелер тіркесімін пайдалану мүмкін емес: оны басқа қолданба алып қойған немесе бұл жұмыс үстелі Leafen-ге бермеген. Басқа тіркесімді таңдаңыз немесе жүйелік науадағы Leafen белгішесінен іздеуді ашыңыз.",
   "failed": "Параметрді өзгерту мүмкін болмады. Қайталап көріңіз.",
   "finishSkipped": "Орнату кезінде аттап өтілгенді аяқтау",
   "finishSkippedSection": "Орнату",

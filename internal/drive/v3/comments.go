@@ -15,21 +15,22 @@ import (
 // commenter, an editor, the owner — comments even while an editor holds the
 // file. Each comment's author edits or deletes it; a reply may resolve the
 // comment or reopen it. A deleted comment keeps its place, without its
-// words, as Google's does.
+// words, as Google's does. They are answered with the records of
+// contracts/drive-comments-wire.json.
 
 func (api *API) commentRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+Root+"files/{fileId}/comments", api.listComments)
-	handle("POST "+Root+"files/{fileId}/comments", api.createComment)
-	handle("GET "+Root+"files/{fileId}/comments/{commentId}", api.getComment)
-	handle("PATCH "+Root+"files/{fileId}/comments/{commentId}", api.updateComment)
-	handle("DELETE "+Root+"files/{fileId}/comments/{commentId}", api.deleteComment)
-	handle("GET "+Root+"files/{fileId}/comments/{commentId}/replies", api.listReplies)
-	handle("POST "+Root+"files/{fileId}/comments/{commentId}/replies", api.createReply)
-	handle("GET "+Root+"files/{fileId}/comments/{commentId}/replies/{replyId}", api.getReply)
-	handle("PATCH "+Root+"files/{fileId}/comments/{commentId}/replies/{replyId}", api.updateReply)
-	handle("DELETE "+Root+"files/{fileId}/comments/{commentId}/replies/{replyId}", api.deleteReply)
-	handle("GET "+Root+"files/{fileId}/commentNotifications", api.commentLevelOf)
-	handle("PATCH "+Root+"files/{fileId}/commentNotifications", api.commentLevelOf)
+	// comments.list answers with no sign-in too (anonymous.go openRoutes).
+	handle(commentsCreateHTTPMethod+" "+commentsCreatePath, api.createComment)
+	handle(commentsGetHTTPMethod+" "+commentsGetPath, api.getComment)
+	handle(commentsUpdateHTTPMethod+" "+commentsUpdatePath, api.updateComment)
+	handle(commentsDeleteHTTPMethod+" "+commentsDeletePath, api.deleteComment)
+	handle(repliesListHTTPMethod+" "+repliesListPath, api.listReplies)
+	handle(repliesCreateHTTPMethod+" "+repliesCreatePath, api.createReply)
+	handle(repliesGetHTTPMethod+" "+repliesGetPath, api.getReply)
+	handle(repliesUpdateHTTPMethod+" "+repliesUpdatePath, api.updateReply)
+	handle(repliesDeleteHTTPMethod+" "+repliesDeletePath, api.deleteReply)
+	handle(commentNotificationsGetHTTPMethod+" "+commentNotificationsGetPath, api.commentLevelOf)
+	handle(commentNotificationsUpdateHTTPMethod+" "+commentNotificationsUpdatePath, api.commentLevelOf)
 }
 
 // commentable finds the file for a person who may read it, and says whether
@@ -63,34 +64,19 @@ type commentRow struct {
 	assignee                                                                sql.NullString
 }
 
-// addTask writes who a comment or a reply names and is given to, as Google's
+// task is who a comment or a reply names and is given to, as Google's
 // mentionedEmailAddresses and assigneeEmailAddress.
-func addTask(ctx context.Context, q querier, resource map[string]any, content string, assignee sql.NullString) {
-	if addresses := mentioned(content); len(addresses) > 0 {
-		list := make([]any, len(addresses))
-		for i, address := range addresses {
-			list[i] = address
-		}
-		resource["mentionedEmailAddresses"] = list
-	}
+func task(ctx context.Context, q querier, content string, assignee sql.NullString) (mentions []string, email string) {
 	if assignee.Valid {
-		var email string
 		_ = q.QueryRowContext(ctx, `SELECT email_address FROM members WHERE user_id = ?`, assignee.String).Scan(&email)
-		if email != "" {
-			resource["assigneeEmailAddress"] = email
-		}
 	}
+	return mentioned(content), email
 }
 
-func authorOf(ctx context.Context, q querier, person member, userID string) map[string]any {
+func authorOf(ctx context.Context, q querier, person member, userID string) driveUserWire {
 	var name, email string
 	_ = q.QueryRowContext(ctx, `SELECT display_name, email_address FROM members WHERE user_id = ?`, userID).Scan(&name, &email)
-	return authorNamed(person, userID, name, email)
-}
-
-// authorNamed is whose a comment or a track is, read with it.
-func authorNamed(person member, userID, name, email string) map[string]any {
-	return map[string]any{"kind": "drive#user", "displayName": name, "emailAddress": email, "me": userID == person.UserID, "permissionId": userID}
+	return user(userID, name, email, person)
 }
 
 func commentText(content string, deleted bool) (string, string) {
@@ -100,20 +86,17 @@ func commentText(content string, deleted bool) (string, string) {
 	return content, strings.ReplaceAll(html.EscapeString(content), "\n", "<br>")
 }
 
-func (api *API) commentResource(ctx context.Context, q querier, person member, row commentRow, withDeleted bool) (map[string]any, error) {
+func (api *API) commentResource(ctx context.Context, q querier, person member, row commentRow, withDeleted bool) (commentWire, error) {
 	content, htmlContent := commentText(row.content, row.deleted)
-	resource := map[string]any{"kind": "drive#comment", "id": row.id, "createdTime": row.created, "modifiedTime": row.modified,
-		"author": authorOf(ctx, q, person, row.author), "content": content, "htmlContent": htmlContent,
-		"deleted": row.deleted, "resolved": row.resolved}
-	addTask(ctx, q, resource, content, row.assignee)
-	if row.anchor != "" {
-		resource["anchor"] = row.anchor
-	}
+	resource := commentWire{Kind: "drive#comment", ID: row.id, CreatedTime: row.created, ModifiedTime: row.modified,
+		Author: authorOf(ctx, q, person, row.author), Content: content, HTMLContent: htmlContent,
+		Deleted: row.deleted, Resolved: row.resolved, Anchor: row.anchor}
+	resource.MentionedEmailAddresses, resource.AssigneeEmailAddress = task(ctx, q, content, row.assignee)
 	if row.quotedValue != "" {
-		resource["quotedFileContent"] = map[string]any{"mimeType": row.quotedMime, "value": row.quotedValue}
+		resource.QuotedFileContent = &quotedFileContentWire{MimeType: row.quotedMime, Value: row.quotedValue}
 	}
 	var err error
-	resource["replies"], err = repliesTo(ctx, q, person, row.id, withDeleted)
+	resource.Replies, err = repliesTo(ctx, q, person, row.id, withDeleted)
 	return resource, err
 }
 
@@ -162,12 +145,12 @@ func (api *API) listComments(response http.ResponseWriter, request *http.Request
 		ids = append(ids, id)
 	}
 	rows.Close()
-	comments := []any{}
+	comments := []commentWire{}
 	ids, next := pageFrom(ids, size, offset)
 	for _, id := range ids {
 		row, err := loadComment(ctx, db, item.ID, id)
 		if err == nil {
-			var resource map[string]any
+			var resource commentWire
 			if resource, err = api.commentResource(ctx, db, person, row, withDeleted); err == nil {
 				comments = append(comments, resource)
 			}
@@ -177,11 +160,7 @@ func (api *API) listComments(response http.ResponseWriter, request *http.Request
 			return
 		}
 	}
-	answer := map[string]any{"kind": "drive#commentList", "comments": comments}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
-	writeFields(response, fields, answer)
+	writeFields(response, fields, commentListWire{Kind: "drive#commentList", NextPageToken: next, Comments: comments})
 }
 
 func (api *API) answerComment(response http.ResponseWriter, request *http.Request, person member, fileID, id, fields string, status int) {
@@ -193,7 +172,7 @@ func (api *API) answerComment(response http.ResponseWriter, request *http.Reques
 		writeError(response, http.StatusNotFound, "notFound", "Comment not found: "+id)
 		return
 	}
-	var resource map[string]any
+	var resource commentWire
 	if err == nil {
 		resource, err = api.commentResource(ctx, db, person, row, withDeleted)
 	}
@@ -228,19 +207,6 @@ func (api *API) commented(response http.ResponseWriter, request *http.Request, p
 	return true
 }
 
-type commentInput struct {
-	Content *string `json:"content"`
-	Anchor  *string `json:"anchor"`
-	Action  *string `json:"action"`
-	// Assignee is whom the comment is given to as a task, by their address.
-	// Google's API only answers it; its screens, like the drive's, write it.
-	Assignee          *string `json:"assigneeEmailAddress"`
-	QuotedFileContent *struct {
-		MimeType string `json:"mimeType"`
-		Value    string `json:"value"`
-	} `json:"quotedFileContent"`
-}
-
 func (api *API) createComment(response http.ResponseWriter, request *http.Request, person member) {
 	fields, ok := commentFields(response, request)
 	if !ok {
@@ -250,7 +216,7 @@ func (api *API) createComment(response http.ResponseWriter, request *http.Reques
 	if !ok {
 		return
 	}
-	var wanted commentInput
+	var wanted commentBodyWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -285,7 +251,7 @@ type commentPost struct{ subtype, commentID, replyID string }
 // writeComment writes a comment, or a reply in its thread, with what it makes
 // of the file, its activity and whom it tells, whole or not at all; write keeps it, given
 // whom it is assigned to. It answers for itself where it can't.
-func (api *API) writeComment(response http.ResponseWriter, request *http.Request, person member, item *file, post commentPost, now string, wanted commentInput,
+func (api *API) writeComment(response http.ResponseWriter, request *http.Request, person member, item *file, post commentPost, now string, wanted commentBodyWire,
 	write func(ctx context.Context, q querier, assignee any) error) bool {
 	ctx := request.Context()
 	text := ""
@@ -304,7 +270,7 @@ func (api *API) writeComment(response http.ResponseWriter, request *http.Request
 			return err
 		}
 		defer tx.Rollback()
-		assignee, err := api.assigned(ctx, tx, person, item, wanted.Assignee)
+		assignee, err := api.assigned(ctx, tx, person, item, wanted.AssigneeEmailAddress)
 		if err != nil {
 			return err
 		}
@@ -370,7 +336,7 @@ func (api *API) updateComment(response http.ResponseWriter, request *http.Reques
 		writeForbidden(response, "insufficientFilePermissions", "Only the comment's author can change it.")
 		return
 	}
-	var wanted commentInput
+	var wanted commentBodyWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

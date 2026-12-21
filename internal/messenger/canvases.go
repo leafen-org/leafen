@@ -59,7 +59,7 @@ func (w *web) registerCanvases(api *slackapi.API) {
 		return w.canvasesConnect(ctx, api, call)
 	}))
 	api.Handle("canvases.getContent", authed(slackapi.Reading, w.canvasesGetContent))
-	api.Handle("canvases.copy", authed(slackapi.Changing, w.canvasesCopy))
+	api.Handle("canvases.copy", authed(slackapi.Changing, w.canvasesCopyOrFill))
 	api.Handle("canvases.setTemplate", authed(slackapi.Changing, w.canvasesSetTemplate))
 	api.Handle("canvases.versions.list", authed(slackapi.Reading, w.canvasesVersions))
 	api.Handle("canvases.versions.get", authed(slackapi.Reading, w.canvasesVersion))
@@ -154,6 +154,15 @@ func badContent(code string, err error) error {
 	return err
 }
 
+// goneCanvas answers for a canvas deleted while a call was at work on it:
+// it isn't there, as it wouldn't have been a moment later.
+func goneCanvas(err error) error {
+	if errors.Is(err, store.ErrNotFound) {
+		return slackapi.Refuse("canvas_not_found")
+	}
+	return err
+}
+
 // canvasByID is a canvas as a person may open it, and what they may do:
 // "read", "write" or "owner".
 func (w *web) canvasByID(ctx context.Context, me caller, id string) (store.File, string, error) {
@@ -188,7 +197,7 @@ func (w *web) canvasesCreate(ctx context.Context, call *slackapi.Call, places ca
 	}
 	var channel *store.Channel
 	if id := arg(call, "channel_id"); id != "" {
-		found, err := w.tabChannel(ctx, me, id)
+		found, err := w.tabChannel(ctx, me, id, tabRow)
 		if err != nil {
 			return nil, err
 		}
@@ -211,7 +220,7 @@ func (w *web) conversationsCanvasesCreate(ctx context.Context, call *slackapi.Ca
 	if err != nil {
 		return nil, err
 	}
-	channel, err := w.tabChannel(ctx, me, arg(call, "channel_id"))
+	channel, err := w.tabChannel(ctx, me, arg(call, "channel_id"), tabRow)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +299,7 @@ func (w *web) canvasesDelete(ctx context.Context, call *slackapi.Call) (slackapi
 	if err := w.mayDelete(ctx, me, access); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{}, w.deleteFile(ctx, me, file)
+	return slackapi.Result{}, goneCanvas(w.deleteForNow(ctx, me, file))
 }
 
 // canvasesConnect answers the address of a canvas's live connection, with a
@@ -308,16 +317,22 @@ func (w *web) canvasesConnect(ctx context.Context, api *slackapi.API, call *slac
 	if err != nil {
 		return nil, err
 	}
+	w.noteOpened(ctx, me, file)
 	return slackapi.Result{"url": socketOrigin(origin) + Prefix + "canvases", "room": file.ID, "ticket": ticket, "access": access}, nil
 }
 
 // canvasState is a canvas's document as it is now, the changes its screens
-// just made in it.
+// just made in it; one deleted, whose words are kept a day to be put back,
+// has none to anything meanwhile.
 func (w *web) canvasState(ctx context.Context, me caller, file store.File) ([]byte, error) {
 	if !w.canvases.server.FlushRoom(ctx, file.ID) {
 		return nil, errors.New("messenger: a canvas's changes aren't kept yet")
 	}
-	return me.data.CanvasState(ctx, file.PK)
+	if now, err := me.data.FileByID(ctx, file.ID); err != nil || now.Deleted {
+		return nil, goneCanvas(store.ErrNotFound)
+	}
+	state, err := me.data.CanvasState(ctx, file.PK)
+	return state, goneCanvas(err)
 }
 
 func (w *web) canvasesSectionsLookup(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -386,7 +401,8 @@ func (w *web) canvasesGetContent(ctx context.Context, call *slackapi.Call) (slac
 }
 
 // canvasesCopy makes the caller a canvas of their own with another's content
-// as it is now, titled as asked (title, its own without one), at a channel's
+// as it is now, its variables filled with what is given for them by name
+// (variables), titled as asked (title, its own without one), at a channel's
 // top when one is named.
 func (w *web) canvasesCopy(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, file, _, err := w.canvas(ctx, call, "read")
@@ -395,7 +411,7 @@ func (w *web) canvasesCopy(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}
 	var channel *store.Channel
 	if id := arg(call, "channel_id"); id != "" {
-		found, err := w.tabChannel(ctx, me, id)
+		found, err := w.tabChannel(ctx, me, id, tabRow)
 		if err != nil {
 			return nil, err
 		}
@@ -409,10 +425,17 @@ func (w *web) canvasesCopy(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
+	values := map[string]string{}
+	if _, err := structured(call, "variables", &values); err != nil {
+		return nil, err
+	}
+	if canvas, err = canvasdoc.Filled(canvas, values); err != nil {
+		return nil, slackapi.Refuse("values_too_long")
+	}
 	if title := arg(call, "title"); title != "" {
 		canvas.Title = []canvasdoc.Node{{Type: canvasdoc.Text, Text: title}}
 	}
-	made, err := w.keepCanvas(ctx, me, canvasdoc.Canvas{Title: canvas.Title, Cover: canvas.Cover, Blocks: canvasdoc.Fresh(canvas.Blocks)}, channel, false)
+	made, err := w.keepCopyAt(ctx, call, me, canvasdoc.Canvas{Title: canvas.Title, Cover: canvas.Cover, Blocks: canvasdoc.Fresh(canvas.Blocks)}, channel)
 	if err != nil {
 		return nil, err
 	}
@@ -442,7 +465,7 @@ func (w *web) canvasesInfo(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}
 	record, err := me.data.CanvasOf(ctx, file.PK)
 	if err != nil {
-		return nil, err
+		return nil, goneCanvas(err)
 	}
 	grants, err := me.data.FileGrants(ctx, file.PK)
 	if err != nil {
@@ -457,8 +480,12 @@ func (w *web) canvasesInfo(ctx context.Context, call *slackapi.Call) (slackapi.R
 		return nil, err
 	}
 	users, channels := w.sharing(ctx, me, grants, people)
-	canvas := map[string]any{"id": file.ID, "title": file.Title, "access": access, "owner": people[file.User].ID, "created": file.CreatedAt,
-		"updated": record.EditedAt, "everyone": file.Everyone, "is_template": record.Template, "is_empty": record.Words == "",
+	comments, err := me.data.MayComment(ctx, me.user.PK, file)
+	if err != nil {
+		return nil, err
+	}
+	canvas := map[string]any{"id": file.ID, "title": file.Title, "access": access, "can_comment": comments, "viewers": w.viewers(ctx, me, file), "owner": people[file.User].ID, "created": file.CreatedAt,
+		"updated": record.EditedAt, "everyone": file.EveryoneLevel(), "owner_shares": file.OwnerShares, "is_template": record.Template, "is_empty": record.Words == "",
 		"users": users, "channels": channels, "can_share": access != "read" && w.shareAllowed(ctx, me, file) == nil}
 	if person, ok := people[record.EditedBy]; ok {
 		canvas["updated_by"] = person.ID

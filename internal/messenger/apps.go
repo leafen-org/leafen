@@ -7,11 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strings"
 	"time"
 
 	"leafen.org/leafen/internal/messenger/appdoc"
-	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 )
@@ -40,7 +38,7 @@ func (w *web) registerApps(api *slackapi.API) {
 	api.Handle("apps.install", changing(w.appsInstall))
 	api.Handle("apps.remove", changing(w.appsRemove))
 	api.Handle("apps.secrets.renew", changing(w.appsSecretsRenew))
-	api.Handle("apps.tokens.create", changing(w.appsTokensCreate))
+	w.registerAppLevelTokens(api)
 	api.Handle("apps.webhooks.create", changing(w.appsWebhooksCreate))
 	api.Handle("apps.webhooks.delete", changing(w.appsWebhooksDelete))
 	api.Handle("apps.collaborators.list", reading(w.appsCollaborators))
@@ -88,8 +86,7 @@ func (w *web) tokenCaller(ctx context.Context, token string) (*slackapi.Token, e
 		found.Scopes[scope] = true
 	}
 	if found.App {
-		found.As = appCaller{data: data, app: kept.App}
-		return found, nil
+		return w.appLevelCaller(ctx, data, token, kept, found)
 	}
 	installation, err := data.InstallationByID(ctx, kept.Installation)
 	if errors.Is(err, store.ErrNotFound) {
@@ -101,7 +98,7 @@ func (w *web) tokenCaller(ctx context.Context, token string) (*slackapi.Token, e
 	if err != nil {
 		return nil, err
 	}
-	me := caller{data: data.Within(installation.Workspace), workspace: workspace, app: installation.App, installation: installation, function: kept.Function}
+	me := caller{data: data.WithinInstallation(installation), workspace: workspace, app: installation.App, installation: installation, function: kept.Function}
 	if found.Bot {
 		people, err := data.PeopleByPK(ctx, workspace, []int64{installation.BotUser})
 		if err != nil {
@@ -120,6 +117,8 @@ func (w *web) tokenCaller(ctx context.Context, token string) (*slackapi.Token, e
 		}
 	}
 	found.As = me
+	// One over a whole organization is placed where each call names.
+	w.placeOrgCalls(ctx, found, me)
 	return found, nil
 }
 
@@ -128,21 +127,6 @@ func (w *web) tokenCaller(ctx context.Context, token string) (*slackapi.Token, e
 type appCaller struct {
 	data *store.Store
 	app  string
-}
-
-// workspaceOf is the workspace an installation's calls are made in: its own,
-// or the first of the organization it is installed over.
-func (w *web) workspaceOf(ctx context.Context, data *store.Store, installation store.Installation) (store.Workspace, error) {
-	workspaces, err := data.Workspaces(ctx)
-	if err != nil {
-		return store.Workspace{}, err
-	}
-	for _, workspace := range workspaces {
-		if workspace.ID == installation.Workspace || installation.Workspace == "" && workspace.Org == installation.Org {
-			return workspace, nil
-		}
-	}
-	return store.Workspace{}, slackapi.Refuse("team_not_found")
 }
 
 // manifestArg reads a call's manifest, in JSON or YAML.
@@ -219,60 +203,15 @@ func (w *web) manifestCreate(ctx context.Context, call *slackapi.Call) (slackapi
 	if len(problems) > 0 {
 		return badManifest(problems)
 	}
-	app := store.App{Org: me.workspace.Org, CreatedBy: me.user.PK, CreatedAt: w.now().Unix(), ClientID: newSecret("", 6) + "." + newSecret("", 7),
-		ClientSecret: newSecret("", 16), SigningSecret: newSecret("", 16)}
-	if app.ID, err = ids.Named("A", 10); err != nil {
+	app := store.App{Org: me.workspace.Org, CreatedBy: me.user.PK, CreatedAt: w.now().Unix()}
+	credentials, err := newCredentials(me.data, &app)
+	if err != nil {
 		return nil, err
 	}
 	if err := w.saveApp(ctx, me, app, manifest); err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"app_id": app.ID, "credentials": map[string]any{"client_id": app.ClientID, "client_secret": app.ClientSecret, "signing_secret": app.SigningSecret,
-		"verification_token": app.ClientID}, "oauth_authorize_url": Prefix + "oauth/v2/authorize?client_id=" + app.ClientID}, nil
-}
-
-// saveApp keeps an app as its manifest says it.
-func (w *web) saveApp(ctx context.Context, me caller, app store.App, manifest appdoc.Manifest) error {
-	kept, err := json.Marshal(manifest)
-	if err != nil {
-		return err
-	}
-	app.Name, app.Manifest, app.Socket, app.UpdatedAt = strings.TrimSpace(manifest.Display.Name), string(kept), manifest.Settings.Socket, w.now().Unix()
-	commands, shortcuts := []store.SlashCommand{}, []store.Shortcut{}
-	for _, one := range manifest.Features.Commands {
-		commands = append(commands, store.SlashCommand{Command: one.Command, URL: one.URL, Description: one.Description, UsageHint: one.UsageHint, Escapes: one.Escapes})
-	}
-	for _, one := range manifest.Features.Shortcuts {
-		shortcuts = append(shortcuts, store.Shortcut{Callback: one.Callback, Kind: one.Type, Name: one.Name, Description: one.Description})
-	}
-	installations, err := me.data.Installations(ctx, app.Org, app.ID)
-	if err != nil {
-		return err
-	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		for _, one := range installations {
-			if one.BotUser != 0 {
-				if err := writer.NameBot(one.BotUser, app.Org, manifest.BotName(), w.now()); err != nil {
-					return err
-				}
-			}
-		}
-		return writer.SaveApp(app, commands, shortcuts)
-	}); err != nil {
-		return err
-	}
-	w.apps.forget()
-	if !app.Socket {
-		w.apps.dropSockets(app.ID)
-	}
-	for _, one := range installations {
-		if one.BotUser != 0 {
-			if _, err := w.personChanged(ctx, me, one.BotUser); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return slackapi.Result{"app_id": app.ID, "credentials": credentials, "oauth_authorize_url": Prefix + "oauth/v2/authorize?client_id=" + app.ClientID}, nil
 }
 
 // app is the app a call names, as someone who looks after it or an admin.
@@ -344,13 +283,12 @@ func (w *web) manifestDelete(ctx context.Context, call *slackapi.Call) (slackapi
 	// the app that manages it.
 	w.tellAppDeleted(ctx, me, app)
 	w.tellManagerDeleted(ctx, me.data, app)
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.DeleteApp(app.ID, w.now()) }); err != nil {
+	if err := me.data.Write(ctx, func(writer *store.Writer) error { return w.deleteApp(ctx, writer, me, app.ID) }); err != nil {
 		return nil, err
 	}
 	w.apps.forget()
 	w.apps.dropSockets(app.ID)
-	w.sendToWorkspace(ctx, me, map[string]any{"type": "apps_changed"})
-	return slackapi.Result{}, nil
+	return slackapi.Result{}, w.appsChanged(ctx, me)
 }
 
 // appObject is an app as its line in a list shows it.
@@ -358,7 +296,7 @@ func appObject(app store.App, manifest appdoc.Manifest) map[string]any {
 	object := map[string]any{"id": app.ID, "name": app.Name, "description": manifest.Display.Description, "long_description": manifest.Display.LongDescription,
 		"background_color": manifest.Display.BackgroundColor, "created": app.CreatedAt, "updated": app.UpdatedAt,
 		"home": manifest.Features.AppHome.Home, "messages": manifest.Features.AppHome.Messages, "messages_read_only": manifest.Features.AppHome.ReadOnly, "assistant": manifest.Features.Assistant != nil,
-		"user_connections": manifest.Features.UserConnections != nil && manifest.Features.UserConnections.Enabled}
+		"user_connections": manifest.Features.UserConnections != nil && manifest.Features.UserConnections.Enabled, "code_channels": codeChannelsOn(manifest)}
 	// An agent's Messages tab says what it is, what to ask it and what it does.
 	if agent := manifest.Features.Agent; agent != nil {
 		tasks := manifest.Features.AppHome.Tasks == nil || *manifest.Features.AppHome.Tasks
@@ -406,7 +344,7 @@ func (w *web) appsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		manages := isAdmin(person.Role) || slices.Contains(look, me.user.PK)
 		object["can_manage"] = manages
 		for _, one := range installations {
-			if one.App == app.ID && (one.Workspace == "" || one.Workspace == me.workspace.ID) {
+			if one.App == app.ID && one.Covers(me.workspace.ID) {
 				object["is_installed"] = true
 				if bot, ok := people[one.BotUser]; ok {
 					object["bot_user"], object["image"] = bot.ID, photoURL(bot.Profile)
@@ -453,10 +391,13 @@ func (w *web) appsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		return nil, err
 	}
 	object := appObject(app, manifest)
-	object["manifest"], object["can_manage"] = manifest, true
-	object["credentials"] = map[string]any{"client_id": app.ClientID, "client_secret": app.ClientSecret, "signing_secret": app.SigningSecret}
+	object["manifest"], object["can_manage"], object["bot_default_name"] = manifest, true, appdoc.Username(manifest.BotName())
+	if err := keptAgent(ctx, me, app, manifest, object); err != nil {
+		return nil, err
+	}
+	object["credentials"] = w.credentials(app)
 	object["is_verified"] = app.VerifiedURL != "" && app.VerifiedURL == manifest.Settings.Events.URL
-	if object["app_tokens"], err = me.data.AppTokens(ctx, app.ID); err != nil {
+	if err := w.appLevelInfo(ctx, me, app, object); err != nil {
 		return nil, err
 	}
 	look, err := me.data.Collaborators(ctx, app.ID)
@@ -483,14 +424,15 @@ func (w *web) appsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	} else if err != nil {
 		return nil, err
 	}
-	installation, err := me.data.InstallationIn(ctx, app.ID, me.workspace)
+	w.orgInstallInfo(ctx, me, manifest, object)
+	installation, err := installationOf(ctx, me, app.ID)
 	if errors.Is(err, store.ErrNotFound) {
 		return slackapi.Result{"app": object}, nil
 	} else if err != nil {
 		return nil, err
 	}
 	place := map[string]any{"id": installation.ID, "installed": installation.InstalledAt, "bot_id": installation.Bot, "bot_scopes": installation.BotScopes, "user_scopes": installation.UserScopes,
-		"is_org": installation.Workspace == "", "is_behind": !within(manifest.OAuth.Scopes.Bot, installation.BotScopes) || !within(manifest.OAuth.Scopes.User, installation.UserScopes)}
+		"is_org": installation.Workspace == "", "team_ids": installation.Places(), "is_behind": !within(manifest.OAuth.Scopes.Bot, installation.BotScopes) || !within(manifest.OAuth.Scopes.User, installation.UserScopes)}
 	bots, err := me.data.PeopleByPK(ctx, me.workspace, []int64{installation.BotUser})
 	if err != nil {
 		return nil, err
@@ -498,70 +440,13 @@ func (w *web) appsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if bot, ok := bots[installation.BotUser]; ok {
 		place["bot_user"], object["image"] = bot.ID, photoURL(bot.Profile)
 	}
-	webhooks, err := me.data.Webhooks(ctx, installation.ID)
+	hooks, err := w.hookLines(ctx, me, installation.ID)
 	if err != nil {
 		return nil, err
-	}
-	hooks := []map[string]any{}
-	for _, one := range webhooks {
-		hook := map[string]any{"id": one.ID, "created": one.CreatedAt}
-		if channel, err := me.data.ChannelByPK(ctx, me.user.PK, one.Conversation); err == nil {
-			hook["channel"], hook["channel_name"] = channel.ID, channel.Name
-		}
-		hooks = append(hooks, hook)
 	}
 	place["webhooks"] = hooks
 	object["installation"] = place
 	return slackapi.Result{"app": object}, nil
-}
-
-// appsSecretsRenew gives an app another of its secrets — what its bot calls
-// with ("bot"), its client secret or signing secret — the one before
-// working no more.
-func (w *web) appsSecretsRenew(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, manifest, err := w.app(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	result := slackapi.Result{}
-	switch kind := arg(call, "kind"); kind {
-	case "bot":
-		installation, err := me.data.InstallationIn(ctx, app.ID, me.workspace)
-		if err != nil || installation.BotUser == 0 {
-			return nil, errors.Join(found(err, "app_not_installed"), slackapi.Refuse("app_not_installed"))
-		}
-		token := newSecret("xoxb-"+tokenPart(me.workspace.ID)+"-", 24)
-		result["bot_token"] = token
-		return result, me.data.Write(ctx, func(writer *store.Writer) error {
-			if err := writer.RevokeTokens(installation.ID, "bot", 0, w.now()); err != nil {
-				return err
-			}
-			return writer.AddToken(token, store.Token{Kind: "bot", App: app.ID, Installation: installation.ID, Scopes: installation.BotScopes}, w.now())
-		})
-	case "client_secret", "signing_secret":
-		secret := newSecret("", 16)
-		if kind == "client_secret" {
-			app.ClientSecret = secret
-		} else {
-			app.SigningSecret = secret
-		}
-		result[kind] = secret
-		return result, w.saveApp(ctx, me, app, manifest)
-	}
-	return nil, slackapi.Refuse("invalid_arguments")
-}
-
-// appsTokensCreate gives an app a token that opens its own connection
-// (Socket Mode), shown this once.
-func (w *web) appsTokensCreate(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, app, _, err := w.app(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	token := newSecret("xapp-1-"+app.ID+"-", 32)
-	return slackapi.Result{"app_token": token}, me.data.Write(ctx, func(writer *store.Writer) error {
-		return writer.AddToken(token, store.Token{Kind: "app", App: app.ID, Scopes: []string{"connections:write"}}, w.now())
-	})
 }
 
 // deliveryLife is how long what an app was told is remembered.

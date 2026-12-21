@@ -6,6 +6,7 @@ import { announceWikiChange } from "@/lib/wikiChangeEvents";
 import { pageChangeFailureWords } from "@/lib/pageChangeFailureWords";
 import {
   isWikiDatabasePage,
+  withWikiAsShown,
   optimisticPageMetadata,
   pageMetadataBaseline,
   withRefusedPageChangeTakenBack,
@@ -92,7 +93,8 @@ export function usePageMenuActions({
   const newestPage = (page: Page) => {
     const kept = latestPages.current.get(page.id);
     const shown = shownPages.current.find((item) => item.id === page.id) ?? page;
-    return kept && kept.cursor >= shown.cursor ? kept : shown;
+    if (!kept || kept.cursor < shown.cursor) return shown;
+    return kept.cursor === shown.cursor ? withWikiAsShown(kept, shown) : kept;
   };
 
   useEffect(() => {

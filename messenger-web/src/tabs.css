@@ -60,7 +60,7 @@
   min-width: 220px;
 }
 /* The row's + menu is Slack's 300 wide. */
-.m-tabs .m-menu.m-tabs-menu.m-tabs-plus {
+.m-tab-tail .m-menu.m-under {
   width: 300px;
 }
 
@@ -82,6 +82,16 @@
 .m-broken-whole {
   min-height: 100vh;
   background: var(--m-view);
+}
+/* Said in the middle of a page over the whole client (the admin pages). */
+.m-whole > .m-broken {
+  height: 100%;
+  box-sizing: border-box;
+}
+/* Said over the screen, in a window of its own, for a part that stands there. */
+.m-modal.m-broken-over {
+  flex: none;
+  padding: 28px 28px 24px;
 }
 /* Trying again, and reporting the fault with its reference. */
 .m-broken-actions {

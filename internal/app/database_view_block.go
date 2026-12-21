@@ -51,7 +51,7 @@ var viewBlockDatabasePageSQL = `([[page]].[[kind]]='` + pageKindDatabase + `' AN
 					AND ` + databaseViewBlockSQL("[[page_view_block]]") + `))`
 
 // fullPageDatabaseContainerSQL is a full-page database page's own database
-// (the source at its top), or ” for any other page: what a database mention
+// (the source at its top), or an empty string for any other page: what a database mention
 // of it names, as an inline one's names its block's (2026-11-10: the "@"
 // menu mentioned a full-page database as a page).
 var fullPageDatabaseContainerSQL = `COALESCE((SELECT [[page_container]].[[id]] FROM {{leafen_database_containers}} [[page_container]]
@@ -60,7 +60,7 @@ var fullPageDatabaseContainerSQL = `COALESCE((SELECT [[page_container]].[[id]] F
 				ORDER BY [[page_container]].[[position]], [[page_container]].[[id]] LIMIT 1), '')`
 
 // fullPageDatabaseBlockSQL is the block of a full-page database page's own
-// database (the one at the top of its body, linked or not), or ” for any
+// database (the one at the top of its body, linked or not), or an empty string for any
 // other page: its address, one ID — the block keeps its ID as the
 // database turns inline and into a page again, where its page doesn't
 // (page_links.go).

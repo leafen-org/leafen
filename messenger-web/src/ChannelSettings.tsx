@@ -4,15 +4,17 @@
 // huddle, its message history (as the workspace lets the reader), the
 // organizations of other servers it is shared with — or, shared with none,
 // adding people of other organizations by their email or sharing it with
-// them by a link anyone may take for 14 days (ShareLink.tsx) —, and
-// deleting it. What Slack's tab also holds — AI notes, tabs, member
-// suggestions — comes with what it sets.
+// them by a link anyone may take for 14 days (ShareLink.tsx) —, who changes
+// its tabs and whether the reader is told of someone mentioned who isn't
+// there (ChannelHabits.tsx), and deleting it. What Slack's tab also holds —
+// AI notes — comes with what it sets.
 import { useState } from "react";
 
 import { act } from "./act";
 import { callMethod } from "./api";
 import type { Info } from "./ChannelEdit";
-import { useGuest } from "./guest";
+import { useFrontline, useGuest } from "./guest";
+import { ChannelHabits } from "./ChannelHabits";
 import { ChannelOrganizations } from "./ChannelOrganizations";
 import { ChannelPermissions, DeleteChannel } from "./ChannelPermissions";
 import { useChannelRules } from "./channelRules";
@@ -37,6 +39,8 @@ export function ChannelSettings(props: {
   people: Choice[];
   manages: boolean;
   admin: boolean;
+  // Whether the organization has several workspaces (Slack's Grid).
+  grid: boolean;
   onRename: () => void;
   onArchived: () => void;
   onPrivate: () => void;
@@ -44,8 +48,11 @@ export function ChannelSettings(props: {
   onAddPeople: () => void;
 }) {
   const { t, channel } = props;
-  // A guest renames, closes and archives no channel (guest.ts).
+  // A guest renames, closes and archives no channel, a frontline member
+  // neither, nor brings another organization in (guest.ts).
   const guest = useGuest();
+  const frontline = useFrontline();
+  const changes = !guest && !frontline;
   const [asking, setAsking] = useState(false);
   const [askingPrivate, setAskingPrivate] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -65,7 +72,7 @@ export function ChannelSettings(props: {
     return (
       <>
         <div className="m-card m-settings-list">
-          {!guest && !channel.is_frozen && (
+          {changes && !channel.is_frozen && (
             <button type="button" className="m-settings-row" onClick={() => void act("conversations.unarchive", { channel: channel.id }).then((went) => went && props.onPrivate())}>
               <I.Archive size={18} />
               {t("unarchiveThis")}
@@ -91,11 +98,11 @@ export function ChannelSettings(props: {
             <strong>{t("channelNameCard")}</strong>
             <p># {channel.name}</p>
           </div>
-          {!guest && <button type="button" className="m-link-button" onClick={props.onRename}>{t("edit")}</button>}
+          {changes && <button type="button" className="m-link-button" onClick={props.onRename}>{t("edit")}</button>}
         </div>
       </div>
       {/* Slack's card for working with other organizations, as it shows on a channel shared with none (and open). */}
-      {!guest && !channel.is_general && !channel.is_archived && !channel.connected_team_ids?.length && !channel.conversation_host_id && (
+      {changes && !channel.is_general && !channel.is_archived && !channel.connected_team_ids?.length && !channel.conversation_host_id && (
         <div className="m-card">
           <div className="m-card-row">
             <div>
@@ -111,7 +118,8 @@ export function ChannelSettings(props: {
       )}
       {/* Read again once one is removed, as after making it private. */}
       <ChannelOrganizations t={t} channel={channel} admin={props.admin} workspace={props.workspace} onRemoved={props.onPrivate} />
-      <ChannelPermissions t={t} channel={channel.id} rules={rules} manages={props.manages} people={props.people} archived={channel.is_archived} />
+      <ChannelPermissions t={t} channel={channel.id} rules={rules} manages={props.manages} people={props.people} archived={channel.is_archived} guests={props.grid ? channel.name : undefined} />
+      <ChannelHabits t={t} channel={channel} rules={rules} manages={props.manages} />
       <MessageHistory t={t} channel={channel.id} />
       <div className="m-card m-settings-list">
         <button type="button" className="m-settings-row" onClick={() => void copied.copy("names", props.memberNames.join(", "))}>
@@ -120,13 +128,13 @@ export function ChannelSettings(props: {
         </button>
         <CopyEmails t={t} ids={props.memberIds} copied={copied} />
 
-        {!channel.is_general && !channel.is_private && !guest && (
+        {!channel.is_general && !channel.is_private && changes && (
           <button type="button" className="m-settings-row" onClick={() => setAskingPrivate(true)}>
             <I.Lock size={18} />
             {t("makePrivate")}
           </button>
         )}
-        {!channel.is_general && !guest && (
+        {!channel.is_general && changes && (
           <button type="button" className="m-settings-row m-danger-link" onClick={() => setAsking(true)}>
             <I.Archive size={18} />
             {t("archiveForEveryone")}

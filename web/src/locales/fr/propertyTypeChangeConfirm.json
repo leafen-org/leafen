@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Type non modifiable en toute sécurité",
   "unsupportedMessage": "Leafen ne peut pas convertir cette propriété en {{typeLabel}} en toute sécurité sans migration des valeurs côté serveur. Créez plutôt une propriété {{typeLabel}} et déplacez les valeurs de « {{propName}} ».",
+  "linksGo": "Chaque ligne perd les pages liées dans cette propriété",
+  "linksComeBack": "Si vous la reconvertissez en relation vers la même base de données sous 30 jours, les liens réapparaissent.",
   "twoWayEnds": "La base de données liée cesse aussi de synchroniser cette relation dans les deux sens",
   "twoWayContinue": "Continuer",
   "changedToast": "Type de propriété modifié",

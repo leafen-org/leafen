@@ -50,10 +50,28 @@ func (service *Service) throughServer(ctx context.Context) bool {
 	return err != nil || strict
 }
 
-// pageRules are an app's page's policy: frameRules, with the addresses its
-// screen reaches directly where the server lets it.
-func (service *Service) pageRules(request *http.Request, app *installed) string {
+// ownFileKinds are the files of an app's own its page loads, as frameRules
+// lets it.
+var ownFileKinds = []string{"script", "style", "img", "font", "media"}
+
+// pageRules are an app's page's policy: frameRules, with the folder of the
+// app's own files a ticket opens, named beside 'self' — which is none of them
+// to a page with no origin in some browsers (appframe.FolderSource) —, and
+// the addresses its screen reaches directly where the server lets it.
+func (service *Service) pageRules(request *http.Request, app *installed, ticket string) string {
 	direct := map[string][]string{}
+	if service.checks.FrameOrigins != nil {
+		origins, _ := service.checks.FrameOrigins(request)
+		for _, origin := range origins {
+			folder := appframe.FolderSource(origin, service.ticketFolder(app.manifest.Slug, ticket))
+			if folder == "" {
+				continue
+			}
+			for _, kind := range ownFileKinds {
+				direct[kind] = append(direct[kind], folder)
+			}
+		}
+	}
 	// The rooms' sockets, for an app that has rooms (rooms.go).
 	if app.manifest.Realtime != nil {
 		if origin, err := service.origin(request); err == nil {

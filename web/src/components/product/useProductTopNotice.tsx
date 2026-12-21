@@ -31,7 +31,7 @@ export function useProductTopNotice({ session, administratorSettings, administra
   administratorSettings: AdministratorSettings | null;
   /** Whether the server has said if the account administers it. */
   administratorKnown: boolean;
-  openServerData: (section?: "data" | "standby" | "updates") => void;
+  openServerData: (section?: "data" | "standby" | "updates" | "restore") => void;
   pathname: string;
   serverMovedNotice: ReactNode;
 }): ReactNode {

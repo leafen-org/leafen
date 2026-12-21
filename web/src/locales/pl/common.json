@@ -138,7 +138,7 @@
       "trashedManager": "Ta wtyczka jest w koszu (zostanie trwale usunięta {{date}}). Możesz ją przywrócić w Administracja serwera → Aplikacje → Zainstalowane.",
       "revoked": "Katalog aplikacji wycofał tę wersję, więc wtyczka została zatrzymana. Poproś administratora o zaktualizowanie jej do innej wersji.",
       "platformRevoked": "Katalog aplikacji wycofał tę wersję, dlatego aplikacja została zatrzymana. Poproś administratora o zaktualizowanie jej do innej wersji.",
-      "revokedManager": "Katalog aplikacji wycofał tę wersję, więc wtyczka została zatrzymana. Zaktualizuj ją do innej wersji w Administracja serwera → Aplikacje → Zainstalowane, aby znów jej używać.",
+      "revokedManager": "Katalog aplikacji wycofał tę wersję, więc wtyczka przestała działać. Zaktualizuj ją do innej wersji w Administracja serwera → Aplikacje → Zainstalowane, a potem włącz, aby znów z niej korzystać.",
       "notGranted": "Nie należysz do osób, które mogą używać tej wtyczki. Zapytaj administratora.",
       "platformNotGranted": "Nie należysz do osób, które mogą używać tej aplikacji. Zapytaj administratora.",
       "notGrantedManager": "Nie należysz jeszcze do osób, które mogą używać tej wtyczki. Właściciel organizacji lub administrator IT włącza ją w Ustawienia → Organizacja → Wtyczki stron; w przypadku przestrzeni roboczych poza organizacją znajduje się to w Administracja serwera → Aplikacje → Zainstalowane.",
@@ -153,7 +153,7 @@
       "turnedOffUnread": "Ta aplikacja jest wyłączona na stronach tej organizacji. Właściciel organizacji lub administrator IT może ją ponownie włączyć w Ustawienia → Organizacja → Wtyczki stron.",
       "openOrganizationApps": "Otwórz wtyczki stron organizacji",
       "platformStoppedManager": "Ta aplikacja jest zatrzymana. Możesz ją włączyć ponownie w sekcji Administracja serwerem → Aplikacje → Zainstalowane.",
-      "platformRevokedManager": "Katalog aplikacji wycofał tę wersję, więc aplikacja przestała działać. Zainstaluj inną wersję w sekcji Administracja serwerem → Aplikacje, aby znów móc z niej korzystać.",
+      "platformRevokedManager": "Katalog aplikacji wycofał tę wersję, więc aplikacja przestała działać. Zainstaluj inną wersję w Administracja serwera → Aplikacje, a potem włącz, aby znów z niej korzystać.",
       "platformNotGrantedManager": "Nie należysz jeszcze do osób, które mogą używać tej aplikacji. Kto może z niej korzystać, ustawia się w sekcji Administracja serwerem → Aplikacje → Zainstalowane."
     },
     "unreachableTitle": "Nie udało się otworzyć wtyczki",
@@ -338,6 +338,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Wróć do {{name}}",
     "loading": "Otwieranie wtyczki…",
     "serviceLoading": "Otwieranie edytora…",
     "consent": "Najpierw zaakceptuj to, co ta wtyczka może robić, na jej własnym ekranie.",

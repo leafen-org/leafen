@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"leafen.org/leafen/internal/agenttools"
 )
 
 // Each group of leafen_operations' map is short enough for an agent to read
@@ -28,8 +30,8 @@ import (
 // them, past what the data holds (mcpToolGroupEntryOf).
 
 // nativeOperationGroupMost is how many operations and tools a group holds at
-// most.
-const nativeOperationGroupMost = 40
+// most, a group of a service's tools as well.
+const nativeOperationGroupMost = agenttools.GroupMost
 
 // nativeOperationGroupsHeld is how many operations and tools the data puts
 // in each group.

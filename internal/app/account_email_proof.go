@@ -102,28 +102,53 @@ func claimUnprovenAddress(app core.App, user *core.Record, email, name string) e
 // keeps itself, its sign-ins and its workspaces, and loses the address and
 // what the address opened (2026-12-06: the address's owner, sent the
 // server's mail, was told to log in to an account someone else had made with
-// a copied link). An address proven to its holder stays theirs, and a copied
-// link proves nothing: both answer errRegistrationAccountExists, as before.
+// a copied link). An address proven to its holder stays theirs, as does one
+// the invitation's own workspace trusts as theirs: both answer
+// errRegistrationAccountExists, and their person logs in. A copied link
+// proves nothing, so one held unproven stays where it is too: most often it
+// is the same person's, who is told to log in, and whoever says that account
+// isn't theirs comes in without the address (invited_address_said.go).
 
-// freeAddressForMailedInvitation makes way for the address an email
-// invitation names, for the account takerID ("" for one about to be made),
-// when its link came in the server's mail (mailed).
-func freeAddressForMailedInvitation(app core.App, token, email, takerID string, mailed bool, asked serviceInvitationsAsked) error {
+// freeAddressForInvitation settles whether the account takerID ("" for one
+// about to be made) gets the address an email invitation names with it
+// (true), another account's unproven hold giving way where the link came in
+// the server's mail (mailed), or goes without it (false), as it said it would
+// (without) — unsaid, it answers errInvitedAddressSaid.
+func freeAddressForInvitation(app core.App, token, email, takerID string, mailed, without bool, asked serviceInvitationsAsked) (bool, error) {
 	email = normalizePageShareEmail(email)
 	holderID, proven, err := accountEmailHolder(app, email)
-	if err != nil || holderID == "" || holderID == takerID {
-		return err
+	if err != nil {
+		return false, err
 	}
-	if proven || !mailed {
-		return errRegistrationAccountExists
+	if holderID == "" || holderID == takerID {
+		return true, nil
 	}
-	// Only a waiting invitation of this address proves it.
-	if admission, err := resolveSignupAdmission(app, token, email, time.Now(), asked); errors.Is(err, errSignupInvitationInvalid) || (err == nil && !admission.ProvesEmail) {
-		return errRegistrationAccountExists
+	if proven {
+		return false, errRegistrationAccountExists
+	}
+	// Only a waiting invitation of this address speaks for it.
+	admission, err := resolveSignupAdmission(app, token, email, time.Now(), asked)
+	if errors.Is(err, errSignupInvitationInvalid) || (err == nil && !admission.ProvesEmail) {
+		return false, errRegistrationAccountExists
 	} else if err != nil {
-		return err
+		return false, err
 	}
-	return releaseUnprovenAddress(app, holderID, email)
+	if mailed {
+		return true, releaseUnprovenAddress(app, holderID, email)
+	}
+	if admission.Join.WorkspaceID != "" {
+		trusted, err := pageShareEmailAccount(app, admission.Join.WorkspaceID, email)
+		if err != nil {
+			return false, err
+		}
+		if trusted != "" {
+			return false, errRegistrationAccountExists
+		}
+	}
+	if !without {
+		return false, errInvitedAddressSaid
+	}
+	return false, nil
 }
 
 // freeProvenAddress makes way for an address the account takerID has just

@@ -201,7 +201,9 @@ func planAgentConnection(app core.App, name, email, account string) (agentConnec
 	}
 	plan.Workspaces = own
 	if len(plan.Workspaces) == 0 {
-		return plan, agentConnectNothingToReach(app, plan.OwnerID)
+		if err := agentConnectNothingToReach(app, plan.OwnerID); err != nil {
+			return plan, err
+		}
 	}
 	plan.Ask = agentConnectAsk(app, plan)
 	plan.EntryNames = agentEntryNamesHere(app, plan.OwnerID)
@@ -217,6 +219,8 @@ var (
 	// What one may do for a person who is only a guest where it reaches
 	// (agentConnectGuestOnly): the pages shared with them, as far as they may.
 	agentConnectAskDoesGuest = mcpWords{"게스트인 내 이름으로, 나에게 공유된 페이지에서만 내가 할 수 있는 만큼 읽고 편집할 수 있습니다.", "It works as you, a guest: only on the pages shared with you, reading and editing as far as you may there."}
+	// One for a person in no workspace, whom the drive and the messenger answer (agentConnectNothingToReach).
+	agentConnectAskDoesNoWorkspace = mcpWords{"내 이름으로, 내가 리펜에서 할 수 있는 모든 일을 할 수 있습니다.", "It works as you, and may do everything you can in Leafen."}
 	// Its key's end, as the key's life sets it (mcp_token_lifetime.go), and where it is ended sooner.
 	agentConnectAskLasts = mcpWords{"%s까지, 또는 그 전에 리펜의 %s에서 끊을 때까지 이어집니다.", "It stays connected until %s, unless you disconnect it sooner in Leafen’s %s."}
 	// A key of no end lasts until it is disconnected there.
@@ -268,6 +272,8 @@ func agentConnectEffect(ctx context.Context, app core.App, ownerID string, works
 	// dropped read: words only; unread, the whole reach is said, the wider side
 	if guestOnly, err := agentConnectGuestOnly(app, ownerID, workspaceIDs); err == nil && guestOnly {
 		does = agentConnectAskDoesGuest
+	} else if len(workspaceIDs) == 0 {
+		does = agentConnectAskDoesNoWorkspace
 	}
 	lasts := fmt.Sprintf(agentConnectAskLastsAlways.in(language), disconnect)
 	if ends != 0 {

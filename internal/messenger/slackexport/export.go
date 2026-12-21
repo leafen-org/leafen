@@ -21,8 +21,18 @@ import (
 var ErrNotExport = errors.New("slackexport: not a Slack export")
 
 // mostPart is how large one file of an export may be: a day of one
-// conversation, or a list.
+// conversation, or a list. None is held whole as it is read: a list's
+// values are read one at a time as they come (readList), so what is kept is
+// what they are once read, and a day's messages come a run at a time
+// (MessagesIn), the run put in before the next is read.
 const mostPart = 512 << 20
+
+// runMessages and runBytes are how many of a day's messages come at a time,
+// and from how much of the file: a run of them is put in at once.
+const (
+	runMessages = 2000
+	runBytes    = 8 << 20
+)
 
 // Export is an export opened to be read.
 type Export struct {
@@ -93,27 +103,31 @@ type Pin struct {
 
 // Message is a message as an export holds it.
 type Message struct {
-	Type       string           `json:"type"`
-	Subtype    string           `json:"subtype"`
-	User       string           `json:"user"`
-	BotID      string           `json:"bot_id"`
-	Username   string           `json:"username"`
-	Text       string           `json:"text"`
-	TS         string           `json:"ts"`
-	ThreadTS   string           `json:"thread_ts"`
-	Blocks     json.RawMessage  `json:"blocks"`
-	Attached   []map[string]any `json:"attachments"`
-	Files      []File           `json:"files"`
-	Reactions  []Reaction       `json:"reactions"`
-	Edited     *Edited          `json:"edited"`
-	Inviter    string           `json:"inviter"`
-	Topic      string           `json:"topic"`
-	Purpose    string           `json:"purpose"`
-	Name       string           `json:"name"`
-	OldName    string           `json:"old_name"`
-	Hidden     bool             `json:"hidden"`
-	Room       *Room            `json:"room"`
-	BotProfile struct {
+	Type      string           `json:"type"`
+	Subtype   string           `json:"subtype"`
+	User      string           `json:"user"`
+	BotID     string           `json:"bot_id"`
+	Username  string           `json:"username"`
+	Text      string           `json:"text"`
+	TS        string           `json:"ts"`
+	ThreadTS  string           `json:"thread_ts"`
+	Blocks    json.RawMessage  `json:"blocks"`
+	Attached  []map[string]any `json:"attachments"`
+	Files     []File           `json:"files"`
+	Reactions []Reaction       `json:"reactions"`
+	Edited    *Edited          `json:"edited"`
+	Inviter   string           `json:"inviter"`
+	Topic     string           `json:"topic"`
+	Purpose   string           `json:"purpose"`
+	Name      string           `json:"name"`
+	OldName   string           `json:"old_name"`
+	Hidden    bool             `json:"hidden"`
+	Room      *Room            `json:"room"`
+	// Who updated a canvas tab, and which canvas, on Slackbot's line that
+	// says so (tabbed_canvas_updated).
+	CanvasUpdaters []string `json:"canvas_update_user_ids"`
+	CanvasUpdated  string   `json:"canvas_update_canvas_id"`
+	BotProfile     struct {
 		Name string `json:"name"`
 	} `json:"bot_profile"`
 	UserProfile struct {
@@ -207,7 +221,7 @@ func Open(reader io.ReaderAt, size int64) (*Export, error) {
 	for _, days := range export.days {
 		slices.Sort(days)
 	}
-	if err := export.read("users.json", &export.Users); err != nil {
+	if export.Users, err = readAll[User](export, "users.json"); err != nil {
 		return nil, err
 	}
 	for _, user := range export.Users {
@@ -217,11 +231,11 @@ func Open(reader io.ReaderAt, size int64) (*Export, error) {
 		}
 	}
 	for _, list := range []struct{ file, kind string }{{"channels.json", "public"}, {"groups.json", "private"}, {"mpims.json", "mpim"}, {"dms.json", "im"}} {
-		conversations := []Conversation{}
 		if export.files[list.file] == nil {
 			continue
 		}
-		if err := export.read(list.file, &conversations); err != nil {
+		conversations, err := readAll[Conversation](export, list.file)
+		if err != nil {
 			return nil, err
 		}
 		for _, one := range conversations {
@@ -239,7 +253,11 @@ func Open(reader io.ReaderAt, size int64) (*Export, error) {
 	return export, nil
 }
 
-func (export *Export) read(name string, into any) error {
+// readList reads a file of the export that holds a JSON list, one value
+// at a time as it comes: each run of them is given to each as it is read,
+// up to many values or what runBytes of the file came to (none, for many 0:
+// all of them at once).
+func readList[T any](export *Export, name string, many int, each func([]T) error) error {
 	file := export.files[name]
 	if file == nil || file.UncompressedSize64 > mostPart {
 		return fmt.Errorf("%w: %s", ErrNotExport, name)
@@ -249,10 +267,45 @@ func (export *Export) read(name string, into any) error {
 		return err
 	}
 	defer reader.Close()
-	if err := json.NewDecoder(io.LimitReader(reader, mostPart)).Decode(into); err != nil {
-		return fmt.Errorf("%w: %s: %w", ErrNotExport, name, err)
+	bad := func(err error) error { return fmt.Errorf("%w: %s: %w", ErrNotExport, name, err) }
+	decoder := json.NewDecoder(io.LimitReader(reader, mostPart))
+	switch start, err := decoder.Token(); {
+	case err != nil:
+		return bad(err)
+	case start == nil:
+		return nil
+	case start != json.Delim('['):
+		return bad(errors.New("not a list"))
 	}
-	return nil
+	run, from := []T{}, decoder.InputOffset()
+	for decoder.More() {
+		var one T
+		if err := decoder.Decode(&one); err != nil {
+			return bad(err)
+		}
+		if run = append(run, one); many > 0 && (len(run) >= many || decoder.InputOffset()-from >= runBytes) {
+			if err := each(run); err != nil {
+				return err
+			}
+			run, from = []T{}, decoder.InputOffset()
+		}
+	}
+	if _, err := decoder.Token(); err != nil {
+		return bad(err)
+	}
+	if len(run) == 0 && many > 0 {
+		return nil
+	}
+	return each(run)
+}
+
+// readAll reads a file of the export that holds a JSON list, whole.
+func readAll[T any](export *Export, name string) ([]T, error) {
+	all := []T{}
+	return all, readList(export, name, 0, func(read []T) error {
+		all = read
+		return nil
+	})
 }
 
 // Days are the files of a conversation's messages, from its first day on.
@@ -262,12 +315,23 @@ func (export *Export) Days(conversation Conversation) []string {
 
 // Messages are a day's messages, in their order.
 func (export *Export) Messages(day string) ([]Message, error) {
-	messages := []Message{}
-	if err := export.read(day, &messages); err != nil {
+	messages, err := readAll[Message](export, day)
+	if err != nil {
 		return nil, err
 	}
 	slices.SortStableFunc(messages, func(a, b Message) int { return strings.Compare(a.TS, b.TS) })
 	return messages, nil
+}
+
+// MessagesIn reads a day's messages a run at a time, as they come in it —
+// as Slack writes them, in their order —, each run in its order: each is
+// given a run, which it puts in before the next is read, so that a day
+// however long is never held whole.
+func (export *Export) MessagesIn(day string, each func([]Message) error) error {
+	return readList(export, day, runMessages, func(run []Message) error {
+		slices.SortStableFunc(run, func(a, b Message) int { return strings.Compare(a.TS, b.TS) })
+		return each(run)
+	})
 }
 
 // Time reads a Slack time ("1700000000.123456") as microseconds.

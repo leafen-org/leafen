@@ -4,28 +4,19 @@ package main
 
 import "github.com/wailsapp/wails/v3/pkg/w32"
 
-// What the app window's title bar says and does (service_window_windows_frame.go):
-// its words and look as the page tells them, a press of its buttons,
-// and the page kept under it.
+// What the app window's title bar does (service_window_windows_frame.go):
+// its look as the person's screens are, and the window's own page kept under
+// it.
 
-// say has the bar say what words do: a service's, or the plain bar's for nil.
-func (bar *titleBar) say(words *ServiceBarWords) {
-	if words != nil {
-		copied := *words
-		words = &copied
-	}
-	if (bar.words == nil) != (words == nil) || (words != nil && *words != *bar.words) {
-		bar.words, bar.hover, bar.pressed = words, partNone, partNone
-		bar.accessChanged()
+// theme draws the bar light or dark, as the row of tabs beside it is, and
+// the ground each web view is on till its page draws.
+func (bar *titleBar) theme(dark bool) {
+	if bar.dark != dark {
+		bar.dark = dark
 		bar.redraw()
 	}
-}
-
-// theme draws the bar light or dark over the page's ground.
-func (bar *titleBar) theme(dark bool, ground rgb) {
-	if bar.dark != dark || bar.ground != ground {
-		bar.dark, bar.ground = dark, ground
-		bar.redraw()
+	for _, view := range tabViews {
+		view.paintGround()
 	}
 }
 
@@ -33,33 +24,6 @@ func (bar *titleBar) theme(dark bool, ground rgb) {
 func (bar *titleBar) redraw() {
 	if area := barRect(bar.hwnd); area != nil {
 		w32.InvalidateRect(bar.hwnd, area, false)
-	}
-}
-
-// press does what the bar's button pressed asks: of the window's page, or
-// the app's own on a visit to a service (service_window.go pressBar).
-func (bar *titleBar) press(part int) {
-	commitComposing(bar.hwnd)
-	button := map[int]int{partServices: barToServices, partOnWeb: barOpenOnWeb}[part]
-	go pressBar(button)
-}
-
-// commitComposing ends the text the page is still composing as it stands:
-// the keys go to the window and back, as Wails hands them back to the page
-// a window takes them as (its WM_SETFOCUS), and the input method lets go of
-// what it composed as its field loses them. Only while the page has them.
-func commitComposing(hwnd w32.HWND) {
-	focus := w32.GetFocus()
-	if focus == 0 || focus == hwnd || w32.GetForegroundWindow() != hwnd {
-		return
-	}
-	w32.SetFocus(hwnd)
-	if w32.GetFocus() == hwnd {
-		if bar := titleBars[hwnd]; bar != nil && bar.window != nil {
-			if controller := controllerOf(bar.window); controller != nil {
-				controller.call(controllerMoveFocus, 0)
-			}
-		}
 	}
 }
 

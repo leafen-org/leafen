@@ -64,7 +64,7 @@ export function AppGuestsDialog({ session, installId, name, onClose }: {
         setGuests(read);
         return readLinksOn(read.linksNextCursor ?? "");
       },
-    ).catch((failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed"))); });
+    ).catch((failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" }))); });
     return () => { live = false; linksRead.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- readLinksOn reads with the same session and app
   }, [readTurn, installId, session, t]);
@@ -79,7 +79,7 @@ export function AppGuestsDialog({ session, installId, name, onClose }: {
       setGuests((current) => current ? { ...next, reports: current.reports, reportsNextCursor: current.reportsNextCursor } : next);
       await readLinksOn(next.linksNextCursor ?? "");
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -92,7 +92,7 @@ export function AppGuestsDialog({ session, installId, name, onClose }: {
       const page = await listAppGuestReports(session, installId, cursor);
       setGuests((current) => current && { ...current, reports: [...current.reports, ...page.reports], reportsNextCursor: page.nextCursor ?? "" });
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.readFailed")));
+      setError(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }

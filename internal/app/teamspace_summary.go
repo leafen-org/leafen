@@ -63,7 +63,7 @@ func readTeamspaceSummaries(
 				CASE [[member]].[[principal_type]]
 					WHEN 'user' THEN COALESCE(NULLIF(trim([[user]].[[name]]),''),
 						NULLIF(trim([[user]].[[email]]),''),[[member]].[[principal_id]])
-					ELSE COALESCE(NULLIF(trim([[group]].[[name]]),''),[[member]].[[principal_id]])
+					ELSE COALESCE(NULLIF(trim(` + workspaceGroupNameSQL("{:workspaceId}", "[[member]].[[principal_id]]") + `),''),[[member]].[[principal_id]])
 				END AS [[label]],
 				CASE [[member]].[[principal_type]] WHEN 'user' THEN [[member]].[[principal_id]] ELSE '' END AS [[user_id]],
 				COUNT(*) OVER (PARTITION BY [[member]].[[teamspace_id]]) AS [[owner_count]],
@@ -72,9 +72,6 @@ func readTeamspaceSummaries(
 			FROM {{leafen_teamspace_members}} [[member]]
 			LEFT JOIN {{users}} [[user]]
 				ON [[member]].[[principal_type]]='user' AND [[user]].[[id]]=[[member]].[[principal_id]]
-			LEFT JOIN {{leafen_workspace_permission_groups}} [[group]]
-				ON [[member]].[[principal_type]]='group' AND [[group]].[[id]]=[[member]].[[principal_id]]
-				AND [[group]].[[workspace_id]]={:workspaceId} AND [[group]].[[deleted_at]] IS NULL
 			WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[deleted_at]]=0
 				AND [[member]].[[role]]='owner' AND [[member]].[[teamspace_id]] IN (` + targets + `)
 		)
@@ -150,6 +147,15 @@ func readTeamspaceSummaries(
 	return result, nil
 }
 
+// teamspaceGroupPeopleSQL selects, as (teamspace_id, user_id), the people in
+// the teamspaces of the workspace {:workspaceId} through a group.
+var teamspaceGroupPeopleSQL = overWorkspaceGroupPeople("{:workspaceId}", "[[member]].[[principal_id]]", "team_seat", func(people string) string {
+	return `SELECT [[member]].[[teamspace_id]],[[team_seat]].[[user_id]]
+			FROM {{leafen_teamspace_members}} [[member]]` + people + `
+			WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[deleted_at]]=0
+				AND [[member]].[[principal_type]]='group'`
+})
+
 // teamspaceEffectiveMembersSQL lists, as (teamspace_id, user_id), the people
 // in the workspace's ({:workspaceId}) teamspaces: those added themselves or
 // through a group, and in each of its default teamspaces its owner and its
@@ -161,14 +167,7 @@ func teamspaceEffectiveMembersSQL() string {
 			WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[deleted_at]]=0
 				AND [[member]].[[principal_type]]='user'
 			UNION
-			SELECT [[member]].[[teamspace_id]],[[group_member]].[[user_id]]
-			FROM {{leafen_teamspace_members}} [[member]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]]
-				ON [[group]].[[id]]=[[member]].[[principal_id]]
-			JOIN {{leafen_workspace_permission_group_members}} [[group_member]]
-				ON [[group_member]].[[group_id]]=[[group]].[[id]]
-			WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[deleted_at]]=0
-				AND [[member]].[[principal_type]]='group' AND [[group]].[[deleted_at]] IS NULL
+			` + teamspaceGroupPeopleSQL + `
 			UNION
 			SELECT [[default_id]].[[value]],[[workspace]].[[workspace_owner]]
 			FROM {{leafen_teamspace_settings}} [[settings]], json_each([[settings]].[[default_teamspace_ids]]) [[default_id]]

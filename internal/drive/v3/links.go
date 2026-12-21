@@ -399,7 +399,8 @@ func (api *API) LinkShare(ctx context.Context, share servicelinks.Share) (servic
 		if err != nil {
 			return servicelinks.Shared{}, err
 		}
-		_, err = api.grantOn(ctx, tx, person, id, permissionInput{Type: "user", Role: string(share.Role), EmailAddress: one.Email, account: userID, notify: share.Notify, raiseOnly: true}, false, false)
+		_, err = api.grantOn(ctx, tx, person, id, permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", Role: string(share.Role), EmailAddress: one.Email},
+			account: userID, notify: share.Notify, raiseOnly: true}, false, false)
 		if err == nil {
 			err = tx.Commit()
 		} else {

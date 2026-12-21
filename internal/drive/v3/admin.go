@@ -14,7 +14,7 @@ import (
 const TransferRoot = "/drive/admin/datatransfer/v1/"
 
 func (api *API) adminRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("POST "+TransferRoot+"transfers", api.admin(api.insertTransfer))
+	handle(transfersInsertHTTPMethod+" "+transfersInsertPath, api.admin(api.insertTransfer))
 }
 
 // administers says whether a person is the server's administrator, who runs

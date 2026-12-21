@@ -135,8 +135,17 @@ func logAPIDiagnostic(
 		)
 		return
 	}
+	// A failure of the server's own says how far the request's write was and
+	// the places its answer came through (diagnostic_cause_chain.go).
+	extra := []any{}
+	if status >= http.StatusInternalServerError {
+		if reached := requestWriteStage(event, cause); reached != "" {
+			extra = append(extra, "writeStage", reached)
+		}
+		extra = append(extra, "answerPath", diagnosticAnswerPath())
+	}
 	logDiagnostic(
-		event.App, status, code, reference, operation, stage, causeCode, cause, sourcePosition,
+		event.App, status, code, reference, operation, stage, causeCode, cause, sourcePosition, extra...,
 	)
 }
 
@@ -170,6 +179,7 @@ func logDiagnostic(
 	causeCode string,
 	cause error,
 	sourcePosition string,
+	extra ...any,
 ) {
 	defer func() {
 		_ = recover()
@@ -193,16 +203,14 @@ func logDiagnostic(
 	// (2026-11-29: a page read answered 500 over a stored value the API's
 	// shape refused, its line saying only "*errors.errorString").
 	if causeCode == "" || causeCode == code {
-		if inner := diagnosticCauseCode(cause, code); inner != "" {
+		if inner := firstNonempty(diagnosticCauseCode(cause, code), diagnosticLeadingCode(cause, code)); inner != "" {
 			causeCode = inner
 		}
 	}
 	if causeCode != "" {
 		attributes = append(attributes, "causeCode", safeDiagnosticToken(causeCode))
 	}
-	if cause != nil {
-		attributes = append(attributes, "causeClass", diagnosticCauseClass(cause))
-	}
+	attributes = append(append(attributes, diagnosticCauseAttributes(cause)...), extra...)
 	// At error what failed here, else lower (diagnostic_passed_on.go).
 	level := diagnosticAnswerLevel(status, code)
 	app.Logger().Log(context.Background(), level, "leafen request failed", attributes...)
@@ -279,9 +287,7 @@ func durableJobDiagnosticAttributes(sourcePosition, code, reference, jobID, oper
 	if causeCode != "" {
 		attributes = append(attributes, "causeCode", safeDiagnosticToken(causeCode))
 	}
-	if cause != nil {
-		attributes = append(attributes, "causeClass", diagnosticCauseClass(cause))
-	}
+	attributes = append(attributes, diagnosticCauseAttributes(cause)...)
 	// A record a save refused names the fields, never their values.
 	var refused validation.Errors
 	if errors.As(cause, &refused) {

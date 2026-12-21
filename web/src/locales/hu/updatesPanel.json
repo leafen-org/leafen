@@ -171,6 +171,8 @@
     "acknowledge": "Nyugtázás",
     "deadlineAcknowledged": "Nyugtázva",
     "acknowledgeFailed": "Nem sikerült nyugtázni. Próbáld újra.",
+    "appCallsLost_one": "{{count}} hívás nem futott le",
+    "appCallsLost_other": "{{count}} hívás nem futott le",
     "addressFixes": "Bejelentkezve maradsz. Válts az új címre: {{list}}",
     "quickAddressCut": "Megszakadt: a régi címen bejelentkezett eszközök és telefonok, a vele kiküldött meghívók és oldalhivatkozások, valamint a külső ügynökök. Küldd el mindenkinek az új címet, a jelszó nélkülieknek pedig egy eszközkódot a Szerver → Felhasználók menüből; az ügynökök újra csatlakoznak. A Szerver → Külső hozzáférés menüben kiválasztott rögzített cím az újraindítások után is ugyanaz marad.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "A(z) <page>{{title}}</page> bejelentkezéshez a szolgáltatónál hozzá kell adni a kiszolgáló új átirányítási URI-ját: addig a bejelentkezések a régi címen keresztül mennek.",
       "appRevoked": "A(z) <page>{{title}}</page> alkalmazást visszavonta a katalógus, ezért leállt",
       "appStopped": "A(z) <page>{{title}}</page> folyamatosan túllépte a keretét, ezért leállt",
+      "appCallsLost": "<page>{{title}}</page> egy hétre leállt, ezért a fogadott webhookhívások nem futottak le, és törlődtek",
       "appNotice": "<page>{{title}}</page> értesítést küldött neked",
       "system": "<page>{{title}}</page>",
       "appRequest": "Valaki kérte a(z) <page>{{title}}</page> alkalmazást",

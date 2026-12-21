@@ -11,6 +11,7 @@
   "unreachableSave": "ለውጡን ማስቀመጥ አልተቻለም፦ አገልጋዩ አይገኝም።",
   "backend": {
     "groupNameTaken": "ይህ ስም በሌላ ቡድን ተይዟል።",
+    "groupCompanyKept": "ይህ በኩባንያው ማውጫ ወይም በአገልጋይ አስተዳዳሪ የሚተዳደር የኩባንያ ቡድን ነው። በስራ ቦታ ውስጥ ሊቀየር አይችልም።",
     "workspaceAdminRequired": "የስራ ቦታ አስተዳዳሪ መዳረሻ ያስፈልጋል።",
     "workspaceOwnerRequired": "የስራ ቦታ ባለቤት መዳረሻ ያስፈልጋል።",
     "onlyOwnersAssignAdmin": "የአስተዳዳሪ ሚናን መመደብ የሚችሉት የስራ ቦታ ባለቤቶች ብቻ ናቸው።",

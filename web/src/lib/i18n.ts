@@ -1,5 +1,6 @@
 import type { FormatterModule } from "i18next";
 import { appReadsFromRight } from "@/lib/textDirection";
+import { fileNameInLine } from "../../../shared-web/src/fileNames";
 
 // Single home for UI locale resolution. The native generation currently owns
 // its translated labels through the document language instead of i18next, so
@@ -233,7 +234,10 @@ const ADDRESS_VALUES = new Set(["address", "host", "origin", "domain", "url", "e
  * the number its plural is chosen by, written as countText writes it in the
  * line's language; an address read from the left (ADDRESS_VALUES); every
  * other value goes in as it was given (a count under another name is given
- * as countText already). It stands in for i18next's own formatter, which
+ * as countText already), but a line's `{{fileName}}`, a file's name, which
+ * goes in as fileNameInLine has it: as it shows, set apart where its
+ * direction could mix with the line's (a file's name under another value
+ * name is given so already). It stands in for i18next's own formatter, which
  * reads only a named format ("{{value, number}}") the catalogs never write,
  * and i18next asks it for each of a line's values (interpolation.alwaysFormat).
  */
@@ -247,6 +251,7 @@ export const countFormatter: FormatterModule = {
     if (name === "count" && typeof value === "number" && Number.isFinite(value)) return countText(value, language);
     if (typeof value === "string" && value && typeof name === "string" && ADDRESS_VALUES.has(name)
       && !options?.copied && appReadsFromRight()) return `\u2066${value}\u2069`;
+    if (typeof value === "string" && name === "fileName" && !options?.copied) return fileNameInLine(value);
     return value;
   },
 };

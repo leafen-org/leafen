@@ -1,0 +1,46 @@
+{
+  "tabs": "选项卡",
+  "home": "主页",
+  "newTab": "新建选项卡",
+  "allTabs": "所有选项卡",
+  "find": "查找选项卡",
+  "noneFound": "没有匹配的选项卡",
+  "pin": "固定",
+  "unpin": "取消固定",
+  "duplicate": "创建副本",
+  "openOnWeb": "在网页中打开",
+  "close": "关闭",
+  "closeOthers": "关闭所有其他选项卡",
+  "reopen": "重新打开已关闭的选项卡",
+  "closeName": "关闭 {{name}}",
+  "menuOf": "{{name}} 选项卡的菜单",
+  "pinnedName": "{{name}}，已固定",
+  "saving": "正在保存",
+  "unread_other": "{{count}} 条未读",
+  "offline": "离线 · 你写的内容保存在这台计算机上",
+  "failed": "无法连接到服务器",
+  "again": "再试一次",
+  "asks": {
+    "keep": "保持打开",
+    "call": {
+      "title": "你正在通话中",
+      "detail": "关闭选项卡会结束通话。",
+      "close": "结束并关闭"
+    },
+    "upload": {
+      "title": "文件仍在上传",
+      "detail": "其余文件将不会上传。",
+      "close": "停止并关闭"
+    },
+    "unsaved": {
+      "title": "此处有内容尚未保存",
+      "detail": "关闭选项卡后这些内容将会丢失。",
+      "close": "放弃并关闭"
+    },
+    "ending": {
+      "title": "此处有内容尚未保存",
+      "detail": "退出应用后这些内容将会丢失。",
+      "close": "放弃并退出"
+    }
+  }
+}

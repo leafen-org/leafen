@@ -10,8 +10,10 @@ import { useCardFile } from "../cardFile";
 import * as I from "../icons";
 import { useLive } from "../liveBus";
 import { MrkdwnText, RichBlocks } from "../MessageText";
+import { Picture as AnyPicture } from "../OutsidePicture";
 import { linkTarget } from "../mrkdwn";
-import { linkTyped, richBlocks, type RichBlock } from "../richtext";
+import { richBlocks, type RichBlock } from "../richtext";
+import { linkTyped } from "../typedLinks";
 import { useKit } from "./context";
 import { OneElement } from "./Elements";
 import { blocksOf, type Block, type Cell, type Element } from "./model";
@@ -141,15 +143,15 @@ function Task({ block }: { block: Block }) {
 
 /** An app's picture: at its address, or a file of the messenger's, whose
  * address is asked for. */
-function Drawn({ one, className }: { one: Pick<Element, "image_url" | "slack_file" | "alt_text">; className?: string }) {
+function Drawn({ one, className, roomy }: { one: Pick<Element, "image_url" | "slack_file" | "alt_text">; className?: string; roomy?: boolean }) {
   const file = one.image_url ? undefined : one.slack_file?.id;
-  const [address, setAddress] = useState(linkTarget(one.image_url ?? one.slack_file?.url ?? "") ?? "");
+  const [address, setAddress] = useState(one.image_url ?? one.slack_file?.url ?? "");
   // Read the one way a file's address is (cardFile.ts): anew before it ends.
   const read = useCardFile(file ?? null);
   useEffect(() => {
     if (read?.url) setAddress(read.url);
   }, [read]);
-  return address ? <img className={className} src={address} alt={one.alt_text ?? ""} loading="lazy" /> : <span className={className}>{one.alt_text}</span>;
+  return <AnyPicture className={className} address={address} alt={one.alt_text ?? ""} loading="lazy" roomy={roomy} />;
 }
 
 function Picture({ block }: { block: Block }) {
@@ -161,7 +163,7 @@ function Picture({ block }: { block: Block }) {
         {plain(block.title) || block.alt_text}
         <button type="button" className="m-icon-button" aria-expanded={!shut} aria-label={t(shut ? "kitShowPicture" : "kitHidePicture")} onClick={() => setShut(!shut)}><I.Caret size={12} /></button>
       </figcaption>
-      {!shut && <Drawn one={block} />}
+      {!shut && <Drawn one={block} roomy />}
     </figure>
   );
 }
@@ -169,13 +171,14 @@ function Picture({ block }: { block: Block }) {
 /** A video is its picture and its words; pressed, it opens where it is. */
 function Video({ block }: { block: Block }) {
   const target = linkTarget(block.title_url ?? block.video_url ?? "") ?? undefined;
-  const picture = linkTarget(block.thumbnail_url ?? "");
   return (
     <div className="m-kit-video">
       {(block.provider_name || block.author_name) && <small className="m-dim">{[block.provider_name, block.author_name].filter(Boolean).join(" · ")}</small>}
       <a href={target} target="_blank" rel="noreferrer noopener"><strong>{plain(block.title)}</strong></a>
       {block.description && <p>{plain(block.description)}</p>}
-      {picture && <a href={target} target="_blank" rel="noreferrer noopener" className="m-kit-video-picture"><img src={picture} alt={block.alt_text ?? ""} loading="lazy" /><I.Play size={32} /></a>}
+      {block.thumbnail_url && (
+        <a href={target} target="_blank" rel="noreferrer noopener" className="m-kit-video-picture"><AnyPicture address={block.thumbnail_url} alt={block.alt_text ?? ""} loading="lazy" /><I.Play size={32} /></a>
+      )}
     </div>
   );
 }

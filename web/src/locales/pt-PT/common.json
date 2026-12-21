@@ -136,7 +136,7 @@
       "trashedManager": "Este plug-in está no lixo (eliminado definitivamente em {{date}}). Pode restaurá-lo em Administração do servidor → Aplicações → Instaladas.",
       "revoked": "Um catálogo de aplicações revogou esta versão, pelo que o plug-in parou. Peça a um administrador que o atualize para outra versão.",
       "platformRevoked": "Um catálogo de apps revogou esta versão, por isso a app parou. Peça a um administrador que a atualize para outra versão.",
-      "revokedManager": "Um catálogo de aplicações revogou esta versão, pelo que o plug-in parou. Atualize-o para outra versão em Administração do servidor → Aplicações → Instaladas para voltar a utilizá-lo.",
+      "revokedManager": "Um catálogo de aplicações revogou esta versão, por isso o plug-in parou. Atualize-o para outra versão em Administração do servidor → Aplicações → Instaladas e, em seguida, ative-o para o voltar a utilizar.",
       "notGranted": "Não está entre as pessoas que podem utilizar este plug-in. Pergunte a um administrador.",
       "platformNotGranted": "Não está entre as pessoas que podem usar esta app. Fale com um administrador.",
       "notGrantedManager": "Ainda não está entre as pessoas que podem utilizar este plug-in. O proprietário de uma organização ou um administrador de TI ativa-o em Definições → Organização → Plug-ins de página; para espaços de trabalho fora de uma organização, está em Administração do servidor → Aplicações → Instaladas.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Esta aplicação está desativada nas páginas desta organização. O proprietário da organização ou um administrador de TI pode voltar a ativá-la em Definições → Organização → Plugins de página.",
       "openOrganizationApps": "Abrir plugins de página da organização",
       "platformStoppedManager": "Esta aplicação está parada. Pode voltar a ativá-la em Administração do servidor → Aplicações → Instaladas.",
-      "platformRevokedManager": "Um catálogo de aplicações revogou esta versão, por isso a aplicação parou. Instale outra versão em Administração do servidor → Aplicações para voltar a utilizá-la.",
+      "platformRevokedManager": "Um catálogo de aplicações revogou esta versão, por isso a aplicação parou. Instale outra versão em Administração do servidor → Aplicações e, em seguida, ative-a para a voltar a utilizar.",
       "platformNotGrantedManager": "Ainda não faz parte das pessoas que podem utilizar esta aplicação. Quem a pode utilizar é definido em Administração do servidor → Aplicações → Instaladas."
     },
     "unreachableTitle": "Não foi possível abrir o plug-in",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Voltar a {{name}}",
     "loading": "A abrir o plugin…",
     "serviceLoading": "A abrir o editor…",
     "consent": "Primeiro, aceite o que este plugin pode fazer, no ecrã do próprio plugin.",

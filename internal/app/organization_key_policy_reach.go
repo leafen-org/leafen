@@ -252,8 +252,12 @@ func oauthGrantRefusal(app core.App, workspaceIDs []string, now int64) (string, 
 // oauthRefreshHeld is when an OAuth connection's refresh token, made at
 // madeAt to end at endsAt, ends within the fewest days the organizations of
 // its workspaces that take keys hold keys to; refused, and why, where none
-// takes them or that end has passed.
+// takes them or that end has passed. An agent's of a person in no
+// workspace no organization holds: it lasts its own life.
 func oauthRefreshHeld(app core.App, workspaceIDs []string, madeAt, endsAt int64) (int64, string, error) {
+	if len(workspaceIDs) == 0 {
+		return endsAt, "", nil
+	}
 	accessMadeAt, accessEnds := oauthAccessLife(madeAt + mcpOAuthAccessLifetime.Milliseconds())
 	taking, refusal, err := organizationKeyTaking(app, workspaceIDs, accessMadeAt, accessEnds)
 	if err != nil || len(taking) == 0 {

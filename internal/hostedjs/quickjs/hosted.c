@@ -321,7 +321,12 @@ static JSValue settled(JSContext *ctx, JSValue value) {
 	JSRuntime *rt = JS_GetRuntime(ctx);
 	for (;;) {
 		JSContext *ran;
-		while (JS_ExecutePendingJob(rt, &ran) > 0) {}
+		int done;
+		while ((done = JS_ExecutePendingJob(rt, &ran)) > 0) {}
+		// A job that failed with nothing left to hear it — memory run out
+		// as an awaited promise was settled — fails the run, saying why,
+		// rather than leave the promise waiting for nothing.
+		if (done < 0) return JS_Throw(ctx, JS_GetException(ran));
 		JSPromiseStateEnum state = JS_PromiseState(ctx, value);
 		if (state == JS_PROMISE_FULFILLED) return JS_PromiseResult(ctx, value);
 		if (state == JS_PROMISE_REJECTED) return JS_Throw(ctx, JS_PromiseResult(ctx, value));

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-policies",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["PolicyChange", "GroupPriorities"], "methods": ["policies.list", "policies.set", "policies.delete", "groupPriorities.put", "effectiveSettings.get"] }
+  ],
+  "methods": [
+    { "goName": "policiesList", "tsName": "list", "name": "policies.list", "http": { "method": "GET", "path": "/drive/v1/policies" }, "answer": "PolicyList" },
+    { "goName": "policiesSet", "tsName": "set", "name": "policies.set", "http": { "method": "POST", "path": "/drive/v1/policies" }, "request": "PolicyChange", "answer": "Policy" },
+    { "goName": "policiesDelete", "tsName": "delete", "name": "policies.delete", "http": { "method": "DELETE", "path": "/drive/v1/policies/{name}" } },
+    { "goName": "groupPrioritiesPut", "tsName": "placeGroups", "name": "groupPriorities.put", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/groupPriorities" }, "request": "GroupPriorities", "answer": "GroupPriorities" },
+    { "goName": "effectiveSettingsGet", "tsName": "effective", "name": "effectiveSettings.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/effectiveSettings" }, "answer": "EffectiveSettings" }
+  ],
+  "records": [
+    {
+      "goName": "policyWire",
+      "tsName": "Policy",
+      "about": "A setting set on a unit, or on a group where policyQuery names one, as\nCloud Identity's policies shape it: of one setting's policies that reach a\nperson, the one with the highest sortOrder is theirs. Its fields are in the\norder the answer writes them.",
+      "fields": [
+        { "goName": "Customer", "jsonName": "customer", "goType": "string", "tsType": "\"customers/my_customer\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "about": "policies/, its target — a unit's ID, or group. and a group's — and ~ and the\nsetting's type." },
+        { "goName": "PolicyQuery", "jsonName": "policyQuery", "goType": "policyQueryWire", "tsType": "PolicyQuery" },
+        { "goName": "Setting", "jsonName": "setting", "goType": "policySettingWire", "tsType": "PolicySetting" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"ADMIN\"" }
+      ]
+    },
+    {
+      "goName": "policyQueryWire",
+      "tsName": "PolicyQuery",
+      "fields": [
+        { "goName": "Group", "jsonName": "group", "goType": "string", "tsType": "string", "optional": true, "about": "groups/ and a group's ID, for a setting on a group." },
+        { "goName": "OrgUnit", "jsonName": "orgUnit", "goType": "string", "tsType": "string", "about": "orgUnits/ and a unit's ID; a group's setting is on the top unit, which every\ngroup's people are under." },
+        { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" },
+        { "goName": "SortOrder", "jsonName": "sortOrder", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "policySettingWire",
+      "tsName": "PolicySetting",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "about": "settings/ and the setting's type." },
+        { "goName": "Value", "jsonName": "value", "goType": "directory.Values", "tsType": "Record<string, unknown>" }
+      ]
+    },
+    {
+      "goName": "policyListWire",
+      "tsName": "PolicyList",
+      "fields": [
+        { "goName": "Defaults", "jsonName": "defaults", "goType": "map[string]any", "tsType": "Record<string, Record<string, unknown>>", "about": "The services' own values, which the top unit goes by where it sets none, by\neach setting's type." },
+        { "goName": "Policies", "jsonName": "policies", "goType": "[]policyWire", "tsType": "Policy[]" }
+      ]
+    },
+    {
+      "goName": "policyChangeWire",
+      "tsName": "PolicyChange",
+      "about": "A setting set: its whole value, the fields given over what the unit goes by\nor the group holds.",
+      "fields": [
+        { "goName": "PolicyQuery", "jsonName": "policyQuery", "goType": "policyChangeQueryWire", "tsType": "PolicyChangeQuery" },
+        { "goName": "Setting", "jsonName": "setting", "goType": "policySettingWire", "tsType": "PolicySetting" }
+      ]
+    },
+    {
+      "goName": "policyChangeQueryWire",
+      "tsName": "PolicyChangeQuery",
+      "about": "The unit it is set on, or the group.",
+      "fields": [
+        { "goName": "OrgUnit", "jsonName": "orgUnit", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Group", "jsonName": "group", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "groupPrioritiesWire",
+      "tsName": "GroupPriorities",
+      "about": "Leafen's beside Google's, whose API only reads it: the groups a setting is\nset on in an order, the first the one that wins.",
+      "fields": [
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "effectiveSettingsWire",
+      "tsName": "EffectiveSettings",
+      "about": "Leafen's beside Google's, whose API leaves it to whoever reads the policies:\nwhat a person (userKey) goes by for every setting.",
+      "fields": [
+        { "goName": "Settings", "jsonName": "settings", "goType": "[]effectiveSettingWire", "tsType": "EffectiveSetting[]" },
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "effectiveSettingWire",
+      "tsName": "EffectiveSetting",
+      "about": "A setting as a person goes by it, with the policy that holds for them and\nthe unit or group it is set on; neither for a service's default.",
+      "fields": [
+        { "goName": "Group", "jsonName": "group", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "OrgUnit", "jsonName": "orgUnit", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Policy", "jsonName": "policy", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "directory.Values", "tsType": "Record<string, unknown>" }
+      ]
+    }
+  ]
+}

@@ -50,3 +50,13 @@
 .stoppedBox > * {
   padding: 16px;
 }
+
+/* Over a block's place till the app's screen is drawn: that it opens, where the block said so before the place stood. */
+.opening {
+  display: grid;
+  place-items: center;
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}

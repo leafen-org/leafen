@@ -6,6 +6,8 @@ import { leaveDesktopPush } from "@/lib/desktopPush";
 import { countOutboxOf, forgetAccountOnDevice } from "@/lib/accountDeviceCopies";
 import { countChangesLeavingDevice } from "@/lib/deviceSignOutData";
 import { unsentInServices } from "../../../../shared-web/src/keptByServices";
+import { keepSignInEnding } from "../../../../shared-web/src/signInsEnding";
+import { openInTab, underTabs, unsentInTabs } from "@/lib/windowTab";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import {
   createProductSignOut,
@@ -26,6 +28,7 @@ import { forgetServerAccount, openOtherAccount, serverAccountPath } from "@/lib/
 import { isServicePlace, openServicePlace, signInAddress } from "@/components/auth/commonSignIn";
 import { signOutAsks } from "@/lib/signOutWayBack";
 import { forgetReauthReturnPathForSignOut } from "@/lib/reauthReturnPath";
+import { goBackToAccount, type SignOutFrom } from "@/lib/signOutFrom";
 import { markSignedOutByHand } from "@/lib/signOutMarks";
 import { markOwnServerSignedOut } from "@/lib/ownServerSignOut";
 import { PAGES_PATH, replaceRoute } from "@/lib/router";
@@ -93,7 +96,8 @@ export function useProductSignOut<TResult>({
   currentSession.current = session;
   const flow = useMemo(() => createProductSignOut({
     // What the account changed in the services here, unsent, goes with it too (accountDeviceCopies.ts).
-    readPendingCount: async () => await countChangesLeavingDevice(session, mutationOutbox) + await unsentInServices(session.user.id),
+    readPendingCount: async () => await countChangesLeavingDevice(session, mutationOutbox) + await unsentInServices(session.user.id)
+      + await unsentInTabs(session.user.id),
     // However the sign-in ends, an account with no way back in says so first (lib/signOutWayBack.ts).
     readWayBack: () => signOutAsks(session, session.user.email),
     discardPending: () => mutationOutbox.discardAll(),
@@ -101,9 +105,11 @@ export function useProductSignOut<TResult>({
     // browser's subscription, and the address a phone's app gave the server
     // for this account; an app's notices switch stays the person's — the
     // pages open are left while it still answers (pageLeft.ts), and the list
-    // keys it gave other servers' pages in this browser end with it.
-    beforeRevoke: () => Promise.all([leaveDesktopPush(session), leaveOpenPages(session),
-      endListKeysGivenHere(session, listKeyHolder.current)]),
+    // keys it gave other servers' pages in this browser end with it. What
+    // ends the sign-in on the server is kept first, the page leaving before
+    // its revoke goes (productSignOut.ts revokeCurrentServerSession).
+    beforeRevoke: () => (keepSignInEnding(session), Promise.all([leaveDesktopPush(session), leaveOpenPages(session),
+      endListKeysGivenHere(session, listKeyHolder.current)])),
     revokeServerSession: () => revokeCurrentServerSession(api, session),
     async endLocalSession(server) {
       // Asked for, it keeps no place: the next sign-in opens the start page,
@@ -119,11 +125,12 @@ export function useProductSignOut<TResult>({
         forgetServerAccount(session.user.id);
         forgetAccountOnDevice(session.user.id);
       }
-      // The app's last account here signed out: the server stays in its
+      // The last account here signed out: the server stays in the app's
       // menu and its settings' server accounts as one to sign in to again,
       // named by the server alone, with no account, workspaces or apps of
-      // its own — not as the account that just left.
-      if (!replacement && isPackagedClient() && serverIdentity() !== LOCAL_PROFILE_ID) {
+      // its own — not as the account that just left. A browser's list keeps
+      // none of it either: the next person at it may be someone else.
+      if (!replacement && serverIdentity() !== LOCAL_PROFILE_ID) {
         applyProfileList(serverIdentity(), { account: { name: "", email: "", avatar: "" }, workspaces: [], apps: [] });
       }
       const after = afterSignOut.current;
@@ -134,16 +141,19 @@ export function useProductSignOut<TResult>({
       // Signed out from a service's screen, the account beside this one goes
       // on at that service, a page of its own (commonSignIn.ts), once this
       // sign-in ended on the server: left open there, the pages open and say
-      // so with the way to try again, which would go with this page.
-      if (nextAccount && place && isServicePlace(place) && await endedInTime(server)) {
+      // so with the way to try again, which would go with this page. A window
+      // with tabs opens none: the sign-out closed the account's own tabs,
+      // and the others' are where they were.
+      if (nextAccount && place && isServicePlace(place) && !underTabs() && await endedInTime(server)) {
         openServicePlace(place, true);
         return;
       }
-      // Another account signed in here goes on where it was, or signs out in
-      // its turn at the pages' entrance, where the pages ask it (lib/pagesEntrance.ts).
+      // Another account signed in here goes on where it was — under a
+      // window's tabs, at its start screen —, or signs out in its turn at the
+      // pages' entrance, where the pages ask it (lib/pagesEntrance.ts).
       if (nextAccount) {
         if (signingOutAll.current) markSignOutHere("all");
-        replaceRoute(signingOutAll.current ? PAGES_PATH : serverAccountPath(nextAccount.user.id));
+        replaceRoute(signingOutAll.current ? PAGES_PATH : underTabs() ? "/" : serverAccountPath(nextAccount.user.id));
       }
       // The next person at the device meets its language, which the sign-in
       // page returns to as it opens (authGateStart.ts), not what someone
@@ -240,11 +250,16 @@ export function useProductSignOut<TResult>({
     /**
      * Signs out for the sign-out's own address, which then signs in again to
      * `place`; with `ask` it asks whether to at all. Keeping the account goes
-     * back to `place` too, or to the start.
+     * back to where it was asked (`stays`, in the app's `tab`), or to the start; asked by a tab of
+     * another account than the window's (`from`), the window is back in its own either way.
      */
-    requestSignOutComingBackTo(place: string | null, ask: boolean) {
-      comesBackTo.current = place;
-      keptGoesBack.current = () => replaceRoute(place ?? "/");
+    requestSignOutComingBackTo(place: string | null, ask: boolean, stays: string | null, tab: string, from: SignOutFrom | null) {
+      comesBackTo.current = from ? null : place;
+      if (from) afterSignOut.current = (server) => leaveOnceSettled(server, () => goBackToAccount(from));
+      keptGoesBack.current = () => {
+        if (!from && !tab) return replaceRoute(stays ?? "/");
+        void (stays ? openInTab(stays, tab).catch(() => undefined) : Promise.resolve()).then(() => (from ? goBackToAccount(from) : replaceRoute("/")));
+      };
       void flow.request(ask);
     },
   };

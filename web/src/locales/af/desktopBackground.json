@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Die kortpad moet Option, Control of Command bevat",
   "shortcutModifierWindows": "Die kortpad moet Control of Alt bevat",
   "shortcutTaken": "{{shortcut}} word reeds gebruik",
+  "shortcutRefusedLinux": "{{shortcut}} kan nie gebruik word nie: 'n ander program het dit, of hierdie lessenaar het dit nie aan Leafen gegee nie. Kies 'n ander kortpad, of open die soektog vanaf Leafen se ikoon in die stelselbalk.",
   "failed": "Kon nie die instelling verander nie. Probeer weer.",
   "finishSkipped": "Voltooi wat tydens installasie oorgeslaan is",
   "finishSkippedSection": "Installeer",

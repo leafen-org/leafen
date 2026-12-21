@@ -6,12 +6,15 @@
 import { useEffect, useState } from "react";
 
 import { act } from "../act";
+import { ViewOnly } from "../AskAccess";
 import { EmojiWords } from "../EmojiFace";
 import { GivenDetails } from "../GivenDetails";
-import { StarButton } from "../HeaderMenus";
+import { FileStar } from "../FileSections";
 import * as I from "../icons";
+import { openInSplit, useSplitOffered } from "../splitView";
 import { setListed, useMyPref } from "../myPrefs";
 import { useNameRules } from "../quick";
+import { saveFile } from "../SavedFiles";
 import type { Words } from "../words";
 import { useList } from "./Cell";
 import { ListMenu, ListWindows, type ListWhat } from "./ListMenu";
@@ -33,8 +36,7 @@ export function useFileStar(id: string): [boolean, (on: boolean) => void] {
   return [starred, (on) => void setListed("starred_files", id, on)];
 }
 
-/** Saving a file for later and making it a to-do, as a file's ⋮ does. */
-export const saveFile = (t: Words, id: string, say: (text: string) => void) => void act("stars.add", { file: id }).then((went) => went && say(t("savedForLater")));
+/** Making a file a to-do, as a file's ⋮ does. */
 export const fileTodo = (t: Words, id: string, say: (text: string) => void) => void act("todos.create", { file_id: id }).then((went) => went && say(t("todoAdded")));
 
 type HeadProps = {
@@ -48,11 +50,14 @@ type HeadProps = {
   onDetails: () => void;
   onBuild: (workflow: string) => void;
   say: (text: string) => void;
+  // Open in a split view beside what was open, what closes it (✕).
+  onClose?: () => void;
 };
 
 /** The list's ⋮, the same in its head and at the foot of its details. */
 export function ListMenuOf(props: HeadProps) {
   const { t } = useList();
+  const offered = useSplitOffered();
   const { info } = props.data;
   return (
     <ListMenu
@@ -62,6 +67,7 @@ export function ListMenuOf(props: HeadProps) {
       onDetails={() => !props.details && props.onDetails()}
       onSave={() => saveFile(t, info.id, props.say)}
       onTodo={() => fileTodo(t, info.id, props.say)}
+      onSplit={props.onClose || !offered ? undefined : () => openInSplit({ kind: "given", view: `list:${info.id}` })}
     />
   );
 }
@@ -70,7 +76,7 @@ export function ListMenuOf(props: HeadProps) {
 export function useListShares(data: ListData): boolean {
   const list = useList();
   const rules = useNameRules();
-  return list.writes && (!rules.listOwnerShares || data.info.access === "owner");
+  return list.writes && (data.info.access === "owner" || !(rules.listOwnerShares || data.sharing.owner_shares));
 }
 
 export function ListHead(props: HeadProps) {
@@ -78,40 +84,59 @@ export function ListHead(props: HeadProps) {
   const { t } = list;
   const { info } = props.data;
   const [now, setNow] = useState(() => Date.now() / 1000);
-  const [starred, star] = useFileStar(info.id);
   const shares = useListShares(props.data);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now() / 1000), 60_000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => setNow(Date.now() / 1000), [info.updated]);
+  // Turned to the items it put away (ListArchived.tsx), its name says so, as Slack's.
+  const named = props.what === "archived" ? t("archivedTitle", { title: info.title || t("untitledList") }) : info.title || t("untitledList");
   const windows = <ListWindows data={props.data} edits={props.edits} what={props.what} onBuild={props.onBuild} onClose={() => props.onWhat("")} />;
-  if (!props.alone)
+  // In a split view, as Slack's: ☆, its name, ⋮ and ✕.
+  if (props.onClose)
     return (
-      <div className="m-canvas-top">
-        {!list.writes && <span className="m-canvas-state">{t("canvasReadOnly")}</span>}
-        <div className="m-canvas-own">
-          {shares && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("share")}>{t("share")}</button>}
+      <>
+        <div className="m-given-head m-split-head">
+          <FileStar t={t} file={info.id} />
+          <h1 className="m-given-name"><EmojiWords text={named} /></h1>
+          <span className="m-viewer-gap" />
           <ListMenuOf {...props} />
+          <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={props.onClose}><I.Close size={18} /></button>
         </div>
         {windows}
-      </div>
+      </>
+    );
+  if (!props.alone)
+    return (
+      <>
+        <div className="m-canvas-top">
+          {!list.writes && <ViewOnly t={t} file={info.id} levels={["write"]} />}
+          <div className="m-canvas-own">
+            {shares && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("share")}>{t("share")}</button>}
+            <ListMenuOf {...props} />
+          </div>
+        </div>
+        {windows}
+      </>
     );
   return (
-    <div className="m-given-head">
-      <StarButton t={t} starred={starred} onStar={star} named={t("fileMove")} starredWord={t("filesStarred")} />
-      <h1 className="m-given-name"><EmojiWords text={info.title || t("untitledList")} /></h1>
-      <span className="m-viewer-gap" />
-      {!list.writes && <span className="m-canvas-state">{t("canvasReadOnly")}</span>}
-      <button type="button" className="m-given-edited" onClick={() => props.onWhat("versions")}>{editedAgo(t, info.updated, now)}</button>
-      {list.writes && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("workflows")}>{t("workflowWord")}</button>}
-      {shares && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("share")}>{t("share")}</button>}
-      <button type="button" className="m-icon-button" aria-pressed={props.details} aria-label={t("fileDetailsView")} title={t("fileDetailsView")} onClick={props.onDetails}>
-        <I.Info size={18} />
-      </button>
-      <ListMenuOf {...props} />
+    <>
+      <div className="m-given-head">
+        <FileStar t={t} file={info.id} />
+        <h1 className="m-given-name"><EmojiWords text={named} /></h1>
+        <span className="m-viewer-gap" />
+        {!list.writes && <ViewOnly t={t} file={info.id} levels={["write"]} />}
+        <button type="button" className="m-given-edited" onClick={() => props.onWhat("versions")}>{editedAgo(t, info.updated, now)}</button>
+        {list.writes && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("workflows")}>{t("workflowWord")}</button>}
+        {shares && <button type="button" className="m-outline m-small" onClick={() => props.onWhat("share")}>{t("share")}</button>}
+        <button type="button" className="m-icon-button" aria-pressed={props.details} aria-label={t("fileDetailsView")} title={t("fileDetailsView")} onClick={props.onDetails}>
+          <I.Info size={18} />
+        </button>
+        <ListMenuOf {...props} />
+      </div>
       {windows}
-    </div>
+    </>
   );
 }
 
@@ -119,7 +144,6 @@ export function ListHead(props: HeadProps) {
 export function ListDetails(props: HeadProps) {
   const list = useList();
   const { info } = props.data;
-  const [starred, star] = useFileStar(info.id);
   const shares = useListShares(props.data);
   return (
     <GivenDetails
@@ -133,9 +157,8 @@ export function ListDetails(props: HeadProps) {
       me={list.me}
       names={list.named.users}
       channelName={list.named.channels}
-      starred={starred}
-      onStar={star}
       onShare={shares ? () => props.onWhat("share") : undefined}
+      viewers={info.viewers}
       openPerson={list.openPerson}
       openChannel={list.openChannel}
       menu={<ListMenuOf {...props} />}

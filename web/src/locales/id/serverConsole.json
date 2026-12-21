@@ -21,8 +21,7 @@
     "tunnel": "Akses dari luar",
     "general": "Umum",
     "standby": "Server siaga",
-    "restore": "Pulihkan dan pindahkan",
-    "services": "Layanan"
+    "restore": "Pulihkan dan pindahkan"
   },
   "page": {
     "title": "Admin server",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Masukkan ID klien dari penyedia Anda.",
     "oidcSecretRequired": "Masukkan rahasia klien dari penyedia Anda.",
     "oidcScopesRequired": "Sertakan openid dalam cakupan, dipisahkan oleh spasi.",
-    "issuerRequired": "Masukkan alamat penyedia Anda, seperti https://login.example.com."
+    "issuerRequired": "Masukkan alamat penyedia Anda, seperti https://login.example.com.",
+    "connections": "Login perusahaan",
+    "connectionsRow": "Login OIDC dan SAML",
+    "connectionsHelp": "Login melalui penyedia identitas milik perusahaan diatur pada koneksi SSO.",
+    "connectionsOpen": "Buka koneksi SSO"
   },
   "users": {
     "title": "Pengguna server",
@@ -307,6 +310,8 @@
     "appAutoUpdate": "Perbarui aplikasi Leafen secara otomatis",
     "appAutoUpdateHelp": "Mengunduh versi yang lebih baru di latar belakang, memverifikasi siapa yang membuatnya, dan beralih saat aplikasi dimulai ulang. Salinan data tetap disimpan, dan versi yang gagal dimulai akan dikembalikan ke versi sebelumnya.",
     "appAutoUpdateManaged": "Organisasi Anda menonaktifkan pembaruan untuk aplikasi ini (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Beri tahu saya tentang versi baru",
+    "appUpdateNoticeHelp": "Memberi tahu saat versi yang lebih baru tersedia. Anda menginstalnya sendiri.",
     "meta": "Versi server ini, serta pemeriksaan versi baru.",
     "currentTitle": "Versi saat ini",
     "securityBand": "Pembaruan keamanan {{version}} telah tersedia. Perbarui server ini.",
@@ -606,6 +611,7 @@
     "title": "Data layanan",
     "meta": "Setiap layanan menyimpan datanya di file sendiri. Hanya data satu layanan yang dapat dikembalikan dari cadangan; bagian server lainnya tetap seperti sekarang.",
     "open": "Dibuka secara normal saat server dimulai.",
+    "damaged": "Terbuka, tetapi pemeriksaan setelah server dimulai menemukannya rusak. Isi bagian yang rusak tidak dapat dibuka atau disimpan. Pulihkan dari cadangan yang dibuat sebelum kerusakan.",
     "maintenance": "Sedang dalam pemeliharaan; bagian server lainnya berfungsi seperti biasa. {{reason}}",
     "reason": {
       "no-room": "Tidak cukup ruang di disk server untuk memperbarui datanya ke versi ini.",
@@ -627,20 +633,29 @@
       "app": "Aplikasi {{app}}"
     }
   },
+  "damage": {
+    "title": "File data rusak",
+    "notice": "Sebuah file data server rusak: {{files}}. Isi bagian yang rusak tidak dapat dibuka atau disimpan.",
+    "open": "Pulihkan dan pindahkan",
+    "documents": "File yang berisi akun, pengaturan, dan halaman server. Isi bagian yang rusak tidak dapat dibuka atau disimpan; sisanya berfungsi seperti sebelumnya. Pulihkan server dari cadangan yang dibuat sebelum kerusakan.",
+    "service": "File yang berisi data {{service}}. Isi bagian yang rusak tidak dapat dibuka atau disimpan; sisanya berfungsi seperti sebelumnya. Hanya data layanan ini yang dapat dikembalikan ke cadangan yang dibuat sebelum kerusakan (Data layanan).",
+    "log": "File yang berisi log permintaan server. File ini tidak berisi halaman maupun data layanan, dan tidak disertakan dalam cadangan. Jika file ini dipindahkan keluar dari folder data saat server dihentikan, server akan membuat file baru pada saat mulai berikutnya.",
+    "found": "Pemeriksaan SQLite menemukan: {{found}}"
+  },
   "apps": {
     "title": "Aplikasi",
-    "meta": "Jelajahi dan instal aplikasi dari Leafen serta katalog yang dipercaya server ini, lalu kelola aplikasi yang terinstal di server ini di satu tempat. Aplikasi hanya dapat mengakses data orang dan alamat eksternal dalam izin yang Anda setujui.",
     "installFile": "Instal dari file",
-    "empty": "Belum ada aplikasi terinstal",
     "loading": "Memuat aplikasi…",
     "more": "Tampilkan lebih banyak",
     "readFailed": "Tidak dapat membaca aplikasi",
+    "readFailed_plugin": "Tidak dapat membaca plugin",
     "uploadFailed": "Tidak dapat membaca file aplikasi.",
     "unsignedRefused": "Server ini hanya menginstal aplikasi yang ditandatangani, jadi file ini tidak diterima. Untuk menginstalnya, aktifkan \"Izinkan file aplikasi tanpa tanda tangan\" di kebijakan aplikasi di bawah.",
     "packageTooLarge": "File aplikasi ini lebih besar dari file aplikasi terbesar yang diterima server ini.",
-    "workerModuleTooLarge": "Salah satu modul worker aplikasi ini lebih besar dari {{limit}}, ukuran maksimum yang dijalankan Leafen. Pembuat aplikasi harus memperkecilnya sebelum aplikasi dapat diinstal.",
+    "workerModuleTooLarge": "Salah satu modul worker plugin ini lebih besar dari {{limit}}, ukuran terbesar yang dijalankan Leafen. Siapa pun yang membuat plugin harus mengecilkannya sebelum plugin dapat diinstal.",
     "uploadRefused": "Leafen menolak file aplikasi: ada sesuatu di dalamnya yang tidak valid. Jalankan leafen app validate di foldernya untuk melihat apa.",
     "changeFailed": "Tidak dapat mengubah aplikasi",
+    "changeFailed_plugin": "Tidak dapat mengubah plugin",
     "saved": "Tersimpan",
     "version": "Versi {{version}}",
     "by": "Oleh {{developer}}",
@@ -667,6 +682,7 @@
     "serverTenancy": "ruang kerja di luar organisasi",
     "remove": "Hapus",
     "removeConfirmTitle": "Hapus {{name}}?",
+    "removeConfirmTitle_plugin": "Hapus {{name}}?",
     "removeConfirmBody": "Aplikasi berhenti di server ini dan dihapus dari daftar.",
     "review": {
       "title": "Instal {{name}}",
@@ -830,14 +846,14 @@
       "fullscreen": "Layar penuh"
     },
     "removal": {
-      "intro": "Data aplikasi:",
+      "intro": "Data plugin:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_other": "{{count}} halaman",
       "databasesCount_other": "{{count}} database",
       "peopleCount_other": "{{count}} orang",
       "held": "dalam pengamanan informasi terkait litigasi",
       "legalHold": "Pengamanan informasi terkait litigasi menyimpan data ini sehingga tidak dapat dipindahkan ke Tempat Sampah; data tetap disimpan sebagai ruang kerja biasa.",
-      "trash_other": "Pindahkan aplikasi dan datanya ke Tempat Sampah (dihapus permanen setelah {{count}} hari)",
+      "trash_other": "Pindahkan plugin dan datanya ke Tempat Sampah (dihapus permanen setelah {{count}} hari)",
       "keep": "Simpan data sebagai ruang kerja biasa",
       "exportButton": "Ekspor"
     },
@@ -860,6 +876,7 @@
       "needsEntry": "Server ini tidak dapat membuka nilai yang tersimpan (dienkripsi dengan kunci lain, seperti setelah dipulihkan di tempat lain). Masukkan kembali nilainya.",
       "open": "Rahasia",
       "meta": "Saat aplikasi terhubung ke alamat di bawah, server ini mengisi nilainya. Aplikasi tidak dapat melihatnya, dan hanya empat karakter terakhirnya yang tampil di sini.",
+      "meta_plugin": "Saat plugin terhubung ke alamat di bawah ini, server ini akan mengisi nilainya. Plugin tidak dapat melihatnya, dan hanya empat karakter terakhirnya yang ditampilkan di sini.",
       "set": "Diatur · berakhiran {{last4}}",
       "empty": "Tidak diatur",
       "usedBy": "untuk {{hosts}}",
@@ -880,6 +897,8 @@
       "set": "Secret diatur · berakhiran {{last4}}",
       "empty": "Belum ada secret: buat satu untuk menerima panggilan",
       "waiting_other": "{{count}} panggilan menunggu",
+      "waitingStopped_other": "{{count}} panggilan menunggu aplikasi diaktifkan kembali",
+      "failed_other": "{{count}} panggilan gagal dalam 7 hari terakhir. Yang terakhir: {{reason}}",
       "last": "terakhir {{date}}",
       "make": "Buat secret",
       "remake": "Ganti secret",
@@ -910,7 +929,7 @@
       "events": "Berjalan saat ada perubahan",
       "whereEmpty": "{{property}} kosong",
       "whereNotEmpty": "{{property}} tidak kosong",
-      "none": "Aplikasi ini tidak memiliki jadwal atau pemicu perubahan",
+      "none": "Plugin ini tidak memiliki jadwal atau pemicu perubahan",
       "runs": "Proses terbaru",
       "noRuns": "Belum ada proses.",
       "duration": "{{ms}} md",
@@ -931,17 +950,22 @@
         "ok": "Selesai",
         "failed": "Gagal",
         "running": "Berjalan",
-        "halted": "berakhir saat aplikasi dihentikan"
+        "halted": "berakhir saat plugin dihentikan"
       },
       "failure": {
         "serverRestarted": "Berakhir saat server dimulai ulang",
         "pastLimit": "Melewati batas waktu {{limit}}",
         "busy": "Aplikasi terlalu sibuk untuk menjalankannya",
+        "busy_plugin": "Plugin terlalu sibuk untuk menjalankan ini",
         "outputTooLarge_other": "Output melebihi {{bytes}} byte",
         "workerStopped": "Runner aplikasi berhenti sebelum selesai",
+        "workerStopped_plugin": "Runner plugin berhenti sebelum selesai",
         "moduleTooLarge": "Modul worker aplikasi lebih besar dari {{limit}}, ukuran maksimum yang dijalankan Leafen",
+        "moduleTooLarge_plugin": "Modul worker plugin lebih besar dari {{limit}}, ukuran maksimum yang dijalankan Leafen",
         "moduleNotLoaded": "Leafen tidak dapat membuka modul worker aplikasi",
-        "other": "Aplikasi tidak dapat menyelesaikan tugas ini"
+        "moduleNotLoaded_plugin": "Leafen tidak dapat membuka modul worker plugin",
+        "other": "Aplikasi tidak dapat menyelesaikan tugas ini",
+        "other_plugin": "Plugin tidak dapat menyelesaikan ini"
       },
       "longRuns": "Worker berjalan lama",
       "longStatus": {
@@ -953,7 +977,7 @@
       "next": "Dimulai {{date}}",
       "restarts_other": "{{count}} kegagalan berturut-turut",
       "approvals": "Persetujuan",
-      "screen": "layar aplikasi",
+      "screen": "layar plugin",
       "forHour": "selama 1 jam",
       "allowance": "{{person}} mengizinkan {{action}} di {{way}} hingga {{date}}",
       "approval": {
@@ -967,7 +991,7 @@
       "optedOut_other": "{{count}} menonaktifkan",
       "zone": {
         "label": "Zona waktu",
-        "default": "Default aplikasi ({{zone}})",
+        "default": "Bawaan plugin ({{zone}})",
         "server": "Waktu server ({{offset}})",
         "eachPerson": "zona waktu masing-masing orang"
       },
@@ -978,7 +1002,7 @@
     "guests": {
       "open": "Tamu",
       "title": "Tamu {{name}}",
-      "body_other": "Orang yang menggunakan aplikasi dapat membuat tautan yang memungkinkan siapa pun masuk tanpa login. Setiap ruang menampung hingga {{count}} tamu. Tamu hanya menggunakan ruang itu dan penyimpanan sementara aplikasi, dan tidak melihat data apa pun.",
+      "body_other": "Orang yang menggunakan plugin dapat membuat tautan yang memungkinkan siapa pun bergabung tanpa perlu masuk. Setiap ruang dapat menampung hingga {{count}} tamu. Tamu hanya menggunakan ruang tersebut dan penyimpanan sementara plugin, serta tidak dapat melihat data apa pun.",
       "enabled": "Izinkan orang membuat tautan tamu",
       "enabledBody": "Nonaktif secara default. Menonaktifkannya langsung mengakhiri sesi semua tamu.",
       "links": "Tautan terbuka",
@@ -1027,7 +1051,7 @@
         "installed": "Terinstal",
         "needsLeafen": "Memerlukan Leafen {{version}}"
       },
-      "fetchFailed": "Tidak dapat mengambil aplikasi dari katalognya"
+      "fetchFailed": "Tidak dapat mengambil plugin dari katalognya"
     },
     "catalogs": {
       "title": "Katalog aplikasi",
@@ -1063,18 +1087,18 @@
       "invalid": "Katalog itu tidak dapat dibaca atau tidak cocok dengan kuncinya. Periksa kunci dan alamatnya.",
       "refreshFailed": "Tidak dapat menyegarkan katalog"
     },
-    "pausedBudget": "Dihentikan karena terlalu sering dan terlalu lama memanggil Leafen. Aktifkan kembali setelah aplikasi diperbaiki.",
+    "pausedBudget": "Dihentikan karena terlalu sering memanggil Leafen untuk waktu yang terlalu lama. Aktifkan kembali setelah plugin diperbaiki.",
     "usage": {
       "open": "Penggunaan",
       "title": "Penggunaan {{name}}",
-      "body": "24 jam terakhir. Panggilan ke Leafen berasal dari layar aplikasi, Worker, dan agent yang memakai alat aplikasi.",
+      "body": "24 jam terakhir. Panggilan ke Leafen berasal dari layar plugin, worker plugin, dan agen yang menggunakan alatnya.",
       "calls": "Panggilan ke Leafen",
       "reads": "Baca",
       "writes": "Tulis",
       "delayed": "Dibatasi",
       "refused": "Ditolak karena melebihi batas",
       "limit": "Batas",
-      "limitValue": "{{callsText}} dan {{writesText}} per menit untuk setiap orang, dan sebanyak itu juga untuk aplikasi itu sendiri",
+      "limitValue": "{{callsText}} dan {{writesText}} per menit untuk setiap orang, serta jumlah yang sama untuk plugin itu sendiri",
       "callsCount_other": "{{count}} panggilan",
       "writesCount_other": "{{count}} penulisan",
       "workers": "Workers",
@@ -1104,12 +1128,12 @@
       "endpointPerMinute": "Permintaan per menit, per orang",
       "endpointConcurrent": "Permintaan bersamaan",
       "endpointPersonStorage": "Penyimpanan per orang (MiB, 0 jika tanpa batas sendiri)",
-      "endpointLimitsNote": "Secara default {{perMinute}} per menit dan {{concurrent}} bersamaan, tanpa batas penyimpanan milik aplikasi sendiri; batas penyimpanan organisasi selalu berlaku.",
+      "endpointLimitsNote": "Secara default {{perMinute}} per menit dan {{concurrent}} sekaligus, tanpa batas penyimpanan khusus plugin; batas penyimpanan organisasi selalu berlaku.",
       "endpointLimitsSave": "Simpan batas",
       "endpointLimitsSaved": "Tersimpan",
       "endpointLimitsFailed": "Tidak dapat menyimpan batas",
       "endpointPublic": "Terbuka tanpa login",
-      "endpointPublicNote": "Aplikasi menyatakan endpoint ini publik. Setelah dibuka, siapa pun dapat mengakses aplikasi di alamat ini tanpa login; pembaruan yang mengubah izin aplikasi akan menutupnya lagi.",
+      "endpointPublicNote": "Plugin ini menyatakan endpoint ini publik. Setelah dibuka, siapa pun dapat mengakses plugin di alamat ini tanpa masuk; pembaruan yang mengubah izin plugin akan menutupnya kembali.",
       "endpointPublicFailed": "Tidak dapat mengubah endpoint"
     },
     "revokedNote": "Dicabut oleh katalognya: {{reason}}",
@@ -1117,31 +1141,35 @@
       "open": "Pengaturan",
       "title": "Pengaturan {{name}}",
       "meta": "Aplikasi hanya terhubung ke alamat ini setelah Anda mengaturnya. Tambahkan port setelah titik dua jika bukan port biasa.",
+      "meta_plugin": "Plugin hanya terhubung ke alamat ini, dan hanya setelah Anda mengaturnya. Tambahkan port setelah titik dua jika bukan port biasa.",
       "set": "Diatur",
       "empty": "Tidak diatur — aplikasi belum dapat terhubung",
+      "empty_plugin": "Tidak diatur — plugin belum dapat terhubung",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Masukkan nama host atau alamat IP, dengan port setelah titik dua jika perlu."
     },
     "credentials": {
       "title": "Kredensial orang",
-      "enabled": "Izinkan orang memberikan kredensial mereka kepada plugin ini",
-      "meta": "Setiap orang memasukkannya di jendela Leafen; plugin tidak pernah melihatnya. Mereka dapat menghapusnya kapan saja.",
+      "enabled": "Izinkan orang memberikan kredensialnya ke aplikasi ini",
+      "enabled_plugin": "Izinkan orang memberikan kredensialnya ke plugin ini",
+      "meta": "Setiap orang memasukkannya di jendela Leafen; aplikasi tidak pernah melihatnya. Orang dapat menghapusnya kapan saja.",
+      "meta_plugin": "Setiap orang memasukkannya di jendela Leafen; plugin tidak pernah melihatnya. Orang dapat menghapusnya kapan saja.",
       "people_other": "{{count}} orang telah mengisinya",
       "revoke": "Hapus semua",
       "revokeConfirm": "Hapus semua kredensial yang diberikan orang kepada {{name}}?",
       "revokeConfirmDetail": "Mereka harus memasukkannya lagi"
     },
     "data": {
-      "title": "Apa yang diubah pembaruan pada data aplikasi",
+      "title": "Perubahan pembaruan pada data plugin",
       "add": "Menambahkan {{name}}",
       "remove": "Memindahkan {{name}} ke Tempat Sampah",
       "kept": "{{name}}: pengaturan yang diubah tidak diterapkan — orang mungkin sudah mengubahnya",
       "columnsAdded": "menambahkan {{names}}",
       "columnsConverted": "mengonversi {{names}}",
       "columnsRemoved": "memindahkan {{names}} ke Tempat Sampah",
-      "accept": "Yang dipindahkan ke Tempat Sampah akan keluar dari data aplikasi di setiap organisasi; orang dapat memulihkannya dari Tempat Sampah. Saya mengerti.",
+      "accept": "Yang masuk ke Tempat Sampah keluar dari data plugin di setiap organisasi; orang dapat memulihkannya dari Tempat Sampah. Saya mengerti.",
       "left": "{{name}}: dibiarkan apa adanya — versi baru tidak lagi menggunakannya",
-      "leftRows": "Baris yang dimasukkan aplikasi ke {{name}}: dibiarkan apa adanya",
+      "leftRows": "Baris yang dimasukkan plugin ke {{name}}: dibiarkan apa adanya",
       "behind": "{{line}} — tempat pembaruan sebelumnya belum selesai"
     },
     "agentWords": {
@@ -1153,7 +1181,7 @@
         "description": "{{name}}: deskripsi",
         "input": "{{name}}: input"
       },
-      "summary": "Ringkasan aplikasi",
+      "summary": "Ringkasan plugin",
       "instructions": "Instruksi untuk agent",
       "resource": {
         "add": "Sumber daya baru: {{name}}",
@@ -1204,28 +1232,34 @@
     "packageLimit": {
       "title": "File aplikasi terbesar"
     },
-    "dataFailure": "Tidak dapat menyelesaikan pembuatan data aplikasi ini. Pembuatannya dilanjutkan saat seseorang membuka aplikasi lagi. Alasan: {{reason}}",
-    "dataUpdateFailure": "Tidak dapat menyelesaikan pemutakhiran data aplikasi ini ke versi baru. Prosesnya berlanjut saat seseorang membuka aplikasi ini. Alasan: {{reason}}",
-    "personDataFailure_other": "Tidak dapat menyelesaikan pembuatan data pribadi untuk {{count}} orang di aplikasi ini. Prosesnya dilanjutkan saat masing-masing dari mereka menggunakan aplikasi ini lagi. Alasan: {{reason}}",
+    "dataFailure": "Tidak dapat menyelesaikan pembuatan data plugin ini. Berlanjut saat seseorang membuka plugin. Alasan: {{reason}}",
+    "dataUpdateFailure": "Tidak dapat menyelesaikan pembaruan data plugin ini ke versi baru. Berlanjut saat seseorang membuka plugin. Alasan: {{reason}}",
+    "personDataFailure_other": "Tidak dapat menyelesaikan pembuatan data pribadi {{count}} orang untuk plugin ini. Berlanjut saat masing-masing orang tersebut menggunakan plugin. Alasan: {{reason}}",
     "policiesTitle": "Kebijakan aplikasi",
     "nobodyYet": "Belum ada yang dapat menggunakannya.",
     "statusHint": {
       "active": "Orang dapat menggunakan aplikasi.",
-      "stopped": "Pekerjaan yang sedang berjalan diselesaikan, lalu aplikasi berhenti.",
-      "emergency": "Pekerjaan yang sedang berjalan diputus dan aplikasi langsung berhenti."
+      "active_plugin": "Orang dapat menggunakan plugin.",
+      "stopped": "Pekerjaan berjalan selesai, lalu plugin berhenti.",
+      "emergency": "Pekerjaan berjalan dipotong dan plugin langsung berhenti."
     },
     "rowMenu": "Lainnya untuk {{name}}",
     "installedToast": "{{name}} terinstal",
+    "installedToast_plugin": "{{name}} terinstal",
     "updatedToast": "{{name}} diperbarui ke versi {{version}}",
+    "updatedToast_plugin": "{{name}} diperbarui ke versi {{version}}",
     "reinstalledToast": "{{name}} diinstal ulang",
+    "reinstalledToast_plugin": "{{name}} terinstal ulang",
     "downgradedToast": "{{name}} diubah kembali ke versi {{version}}",
+    "downgradedToast_plugin": "{{name}} dikembalikan ke versi {{version}}",
     "removedToast": "Selesai menghapus {{name}}",
+    "removedToast_plugin": "{{name}} dihapus.",
     "trashedToast": "Memindahkan {{name}} ke Sampah",
     "restoredToast": "{{name}} dipulihkan. Aktifkan untuk menggunakannya lagi.",
     "updateTo": "Perbarui ke {{version}}",
-    "removeConfirmTrash_other": "Aplikasi berhenti dan dipindahkan ke Tempat Sampah. Anda dapat memulihkannya dalam {{count}} hari.",
+    "removeConfirmTrash_other": "Plugin berhenti dan dipindahkan ke Tempat Sampah. Anda dapat memulihkannya dalam {{count}} hari.",
     "reachOpen": "Semua anggota organisasi (bukan tamu). Pemilik atau admin IT setiap organisasi dapat menonaktifkannya di Pengaturan → Organisasi → Plugin halaman.",
-    "reachChosen": "Hanya organisasi yang mengaktifkannya: aplikasi ini diinstal sebelum aplikasi baru dibuka untuk semua organisasi. Pemilik atau admin IT organisasi mengaktifkannya di Pengaturan → Organisasi → Plugin halaman.",
+    "reachChosen": "Hanya organisasi yang mengaktifkannya: plugin ini diinstal sebelum plugin baru dibuka untuk semua organisasi. Pemilik atau admin IT organisasi mengaktifkannya di Pengaturan → Organisasi → Plugin halaman.",
     "kind": {
       "service-app": "Aplikasi",
       "page-plugin": "Plugin halaman"
@@ -1261,6 +1295,7 @@
       "pausedByYou": "Dijeda: tidak menjalankan apa pun, dan penggunanya melihat bahwa aplikasi ini dijeda. Data dan siapa yang boleh memakainya tetap.",
       "pausedForRefusals": "Dihentikan oleh server: ditolak lebih dari 100 kali per menit selama sepuluh menit berturut-turut. Data dan siapa yang boleh memakainya tetap.",
       "pausedRevoked": "Dihentikan: katalog yang dipercaya server ini mencabut kunci penandatanganan atau paket aplikasi ini. {{reason}}",
+      "pausedSinceRevoked": "Dihentikan: katalog yang dipercaya server ini pernah mencabutnya. Versi ini tidak dicabut, jadi Anda dapat mengaktifkannya lagi.",
       "unavailable": "Data aplikasi ini tidak dapat digunakan saat ini, jadi aplikasi tidak berjalan.",
       "failedRun": "Gagal menjalankan proses pada waktu tertentu: {{name}} · {{date}}",
       "trouble": "{{name}} dalam sehari terakhir: {{skipped}} dilewati, {{failed}} gagal",
@@ -1275,9 +1310,7 @@
       "callBy": "Sebagai",
       "callWhat": "Permintaan",
       "callAnswer": "Jawaban",
-      "removeAsk": "Aplikasi hilang bersama izin yang diberikan orang. Datanya tetap sampai Anda menghapusnya, dan menginstal aplikasi yang sama lagi akan melanjutkannya.",
       "removedNote": "Dihapus {{date}} · {{size}} data disimpan",
-      "empty": "Hapus data",
       "emptyTitle": "Hapus sisa data {{name}}?",
       "emptyAsk": "Semua yang disimpan aplikasi ini akan dihapus dan tidak dapat dipulihkan.",
       "audienceLabel": "Siapa yang dapat menggunakan {{name}}",
@@ -1372,7 +1405,8 @@
       "guestsNote": "Orang yang menggunakan aplikasi dapat membuat tautan agar seseorang tanpa akun bisa masuk ke salah satu ruangnya untuk sementara. Jika dinonaktifkan, kunjungan setiap tamu berakhir.",
       "reviewDevice": "Layarnya mungkin meminta browser untuk: {{names}}",
       "reviewWebRTC": "Layarnya mempertahankan koneksi peer (WebRTC) yang dapat menjangkau melampaui server ini",
-      "reviewGuests_other": "Memungkinkan orang tanpa akun masuk ke ruangnya lewat tautan, hingga {{count}} orang per ruang, setelah Anda mengizinkannya menerima tamu."
+      "reviewGuests_other": "Memungkinkan orang tanpa akun masuk ke ruangnya lewat tautan, hingga {{count}} orang per ruang, setelah Anda mengizinkannya menerima tamu.",
+      "gone": "Aplikasi ini tidak terinstal di server ini."
     },
     "market": {
       "title": "Tambah aplikasi",
@@ -1415,7 +1449,7 @@
         "mayRead": "Baca",
         "mayChange": "Baca · ubah",
         "pluginUses": "Di dalam halaman, dalam batas izin yang ditinjau saat diinstal.",
-        "license": "Lisensi sumber terbuka: {{license}}",
+        "license": "Lisensi: {{license}}",
         "desktopOnly": "Hanya desktop",
         "reviewed": "Ditinjau oleh Leafen",
         "shot_other": "Layar {{name}} {{count}}",
@@ -1475,17 +1509,24 @@
         "stillUnread": "Sudah mencoba lagi, tetapi tetap tidak dapat membacanya."
       },
       "sample": "Sampel",
+      "englishApps": "Tampilkan aplikasi berbahasa Inggris juga",
+      "inEnglish": "Bahasa Inggris",
       "publish": {
         "title": "Publikasikan untuk server Leafen lainnya",
         "lead": "Aplikasi ini dibuat untuk server ini dan diinstal di sini. Setelah tercantum di daftar aplikasi Leafen, administrator server Leafen lainnya dapat menemukannya di Tambahkan aplikasi dan menginstalnya juga.",
-        "openSource": "Daftar ini menerima aplikasi open source yang kodenya dapat dibaca orang.",
+        "openSource": "Daftar ini menerima aplikasi yang kodenya dapat dibaca orang, dengan lisensi apa pun: open source, atau lisensi Anda sendiri, termasuk yang komersial.",
         "english": "Nama dan deskripsi aplikasi juga dalam bahasa Inggris, dengan dua tangkapan layar atau lebih untuk setiap perangkat.",
-        "reviewed": "Leafen meninjau setiap versi sebelum versi tersebut muncul di daftar.",
+        "reviewed": "Leafen memakai agen untuk meninjau setiap versi dari sumbernya sebelum versi tersebut muncul di daftar, sehingga sumbernya harus publik.",
+        "copies": "Meminta tempat di daftar memungkinkan Leafen membangun aplikasi untuk meninjaunya, menyimpan salinan paket dan tangkapan layarnya, serta menyajikannya ke server Leafen lain.",
+        "versions": "Setiap versi masuk ke daftar sebagai pull request: yang pertama menambahkan baris aplikasi, dan setiap versi berikutnya hanya mengubah tag rilis pada baris tersebut. Membuat rilis saja atau membuka issue tidak memasukkannya ke daftar.",
         "copy": "Minta agen menyiapkannya",
         "copyHint": "Menyalin teks untuk ditempel ke obrolan agen AI yang membuat aplikasi ini",
         "guide": "Cara aplikasi bergabung ke daftar (panduan developer)"
       }
-    }
+    },
+    "pluginsHeading": "Plugin halaman",
+    "pluginsMeta": "Plugin yang bekerja di dalam halaman. Plugin ini hanya mengakses data orang dan alamat publik dalam batas izin yang Anda setujui.",
+    "pluginsEmpty": "Tidak ada plugin halaman yang terinstal"
   },
   "placeSearch": {
     "title": "Pencarian tempat",
@@ -1507,6 +1548,7 @@
     "apiKeyIdRequired": "Masukkan ID kunci API dari penyedia Anda."
   },
   "tunnel": {
+    "plainAddress": "Alamat server ini, {{address}}, adalah http biasa, sehingga tidak dapat terhubung dengan server organisasi lain: data yang dikirim antarserver dapat dibaca di tengah jalan. Aktifkan alamat https milik Leafen sendiri di bawah ini (tunnel cepat atau Tailscale), dan server ini akan terhubung.",
     "configuredUnreached": "{{address}} tidak lagi menjangkau server ini, jadi tautan, undangan, dan kode QR yang dibuat dengan alamat itu tidak mengarah ke mana pun. Ubah LEAFEN_PUBLIC_URL menjadi alamat yang Anda buka sekarang di tempat server dijalankan (di Railway, Variables layanan), lalu deploy lagi.",
     "title": "Akses dari luar",
     "meta": "Memungkinkan orang dan agent di luar jaringan Anda (seperti ChatGPT atau Claude di web) menjangkau server ini tanpa domain, port forwarding, atau sertifikat. Hanya administrator yang dapat mengaktifkannya.",
@@ -2096,32 +2138,14 @@
     "unreachableOff": "Daftar lisensi yang dicabut tidak dapat dibaca di sini: koneksi keluar dimatikan, atau versi ini tidak menyebutkan alamatnya. Lisensi tetap berlaku berdasarkan tanda tangannya."
   },
   "services": {
-    "meta": "Layanan yang dijalankan server ini, satu baris per layanan. Messenger, Drive, dan Office dinyalakan atau dimatikan untuk semua orang di server. Isi setiap layanan dikelola oleh administrator layanan itu sendiri, di dalam layanan tersebut.",
-    "state": {
-      "running": "Berjalan",
-      "other": "Tidak berjalan",
-      "off": "Nonaktif"
-    },
     "people_other": "{{count}} orang",
     "storage": "{{size}} tersimpan",
-    "open": "Buka",
-    "openNamed": "Buka {{name}}",
     "readFailed": "Tidak dapat memuat layanan.",
-    "platform": "Kelola aplikasi",
     "switch": {
-      "named": "Status layanan {{name}}",
       "locked": "Pengaturan LEAFEN_SERVICES pada server, yang diberikan saat mulai, menentukan layanan mana yang aktif. Untuk mengubahnya, ubah pengaturan tersebut lalu mulai ulang server.",
-      "needs": "Hanya tersedia saat {{needs}} aktif.",
       "offTitle": "Nonaktifkan {{name}} untuk semua orang?",
-      "offBody": "{{name}} hilang untuk semua orang di server: layanan ini keluar dari layar mulai dan aplikasi desktop, dan halaman, API, WebDAV, serta alat agent dan MCP-nya merespons seolah-olah tidak ada. Datanya tetap seperti semula dan kembali saat Anda mengaktifkannya lagi.",
-      "officeFiles": "File Word, Excel, dan PowerPoint yang dilampirkan ke halaman terbuka di pratinjau, sedangkan file Hangul diunduh.",
-      "driveOffice": "Office ikut dinonaktifkan.",
       "onTitle": "Aktifkan {{name}} untuk semua orang?",
-      "onBody": "{{name}} kembali untuk semua orang di server, bersama data yang disimpannya saat nonaktif.",
-      "restartManual": "Perubahan berlaku saat Leafen memulai ulang servernya. Setelah itu, tekan Mulai ulang sekarang, atau tutup aplikasi lalu buka lagi.",
       "waiting": "Status layanan yang baru berlaku saat server atau aplikasi dijalankan berikutnya.",
-      "turnOff": "Nonaktifkan",
-      "turnOn": "Aktifkan",
       "failed": "Tidak dapat mengubah status layanan."
     }
   },

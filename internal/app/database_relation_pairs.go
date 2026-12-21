@@ -58,6 +58,10 @@ type databaseRelationPairPayload struct {
 	Name   string                     `json:"name,omitempty"`
 	Links  []databaseRelationPairLink `json:"links,omitempty"`
 	Cursor string                     `json:"cursor,omitempty"`
+	// Gather gives the property what the other side relates too, not only the
+	// other side what the property does: a property made a relation again
+	// (database_property_conversion_other_side.go).
+	Gather bool `json:"gather,omitzero"`
 	// PageID and PropertyIDs are the page whose tables of the target hide
 	// the properties made in it (database_new_property_hiding.go).
 	PageID      string   `json:"pageId,omitempty"`

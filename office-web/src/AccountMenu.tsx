@@ -11,7 +11,7 @@ import { forgetHere } from "./offline";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
 
 /** What an editor does before its person leaves: saves all it has, saying whether it could, and lets its file go. */
-export type Leaving = { settle: () => Promise<boolean>; letGo: () => Promise<void> };
+export type Leaving = { settle: () => Promise<boolean>; finish: () => Promise<boolean>; letGo: () => Promise<void> };
 
 export function AccountMenu({ session, leaving }: { session: Session; leaving?: () => Leaving | null }) {
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export function AccountMenu({ session, leaving }: { session: Session; leaving?: 
   };
   const signOut = async () => {
     setBusy(true);
-    const saved = await (leaving?.()?.settle() ?? Promise.resolve(true));
+    const saved = await (leaving?.()?.finish() ?? Promise.resolve(true));
     setBusy(false);
     if (saved) return go();
     setOpen(false);

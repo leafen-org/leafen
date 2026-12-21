@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} is out. Leafen opened from its disk image or download can’t update itself: move it to Applications and open it again.",
     "insideZip": "Leafen {{version}} is out. Leafen opened from inside its zip can’t update itself: extract the zip, then open Leafen from the extracted folder.",
     "folderLocked": "Leafen {{version}} is out. This user can’t change the folder Leafen is in, so download the new version and replace it.",
+    "byHand": "Leafen {{version}} is out. Get it from the download page and install it.",
+    "byHandSecurity": "A security update, Leafen {{version}}, is out. Get it from the download page and install it.",
     "update": "Update",
     "serverNewer": "This server runs Leafen {{version}}. Update the app to keep up with its new features and links.",
     "serverNewerHere": "This server runs Leafen {{version}}, newer than this app. Updating the app may open this address.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} is another Leafen server. Enter the new address of this one.",
         "unproven": "{{host}} didn’t show that it is this server, so this tab sent nothing there. Check the address with an administrator.",
         "locked": "Changes locked with your passphrase on this device can’t come along to {{host}}. Unlock them first to bring them, or press again to go on without them.",
-        "services": "Files changed offline in this browser aren’t on the server yet. They stay at this address and can’t come along to {{host}}. Press again to go on without them.",
+        "services": "Something left in Messenger, Drive or Office in this browser isn’t on the server yet. It stays at this address and can’t come along to {{host}}. Press again to go on without it.",
+        "servicesUnknown": "This browser’s storage didn’t answer, so it couldn’t be checked whether anything left here in Messenger, Drive or Office isn’t on the server yet. Anything like that stays at this address and can’t come along to {{host}}. Press again to go on without it.",
         "unsent": "Some of this tab’s changes haven’t reached {{host}} yet. Try again; until then they stay in this tab.",
         "failed": "Couldn’t open this page at {{host}}. Try again."
       }

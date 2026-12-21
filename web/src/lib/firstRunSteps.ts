@@ -42,6 +42,8 @@ export type FirstRunState = {
   owner?: boolean;
   follow?: boolean;
   open?: SetupOpen;
+  // The address the server's start settings give, while it is the server's: the address step says so.
+  startAddress?: string;
 };
 
 const NONE: FirstRunState = { steps: [], skipped: [], done: true };
@@ -71,7 +73,8 @@ const only = (values: unknown): FirstRunStep[] =>
 function keep(session: Session, answer: FirstRunState): FirstRunState {
   const steps = { steps: only(answer.steps), skipped: only(answer.skipped), done: answer.done === true,
     round: typeof answer.round === "number" ? answer.round : undefined,
-    owner: answer.owner === true, follow: answer.follow === true, open: answer.open };
+    owner: answer.owner === true, follow: answer.follow === true, open: answer.open,
+    startAddress: typeof answer.startAddress === "string" && answer.startAddress ? answer.startAddress : undefined };
   known = { userId: session.user.id, state: steps, at: Date.now() };
   tellTabs(topic(session.user.id), steps);
   return steps;
@@ -110,6 +113,11 @@ function readSteps(session: Session, anew = false): Promise<FirstRunState> {
 /** The steps still to show where they're known already, else null (firstRunStepsLeft reads them). */
 export function firstRunStepsLeftNow(userId: string): FirstRunStep[] | null {
   return known?.userId === userId ? known.state.steps : null;
+}
+
+/** The address the server's start settings give, where the steps' answer said one; "" where none does. */
+export function firstRunStartAddress(userId: string): string {
+  return known?.userId === userId ? known.state.startAddress ?? "" : "";
 }
 
 /**

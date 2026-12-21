@@ -1,11 +1,8 @@
 package v3
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -21,20 +18,21 @@ import (
 // organizationAsk is a route of the organization's as a question says it.
 type organizationAsk struct {
 	// word is what the route does (askWords), and named the query that
-	// reads what the thing it names is called, by its ID.
+	// reads what the thing it names is called, by its ID; what the directory
+	// keeps is named by it (organizationNamed).
 	word, named string
 	// final is a route that can't be undone, or finalWhen one that can't by
 	// what it sends: its person proves it is them each time
 	// (console_final.go), and an agent's is asked each time on any
 	// connection.
 	final     bool
-	finalWhen func(sent map[string]any) bool
+	finalWhen func(sent sentBody) bool
 }
 
 // trustTurnedOff is turning the trust rules off, which deletes every one:
 // with enabled false, or not sent.
-func trustTurnedOff(sent map[string]any) bool {
-	enabled, _ := sent["enabled"].(bool)
+func trustTurnedOff(sent sentBody) bool {
+	enabled, _ := sent.value("enabled").(bool)
 	return !enabled
 }
 
@@ -47,8 +45,7 @@ var organizationAsks = func() map[string]organizationAsk {
 		editor, units                           = `outside_editors`, directory + "customer/{customer}/orgunits/{path...}"
 		rules, detectors, retention, trustRules = ProtectionRoot + "rules", ProtectionRoot + "detectors", RetentionRoot + "rules", TrustRoot + "rules"
 	)
-	const labelTitle = `SELECT COALESCE(json_extract(r.body, '$.title'), '') FROM labels l
-		JOIN label_revisions r ON r.id = COALESCE(l.published_revision, l.draft_revision) WHERE l.id = ?`
+	const templateName = `SELECT f.name FROM default_templates t JOIN files f ON f.id = t.file_id WHERE t.id = ?`
 	byName := func(table string) string { return `SELECT name FROM ` + table + ` WHERE id = ?` }
 	return map[string]organizationAsk{
 		"/drive/admin/": {word: "org.changes"}, "/drive/v1/": {word: "org.changes"},
@@ -61,15 +58,15 @@ var organizationAsks = func() map[string]organizationAsk {
 		"DELETE " + leafen + "customDirectories/{id}": {word: "org.deletesDirectory", final: true},
 		"POST " + leafen + "targetAudiences":          {word: "org.savesAudience"}, "PUT " + leafen + "targetAudiences/{id}": {word: "org.savesAudience"},
 		"DELETE " + leafen + "targetAudiences/{id}":                     {word: "org.deletesAudience", final: true},
-		"POST " + TransferRoot + "transfers":                            {word: "org.transfers"},
+		transfersInsertHTTPMethod + " " + transfersInsertPath:           {word: "org.transfers"},
 		"POST /drive/v1/orgUnits/{unit}/memberships/{id}":               {word: "org.movesDrive"},
 		"POST " + Root + "outsideEditors":                               {word: "org.savesEditor"},
 		"PATCH " + Root + "outsideEditors/{id}":                         {word: "org.savesEditor", named: byName(editor)},
 		"POST " + Root + "defaultTemplates":                             {word: "org.setsTemplate"},
-		"POST " + Root + "defaultTemplates/{id}/sync":                   {word: "org.syncsTemplate"},
+		"POST " + Root + "defaultTemplates/{id}/sync":                   {word: "org.syncsTemplate", named: templateName},
 		"DELETE " + LabelsRoot + "labels/{id}":                          {word: "org.deletesLabel", named: labelTitle, final: true},
-		"POST " + LabelsRoot + "labels/{id}/permissions":                {word: "org.labelUsers"},
-		"DELETE " + LabelsRoot + "labels/{id}/permissions/{permission}": {word: "org.labelUsers"},
+		"POST " + LabelsRoot + "labels/{id}/permissions":                {word: "org.labelUsers", named: labelTitle},
+		"DELETE " + LabelsRoot + "labels/{id}/permissions/{permission}": {word: "org.labelUsers", named: labelTitle},
 		"POST " + rules:                                         {word: "org.savesRule"},
 		"PUT " + rules + "/{id}":                                {word: "org.savesRule", named: byName(rule)},
 		"DELETE " + rules + "/{id}":                             {word: "org.deletesRule", named: byName(rule), final: true},
@@ -90,7 +87,7 @@ var organizationAsks = func() map[string]organizationAsk {
 		"PUT " + VaultRoot + "matters/{matter}/holds/{id}":      {word: "org.savesHold", named: byName(hold)},
 		"DELETE " + VaultRoot + "matters/{matter}/holds/{id}":   {word: "org.deletesHold", named: byName(hold), final: true},
 		"POST " + VaultRoot + "matters/{id}/exports":            {word: "org.exports", named: byName(matter)},
-		"DELETE " + VaultRoot + "matters/{matter}/exports/{id}": {word: "org.deletesExport", final: true},
+		"DELETE " + VaultRoot + "matters/{matter}/exports/{id}": {word: "org.deletesExport", named: byName(`vault_exports`), final: true},
 		"POST " + ImportPath + "imports/{id}/shares":            {word: "sharesImport"},
 		"POST " + MigrationsPath + "/{id}/shares":               {word: "sharesMigration", named: byName(`data_migrations`)},
 	}
@@ -112,21 +109,15 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 			return account.ErrAppUnasked
 		}
 	}
-	sent, raw := map[string]any{}, []byte{}
-	if request.Body != nil {
-		var err error
-		if raw, err = io.ReadAll(request.Body); err != nil {
-			return invalid("Invalid JSON payload received.")
-		}
-		if err := json.Unmarshal(raw, &sent); err != nil && len(bytes.TrimSpace(raw)) > 0 {
-			return invalid("Invalid JSON payload received.")
-		}
+	sent, err := peekSent(request)
+	if err != nil {
+		return unjudged(err)
 	}
 	id := request.PathValue("id") + request.PathValue("path")
 	switch ask.word {
 	case "org.movesUser":
 		// Whether others find them opens nothing of theirs.
-		if sent["orgUnitPath"] == nil {
+		if sent.value("orgUnitPath") == nil {
 			return account.ErrAppUnasked
 		}
 		id = asking.api.addressOf(ctx, id)
@@ -139,8 +130,8 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 			return account.ErrAppUnasked
 		}
 	case "org.transfers":
-		old, _ := sent["oldOwnerUserId"].(string)
-		next, _ := sent["newOwnerUserId"].(string)
+		old, _ := sent.value("oldOwnerUserId").(string)
+		next, _ := sent.value("newOwnerUserId").(string)
 		receiver, err := asking.api.receiver(ctx, old, next)
 		if err != nil {
 			return err
@@ -157,7 +148,7 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 		}
 	case "org.movesDrive":
 		_, drive, _ := strings.Cut(strings.TrimSuffix(id, ":move"), ";")
-		to, _ := sent["destinationOrgUnit"].(string)
+		to, _ := sent.value("destinationOrgUnit").(string)
 		unit := strings.TrimPrefix(to, "orgUnits/")
 		if err := asking.api.movableToUnit(ctx, asking.person, drive, unit); err != nil {
 			return err
@@ -175,16 +166,14 @@ func (ask organizationAsk) of(asking *asking, request *http.Request) error {
 		if err := asking.api.store.DB().QueryRowContext(ctx, ask.named, id).Scan(&name); err == nil && name != "" {
 			id = name
 		}
+	} else if id != "" {
+		id = asking.api.organizationNamed(ctx, asking.person.UserID, ask.word, id)
 	}
 	asking.title(ask.word, id)
 	final := ask.final || ask.finalWhen != nil && ask.finalWhen(sent)
 	asking.question.Final, asking.question.Always = final, final
 	asking.question.Details = append(asking.question.Details, sentLines(sent, func(at, value string) string {
-		// A unit by its place, not its ID.
-		if unit, named := strings.CutPrefix(value, "orgUnits/"); named || strings.HasSuffix(strings.ToLower(at), "orgunitid") && value != "" {
-			return asking.api.unitPath(ctx, strings.TrimPrefix(unit, "id:"))
-		}
-		return value
+		return asking.api.sentNamed(ctx, at, value)
 	})...)
 	return nil
 }
@@ -194,7 +183,7 @@ const sentMost = 20
 
 // sentLines are what a request sends, a line for each value, named by where
 // it is: what has no words of its own is said as it is sent (said).
-func sentLines(sent map[string]any, said func(at, value string) string) []string {
+func sentLines(sent sentBody, said func(at, value string) string) []string {
 	var lines []string
 	var walk func(at string, value any)
 	walk = func(at string, value any) {
@@ -220,7 +209,7 @@ func sentLines(sent map[string]any, said func(at, value string) string) []string
 			lines = append(lines, at+": "+oneLine(said(at, fmt.Sprint(value))))
 		}
 	}
-	walk("", sent)
+	walk("", map[string]any(sent))
 	if len(lines) > sentMost {
 		lines = append(lines[:sentMost], "…")
 	}

@@ -11,6 +11,7 @@
   "unreachableSave": "Kunne ikke gemme ændringen: serveren kan ikke nås.",
   "backend": {
     "groupNameTaken": "En anden gruppe har allerede dette navn.",
+    "groupCompanyKept": "Dette er en virksomhedsgruppe, der administreres af virksomhedens mappe eller en serveradministrator. Den kan ikke ændres i et arbejdsområde.",
     "workspaceAdminRequired": "Der kræves adgang som administrator af arbejdsområdet.",
     "workspaceOwnerRequired": "Der kræves adgang som ejer af arbejdsområdet.",
     "onlyOwnersAssignAdmin": "Kun ejere af arbejdsområdet kan tildele administratorrollen.",

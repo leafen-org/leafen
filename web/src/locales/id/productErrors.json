@@ -672,6 +672,8 @@
     "currentPasswordNext": "Jika Anda lupa, keluar dan setel ulang kata sandi dari halaman login.",
     "code": "Kode salah atau sudah digunakan.",
     "codeNext": "Masukkan kode yang ditampilkan aplikasi autentikator Anda saat ini.",
+    "twoStepUnreadable": "Server ini tidak dapat memeriksa kode 2 langkah saat ini: kunci pengaturannya hilang atau bukan kunci yang dipakai saat kode itu disimpan.",
+    "twoStepUnreadableNext": "Masuk dengan kode pemulihan, atau beri tahu administrator server — jalankan leafen lost-settings-key di server untuk mengetahui apa yang harus dilakukan.",
     "recoveryCode": "Kode pemulihan salah atau sudah digunakan.",
     "recoveryCodeNext": "Masukkan kode pemulihan yang belum Anda gunakan.",
     "accountDeactivated": "Akun ini telah dinonaktifkan oleh administrator server.",
@@ -966,6 +968,8 @@
     "useAnotherOptionName": "Gunakan nama lain, atau pilih opsi yang sudah ada.",
     "optionsInUseLeftOut": "Perubahan ini menghilangkan opsi yang digunakan halaman.",
     "keepOptionsOrDeleteOneByOne": "Pertahankan opsi tersebut, atau hapus satu per satu dari menu tiap opsi.",
-    "optionsRefusedUntilKeptOrDeleted": "Mencobanya lagi apa adanya akan ditolak dengan alasan yang sama."
+    "optionsRefusedUntilKeptOrDeleted": "Mencobanya lagi apa adanya akan ditolak dengan alasan yang sama.",
+    "providerEmailUnverified": "Penyedia login tidak menyatakan bahwa alamat email ini sudah terverifikasi.",
+    "providerEmailUnverifiedNext": "Minta administrator Anda agar penyedia mengirimkannya dengan status terverifikasi, atau menambahkan Anda melalui direktori perusahaan."
   }
 }

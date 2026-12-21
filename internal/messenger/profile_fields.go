@@ -8,7 +8,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/richtext"
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -109,6 +108,8 @@ func (w *web) teamProfile(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	return slackapi.Result{"profile": map[string]any{"fields": objects, "sections": profileSections(me.workspace.ID, korean, set.ProfileHidden)}}, nil
 }
 
+// teamProfileSet changes the fields as changeProfileFields says, reading
+// them within the write that changes them.
 func (w *web) teamProfileSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.adminOf(ctx, call)
 	if err != nil {
@@ -117,70 +118,47 @@ func (w *web) teamProfileSet(ctx context.Context, call *slackapi.Call) (slackapi
 	if err := w.fieldsAddedBy(ctx, me); err != nil {
 		return nil, err
 	}
-	var asked []struct {
-		ID, Label, Hint, Type string
-		Options               []string `json:"possible_values"`
-		Hidden                bool     `json:"is_hidden"`
-		Section               string   `json:"section_id"`
-		Source                string   `json:"source"`
-		Searchable            bool     `json:"is_searchable"`
-	}
-	if given, err := structured(call, "fields", &asked); err != nil || !given || len(asked) > mostProfileFields {
-		return nil, slackapi.Refuse("invalid_fields")
-	}
-	have, err := me.data.ProfileFields(ctx, me.workspace.Org)
-	if err != nil {
-		return nil, err
-	}
-	fields := []store.ProfileField{}
-	for _, one := range asked {
-		field := store.ProfileField{ID: one.ID, Label: strings.TrimSpace(one.Label), Hint: strings.TrimSpace(one.Hint), Type: one.Type, Hidden: one.Hidden,
-			Section: sectionNamed(one.Section), Source: one.Source, Searchable: one.Searchable}
-		had := map[string]bool{}
-		for _, option := range one.Options {
-			if option = strings.TrimSpace(option); option != "" && !had[option] {
-				had[option] = true
-				field.Options = append(field.Options, option)
-			}
-		}
-		at := slices.IndexFunc(have, func(old store.ProfileField) bool { return old.ID == one.ID })
-		if one.ID == "" {
-			if field.ID, err = ids.Named("Xf", 11); err != nil {
-				return nil, err
-			}
-		} else if at < 0 {
-			return nil, slackapi.Refuse("invalid_fields")
-		} else {
-			// What kind a field is, who fills it and, for a standard one,
-			// where it shows stay as people filled it in.
-			field.Type, field.Source, field.Standard = have[at].Type, have[at].Source, have[at].Standard
-			if field.Standard != "" {
-				field.Section = have[at].Section
-			}
-		}
-		if field.Source == "" {
-			field.Source = "user"
-		}
-		// A standard field may go by the name the screens give it (""); a
-		// person's is the people section's, and that section's are people.
-		if field.Label == "" && field.Standard == "" || utf8.RuneCountInString(field.Label) > 50 || utf8.RuneCountInString(field.Hint) > 150 ||
-			!slices.Contains(profileFieldTypes, field.Type) || field.Section == "" || (field.Type == "user") != (field.Section == "people") ||
-			field.Standard == "" && field.Source != "user" && field.Source != "api" ||
-			field.Type == "options_list" && (len(field.Options) == 0 || len(field.Options) > 250) {
-			return nil, slackapi.Refuse("invalid_fields")
-		}
-		fields = append(fields, field)
-	}
+	var change profileFieldsChange
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if err := writer.SetProfileFields(me.workspace.Org, fields, w.now()); err != nil {
+		have, err := writer.ProfileFields(me.workspace.Org)
+		if err != nil {
 			return err
 		}
-		return w.audit(writer, me, "profile_fields_changed", map[string]any{"type": "workspace", "workspace": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}}, map[string]any{"count": len(fields)})
+		if change, err = changeProfileFields(call, have); err != nil {
+			return err
+		}
+		if err := writer.SetProfileFields(me.workspace.Org, change.fields, w.now()); err != nil {
+			return err
+		}
+		details := map[string]any{"count": len(change.fields)}
+		if len(change.deleted) > 0 {
+			details["deleted"] = profileFieldLabels(change.deleted)
+		}
+		return w.audit(writer, me, "profile_fields_changed", map[string]any{"type": "workspace", "workspace": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}}, details)
 	}); err != nil {
 		return nil, err
 	}
 	w.sendToWholeOrg(ctx, me, realtime.Event{"type": "team_profile_change", "profile": map[string]any{"fields": []any{}}})
-	return w.teamProfile(ctx, call)
+	answer, err := w.teamProfile(ctx, call)
+	if err == nil && call.Args["seen"] != nil {
+		// Whether what it read had changed, someone else's change kept.
+		answer["changed_by_others"] = change.others
+	}
+	return answer, err
+}
+
+// profileFieldLabels are the names of fields, as their administrators
+// gave them or as the screens name the standard ones.
+func profileFieldLabels(fields []store.ProfileField) []string {
+	labels := []string{}
+	for _, one := range fields {
+		label := one.Label
+		if label == "" {
+			label = one.Standard
+		}
+		labels = append(labels, label)
+	}
+	return labels
 }
 
 // profileValues reads what a call writes in the workspace's own fields.

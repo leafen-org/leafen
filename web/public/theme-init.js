@@ -98,8 +98,15 @@
 // the same page and never getting through, while a reload opened the page
 // (2026-12-03). So the page loads again by itself, as a reload asks anew,
 // once the server answers after a failure (an app's file failed, or the
-// server gave no answer), or once nothing has drawn by STUCK_AFTER_MS
-// without the server saying it is away; "다시 시도" loads it again at once.
+// server was away), or once nothing has drawn by STUCK_AFTER_MS without the
+// server saying it is away; "다시 시도" loads it again at once.
+//
+// A slow computer looks the same from here: nothing drawn, and a question
+// heard late because the page was busy. A load again only begins its start
+// anew, and one that takes over half a minute to draw never got there, each
+// load cut off by the next (2026-12-19). So each load again that a page took
+// for nothing drawn, and that didn't get it drawn, gives the next four times
+// as long (reloadStuck).
 //
 // A page a browser kept (a tab Chrome put away and opens again) can be an
 // older build's, naming modules this server no longer has: the app never
@@ -135,6 +142,8 @@
   // own files are stuck, and a load again asks for them anew (the files that
   // came are the browser's to keep).
   const STUCK_AFTER_MS = 15000;
+  // How many loads again this tab took for that in a row with nothing drawn.
+  const STUCK_KEY = "leafen:stuck-reloads";
   // How long a press waits to hear that the server is away before it loads
   // the page again all the same, and how long it shows it is trying, at least.
   const PRESS_WAIT_MS = 1500;
@@ -238,7 +247,7 @@
   // What the last question to the server found (askServer), "" before one.
   let heard = "";
   // The page loads again by itself as soon as the server answers: a file of
-  // the app's failed, or a question found the server away or heard nothing.
+  // the app's failed, or a question found the server away.
   let loadOnAnswer = false;
   // The browser asked the page to go: it cuts off the files the page has out,
   // and refuses what it asks, till the next address shows. Neither says
@@ -332,6 +341,29 @@
     loadAgain();
     return true;
   };
+  // Loads it again for nothing drawn: first at STUCK_AFTER_MS, then each time
+  // four times as long into the page, so a slow start has the time it needs.
+  const reloadStuck = () => {
+    try {
+      const times = Number(sessionStorage.getItem(STUCK_KEY) || 0);
+      if (performance.now() < STUCK_AFTER_MS * 4 ** times || !reloadOnce()) return false;
+      sessionStorage.setItem(STUCK_KEY, String(times + 1));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // Drawn in time, the tab's count begins anew; drawn late, it stands: this
+  // computer's next start takes as long.
+  const cameUp = () => {
+    if (!drawn()) return false;
+    try {
+      if (performance.now() < STUCK_AFTER_MS) sessionStorage.removeItem(STUCK_KEY);
+    } catch {
+      // Nothing is kept.
+    }
+    return true;
+  };
 
   const say = (what) => {
     const screen = boot();
@@ -359,15 +391,14 @@
 
   const look = async () => {
     clearTimeout(lookTimer);
-    if (asking || going || drawn()) return;
+    if (asking || going || cameUp()) return;
     asking = true;
     const found = await askServer();
     asking = false;
-    if (drawn() || pressed || going) return;
+    if (cameUp() || pressed || going) return;
     heard = found;
-    if (found !== "answers") loadOnAnswer = true;
-    const stuck = performance.now() >= STUCK_AFTER_MS;
-    if (found !== "away" && ((found === "answers" && loadOnAnswer) || stuck) && reloadOnce()) return;
+    if (found === "away") loadOnAnswer = true;
+    else if (found === "answers" && loadOnAnswer ? reloadOnce() : reloadStuck()) return;
     sayHeard();
     lookTimer = setTimeout(look, lookWait);
     lookWait = Math.min(MOST_LOOK_MS, lookWait * 1.5);
@@ -436,7 +467,7 @@
     void look();
   }, true);
   setTimeout(() => {
-    if (said || drawn()) return;
+    if (said || cameUp()) return;
     say("connecting");
     void look();
   }, NOTICE_AFTER_MS);

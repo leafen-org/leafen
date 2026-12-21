@@ -1,0 +1,62 @@
+diff --git a/crates/engine/src/cmd/inspect.rs b/crates/engine/src/cmd/inspect.rs
+index d664674..922f39c 100644
+--- a/crates/engine/src/cmd/inspect.rs
++++ b/crates/engine/src/cmd/inspect.rs
+@@ -10,6 +10,7 @@ pub fn specs() -> Vec<CommandSpec> {
+         cmd!(query "document.inspect", "Inspect Workbook", [], None, "{} → sheets, selection, names, tables, charts, dirty, trust (local|fromFile), history", has_doc, inspect),
+         cmd!(query "sheet.read", "Read Range", [], None, "{range?: \"A1:D10\" (default: used range), sheet?, formulas?: bool, formatted?: bool} → rows of values", has_doc, read),
+         cmd!(query "cell.get", "Get Cell", [], None, "{cell?, sheet?} → value, formula, display text, style, comment, link, python {code, output, typeName, preview, stale}", has_doc, cell_get),
++        cmd!(query "sheet.spills", "Spilled Ranges", [], None, "{range?: \"A1:D10\" (default: the whole sheet), sheet?} → spills: [{cell, range}] that reach into the range", has_doc, spills),
+         cmd!(query "selection.stats", "Selection Statistics", [], None, "{} → count, sum, average, min, max", has_doc, sel_stats),
+         cmd!(query "history.list", "Undo History", [], None, "{} → undo/redo labels, grouping (an undo group is open)", has_doc, history),
+         cmd!(query "app.commands", "List Commands", [], None, "{search?} → ids, labels, params", always, list_commands),
+@@ -147,6 +148,22 @@ fn cell_get(s: &mut Session, p: &Json) -> Result<Json> {
+     }))
+ }
+ 
++/// The ranges formulas spill into that reach into `range` (the whole sheet without one), each by
++/// its formula's cell: what `cell.get` tells of a cell at a time (`spill`), for a range at once.
++fn spills(s: &mut Session, p: &Json) -> Result<Json> {
++    let sheet = target_sheet(s, p)?;
++    let within = if str_param(p, "range").is_some() { Some(target_range(s, p)?) } else { None };
++    let d = s.doc()?;
++    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
++    let spills: Vec<Json> = sh
++        .spill_ranges
++        .iter()
++        .filter(|(_, r)| within.is_none_or(|w| w.intersects(r)))
++        .map(|(cell, r)| json!({"cell": cell.a1(), "range": r.a1()}))
++        .collect();
++    Ok(json!({"sheet": sh.name, "spills": spills}))
++}
++
+ fn sel_stats(s: &mut Session, _: &Json) -> Result<Json> {
+     let d = s.doc()?;
+     let sh = d.wb.active().ok_or(EngineError::NoDocument)?;
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index fa84acf..8c2c04a 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -5233,6 +5233,22 @@ fn rows_are_put_in_a_given_order_with_what_is_in_them() {
+     assert_eq!(v(&s, "A1"), Value::from(7.0));
+ }
+ 
++/// `sheet.spills` tells at once which ranges formulas spill into reach into a range, each by its
++/// formula's cell, as `cell.get` tells it of one cell.
++#[test]
++fn the_spills_reaching_into_a_range_are_read_at_once() {
++    let mut s = s();
++    s.execute("cell.set", json!({"cell": "B1", "input": "=SEQUENCE(4)"})).unwrap();
++    s.execute("cell.set", json!({"cell": "D3", "input": "=SEQUENCE(1,3)"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A9", "input": "=1+1"})).unwrap();
++    let mut spills = |p: serde_json::Value| s.execute("sheet.spills", p).unwrap()["spills"].clone();
++    assert_eq!(spills(json!({})), json!([{"cell": "B1", "range": "B1:B4"}, {"cell": "D3", "range": "D3:F3"}]));
++    assert_eq!(spills(json!({"range": "A3:C9"})), json!([{"cell": "B1", "range": "B1:B4"}]));
++    assert_eq!(spills(json!({"range": "Sheet1!F1:F5"})), json!([{"cell": "D3", "range": "D3:F3"}]));
++    assert_eq!(spills(json!({"range": "A5:A9"})), json!([]));
++    assert_eq!(s.execute("cell.get", json!({"cell": "B1"})).unwrap()["spill"], "B1:B4");
++}
++
+ /// Insert › Link sorts a target as Excel's dialog does: a sheet reference, a defined name or `#…` is
+ /// a place in this document, anything else an existing file or web page. A file saved as a
+ /// `location` opens nothing in Excel (#800).

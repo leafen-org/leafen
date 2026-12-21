@@ -373,11 +373,11 @@ func applyStructuralGraphMutation(
 	deletedCount, owned := 0, newDatabaseOwnershipCheck(owner, workspaceID, pageID, actorID)
 	deletedInBatch := map[string]struct{}{}
 	byPositionPlaces := newPositionPlaces()
-	// The blocks' metadata is read once and kept as each operation changes
-	// it (2026-10-14: read again for every operation, a page's import slowed
-	// as the page grew).
+	// The blocks' metadata is read once and kept as each operation changes it (2026-10-14: read
+	// again for every operation, a page's import slowed as the page grew).
 	metadata := newStructuralMetadataView(doc)
 	orders := newStructuralOrderView(doc)
+	operations = byPositionPlaces.countedInPositionOrder(operations, explicitStartBlockIDs, metadata) // content_graph_position_place.go
 	for _, operation := range operations {
 		switch operation.Kind {
 		case graphOperationKindUpsertBlock:

@@ -55,7 +55,7 @@ export type SAMLManagementSnapshot = {
   domains: SAMLDomain[];
 };
 
-/** What an SSO connection's SAML and SCIM settings show (EnterpriseIdentityProvisioning). */
+/** What an SSO connection's SAML and SCIM settings show (ConnectionSAMLLogin, EnterpriseScimProvisioning). */
 export interface EnterpriseIdentitySnapshot {
   snapshotIdentity: string;
   saml: SAMLManagementSnapshot;

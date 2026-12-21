@@ -5,7 +5,8 @@ import { Blocks } from "./Blocks";
 import { blocksOf, type Block } from "./model";
 import { useKitState, type At } from "./useKitState";
 import { MrkdwnText } from "../MessageText";
-import { linkTyped } from "../richtext";
+import { Picture } from "../OutsidePicture";
+import { linkTyped } from "../typedLinks";
 import { linkTarget } from "../mrkdwn";
 
 export type Card = {
@@ -28,10 +29,11 @@ export type Card = {
 };
 
 /** An app's own attachments among a message's: not what it forwards, nor
- * its links' previews — but a link an app unfurled into blocks, which it
+ * its code channels' cards (CodeChannelCard.tsx), nor its links' previews — but a link an app unfurled into blocks, which it
  * draws as any attachment of its (unfurledInto). */
 export function cardsOf(attachments: unknown): Card[] | undefined {
-  const own = (Array.isArray(attachments) ? attachments : []).filter((one) => one && typeof one === "object" && !one.is_share && !one.is_msg_unfurl && (!one.from_url || unfurledInto(one)));
+  const own = (Array.isArray(attachments) ? attachments : []).filter((one) => one && typeof one === "object" && !one.is_share && !one.is_msg_unfurl && !one.is_contact && !one.agent_channel_unfurl
+    && (!one.from_url || unfurledInto(one)));
   return own.length ? (own as Card[]) : undefined;
 }
 
@@ -68,20 +70,20 @@ function CardView({ card, language }: { card: Card; language: string }) {
         ) : (
           <>
             <div className="m-kit-card-main">
-              {card.author_name && <div className="m-kit-author">{card.author_icon && <img src={linkTarget(card.author_icon) ?? undefined} alt="" />}{linked(card.author_name, card.author_link)}</div>}
+              {card.author_name && <div className="m-kit-author">{card.author_icon && <Picture address={card.author_icon} alt="" />}{linked(card.author_name, card.author_link)}</div>}
               {card.title && <strong>{linked(card.title, card.title_link)}</strong>}
               {card.text && <div className="m-kit-words">{words(card.text)}</div>}
               {card.fields && <div className="m-kit-fields">{card.fields.map((field,
                 index) => <div key={index} className={field.short ? undefined : "m-kit-wide"}><strong>{field.title}</strong><div>{words(field.value)}</div></div>)}</div>}
-              {card.image_url && <img className="m-kit-card-picture" src={linkTarget(card.image_url) ?? undefined} alt="" loading="lazy" />}
+              {card.image_url && <Picture className="m-kit-card-picture" address={card.image_url} alt="" loading="lazy" roomy />}
               {(card.footer || at > 0) && (
                 <small className="m-dim m-kit-footer">
-                  {card.footer_icon && <img src={linkTarget(card.footer_icon) ?? undefined} alt="" />}
+                  {card.footer_icon && <Picture address={card.footer_icon} alt="" />}
                   {[card.footer, at > 0 ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at * 1000)) : ""].filter(Boolean).join(" | ")}
                 </small>
               )}
             </div>
-            {card.thumb_url && <img className="m-kit-thumb" src={linkTarget(card.thumb_url) ?? undefined} alt="" loading="lazy" />}
+            {card.thumb_url && <Picture className="m-kit-thumb" address={card.thumb_url} alt="" loading="lazy" />}
           </>
         )}
       </div>

@@ -12,7 +12,9 @@ import (
 // IT (identity, security and API integrations), analytics (every workspace's
 // analytics) and billing (storage and file usage). A member may hold
 // several; an owner may do everything and a guest holds none. They add to
-// the member's workspace roles and change no page's access.
+// the member's workspace roles and change no page's access. The owner may
+// give them to a company group instead (organization_admin_groups.go), whose
+// people hold them while they are on it.
 //
 // The organization module keeps the roles members are given
 // (OrganizationPolicy.AdminRoles); without it members hold only the roles a
@@ -77,11 +79,23 @@ func loadOrganizationAdminRoles(app core.App, principalID string, organizationID
 
 // loadOrganizationMembersAdminRoles reads the admin roles of an
 // organization's members, by user.
-func loadOrganizationMembersAdminRoles(app core.App, organizationID string) (map[string][]string, error) {
+func loadOrganizationMembersAdminRoles(app core.App, organizationID string) (map[string]OrganizationMemberAdminRoles, error) {
 	if store := organizationPolicy.AdminRoles; store != nil {
 		return store.Members(app, organizationID)
 	}
-	return map[string][]string{}, nil
+	return map[string]OrganizationMemberAdminRoles{}, nil
+}
+
+// all are a member's admin roles, however they came.
+func (held OrganizationMemberAdminRoles) all() []string {
+	return append(slices.Clone(held.Given), held.ByGroup...)
+}
+
+// byGroupAlone are the admin roles a member of the role holds only as one of
+// a company group's people: the owner takes those back from the group.
+func (held OrganizationMemberAdminRoles) byGroupAlone(role string) []string {
+	own := effectiveOrganizationAdminRoles(role, held.Given)
+	return slices.DeleteFunc(effectiveOrganizationAdminRoles(role, held.all()), func(admin string) bool { return slices.Contains(own, admin) })
 }
 
 // addOrganizationAdminRole gives a member an admin role; without the module

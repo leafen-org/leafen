@@ -21,8 +21,7 @@
     "tunnel": "Accès depuis l’extérieur",
     "general": "Général",
     "standby": "Serveur de secours",
-    "restore": "Restaurer et déplacer",
-    "services": "Services"
+    "restore": "Restaurer et déplacer"
   },
   "page": {
     "title": "Administration du serveur",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Saisissez l’ID client fourni par votre fournisseur",
     "oidcSecretRequired": "Saisissez la clé secrète client fournie par votre fournisseur",
     "oidcScopesRequired": "Incluez openid dans les portées, séparées par des espaces",
-    "issuerRequired": "Saisissez l’adresse de votre fournisseur, par exemple https://login.example.com."
+    "issuerRequired": "Saisissez l’adresse de votre fournisseur, par exemple https://login.example.com.",
+    "connections": "Connexion entreprise",
+    "connectionsRow": "Connexion OIDC et SAML",
+    "connectionsHelp": "La connexion via le fournisseur d’identité propre à une entreprise se configure dans une connexion SSO.",
+    "connectionsOpen": "Ouvrir les connexions SSO"
   },
   "users": {
     "title": "Utilisateurs du serveur",
@@ -315,6 +318,8 @@
     "appAutoUpdate": "Mettre à jour l’application Leafen automatiquement",
     "appAutoUpdateHelp": "Télécharge une version plus récente en arrière-plan, vérifie qui l’a produite et bascule au redémarrage de l’application. Une copie des données est conservée et une version qui ne démarre pas revient à la version précédente.",
     "appAutoUpdateManaged": "Votre organisation a désactivé la mise à jour de cette application (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "M’informer des nouvelles versions",
+    "appUpdateNoticeHelp": "Vous prévient quand une version plus récente est disponible. Vous l’installez vous-même.",
     "meta": "La version de ce serveur et la vérification des nouvelles versions.",
     "currentTitle": "Version actuelle",
     "securityBand": "La mise à jour de sécurité {{version}} est disponible. Mettez à jour ce serveur.",
@@ -642,6 +647,7 @@
     "title": "Données de service",
     "meta": "Chaque service conserve ses données dans son propre fichier. Les données d’un seul service peuvent être restaurées à partir d’une sauvegarde, le reste du serveur restant tel quel.",
     "open": "Ouvert normalement au démarrage du serveur.",
+    "damaged": "Ouvert, mais le contrôle effectué après le démarrage du serveur l’a trouvé endommagé. Ce qui se trouve dans sa partie endommagée ne peut être ni ouvert ni enregistré. Restaurez-le à partir d’une sauvegarde antérieure aux dommages.",
     "maintenance": "En maintenance ; le reste du serveur fonctionne comme d’habitude. {{reason}}",
     "reason": {
       "no-room": "Il n’y avait pas assez d’espace sur le disque du serveur pour mettre ses données à niveau vers cette version.",
@@ -663,20 +669,29 @@
       "app": "Application {{app}}"
     }
   },
+  "damage": {
+    "title": "Fichiers de données endommagés",
+    "notice": "Un fichier des données du serveur est endommagé : {{files}}. Ce qui se trouve dans sa partie endommagée ne peut être ni ouvert ni enregistré.",
+    "open": "Restaurer et déplacer",
+    "documents": "Le fichier contenant les comptes, les paramètres et les pages du serveur. Ce qui se trouve dans sa partie endommagée ne peut être ni ouvert ni enregistré ; le reste fonctionne comme avant. Restaurez le serveur à partir d’une sauvegarde antérieure aux dommages.",
+    "service": "Le fichier contenant les données de {{service}}. Ce qui se trouve dans sa partie endommagée ne peut être ni ouvert ni enregistré ; le reste fonctionne comme avant. Seules les données de ce service peuvent revenir à une sauvegarde antérieure aux dommages (Données du service).",
+    "log": "Le fichier qui contient le journal des requêtes du serveur. Il ne contient aucune des données des pages ou des services, et les sauvegardes l’excluent. Une fois le serveur arrêté, déplacez-le hors du dossier de données pour qu’un nouveau soit créé au prochain démarrage.",
+    "found": "Vérification SQLite : {{found}}"
+  },
   "apps": {
     "title": "Applications",
-    "meta": "Parcourez et installez des applications de Leafen et des catalogues auxquels ce serveur fait confiance, et gérez au même endroit les applications installées sur ce serveur. Une application n’accède aux données des personnes et aux adresses externes que dans le cadre des autorisations que vous accordez.",
     "installFile": "Installer depuis un fichier",
-    "empty": "Aucune application installée",
     "loading": "Chargement des applications…",
     "more": "Afficher plus",
     "readFailed": "Impossible de lire les applications",
+    "readFailed_plugin": "Impossible de lire les plugins",
     "uploadFailed": "Impossible de lire le fichier de l’application.",
     "unsignedRefused": "Ce serveur n’installe que des applications signées, il n’a donc pas accepté ce fichier. Pour l’installer, activez « Autoriser les fichiers d’application non signés » dans les politiques d’application ci-dessous.",
     "packageTooLarge": "Ce fichier d’application dépasse la taille maximale que ce serveur accepte.",
-    "workerModuleTooLarge": "L’un des modules worker de cette application dépasse {{limit}}, la taille maximale que Leafen exécute. La personne qui a créé l’application doit le réduire avant qu’elle puisse être installée.",
+    "workerModuleTooLarge": "L’un des modules worker de ce plugin dépasse {{limit}}, la taille maximale prise en charge par Leafen. Toute personne qui a créé le plugin doit le réduire avant son installation.",
     "uploadRefused": "Leafen a refusé le fichier de l’application : quelque chose y est invalide. Exécutez leafen app validate dans son dossier pour voir quoi.",
     "changeFailed": "Impossible de modifier l’application",
+    "changeFailed_plugin": "Impossible de modifier le plugin",
     "saved": "Enregistré",
     "version": "Version {{version}}",
     "by": "Par {{developer}}",
@@ -703,6 +718,7 @@
     "serverTenancy": "espaces de travail hors organisation",
     "remove": "Supprimer",
     "removeConfirmTitle": "Supprimer {{name}} ?",
+    "removeConfirmTitle_plugin": "Supprimer {{name}} ?",
     "removeConfirmBody": "Elle s’arrête sur ce serveur et disparaît de la liste.",
     "review": {
       "title": "Installer {{name}}",
@@ -878,7 +894,7 @@
       "fullscreen": "Plein écran"
     },
     "removal": {
-      "intro": "Données de l’application :",
+      "intro": "Données du plugin :",
       "workspace": "{{tenancy}} : {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} page",
       "pagesCount_many": "{{count}} pages",
@@ -891,9 +907,9 @@
       "peopleCount_other": "{{count}} personnes",
       "held": "En rétention légale",
       "legalHold": "Une rétention légale empêche ces données d’être déplacées dans la corbeille ; elles sont conservées comme des espaces de travail ordinaires.",
-      "trash_one": "Déplacer l’application et ses données dans la corbeille (suppression définitive après {{count}} jour)",
-      "trash_many": "Déplacer l’application et ses données dans la corbeille (suppression définitive après {{count}} jours)",
-      "trash_other": "Déplacer l’application et ses données dans la corbeille (suppression définitive après {{count}} jours)",
+      "trash_one": "Déplacer le plugin et ses données dans la corbeille (suppression définitive après {{count}} jour)",
+      "trash_many": "Déplacer le plugin et ses données dans la corbeille (suppression définitive après {{count}} de jours)",
+      "trash_other": "Déplacer le plugin et ses données dans la corbeille (suppression définitive après {{count}} jours)",
       "keep": "Conserver les données comme espaces de travail ordinaires",
       "exportButton": "Exporter"
     },
@@ -916,6 +932,7 @@
       "needsEntry": "Ce serveur ne peut pas ouvrir la valeur enregistrée (elle a été chiffrée avec une autre clé, comme après une restauration ailleurs). Saisissez-la à nouveau.",
       "open": "Clés secrètes",
       "meta": "Quand l’application se connecte aux adresses ci-dessous, ce serveur renseigne la valeur. Elle ne peut pas la voir ; seuls ses quatre derniers caractères s’affichent ici.",
+      "meta_plugin": "Quand le plugin se connecte aux adresses ci-dessous, ce serveur renseigne la valeur. Le plugin ne peut pas la voir, et seuls ses quatre derniers caractères s’affichent ici.",
       "set": "Défini · se termine par {{last4}}",
       "empty": "Non défini",
       "usedBy": "pour {{hosts}}",
@@ -938,6 +955,12 @@
       "waiting_one": "{{count}} appel en attente",
       "waiting_many": "{{count}} appels en attente",
       "waiting_other": "{{count}} appels en attente",
+      "waitingStopped_one": "{{count}} appel en attente que l’application soit réactivée",
+      "waitingStopped_many": "{{count}} d’appels en attente que l’application soit réactivée",
+      "waitingStopped_other": "{{count}} appels en attente que l’application soit réactivée",
+      "failed_one": "{{count}} appel a échoué au cours des 7 derniers jours : {{reason}}",
+      "failed_many": "{{count}} d’appels ont échoué au cours des 7 derniers jours. Le dernier : {{reason}}",
+      "failed_other": "{{count}} appels ont échoué au cours des 7 derniers jours. Le dernier : {{reason}}",
       "last": "Dernière réception : {{date}}",
       "make": "Créer une clé secrète",
       "remake": "Remplacer la clé secrète",
@@ -968,7 +991,7 @@
       "events": "Exécutions sur modification",
       "whereEmpty": "{{property}} est vide",
       "whereNotEmpty": "{{property}} n’est pas vide",
-      "none": "Cette application n’a ni planification ni déclencheur de modification",
+      "none": "Ce plugin n’a pas de planifications ni de déclencheurs de modification.",
       "runs": "Exécutions récentes",
       "noRuns": "Aucune exécution pour l’instant.",
       "duration": "{{ms}} ms",
@@ -989,19 +1012,24 @@
         "ok": "Terminé",
         "failed": "En échec",
         "running": "Exécution en cours",
-        "halted": "Interrompu lorsque l’application a été arrêtée"
+        "halted": "Interrompu à l’arrêt du plugin"
       },
       "failure": {
         "serverRestarted": "Interrompu par le redémarrage du serveur",
         "pastLimit": "A dépassé la limite de temps de {{limit}}",
         "busy": "L’application était trop occupée pour exécuter cette tâche",
+        "busy_plugin": "Le plugin était trop occupé pour exécuter cette action.",
         "outputTooLarge_one": "La sortie a dépassé {{bytes}} octet",
         "outputTooLarge_many": "La sortie a dépassé {{bytes}} octets",
         "outputTooLarge_other": "La sortie a dépassé {{bytes}} octets",
         "workerStopped": "L’exécuteur de l’application s’est arrêté avant la fin",
+        "workerStopped_plugin": "L’exécuteur du plugin s’est arrêté avant la fin.",
         "moduleTooLarge": "Le module worker de l’application dépasse {{limit}}, la taille maximale que Leafen exécute",
+        "moduleTooLarge_plugin": "Le module worker du plugin dépasse {{limit}}, la taille maximale prise en charge par Leafen.",
         "moduleNotLoaded": "Leafen n’a pas pu ouvrir le module worker de l’application",
-        "other": "L’application n’a pas pu terminer cette tâche"
+        "moduleNotLoaded_plugin": "Leafen n’a pas pu ouvrir le module worker du plugin.",
+        "other": "L’application n’a pas pu terminer cette tâche",
+        "other_plugin": "Le plugin n’a pas pu terminer cette action."
       },
       "longRuns": "Workers de longue durée",
       "longStatus": {
@@ -1015,7 +1043,7 @@
       "restarts_many": "{{count}} échecs d’affilée",
       "restarts_other": "{{count}} échecs d’affilée",
       "approvals": "Approbations",
-      "screen": "l’écran de l’application",
+      "screen": "écran du plugin",
       "forHour": "pendant une heure",
       "allowance": "{{person}} a autorisé {{action}} sur {{way}} jusqu’au {{date}}",
       "approval": {
@@ -1031,7 +1059,7 @@
       "optedOut_other": "Désactivé par {{count}} personnes",
       "zone": {
         "label": "Fuseau horaire",
-        "default": "Valeur par défaut de l’application ({{zone}})",
+        "default": "Par défaut du plugin ({{zone}})",
         "server": "Heure du serveur ({{offset}})",
         "eachPerson": "Fuseau horaire de chaque personne"
       },
@@ -1042,9 +1070,9 @@
     "guests": {
       "open": "Invités",
       "title": "Invités de {{name}}",
-      "body_one": "Les personnes qui utilisent l’application peuvent créer un lien qui laisse entrer n’importe qui sans se connecter. Chaque salle accueille jusqu’à {{count}} invité. Les invités utilisent uniquement cette salle et le stockage temporaire de l’application, et ne voient aucune donnée.",
-      "body_many": "Les personnes qui utilisent l’application peuvent créer un lien qui laisse entrer n’importe qui sans se connecter. Chaque salle accueille jusqu’à {{count}} invités. Les invités utilisent uniquement cette salle et le stockage temporaire de l’application, et ne voient aucune donnée.",
-      "body_other": "Les personnes qui utilisent l’application peuvent créer un lien qui laisse entrer n’importe qui sans se connecter. Chaque salle accueille jusqu’à {{count}} invités. Les invités utilisent uniquement cette salle et le stockage temporaire de l’application, et ne voient aucune donnée.",
+      "body_one": "Les personnes qui utilisent le plugin peuvent créer un lien qui permet à n’importe qui d’entrer sans se connecter. Chaque salle accueille jusqu’à {{count}} invité. Les invités n’utilisent que cette salle et le stockage temporaire du plugin, et ne voient aucune donnée.",
+      "body_many": "Les personnes qui utilisent le plugin peuvent créer un lien qui permet à n’importe qui d’entrer sans se connecter. Chaque salle accueille jusqu’à {{count}} d’invités. Les invités n’utilisent que cette salle et le stockage temporaire du plugin, et ne voient aucune donnée.",
+      "body_other": "Les personnes qui utilisent le plugin peuvent créer un lien qui permet à n’importe qui d’entrer sans se connecter. Chaque salle accueille jusqu’à {{count}} invités. Les invités n’utilisent que cette salle et le stockage temporaire du plugin, et ne voient aucune donnée.",
       "enabled": "Permettre de créer des liens invités",
       "enabledBody": "Désactivé par défaut. Le désactiver met immédiatement fin à toutes les sessions des invités.",
       "links": "Liens ouverts",
@@ -1093,7 +1121,7 @@
         "installed": "Installée",
         "needsLeafen": "Nécessite Leafen {{version}}"
       },
-      "fetchFailed": "Impossible de récupérer l’application depuis son catalogue"
+      "fetchFailed": "Impossible de récupérer le plugin depuis son catalogue"
     },
     "catalogs": {
       "title": "Catalogues d’applications",
@@ -1131,18 +1159,18 @@
       "invalid": "Ce catalogue ne peut pas être lu ou ne correspond pas à la clé. Vérifiez la clé et l’adresse.",
       "refreshFailed": "Impossible d’actualiser le catalogue"
     },
-    "pausedBudget": "Arrêté pour avoir appelé Leafen trop souvent et trop longtemps. Réactivez-le une fois l’application corrigée.",
+    "pausedBudget": "Arrêté pour avoir appelé Leafen trop souvent et pendant trop longtemps. Réactivez-le une fois le plugin corrigé.",
     "usage": {
       "open": "Utilisation",
       "title": "Utilisation de {{name}}",
-      "body": "Les 24 dernières heures. Les appels à Leafen viennent de l’écran de l’application, de ses workers et des agents qui utilisent ses outils.",
+      "body": "Les 24 dernières heures. Les appels à Leafen proviennent de l’écran du plugin, de ses workers et des agents qui utilisent ses outils.",
       "calls": "Appels à Leafen",
       "reads": "Lectures",
       "writes": "Écritures",
       "delayed": "Limité",
       "refused": "Refusés au-delà de la limite",
       "limit": "Limite",
-      "limitValue": "{{callsText}} et {{writesText}} par minute pour chaque personne, et autant pour l’application elle-même",
+      "limitValue": "{{callsText}} et {{writesText}} par minute pour chaque personne, et autant pour le plugin lui-même",
       "callsCount_one": "{{count}} appel",
       "callsCount_many": "{{count}} appels",
       "callsCount_other": "{{count}} appels",
@@ -1180,12 +1208,12 @@
       "endpointPerMinute": "Requêtes par minute et par personne",
       "endpointConcurrent": "Requêtes simultanées",
       "endpointPersonStorage": "Stockage par personne (MiB, 0 pour aucune limite propre à l’application)",
-      "endpointLimitsNote": "Par défaut, {{perMinute}} par minute et {{concurrent}} à la fois, sans limite de stockage propre à l’application ; la limite de stockage de l’organisation s’applique toujours.",
+      "endpointLimitsNote": "Par défaut, {{perMinute}} par minute et {{concurrent}} à la fois, sans limite de stockage propre au plugin ; la limite de stockage de l’organisation s’applique toujours.",
       "endpointLimitsSave": "Enregistrer les limites",
       "endpointLimitsSaved": "Enregistré",
       "endpointLimitsFailed": "Impossible d’enregistrer les limites",
       "endpointPublic": "Ouvert sans connexion",
-      "endpointPublicNote": "L’application déclare ce point d’accès public. Une fois ouvert, n’importe qui peut atteindre l’application à cette adresse sans se connecter ; une mise à jour qui modifie les autorisations de l’application le referme.",
+      "endpointPublicNote": "Le plugin déclare ce point d’accès public. Une fois ouvert, n’importe qui peut joindre le plugin à cette adresse sans se connecter ; une mise à jour qui modifie les autorisations du plugin le referme.",
       "endpointPublicFailed": "Impossible de modifier le point d’accès"
     },
     "revokedNote": "Révoqué par son catalogue : {{reason}}",
@@ -1193,15 +1221,19 @@
       "open": "Paramètres",
       "title": "Paramètres de {{name}}",
       "meta": "L’application ne se connecte qu’à ces adresses, et seulement une fois définies. Ajoutez un port après un deux-points s’il n’est pas habituel.",
+      "meta_plugin": "Le plugin se connecte uniquement à ces adresses, et seulement une fois que vous les avez définies. Ajoutez un port après les deux-points s’il ne s’agit pas du port habituel.",
       "set": "Défini",
       "empty": "Non défini — l’application ne peut pas encore se connecter",
+      "empty_plugin": "Non défini — le plugin ne peut pas encore se connecter",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Saisissez un nom d’hôte ou une adresse IP, avec un port après un deux-points si nécessaire."
     },
     "credentials": {
       "title": "Identifiants personnels",
-      "enabled": "Autoriser les personnes à fournir leurs identifiants à cette application",
-      "meta": "Chaque personne saisit ses identifiants dans une fenêtre Leafen ; l’application ne les voit jamais. Les personnes peuvent les supprimer à tout moment.",
+      "enabled": "Permettre aux personnes de fournir leurs identifiants à cette application",
+      "enabled_plugin": "Permettre aux personnes de fournir leurs identifiants à ce plugin",
+      "meta": "Chaque personne saisit les siens dans une fenêtre Leafen ; l’application ne les voit jamais. Chacun peut supprimer les siens à tout moment.",
+      "meta_plugin": "Chaque personne saisit les siens dans une fenêtre Leafen ; le plugin ne les voit jamais. Chacun peut supprimer les siens à tout moment.",
       "people_one": "{{count}} personne a saisi les siennes",
       "people_many": "{{count}} personnes ont saisi les leurs",
       "people_other": "{{count}} personnes ont saisi les leurs",
@@ -1210,16 +1242,16 @@
       "revokeConfirmDetail": "Chacun devra les saisir à nouveau"
     },
     "data": {
-      "title": "Ce que la mise à jour change dans les données de l’application",
+      "title": "Ce que la mise à jour change dans les données du plugin",
       "add": "Ajoute {{name}}",
       "remove": "Déplace {{name}} dans la corbeille",
       "kept": "{{name}} : les paramètres modifiés ne sont pas appliqués — des personnes ont pu les modifier",
       "columnsAdded": "ajoute {{names}}",
       "columnsConverted": "convertit {{names}}",
       "columnsRemoved": "déplace {{names}} dans la corbeille",
-      "accept": "Ce qui va dans la corbeille quitte les données de l’application dans chaque organisation ; les personnes peuvent le restaurer depuis la corbeille. J’ai compris.",
+      "accept": "Ce qui va à la corbeille est retiré des données du plugin dans toutes les organisations ; il est possible de le restaurer depuis la corbeille. J’ai compris.",
       "left": "{{name}} : laissé en l’état — la nouvelle version ne l’utilise plus",
-      "leftRows": "Les lignes que l’application a mises dans {{name}} : laissées telles quelles",
+      "leftRows": "Lignes ajoutées par le plugin dans {{name}} : laissées telles quelles",
       "behind": "{{line}} — là où une mise à jour antérieure ne s’est pas terminée"
     },
     "agentWords": {
@@ -1231,7 +1263,7 @@
         "description": "{{name}} : description",
         "input": "{{name}} : entrée"
       },
-      "summary": "Résumé de l’app",
+      "summary": "Résumé du plugin",
       "instructions": "Instructions pour les agents",
       "resource": {
         "add": "Nouvelle ressource : {{name}}",
@@ -1292,32 +1324,38 @@
     "packageLimit": {
       "title": "Taille max. du fichier d’application"
     },
-    "dataFailure": "Impossible de finir de créer les données de cette application. La création reprendra la prochaine fois que quelqu’un ouvrira l’application. Raison : {{reason}}",
-    "dataUpdateFailure": "Impossible de terminer la mise à jour des données de cette application vers la nouvelle version. Elle reprendra à la prochaine ouverture de l’application. Raison : {{reason}}",
-    "personDataFailure_one": "Impossible de terminer la création des données personnelles d’une personne pour cette application. La création reprendra la prochaine fois que cette personne utilisera l’application. Raison : {{reason}}",
-    "personDataFailure_many": "Impossible de terminer la création des données personnelles de {{count}} personnes pour cette application. La création reprendra la prochaine fois que chacune d’elles utilisera l’application. Raison : {{reason}}",
-    "personDataFailure_other": "Impossible de terminer la création des données personnelles de {{count}} personnes pour cette application. La création reprendra la prochaine fois que chacune d’elles utilisera l’application. Raison : {{reason}}",
+    "dataFailure": "Impossible de terminer la création des données de ce plugin. Elle reprendra la prochaine fois que quelqu’un ouvrira le plugin. Raison : {{reason}}",
+    "dataUpdateFailure": "Impossible de terminer la mise à niveau des données de ce plugin vers la nouvelle version. Elle reprendra la prochaine fois que quelqu’un ouvrira le plugin. Raison : {{reason}}",
+    "personDataFailure_one": "Impossible de terminer la création des données personnelles d’une personne pour ce plugin. Elle reprendra la prochaine fois que cette personne utilisera le plugin. Raison : {{reason}}",
+    "personDataFailure_many": "Impossible de terminer la création des données personnelles de {{count}} personnes pour ce plugin. Elle reprendra la prochaine fois que chacune d’elles utilisera le plugin. Raison : {{reason}}",
+    "personDataFailure_other": "Impossible de terminer la création des données personnelles de {{count}} personnes pour ce plugin. Elle reprendra la prochaine fois que chacune d’elles utilisera le plugin. Raison : {{reason}}",
     "policiesTitle": "Politiques d’application",
     "nobodyYet": "Personne ne peut encore l’utiliser.",
     "statusHint": {
       "active": "Les personnes peuvent utiliser l’application.",
-      "stopped": "Le travail en cours se termine, puis l’application s’arrête.",
-      "emergency": "Le travail en cours est interrompu et l’application s’arrête immédiatement."
+      "active_plugin": "Les personnes peuvent utiliser le plugin.",
+      "stopped": "Le travail en cours se termine, puis le plugin s’arrête.",
+      "emergency": "Le travail en cours est interrompu et le plugin s’arrête aussitôt."
     },
     "rowMenu": "Plus d’actions pour {{name}}",
     "installedToast": "{{name}} installée",
+    "installedToast_plugin": "{{name}} installé",
     "updatedToast": "{{name}} mise à jour vers la version {{version}}",
+    "updatedToast_plugin": "{{name}} mis à jour vers la version {{version}}",
     "reinstalledToast": "{{name}} réinstallée",
+    "reinstalledToast_plugin": "{{name}} réinstallé",
     "downgradedToast": "{{name}} ramenée à la version {{version}}",
+    "downgradedToast_plugin": "{{name}} ramené à la version {{version}}",
     "removedToast": "{{name}} supprimé",
+    "removedToast_plugin": "{{name}} supprimé.",
     "trashedToast": "{{name}} déplacé dans la corbeille",
     "restoredToast": "{{name}} restaurée. Activez-la pour l’utiliser à nouveau.",
     "updateTo": "Mettre à jour vers {{version}}",
-    "removeConfirmTrash_one": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jour.",
-    "removeConfirmTrash_many": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jours.",
-    "removeConfirmTrash_other": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jours.",
+    "removeConfirmTrash_one": "Le plugin s’arrête et passe à la corbeille. Vous pouvez le restaurer sous {{count}} jour.",
+    "removeConfirmTrash_many": "Le plugin s’arrête et passe à la corbeille. Vous pouvez le restaurer sous {{count}} jours.",
+    "removeConfirmTrash_other": "Le plugin s’arrête et passe à la corbeille. Vous pouvez le restaurer sous {{count}} jours.",
     "reachOpen": "Tous les membres de chaque organisation (pas les invités). Le propriétaire ou l’administrateur IT de chaque organisation peut la désactiver dans Paramètres → Organisation → Plugins de page.",
-    "reachChosen": "Uniquement les organisations qui l’ont activée : elle a été installée avant que les nouvelles applications soient ouvertes à toutes les organisations. Le propriétaire ou l’administrateur IT d’une organisation l’active dans Paramètres → Organisation → Plugins de page.",
+    "reachChosen": "Uniquement les organisations qui l’ont activé : il a été installé avant que les nouveaux plugins ne soient ouverts à toutes les organisations. Le propriétaire ou l’administrateur informatique de l’organisation l’active dans Paramètres → Organisation → Plugins de page.",
     "kind": {
       "service-app": "Application",
       "page-plugin": "Plugin de page"
@@ -1355,6 +1393,7 @@
       "pausedByYou": "En pause : elle n’exécute rien et les personnes qui l’utilisent voient qu’elle est en pause. Ses données et les personnes autorisées à l’utiliser sont conservées.",
       "pausedForRefusals": "Arrêtée par le serveur : elle a été refusée plus de 100 fois par minute pendant dix minutes d’affilée. Ses données et les personnes autorisées à l’utiliser sont conservées.",
       "pausedRevoked": "Arrêtée : un catalogue auquel ce serveur fait confiance a révoqué la clé de signature ou le paquet de cette application. {{reason}}",
+      "pausedSinceRevoked": "Arrêté : un catalogue auquel ce serveur fait confiance l’a révoqué par le passé. Cette version n’est pas révoquée, vous pouvez donc le réactiver.",
       "unavailable": "Les données de cette application ne peuvent pas être utilisées pour le moment ; l’application ne fonctionne donc pas.",
       "failedRun": "Échec de l’exécution planifiée : {{name}} · {{date}}",
       "trouble": "{{name}} au cours des dernières 24 heures : {{skipped}} ignoré·es, {{failed}} échecs",
@@ -1369,9 +1408,7 @@
       "callBy": "Par",
       "callWhat": "Requête",
       "callAnswer": "Réponse",
-      "removeAsk": "L’application est supprimée avec les autorisations accordées. Ses données restent jusqu’à leur suppression ; réinstaller la même application les récupère.",
       "removedNote": "Supprimée le {{date}} · {{size}} de données conservées",
-      "empty": "Supprimer les données",
       "emptyTitle": "Supprimer les données laissées par {{name}} ?",
       "emptyAsk": "Tout ce que cette application a conservé est supprimé et ne peut être restauré.",
       "audienceLabel": "Qui peut utiliser {{name}}",
@@ -1484,7 +1521,8 @@
       "reviewWebRTC": "Son écran maintient des connexions pair à pair (WebRTC), qui contournent ce serveur",
       "reviewGuests_one": "Laisse entrer des personnes sans compte dans ses salles par un lien, jusqu’à {{count}} personne par salle, une fois que vous l’autorisez à accepter des invités",
       "reviewGuests_many": "Laisse entrer des personnes sans compte dans ses salles par un lien, jusqu’à {{count}} personnes par salle, une fois que vous l’autorisez à accepter des invités",
-      "reviewGuests_other": "Laisse entrer des personnes sans compte dans ses salles par un lien, jusqu’à {{count}} personnes par salle, une fois que vous l’autorisez à accepter des invités"
+      "reviewGuests_other": "Laisse entrer des personnes sans compte dans ses salles par un lien, jusqu’à {{count}} personnes par salle, une fois que vous l’autorisez à accepter des invités",
+      "gone": "Cette application n’est pas installée sur ce serveur."
     },
     "market": {
       "title": "Ajouter une application",
@@ -1527,7 +1565,7 @@
         "mayRead": "Lecture",
         "mayChange": "Lecture · modification",
         "pluginUses": "Dans les pages, dans la limite des autorisations examinées lors de l’installation.",
-        "license": "Licence open source : {{license}}",
+        "license": "Licence : {{license}}",
         "desktopOnly": "Ordinateur uniquement",
         "reviewed": "Vérifié par Leafen",
         "shot_one": "Écran {{count}} de {{name}}",
@@ -1595,17 +1633,24 @@
         "stillUnread": "Nouvelle tentative, mais impossible de le lire."
       },
       "sample": "Exemple",
+      "englishApps": "Afficher aussi les applications en anglais",
+      "inEnglish": "En anglais",
       "publish": {
         "title": "Publier l’application pour d’autres serveurs Leafen",
         "lead": "Cette application a été créée pour ce serveur et y est installée. Une fois qu’elle figure dans la liste des applications de Leafen, les administrateurs des autres serveurs Leafen la trouvent dans Ajouter une application et peuvent l’installer à leur tour.",
-        "openSource": "La liste accueille les applications open source dont le code est lisible par tous.",
+        "openSource": "La liste accueille les applications dont le code est lisible par tous, sous n’importe quelle licence : open source ou une licence à vous, même commerciale.",
         "english": "Le nom et la description de l’application sont aussi en anglais, avec au moins deux captures d’écran par appareil.",
-        "reviewed": "Leafen examine chaque version avant qu’elle n’apparaisse dans la liste.",
+        "reviewed": "Leafen charge un agent d’examiner chaque version à partir de sa source avant qu’elle n’apparaisse dans la liste, c’est pourquoi la source doit être publique.",
+        "copies": "Demander une place dans la liste permet à Leafen de compiler l’application pour l’examiner, de conserver des copies de son paquet et de ses captures d’écran, et de les fournir aux autres serveurs Leafen.",
+        "versions": "Chaque version arrive dans la liste sous forme de pull request : la première ajoute la ligne de l’application, et chacune des suivantes ne modifie que l’étiquette de version de cette ligne. Créer une release seul, ou ouvrir une issue, ne l’inscrit pas dans la liste.",
         "copy": "Faire préparer l’application par un agent",
         "copyHint": "Copie un texte à coller dans la discussion de l’agent IA qui a créé l’application",
         "guide": "Comment une application rejoint la liste (guide du développeur)"
       }
-    }
+    },
+    "pluginsHeading": "Plugins de page",
+    "pluginsMeta": "Plugins intégrés aux pages. Ils accèdent aux données et adresses publiques des utilisateurs uniquement dans le cadre des autorisations que vous approuvez.",
+    "pluginsEmpty": "Aucun plugin de page installé"
   },
   "placeSearch": {
     "title": "Recherche de lieux",
@@ -1627,6 +1672,7 @@
     "apiKeyIdRequired": "Saisissez l’ID de clé API de votre fournisseur."
   },
   "tunnel": {
+    "plainAddress": "L’adresse {{address}} de ce serveur est en http non chiffré : il ne se connecte donc pas aux serveurs des autres organisations, car ce que les serveurs s’échangent pourrait être lu en chemin. Activez ci-dessous l’adresse https propre à Leafen (un tunnel rapide ou Tailscale) et il se connectera.",
     "configuredUnreached": "{{address}} ne permet plus d’atteindre ce serveur : les liens, invitations et QR codes créés avec cette adresse ne mènent nulle part. Remplacez LEAFEN_PUBLIC_URL par l’adresse que vous ouvrez maintenant là où le serveur est démarré (sur Railway, dans les Variables du service), puis redéployez.",
     "title": "Accès depuis l’extérieur",
     "meta": "Permet aux personnes et aux agents extérieurs à votre réseau (comme ChatGPT ou Claude sur le web) d’accéder à ce serveur sans domaine, redirection de port ni certificat. Seuls les administrateurs peuvent l’activer.",
@@ -2244,34 +2290,16 @@
     "unreachableOff": "Impossible de lire ici la liste des licences révoquées : les connexions externes sont désactivées, ou cette version n’indique aucune adresse pour la liste. La licence reste valable grâce à sa signature."
   },
   "services": {
-    "meta": "Les services que ce serveur exécute, un par ligne. La messagerie, le drive et le bureau sont activés ou désactivés pour tout le monde sur le serveur. Le contenu d’un service est géré par ses propres administrateurs, dans le service.",
-    "state": {
-      "running": "En cours",
-      "other": "Arrêté",
-      "off": "Désactivé"
-    },
     "people_one": "{{count}} personne",
     "people_many": "{{count}} personnes",
     "people_other": "{{count}} personnes",
     "storage": "{{size}} stockés",
-    "open": "Ouvrir",
-    "openNamed": "Ouvrir {{name}}",
     "readFailed": "Impossible de charger les services.",
-    "platform": "Gérer les applications",
     "switch": {
-      "named": "État du service {{name}}",
       "locked": "Le paramètre LEAFEN_SERVICES du serveur, fourni au démarrage, détermine quels services sont activés. Pour les modifier, modifiez ce paramètre et redémarrez le serveur.",
-      "needs": "Disponible uniquement lorsque le service {{needs}} est activé.",
       "offTitle": "Désactiver {{name}} pour tout le monde ?",
-      "offBody": "{{name}} disparaît pour tout le monde sur le serveur : ce service quitte l’écran de démarrage et l’application de bureau, et ses pages, son API, son WebDAV ainsi que ses outils d’agent et MCP répondent comme si le service n’était pas là. Ses données restent telles quelles et reviennent lorsque vous l’activez à nouveau.",
-      "officeFiles": "Les fichiers Word, Excel et PowerPoint joints aux pages s’ouvrent dans l’aperçu, et les fichiers Hangul sont téléchargés.",
-      "driveOffice": "Le bureau est désactivé en même temps.",
       "onTitle": "Activer {{name}} pour tout le monde ?",
-      "onBody": "{{name}} revient pour tout le monde sur le serveur, avec les données conservées pendant la désactivation.",
-      "restartManual": "La modification prend effet lorsque Leafen redémarre son serveur. Ensuite, appuyez sur « Redémarrer maintenant », ou fermez l’application et rouvrez-la.",
       "waiting": "Le nouvel état du service sera appliqué au prochain démarrage du serveur ou de l’application.",
-      "turnOff": "Désactiver",
-      "turnOn": "Activer",
       "failed": "Impossible de modifier l’état du service."
     }
   },

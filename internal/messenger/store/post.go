@@ -64,7 +64,10 @@ type Message struct {
 	SearchTerms string
 	Blocks      string
 	ClientMsgID string
-	Marks       int
+	// Once refuses it (ErrSentAlready) when its sender's message under its
+	// ClientMsgID stands in the conversation already.
+	Once  bool
+	Marks int
 	// Metadata is the message's Slack metadata as JSON (for one, who added
 	// someone to a channel: {"inviter": "U…"}), "" for none.
 	Metadata string
@@ -86,6 +89,13 @@ type Message struct {
 // Post adds a message and returns its time. A reply counts on its thread's
 // parent, which becomes a thread's parent with its first reply.
 func (w *Writer) Post(message Message) (int64, error) {
+	if message.Once {
+		if ts, err := w.sentAs(message); err != nil {
+			return 0, err
+		} else if ts != 0 {
+			return 0, ErrSentAlready
+		}
+	}
 	var high int64
 	var latest sql.NullInt64
 	if err := w.row(`SELECT ts_high, latest_ts FROM conversations WHERE pk = ?`, message.Conversation).

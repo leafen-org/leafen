@@ -90,8 +90,11 @@ func (api *API) openEditor(response http.ResponseWriter, request *http.Request, 
 		writeForbidden(response, "fileNotEditable", "Only files open in an editor.")
 		return
 	}
-	// Opened again, a file left as it was made stays (editor_untouched.go).
-	leftAsMade.cancel(item.ID)
+	// Opened again, a file left as it was made stays, or comes back (editor_untouched.go).
+	if item, role, err = api.openedAgain(ctx, person, item, role); err != nil {
+		writeBackendError(response)
+		return
+	}
 	locked, _ := item.locked()
 	write := atLeast(role, "writer") && !locked
 	var page string
@@ -120,11 +123,9 @@ func (api *API) openEditor(response http.ResponseWriter, request *http.Request, 
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"wopiSrc": wopi.Root + "files/" + item.ID, "accessToken": token, "accessTokenTtl": expires.UnixMilli(), "canWrite": write, "editing": who}
-	if page != "" {
-		answer["actionUrl"] = page
-	}
-	writeJSON(response, http.StatusOK, answer)
+	answer := editorOpeningWire{WopiSrc: wopi.Root + "files/" + item.ID, AccessToken: token, AccessTokenTTL: expires.UnixMilli(), CanWrite: write,
+		Editing: who, ActionURL: page}
+	writeJSON(response, http.StatusOK, written(answer))
 }
 
 // editorPerson is whom a token acts for, on the file it was given for, while
@@ -173,10 +174,10 @@ func (api *API) editorMember(ctx context.Context, q querier, userID string) (mem
 }
 
 // CheckFileInfo answers what the file is and what the token's person may do.
-func (api *API) CheckFileInfo(ctx context.Context, token, fileID string) (map[string]any, error) {
+func (api *API) CheckFileInfo(ctx context.Context, token, fileID string) (wopi.FileInfo, error) {
 	person, item, role, err := api.editorPerson(ctx, api.store.DB(), token, fileID)
 	if err != nil {
-		return nil, err
+		return wopi.FileInfo{}, err
 	}
 	locked, _ := item.locked()
 	writer := atLeast(role, "writer") && !locked
@@ -194,25 +195,26 @@ func (api *API) CheckFileInfo(ctx context.Context, token, fileID string) (map[st
 	if item.Drive.Valid {
 		owner = item.Drive.String
 	}
-	info := map[string]any{
-		"BaseFileName": item.Name, "OwnerId": owner, "Size": size, "UserId": person.UserID,
-		"UserFriendlyName": person.Name, "Version": item.HeadRevision.String, "LastModifiedTime": item.Modified,
-		"FileExtension": path.Ext(item.Name), "UserCanWrite": writer, "ReadOnly": !writer,
-		"UserCanRename": writer, "SupportsRename": true, "UserCanNotWriteRelative": !parentWriter,
-		"SupportsLocks": true, "SupportsGetLock": true, "SupportsExtendedLockLength": true, "SupportsUpdate": true,
-		"SupportsDeleteFile": true, "IsAnonymousUser": false,
-		"DisablePrint": !mayTakeContent(item, role), "DisableExport": !mayTakeContent(item, role),
-		"HostEditUrl": "/office/" + officeKind(item.MimeType) + "/d/" + item.ID + "/edit",
+	info := wopi.FileInfo{
+		BaseFileName: item.Name, OwnerID: owner, Size: size, UserID: person.UserID,
+		UserFriendlyName: person.Name, Version: item.HeadRevision.String, LastModifiedTime: item.Modified,
+		FileExtension: path.Ext(item.Name), UserCanWrite: writer, ReadOnly: !writer,
+		UserCanRename: writer, SupportsRename: true, UserCanNotWriteRelative: !parentWriter,
+		SupportsLocks: true, SupportsGetLock: true, SupportsExtendedLockLength: true, SupportsUpdate: true,
+		SupportsDeleteFile: true, IsAnonymousUser: false,
+		DisablePrint: !mayTakeContent(item, role), DisableExport: !mayTakeContent(item, role),
+		HostEditURL: "/office/" + officeKind(item.MimeType) + "/d/" + item.ID + "/edit",
 	}
 	of, err := api.tokenGivenTo(ctx, api.store.DB(), token)
 	if err != nil {
-		return nil, err
+		return wopi.FileInfo{}, err
 	}
 	if of.outside != "" {
 		// An outside editor's page is of another origin: its links are whole,
 		// and its messages come to the page its person has it open in.
-		info["HostEditUrl"] = of.origin + outsideEditorPage(of.outside, item.ID)
-		info["CloseUrl"], info["PostMessageOrigin"] = of.origin+"/drive/my-drive", of.origin
+		info.HostEditURL = of.origin + outsideEditorPage(of.outside, item.ID)
+		closing, origin := of.origin+"/drive/my-drive", of.origin
+		info.CloseURL, info.PostMessageOrigin = &closing, &origin
 	}
 	return info, nil
 }
@@ -264,7 +266,7 @@ func (api *API) editorState(response http.ResponseWriter, request *http.Request,
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"editing": who})
+	writeJSON(response, http.StatusOK, written(editorStateWire{Editing: who}))
 }
 
 // writing runs a change for a token's person who may write the file, in one

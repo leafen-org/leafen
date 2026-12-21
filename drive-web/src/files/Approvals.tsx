@@ -33,14 +33,18 @@ export function ApprovalsTab({ file, head, first = "" }: { file: DriveFile; head
   const asks = file.capabilities?.canStartApproval !== false;
   const running = approvals.some((approval) => approval.status === "IN_PROGRESS");
   const ask = () => openDialog(<ApprovalRequest file={file} onSent={() => (void load(), refresh(), setOpened(null), notify(t("approval.sent")))} />);
+  /** Does it, then reads the approvals again; whether it was done. */
   const act = async (approval: Approval, method: Act, message = "", more: object = {}) => {
+    let done = true;
     try {
       await api.approvalAction(file.id, approval.approvalId, method, message, more);
     } catch (error) {
       fail(error);
+      done = false;
     }
     await load();
     refresh();
+    return done;
   };
   const shown = head && approvals.find((approval) => approval.approvalId === opened);
   if (shown) {

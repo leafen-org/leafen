@@ -8,13 +8,11 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // outsideEditorTools keep the WOPI editors an administrator adds beside
 // Leafen's own.
 func outsideEditorTools() []agenttools.Tool {
-	root := v3.Root + "outsideEditors"
 	given := map[string]any{
 		"name":          text("What people see it called under Open with."),
 		"address":       text("Its server's address, such as https://office.example.com; its /hosting/discovery is asked what it opens."),
@@ -26,17 +24,8 @@ func outsideEditorTools() []agenttools.Tool {
 		Name, Address, ServerAddress *string
 		Kinds                        *[]string
 	}
-	body := func(in input) map[string]any {
-		made := map[string]any{}
-		for name, value := range map[string]*string{"name": in.Name, "address": in.Address, "serverAddress": in.ServerAddress} {
-			if value != nil {
-				made[name] = *value
-			}
-		}
-		if in.Kinds != nil {
-			made["kinds"] = *in.Kinds
-		}
-		return made
+	body := func(in input) inOrder {
+		return inOrder{outsideEditorChangeWire{Name: in.Name, Address: in.Address, ServerAddress: in.ServerAddress, Kinds: in.Kinds}}
 	}
 	with := func(more map[string]any) map[string]any {
 		for name, about := range given {
@@ -50,7 +39,7 @@ func outsideEditorTools() []agenttools.Tool {
 			Description: "Lists the editors outside Leafen added to the drive's Open with — WOPI editors a company runs, such as Collabora " +
 				"Online — each with its server's address, whether it answers and the file endings it opens.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, root, url.Values{"check": {"true"}}, nil, "")
+				return toolRequest(ctx, outsideEditorsListHTTPMethod, outsideEditorsListPath, url.Values{"check": {"true"}}, nil, "")
 			},
 		},
 		{
@@ -63,7 +52,7 @@ func outsideEditorTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPost, root, url.Values{}, body(in), "")
+				return toolRequest(ctx, outsideEditorsCreateHTTPMethod, outsideEditorsCreatePath, url.Values{}, body(in), "")
 			},
 		},
 		{
@@ -78,7 +67,7 @@ func outsideEditorTools() []agenttools.Tool {
 				if in.EditorID == "" {
 					return nil, errors.New("give editorId, the editor's id from drive-admin-list-outside-editors")
 				}
-				return toolRequest(ctx, http.MethodPatch, root+"/"+url.PathEscape(in.EditorID), url.Values{}, body(in), "")
+				return toolRequest(ctx, outsideEditorsUpdateHTTPMethod, routed(outsideEditorsUpdatePath, in.EditorID), url.Values{}, body(in), "")
 			},
 		},
 		{
@@ -93,7 +82,7 @@ func outsideEditorTools() []agenttools.Tool {
 				if in.EditorID == "" {
 					return nil, errors.New("give editorId, the editor's id from drive-admin-list-outside-editors")
 				}
-				return toolRequest(ctx, http.MethodDelete, root+"/"+url.PathEscape(in.EditorID), url.Values{}, nil, "")
+				return toolRequest(ctx, outsideEditorsDeleteHTTPMethod, routed(outsideEditorsDeletePath, in.EditorID), url.Values{}, nil, "")
 			},
 		},
 	}

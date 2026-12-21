@@ -106,7 +106,9 @@
    row 10, and at one row once the keyboard rose). */
 .light[hidden] { display: none !important; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-.light.docx .docx-wrapper { background: transparent; padding: 0; }
+/* The size Word starts a paragraph's letters from, 11pt, whatever the page it is read on starts them from: its empty lines
+   are as tall, and its pages end at the same places, on every screen. */
+.light.docx .docx-wrapper { background: transparent; padding: 0; font-size: 11pt; }
 /* The preview starts the first page 8px under its head. */
 .light.docx { padding-top: 8px; }
 .light.docx .docx-wrapper > section.docx { margin: 0 auto 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
@@ -114,6 +116,8 @@
    page, Letter with an inch all round, not as wide as its words and then fitted to the frame (fitPages). A file's
    own size and margins, which docx-preview sets on the page itself, stand over these. */
 .light.docx section.docx { width: 8.5in; min-height: 11in; padding: 1in; }
+/* A paragraph that goes on from the page before (light-pages.js) has its number or bullet there. */
+.light.docx p[data-continued]::before { content: none !important; counter-increment: none !important; }
 /* docx-preview gives a page its white only as the wrapper's own child; a scaled page sits in a box. */
 .light.docx .fit { flex: none; margin: 0 auto 16px; }
 .light.docx .fit > section.docx { margin: 0; transform-origin: top left; background: white; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
@@ -176,6 +180,9 @@
    words that run on over the empty cells after theirs (.spill) cover those cells' lines, and a click there is
    still the empty cell's. */
 .grid td > span { display: flex; align-items: flex-end; box-sizing: border-box; padding-block-end: 2px; overflow: hidden; pointer-events: none; }
+/* A row taller than a cell's words has them at its top or in its middle where the cell's format says (light-looks.js). */
+.grid td[data-vertical="top"] { vertical-align: top; }
+.grid td[data-vertical="center"] { vertical-align: middle; }
 .grid td[data-t="n"] > span { justify-content: flex-end; }
 .grid td[data-t="b"] > span, .grid td[data-t="e"] > span { justify-content: center; }
 .grid td.spill { overflow: visible; }
@@ -187,7 +194,7 @@
    shows its formula (light-sheet.js sets data-formula) where its value stood — in its own letters at its foot, from
    its start whatever its value's place, on one line cut at its edges and running over no cell beside it; every
    other cell and every column's width stay as they are. */
-.light.xlsx.show-formulas .grid td[data-formula] { overflow: hidden; }
+.light.xlsx.show-formulas .grid td[data-formula] { overflow: hidden; vertical-align: bottom; }
 .light.xlsx.show-formulas .grid td[data-formula] > span { display: none; }
 .light.xlsx.show-formulas .grid td[data-formula]::after { content: attr(data-formula); display: block; box-sizing: border-box;
   max-height: var(--formula-room); padding-block-end: 2px; overflow: hidden; text-align: start; }
@@ -205,6 +212,22 @@
   border-inline-end-width: var(--grid-line);
 }
 .grid thead th:first-child { inset-inline-start: 0; z-index: 2; border-inline-start-width: 0; border-inline-end-width: var(--grid-line); }
+/* A number or letter beside rows or columns hidden, in the office (light-sheet-hidden.js), as Google's sheets mark one:
+   a 7×4px triangle in its own color pointing away from them, 5px from them — a number's 4px in from its start, a
+   letter's in its middle. */
+.grid th.hides-before::before, .grid th.hides-after::after { content: ""; position: absolute; background: currentColor; }
+.grid tbody th.hides-before::before, .grid tbody th.hides-after::after { inset-inline-start: 4px; inline-size: 7px; block-size: 4px; }
+.grid tbody th.hides-before::before { inset-block-start: 5px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.grid tbody th.hides-after::after { inset-block-end: 5px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.grid thead th.hides-before::before, .grid thead th.hides-after::after { inset-block-start: calc(50% - 3.5px); inline-size: 4px; block-size: 7px; }
+.grid thead th.hides-before::before { inset-inline-start: 5px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.grid thead th.hides-after::after { inset-inline-end: 5px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+/* Drawn as Google's sheets and Google Drive's preview draw one (light-sheet-grid.js google), its letters 24px high and its
+   numbers 46px wide, each in the middle; a drive's preview's in that viewer's sizes. */
+.grid table.google thead th { height: 24px; padding-block-end: 0; }
+.grid table.google tbody th { padding-inline: 0; padding-block-end: 0; text-align: center; }
+.light[data-extent="used"] .grid table { font-size: 11px; }
+.light[data-extent="used"] .grid th { font-size: 12px; }
 .sheets[hidden] { display: none; }
 .sheets { flex: none; display: flex; align-items: flex-end; height: 30px; box-sizing: border-box; padding-inline-end: 10px; background: var(--sheet-bar); }
 .sheets button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; color: var(--muted); }

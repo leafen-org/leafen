@@ -59,7 +59,8 @@ static const char leafenDownloadShownKey = 0;
 	NSSavePanel *panel = [NSSavePanel savePanel];
 	panel.nameFieldStringValue = suggestedFilename.length ? suggestedFilename : @"download";
 	panel.canCreateDirectories = YES;
-	NSWindow *window = download.webView.window;
+	// A tab opened for the file alone may have closed by now: the window it was in asks.
+	NSWindow *window = download.webView.window ?: NSApp.mainWindow;
 	void (^chosen)(NSModalResponse) = ^(NSModalResponse answer) {
 		NSURL *file = panel.URL;
 		if (answer != NSModalResponseOK || !file) {
@@ -142,13 +143,16 @@ static void leafenDecideResponse(id delegate, SEL command, WKWebView *webView, W
 	decisionHandler(save ? WKNavigationResponsePolicyDownload : WKNavigationResponsePolicyAllow);
 }
 
+// leafenTakeDownload has the app save a page's download as above.
+void leafenTakeDownload(WKDownload *download) { download.delegate = leafenDownloads; }
+
 static void leafenActionBecameDownload(id delegate, SEL command, WKWebView *webView, WKNavigationAction *action, WKDownload *download) {
-	download.delegate = leafenDownloads;
+	leafenTakeDownload(download);
 }
 
 static void leafenResponseBecameDownload(id delegate, SEL command, WKWebView *webView, WKNavigationResponse *response,
 		WKDownload *download) {
-	download.delegate = leafenDownloads;
+	leafenTakeDownload(download);
 }
 
 // leafenAnswerDownloads gives a web view navigation delegate's class the

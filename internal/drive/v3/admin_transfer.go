@@ -18,10 +18,7 @@ import (
 // the top of their My Drive go into a folder named for them in the new
 // owner's, the rest stay where they are; the old owner keeps editing them.
 func (api *API) insertTransfer(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		OldOwnerUserID string `json:"oldOwnerUserId"`
-		NewOwnerUserID string `json:"newOwnerUserId"`
-	}
+	var wanted dataTransferInsertWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -46,12 +43,12 @@ func (api *API) insertTransfer(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	api.tellLog(ctx, "TRANSFER_DOCUMENT_OWNERSHIP", "USER_EMAIL", api.addressOf(ctx, wanted.OldOwnerUserID), "NEW_VALUE", receiver.Email)
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "admin#datatransfer#DataTransfer", "id": NewID(),
-		"oldOwnerUserId": wanted.OldOwnerUserID, "newOwnerUserId": wanted.NewOwnerUserID, "requestTime": Now(),
-		"overallTransferStatusCode": "completed", "applicationDataTransfers": []any{map[string]any{
-			"applicationId": "drive", "applicationTransferStatus": "completed",
-			"applicationTransferParams": []any{map[string]any{"key": "PRIVACY_LEVEL", "value": []string{"PRIVATE", "SHARED"}}}}},
-		"leafenFilesTransferred": moved})
+	writeJSON(response, http.StatusOK, written(dataTransferWire{Kind: "admin#datatransfer#DataTransfer", ID: NewID(),
+		OldOwnerUserID: wanted.OldOwnerUserID, NewOwnerUserID: wanted.NewOwnerUserID, RequestTime: Now(),
+		OverallTransferStatusCode: "completed", ApplicationDataTransfers: []applicationDataTransferWire{{
+			ApplicationID: "drive", ApplicationTransferStatus: "completed",
+			ApplicationTransferParams: []applicationTransferParamWire{{Key: "PRIVACY_LEVEL", Value: []string{"PRIVATE", "SHARED"}}}}},
+		LeafenFilesTransferred: moved}))
 }
 
 // receiver is who a transfer's files go to, refusing one that couldn't be

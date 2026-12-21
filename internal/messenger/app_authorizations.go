@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -62,11 +63,13 @@ func (w *web) eventAuthorizations(ctx context.Context, call *slackapi.Call) (sla
 }
 
 // teamOf is the workspace an authorization names: an installation's own, or,
-// for one over the whole organization, the conversation's first (as an event
-// of it is told — toldAt).
+// for one over the whole organization, the conversation's first it is added
+// to (as an event of it is told — toldAt).
 func teamOf(one store.Installation, place store.Workspace, channel store.Channel) string {
-	if one.Workspace == "" && len(channel.Workspaces) > 0 {
-		return channel.Workspaces[0]
+	if one.Workspace == "" {
+		if at := slices.IndexFunc(channel.Workspaces, one.Covers); at >= 0 {
+			return channel.Workspaces[at]
+		}
 	}
 	return place.ID
 }

@@ -40,20 +40,11 @@ type vaultHold struct {
 	shared   bool
 }
 
-// vaultRule is a retention rule; days is 0 for one without end.
+// vaultRule is a retention rule as its contract writes it
+// (contracts/drive-retention-wire.json), its condition read; days is 0 for
+// one without end.
 type vaultRule struct {
-	ID         string   `json:"id"`
-	Scope      string   `json:"scope"`
-	Unit       string   `json:"orgUnitId,omitempty"`
-	Drives     []string `json:"sharedDriveIds,omitempty"`
-	Shared     bool     `json:"includeSharedDrives,omitempty"`
-	Condition  string   `json:"labelCondition,omitempty"`
-	Days       int      `json:"retentionDays,omitempty"`
-	Starts     string   `json:"startOfPeriod,omitempty"`
-	LabelField string   `json:"labelDateField,omitempty"`
-	ExpireAll  bool     `json:"purgeAll,omitempty"`
-	Created    string   `json:"createTime"`
-	Updated    string   `json:"updateTime"`
+	retentionRuleWire
 
 	condition dlp.Expression
 }

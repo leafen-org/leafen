@@ -27,6 +27,22 @@ func serveNotionBlockTrashAnswer(
 	fileIssuer *notionBlockFileCapabilityIssuer,
 	captured map[string]any,
 ) error {
+	if len(captured) == 0 {
+		return readNotionBlockTrashAnswer(event, identity, blockID, fileIssuer, captured)
+	}
+	return answerKeptNotionWrite(event, func() map[string]any {
+		captured["in_trash"] = true
+		return captured
+	}, func() error { return readNotionBlockTrashAnswer(event, identity, blockID, fileIssuer, captured) })
+}
+
+func readNotionBlockTrashAnswer(
+	event *core.RequestEvent,
+	identity notionOAuthBearerIdentity,
+	blockID string,
+	fileIssuer *notionBlockFileCapabilityIssuer,
+	captured map[string]any,
+) error {
 	read, found, err := loadNotionTrashedBlockRead(event.App, identity, blockID)
 	if err != nil {
 		return notionRequestNotCompleted(event, err)

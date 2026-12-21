@@ -64,6 +64,14 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 		provider, _ := connection["provider"].(map[string]any)
 		return provider
 	},
+	"PUT /admin/sso/connections/{connectionId}/oidc": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		connection := mcpActionListItem(read("/admin/sso")["connections"], "id", values["connectionId"])
+		if connection == nil {
+			return nil
+		}
+		provider, _ := connection["oidc"].(map[string]any)
+		return provider
+	},
 	"PUT /admin/sso/connections/{connectionId}/scim": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
 		connection := mcpActionListItem(read("/admin/sso")["connections"], "id", values["connectionId"])
 		if connection == nil {
@@ -71,6 +79,14 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 		}
 		scim, _ := connection["scim"].(map[string]any)
 		return scim
+	},
+	"PUT /admin/sso/connections/{connectionId}/groups-claim": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		connection := mcpActionListItem(read("/admin/sso")["connections"], "id", values["connectionId"])
+		if connection == nil {
+			return nil
+		}
+		claim, _ := connection["groupsClaim"].(map[string]any)
+		return claim
 	},
 }
 

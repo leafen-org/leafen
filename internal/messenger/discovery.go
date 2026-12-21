@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/url"
@@ -220,7 +221,7 @@ func (w *web) writeDiscovery(ctx context.Context, archive *zip.Writer, data *sto
 			return err
 		}
 	}
-	if err := w.discoverGiven(ctx, put, me, people, conversations, one.Query, seen); err != nil {
+	if err := w.discoverGiven(ctx, archive, me, people, conversations, one.Query, seen); err != nil {
 		return err
 	}
 	named, err := data.PeopleByPK(ctx, workspace, slices.Collect(maps.Keys(seen)))
@@ -237,8 +238,9 @@ func (w *web) writeDiscovery(ctx context.Context, archive *zip.Writer, data *sto
 
 // discoverGiven writes the canvases and lists of those asked about and their
 // conversations, deleted ones that are kept among them, with their words:
-// canvases.json as Markdown, lists.json as their columns and items.
-func (w *web) discoverGiven(ctx context.Context, put func(string, any) error, me caller, people []int64, conversations []store.Channel, asked store.DiscoveryQuery, seen map[int64]bool) error {
+// canvases.json as Markdown, lists.json as their columns and items — each
+// one as it is read, so none is held but the one being written.
+func (w *web) discoverGiven(ctx context.Context, archive *zip.Writer, me caller, people []int64, conversations []store.Channel, asked store.DiscoveryQuery, seen map[int64]bool) error {
 	places := []int64{}
 	for _, channel := range conversations {
 		places = append(places, channel.PK)
@@ -251,29 +253,32 @@ func (w *web) discoverGiven(ctx context.Context, put func(string, any) error, me
 	if err != nil {
 		return err
 	}
-	canvases, lists := []map[string]any{}, []map[string]any{}
-	for _, file := range files {
+	owners := map[int64]string{}
+	objectOf := func(file store.File) map[string]any {
 		seen[file.User] = true
 		object := map[string]any{"id": file.ID, "title": file.Title, "date_created": file.CreatedAt}
-		if owner, err := me.data.PeopleByPK(ctx, me.workspace, []int64{file.User}); err == nil {
-			object["user"] = owner[file.User].ID
+		if _, known := owners[file.User]; !known {
+			if owner, err := me.data.PeopleByPK(ctx, me.workspace, []int64{file.User}); err == nil {
+				owners[file.User] = owner[file.User].ID
+			}
+		}
+		if id, known := owners[file.User]; known {
+			object["user"] = id
 		}
 		if file.Deleted {
 			object["is_deleted"] = true
 		}
+		return object
+	}
+	canvases, err := jsonArrayIn(archive, "canvases.json")
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
 		if file.Filetype == store.ListFiletype {
-			open := openList{me: me, file: file}
-			if open.list, err = me.data.ListOf(ctx, file.PK); err != nil {
-				return err
-			}
-			docs, _, err := w.wholeList(ctx, open, true)
-			if err != nil {
-				return err
-			}
-			object["schema"], object["items"] = open.list.Columns, itemObjects(file.ID, open.list.Columns, docs)
-			lists = append(lists, object)
 			continue
 		}
+		object := objectOf(file)
 		state, err := me.data.CanvasState(ctx, file.PK)
 		if err != nil {
 			return err
@@ -283,12 +288,78 @@ func (w *web) discoverGiven(ctx context.Context, put func(string, any) error, me
 			return err
 		}
 		object["document_content"] = map[string]any{"type": "markdown", "markdown": canvasdoc.Markdown(canvas.Blocks)}
-		canvases = append(canvases, object)
+		if err := canvases.add(object); err != nil {
+			return err
+		}
 	}
-	if err := put("canvases.json", canvases); err != nil {
+	if err := canvases.end(); err != nil {
 		return err
 	}
-	return put("lists.json", lists)
+	lists, err := jsonArrayIn(archive, "lists.json")
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		if file.Filetype != store.ListFiletype {
+			continue
+		}
+		object := objectOf(file)
+		open := openList{me: me, file: file}
+		if open.list, err = me.data.ListOf(ctx, file.PK); err != nil {
+			return err
+		}
+		docs, _, err := w.wholeList(ctx, open, true)
+		if err != nil {
+			return err
+		}
+		object["schema"], object["items"] = open.list.Columns, itemObjects(file.ID, open.list.Columns, docs)
+		if err := lists.add(object); err != nil {
+			return err
+		}
+	}
+	return lists.end()
+}
+
+// jsonArray is a file of an export that is a JSON array, written an item at
+// a time just as the whole of it at once would be.
+type jsonArray struct {
+	out   io.Writer
+	items int
+}
+
+// jsonArrayIn begins one in an archive.
+func jsonArrayIn(archive *zip.Writer, name string) (*jsonArray, error) {
+	out, err := archive.Create(name)
+	return &jsonArray{out: out}, err
+}
+
+// exportIndent is how an export's JSON files are indented.
+const exportIndent = "    "
+
+func (array *jsonArray) add(item any) error {
+	raw, err := json.MarshalIndent(item, exportIndent, exportIndent)
+	if err != nil {
+		return err
+	}
+	before := ",\n" + exportIndent
+	if array.items == 0 {
+		before = "[\n" + exportIndent
+	}
+	array.items++
+	if _, err := io.WriteString(array.out, before); err != nil {
+		return err
+	}
+	_, err = array.out.Write(raw)
+	return err
+}
+
+func (array *jsonArray) end() error {
+	closing := "\n]\n"
+	if array.items == 0 {
+		closing = "[]\n"
+	}
+	_, err := io.WriteString(array.out, closing)
+	return err
 }
 
 // discover writes a conversation's messages, a file a day, each with what it

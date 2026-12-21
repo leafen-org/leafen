@@ -24,6 +24,7 @@
   "shortcutModifierMac": "ಈ ಶಾರ್ಟ್‌ಕಟ್‌ನಲ್ಲಿ Option, Control ಅಥವಾ Command ಇರಬೇಕು.",
   "shortcutModifierWindows": "ಶಾರ್ಟ್‌ಕಟ್‌ನಲ್ಲಿ Control ಅಥವಾ Alt ಇರಬೇಕು",
   "shortcutTaken": "{{shortcut}} ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ",
+  "shortcutRefusedLinux": "{{shortcut}} ಬಳಸಲು ಸಾಧ್ಯವಿಲ್ಲ: ಅದನ್ನು ಇನ್ನೊಂದು ಆ್ಯಪ್ ಬಳಸುತ್ತಿದೆ ಅಥವಾ ಈ ಡೆಸ್ಕ್‌ಟಾಪ್ ಅದನ್ನು Leafen‌ಗೆ ನೀಡಿಲ್ಲ. ಬೇರೆ ಶಾರ್ಟ್‌ಕಟ್ ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ಟ್ರೇನಲ್ಲಿರುವ Leafen ಐಕಾನ್‌ನಿಂದ ಹುಡುಕಾಟ ತೆರೆಯಿರಿ.",
   "failed": "ಸೆಟ್ಟಿಂಗ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "finishSkipped": "ಇನ್ಸ್ಟಾಲ್ನಲ್ಲಿ ಬಿಟ್ಟುಬಿಟ್ಟದ್ದನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ",
   "finishSkippedSection": "ಸ್ಥಾಪಿಸಿ",

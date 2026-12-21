@@ -1,7 +1,7 @@
 // One huddle of the Huddles view, as Slack's card: its conversation's name,
 // the day it began and how long it went on, how many replies its thread
 // holds, the faces of who was in it, and ⋮ — its people, its thread, saved
-// for later, its link copied. Pressed, it opens its thread where someone replied, else its
+// for later, its link copied, its topic edited, a huddle begun anew in its thread. Pressed, it opens its thread where someone replied, else its
 // conversation at the huddle's message; one going on is joined.
 import { useState, type MouseEvent } from "react";
 
@@ -36,6 +36,7 @@ export function HuddleListRow(props: {
   joined: { above: boolean; below: boolean };
   onPeople: () => void;
   onCopy: (link: string) => void;
+  onTopic: () => void;
 }) {
   const { t, room, place } = props;
   const { call, open } = useHuddles();
@@ -103,6 +104,16 @@ export function HuddleListRow(props: {
                 <button type="button" role="menuitem" onClick={() => (setMenu(false), props.onCopy(`${window.location.origin}/messenger/huddle/${place.id}`))}>
                   <span>{t("huddleCopyLink")}</span>
                 </button>
+                {!(place.kind === "channel" && place.archived) && (
+                  <button type="button" role="menuitem" onClick={() => (setMenu(false), props.onTopic())}>
+                    <span>{t("huddlesEditTopic")}</span>
+                  </button>
+                )}
+                {!(place.kind === "channel" && place.archived) && (
+                  <button type="button" role="menuitem" onClick={() => (setMenu(false), open(place.id, room.thread_root_ts))}>
+                    <span>{t("huddleStartInThread")}</span>
+                  </button>
+                )}
               </Under>
             )}
           </span>

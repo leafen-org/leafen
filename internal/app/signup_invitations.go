@@ -289,7 +289,7 @@ const administratorSignupContactRunes = 300
 // to what, and their note), on its first screen for whoever
 // holds its link, so a server without mail loses none of it. A link anyone may
 // have been given names only its workspace: no one in particular invited them.
-func describeSignupInvitation(app core.App, token string, join accountJoin, response *signupInvitationResponse) error {
+func describeSignupInvitation(app core.App, token, language string, join accountJoin, response *signupInvitationResponse) error {
 	if join.WorkspaceID == "" {
 		return nil
 	}
@@ -317,7 +317,7 @@ func describeSignupInvitation(app core.App, token string, join accountJoin, resp
 	sourceSQL := `SELECT [[source_id]] FROM {{leafen_signup_invitations}} WHERE [[token_hash]] = {:hash}`
 	switch join.Kind {
 	case accountJoinPageLink:
-		return describePageGuestLink(app, token, response)
+		return describePageGuestLink(app, token, language, response)
 	case accountJoinWorkspaceEmail:
 		return app.DB().NewQuery(`SELECT [[invite_message]] FROM {{leafen_workspace_invitations}} WHERE [[id]] = (` + sourceSQL + `)`).
 			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&response.Message)
@@ -329,7 +329,7 @@ func describeSignupInvitation(app core.App, token string, join accountJoin, resp
 			Bind(dbx.Params{"hash": invitationCodeHash(token)}).Row(&response.Message, &response.PageTitle, &pageID); err != nil {
 			return err
 		}
-		response.PageTitle = inviteeTitle(app, pageID, response.PageTitle)
+		response.PageTitle = inviteeTitle(app, pageID, response.PageTitle, language)
 	}
 	return nil
 }
@@ -392,7 +392,9 @@ func readSignupInvitation(event *core.RequestEvent) error {
 			return signupPolicyAPIError(event, errSignupPolicyUnavailable)
 		}
 	}
-	if err := describeSignupInvitation(event.App, token, admission.Join, &response); err != nil {
+	// dropped read: words' language only; unread, a page named in a title is said in English
+	language, _ := serverTextLanguage(event.App, "", event.Request)
+	if err := describeSignupInvitation(event.App, token, language, admission.Join, &response); err != nil {
 		return signupPolicyAPIError(event, refusedUnlessStorage(errSignupPolicyUnavailable, err))
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")

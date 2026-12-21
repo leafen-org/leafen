@@ -114,32 +114,44 @@
 }
 
 /* The table: every line as high as the others, so those out of sight
-   needn't be drawn. */
+   needn't be drawn. As Slack's, it is as wide as its fields, framed: the
+   heads on the frame's ground with its top corners rounded, the cells on the
+   page's ground 4 in from the frame's sides, a line over each and around the
+   run of them, "항목 추가" under them with the frame's bottom corners. */
 .m-list-table {
   flex: 1;
   min-height: 0;
   overflow: auto;
   outline: none;
-  border-top: 1px solid var(--m-line);
+  padding: 0 20px 24px;
 }
 .m-list-line {
   display: grid;
   width: max-content;
-  min-width: 100%;
-  height: 37px;
-  border-bottom: 1px solid var(--m-line);
+  height: 48px;
+  padding-inline: 4px;
+  background: var(--m-list-frame);
   box-sizing: border-box;
 }
 .m-list-heads {
   position: sticky;
   top: 0;
+  height: 44px;
   z-index: 2;
-  background: var(--m-view);
+  padding-block: 6px;
+  border-radius: 8px 8px 0 0;
 }
 .m-list-head {
   position: relative;
-  border-right: 1px solid var(--m-line);
   min-width: 0;
+  color: var(--m-icon);
+}
+/* "+", a field more: at the heads' end, over the last field's head. */
+.m-list-heads > .m-list-head-add {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  height: 32px;
 }
 .m-list-head > .m-menu-holder,
 .m-list-head > .m-menu-holder > button {
@@ -151,7 +163,7 @@
   align-items: center;
   gap: 6px;
   padding: 0 10px;
-  color: var(--m-text-dim);
+  color: inherit;
   font: 700 13px var(--m-font);
 }
 .m-list-head > .m-menu-holder > button > span {
@@ -162,9 +174,6 @@
 .m-list-head .m-menu {
   right: auto;
   left: 0;
-}
-.m-list-head:last-child {
-  border-right: 0;
 }
 .m-list-size {
   position: absolute;
@@ -185,17 +194,41 @@
   gap: 6px;
   min-width: 0;
   padding: 0 10px;
-  border-right: 1px solid var(--m-line);
+  border-top: 1px solid var(--m-list-cell-line);
+  background: var(--m-view);
 }
-.m-cell:last-child {
-  border-right: 0;
+.m-list-line > .m-cell:first-child {
+  border-left: 1px solid var(--m-list-cell-line);
+}
+.m-list-line > .m-cell:last-of-type {
+  border-right: 1px solid var(--m-list-cell-line);
+}
+.m-list-line[data-ends~="end"] > .m-cell {
+  border-bottom: 1px solid var(--m-list-cell-line);
+}
+.m-list-line[data-ends~="top"] > .m-cell:first-child {
+  border-top-left-radius: 8px;
+}
+.m-list-line[data-ends~="top"] > .m-cell:last-of-type {
+  border-top-right-radius: 8px;
+}
+.m-list-line[data-ends~="end"] > .m-cell:first-child {
+  border-bottom-left-radius: 8px;
+}
+.m-list-line[data-ends~="end"] > .m-cell:last-of-type {
+  border-bottom-right-radius: 8px;
+}
+/* Read only, the last line closes the frame. */
+.m-list-line[data-ends~="end"]:last-child,
+.m-list-line[data-ends~="end"]:has(+ div:last-child:empty) {
+  border-radius: 0 0 8px 8px;
 }
 .m-cell[aria-selected="true"] {
   box-shadow: inset 0 0 0 2px var(--m-link);
 }
-.m-list-line:not(.m-list-heads):hover,
-.m-list-line[data-open] {
-  background: var(--m-hover);
+.m-list-line:not(.m-list-heads):hover > .m-cell,
+.m-list-line[data-open] > .m-cell {
+  background: linear-gradient(var(--m-hover), var(--m-hover)), var(--m-view);
 }
 .m-list-line[data-over] {
   box-shadow: inset 0 -2px 0 var(--m-link);
@@ -245,6 +278,26 @@
 .m-cell-link,
 .m-cell-value a {
   color: var(--m-link);
+}
+/* A message in its field: its writer's face, name and words on a card. */
+.m-cell-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px 2px 4px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  color: var(--m-text);
+}
+.m-cell-message > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.m-cell-message:hover {
+  background: var(--m-hover-faint);
 }
 .m-cell-person:hover span,
 .m-cell-file:hover span,
@@ -355,9 +408,13 @@
 }
 .m-list-add {
   display: flex;
-  padding-left: 12px;
+  height: 44px;
+  border-radius: 0 0 8px 8px;
 }
 .m-list-add button {
+  left: 4px;
+  padding-inline: 18px 10px;
+  border-radius: 8px;
   color: var(--m-text-dim);
 }
 .m-list-add button:hover {
@@ -436,317 +493,4 @@
 }
 .m-cell-held .m-icon-button {
   width: auto;
-}
-
-/* A board. */
-.m-board {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  gap: 12px;
-  padding: 12px 20px;
-  overflow-x: auto;
-  border-top: 1px solid var(--m-line);
-}
-.m-board-column {
-  flex: none;
-  width: 272px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: var(--m-hover);
-}
-.m-board-column[data-over] {
-  box-shadow: inset 0 0 0 2px var(--m-link);
-}
-.m-board-column header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-}
-.m-board-column small {
-  color: var(--m-text-dim);
-}
-.m-board-cards {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 8px 8px;
-}
-.m-board-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  background: var(--m-view);
-  cursor: pointer;
-}
-.m-board-card[data-open],
-.m-board-card:hover {
-  border-color: var(--m-link);
-}
-.m-board-card strong {
-  color: var(--m-text-bright);
-  white-space: normal;
-}
-.m-board-add {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  color: var(--m-text-dim);
-}
-
-/* An item's window. */
-.m-item-pane {
-  flex: none;
-  width: min(400px, 45%);
-  display: flex;
-  flex-direction: column;
-  border-left: 1px solid var(--m-line);
-}
-.m-item-pane > .m-dialog-head {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--m-line);
-}
-.m-item-pane h2 {
-  flex: 1;
-}
-.m-item-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px;
-}
-.m-item-name {
-  position: relative;
-  min-height: 34px;
-  margin-bottom: 12px;
-}
-.m-item-name h3 {
-  margin: 0;
-  font: 900 20px / 28px var(--m-font);
-  color: var(--m-text-bright);
-}
-.m-item-name .m-cell-box {
-  position: static;
-  width: 100%;
-  font: 900 20px / 28px var(--m-font);
-}
-.m-item-fields {
-  margin: 16px 0 0;
-}
-.m-item-fields > div {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 32px;
-  padding: 2px 0;
-}
-.m-item-fields dt {
-  flex: none;
-  width: 110px;
-  padding-top: 5px;
-  color: var(--m-text-dim);
-  font-size: 13px;
-}
-.m-item-fields dd {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-.m-item-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  overflow-wrap: anywhere;
-}
-.m-item-value[role="button"]:hover {
-  background: var(--m-hover);
-}
-.m-item-fields .m-cell-box {
-  position: static;
-  width: 100%;
-}
-.m-item-body h4 {
-  margin: 20px 0 4px;
-  color: var(--m-text-bright);
-}
-.m-item-subtasks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.m-item-subtasks li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--m-line);
-}
-.m-item-foot {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--m-line);
-}
-.m-item-foot small {
-  flex: 1;
-  color: var(--m-text-dim);
-}
-
-/* Its windows. */
-.m-field-dialog {
-  width: 440px;
-}
-.m-field-kind .m-field-kinds {
-  inset-inline: 0;
-  max-height: 264px;
-  overflow-y: auto;
-}
-.m-field-kinds button,
-.m-view-layouts button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
-}
-.m-field-kinds button:hover {
-  background: var(--m-hover);
-}
-.m-field-name {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 12px 0;
-  color: var(--m-text-bright);
-  font-weight: 700;
-}
-.m-field-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-.m-view-tool .m-field-check {
-  padding: 6px 16px;
-}
-.m-field-choices {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-.m-field-choices > div {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-.m-field-choices input {
-  flex: 1;
-}
-.m-field-choices select {
-  border: 0;
-}
-.m-view-layouts {
-  display: flex;
-  gap: 8px;
-}
-.m-view-layouts button {
-  flex: 1;
-  justify-content: center;
-  border: 1px solid var(--m-line);
-}
-.m-view-layouts button[aria-checked="true"] {
-  border-color: var(--m-link);
-  box-shadow: inset 0 0 0 1px var(--m-link);
-}
-.m-list-versions {
-  width: min(1000px, 92vw);
-}
-.m-list-versions-body {
-  display: flex;
-  gap: 16px;
-  height: 60vh;
-}
-.m-list-version {
-  flex: 1;
-  min-width: 0;
-  overflow: auto;
-  border: 1px solid var(--m-line);
-  border-radius: 8px;
-  padding: 12px;
-}
-.m-list-version table {
-  border-collapse: collapse;
-}
-.m-list-version th,
-.m-list-version td {
-  padding: 6px 10px;
-  border: 1px solid var(--m-line);
-  text-align: left;
-  white-space: nowrap;
-}
-.m-list-versions nav {
-  flex: none;
-  width: 200px;
-  overflow-y: auto;
-}
-.m-list-versions nav button {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 6px;
-  text-align: left;
-}
-.m-list-versions nav button[aria-current="true"] {
-  background: var(--m-hover);
-}
-.m-list-archived {
-  width: 560px;
-}
-.m-list-archived ul {
-  max-height: 60vh;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.m-list-archived li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--m-line);
-}
-.m-list-archived li > span {
-  flex: 1;
-}
-
-.m-list-new {
-  flex: 1;
-  max-width: 480px;
-  margin: 2px 12px 2px 12px;
-  padding: 4px 8px;
-  border: 1px solid var(--m-link);
-  border-radius: 4px;
-  background: var(--m-view);
-  color: var(--m-text-bright);
-  font: 400 15px / 20px var(--m-font);
 }

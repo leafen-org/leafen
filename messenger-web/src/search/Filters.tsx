@@ -4,7 +4,7 @@
 // message holds and how it is kept, its days, its files and reactions. Each
 // is written into the line searched (query.ts), so what is on is there to
 // read, and to take away by hand.
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { frequentlyUsed } from "../emoji";
 import { EmojiFace } from "../EmojiFace";
@@ -61,12 +61,12 @@ function Tick({ on, label, mark, onChange }: { on: boolean; label: string; mark?
 function Sub({ label, mark, count = 0, note, children }: { label: string; mark: ReactNode; count?: number; note?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   // One being written in stays as the mouse leaves it.
-  const leave = (event: MouseEvent<HTMLDivElement>) => {
+  const written = (holder: HTMLElement) => {
     const own = document.activeElement;
-    if (!(own?.tagName === "INPUT" && (own as HTMLInputElement).type !== "checkbox" && event.currentTarget.contains(own))) setOpen(false);
+    return own?.tagName === "INPUT" && (own as HTMLInputElement).type !== "checkbox" && holder.contains(own);
   };
   return (
-    <SubmenuRow open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} onLeave={leave}
+    <SubmenuRow open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} stays={written}
       row={<><span className="m-menu-label">{mark}<span>{label}{note && <small>{note}</small>}</span></span>{count > 0 && <span className="m-search-on">{count}</span>}<I.CaretRight size={14} /></>}>
       <Submenu className="m-submenu-right">{children}</Submenu>
     </SubmenuRow>
@@ -127,12 +127,51 @@ export function Filters(props: {
     + kept - (asks(line, "is", "thread") ? 1 : 0) + (when === "" || when === "days7" ? 0 : 1) + counted("type") + reactions;
   const any = pieces(line).some((one) => one.modifier) || noBots || mine || props.exact;
   const reset = () => {
-    onLine(without(line, ["from", "with", "in", "has", "hasmy", "is", "type", "before", "after", "on", "during"]));
+    onLine(without(line, ["from", "to", "with", "in", "has", "hasmy", "is", "type", "before", "after", "on", "during"]));
     props.onExact(false);
     if (noBots) void setMyPref("search_no_bots", "false");
     if (mine) void setMyPref("search_mine", "false");
   };
   const faces = frequentlyUsed().slice(0, 3);
+  const kinds = FILE_KINDS.map(([value, word]) => toggle("type", value, t(word)));
+  const dates = (close: () => void) => (
+    <>
+      {WHENS.map((one) => (
+        <button key={one || "any"} type="button" role="menuitemradio" aria-checked={when === one} onClick={() => onLine(withWhen(line, one))}>
+          <span className="m-menu-check">{when === one && <I.Check size={14} />}</span>
+          <span>{t(WHEN_WORDS[one])}</span>
+        </button>
+      ))}
+      <div className="m-menu-line" role="separator" />
+      {(["on", "before", "after", "between"] as const).map((one) => (
+        <button key={one} type="button" role="menuitem" onClick={() => (close(), setDays(one))}>
+          <span className="m-menu-check" />
+          <span>{t(DAYS_WORDS[one])}</span>
+        </button>
+      ))}
+    </>
+  );
+  const ends = (
+    <>
+      {any && <button type="button" className="m-link-button" onClick={reset}>{t("resetFilters")}</button>}
+      {days && <DaysWindow t={t} language={props.language} kind={days} onClose={() => setDays(null)} onSave={(written) => (setDays(null), onLine(withDays(line, written)))} />}
+    </>
+  );
+  if (!props.messages)
+    return (
+      <>
+        <Dropping label={said("from", t("searchFrom"), people)} mark={<I.Person size={14} />} on={counted("from") > 0}>
+          {() => <Found t={t} title={t("searchSuggested")} hint={t("searchPeople")} choices={people} line={line} modifier="from" onLine={onLine} />}
+        </Dropping>
+        <Dropping label={said("in", t("searchInChip"), channels)} mark={<I.Hash size={14} />} on={counted("in") > 0}>
+          {() => <Found t={t} title={t("searchSuggested")} hint={t("searchChannels")} choices={channels} line={line} modifier="in" onLine={onLine} />}
+        </Dropping>
+        <Dropping label={`${t("searchKinds")}${counted("type") > 0 ? ` (${counted("type")})` : ""}`} mark={null} on={counted("type") > 0} name={t("searchKinds")}>{() => kinds}</Dropping>
+        <Dropping label={when ? t(WHEN_WORDS[when]) : when === "" ? t("date") : daysOf(line)} mark={null} on={when !== ""} name={t("date")}>{dates}</Dropping>
+        {chip(mine, t("searchMine"), null, () => void setMyPref("search_mine", mine ? "false" : "true"))}
+        {ends}
+      </>
+    );
   return (
     <>
       <Dropping label={said("from", t("searchFrom"), people)} mark={<I.Person size={14} />} on={counted("from") > 0}>
@@ -144,8 +183,10 @@ export function Filters(props: {
       <span className="m-search-apart" role="separator" />
       {props.messages && chip(asks(line, "with", "me"), t("withMe"), <I.Person size={14} />, () => onLine(turned(line, "with", "me")))}
       {props.messages && chip(asks(line, "has", "link"), t("hasLink"), <I.LinkIcon size={14} />, () => onLine(turned(line, "has", "link")))}
+      <span className="m-search-roomy">
       {props.messages && chip(asks(line, "is", "thread"), t("threadsOnly"), <I.Thread size={14} />, () => onLine(turned(line, "is", "thread")))}
       {chip(when === "days7", t("last7Days"), <I.Calendar size={14} />, () => onLine(withWhen(line, when === "days7" ? "" : "days7")))}
+      </span>
       <Dropping label={`${t("moreWord")}${behind > 0 ? ` (${behind})` : ""}`} mark={<I.Filter size={14} />} on={behind > 0} name={t("searchMoreFilters")}>
         {(close) => (
           <div className="m-search-behind">
@@ -168,21 +209,9 @@ export function Filters(props: {
               </Sub>
             )}
             <Sub label={t("date")} mark={<I.Calendar size={16} />} note={when === "" ? undefined : when ? t(WHEN_WORDS[when]) : daysOf(line)}>
-              {WHENS.map((one) => (
-                <button key={one || "any"} type="button" role="menuitemradio" aria-checked={when === one} onClick={() => onLine(withWhen(line, one))}>
-                  <span className="m-menu-check">{when === one && <I.Check size={14} />}</span>
-                  <span>{t(WHEN_WORDS[one])}</span>
-                </button>
-              ))}
-              <div className="m-menu-line" role="separator" />
-              {(["on", "before", "after", "between"] as const).map((one) => (
-                <button key={one} type="button" role="menuitem" onClick={() => (close(), setDays(one))}>
-                  <span className="m-menu-check" />
-                  <span>{t(DAYS_WORDS[one])}</span>
-                </button>
-              ))}
+              {dates(close)}
             </Sub>
-            <Sub label={t("searchKinds")} mark={<I.Files size={16} />} count={counted("type")}>{FILE_KINDS.map(([value, word]) => toggle("type", value, t(word)))}</Sub>
+            <Sub label={t("searchKinds")} mark={<I.Files size={16} />} count={counted("type")}>{kinds}</Sub>
             {props.messages && (
               <Sub label={t("searchReactions")} mark={<I.Smile size={16} />} count={reactions}>
                 <div className="m-quick-head">{t("searchReactedByMe")}</div>
@@ -195,8 +224,7 @@ export function Filters(props: {
           </div>
         )}
       </Dropping>
-      {any && <button type="button" className="m-link-button" onClick={reset}>{t("resetFilters")}</button>}
-      {days && <DaysWindow t={t} language={props.language} kind={days} onClose={() => setDays(null)} onSave={(written) => (setDays(null), onLine(withDays(line, written)))} />}
+      {ends}
     </>
   );
 }

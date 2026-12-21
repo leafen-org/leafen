@@ -15,11 +15,29 @@ import (
 // errAppBusy is an action that found no place among its app's calls in time.
 var errAppBusy = errors.New("the app is busy")
 
+// tooBusy says a run found no place, among its app's calls or the engine's,
+// and so nothing of it ran.
+func tooBusy(err error) bool {
+	return errors.Is(err, errAppBusy) || errors.Is(err, appengine.ErrBusy)
+}
+
+// errAppGone is a run of an app that was removed as the run waited.
+var errAppGone = errors.New("the app isn't installed any more")
+
 // errUnread is an action whose person's permission couldn't be read.
 var errUnread = errors.New("what the person let the app use couldn't be read")
 
-// scheduledWait is how long a scheduled run waits for a place.
-const scheduledWait = 5 * time.Minute
+// A run no one waits for at a screen — a schedule's, a webhook's, a change's
+// — waits scheduledWait for a place among its app's calls, and then for one of
+// unattendedAtOnce that all such runs on the server share: one fewer than the
+// engine has children (internal/platformmount; fewer on a server planned for
+// less memory, memory.go), so the last is people's. As
+// the app's place comes first, one whose places are all taken waits holding
+// none of those; and as an app has two (maxAppCalls), no app takes them all.
+const (
+	scheduledWait    = 5 * time.Minute
+	unattendedAtOnce = 3
+)
 
 // performance is one run of an app's action: for whom (no one for an app's
 // own schedule), what its worker is told besides, and the request it
@@ -31,38 +49,115 @@ type performance struct {
 	told   map[string]any
 	made   *http.Request
 	asks   *asksOfRun
-	// long is a long run's stop signal (live.go): it runs in the engine for
-	// long runs, up to an hour, holding none of the app's places for calls.
-	long chan struct{}
+	// wait is how long it waits for a place among the app's calls: without
+	// it appCallWait for a request, scheduledWait for the rest.
+	wait time.Duration
+	// long is a long run's stop (live.go): it runs in the engine for long
+	// runs, up to an hour, holding none of the app's places for calls.
+	long *runStop
+	// loop is a long run that is a room's loop (rooms.go): it runs in the
+	// engine for loops, which has a child for each loop the rooms hold.
+	loop bool
 	// hosts are host functions this run has besides every run's (a room's loop's).
 	hosts map[string]appengine.HostFunc
+	// stands says, once the run has its places, that whom it is for still lets
+	// it, where that may have changed as it waited; nil where nothing else lets it.
+	stands func(ctx context.Context, app *installed) error
+}
+
+// asItStands is an app as it is now, for a run that holds it as it was when
+// the run was made: gone, stopped, or in the version installed since.
+func (service *Service) asItStands(app *installed) (*installed, error) {
+	now, held := service.app(app.manifest.Slug)
+	switch {
+	case !held || now.manifest.ID != app.manifest.ID:
+		return nil, errAppGone
+	case !now.runs():
+		return nil, appPaused{app: now}
+	}
+	return now, nil
+}
+
+// ready says whether a run that has its places still goes: it may have waited
+// minutes for them, its app removed or stopped meanwhile, or what let the run
+// taken back. One whose app took another version meanwhile was made for the
+// version before: it is answered as busy, to be made again.
+func (service *Service) ready(run performance) func(context.Context) error {
+	return func(ctx context.Context) error {
+		now, err := service.asItStands(run.app)
+		switch {
+		case err != nil:
+			return err
+		case now.digest != run.app.digest:
+			return errAppBusy
+		case run.stands != nil:
+			return run.stands(ctx, now)
+		}
+		return nil
+	}
 }
 
 // perform runs an action in the engine, as its person: its host functions
 // are the app's own data (leafen_sql), the server's services as the person
 // let the app use them (leafen_call) and notices (leafen_notify). It waits
-// for a place among the app's own calls first.
+// for a place among the app's own calls first, and runs only if it still may
+// once it has one (ready).
 func (service *Service) perform(ctx context.Context, run performance) ([]byte, error) {
 	if service.config.Engine == nil {
 		return nil, errors.New("the platform has no engine")
 	}
-	if !run.app.runs() {
-		return nil, appPaused{app: run.app}
+	app, err := service.asItStands(run.app)
+	if err != nil {
+		return nil, err
 	}
+	run.app = app
 	engine := service.config.Engine
 	if run.long != nil {
-		if engine = service.config.LongEngine; engine == nil {
+		if engine = service.config.LongEngine; run.loop {
+			engine = service.config.LoopEngine
+		}
+		if engine == nil {
 			return nil, errors.New("the platform has no engine for long runs")
 		}
+		// The server's stop beginning tells it to stop as well; told and not
+		// back in a while, it is ended (stop.go), and as the server's file
+		// closes in any case.
+		opening, _ := ctx.(interface{ Stopping() <-chan struct{} })
+		var end context.CancelFunc
+		ctx, end = context.WithCancel(ctx)
+		defer end()
+		go run.long.endUnheard(ctx, end)
+		if opening != nil {
+			go func() {
+				select {
+				case <-opening.Stopping():
+					run.long.tell()
+				case <-ctx.Done():
+				}
+			}()
+		}
 	} else {
-		wait := scheduledWait
-		if run.made != nil {
+		wait, unattended := run.wait, run.wait == 0 && run.made == nil
+		switch {
+		case wait > 0:
+		case run.made != nil:
 			wait = appCallWait
+		default:
+			wait = scheduledWait
 		}
 		if err := engine.Take(ctx, run.app.running, wait); err != nil {
 			return nil, errAppBusy
 		}
 		defer func() { <-run.app.running }()
+		if unattended {
+			places := *service.unattended.Load()
+			select {
+			case places <- struct{}{}:
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			defer func() { <-places }()
+		}
 	}
 	// now is on the person's clock, the server's for the app's own run: the
 	// worker has no clock of theirs.
@@ -158,7 +253,8 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 		hosts[name] = host
 	}
 	call := appengine.Call{Module: run.app.digest + ":" + manifest.Worker, Open: worker,
-		Function: run.action, Input: input, Hosts: guardedHosts(hosts), Timeout: time.Duration(manifest.TimeoutSeconds) * time.Second}
+		Function: run.action, Input: input, Hosts: guardedHosts(hosts), Timeout: time.Duration(manifest.TimeoutSeconds) * time.Second,
+		Ready: service.ready(run)}
 	if run.long != nil {
 		call.Long, call.Timeout, call.MaxHostCalls = true, appengine.MaxLongCall, longRunHostCalls
 	}

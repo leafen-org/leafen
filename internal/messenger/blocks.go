@@ -79,7 +79,7 @@ func saidArg(call *slackapi.Call) (text, blocks, attachments string, err error) 
 	if blocks, _, err = blocksArg(call); err != nil {
 		return "", "", "", err
 	}
-	if attachments, err = attachmentsArg(call); err != nil {
+	if attachments, _, err = attachmentsArg(call); err != nil {
 		return "", "", "", err
 	}
 	text = textArg(call)
@@ -88,7 +88,7 @@ func saidArg(call *slackapi.Call) (text, blocks, attachments string, err error) 
 		if text != "" || blocks != "" {
 			return "", "", "", slackapi.Refuse("markdown_text_conflict")
 		}
-		if blocks, _, err = blocksOf([]any{map[string]any{"type": "markdown", "text": markdown}}); err != nil {
+		if blocks, _, err = markdownBlocks(markdown); err != nil {
 			return "", "", "", err
 		}
 	}
@@ -104,16 +104,21 @@ func saidArg(call *slackapi.Call) (text, blocks, attachments string, err error) 
 	return text, blocks, attachments, nil
 }
 
+// markdownBlocks are the one block Markdown is.
+func markdownBlocks(markdown string) (blocks string, given bool, err error) {
+	return blocksOf([]any{map[string]any{"type": "markdown", "text": markdown}})
+}
+
 // attachmentsArg reads an app's attachments — Slack's older cards, with
-// their words, fields and color, or blocks of their own.
-func attachmentsArg(call *slackapi.Call) (string, error) {
+// their words, fields and color, or blocks of their own: given says whether
+// the call gave any, and an empty list gives "" (no cards).
+func attachmentsArg(call *slackapi.Call) (cards string, has bool, err error) {
 	given := []map[string]any{}
-	has, err := structured(call, "attachments", &given)
-	if err != nil || !has || len(given) == 0 {
-		return "", err
+	if has, err = structured(call, "attachments", &given); err != nil || len(given) == 0 {
+		return "", has, err
 	}
 	if len(given) > 100 {
-		return "", slackapi.Refuse("too_many_attachments")
+		return "", true, slackapi.Refuse("too_many_attachments")
 	}
 	for at, one := range given {
 		// What the messenger itself keeps in attachments — a forwarded
@@ -125,7 +130,7 @@ func attachmentsArg(call *slackapi.Call) (string, error) {
 		if one["blocks"] != nil {
 			blocks, _, err := blocksOf(one["blocks"])
 			if err != nil {
-				return "", err
+				return "", true, err
 			}
 			one["blocks"] = json.RawMessage(blocks)
 		}
@@ -136,5 +141,5 @@ func attachmentsArg(call *slackapi.Call) (string, error) {
 		}
 	}
 	kept, err := json.Marshal(given)
-	return string(kept), err
+	return string(kept), true, err
 }

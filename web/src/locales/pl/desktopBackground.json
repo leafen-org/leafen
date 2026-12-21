@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Skrót musi zawierać klawisz Option, Control lub Command",
   "shortcutModifierWindows": "Skrót musi zawierać klawisz Control lub Alt",
   "shortcutTaken": "{{shortcut}} jest już używany",
+  "shortcutRefusedLinux": "Nie można użyć skrótu {{shortcut}}: korzysta z niego inna aplikacja lub ten pulpit nie przekazał go aplikacji Leafen. Wybierz inny skrót lub otwórz wyszukiwanie z ikony Leafen w zasobniku systemowym.",
   "failed": "Nie udało się zmienić ustawienia. Spróbuj ponownie.",
   "finishSkipped": "Dokończ to, co pominięto podczas instalacji",
   "finishSkippedSection": "Instalacja",

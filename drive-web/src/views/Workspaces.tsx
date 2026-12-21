@@ -2,8 +2,8 @@
 // there are some, a button to make another over a card for each — its name,
 // its files, a way to see it whole — with the hidden ones folded below. A
 // workspace is seen in a window over the page (WorkspaceWindow.tsx).
-import { useEffect, useState } from "react";
-import { api, type DriveFile, type Workspace } from "../api";
+import { useState } from "react";
+import { api, type Workspace } from "../api";
 import { PromptDialog } from "../dialogs/Dialog";
 import { t } from "../i18n";
 import { Icon, KindIcon } from "../icons";
@@ -14,17 +14,15 @@ import { useDrive } from "../state";
 import { shownKind } from "../format";
 import { useWorkspaceDeeds } from "./workspaceDeeds";
 import { changedWhen, useWorkspaceFileMenu, WorkspaceWindow } from "./WorkspaceWindow";
+import { useWorkspaceFiles, useWorkspaces } from "./workspacesShown";
 import "./workspaces.css";
 
 /** The page, and the workspace whose window is open over it, named by the address. */
 export function Workspaces({ opened = null }: { opened?: string | null }) {
-  const { openDialog, notify, refresh, tick, fail } = useDrive();
-  const [all, setAll] = useState<Workspace[] | null>(null);
+  const { openDialog, notify, refresh } = useDrive();
+  const all = useWorkspaces();
   const [showHidden, setShowHidden] = useState(false);
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
-  useEffect(() => {
-    api.workspaces(true).then((answer) => setAll(answer.workspaces), (error: unknown) => (fail(error), setAll([])));
-  }, [tick, fail]);
   const open = (id: string | null) => go(id ? `/drive/workspaces/${id}` : "/drive/workspaces");
   const create = () =>
     openDialog(
@@ -109,13 +107,9 @@ export function Workspaces({ opened = null }: { opened?: string | null }) {
 
 /** A workspace's card: its name and menu, its files each with theirs, and a way to see it whole. */
 function WorkspaceCard({ workspace, onMenu, onOpen }: { workspace: Workspace; onMenu: (x: number, y: number) => void; onOpen: () => void }) {
-  const { tick } = useDrive();
-  const [files, setFiles] = useState<DriveFile[] | null>(null);
+  const files = useWorkspaceFiles(workspace.id);
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
   const fileMenuOf = useWorkspaceFileMenu(workspace.id);
-  useEffect(() => {
-    api.workspaceFiles(workspace.id).then((answer) => setFiles(answer.files), () => setFiles([]));
-  }, [workspace.id, tick]);
   return (
     <div className="workspace-card">
       <div className="workspace-card-head">

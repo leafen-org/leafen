@@ -9,6 +9,7 @@ import { callMethod } from "./api";
 import { SessionBar } from "./AgentSession";
 import { useLive } from "./liveBus";
 import type { Words } from "./words";
+import { linkTarget } from "./mrkdwn";
 
 export type CodeCommand = { command: string; description: string; usage_hint?: string; app_id: string; app_name: string };
 type BarItem = { key: string; label: string; icon?: string; url?: string; item_type?: string };
@@ -27,6 +28,7 @@ export function useCodeChannel(channel?: string): CodeChannelInfo | null {
   useEffect(() => {
     if (!channel) return setInfo(null);
     void callMethod("agents.conversations.info", { channel_id: channel }).then((answer) => {
+      // quiet: its bar is drawn once read, and as the live line tells of changes.
       if (!answer.ok) return;
       known.set(channel, answer.agent_channel as CodeChannelInfo);
       setInfo(answer.agent_channel as CodeChannelInfo);
@@ -62,8 +64,8 @@ export function CodeChannelBar({ t, channel, info }: { t: Words; channel: string
               <button key={item.key} type="button" className="m-context-item" onClick={() => void act("agents.conversations.act", { channel_id: channel, key: item.key })}>
                 {item.label}
               </button>
-            ) : item.url ? (
-              <a key={item.key} className="m-context-item" href={item.url} target="_blank" rel="noreferrer">{item.label}</a>
+            ) : item.url && linkTarget(item.url) ? (
+              <a key={item.key} className="m-context-item" href={linkTarget(item.url)!} target="_blank" rel="noreferrer">{item.label}</a>
             ) : (
               <span key={item.key} className="m-context-item">{item.label}</span>
             ),

@@ -18,12 +18,13 @@ import (
 // the server's administrators' alone, and nothing here changes it.
 
 // LogPath is where the drive's log is read, under the administrators' log's
-// own path, which is the directory's.
-const (
-	LogPath = logRoot + "{userKey}/applications/drive"
+// own path, which is the directory's: activities.list's, of the application
+// drive (contracts/drive-log-wire.json).
+var (
+	LogPath = strings.Replace(activitiesListPath, "{applicationName}", logOfFiles, 1)
 	// RulesLogPath is the same of what the data protection rules did.
-	RulesLogPath = logRoot + "{userKey}/applications/rules"
-	logRoot      = "/drive/admin/reports/v1/activity/users/"
+	RulesLogPath = strings.Replace(activitiesListPath, "{applicationName}", logOfRules, 1)
+	logRoot      = strings.TrimSuffix(activitiesListPath, "{userKey}/applications/{applicationName}")
 )
 
 // IsLog says whether a path is the drive's log's, which the drive answers
@@ -123,11 +124,7 @@ func (api *API) answerLog(response http.ResponseWriter, request *http.Request, p
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "admin#reports#activities", "items": items}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, written(logActivitiesWire{Kind: "admin#reports#activities", Items: items, NextPageToken: next}))
 }
 
 // logUser is the ID of the person a key names, their address or ID: one
@@ -148,7 +145,7 @@ func (api *API) logUser(ctx context.Context, key string) (string, error) {
 }
 
 // readLog reads a page of the log, with where the next one goes on from.
-func (api *API) readLog(ctx context.Context, person member, of, condition string, args []any, size int) ([]map[string]any, string, error) {
+func (api *API) readLog(ctx context.Context, person member, of, condition string, args []any, size int) ([]logActivityWire, string, error) {
 	rows, err := api.store.DB().QueryContext(ctx, `SELECT l.id, l.time, l.event, l.actor_id, l.actor, COALESCE(m.display_name, ''), l.caller, l.app,
 		l.file_id, l.title, l.mime_type, l.drive_id, l.owner, l.visibility, l.detail
 		FROM (SELECT * FROM log_events WHERE `+condition+` ORDER BY time DESC, id DESC LIMIT ?) l LEFT JOIN members m ON m.user_id = l.actor_id
@@ -157,7 +154,7 @@ func (api *API) readLog(ctx context.Context, person member, of, condition string
 		return nil, "", err
 	}
 	defer rows.Close()
-	items, next := []map[string]any{}, ""
+	items, next := []logActivityWire{}, ""
 	var last stamp
 	for rows.Next() {
 		var one happening
@@ -178,11 +175,11 @@ func (api *API) readLog(ctx context.Context, person member, of, condition string
 }
 
 // logged is an event as the Reports API writes one.
-func logged(organization, of string, id int64, name, visibility string, one happening) map[string]any {
-	parameters := []map[string]string{}
+func logged(organization, of string, id int64, name, visibility string, one happening) logActivityWire {
+	parameters := []logParameterWire{}
 	add := func(key, value string) {
 		if value != "" {
-			parameters = append(parameters, map[string]string{"name": key, "value": value})
+			parameters = append(parameters, logParameterWire{Name: key, Value: value})
 		}
 	}
 	add("doc_id", one.file)
@@ -215,10 +212,10 @@ func logged(organization, of string, id int64, name, visibility string, one happ
 	if slices.Contains(sharingEvents, one.event) {
 		kind = "acl_change"
 	}
-	return map[string]any{"kind": "admin#reports#activity",
-		"id":     map[string]any{"time": one.time, "uniqueQualifier": strconv.FormatInt(id, 10), "applicationName": of, "customerId": organization},
-		"actor":  map[string]any{"callerType": one.caller, "email": one.actor, "profileId": one.actorID, "displayName": name},
-		"events": []any{map[string]any{"type": kind, "name": one.event, "parameters": parameters}}}
+	return logActivityWire{Kind: "admin#reports#activity",
+		ID:     logActivityIDWire{Time: one.time, UniqueQualifier: strconv.FormatInt(id, 10), ApplicationName: of, CustomerID: organization},
+		Actor:  logActorWire{CallerType: one.caller, Email: one.actor, ProfileID: one.actorID, DisplayName: name},
+		Events: []logEventWire{{Type: kind, Name: one.event, Parameters: parameters}}}
 }
 
 // docType is a file's kind in the log's words.

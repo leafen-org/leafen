@@ -1,4 +1,6 @@
 // How the preview shows each kind of file, and the tools each has above it.
+import { OFFICE_DRAWN_MOST } from "@leafen/shared-web/officeReading";
+
 import type { DriveFile } from "../api";
 import { editorKind } from "../files/editors";
 import { kindOf } from "../format";
@@ -7,14 +9,13 @@ export type Shown = "image" | "pdf" | "video" | "audio" | "text" | "markdown" | 
 
 /** How much of a text file the preview reads (the rest is the download's). */
 export const TEXT_MOST = 2 << 20;
-/** How large an office or Hangul file it draws to read, as drawing needs it whole in the page. */
-const OFFICE_MOST = 100 << 20;
 
 /** How a file is shown. */
 export function shownAs(file: DriveFile): Shown {
   const editable = editorKind(file.mimeType);
   if (editable) {
-    if (Number(file.size ?? 0) > OFFICE_MOST) return "none";
+    // An office or Hangul file too large to draw whole in the page is downloaded instead.
+    if (Number(file.size ?? 0) > OFFICE_DRAWN_MOST) return "none";
     return editable === "spreadsheets" ? "sheet" : "office";
   }
   const type = file.mimeType.split(";")[0];
@@ -73,17 +74,31 @@ export function toolsOf(shown: Shown): Tools {
 
 /** A page's width at 100%, as the original draws one. */
 export const PAGE_WIDTH = 800;
-/** The room an Office file's pages keep on each side in the preview, as the original's viewer (the scroll bar's place kept too); the others' 16. */
-export const gutterOf = (shown: Shown) => (shown === "office" ? 24 : 16);
+/**
+ * The room a file's pages keep beside them in the preview, both sides together, as the original's viewer (the scroll bar's
+ * place kept too): 24 each side of an Office file's, 8 before and 24 after a PDF's; the others' 16 each side.
+ */
+export const gutterOf = (shown: Shown) => (shown === "office" ? 48 : 32);
 /** The size, in percent, at which a page is as wide as the room it has. */
 export const fitOf = (width: number) => Math.max(25, (width / PAGE_WIDTH) * 100);
+/** The window under which the original's viewer starts a page as wide as its room (measured: 777 fits, 780 doesn't). */
+const FITTED_UNDER = 780;
 /**
- * Whether a page starts as wide as the room: an Office file's, as the original's viewer, only where that draws it smaller than
- * 90% (a window under 780, measured) — wider, at 100%, the window scrolling sideways to the rest —; the others' wherever the
- * page is wider than the room.
+ * Whether a page starts as wide as the room. An Office file's and a PDF's, as the original's viewer, only in a window narrower
+ * than that, whatever they take of it — in a wider one at 100%, the window scrolling sideways to the rest —; the others'
+ * wherever the page is wider than the room; a sheet, which is no page, never. stage is as wide as the window with its
+ * scroll bar, width what is left for the page.
  */
-export const startsFitted = (shown: Shown, tools: Tools, width: number) =>
-  tools.zoom === "steps" && (shown === "office" ? Math.round(fitOf(width)) < 90 : width < PAGE_WIDTH);
+export const startsFitted = (shown: Shown, tools: Tools, stage: number, width: number) =>
+  tools.zoom === "steps" && shown !== "sheet" && (shown === "office" || shown === "pdf" ? stage < FITTED_UNDER : width < PAGE_WIDTH);
+
+/** The room a PDF's pages shown small take beside it. */
+export const THUMBS_WIDTH = 188;
+/**
+ * Whether a PDF's small pages open beside it by themselves, as the original's viewer: where its pages at 100% still have
+ * their room beside them, the window not scrolling sideways. width is the room left for a page, taken what else stands there.
+ */
+export const thumbsFit = (width: number, taken = 0) => width - taken - THUMBS_WIDTH >= PAGE_WIDTH;
 
 export const ZOOM_STEPS = [50, 75, 100, 125, 150, 200];
 const IMAGE_STEPS = [100, 125, 150, 200, 300, 400, 600, 800];

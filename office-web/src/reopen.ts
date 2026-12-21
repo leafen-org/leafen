@@ -7,6 +7,7 @@ import { uploadFile } from "./api";
 import { copyName } from "./copyName";
 import type { MessageKey } from "./i18n";
 import { editorAddress, type HomeKind } from "./kinds";
+import { signedInAs } from "./whose";
 import type { host } from "./wopi";
 
 export type Why = "restored" | "newer" | "newerCopied" | "taken" | "takenCopied" | "apart";
@@ -50,11 +51,12 @@ export function openedAgain(fileId: string): MessageKey | null {
 /**
  * Keeps what the person changed and the drive can't take over a newer
  * version: as a copy beside the file, or in their My Drive where they may
- * not add to its folder. Answers the copy's ID.
+ * not add to its folder — in theirs alone (whose.ts). Answers the copy's ID.
  */
-export async function keepApart(file: ReturnType<typeof host>, bytes: Uint8Array, name: string, mimeType: string): Promise<string> {
+export async function keepApart(file: ReturnType<typeof host>, bytes: Uint8Array, name: string, mimeType: string, user: string): Promise<string> {
   const copy = copyName(name);
   const beside = await file.saveCopy(bytes, copy).catch(() => null);
   if (beside) return /\/files\/([^/?]+)/u.exec(beside.Url)?.[1] ?? "";
+  if (!signedInAs(user)) throw new Error("another account is signed in here now");
   return (await uploadFile(new File([bytes as BlobPart], copy, { type: mimeType }))).id;
 }

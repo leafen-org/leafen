@@ -21,8 +21,9 @@ import (
 // with Leafen's script that keeps whole the files a page reads
 // (appframe.KeepWhole); an app that declared WebRTC has that one alone, at
 // appFrameWholePath. Each of an app's pages has one of them first, and with
-// either the script that tells the page around it an Escape the app's page
-// left unused (appframe.EscapeOut).
+// either the script that keeps it in the light or dark its words are for
+// (appframe.Look) and the one that tells the page around it an Escape the
+// app's page left unused (appframe.EscapeOut).
 const (
 	appFrameNoWebRTCPath = "ui/.leafen/no-webrtc.js"
 	appFrameWholePath    = "ui/.leafen/whole.js"
@@ -42,9 +43,9 @@ func appFrameFirstScriptPath(webrtc bool) string {
 func appFrameOwnScript(filePath string) []byte {
 	switch filePath {
 	case appFrameNoWebRTCPath:
-		return slices.Concat(appframe.NoWebRTC, appframe.KeepWhole, appframe.EscapeOut)
+		return slices.Concat(appframe.NoWebRTC, appframe.KeepWhole, appframe.Look, appframe.EscapeOut)
 	case appFrameWholePath:
-		return slices.Concat(appframe.KeepWhole, appframe.EscapeOut)
+		return slices.Concat(appframe.KeepWhole, appframe.Look, appframe.EscapeOut)
 	}
 	return nil
 }

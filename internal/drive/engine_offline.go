@@ -36,5 +36,5 @@ func (service *Service) serveEngineFiles(response http.ResponseWriter, request *
 	}
 	response.Header().Set("Content-Type", "application/json; charset=utf-8")
 	response.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(response).Encode(map[string]any{"hash": pkg.Hash, "files": files})
+	_ = json.NewEncoder(response).Encode(engineFileListWire{Files: files, Hash: pkg.Hash})
 }

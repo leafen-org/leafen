@@ -169,14 +169,10 @@ func putChildPageBlock(
 	if where.After == nil {
 		start[pageID] = struct{}{}
 	}
-	history, err := beginServerPageHistoryCapture(app, parentPageID, batch.doc, []graphOperation{operation})
+	history, err := changeServerBlocks(
+		app, batch, ownerID, workspaceID, parentPageID, actorID, []graphOperation{operation}, start,
+	)
 	if err != nil {
-		return err
-	}
-	if _, err := applyStructuralGraphMutation(
-		app, batch.doc, ownerID, workspaceID, parentPageID, actorID,
-		[]graphOperation{operation}, false, start,
-	); err != nil {
 		return err
 	}
 	return saveServerStructuralBatch(app, ownerID, parentPageID, actorID, "child-page-block:"+pageID, batch, history, activity...)
@@ -220,13 +216,8 @@ func removeChildPageBlock(
 		}
 	}
 	removal := []graphOperation{{Kind: graphOperationKindDeleteBlock, Deletion: &graphBlockDelete{BlockID: pageID}}}
-	history, err := beginServerPageHistoryCapture(app, holder, batch.doc, removal)
+	history, err := changeServerBlocks(app, batch, ownerID, workspaceID, holder, actorID, removal, nil)
 	if err != nil {
-		return err
-	}
-	if _, err := applyStructuralGraphMutation(
-		app, batch.doc, ownerID, workspaceID, holder, actorID, removal, false, nil,
-	); err != nil {
 		return err
 	}
 	return saveServerStructuralBatch(app, ownerID, holder, actorID, "child-page-block:"+pageID, batch, history, activity...)

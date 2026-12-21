@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-orgunits",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["OrgUnitChange"], "methods": ["orgunits.list", "orgunits.insert", "orgunits.patch", "orgunits.delete"] }
+  ],
+  "methods": [
+    { "goName": "orgunitsList", "tsName": "list", "name": "orgunits.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits" }, "answer": "OrgUnits" },
+    { "goName": "orgunitsGet", "tsName": "get", "name": "orgunits.get", "http": { "method": "GET", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits/{orgUnitPath...}" }, "answer": "OrgUnit" },
+    { "goName": "orgunitsInsert", "tsName": "insert", "name": "orgunits.insert", "http": { "method": "POST", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits" }, "request": "OrgUnitChange", "answer": "OrgUnit" },
+    { "goName": "orgunitsPatch", "tsName": "patch", "name": "orgunits.patch", "http": { "method": "PATCH", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits/{orgUnitPath...}" }, "request": "OrgUnitChange", "answer": "OrgUnit" },
+    { "goName": "orgunitsUpdate", "tsName": "update", "name": "orgunits.update", "http": { "method": "PUT", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits/{orgUnitPath...}" }, "request": "OrgUnitChange", "answer": "OrgUnit" },
+    { "goName": "orgunitsDelete", "tsName": "delete", "name": "orgunits.delete", "http": { "method": "DELETE", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits/{orgUnitPath...}" } }
+  ],
+  "records": [
+    {
+      "goName": "orgUnitWire",
+      "tsName": "OrgUnit",
+      "about": "An organizational unit, as Google's Directory API answers one: the top one\nhas no parent. Its fields are in the order the answer writes them, by name.",
+      "fields": [
+        { "goName": "BlockInheritance", "jsonName": "blockInheritance", "goType": "bool", "tsType": "boolean", "about": "Always false, as Google's has it now: a unit goes by its parent's settings\nwhere it sets none." },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "Etag", "jsonName": "etag", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#orgUnit\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "OrgUnitID", "jsonName": "orgUnitId", "goType": "string", "tsType": "string", "about": "id: and the unit's ID." },
+        { "goName": "OrgUnitPath", "jsonName": "orgUnitPath", "goType": "string", "tsType": "string" },
+        { "goName": "ParentOrgUnitID", "jsonName": "parentOrgUnitId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ParentOrgUnitPath", "jsonName": "parentOrgUnitPath", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "orgUnitsWire",
+      "tsName": "OrgUnits",
+      "about": "The units under one (orgunits.list): right under it, or all below it with it\nor without, by type.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#orgUnits\"" },
+        { "goName": "OrganizationUnits", "jsonName": "organizationUnits", "goType": "[]orgUnitWire", "tsType": "OrgUnit[]" }
+      ]
+    },
+    {
+      "goName": "orgUnitChangeWire",
+      "tsName": "OrgUnitChange",
+      "about": "A unit made, or the fields of one changed: its parent by its path or by its\nID (the ID if both).",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Description", "jsonName": "description", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ParentOrgUnitPath", "jsonName": "parentOrgUnitPath", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ParentOrgUnitID", "jsonName": "parentOrgUnitId", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    }
+  ]
+}

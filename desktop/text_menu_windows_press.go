@@ -54,26 +54,13 @@ const spellingLine = "spellcheck"
 // request, which comes as the press ends, before the ask.
 const textMenuPressWait = 400 * time.Millisecond
 
-// textMenuWindow is a window whose pages may draw their own menu: whether
-// the one in it now does, and what the web view said of its latest press.
-// WebView2 holds its answers as long as the window, and so does
-// textMenuWindows. Kept on the main thread.
-type textMenuWindow struct {
-	requested, loading textMenuAnswer
-	// The holder of the WebView2 it answers, Wails' own (webView2Of).
-	holder  unsafe.Pointer
+// textMenuPage is a web view of the window's — its own page's, a tab's —
+// whose pages may draw their own menu: whether the one in it now does, and
+// what the web view said of its latest press. Kept on the main thread.
+type textMenuPage struct {
 	draws   bool
 	press   *textMenuPress
 	pressed chan struct{}
-}
-
-// textMenuAnswer is an answer to the window's WebView2, a COM object whose
-// first word is its methods: an ICoreWebView2ContextMenuRequestedEventHandler
-// or an ICoreWebView2ContentLoadingEventHandler, as its iid says.
-type textMenuAnswer struct {
-	methods *[4]uintptr
-	iid     *windows.GUID
-	owner   *textMenuWindow
 }
 
 // textMenuPress is what the web view said of a press: whether the word at it
@@ -87,24 +74,11 @@ type textMenuPress struct {
 // for, or none with a word: a later ask is another press's.
 const textMenuPressKept = 2 * time.Second
 
-var (
-	textMenuWindows              = map[*application.WebviewWindow]*textMenuWindow{}
-	contextMenuAnswerMethods     [4]uintptr
-	textMenuLoadingAnswerMethods [4]uintptr
-)
-
-func init() {
-	queryInterface := systemCallback(func(answer *textMenuAnswer, iid *windows.GUID, object *unsafe.Pointer) uintptr {
-		if *iid != iidUnknown && *iid != *answer.iid {
-			*object = nil
-			return comNoInterface
-		}
-		*object = unsafe.Pointer(answer)
-		return 0
-	})
-	held := systemCallback(func(*textMenuAnswer) uintptr { return 1 })
-	contextMenuAnswerMethods = [4]uintptr{queryInterface, held, held, systemCallback(contextMenuRequested)}
-	textMenuLoadingAnswerMethods = [4]uintptr{queryInterface, held, held, systemCallback(textMenuPageLoading)}
+// ownTextMenu is the window's own page's, and the holder of the WebView2 it
+// is of, Wails' own (webView2Of).
+var ownTextMenu struct {
+	holder unsafe.Pointer
+	page   *textMenuPage
 }
 
 // TextMenuDraws is what the app answers a page that draws its own menu:
@@ -116,8 +90,9 @@ type TextMenuDraws struct {
 }
 
 // Draws: the asking page draws the right press's menu itself, until its
-// window's next page. Windows' spell checker is made ready meanwhile, before
-// a press asks for it (text_menu_windows_checker.go).
+// web view's next page. Windows' spell checker is made ready meanwhile,
+// before a press asks for it (text_menu_windows_checker.go). A tab's page of
+// the app's own draws it always (window_tabs_windows_view.go).
 func (*TextMenu) Draws(ctx context.Context) TextMenuDraws {
 	window, _ := ctx.Value(application.WindowKey).(*application.WebviewWindow)
 	readySpellCheckers()
@@ -126,73 +101,74 @@ func (*TextMenu) Draws(ctx context.Context) TextMenuDraws {
 	})
 }
 
-// takeTextMenus answers the window's WebView2 unless it already does, and
-// has its page's presses taken; false where its WebView2 can't be.
+// takeTextMenus has the window's own page's presses taken; false where its
+// WebView2's can't be.
 func takeTextMenus(window *application.WebviewWindow) bool {
-	owner := textMenuWindows[window]
-	if owner == nil {
-		owner = &textMenuWindow{pressed: make(chan struct{}, 1)}
-		owner.requested = textMenuAnswer{methods: &contextMenuAnswerMethods, iid: &iidContextMenuRequestedHandler, owner: owner}
-		owner.loading = textMenuAnswer{methods: &textMenuLoadingAnswerMethods, iid: &iidContentLoadingHandler, owner: owner}
-		textMenuWindows[window] = owner
-	}
 	holder, webView := webView2Of(window)
 	if webView == nil {
 		return false
 	}
-	if holder != owner.holder {
-		var latest *comObject
-		if webView.call(comQueryInterface, uintptr(unsafe.Pointer(&iidCoreWebView2_11)), uintptr(unsafe.Pointer(&latest))) != 0 || latest == nil {
-			return false
-		}
-		var token int64
-		added := latest.call(coreWebView2AddContextMenuRequested, uintptr(unsafe.Pointer(&owner.requested)), uintptr(unsafe.Pointer(&token))) == 0
-		comRelease(unsafe.Pointer(latest))
-		if !added {
-			return false
-		}
-		webView.call(coreWebView2AddContentLoading, uintptr(unsafe.Pointer(&owner.loading)), uintptr(unsafe.Pointer(&token)))
-		owner.holder = holder
+	if holder != ownTextMenu.holder || ownTextMenu.page == nil {
+		ownTextMenu.holder, ownTextMenu.page = holder, textMenusOf(webView, false)
 	}
-	owner.draws = true
+	if ownTextMenu.page == nil {
+		return false
+	}
+	ownTextMenu.page.draws = true
 	return true
 }
 
-// textMenuPageLoading: the window's next page draws its own menu only once
-// it says so.
-func textMenuPageLoading(answer *textMenuAnswer, _, _ *comObject) uintptr {
-	answer.owner.draws, answer.owner.press = false, nil
-	return 0
+// textMenusOf hears a web view's presses, nil where it can't: always says
+// each of its pages draws its own menu, else each must say so.
+func textMenusOf(webView *comObject, always bool) *textMenuPage {
+	latest := webView.comAs(&iidCoreWebView2_11)
+	if latest == nil {
+		return nil
+	}
+	defer latest.release()
+	page := &textMenuPage{draws: always, pressed: make(chan struct{}, 1)}
+	if !hearEvent(latest, coreWebView2AddContextMenuRequested, &iidContextMenuRequestedHandler, page.requested) {
+		return nil
+	}
+	hearEvent(webView, coreWebView2AddContentLoading, &iidContentLoadingHandler, func(*comObject) {
+		page.draws, page.press = always, nil
+	})
+	return page
 }
 
-// contextMenuRequested takes a press in the page that draws its own menu —
-// in the page itself, not a frame in it, which WebView2 tells by the
-// frame's address (its own main-frame flag reads false in the page too):
-// the web view shows no menu, and the app keeps whether it found the word
-// misspelt, for the page's menu to ask (Spelling).
-func contextMenuRequested(answer *textMenuAnswer, _, args *comObject) uintptr {
-	owner := answer.owner
-	if !owner.draws {
-		return 0
+// shownTextMenu is the page shown's: the one a press was in.
+func shownTextMenu() *textMenuPage {
+	if shown := shownTabView(); shown != nil {
+		return shown.textMenu
 	}
-	var target *comObject
-	if args.call(contextMenuArgsGetTarget, uintptr(unsafe.Pointer(&target))) != 0 || target == nil {
-		return 0
+	return ownTextMenu.page
+}
+
+// requested takes a press in the page that draws its own menu — in the page
+// itself, not a frame in it, which WebView2 tells by the frame's address
+// (its own main-frame flag reads false in the page too): the web view shows
+// no menu, and the app keeps whether it found the word misspelt, for the
+// page's menu to ask (Spelling).
+func (page *textMenuPage) requested(args *comObject) {
+	if !page.draws {
+		return
 	}
-	var mainFrame int32
-	target.call(contextMenuTargetGetIsMainFrame, uintptr(unsafe.Pointer(&mainFrame)))
-	page, frame := comWords(target, contextMenuTargetGetPageURI), comWords(target, contextMenuTargetGetFrameURI)
-	comRelease(unsafe.Pointer(target))
-	if mainFrame == 0 && (frame == "" || frame != page) {
-		return 0
+	target := args.comPart(contextMenuArgsGetTarget)
+	if target == nil {
+		return
+	}
+	mainFrame := target.comNumber(contextMenuTargetGetIsMainFrame)
+	address, frame := comWords(target, contextMenuTargetGetPageURI), comWords(target, contextMenuTargetGetFrameURI)
+	target.release()
+	if mainFrame == 0 && (frame == "" || frame != address) {
+		return
 	}
 	args.call(contextMenuArgsPutHandled, 1)
-	owner.press = &textMenuPress{misspelt: hasSpellingLines(args), at: time.Now()}
+	page.press = &textMenuPress{misspelt: hasSpellingLines(args), at: time.Now()}
 	select {
-	case owner.pressed <- struct{}{}:
+	case page.pressed <- struct{}{}:
 	default:
 	}
-	return 0
 }
 
 // hasSpellingLines says whether the web view's own menu offers corrections:
@@ -233,21 +209,21 @@ func comWords(object *comObject, place int) string {
 // press — whether the word at it is misspelt —, heard false when the page
 // doesn't draw its menu or no request came. It waits a moment for the
 // request, which may come after the ask; not on the main thread.
-func pressSpelling(window *application.WebviewWindow) (misspelt, heard bool) {
+func pressSpelling() (misspelt, heard bool) {
 	until := time.Now().Add(textMenuPressWait)
 	for {
 		var pressed chan struct{}
 		done := application.InvokeSyncWithResult(func() bool {
-			owner := textMenuWindows[window]
-			if owner == nil || !owner.draws {
+			page := shownTextMenu()
+			if page == nil || !page.draws {
 				return true
 			}
-			if press := owner.press; press != nil && !press.taken && time.Since(press.at) < textMenuPressKept {
+			if press := page.press; press != nil && !press.taken && time.Since(press.at) < textMenuPressKept {
 				press.taken = true
 				misspelt, heard = press.misspelt, true
 				return true
 			}
-			pressed = owner.pressed
+			pressed = page.pressed
 			return false
 		})
 		left := time.Until(until)

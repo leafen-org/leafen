@@ -257,8 +257,8 @@ func rewritePageButtonFormulasOnPage(app core.App, rewrite storedDatabaseFormula
 	if err != nil {
 		return 0, err
 	}
-	if _, err := applyStructuralGraphMutation(
-		app, batch.doc, first.Owner, first.WorkspaceID, first.PageID, first.Owner, operations, false, nil,
+	if _, err := changeServerBlocks(
+		app, batch, first.Owner, first.WorkspaceID, first.PageID, first.Owner, operations, nil,
 	); err != nil {
 		return 0, err
 	}

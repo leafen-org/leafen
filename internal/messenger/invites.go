@@ -27,6 +27,7 @@ func (w *web) registerInvites(api *slackapi.API) {
 	api.Handle("users.invites.resend", changing(w.invitesResend))
 	api.Handle("users.invites.list", reading(w.invitesList))
 	api.Handle("users.invites.revoke", changing(w.invitesRevoke))
+	api.Handle("users.invites.revokeAll", changing(w.invitesRevokeAll))
 	api.Handle("users.invites.link", changing(w.invitesLink))
 	api.Handle("users.invites.accounts", reading(w.invitesAccounts))
 	w.registerInviteLinks(api)
@@ -126,6 +127,11 @@ func (w *web) sendInvites(ctx context.Context, me caller, role string, call *sla
 		// One of another workspace than this one the invited don't come into.
 		if channel.Kind != "public" && (channel.Kind != "private" || !channel.IsMember) || !slices.Contains(w.channelPlaces(ctx, me, channel), me.workspace.ID) {
 			return nil, slackapi.Refuse("channel_not_found")
+		}
+		if kind != "member" {
+			if rules, err := me.data.RulesOfChannel(ctx, channel.PK); err != nil || rules.Guests != nil {
+				return nil, errors.Join(err, restrictedRefusal(store.ErrRestricted))
+			}
 		}
 		channels = append(channels, channel.PK)
 	}
@@ -353,9 +359,16 @@ func (w *web) invitesResend(ctx context.Context, call *slackapi.Call) (slackapi.
 	if invite.Email == "" || invite.AcceptedAt != 0 || invite.RevokedAt != 0 {
 		return nil, slackapi.Refuse("invite_not_found")
 	}
+	return w.inviteAnew(ctx, me, invite)
+}
+
+// inviteAnew puts another invitation in place of one, its whole time before
+// it, and has it go out.
+func (w *web) inviteAnew(ctx context.Context, me caller, invite store.Invite) (slackapi.Result, error) {
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.EndInvite(invite.ID, w.now()) }); err != nil {
 		return nil, err
 	}
+	var err error
 	if invite.ID, err = ids.Named("I", 10); err != nil {
 		return nil, err
 	}
@@ -363,7 +376,7 @@ func (w *web) invitesResend(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err := w.invite(ctx, me, invite); err != nil {
 		return nil, err
 	}
-	result := map[string]any{"id": invite.ID}
+	result := map[string]any{"id": invite.ID, "date_expires": invite.ExpiresAt}
 	return result, w.handInvite(ctx, me, invite, result)
 }
 

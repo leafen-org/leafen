@@ -19,6 +19,8 @@ const DEFAULT_NAMESPACE = 'workspaceSettingsDialog'
 
 // What the settings draw that isn't a setting to find, by why.
 const LEFT_OUT = {
+  // Drawn only for a server of an earlier release, which the app's window may meet; later ones keep OIDC on an SSO connection.
+  earlierServer: ['serverConsole:providers.useOidc', 'serverConsole:providers.displayName', 'serverConsole:providers.issuer', 'serverConsole:providers.scopes'],
   // A value read out, not a setting: last and next runs, counts, versions.
   readout: [
     'serverConsole:backup.lastFile', 'serverConsole:backup.keptFile', 'serverConsole:schedule.followsPrimary', 'serverConsole:schedule.kept',

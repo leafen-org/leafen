@@ -11,6 +11,7 @@
   "unreachableSave": "Impossible d’enregistrer la modification : le serveur est injoignable.",
   "backend": {
     "groupNameTaken": "Ce nom est déjà utilisé par un autre groupe.",
+    "groupCompanyKept": "Il s’agit d’un groupe d’entreprise, géré par l’annuaire de l’entreprise ou un administrateur du serveur. Il ne peut pas être modifié dans un espace de travail.",
     "workspaceAdminRequired": "Vous devez être administrateur de l’espace de travail.",
     "workspaceOwnerRequired": "Vous devez être propriétaire de l’espace de travail.",
     "onlyOwnersAssignAdmin": "Seul·es les propriétaires de l’espace de travail peuvent attribuer le rôle d’administrateur.",

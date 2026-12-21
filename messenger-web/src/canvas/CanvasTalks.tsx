@@ -1,82 +1,14 @@
-// A canvas's comments, as Slack's: at the right end of a block how many it
-// has, or — the pointer on it — a button that starts one; and beside the
-// canvas the thread opened, or all of them.
-import type { Editor } from "@tiptap/core";
-import { useEffect, useRef, useState, type RefObject } from "react";
+// A canvas's comments beside it, as Slack's: the thread opened, a new one at
+// the words chosen, or all of them. Where they stand on the page is
+// CanvasMargin's.
+import { useState } from "react";
 
 import { TalkView, type Comment, type Talk } from "../Comments";
 import * as I from "../icons";
 import type { Words } from "../words";
-import { saidKey, type Said } from "./talkWords";
-import type { Over } from "./useBlockOver";
 
 /** What is open beside the canvas: a thread, a new one at a block, or all. */
 export type Talking = { talk: string } | { anchor: string; quote: string } | "all" | null;
-
-export function TalkMarks(props: { t: Words; editor: Editor; box: RefObject<HTMLDivElement | null>; over: Over | null; talks: Talk[]; talking: Talking; onOpen: (talking: Talking) => void }) {
-  const { t, editor, box, over } = props;
-  const open = props.talks.filter((talk) => !talk.first.resolved && talk.first.anchor);
-  const [places, setPlaces] = useState<Record<string, number>>({});
-  const anchors = [...new Set(open.map((talk) => talk.first.anchor))].join(",");
-  // Where each commented block stands, as the canvas changes under them.
-  useEffect(() => {
-    const page = box.current;
-    if (!page || !anchors) return setPlaces({});
-    const look = () => {
-      const from = page.getBoundingClientRect().top - page.scrollTop;
-      const next: Record<string, number> = {};
-      for (const anchor of anchors.split(",")) {
-        const block = page.querySelector(`[data-id="${CSS.escape(anchor)}"]`);
-        if (block) next[anchor] = block.getBoundingClientRect().top - from;
-      }
-      setPlaces(next);
-    };
-    look();
-    const sized = new ResizeObserver(look);
-    sized.observe(editor.view.dom);
-    editor.on("update", look);
-    return () => {
-      sized.disconnect();
-      editor.off("update", look);
-    };
-  }, [editor, box, anchors]);
-  // The words commented on, and those a comment is being written on.
-  const { talking } = props;
-  const said: Said[] = open.map((talk) => ({ anchor: talk.first.anchor!, quote: talk.first.quote ?? "", talk: talk.first.id }));
-  if (talking && typeof talking === "object" && "anchor" in talking) said.push({ anchor: talking.anchor, quote: talking.quote, talk: "" });
-  const saying = JSON.stringify(said);
-  useEffect(() => {
-    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(saidKey, JSON.parse(saying)).setMeta("addToHistory", false));
-  }, [editor, saying]);
-  const opening = useRef(props.onOpen);
-  opening.current = props.onOpen;
-  useEffect(() => {
-    const page = box.current;
-    const press = (event: MouseEvent) => {
-      const talk = (event.target as HTMLElement).closest<HTMLElement>("[data-talk]")?.dataset.talk;
-      if (talk && window.getSelection()?.isCollapsed) opening.current({ talk });
-    };
-    page?.addEventListener("click", press);
-    return () => page?.removeEventListener("click", press);
-  }, [box]);
-  const at = (anchor: string) => open.filter((talk) => talk.first.anchor === anchor);
-  return (
-    <>
-      {Object.entries(places).map(([anchor, top]) => {
-        const here = at(anchor);
-        const count = here.reduce((sum, talk) => sum + 1 + talk.replies.length, 0);
-        return (
-          <button key={anchor} type="button" className="m-canvas-talk" style={{ top }} aria-label={t("commentCount", { count })} title={t("commentCount", { count })} onClick={() => props.onOpen(here.length === 1 ? { talk: here[0]!.first.id } : "all")}>
-            <I.Thread size={16} /> {count}
-          </button>
-        );
-      })}
-      {over?.id && !(over.id in places) && (
-        <button type="button" className="m-canvas-talk" style={{ top: over.top }} aria-label={t("addComment")} title={t("addComment")} onClick={() => props.onOpen({ anchor: over.id, quote: over.words })}><I.Thread size={16} /></button>
-      )}
-    </>
-  );
-}
 
 export function TalksPane(props: {
   t: Words;

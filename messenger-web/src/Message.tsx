@@ -1,43 +1,47 @@
 // One message as Slack shows it: its sender and time, its words, files, link
 // previews, reactions and replies under it, the tools that come over it, and
 // editing it in place.
-import { useContext, useState, type KeyboardEvent } from "react";
+import { copyText } from "@leafen/shared-web/copyText";
+import { memo, useContext, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { emojiChar, emojiTitle, useEmojiNames } from "./emoji";
 import { Composer } from "./Composer";
-import { EmojiFace } from "./EmojiFace";
+import { EmojiFace, useOwnEmoji } from "./EmojiFace";
 import { FailedLine } from "./FailedLine";
 import { drawn } from "./kit/model";
-import { MessageKit, type Card } from "./kit/MessageKit";
+import type { Card } from "./kit/MessageKit";
 import { KitPlaceContext } from "./kit/screen";
-import { SharedCard } from "./Forward";
-import { givenIn } from "./givenLinks";
-import { GivenCards } from "./GivenCards";
-import { LinkCards, type Preview } from "./LinkPreview";
-import { linksIn } from "./serviceLinks";
-import { ServiceLinkCards } from "./ServiceLinkCards";
-import { MessageFiles, type ShownFile } from "./MessageFiles";
+import type { Preview } from "./LinkPreview";
+import type { MessageActions } from "./messageActionsType";
+import type { ShownFile } from "./MessageFiles";
+import { ARRIVED, MessageParts, NoMoreArrivals } from "./MessageParts";
+import { useMessageName } from "./messageReading";
 import * as I from "./icons";
-import { Tools } from "./MessageTools";
+import { letterKey } from "./keyboardLayout";
+import { broadcast } from "./liveBus";
+import { plainLines } from "./mrkdwn";
+import { focusThread, Tools } from "./MessageTools";
 import { richBlocks } from "./richtext";
-import { fromNow, spanWords } from "./useTodos";
+import { TodoDue } from "./TodoDue";
 import type { Room } from "./huddle/call";
-import { HuddleLine } from "./huddle/HuddleBits";
+import { HuddleInThreadLine, HuddleLine, HuddleReply } from "./huddle/HuddleBits";
+import { LeftLine } from "./LeftLine";
 import type { Assisted } from "./kit/Talk";
-import { MessageButtons } from "./MessageButtons";
 import { AlsoSent, RepliedTo } from "./Broadcast";
+import { jumboText } from "./jumboText";
 import { MrkdwnText, RichBlocks } from "./MessageText";
+import { Picture } from "./OutsidePicture";
 import { useHold } from "./phone";
 import { ExternalMark, StatusEmoji } from "./Presence";
 import { Avatar } from "./ui";
 import { serviceIconUrl } from "@leafen/shared-web/serviceIcons";
 import { PeopleContext } from "./usePeople";
 import type { ReminderNote } from "./remind";
+import { withoutOrigin, type CodeChannel } from "./codeChannels";
 import { ScreenBoundary } from "./ScreenBoundary";
-import { WorkObjectCard } from "./WorkObject";
 import type { Words } from "./words";
-import { clockShape, useMyPref } from "./myPrefs";
-import { useHiddenPeople } from "./hidePeople";
+import { clockShape, useDrawnBy, useMyPref } from "./myPrefs";
+import { HiddenFace, useCovered } from "./hidePeople";
 
 // Slackbot's line with buttons (a request to invite someone, to an administrator).
 const hasButtons = (blocks: unknown) => Array.isArray(blocks) && blocks.some((block) => (block as { type?: string })?.type === "actions");
@@ -45,6 +49,14 @@ const hasButtons = (blocks: unknown) => Array.isArray(blocks) && blocks.some((bl
 export type ShownReaction = { name: string; users: string[]; count: number };
 export type ShownMessage = {
   ts: string;
+  // The ID its sender's screen gave it, and whether it is still on its way
+  // to the server (outgoing.ts): nothing can be done to it yet.
+  client?: string;
+  sending?: boolean;
+  // One an earlier page left on its way (leftSends.ts): it waits to go, or
+  // wasn't sent, and why the server didn't take it.
+  left?: "waits" | "not";
+  refused?: string;
   user: string;
   name: string;
   text: string;
@@ -71,6 +83,8 @@ export type ShownMessage = {
   replyCount?: number;
   replyUsers?: string[];
   latestReply?: string;
+  // The message that began its thread, of a reply also sent to the conversation.
+  root?: ShownMessage;
   inviter?: string;
   // A canvas tab's update line: the canvas, its title then, who updated it.
   canvas?: string;
@@ -88,12 +102,17 @@ export type ShownMessage = {
   // The huddle it stands for.
   room?: Room;
   // What it forwards: the original, as it was when forwarded.
+  // The code channels made from it (CodeChannelCard.tsx).
+  codeChannels?: CodeChannel[];
   // Its links' previews (Slack's unfurl attachments).
   previews?: Preview[];
   // Its files (Slack's file objects).
   files?: ShownFile[];
   shared?: SharedOriginal;
+  // Someone's contact it shares (ContactCard.tsx).
+  contact?: SharedContact;
 };
+export type SharedContact = { id?: string; name: string; org: string };
 export type SharedOriginal = {
   channelID: string;
   channelName?: string;
@@ -108,43 +127,9 @@ export type SharedOriginal = {
   carried?: SharedOriginal;
 };
 
-export type MessageActions = {
-  me: string;
-  onReact: (ts: string, emoji: string, add: boolean) => void;
-  onThread?: (ts: string) => void;
-  // What went wrong (null when it went), the edit box kept open when it did.
-  onEdit: (ts: string, text: string, blocks?: string) => Promise<string | null> | void;
-  onDelete: (ts: string) => void;
-  // A button of a bot's message pressed, by what it carries.
-  onPress?: (ts: string, value: string) => Promise<void>;
-  onPin: (ts: string, pin: boolean) => void;
-  // A message's open to-do; a reminder set on it (null: done); the to-dos.
-  todoAt?: (ts: string) => { due?: number } | undefined;
-  onRemind?: (ts: string, due: Date | null | undefined) => void;
-  onOpenTodos?: () => void;
-  onSave: (ts: string, save: boolean) => void;
-  // Marking it unread, forwarding it elsewhere, and copying its link.
-  onMarkUnread?: (ts: string) => void;
-  onForward?: (message: ShownMessage) => void;
-  onCopyLink?: (ts: string) => void;
-  // A link's preview taken off the reader's own message.
-  onRemovePreview?: (ts: string, id: number, block: boolean) => void;
-  // Whether the reader left a draft in a message's thread.
-  threadDraftAt?: (ts: string) => boolean;
-};
+export type { MessageActions };
 
-// The emoji the messenger draws by name, the quick three first, as Slack's
-// message tools offer them; a name it lacks shows as :name:.
-/** A message of emoji alone, 1 to 23 of them (Slack's jumbo emoji). */
-function jumboText(text: string): boolean {
-  const codes = text.match(/:[a-z0-9_+'-]+(?:::skin-tone-[2-6])?:/g) ?? [];
-  const rest = text.replace(/:[a-z0-9_+'-]+(?:::skin-tone-[2-6])?:/g, "");
-  const faces = rest.match(/\p{Extended_Pictographic}(\u{FE0F}|\u{200D}\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu) ?? [];
-  const left = rest.replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}|[\u{1F3FB}-\u{1F3FF}]|\s/gu, "");
-  const count = codes.length + faces.length;
-  return left === "" && count >= 1 && count <= 23;
-}
-
+/** An emoji by its name, as its character; one the messenger lacks as :name:. */
 export function emojiOf(name: string): string {
   return emojiChar(name) ?? `:${name}:`;
 }
@@ -250,15 +235,24 @@ type MessageProps = {
   // the conversation it was also sent to (in the thread).
   root?: ShownMessage;
   alsoIn?: { channel: string; kind: "channel" | "dm" | "group" };
+  // Among the pinned messages alone: when it was sent, said whole; no pin's mark.
+  sent?: string;
 };
 
-/** A message, wherever it stands; one of a person the reader hid is covered
- * until they ask to see it, its writer never named. */
-export function Message(props: MessageProps) {
+// Whether nothing a message shows has changed.
+const same = (was: MessageProps, is: MessageProps) =>
+  (Object.keys({ ...was, ...is }) as (keyof MessageProps)[]).every((key) =>
+    key === "alsoIn" ? was.alsoIn?.channel === is.alsoIn?.channel && was.alsoIn?.kind === is.alsoIn?.kind : Object.is(was[key], is[key]),
+  );
+
+/** A message, wherever it stands, drawn again only as it changes; one of a
+ * person the reader hid is covered until they ask to see it, its writer
+ * never named. */
+export const Message = memo(function Message(props: MessageProps) {
   const { t, message, actions, names } = props;
-  const hidden = useHiddenPeople();
+  const covered = useCovered(actions.me);
   const [seen, setSeen] = useState(false);
-  if (!message.user || message.user === actions.me || !hidden.includes(message.user)) return <WholeMessage {...props} />;
+  if (!covered(message.user)) return <WholeMessage {...props} />;
   if (seen) return <WholeMessage {...props} unnamed message={{ ...message, name: t("hiddenPerson"), under: undefined }} names={{ ...names, [message.user]: t("hiddenPerson") }} />;
   return (
     <div className="m-message m-covered" role="listitem" tabIndex={-1} data-ts={message.ts}>
@@ -269,16 +263,21 @@ export function Message(props: MessageProps) {
       </div>
     </div>
   );
-}
+}, same);
 
 function WholeMessage(props: MessageProps) {
   const { t, language, message, follows, actions, names, highlighted } = props;
+  const covered = useCovered(actions.me);
   const [editing, setEditing] = useState(false);
   // An edit the server refused: what was written, back in the box, and why.
   const [refused, setRefused] = useState<{ text: string; blocks?: string; why: string } | null>(null);
   // What a key asked of the message's tools: its emoji picker or deleting.
-  const [asked, setAsked] = useState<"react" | "delete" | "remind" | "menu" | null>(null);
+  const [asked, setAsked] = useState<"react" | "delete" | "unpin" | "remind" | "menu" | null>(null);
   const held = useHold(() => setAsked("menu"));
+  // What its words and times are drawn by, where no part of it asks itself.
+  useDrawnBy();
+  useOwnEmoji();
+  useEmojiNames();
   const clock = new Intl.DateTimeFormat(language, clockShape());
   const at = when(message.ts);
   const tombstone = message.subtype === "tombstone";
@@ -297,7 +296,7 @@ function WholeMessage(props: MessageProps) {
   const channel = useContext(KitPlaceContext)?.channel ?? "";
   // Blocks beyond words stand whoever the message is by: an app may write as
   // the person who let it.
-  const kit = !workflow && !asks && (drawn(message.blocks) || Boolean(message.cards));
+  const kit = !workflow && !asks && (drawn(withoutOrigin(message.blocks)) || Boolean(message.cards));
   const body = editing ? (
     <Editor
       t={t}
@@ -324,52 +323,34 @@ function WholeMessage(props: MessageProps) {
   ) : (
     <>
       {message.hidden && <div className="m-text m-tombstone">{t("hiddenByRule")}</div>}
-      {!message.hidden && (tombstone || (!(kit && drawn(message.blocks)) && (message.text.trim() || !(message.shared || message.files || kit)))) && (
+      {!message.hidden && (tombstone || (!(kit && drawn(withoutOrigin(message.blocks))) && (message.text.trim() || !(message.shared || message.files || kit)))) && (
         <div className={`m-text${tombstone ? " m-tombstone" : ""}${!tombstone && jumbo && jumboText(message.text) ? " m-jumbo" : ""}`}>
           {tombstone ? (
             t("deleted")
-          ) : richBlocks(message.blocks).length > 0 ? (
-            <RichBlocks blocks={richBlocks(message.blocks)} names={names} me={actions.me} />
           ) : (
-            <span className={message.subtype === "me_message" ? "m-me-message" : undefined}><MrkdwnText text={message.text} names={names} me={actions.me} /></span>
+            <ScreenBoundary t={t} card of={message}>
+              {richBlocks(message.blocks).length > 0 ? (
+                <RichBlocks blocks={richBlocks(message.blocks)} names={names} me={actions.me} />
+              ) : (
+                <span className={message.subtype === "me_message" ? "m-me-message" : undefined}><MrkdwnText text={message.text} names={names} me={actions.me} /></span>
+              )}
+              {message.subtype === ARRIVED && <NoMoreArrivals t={t} />}
+            </ScreenBoundary>
           )}
           {message.edited && !tombstone && <span className="m-edited"> {t("edited")}</span>}
         </div>
       )}
-      {kit && !tombstone && (
-        <ScreenBoundary t={t} card>
-          <MessageKit
-            channel={channel}
-            ts={message.ts}
-            ephemeral={message.ephemeral}
-            blocks={drawn(message.blocks) ? message.blocks : undefined}
-            cards={message.cards}
-            language={language}
-          />
-        </ScreenBoundary>
+      {!tombstone && (
+        <MessageParts t={t} language={language} message={message} names={names} actions={actions} channel={channel} sender={who} at={at}
+          kit={kit} buttons={Boolean(workflow || asks)} />
       )}
-      {(workflow || asks) && !tombstone && <MessageButtons blocks={message.blocks} names={names} me={actions.me} onPress={actions.onPress && ((value) => actions.onPress!(message.ts, value))} />}
-      {message.shared && !tombstone && <ScreenBoundary t={t} card><SharedCard t={t} language={language} shared={message.shared} names={names} me={actions.me} /></ScreenBoundary>}
-      {message.files && !tombstone && <MessageFiles t={t} language={language} files={message.files} me={actions.me} sender={who} at={at} />}
-      {!tombstone && <GivenCards t={t} language={language} given={givenIn(linksIn(message.text, message.blocks))} names={names} me={actions.me} />}
-      {!tombstone && <ServiceLinkCards t={t} text={message.text} blocks={message.blocks} />}
-      {message.previews?.filter((one) => one.entity).map((one) => (
-        <ScreenBoundary key={one.id} t={t} card>
-          <WorkObjectCard t={t} place={{ channel, ts: message.ts, url: one.url, entity: one.entity!, app: one.app }} />
-        </ScreenBoundary>
-      ))}
-      {message.previews && !tombstone && (
-        <ScreenBoundary t={t} card>
-          <LinkCards t={t} previews={message.previews.filter((one) => !one.entity)} mine={message.user === actions.me} me={actions.me}
-            onRemove={(id, block) => actions.onRemovePreview?.(message.ts, id, block)} />
-        </ScreenBoundary>
-      )}
+      <LeftLine t={t} message={message} actions={actions} />
       <Reactions t={t} message={message} actions={actions} onMore={() => setAsked("react")} />
       {(message.replyCount ?? 0) > 0 && actions.onThread && (
         <button type="button" className="m-thread-link" onClick={() => actions.onThread?.(message.ts)}>
-          {(message.replyUsers ?? []).slice(0, 5).map((user) => (
-            <Avatar key={user} name={names[user] ?? user} size={24} id={user} />
-          ))}
+          {/* One the reader hid among them stands as one hidden, as Slack's. */}
+          {(message.replyUsers ?? []).slice(0, 5).map((user) => (covered(user) ? <HiddenFace key={user} size={24} />
+            : <Avatar key={user} name={names[user] ?? user} size={24} id={user} />))}
           <span className="m-thread-count">
             {actions.threadDraftAt?.(message.ts)
               ? t("repliesWithDraft", { count: message.replyCount ?? 0 })
@@ -381,41 +362,48 @@ function WholeMessage(props: MessageProps) {
       )}
     </>
   );
-  const tools = !editing && !tombstone && !message.ephemeral && (
+  const tools = !editing && !tombstone && !message.ephemeral && !message.sending && (
     <Tools t={t} language={language} message={message} actions={actions} onEdit={() => setEditing(true)} asked={asked} onAsked={() => setAsked(null)} />
   );
   const todo = actions.todoAt?.(message.ts);
+  // A thread's first message of a person the reader hid isn't said over a reply to it.
+  const saidRoot = covered(props.root?.user) ? undefined : props.root;
+  const [name, focusing] = useMessageName(message, { t, language, names, who, me: actions.me, draft: actions.threadDraftAt?.(message.ts), todo: Boolean(todo), root: saidRoot });
   const className = `m-message${follows && !message.pinnedBy && !message.saved && !todo ? " m-follow" : ""}${editing ? " m-editing" : ""}${
-    highlighted || message.pinnedBy ? " m-highlight" : ""
-  }${message.saved || todo ? " m-saved" : ""}`;
+    highlighted || (message.pinnedBy && !props.sent) ? " m-highlight" : ""
+  }${message.saved || todo ? " m-saved" : ""}${message.left ? " m-left" : ""}`;
   const marker = message.ephemeral ? (
     <div className="m-marker"><I.Eye size={12} /> {t("onlyYouSee")}</div>
   ) : todo ? (
     <div className="m-marker m-marker-saved">
       <I.CheckCircle size={12} />{" "}
-      {todo.due
-        ? (todo.due * 1000 < Date.now() ? t("todoOverdue", { when: fromNow(language, todo.due), span: spanWords(language, todo.due) }) : t("todoDue", { when: fromNow(language, todo.due) }))
-        : t("todoNoDue")}{" "}
+      {todo.due ? <TodoDue t={t} language={language} due={todo.due} /> : t("todoNoDue")}{" "}
       · <button type="button" className="m-marker-link" onClick={actions.onOpenTodos}>{t("viewTodos")}</button>
     </div>
   ) : message.saved ? (
     <div className="m-marker m-marker-saved">
-      <I.Bookmark size={12} /> {t("savedForLater")} · <span className="m-marker-link">{t("viewSaved")}</span>
+      <I.Bookmark size={12} /> {t("savedForLater")} · <button type="button" className="m-marker-link" onClick={() => broadcast({ type: "open_saved" })}>{t("viewSaved")}</button>
     </div>
-  ) : message.pinnedBy ? (
+  ) : message.pinnedBy && !props.sent ? (
     <div className="m-marker m-marker-pin">
       📌 {message.pinnedBy === actions.me ? t("pinnedByYou") : t("pinnedBy", { name: names[message.pinnedBy] ?? message.pinnedBy })}
     </div>
   ) : null;
   if (message.subtype === "huddle_thread" && message.room)
     return <HuddleLine t={t} room={message.room} channel={message.room.channels[0] ?? ""} me={actions.me} names={names} when={clock.format(at)} />;
+  // One begun in a thread: in a thread its reply, elsewhere its conversation's line.
+  if (message.subtype === "thread_broadcast" && message.room)
+    return actions.onThread ? (
+      <HuddleInThreadLine t={t} room={message.room} root={props.root ?? message.root} names={names} me={actions.me} when={clock.format(at)} ts={message.ts}
+        onOpen={() => actions.onThread?.(message.thread ?? "")} />
+    ) : <HuddleReply t={t} room={message.room} me={actions.me} names={names} when={clock.format(at)} ts={message.ts} also={props.alsoIn} />;
   // A message with the focus, as Slack's: ↑↓ to the one before or after,
   // E edit, Delete delete (one's own), R react, T or → its thread, P pin,
-  // A to-do, ⇧⌘S save.
+  // A to-do, ⇧⌘S save, ⌘C copy its words.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || tombstone) return;
+    if (event.target !== event.currentTarget || tombstone || message.sending) return;
     const mine = message.user === actions.me;
-    const key = event.key.toLowerCase();
+    const key = letterKey(event);
     const run = (action: () => void) => {
       event.preventDefault();
       action();
@@ -426,21 +414,31 @@ function WholeMessage(props: MessageProps) {
         all[all.indexOf(event.currentTarget) + (event.key === "ArrowUp" ? -1 : 1)]?.focus();
       });
     } else if (event.metaKey && event.shiftKey && key === "s") run(() => actions.onSave(message.ts, !message.saved));
+    // Its words copied where nothing on the screen is chosen to be.
+    else if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && key === "c" && message.text && window.getSelection()?.isCollapsed !== false)
+      run(() => void copyText(plainLines(message.text, names)));
     else if (event.metaKey || event.ctrlKey || event.altKey) return;
     else if (key === "e" && mine) run(() => setEditing(true));
     else if ((event.key === "Delete" || event.key === "Backspace") && mine) run(() => setAsked("delete"));
     else if (key === "r") run(() => setAsked("react"));
-    else if ((key === "t" || event.key === "ArrowRight") && actions.onThread) run(() => actions.onThread?.(message.ts));
-    else if (key === "p") run(() => actions.onPin(message.ts, !message.pinnedBy));
+    else if ((key === "t" || event.key === "ArrowRight") && actions.onThread) run(() => (actions.onThread?.(message.ts), focusThread(message.ts)));
+    else if (key === "p") run(() => (message.pinnedBy ? setAsked("unpin") : actions.onPin(message.ts, true)));
     else if (key === "l" && actions.onCopyLink) run(() => actions.onCopyLink?.(message.ts));
     else if (key === "u" && actions.onMarkUnread) run(() => actions.onMarkUnread?.(message.ts));
     else if (key === "f" && actions.onForward) run(() => actions.onForward?.(message));
     else if (key === "m" && actions.onRemind) run(() => setAsked("remind"));
     else if (key === "a" && actions.onRemind) run(() => actions.onRemind?.(message.ts, actions.todoAt?.(message.ts) ? null : undefined));
   };
+  const root = { className, role: "listitem", tabIndex: -1, "data-ts": message.ts, "data-mine": message.user === actions.me || undefined, "aria-label": name, ...focusing, onKeyDown, ...(tools ? held : {}),
+    // ⌥ and a press: unread from it on, as U.
+    onClick: (event: MouseEvent<HTMLDivElement>) => {
+      if (!event.altKey || !tools || !actions.onMarkUnread || (event.target as HTMLElement).closest("a, button, input, [contenteditable]")) return;
+      event.preventDefault();
+      actions.onMarkUnread(message.ts);
+    } };
   if (follows && !marker) {
     return (
-      <div className={className} role="listitem" tabIndex={-1} data-ts={message.ts} data-mine={message.user === actions.me || undefined} onKeyDown={onKeyDown} {...(tools ? held : {})}>
+      <div {...root}>
         <span className="m-follow-time">{clock.format(at).replace(/^\D+\s?/, "")}</span>
         <div>{body}</div>
         {tools}
@@ -448,16 +446,17 @@ function WholeMessage(props: MessageProps) {
     );
   }
   return (
-    <div className={className} role="listitem" tabIndex={-1} data-ts={message.ts} data-mine={message.user === actions.me || undefined} onKeyDown={onKeyDown} {...(tools ? held : {})}>
+    <div {...root}>
+      {broadcastReply && props.alsoIn && <AlsoSent t={t} {...props.alsoIn} ts={message.ts} />}
       {marker && <div className="m-marker-row">{marker}</div>}
       {message.under?.emoji ? (
         <span className="m-avatar m-kit-under" aria-hidden="true"><EmojiFace name={message.under.emoji} /></span>
       ) : message.under?.image ? (
-        <img className="m-avatar m-kit-under" src={message.under.image} alt="" />
+        <Picture className="m-avatar m-kit-under" address={message.under.image} alt="" />
       ) : slackbot ? (
         <img className="m-avatar m-app-avatar" src={serviceIconUrl("messenger", 72)} width={36} height={36} alt="" />
       ) : (
-        <Avatar name={who} size={36} id={props.unnamed ? undefined : message.user} />
+        <Avatar name={who} size={36} id={props.unnamed ? undefined : message.user} menu={!message.bot} />
       )}
       <div>
         {tombstone ? <span className="m-sender" /> : <SenderName id={message.bot || props.unnamed ? undefined : message.user} who={who} />}
@@ -467,11 +466,10 @@ function WholeMessage(props: MessageProps) {
         )}
         {!tombstone && <ExternalMark t={t} id={message.user} />}
         {!tombstone && !props.unnamed && <StatusEmoji t={t} language={language} id={message.user} />}
-        <span className="m-time">{clock.format(at)}</span>
+        <span className="m-time">{props.sent ?? clock.format(at)}</span>
         {message.via && <span className="m-time">{t("sentVia", { app: message.via })}</span>}
         {broadcastReply && actions.onThread && <RepliedTo t={t} root={props.root} names={names} me={actions.me} onOpen={() => actions.onThread?.(message.thread ?? "")} />}
         {body}
-        {broadcastReply && props.alsoIn && <AlsoSent t={t} {...props.alsoIn} ts={message.ts} />}
       </div>
       {tools}
     </div>
@@ -485,7 +483,7 @@ function SenderName({ id, who }: { id?: string; who: string }) {
   return (
     <button
       type="button"
-      className="m-sender m-sender-button"
+      className="m-sender m-sender-button" data-person={id}
       onClick={() => people.open?.(id)}
       onMouseEnter={(event) => people.hover?.(id, event.currentTarget.getBoundingClientRect())}
       onMouseLeave={() => people.hover?.(null)}

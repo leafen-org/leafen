@@ -3,6 +3,8 @@ package app
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -26,10 +28,12 @@ import (
 // property had before it reads by those.
 
 // databasePropertyConversionStored is the value a conversion reads a cell
-// from: the type it was written as, its settings then, and nil for none.
+// from: the type it was written as, its settings then, and nil for none, with
+// what its text is made of (database_property_conversion_mentions.go).
 type databasePropertyConversionStored struct {
 	valueType string
 	value     json.RawMessage
+	spans     json.RawMessage
 	config    map[string]any
 }
 
@@ -42,6 +46,7 @@ type databasePropertyConversionKept struct {
 	Type         string         `db:"value_type"`
 	Value        string         `db:"value"`
 	Produced     sql.NullString `db:"produced"`
+	Spans        string         `db:"spans"`
 }
 
 // databasePropertyConversionPast is one of the conversions a conversion
@@ -52,8 +57,11 @@ type databasePropertyConversionPast struct {
 	config     map[string]any
 	next       map[string]any
 	inPlace    bool
-	kept       map[string]databasePropertyConversionKept
-	rules      *databasePropertyConversion
+	// alike marks one between text and a URL, an email or a phone, which left
+	// a cell it kept nothing of as it was.
+	alike bool
+	kept  map[string]databasePropertyConversionKept
+	rules *databasePropertyConversion
 }
 
 // databasePropertyConversionHistory is what a conversion reads its cells by:
@@ -69,7 +77,7 @@ type databasePropertyConversionHistory struct {
 
 // loadDatabasePropertyConversionHistory follows a conversion back through the
 // conversions that took the property to its source type, each finished and
-// still kept. A change by hand to a relation reads its own cells alone.
+// still kept.
 func loadDatabasePropertyConversionHistory(
 	app core.App, conversion storedDatabasePropertyConversion,
 ) (databasePropertyConversionHistory, error) {
@@ -77,9 +85,6 @@ func loadDatabasePropertyConversionHistory(
 	history := databasePropertyConversionHistory{own: map[string]any{}, names: names, namesFailed: namesFailed}
 	if json.Unmarshal([]byte(conversion.FromConfig), &history.own) != nil {
 		return history, errNotionDatabaseRowPageProjectionInvalid
-	}
-	if conversion.ToType == graphValueTypeRelation && !conversion.RestoreOf.Valid {
-		return history, nil
 	}
 	rows := []struct {
 		storedDatabasePropertyConversion
@@ -107,7 +112,8 @@ func loadDatabasePropertyConversionHistory(
 		}
 		history.past = append(history.past, databasePropertyConversionPast{
 			conversion: row.storedDatabasePropertyConversion, config: config, next: next,
-			inPlace: graphValueTypesShareRepresentation(row.FromType, row.ToType),
+			inPlace: graphValueTypesShareRepresentation(row.FromType, row.ToType) && !databasePropertyTextAlike(row.FromType, row.ToType),
+			alike:   databasePropertyTextAlike(row.FromType, row.ToType),
 		})
 		expect, next = row.FromType, config
 	}
@@ -179,7 +185,7 @@ func (history *databasePropertyConversionHistory) readKept(app core.App, rowIDs 
 		return err
 	}
 	kept := []databasePropertyConversionKept{}
-	if err := app.DB().NewQuery(`SELECT [[conversion_id]],[[row_id]],[[value_type]],[[value]],[[produced]]
+	if err := app.DB().NewQuery(`SELECT [[conversion_id]],[[row_id]],[[value_type]],[[value]],[[produced]],[[spans]]
 		FROM {{leafen_database_property_conversion_cells}}
 		WHERE [[conversion_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 			AND [[row_id]] IN (SELECT [[value]] FROM json_each({:rows}))`,
@@ -200,49 +206,74 @@ func (history *databasePropertyConversionHistory) readKept(app core.App, rowIDs 
 }
 
 // emptyRows lists rows with no value now that a conversion before kept a
-// value of and this one has not read yet.
+// value of and this one has not read yet: the first limit of them, in their
+// order, after the row after and, when upTo is given, up to it. Each
+// conversion's kept cells are read in their rows' order from there, so a turn
+// reads no further than the rows it takes.
 func (history databasePropertyConversionHistory) emptyRows(
-	app core.App, conversion storedDatabasePropertyConversion, limit int,
+	app core.App, conversion storedDatabasePropertyConversion, after, upTo string, limit int,
 ) ([]databasePropertyConversionCell, error) {
 	ids := history.converted()
 	if len(ids) == 0 || limit <= 0 {
 		return nil, nil
 	}
-	encoded, err := json.Marshal(ids)
-	if err != nil {
-		return nil, err
+	bounded := ""
+	if upTo != "" {
+		bounded = ` AND [[cells]].[[row_id]]<={:upTo}`
 	}
-	cells := []databasePropertyConversionCell{}
-	err = app.DB().NewQuery(`SELECT DISTINCT [[cells]].[[row_id]] AS [[row_id]]
-		FROM {{leafen_database_property_conversion_cells}} AS [[cells]]
-		JOIN {{leafen_database_rows}} AS [[rows]] ON [[rows]].[[id]]=[[cells]].[[row_id]]
-			AND [[rows]].[[owner]]={:owner} AND [[rows]].[[page_id]]={:pageId}
-		WHERE [[cells]].[[conversion_id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[cells]].[[value_type]]!=''
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_row_values}} AS [[values]]
-				WHERE [[values]].[[row_id]]=[[cells]].[[row_id]] AND [[values]].[[property_id]]={:propertyId})
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_property_conversion_cells}} AS [[read]]
-				WHERE [[read]].[[conversion_id]]={:id} AND [[read]].[[row_id]]=[[cells]].[[row_id]])
-		ORDER BY [[cells]].[[row_id]] LIMIT {:limit}`,
-	).Bind(dbx.Params{
-		"ids": string(encoded), "owner": conversion.Owner, "pageId": conversion.PageID,
-		"propertyId": conversion.PropertyID, "id": conversion.ID, "limit": limit,
-	}).All(&cells)
-	return cells, err
+	cells, found := []databasePropertyConversionCell{}, map[string]bool{}
+	for _, past := range ids {
+		read := []databasePropertyConversionCell{}
+		if err := app.DB().NewQuery(`SELECT [[cells]].[[row_id]] AS [[row_id]]
+			FROM {{leafen_database_property_conversion_cells}} AS [[cells]]
+			JOIN {{leafen_database_rows}} AS [[rows]] ON [[rows]].[[id]]=[[cells]].[[row_id]]
+				AND [[rows]].[[owner]]={:owner} AND [[rows]].[[page_id]]={:pageId}
+			WHERE [[cells]].[[conversion_id]]={:past} AND [[cells]].[[row_id]]>{:after}` + bounded + `
+				AND [[cells]].[[value_type]]!=''
+				AND NOT EXISTS (SELECT 1 FROM {{leafen_database_row_values}} AS [[values]]
+					WHERE [[values]].[[row_id]]=[[cells]].[[row_id]] AND [[values]].[[property_id]]={:propertyId})
+				AND NOT EXISTS (SELECT 1 FROM {{leafen_database_property_conversion_cells}} AS [[read]]
+					WHERE [[read]].[[conversion_id]]={:id} AND [[read]].[[row_id]]=[[cells]].[[row_id]])
+			ORDER BY [[cells]].[[row_id]] LIMIT {:limit}`,
+		).Bind(dbx.Params{
+			"past": past, "after": after, "upTo": upTo, "owner": conversion.Owner, "pageId": conversion.PageID,
+			"propertyId": conversion.PropertyID, "id": conversion.ID, "limit": limit,
+		}).All(&read); err != nil {
+			return nil, err
+		}
+		for _, cell := range read {
+			if !found[cell.RowID] {
+				found[cell.RowID] = true
+				cells = append(cells, cell)
+			}
+		}
+	}
+	slices.SortFunc(cells, func(a, b databasePropertyConversionCell) int { return strings.Compare(a.RowID, b.RowID) })
+	return cells[:min(len(cells), limit)], nil
 }
 
-// storedValue is the value a cell holding current (nil for none) reads from:
+// storedValue is the value a cell holding current (nil for none), its text
+// made of spans, reads from:
 // walking back while each conversion before left the cell as it is now, the
-// value that conversion started from.
+// value that conversion started from. A relation and people are the last the
+// cell held: read again from the text they were once made from, they would be
+// what the cell names now, which is nothing once another type emptied it.
 func (history *databasePropertyConversionHistory) storedValue(
-	conversion storedDatabasePropertyConversion, rowID string, current json.RawMessage,
+	conversion storedDatabasePropertyConversion, rowID string, current, spans json.RawMessage,
 ) (databasePropertyConversionStored, error) {
-	stored := databasePropertyConversionStored{valueType: conversion.FromType, value: current, config: history.own}
+	stored := databasePropertyConversionStored{valueType: conversion.FromType, value: current, spans: spans, config: history.own}
 	for index := range history.past {
+		if stored.valueType == conversion.ToType && databasePropertyConversionMentioned(conversion.ToType) {
+			break
+		}
 		past := &history.past[index]
 		if past.inPlace {
 			continue
 		}
 		kept, found := past.kept[rowID]
+		if past.alike && !found {
+			continue
+		}
 		var before json.RawMessage
 		if found && kept.Type != "" {
 			if !graphValueTypesShareRepresentation(kept.Type, past.conversion.FromType) {
@@ -260,7 +291,12 @@ func (history *databasePropertyConversionHistory) storedValue(
 		if !databasePropertyConversionSameCell(stored.value, left) {
 			break
 		}
-		stored = databasePropertyConversionStored{valueType: past.conversion.FromType, value: before, config: past.config}
+		// A text cell under a URL is the text it was written as, bold and all.
+		valueType := past.conversion.FromType
+		if databasePropertyTextAlike(kept.Type, valueType) {
+			valueType = kept.Type
+		}
+		stored = databasePropertyConversionStored{valueType: valueType, value: before, spans: json.RawMessage(kept.Spans), config: past.config}
 	}
 	return stored, nil
 }
@@ -303,7 +339,13 @@ func planDatabasePropertyConversionStored(app core.App, turn databasePropertyCon
 		return turn, err
 	}
 	turn.ownConfig = history.own
-	if turn.refilled, err = history.emptyRows(app, turn.conversion, databasePropertyConversionCellsPerTurn); err != nil {
+	// Rows a conversion before kept a value of are read among this turn's
+	// cells: up to the last of them, or past it once they are the last.
+	upTo := ""
+	if len(turn.originals) == databasePropertyConversionCellsPerTurn {
+		upTo = turn.originals[len(turn.originals)-1].RowID
+	}
+	if turn.refilled, err = history.emptyRows(app, turn.conversion, turn.after, upTo, databasePropertyConversionCellsPerTurn); err != nil {
 		return turn, err
 	}
 	// A turn reads the first cells by their rows' ids of both, the rest
@@ -327,13 +369,16 @@ func planDatabasePropertyConversionStored(app core.App, turn databasePropertyCon
 	if err := history.readKept(app, rowIDs); err != nil {
 		return turn, err
 	}
+	if turn.conversion.ToType == graphValueTypeRelation {
+		turn.linked = history.linked(rowIDs)
+	}
 	turn.stored = make(map[string]databasePropertyConversionStored, len(cells))
 	for _, cell := range cells {
 		var current json.RawMessage
 		if cell.Value != "" {
 			current = json.RawMessage(cell.Value)
 		}
-		if turn.stored[cell.RowID], err = history.storedValue(turn.conversion, cell.RowID, current); err != nil {
+		if turn.stored[cell.RowID], err = history.storedValue(turn.conversion, cell.RowID, current, json.RawMessage(cell.Spans)); err != nil {
 			return turn, err
 		}
 	}

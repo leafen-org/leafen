@@ -1,0 +1,46 @@
+{
+  "tabs": "Tab",
+  "home": "Trang chủ",
+  "newTab": "Tab mới",
+  "allTabs": "Tất cả tab",
+  "find": "Tìm tab",
+  "noneFound": "Không có tab phù hợp",
+  "pin": "Ghim",
+  "unpin": "Bỏ ghim",
+  "duplicate": "Nhân bản",
+  "openOnWeb": "Mở trên web",
+  "close": "Đóng",
+  "closeOthers": "Đóng tất cả tab khác",
+  "reopen": "Mở lại tab đã đóng",
+  "closeName": "Đóng {{name}}",
+  "menuOf": "Menu của tab {{name}}",
+  "pinnedName": "{{name}}, đã ghim",
+  "saving": "Đang lưu",
+  "unread_other": "{{count}} chưa đọc",
+  "offline": "Ngoại tuyến · Nội dung bạn viết nằm trên máy tính này",
+  "failed": "Không thể kết nối với máy chủ",
+  "again": "Thử lại",
+  "asks": {
+    "keep": "Vẫn để mở",
+    "call": {
+      "title": "Bạn đang trong cuộc gọi",
+      "detail": "Đóng tab sẽ kết thúc cuộc gọi.",
+      "close": "Kết thúc và đóng"
+    },
+    "upload": {
+      "title": "Tệp vẫn đang được tải lên",
+      "detail": "Phần còn lại sẽ không được tải lên.",
+      "close": "Dừng và đóng"
+    },
+    "unsaved": {
+      "title": "Có nội dung chưa được lưu",
+      "detail": "Nội dung sẽ bị mất nếu bạn đóng tab.",
+      "close": "Hủy và đóng"
+    },
+    "ending": {
+      "title": "Có nội dung chưa được lưu",
+      "detail": "Nội dung sẽ bị mất nếu bạn thoát ứng dụng.",
+      "close": "Hủy và thoát"
+    }
+  }
+}

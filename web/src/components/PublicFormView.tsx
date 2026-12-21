@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { CheckIcon, FormBlockIcon, FormSubmittedIcon } from "@/icons/leafen";
 "use client";
 
@@ -206,7 +207,7 @@ export function PublicFormView({
       .then((result) => {
         if (!current()) return;
         setReferenceTaskDatabase((known) => ({ ...known, [propertyId]: result.taskDatabase === true }));
-        setReferenceTarget((known) => ({ ...known, [propertyId]: { title: result.targetTitle ?? "", icon: result.targetIcon, iconType: result.targetIconType } }));
+        setReferenceTarget((known) => ({ ...known, [propertyId]: { title: titleWithClosedMentions(result.targetTitle ?? ""), icon: result.targetIcon, iconType: result.targetIconType } }));
         setReferenceOptions((current) => {
           const combined = append
             ? [...(current[propertyId] ?? []), ...result.options]

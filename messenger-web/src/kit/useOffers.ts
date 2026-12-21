@@ -12,6 +12,8 @@ export type AppLine = {
   id: string; name: string; description?: string; image?: string; bot_user?: string; is_installed?: boolean; can_manage?: boolean; home?: boolean; messages?: boolean;
   // An app one talks with: an agent, or one of the AI apps.
   agent?: unknown; assistant?: boolean;
+  // One that works in code channels: a person makes one of it from a message.
+  code_channels?: boolean;
 };
 export type Offers = {
   apps: AppLine[];

@@ -19,10 +19,10 @@ import { productErrorMessage } from "../../lib/productErrorPresentation";
 import { refreshRuntimeConfig } from "../../lib/runtimeConfigService";
 import { useNoticeFor } from "@/lib/useNoticeFor";
 import type { Session } from "../../types";
-import { AdministratorApps } from "./AdministratorApps";
-import type { AppsTab } from "./AdministratorAppsTabs";
+import { ManageApps, type ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import { AppPlatformMissingNotice } from "@/components/apps/AppPlatformMissing";
-import { useAppPlatformMissing } from "@/lib/appPlatformAvailability";
+import { useAppPlatformKnown, useAppPlatformMissing } from "@/lib/appPlatformAvailability";
+import { pushRoute } from "@/lib/router";
 import { AdministratorAuditLog } from "./AdministratorAuditLog";
 import { AdministratorRequestLog } from "./AdministratorRequestLog";
 import { AdministratorNetworkProxy } from "./AdministratorNetworkProxy";
@@ -33,11 +33,10 @@ import { AdministratorPlaceSearchSettings } from "./AdministratorPlaceSearchSett
 import { AdministratorMapSettings } from "./AdministratorMapSettings";
 import { mapFieldErrorOf, type MapFieldError } from "./administratorMapFieldErrors";
 import { AdministratorEmailSettings, type SmtpFieldError } from "./AdministratorEmailSettings";
-import { AdministratorSignInSettings, type ProviderField } from "./AdministratorSignInSettings";
+import { AdministratorSignInSettings, type EarlierOIDC, type ProviderField } from "./AdministratorSignInSettings";
 import { AdministratorUpdateSettings } from "./AdministratorUpdateSettings";
 import { AdministratorTunnel } from "./AdministratorTunnel";
 import { AdministratorUserManagement } from "./AdministratorUserManagement";
-import { AdministratorServices } from "./AdministratorServices";
 import { PersonSteps } from "./PersonSteps";
 import { mapDraft, placeSearchDraft, relayKept, settingsDraft } from "./administratorSettingsDraft";
 import styles from "./AdministratorSettingsPage.module.css";
@@ -47,32 +46,31 @@ import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle
 import { SettingsSaveBar } from "./SettingsSaveBar";
 import { authErrorCodes } from "@/authWire.generated";
 
-/** The server's sections of the settings window, for its administrators. */
-/** The server's apps, or on the App Store edition why it has none. */
-function ServerApps({ session, appInstall, appRow, appTab }: { session: Session; appInstall?: string; appRow?: string; appTab?: AppsTab }) {
-  const { t } = useTranslation("serverConsole");
+/** The server's apps ("앱 관리"), or the services alone on a build without the app platform, with why the App Store edition has none. */
+function ServerApps({ session, place, onPlace }: { session: Session; place: ManageAppsPlace; onPlace?(place: ManageAppsPlace): void }) {
   const missing = useAppPlatformMissing();
-  if (!missing) return <AdministratorApps session={session} appInstall={appInstall} appRow={appRow} appTab={appTab} />;
+  // Until the server has said, as it answers on nearly every build.
+  const platform = useAppPlatformKnown() !== false;
   return (
-    <section className={styles.section} aria-labelledby="administrator-apps-title" data-administrator-apps-missing>
-      <div id="administrator-apps-title" className={styles.sectionTitle}>{t("apps.title")}</div>
-      <AppPlatformMissingNotice missing={missing} />
+    <section className={styles.section} data-administrator-apps-missing={missing || undefined}>
+      <ManageApps session={session} place={place} platform={platform && missing === ""} open={pushRoute} onPlace={onPlace} />
+      {missing ? <AppPlatformMissingNotice missing={missing} /> : null}
     </section>
   );
 }
 
-export type AdministratorSettingsSection = "general" | "services" | "users" | "managed" | "apps" | "audit" | "email" | "providers" | "tunnel" | "map" | "updates" | "data" | "standby" | "restore";
+export type AdministratorSettingsSection = "general" | "users" | "managed" | "apps" | "audit" | "email" | "providers" | "tunnel" | "map" | "updates" | "data" | "standby" | "restore";
 
 export function AdministratorSettingsContent({
   section,
   session,
   initialSettings,
   onSettingsChange,
-  appInstall,
-  appRow,
-  appTab,
+  apps,
+  onAppsPlace,
   heldMove,
   onSelectSection,
+  onOpenConnections,
   onOpenOrganizationAudit,
   managed,
 }: {
@@ -80,16 +78,16 @@ export function AdministratorSettingsContent({
   session: Session;
   initialSettings: AdministratorSettings;
   onSettingsChange: (settings: AdministratorSettings) => void;
-  /** A catalog app whose review the app catalog opens ("catalog/app"). */
-  appInstall?: string;
-  /** An installed app whose row the app catalog opens at. */
-  appRow?: string;
-  /** The apps' tab the address names: Browse or Installed. */
-  appTab?: AppsTab;
+  /** Where "앱 관리" opens: a tab of it, an installed app's details, a catalog's plugin to review. */
+  apps?: ManageAppsPlace;
+  /** Another place of it was opened, for the address to name. */
+  onAppsPlace?: (place: ManageAppsPlace) => void;
   /** The move a notice opened the data section for ("" where it names none), said there when it no longer is stuck. */
   heldMove?: string;
   /** Goes to another of the server's pages: backups, its standby, restoring. */
   onSelectSection?: (section: AdministratorSettingsSection) => void;
+  /** Opens the server's SSO connections, where the page shows them. */
+  onOpenConnections?: () => void;
   /** Opens the organization's audit log, for one who reads it; null while that is read (AdministratorAuditLog). */
   onOpenOrganizationAudit?: (() => void) | null;
   /** The managed accounts, the organization module's, which the server management page draws. */
@@ -239,10 +237,8 @@ export function AdministratorSettingsContent({
         <AdministratorUserManagement key={`${session.user.id}:${stepsDone}`} session={session} />
       ) : section === "managed" ? (
         managed ?? null
-      ) : section === "services" ? (
-        <AdministratorServices key={session.user.id} session={session} />
       ) : section === "apps" ? (
-        <ServerApps key={`${session.user.id}:${stepsDone}`} session={session} appInstall={appInstall} appRow={appRow} appTab={appTab} />
+        <ServerApps key={`${session.user.id}:${stepsDone}`} session={session} place={apps ?? {}} onPlace={onAppsPlace} />
       ) : section === "audit" ? (
         <>
           <AdministratorAuditLog key={session.user.id} session={session} onOpenOrganizationAudit={onOpenOrganizationAudit} />
@@ -317,7 +313,8 @@ export function AdministratorSettingsContent({
           <AdministratorSignInSettings session={session} settings={settings} draft={draft} busy={busy}
             providerError={providerFieldError} issuerError={issuerError}
             onDraft={(change) => setDraft((current) => ({ ...current, ...change }))}
-            onGoogle={updateGoogle} onOIDC={updateOIDC} onProviderReturn={applyProviderReturn} />
+            onGoogle={updateGoogle} onOIDC={updateOIDC} onProviderReturn={applyProviderReturn}
+            onOpenConnections={onOpenConnections} />
         )}
         {/* It comes up when there is something to say or save; a refusal can start over from what's saved. */}
         {dirty || error || notice ? (
@@ -342,10 +339,11 @@ export function AdministratorSettingsContent({
     setProviderFieldError(null);
     setDraft((current) => current ? { ...current, providers: { ...current.providers, google: { ...current.providers.google, ...change } } } : current);
   }
-  function updateOIDC(change: Partial<AdministratorSettingsInput["providers"]["oidc"]>) {
+  function updateOIDC(change: Partial<EarlierOIDC>) {
     setProviderFieldError(null);
     if ("issuer" in change || "enabled" in change) setIssuerError("");
-    setDraft((current) => current ? { ...current, providers: { ...current.providers, oidc: { ...current.providers.oidc, ...change } } } : current);
+    setDraft((current) => current.providers.oidc
+      ? { ...current, providers: { ...current.providers, oidc: { ...current.providers.oidc, ...change } } } : current);
   }
 }
 
@@ -394,7 +392,7 @@ function cleanSettingsDraft(draft: AdministratorSettingsInput): AdministratorSet
     smtp: { ...draft.smtp, password: nullable(draft.smtp.password) },
     providers: {
       google: { ...draft.providers.google, clientSecret: nullable(draft.providers.google.clientSecret) },
-      oidc: { ...draft.providers.oidc, clientSecret: nullable(draft.providers.oidc.clientSecret) },
+      ...(draft.providers.oidc ? { oidc: { ...draft.providers.oidc, clientSecret: nullable(draft.providers.oidc.clientSecret) } } : {}),
     },
   };
 }

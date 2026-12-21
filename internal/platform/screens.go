@@ -60,8 +60,13 @@ var FrameRoutes = []string{screenFilesRoute, roomSocketRoute}
 // ticketLife is how long a ticket opens an app's files, at least.
 const ticketLife = 7 * 24 * time.Hour
 
-// noWebRTCFile is where Leafen's own script stands among an app's files.
-const noWebRTCFile = ".leafen/no-webrtc.js"
+// noWebRTCFile is where Leafen's own script stands among an app's files, and
+// firstFile where the part of it stands that runs in an app that keeps its
+// peer connections (realtime.webrtc).
+const (
+	noWebRTCFile = ".leafen/no-webrtc.js"
+	firstFile    = ".leafen/first.js"
+)
 
 // screenTypes are the types an app's files are served as, where a system's
 // own list may say otherwise (Windows keeps one anything may change).
@@ -200,14 +205,18 @@ func (service *Service) uiFile(response http.ResponseWriter, request *http.Reque
 	// another's would; the address, which only its person has, is what opens them.
 	webscreens.AnswerEveryOrigin(header)
 	if page {
-		header.Set("Content-Security-Policy", service.pageRules(request, app))
+		header.Set("Content-Security-Policy", service.pageRules(request, app, ticket))
 	} else {
 		header.Set("Content-Security-Policy", fileRules)
 	}
-	if file == noWebRTCFile {
+	if file == noWebRTCFile || file == firstFile {
 		// Leafen's own, never the package's file of that name.
 		header.Set("Cache-Control", "no-cache")
-		_, _ = response.Write(slices.Concat(appframe.NoWebRTC, appframe.EscapeOut))
+		own := slices.Concat(appframe.Look, appframe.EscapeOut, appframe.Drawn)
+		if file == noWebRTCFile {
+			own = slices.Concat(appframe.NoWebRTC, own)
+		}
+		_, _ = response.Write(own)
 		return
 	}
 	// A browser that ended while it wrote a file down answers with the part it
@@ -236,8 +245,12 @@ func (service *Service) uiFile(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	// Leafen's script takes peer connections away first, but from an app that declares them (realtime.webrtc).
-	if page && !app.manifest.keepsWebRTC() {
-		content = appframe.WithFirstScript(content, service.ticketFolder(slug, ticket)+noWebRTCFile)
+	if page {
+		first := noWebRTCFile
+		if app.manifest.keepsWebRTC() {
+			first = firstFile
+		}
+		content = appframe.WithFirstScript(content, service.ticketFolder(slug, ticket)+first)
 	}
 	// Parts of a file too: Safari plays no sound or film it can't ask for in parts.
 	http.ServeContent(response, request, "", time.Time{}, bytes.NewReader(content))

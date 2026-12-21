@@ -35,7 +35,7 @@ export function TrustRules({ data, notify }: ScreenProps) {
   const [trust, setTrust] = useState<Trust | null>(null);
   const [editing, setEditing] = useState<TrustRule | null>(null);
   const [turning, setTurning] = useState(false);
-  const [menu, setMenu] = useState<{ rule: TrustRule; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ rule: TrustRule; end: number; y: number } | null>(null);
   const load = useCallback(() => void trustApi.rules().then(setTrust, failed(notify)), []);
   useEffect(load, [load]);
   const run = (work: Promise<unknown>, said: string) => void work.then(() => (notify(said), load()), failed(notify));
@@ -73,7 +73,7 @@ export function TrustRules({ data, notify }: ScreenProps) {
                       <td className="ac-row-acts">
                         <button className="icon-button small" aria-haspopup="menu" aria-label={t("admin.moreFor", { name: nameOf(rule) })} onClick={(event) => {
                           const at = event.currentTarget.getBoundingClientRect();
-                          setMenu({ rule, x: at.right - 200, y: at.bottom });
+                          setMenu({ rule, end: at.right, y: at.bottom });
                         }}><Icon name="more" size={18} /></button>
                       </td>
                     </tr>
@@ -84,7 +84,7 @@ export function TrustRules({ data, notify }: ScreenProps) {
           )}
         </section>
       </div>
-      {menu && <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} label={t("admin.moreFor", { name: nameOf(menu.rule) })} items={[
+      {menu && <Menu end={menu.end} y={menu.y} onClose={() => setMenu(null)} label={t("admin.moreFor", { name: nameOf(menu.rule) })} items={[
         menu.rule.state === "ACTIVE"
           ? { label: t("dlp.turnOff"), icon: "pause", onSelect: () => run(trustApi.save({ ...menu.rule, state: "INACTIVE" }), t("dlp.turnedOff")) }
           : { label: t("dlp.turnOn"), icon: "play", onSelect: () => run(trustApi.save({ ...menu.rule, state: "ACTIVE" }), t("dlp.turnedOn")) },

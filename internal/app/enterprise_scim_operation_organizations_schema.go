@@ -81,20 +81,21 @@ func noteSCIMOperationOrganizations(ctx context.Context, app core.App, operation
 	return err
 }
 
-// tellSCIMOperationOrganizations tells the organizations a company group's
-// change noted (noteSCIMOperationOrganizations) that the group's list in use
-// changed, as its own row told them before — their settings read the group
-// again — and as a change of its people does (companyPeopleChanged): their
-// access is read again and the apps given to the group follow its people.
-// The notes go with it.
-func tellSCIMOperationOrganizations(ctx context.Context, app core.App, operationID string, now int64) error {
+// tellSCIMOperationOrganizations tells the organizations a change of the
+// company group noted (noteSCIMOperationOrganizations) that the group's list
+// in use changed, as its own row told them before — their settings read the
+// group again — and as a change of its people does (companyPeopleChanged):
+// their access is read again, the databases the group reaches follow, and the
+// apps given to the group follow its people. The notes go with it.
+func tellSCIMOperationOrganizations(ctx context.Context, app core.App, operationID, groupID string, now int64) error {
 	organizations := []string{}
 	if err := app.DB().NewQuery(`SELECT [[organization_id]] FROM {{leafen_scim_operation_organizations}}
 		WHERE [[operation_id]] = {:operationId} ORDER BY [[organization_id]]`).
 		Bind(dbx.Params{"operationId": operationID}).WithContext(ctx).Column(&organizations); err != nil {
 		return err
 	}
-	if err := companyGroupOrganizationsChanged(ctx, app, organizations, now); err != nil {
+	// The people of its new list are read a turn at a time, not here.
+	if err := companyGroupOrganizationsChanged(ctx, app, organizations, groupID, nil, now); err != nil {
 		return err
 	}
 	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_scim_operation_organizations}} WHERE [[operation_id]] = {:operationId}`).
@@ -103,9 +104,10 @@ func tellSCIMOperationOrganizations(ctx context.Context, app core.App, operation
 }
 
 // tellSCIMClearedOrganizations tells the organizations of the accounts a
-// turn of a company group's change takes off its old list that the group
-// changed, as tellSCIMOperationOrganizations tells those of the new list.
-func tellSCIMClearedOrganizations(ctx context.Context, app core.App, userIDs []string, now int64) error {
+// turn of a change of the company group takes off its old list that the
+// group changed, as tellSCIMOperationOrganizations tells those of the new
+// list.
+func tellSCIMClearedOrganizations(ctx context.Context, app core.App, groupID string, userIDs []string, now int64) error {
 	if len(userIDs) == 0 {
 		return nil
 	}
@@ -119,7 +121,7 @@ func tellSCIMClearedOrganizations(ctx context.Context, app core.App, userIDs []s
 		Bind(dbx.Params{"users": string(encoded)}).WithContext(ctx).Column(&organizations); err != nil {
 		return err
 	}
-	return companyGroupOrganizationsChanged(ctx, app, organizations, now)
+	return companyGroupOrganizationsChanged(ctx, app, organizations, groupID, userIDs, now)
 }
 
 // forgetSCIMOperationOrganizations drops what a change that won't be put in
@@ -130,13 +132,18 @@ func forgetSCIMOperationOrganizations(ctx context.Context, app core.App, operati
 	return err
 }
 
-func companyGroupOrganizationsChanged(ctx context.Context, app core.App, organizations []string, now int64) error {
+// companyGroupOrganizationsChanged tells the organizations of a change of
+// the company group's list, people the ones it moved where they are known.
+func companyGroupOrganizationsChanged(ctx context.Context, app core.App, organizations []string, groupID string, people []string, now int64) error {
 	for _, organizationID := range organizations {
 		if _, err := app.DB().NewQuery(`UPDATE {{leafen_organization_policy_state}} SET [[settings_revision]] = [[settings_revision]] + 1
 			WHERE [[organization_id]] = {:organizationId}`).Bind(dbx.Params{"organizationId": organizationID}).WithContext(ctx).Execute(); err != nil {
 			return err
 		}
 		if err := bumpOrganizationPolicyContext(ctx, app, organizationID, now); err != nil {
+			return err
+		}
+		if err := announceCompanyGroupsChange(app, organizationID, []string{groupID}, people); err != nil {
 			return err
 		}
 		appsChangedWithPeople(app, organizationID)

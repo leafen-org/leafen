@@ -252,6 +252,12 @@ func (lexer *pdfLexer) word() string {
 // literalString reads a string in parentheses, which nest, and its escapes.
 func (lexer *pdfLexer) literalString() string {
 	var text strings.Builder
+	// Past what the words keep, the string is read through, not kept.
+	keep := func(sign byte) {
+		if text.Len() < pdfStringMost {
+			text.WriteByte(sign)
+		}
+	}
 	depth := 1
 	for {
 		next, err := lexer.in.ReadByte()
@@ -272,15 +278,15 @@ func (lexer *pdfLexer) literalString() string {
 			}
 			switch escaped {
 			case 'n':
-				text.WriteByte('\n')
+				keep('\n')
 			case 'r':
-				text.WriteByte('\r')
+				keep('\r')
 			case 't':
-				text.WriteByte('\t')
+				keep('\t')
 			case 'b':
-				text.WriteByte('\b')
+				keep('\b')
 			case 'f':
-				text.WriteByte('\f')
+				keep('\f')
 			case '\r':
 				if after, err := lexer.in.Peek(1); err == nil && after[0] == '\n' {
 					_, _ = lexer.in.ReadByte()
@@ -296,17 +302,23 @@ func (lexer *pdfLexer) literalString() string {
 					_, _ = lexer.in.ReadByte()
 					value = value*8 + int(digit[0]-'0')
 				}
-				text.WriteByte(byte(value))
+				keep(byte(value))
 			default:
-				text.WriteByte(escaped)
+				keep(escaped)
 			}
 			continue
 		}
-		text.WriteByte(next)
+		keep(next)
 	}
 }
 
-// hexString reads a string of hex digits up to its closing bracket.
+// pdfStringMost is the most of one string kept: as much as the words a
+// file is read to keep can take (a run of 30 MB, kept whole, took a
+// reading 300 MiB).
+const pdfStringMost = 4 * MaxRunes
+
+// hexString reads a string of hex digits up to its closing bracket, keeping
+// at most pdfStringMost bytes of it.
 func (lexer *pdfLexer) hexString() string {
 	var digits strings.Builder
 	for {
@@ -314,7 +326,7 @@ func (lexer *pdfLexer) hexString() string {
 		if err != nil || next == '>' {
 			break
 		}
-		if strings.ContainsRune("0123456789abcdefABCDEF", rune(next)) {
+		if strings.ContainsRune("0123456789abcdefABCDEF", rune(next)) && digits.Len() < 2*pdfStringMost {
 			digits.WriteByte(next)
 		}
 	}

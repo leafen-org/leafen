@@ -98,6 +98,125 @@ func TestLeafenRewriteTextRunsV1_KeepsLengthsAndAnUnchangedUpdate(t *testing.T) 
 	}
 }
 
+// A formatted insert behind text the document held already says neither its
+// root in its update nor, once deleted, its characters in the document: the
+// root is still told, by the item the document deleted.
+func TestLeafenRewriteTextRunsV1_TellsTheRootOfAStringDeletedSince(t *testing.T) {
+	doc := crdt.New(crdt.WithClientID(1))
+	updates := collectUpdates(doc)
+	text := doc.GetText("body")
+	doc.Transact(func(txn *crdt.Transaction) { text.Insert(txn, 0, "see ", nil) })
+	doc.Transact(func(txn *crdt.Transaction) { text.Insert(txn, 4, "alice", crdt.Attributes{"mention": "u1"}) })
+	doc.Transact(func(txn *crdt.Transaction) { text.Delete(txn, 4, 5) })
+	inserted := (*updates)[1]
+	if !bytes.Contains(inserted, []byte("alice")) {
+		t.Fatal("the insert's update doesn't carry its characters")
+	}
+	seen := []crdt.TextRun{}
+	out, err := crdt.RewriteTextRunsV1(doc, inserted, func(run crdt.TextRun) (string, bool) {
+		seen = append(seen, run)
+		return strings.Repeat("*", len(run.Text)), true
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 1 || seen[0].Root != "body" || !reflect.DeepEqual(seen[0].Attributes, map[string]any{"mention": "u1"}) {
+		t.Fatalf("the deleted mention's run is %+v", seen)
+	}
+	if bytes.Contains(out, []byte("alice")) || !bytes.Contains(out, []byte("*****")) {
+		t.Fatal("the deleted mention's characters weren't rewritten")
+	}
+}
+
+// Text put right behind a mention of the same format, or into one, adds no
+// format to its update: the document's tells what it is, also before it holds
+// the text and once it has deleted it again, as long as the mention stands.
+func TestLeafenTextRunsV1_TellsTheFormattingTextWasPutInto(t *testing.T) {
+	for name, at := range map[string]int{"behind": 9, "inside": 6} {
+		doc := mentionDoc()
+		updates := collectUpdates(doc)
+		before := crdt.New()
+		applyTo(t, before, crdt.EncodeStateAsUpdateV1(doc, nil))
+		text := doc.GetText("body")
+		doc.Transact(func(txn *crdt.Transaction) { text.Insert(txn, at, "bob", crdt.Attributes{"mention": "u1"}) })
+		put := (*updates)[0]
+		if bytes.Contains(put, []byte("mention")) {
+			t.Fatalf("%s: the update carries the format itself", name)
+		}
+		read := func(doc *crdt.Doc) crdt.TextRun {
+			t.Helper()
+			runs, err := crdt.TextRunsV1(doc, put)
+			if err != nil || len(runs) != 1 {
+				t.Fatalf("%s: %+v %v", name, runs, err)
+			}
+			return runs[0]
+		}
+		want := crdt.TextRun{Root: "body", Attributes: map[string]any{"mention": "u1"}, Text: "bob"}
+		if run := read(doc); !reflect.DeepEqual(run, want) {
+			t.Fatalf("%s, held: %+v", name, run)
+		}
+		if run := read(before); !reflect.DeepEqual(run, want) {
+			t.Fatalf("%s, not held yet: %+v", name, run)
+		}
+		doc.Transact(func(txn *crdt.Transaction) { text.Delete(txn, at, 3) })
+		want.Deleted = true
+		if run := read(doc); !reflect.DeepEqual(run, want) {
+			t.Fatalf("%s, deleted since: %+v", name, run)
+		}
+	}
+}
+
+// A string the document split since is told a part at a time, each as it
+// stands, and only the parts rewritten change.
+func TestLeafenRewriteTextRunsV1_ReadsAStringInThePartsItStandsIn(t *testing.T) {
+	doc := crdt.New(crdt.WithClientID(1))
+	updates := collectUpdates(doc)
+	text := doc.GetText("body")
+	doc.Transact(func(txn *crdt.Transaction) { text.Insert(txn, 0, "see alice 😀 now", nil) })
+	doc.Transact(func(txn *crdt.Transaction) { text.Format(txn, 4, 5, crdt.Attributes{"mention": "u1"}) })
+	doc.Transact(func(txn *crdt.Transaction) { text.Delete(txn, 12, 4) })
+	seen := []crdt.TextRun{}
+	out, err := crdt.RewriteTextRunsV1(doc, (*updates)[0], func(run crdt.TextRun) (string, bool) {
+		seen = append(seen, run)
+		return strings.Repeat("*", len(run.Text)), run.Attributes["mention"] != nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 4 || seen[0].Text != "see " || seen[1].Text != "alice" || seen[2].Text != " 😀" || seen[3].Text != " now" ||
+		seen[1].Attributes["mention"] != "u1" || seen[2].Deleted || !seen[3].Deleted {
+		t.Fatalf("the string's parts are %+v", seen)
+	}
+	if !bytes.Contains(out, []byte("see ***** 😀 now")) {
+		t.Fatalf("the rewritten update reads %q", out)
+	}
+}
+
+func TestLeafenUpdateStandsAloneV1(t *testing.T) {
+	doc := mentionDoc()
+	updates := collectUpdates(doc)
+	if !crdt.UpdateStandsAloneV1(crdt.EncodeStateAsUpdateV1(doc, nil)) {
+		t.Fatal("a document's whole state doesn't stand alone")
+	}
+	// Another writer's first words, whose clock starts at nothing, in the text.
+	other := crdt.New(crdt.WithClientID(2))
+	applyTo(t, other, crdt.EncodeStateAsUpdateV1(doc, nil))
+	theirs := collectUpdates(other)
+	other.Transact(func(txn *crdt.Transaction) {
+		txn.GetText("body").Insert(txn, 9, "bob", crdt.Attributes{"mention": "u1"})
+	})
+	doc.Transact(func(txn *crdt.Transaction) { txn.GetText("body").Insert(txn, 9, "carol", nil) })
+	for name, update := range map[string][]byte{"another's first words": (*theirs)[0], "words further on": (*updates)[0], "no update": {}, "a cut one": crdt.EncodeStateAsUpdateV1(doc, nil)[:8]} {
+		if crdt.UpdateStandsAloneV1(update) {
+			t.Fatalf("%s stand alone", name)
+		}
+	}
+	applyTo(t, doc, (*theirs)[0])
+	if !crdt.UpdateStandsAloneV1(crdt.EncodeStateAsUpdateV1(doc, nil)) {
+		t.Fatal("the whole state of two writers doesn't stand alone")
+	}
+}
+
 func TestLeafenUpdateRootsV1_NamesTheRootsAnUpdateWrites(t *testing.T) {
 	doc := crdt.New(crdt.WithClientID(1))
 	updates := collectUpdates(doc)
@@ -332,5 +451,59 @@ func TestLeafenRewriteUpdateV1(t *testing.T) {
 	}
 	if !reflect.DeepEqual(reader.StateVector(), doc.StateVector()) {
 		t.Fatalf("state vector %v, not %v", reader.StateVector(), doc.StateVector())
+	}
+}
+
+func TestLeafenRewriteValuesV1(t *testing.T) {
+	doc := crdt.New(crdt.WithClientID(1))
+	m := doc.GetMap("m")
+	var updates [][]byte
+	doc.OnUpdate(func(update []byte, _ any) { updates = append(updates, append([]byte(nil), update...)) })
+	set := func(key string, value any) {
+		doc.Transact(func(txn *crdt.Transaction) { m.Set(txn, key, value) })
+	}
+	set("a", map[string]any{"title": "secret", "deep": []any{map[string]any{"title": "secret"}}})
+	set("b", map[string]any{"title": "open"})
+	// Put over an earlier value: the update says nothing of the map it is in.
+	set("a", map[string]any{"title": "secret", "again": true})
+	doc.Transact(func(txn *crdt.Transaction) {
+		txn.GetArray("l").Insert(txn, 0, []any{"x", map[string]any{"title": "secret"}, int64(3)})
+		txn.GetText("t").Insert(txn, 0, "secret", nil)
+	})
+	hide := func(value any) (any, bool) {
+		fields, ok := value.(map[string]any)
+		if !ok || fields["title"] != "secret" {
+			return nil, false
+		}
+		fields["title"] = "kept"
+		return fields, true
+	}
+	reader := crdt.New()
+	for index, update := range updates {
+		out, err := crdt.RewriteValuesV1(update, hide)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The one value that isn't changed leaves its update as it was.
+		if index == 1 && !bytes.Equal(out, update) {
+			t.Fatal("an update nothing changed in came back another")
+		}
+		applyTo(t, reader, out)
+	}
+	if got, _ := reader.GetMap("m").Get("a"); !reflect.DeepEqual(got, map[string]any{"title": "kept", "again": true}) {
+		t.Fatalf("a reads %#v", got)
+	}
+	if got := reader.GetArray("l").ToSlice(); !reflect.DeepEqual(got, []any{"x", map[string]any{"title": "kept"}, int64(3)}) {
+		t.Fatalf("the list reads %#v", got)
+	}
+	// A text's characters stay; the copy stands where the document does.
+	if text := reader.GetText("t").ToString(); text != "secret" {
+		t.Fatalf("the text reads %q", text)
+	}
+	if !reflect.DeepEqual(reader.StateVector(), doc.StateVector()) {
+		t.Fatalf("state vector %v, not %v", reader.StateVector(), doc.StateVector())
+	}
+	if _, err := crdt.RewriteValuesV1([]byte{1, 2}, hide); err == nil {
+		t.Fatal("an update cut short was taken")
 	}
 }

@@ -68,13 +68,13 @@ function pieceNames(piece: Pick<RowPathDatabase, "title" | "titleSpans" | "unnam
   return { title: piece.title, ...(piece.titleSpans ? { titleSpans: [...piece.titleSpans] } : {}) };
 }
 
-/** The inline database's piece: under the page holding it, over its pages. */
+/** The inline database's piece: under the page holding it, over its pages; its page locked, archived or in the trash is the page's own. */
 function databasePathPage(database: RowPathDatabase, row: DatabaseRowPageRow, workspaceId: string): Page {
   return {
     ...rowPathPage(row, "", workspaceId),
     ...pieceNames(database),
     id: inlineDatabasePieceId(database.blockId), parentId: row.containerPageId, kind: "database",
-    icon: database.icon.icon, iconType: database.icon.iconType, cover: "", isLocked: false, inTrash: false,
+    icon: database.icon.icon, iconType: database.icon.iconType, cover: "", isLocked: false, inTrash: false, archivedAt: undefined,
   };
 }
 
@@ -84,7 +84,7 @@ function sourcePathPage(source: RowPathSource, row: DatabaseRowPageRow, database
     ...rowPathPage(row, "", workspaceId),
     ...pieceNames(source),
     id: dataSourcePieceId(source.id), parentId: databasePieceId, kind: "database",
-    icon: source.icon.icon, iconType: source.icon.iconType, cover: "", isLocked: false, inTrash: false,
+    icon: source.icon.icon, iconType: source.icon.iconType, cover: "", isLocked: false, inTrash: false, archivedAt: undefined,
   };
 }
 
@@ -224,7 +224,7 @@ export function RowPagePath({ alone, currentOnly, database, empty, fallback, onR
   const alonePage = useMemo(() => alone ? {
     ...rowPathPage(row, alone.title, workspaceId), ...(alone.titleSpans ? { titleSpans: [...alone.titleSpans] } : {}),
     id: alone.blockId, parentId: row.id, kind: "database" as const, icon: alone.icon.icon, iconType: alone.icon.iconType,
-    cover: "", isLocked: false, inTrash: false,
+    cover: "", isLocked: false, inTrash: false, archivedAt: undefined,
   } : null, [alone, row, workspaceId]);
   const pathPages = useMemo(() => {
     const listed = pages && databasePage ? [...pages, databasePage, ...(sourcePage ? [sourcePage] : [])] : pages;

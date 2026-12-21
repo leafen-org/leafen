@@ -24,7 +24,7 @@ func (w *web) wholeFile(ctx context.Context, me caller, file store.File, people 
 	object["channels"], object["groups"], object["ims"] = where.channels, where.groups, where.ims
 	object["is_public"] = len(where.channels) > 0
 	object["user_team"] = me.workspace.ID
-	object["editable"] = file.Given()
+	object["editable"] = editableMode(file)
 	object["display_as_bot"] = false
 	object["username"] = ""
 	object["file_access"] = "visible"

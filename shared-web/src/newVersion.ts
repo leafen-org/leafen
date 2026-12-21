@@ -6,7 +6,8 @@
 //
 // Looked for at the same moments everywhere: as the tab shows again, and
 // each minute it shows (whenNewerMayHaveCome); the documents look too as
-// their server answers after being away. What a screen then says is the
+// their server answers after being away, and a service's screens as a module
+// of theirs fails to load (followNewBuild). What a screen then says is the
 // documents' own words, "A new version of the app is available" with
 // Refresh (newVersionWords.ts), and it stays until the person takes it. A
 // screen is never opened anew by itself here: what the person is writing in
@@ -39,36 +40,89 @@ function startModules(base: string): string[] {
 }
 
 /**
+ * Whether the server serves another build of the screens under `base` than
+ * the one this page started from: the build list beside its page
+ * (app-files.json, shared-web/build/appFiles.mjs) no longer names a module
+ * the page started with. Each build names its files by their content, so the
+ * list of another build names others. Null where the list doesn't come.
+ */
+async function servesAnother(base: string, started: string[]): Promise<boolean | null> {
+  try {
+    const response = await fetch(`${base}app-files.json`, { cache: "no-store", credentials: "same-origin" });
+    const sizes = response.ok ? ((await response.json()) as { sizes?: unknown } | null)?.sizes : null;
+    return !sizes || typeof sizes !== "object" ? null : !started.every((path) => path in sizes);
+  } catch {
+    return null;
+  }
+}
+
+// The builds this page follows, by their base: a screen whose code didn't come asks them (anotherBuildServed).
+const followed = new Map<string, () => Promise<boolean>>();
+
+/**
+ * Whether an error is the page's own code not coming, or coming cut short,
+ * as the browsers word it: Chrome's and Firefox's "dynamically imported
+ * module", Safari's "Importing a module script failed" and "Load failed",
+ * the build's loader's "Unable to preload", a file read cut short.
+ */
+export function codeDidNotCome(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.name === "SyntaxError" || /dynamically imported module|module script failed|unable to preload|loading chunk|load failed/i.test(error.message);
+}
+
+/**
+ * Whether code a screen needed didn't come because the server went to
+ * another build of the screens this page follows meanwhile: the files the
+ * page started from are no longer the server's. Where so, the page's notice
+ * of the new version shows at once too, rather than at its next look.
+ */
+export async function anotherBuildServed(): Promise<boolean> {
+  const answers = await Promise.all([...followed.values()].map((ask) => ask()));
+  return answers.includes(true);
+}
+
+/**
  * Follows the build of an app's screens served under `base` (its
- * import.meta.env.BASE_URL), calling `newer` once the server serves another:
- * the build list beside its page (app-files.json, shared-web/build/
- * appFiles.mjs) no longer names a module this page started from. Each build
- * names its files by their content, so the list of another build names
- * others. A list that doesn't come says nothing, and the next moment looks
- * again. Returns what stops it.
+ * import.meta.env.BASE_URL), calling `newer` once the server serves another
+ * (servesAnother). A list that doesn't come says nothing, and the next moment
+ * looks again. A module of the page's own that fails to load is such a
+ * moment too: after a new build went up, the code a click or a screen needed
+ * is the first to say so, and nothing it waits for ever comes. Returns what
+ * stops it.
  */
 export function followNewBuild(base: string, newer: () => void): () => void {
   if (typeof window === "undefined") return () => undefined;
   const started = startModules(base);
   if (started.length === 0) return () => undefined;
   let told = false;
-  let looking = false;
-  const look = () => {
-    if (told || looking) return;
-    looking = true;
-    void fetch(`${base}app-files.json`, { cache: "no-store", credentials: "same-origin" })
-      .then((response) => (response.ok ? (response.json() as Promise<{ sizes?: unknown }>) : null))
-      .then((list) => {
-        const sizes = list?.sizes;
-        if (told || !sizes || typeof sizes !== "object" || started.every((path) => path in sizes)) return;
-        told = true;
-        stop();
-        newer();
-      })
-      .catch(() => undefined)
-      .finally(() => { looking = false; });
+  let asking: Promise<boolean> | null = null;
+  const ask = (): Promise<boolean> => {
+    if (told) return Promise.resolve(true);
+    asking ??= servesAnother(base, started).then((another) => {
+      asking = null;
+      if (another !== true || told) return told;
+      told = true;
+      stop();
+      newer();
+      return true;
+    });
+    return asking;
   };
-  const stop = whenNewerMayHaveCome(look);
+  const look = () => void ask();
+  const failed = (error: unknown) => {
+    if (codeDidNotCome(error)) look();
+  };
+  const preloadFailed = (event: Event) => failed((event as Event & { payload?: unknown }).payload);
+  const unanswered = (event: PromiseRejectionEvent) => failed(event.reason);
+  window.addEventListener("vite:preloadError", preloadFailed);
+  window.addEventListener("unhandledrejection", unanswered);
+  followed.set(base, ask);
+  const stopMoments = whenNewerMayHaveCome(look);
+  const stop = () => {
+    stopMoments();
+    window.removeEventListener("vite:preloadError", preloadFailed);
+    window.removeEventListener("unhandledrejection", unanswered);
+  };
   return stop;
 }
 

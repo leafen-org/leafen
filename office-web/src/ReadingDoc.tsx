@@ -14,9 +14,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { t, type MessageKey } from "./i18n";
 import { OutlinePane } from "./OutlinePane";
+import { useReadingMargin } from "./ReadingMargin";
 import { placeRead, sideOf } from "./pagePlace";
 import { keepView, keptView, viewFromAccount } from "./menus/viewKept";
 import type { Line } from "./menus/types";
+import { twoPresses } from "./menus/keys";
 import { entriesOf, partOf } from "./zip";
 import "./reading-doc.css";
 
@@ -61,13 +63,44 @@ async function headingStyles(bytes: Uint8Array): Promise<Map<string, number>> {
   return found;
 }
 
+/** A paragraph as its words, and which of those with the same it is: how one drawn is known for the file's. */
+const counted = () => {
+  const seen = new Map<string, number>();
+  return (words: string): string => {
+    const plain = words.replace(/\s+/gu, "");
+    const nth = (seen.get(plain) ?? 0) + 1;
+    seen.set(plain, nth);
+    return `${nth} ${plain}`;
+  };
+};
+
+/** The outline levels the file's paragraphs have of their own, over their styles': 9, in no outline, for a heading taken out of it. */
+async function ownLevels(bytes: Uint8Array): Promise<Map<string, number>> {
+  const entry = entriesOf(bytes)?.find(({ name }) => name === "word/document.xml");
+  const text = entry ? new TextDecoder().decode(await partOf(bytes, entry)) : "";
+  const own = new Map<string, number>();
+  if (!text.includes("outlineLvl")) return own;
+  const w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const nameOf = counted();
+  for (const paragraph of new DOMParser().parseFromString(text, "application/xml").getElementsByTagNameNS(w, "p")) {
+    const name = nameOf([...paragraph.getElementsByTagNameNS(w, "t")].map((run) => run.textContent).join(""));
+    const properties = [...paragraph.children].find((part) => part.localName === "pPr");
+    const level = [...(properties?.children ?? [])].find((part) => part.localName === "outlineLvl")?.getAttributeNS(w, "val");
+    if (level) own.set(name, Number(level));
+  }
+  return own;
+}
+
 type Heading = { at: HTMLElement; level: number; words: string };
 
 /** The headings drawn in the pages' bodies, in their order: not the headers' and footers'. */
-function headingsIn(root: HTMLElement, styles: Map<string, number>): Heading[] {
-  if (!styles.size) return [];
-  return [...root.querySelectorAll<HTMLElement>("section.docx > article p")].flatMap((at) => {
-    const level = [...at.classList].map((name) => styles.get(name)).find((one) => one !== undefined);
+function headingsIn(root: HTMLElement, styles: Map<string, number>, own: Map<string, number>): Heading[] {
+  if (!styles.size && !own.size) return [];
+  const nameOf = counted();
+  return [...root.querySelectorAll<HTMLElement>("section.docx > article p:not([data-continued])")].flatMap((at) => {
+    // A note's number stands in the words drawn and not in the file's.
+    const said = own.size ? own.get(nameOf([...at.childNodes].map((part) => (part instanceof Element && part.querySelector("sup") ? "" : part.textContent)).join(""))) : undefined;
+    const level = said !== undefined ? (said < 9 ? said : undefined) : [...at.classList].map((name) => styles.get(name)).find((one) => one !== undefined);
     const words = at.textContent?.replace(/\s+/gu, " ").trim() ?? "";
     return level === undefined || !words ? [] : [{ at, level, words }];
   });
@@ -99,6 +132,8 @@ export type ReadingDoc = {
   layout: Line;
   marks: Line;
   zoom: Line[];
+  /** View › Comments' ways of showing the file's suggestions and comments beside the pages (ReadingMargin.tsx). */
+  comments: Line[];
   /** What is drawn in the stage beside the document read. */
   node: ReactNode;
 };
@@ -110,7 +145,7 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
   const [marks, setMarks] = useState(kept.marks ?? false);
   // 100, or the page as wide as the room: the original opens a document read at 100%.
   const [zoom, setZoom] = useState<number | "fit">(100);
-  const [styles, setStyles] = useState<Map<string, number>>(new Map());
+  const [{ styles, own }, setLevels] = useState<{ styles: Map<string, number>; own: Map<string, number> }>({ styles: new Map(), own: new Map() });
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [current, setCurrent] = useState(0);
   const [stage, setStage] = useState<HTMLElement | null>(null);
@@ -119,7 +154,24 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
   // What the lines read when the menu draws them.
   const state = useRef({ outlined, printLayout, marks, zoom });
   state.current = { outlined, printLayout, marks, zoom };
+  // The document as the light view has drawn it, once it has: the page may start reading before it is drawn.
+  const [drawn, setDrawn] = useState<HTMLElement | null>(null);
+  const margin = useReadingMargin({ root: drawn, bytes });
+  const stand = useRef(margin.stand);
+  stand.current = margin.stand;
   useEffect(() => setStage(on ? document.querySelector<HTMLElement>(".office-stage") : null), [on]);
+  useEffect(() => {
+    const stage = on ? document.querySelector<HTMLElement>(".office-stage") : null;
+    if (!stage) return setDrawn(null);
+    const look = () => {
+      const root = place();
+      setDrawn(root?.querySelector("section.docx") ? root : null);
+    };
+    const drawing = new MutationObserver(look);
+    drawing.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    look();
+    return () => drawing.disconnect();
+  }, [on]);
   // As the person keeps them with their account, from another computer too.
   useEffect(() => {
     if (!on) return;
@@ -132,21 +184,21 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
   }, [on]);
   useEffect(() => {
     const file = bytes();
-    if (on && file) void headingStyles(file).then(setStyles, () => setStyles(new Map()));
+    if (on && file) void Promise.all([headingStyles(file), ownLevels(file)]).then(([styles, own]) => setLevels({ styles, own }), () => undefined);
   }, [on, bytes]);
   // The headings, once the pages are drawn and again as they are drawn anew.
   useEffect(() => {
-    const root = on ? place() : null;
+    const root = drawn;
     if (!root) return;
-    const read = () => setHeadings(headingsIn(root, styles));
-    const drawn = new MutationObserver(() => root.querySelector("section.docx") && read());
-    drawn.observe(root, { childList: true });
+    const read = () => setHeadings(headingsIn(root, styles, own));
+    const again = new MutationObserver(() => root.querySelector("section.docx") && read());
+    again.observe(root, { childList: true });
     read();
-    return () => drawn.disconnect();
-  }, [on, styles]);
+    return () => again.disconnect();
+  }, [drawn, styles, own]);
   // The page at its size, the sidebar beside it, the print layout and the marks: on the document drawn.
   useLayoutEffect(() => {
-    const root = on ? place() : null;
+    const root = drawn;
     if (!root) return;
     root.classList.add("doc-read");
     root.classList.toggle("compact", !printLayout);
@@ -161,9 +213,10 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
     const room = () => {
       const pages = [...root.querySelectorAll<HTMLElement>("section.docx")];
       if (!wrapper || !pages.length) return;
-      const placed = placeRead(root.clientWidth, Math.max(...pages.map((page) => page.offsetWidth)), sideOf(outlined), zoom);
+      const placed = placeRead(root.clientWidth, Math.max(...pages.map((page) => page.offsetWidth)), sideOf(outlined), zoom, margin.beside);
       wrapper.style.setProperty("zoom", String(placed.zoom));
       wrapper.style.setProperty("margin-inline-start", `${placed.left / placed.zoom}px`);
+      stand.current();
     };
     room();
     const resized = new ResizeObserver(room);
@@ -174,10 +227,10 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
       wrapper?.style.removeProperty("zoom");
       wrapper?.style.removeProperty("margin-inline-start");
     };
-  }, [on, outlined, printLayout, marks, zoom, headings]);
+  }, [drawn, outlined, printLayout, marks, zoom, headings, margin.beside]);
   // The heading read is the last one above the top of the view.
   useEffect(() => {
-    const root = on ? place() : null;
+    const root = drawn;
     if (!root || !headings.length) return;
     let asked = 0;
     const moved = () => {
@@ -196,11 +249,11 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
     root.addEventListener("scroll", moved, { passive: true });
     moved();
     return () => (root.removeEventListener("scroll", moved), window.cancelAnimationFrame(asked));
-  }, [on, headings]);
+  }, [drawn, headings]);
   // Scrolled sideways to a page wider than the window, the sidebar, open or folded, goes with it as the original's does,
   // off the window's edge (outline-pane.css --outline-x); scrolled down, it stays.
   useEffect(() => {
-    const root = on ? place() : null;
+    const root = drawn;
     if (!root || !stage) return;
     const along = () => stage.style.setProperty("--outline-x", `${-Math.abs(root.scrollLeft)}px`);
     root.addEventListener("scroll", along, { passive: true });
@@ -209,7 +262,7 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
       root.removeEventListener("scroll", along);
       stage.style.removeProperty("--outline-x");
     };
-  }, [on, stage]);
+  }, [drawn, stage]);
   // Only the document scrolls to it, the heading at the top of the view.
   const go = useCallback((index: number) => {
     const [root, heading] = [place(), headings[index]?.at];
@@ -220,7 +273,7 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
   const toggleOutline = useCallback(() => setOutlined((was) => (keepView("docx", "outline", !was), !was)), []);
   const lines = useMemo(() => ({
     // As the original's: no tick, the line saying what it will do — fold the sidebar shown, unfold it folded.
-    outline: { label: "menu.outline", textAt: () => t(state.current.outlined ? "menu.outline" : "menu.outlineExpand"), do: toggleOutline } as Line,
+    outline: { label: "menu.outline", textAt: () => t(state.current.outlined ? "menu.outline" : "menu.outlineExpand"), keys: twoPresses("A", "H"), do: toggleOutline } as Line,
     layout: { label: "view.printLayout", on: () => state.current.printLayout, do: () => setPrintLayout((was) => (keepView("docx", "printLayout", !was), !was)) } as Line,
     marks: { label: "view.marks", keys: "Mod+Shift+P", on: () => state.current.marks, do: () => setMarks((was) => (keepView("docx", "marks", !was), !was)) } as Line,
     zoom: [
@@ -231,7 +284,7 @@ export function useReadingDoc({ on, bytes }: { on: boolean; bytes: () => Uint8Ar
     ],
   }), [toggleOutline]);
   const node = on && stage
-    ? createPortal(<OutlinePane shown={outlined} headings={headings} current={current} onGo={go} onToggle={toggleOutline} />, stage)
+    ? <>{createPortal(<OutlinePane shown={outlined} headings={headings} current={current} onGo={go} onToggle={toggleOutline} />, stage)}{margin.node}</>
     : null;
-  return { ...lines, node };
+  return { ...lines, comments: margin.lines, node };
 }

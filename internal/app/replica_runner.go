@@ -418,6 +418,7 @@ func (runner *replicationRunner) run(ctx context.Context, done chan struct{}) {
 		// A session read it as it began (startSession); none asks where nothing is sent.
 		if fence != nil || (err == nil && (stored.StandbyEnabled || (!replicationWanted(stored) && !unsettled && !runner.hasLeftStandby(stored)))) {
 			runner.ownerKnown()
+			releaseReplicaLog(runner.app)
 		}
 		// One that will pause unless its place answers looks at itself sooner than it tries again.
 		pausing, next := runner.notePauseAt(session, unsettled), time.Now().Add(wait)

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // NoticesTool is the tool that reads the person's notices in the drive,
@@ -41,7 +40,7 @@ func reviewTools() []agenttools.Tool {
 				}
 				query := url.Values{}
 				set(query, "utcOffset", in.UTCOffset.String())
-				return toolRequest(ctx, http.MethodGet, strings.Replace(v3.ViewHistoryPath, "{fileId}", url.PathEscape(in.FileID), 1), query, nil, "")
+				return toolRequest(ctx, viewHistoryGetHTTPMethod, routed(viewHistoryGetPath, in.FileID), query, nil, "")
 			},
 		},
 		{
@@ -69,17 +68,14 @@ func reviewTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				body := map[string]any{"pageSize": 50}
+				body := activityQueryWire{PageSize: 50, PageToken: in.PageToken}
 				switch {
 				case in.FileID != "" && in.InFolder:
-					body["ancestorName"] = "items/" + in.FileID
+					body.AncestorName = "items/" + in.FileID
 				case in.FileID != "":
-					body["itemName"] = "items/" + in.FileID
+					body.ItemName = "items/" + in.FileID
 				default:
-					body["leafenEverywhere"] = true
-				}
-				if in.PageToken != "" {
-					body["pageToken"] = in.PageToken
+					body.Everywhere = true
 				}
 				// The Activity API's filter, its times in milliseconds since
 				// 1970 as it takes them, so a time given in any zone is one moment.
@@ -97,10 +93,8 @@ func reviewTools() []agenttools.Tool {
 				if len(in.Actions) > 0 {
 					filter = append(filter, "detail.action_detail_case:("+strings.Join(in.Actions, " ")+")")
 				}
-				if len(filter) > 0 {
-					body["filter"] = strings.Join(filter, " AND ")
-				}
-				return toolRequest(ctx, http.MethodPost, v3.ActivityRoot+"activity:query", url.Values{}, body, "")
+				body.Filter = strings.Join(filter, " AND ")
+				return toolRequest(ctx, activityQueryHTTPMethod, activityQueryPath, url.Values{}, inOrder{body}, "")
 			},
 		},
 		{
@@ -119,7 +113,7 @@ func reviewTools() []agenttools.Tool {
 				// answer within what an agent reads at once.
 				query := url.Values{"pageSize": {"10"}}
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"inbox", query, nil, "")
+				return toolRequest(ctx, inboxListHTTPMethod, inboxListPath, query, nil, "")
 			},
 		},
 		{
@@ -133,7 +127,7 @@ func reviewTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(id)+"/accessproposals", url.Values{}, nil, "")
+				return toolRequest(ctx, accessProposalsListHTTPMethod, routed(accessProposalsListPath, id), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -153,14 +147,8 @@ func reviewTools() []agenttools.Tool {
 				if in.FileID == "" {
 					return nil, errors.New("give fileId, the file's id")
 				}
-				body := map[string]any{}
-				if in.Role != "" {
-					body["role"] = in.Role
-				}
-				if in.Message != "" {
-					body["message"] = in.Message
-				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/accessproposals", url.Values{}, body, "")
+				return toolRequest(ctx, accessProposalsCreateHTTPMethod, routed(accessProposalsCreatePath, in.FileID), url.Values{},
+					inOrder{createAccessProposalRequestWire{Role: in.Role, Message: in.Message}}, "")
 			},
 		},
 		{
@@ -181,12 +169,12 @@ func reviewTools() []agenttools.Tool {
 				if in.FileID == "" || in.ProposalID == "" {
 					return nil, errors.New("give fileId and proposalId")
 				}
-				body := map[string]any{"action": strings.ToUpper(in.Action)}
+				body := resolveAccessProposalRequestWire{Action: strings.ToUpper(in.Action)}
 				if in.Role != "" {
-					body["role"] = []string{in.Role}
+					body.Role = []string{in.Role}
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/accessproposals/"+url.PathEscape(in.ProposalID)+":resolve",
-					url.Values{}, body, "")
+				return toolRequest(ctx, accessProposalsResolveHTTPMethod, routed(accessProposalsResolvePath, in.FileID, in.ProposalID),
+					url.Values{}, inOrder{body}, "")
 			},
 		},
 		{
@@ -202,7 +190,7 @@ func reviewTools() []agenttools.Tool {
 				}
 				query := url.Values{}
 				set(query, "pageToken", token)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(id)+"/approvals", query, nil, "")
+				return toolRequest(ctx, approvalsListHTTPMethod, routed(approvalsListPath, id), query, nil, "")
 			},
 		},
 		{
@@ -229,14 +217,8 @@ func reviewTools() []agenttools.Tool {
 				if in.FileID == "" || len(in.ReviewerEmails) == 0 {
 					return nil, errors.New("give fileId and at least one of reviewerEmails")
 				}
-				body := map[string]any{"reviewerEmails": in.ReviewerEmails, "lockFile": in.LockFile}
-				if in.Message != "" {
-					body["message"] = in.Message
-				}
-				if in.DueTime != "" {
-					body["dueTime"] = in.DueTime
-				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/approvals:start", url.Values{}, body, "")
+				body := approvalStartWire{ReviewerEmails: in.ReviewerEmails, LockFile: in.LockFile, Message: in.Message, DueTime: in.DueTime}
+				return toolRequest(ctx, approvalsStartHTTPMethod, routed(approvalsStartPath, in.FileID), url.Values{}, inOrder{body}, "")
 			},
 		},
 		{
@@ -257,12 +239,12 @@ func reviewTools() []agenttools.Tool {
 				if in.FileID == "" || in.ApprovalID == "" || in.Action == "" {
 					return nil, errors.New("give fileId, approvalId and action")
 				}
-				body := map[string]any{}
-				if in.Message != "" {
-					body["message"] = in.Message
+				done, known := map[string]string{"approve": approvalsApprovePath, "decline": approvalsDeclinePath, "cancel": approvalsCancelPath,
+					"comment": approvalsCommentPath}[in.Action]
+				if !known {
+					return nil, errors.New("give action as approve, decline, cancel or comment")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/approvals/"+url.PathEscape(in.ApprovalID)+":"+in.Action,
-					url.Values{}, body, "")
+				return toolRequest(ctx, http.MethodPost, routed(done, in.FileID, in.ApprovalID), url.Values{}, inOrder{approvalStartWire{Message: in.Message}}, "")
 			},
 		},
 	}

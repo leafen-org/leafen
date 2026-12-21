@@ -141,9 +141,11 @@ func recordServerGraphChangeReceipt(
 	)
 }
 
+// loadStructuralGraphChanges is a window of a page's changes as readerID
+// reads the page.
 func loadStructuralGraphChanges(
 	app core.App,
-	owner, pageID string,
+	readerID, owner, pageID string,
 	after, limit int,
 ) (graphChangeResponse, error) {
 	var latest int
@@ -178,16 +180,23 @@ func loadStructuralGraphChanges(
 	// change stops the ones after it.
 	response := graphChangeResponse{PageID: pageID, Changes: []graphChange{}}
 	totalBytes := 0
+	updates := [][]byte{}
 	for _, change := range stored {
-		if len(response.Changes) == limit ||
-			len(response.Changes) > 0 && totalBytes+len(change.Update) > maxGraphChangeBytes {
+		if len(updates) == limit || len(updates) > 0 && totalBytes+len(change.Update) > maxGraphChangeBytes {
 			response.HasMore = true
 			break
 		}
 		totalBytes += len(change.Update)
+		updates = append(updates, change.Update)
+	}
+	// What names a page closed to this reader (content_graph_structure_reader_mentions.go).
+	if err := structureChangesAsRead(app, readerID, pageID, updates); err != nil {
+		return graphChangeResponse{}, err
+	}
+	for index, update := range updates {
 		response.Changes = append(response.Changes, graphChange{
-			Cursor: change.Cursor, MutationID: change.MutationID,
-			Update: base64.StdEncoding.EncodeToString(change.Update),
+			Cursor: stored[index].Cursor, MutationID: stored[index].MutationID,
+			Update: base64.StdEncoding.EncodeToString(update),
 		})
 	}
 	if response.HasMore && len(response.Changes) > 0 {
@@ -231,7 +240,7 @@ func (p *pocketBaseYgoPersistence) readContentGraphChanges(event *core.RequestEv
 		if err != nil {
 			return err
 		}
-		response, err = loadStructuralGraphChanges(txApp, authorization.Workspace.OwnerID, pageID, after, limit)
+		response, err = loadStructuralGraphChanges(txApp, user.Id, authorization.Workspace.OwnerID, pageID, after, limit)
 		return err
 	})
 	if err != nil {

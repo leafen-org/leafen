@@ -21,8 +21,7 @@
     "tunnel": "Xaricdən giriş",
     "general": "Ümumi",
     "standby": "Ehtiyat server",
-    "restore": "Bərpa və köçürmə",
-    "services": "Xidmətlər"
+    "restore": "Bərpa və köçürmə"
   },
   "page": {
     "title": "Server idarəçiliyi",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Provayderinizdən müştəri ID-sini daxil edin",
     "oidcSecretRequired": "Provayderinizdən müştəri sirrini daxil edin",
     "oidcScopesRequired": "Scopes sahəsinə openid-i boşluqlarla ayıraraq daxil edin",
-    "issuerRequired": "Provayderinizin ünvanını daxil edin, məsələn https://login.example.com."
+    "issuerRequired": "Provayderinizin ünvanını daxil edin, məsələn https://login.example.com.",
+    "connections": "Şirkət girişi",
+    "connectionsRow": "OIDC və SAML girişi",
+    "connectionsHelp": "Şirkətin öz identifikasiya provayderi vasitəsilə giriş SSO bağlantısında qurulur.",
+    "connectionsOpen": "SSO bağlantılarını açın"
   },
   "users": {
     "title": "Server istifadəçiləri",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Leafen tətbiqini avtomatik yenilə",
     "appAutoUpdateHelp": "Yeni versiyanı arxa planda endirir, kimin hazırladığını yoxlayır və tətbiq yenidən başladıqda ona keçir. Məlumatların surəti saxlanılır və başlaya bilməyən versiya əvvəlkinə qaytarılır.",
     "appAutoUpdateManaged": "Təşkilatınız bu tətbiq üçün yeniləməni söndürüb (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Yeni versiyalar barədə bildiriş",
+    "appUpdateNoticeHelp": "Yeni versiya çıxanda xəbər verir. Quraşdırmanı özünüz edirsiniz.",
     "meta": "Bu serverin versiyası və yeni versiyaların yoxlanması.",
     "currentTitle": "Cari versiya",
     "securityBand": "Təhlükəsizlik yeniləməsi {{version}} çıxıb. Bu serveri yeniləyin.",
@@ -624,6 +629,7 @@
     "title": "Xidmət məlumatı",
     "meta": "Hər xidmət öz məlumatını ayrı faylda saxlayır. Bir xidmətin məlumatları təkbaşına ehtiyat nüsxəyə qaytarıla bilər, serverin qalan hissəsi isə olduğu kimi qalır.",
     "open": "Server işə salınarkən normal açıldı.",
+    "damaged": "Açıldı, lakin server işə düşdükdən sonra aparılan yoxlama onun zədələndiyini göstərdi. Zədələnmiş hissəsindəki şeyləri açmaq və ya yadda saxlamaq mümkün deyil. Onu zədələnmədən əvvəl alınmış ehtiyat nüsxədən bərpa edin.",
     "maintenance": "Texniki xidmətdədir; serverin qalan hissəsi həmişəki kimi işləyir. {{reason}}",
     "reason": {
       "no-room": "Məlumatları bu versiyaya qaldırmaq üçün serverin diskində kifayət qədər yer yox idi.",
@@ -645,20 +651,29 @@
       "app": "{{app}} tətbiqi"
     }
   },
+  "damage": {
+    "title": "Zədələnmiş məlumat faylları",
+    "notice": "Serverin məlumat fayllarından biri zədələnib: {{files}}. Zədələnmiş hissəsindəki şeyləri açmaq və ya yadda saxlamaq mümkün deyil.",
+    "open": "Bərpa et və keç",
+    "documents": "Serverin hesabları, ayarları və səhifələri olan fayl. Zədələnmiş hissəsindəki şeyləri açmaq və ya yadda saxlamaq mümkün deyil; qalanı əvvəlki kimi işləyir. Serveri zədələnmədən əvvəl alınmış ehtiyat nüsxədən bərpa edin.",
+    "service": "{{service}} məlumatları olan fayl. Zədələnmiş hissəsindəki şeyləri açmaq və ya yadda saxlamaq mümkün deyil; qalanı əvvəlki kimi işləyir. Yalnız bu xidmətin məlumatlarını zədələnmədən əvvəl alınmış ehtiyat nüsxəyə qaytarmaq olar (Xidmət məlumatları).",
+    "log": "Serverin sorğu jurnalı olan fayl. Onda səhifələrin və ya xidmətlərin məlumatları yoxdur, ehtiyat nüsxələrə də daxil edilmir. Server dayandırılmış vəziyyətdə onu məlumat qovluğundan çıxarsanız, növbəti işə salınmada yenisi yaradılacaq.",
+    "found": "SQLite yoxlamasında tapıldı: {{found}}"
+  },
   "apps": {
     "title": "Tətbiqlər",
-    "meta": "Leafen və bu serverin etibar etdiyi kataloqlardan tətbiqlərə baxın, onları quraşdırın və bu serverdə quraşdırılmış tətbiqləri bir yerdə idarə edin. Tətbiq insanların məlumatlarına və xarici ünvanlara yalnız sizin təsdiqlədiyiniz icazələr daxilində çatır.",
     "installFile": "Fayldan quraşdır",
-    "empty": "Quraşdırılmış tətbiq yoxdur",
     "loading": "Tətbiqlər yüklənir…",
     "more": "Daha çox göstər",
     "readFailed": "Tətbiqləri oxumaq alınmadı",
+    "readFailed_plugin": "Plaginləri oxumaq mümkün olmadı",
     "uploadFailed": "Tətbiq faylını oxumaq mümkün olmadı.",
     "unsignedRefused": "Bu server yalnız imzalanmış tətbiqləri quraşdırır, ona görə də bu faylı qəbul etmədi. Onu quraşdırmaq üçün aşağıdakı tətbiq siyasətlərində “İmzasız tətbiq fayllarına icazə ver” seçimini aktivləşdirin.",
     "packageTooLarge": "Bu tətbiq faylı bu serverin qəbul etdiyi ən böyük tətbiq faylından böyükdür.",
-    "workerModuleTooLarge": "Bu tətbiqin worker modullarından biri Leafen-in işlətdiyi ən böyük həcm olan {{limit}} həddindən böyükdür. Tətbiqi hazırlayan şəxs quraşdırmadan əvvəl onu kiçiltməlidir.",
+    "workerModuleTooLarge": "Bu plaginin işçi modullarından biri Leafen-in işlədə biləcəyi ən böyük ölçü olan {{limit}} dəyərindən böyükdür. Plagini hazırlayan şəxs onu quraşdırmaq üçün əvvəlcə kiçiltməlidir.",
     "uploadRefused": "Leafen tətbiq faylını rədd etdi: içindəki nə isə etibarsızdır. Nə olduğunu görmək üçün tətbiqin qovluğunda leafen app validate əmrini işə salın.",
     "changeFailed": "Tətbiqi dəyişmək mümkün olmadı.",
+    "changeFailed_plugin": "Plagini dəyişmək mümkün olmadı",
     "saved": "Saxlanıldı.",
     "version": "Versiya {{version}}",
     "by": "Müəllif: {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "təşkilatdan kənar iş sahələri",
     "remove": "Çıxar",
     "removeConfirmTitle": "{{name}} çıxarılsın?",
+    "removeConfirmTitle_plugin": "{{name}} silinsin?",
     "removeConfirmBody": "Bu serverdə dayandırılır və siyahıdan çıxarılır.",
     "review": {
       "title": "{{name}} quraşdır",
@@ -854,7 +870,7 @@
       "fullscreen": "tam ekran"
     },
     "removal": {
-      "intro": "Tətbiqin məlumatları:",
+      "intro": "Plaginin məlumatları:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} səhifə",
       "pagesCount_other": "{{count}} səhifə",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} nəfər",
       "held": "hüquqi saxlanma altında",
       "legalHold": "Hüquqi saxlanma bu məlumatların saxlanmasını tələb edir, ona görə onları Zibil qutusuna köçürmək mümkün deyil; məlumatlar adi iş sahələri kimi saxlanılır.",
-      "trash_one": "Tətbiqi və məlumatlarını Zibil qutusuna köçürün ({{count}} gündən sonra həmişəlik silinir)",
-      "trash_other": "Tətbiqi və məlumatlarını Zibil qutusuna köçürün ({{count}} gündən sonra həmişəlik silinir)",
+      "trash_one": "Plagini və məlumatlarını Zibil qutusuna köçürün ({{count}} gündən sonra həmişəlik silinəcək)",
+      "trash_other": "Plagini və məlumatlarını Zibil qutusuna köçürün ({{count}} gündən sonra həmişəlik silinəcək)",
       "keep": "Məlumatları adi iş sahələri kimi saxlayın",
       "exportButton": "İxrac et"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Bu server saxlanmış dəyəri aça bilmir (başqa yerdə bərpa edildikdən sonra olduğu kimi, başqa açarla şifrələnib). Yenidən daxil edin.",
       "open": "Sirlər",
       "meta": "Tətbiq aşağıdakı ünvanlara qoşulanda bu server dəyəri yerinə yazır. Tətbiq onu görmür, burada yalnız son dörd simvolu görünür.",
+      "meta_plugin": "Plagin aşağıdakı ünvanlara qoşulanda bu server dəyəri yerinə qoyur. Plagin bu dəyəri görə bilmir və burada yalnız onun son dörd simvolu görünür.",
       "set": "Təyin edilib · sonu {{last4}}",
       "empty": "Təyin edilməyib",
       "usedBy": "{{hosts}} üçün",
@@ -909,6 +926,10 @@
       "empty": "Hələ sirr yoxdur: çağırışları qəbul etmək üçün birini yaradın.",
       "waiting_one": "{{count}} çağırış gözləyir",
       "waiting_other": "{{count}} çağırış gözləyir",
+      "waitingStopped_one": "{{count}} çağırış tətbiqin yenidən işə salınmasını gözləyir",
+      "waitingStopped_other": "{{count}} çağırış tətbiqin yenidən işə salınmasını gözləyir",
+      "failed_one": "Son 7 gündə {{count}} çağırış uğursuz oldu: {{reason}}",
+      "failed_other": "Son 7 gündə {{count}} çağırış uğursuz oldu. Sonuncusu: {{reason}}",
       "last": "son {{date}}",
       "make": "Sirr yarat",
       "remake": "Sirri dəyişdir",
@@ -939,7 +960,7 @@
       "events": "Dəyişiklikdə işləyir",
       "whereEmpty": "{{property}} boşdur",
       "whereNotEmpty": "{{property}} boş deyil",
-      "none": "Bu tətbiqdə planlaşdırılmış iş və ya dəyişiklik tetikləyicisi yoxdur.",
+      "none": "Bu plaginin planlaşdırılmış işləri və dəyişiklik tetikləri yoxdur",
       "runs": "Son icralar",
       "noRuns": "Hələ icra yoxdur.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "Tamamlandı",
         "failed": "Uğursuz",
         "running": "İcra olunur",
-        "halted": "Tətbiq dayandırılanda bitdi"
+        "halted": "plagin dayandırıldıqda sona çatdı"
       },
       "failure": {
         "serverRestarted": "Server yenidən başladıqda bitdi",
         "pastLimit": "{{limit}} vaxt həddini aşdı",
         "busy": "Tətbiq bunu icra edə bilməyəcək qədər məşğul idi",
+        "busy_plugin": "Plagin çox məşğul olduğundan bunu işlədə bilmədi",
         "outputTooLarge_one": "Çıxış {{bytes}} bayt həddini aşdı",
         "outputTooLarge_other": "Çıxış {{bytes}} bayt həddini aşdı",
         "workerStopped": "Tətbiqin icraçısı işi bitirmədən dayandı",
+        "workerStopped_plugin": "Plaginin işlədicisi işi bitirməzdən əvvəl dayandı",
         "moduleTooLarge": "Tətbiqin worker modulu Leafen-in işlətdiyi ən böyük həcm olan {{limit}} həddindən böyükdür",
+        "moduleTooLarge_plugin": "Plaginin işçi modulu Leafen-in işlədə biləcəyi ən böyük ölçü olan {{limit}} dəyərindən böyükdür",
         "moduleNotLoaded": "Leafen tətbiqin worker modulunu aça bilmədi",
-        "other": "Tətbiq bunu bitirə bilmədi"
+        "moduleNotLoaded_plugin": "Leafen plaginin işçi modulunu aça bilmədi",
+        "other": "Tətbiq bunu bitirə bilmədi",
+        "other_plugin": "Plagin bunu sona çatdıra bilmədi"
       },
       "longRuns": "Uzunmüddətli işçilər",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} ardıcıl uğursuzluq",
       "restarts_other": "{{count}} ardıcıl uğursuzluq",
       "approvals": "Təsdiqlər",
-      "screen": "tətbiq ekranı",
+      "screen": "plagin ekranı",
       "forHour": "1 saat",
       "allowance": "{{person}} · {{way}} üzərində {{action}} · {{date}} tarixinə qədər icazə",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} nəfər söndürüb",
       "zone": {
         "label": "Saat qurşağı",
-        "default": "Tətbiqin standartı ({{zone}})",
+        "default": "Plagin standartı ({{zone}})",
         "server": "Server vaxtı ({{offset}})",
         "eachPerson": "hər kəsin öz saat qurşağı"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Qonaqlar",
       "title": "{{name}} qonaqları",
-      "body_one": "Tətbiqdən istifadə edənlər giriş etmədən hər kəsin daxil olmasına imkan verən keçid yarada bilər. Hər otağa ən çoxu {{count}} qonaq daxil ola bilər. Qonaqlar yalnız həmin otaqdan və tətbiqin müvəqqəti yaddaşından istifadə edir, heç bir məlumatı görmürlər.",
-      "body_other": "Tətbiqdən istifadə edənlər giriş etmədən hər kəsin daxil olmasına imkan verən keçid yarada bilər. Hər otağa ən çoxu {{count}} qonaq daxil ola bilər. Qonaqlar yalnız həmin otaqdan və tətbiqin müvəqqəti yaddaşından istifadə edir, heç bir məlumatı görmürlər.",
+      "body_one": "Plagindən istifadə edənlər daxil olmadan hər kəsin girişinə imkan verən link yarada bilər. Hər otaqda ən çox {{count}} qonaq ola bilər. Qonaqlar yalnız həmin otaqdan və plaginin müvəqqəti yaddaşından istifadə edir, heç bir məlumat görmürlər.",
+      "body_other": "Plagindən istifadə edənlər daxil olmadan hər kəsin girişinə imkan verən link yarada bilər. Hər otaqda ən çox {{count}} qonaq ola bilər. Qonaqlar yalnız həmin otaqdan və plaginin müvəqqəti yaddaşından istifadə edir, heç bir məlumat görmürlər.",
       "enabled": "Qonaq linkləri yaratmağa icazə",
       "enabledBody": "Standart olaraq söndürülüb. Söndürdükdə bütün qonaq sessiyaları dərhal bitir.",
       "links": "Açıq linklər",
@@ -1060,7 +1086,7 @@
         "installed": "Quraşdırılıb",
         "needsLeafen": "Leafen {{version}} tələb edir"
       },
-      "fetchFailed": "Tətbiqi kataloqdan əldə etmək mümkün olmadı"
+      "fetchFailed": "Plagini kataloqdan əldə etmək mümkün olmadı"
     },
     "catalogs": {
       "title": "Tətbiq kataloqları",
@@ -1097,18 +1123,18 @@
       "invalid": "Həmin kataloqu oxumaq mümkün deyil və ya o, açarla uyğun gəlmir. Açarı və ünvanı yoxlayın.",
       "refreshFailed": "Kataloq yenilənə bilmədi"
     },
-    "pausedBudget": "Leafen çox tez-tez və uzun müddət çağırıldığına görə dayandırıldı. Tətbiq düzəldildikdən sonra onu yenidən işə salın.",
+    "pausedBudget": "Çox uzun müddət Leafen-i çox tez-tez çağırdığı üçün dayandırıldı. Plagin düzəldildikdən sonra onu yenidən işə salın.",
     "usage": {
       "open": "İstifadə",
       "title": "{{name}} istifadəsi",
-      "body": "Son 24 saat. Leafen çağırışları tətbiqin ekranından, onun işçilərindən, həmçinin alətlərindən istifadə edən agentlərdən gəlir.",
+      "body": "Son 24 saat. Leafen-ə çağırışlar plaginin ekranından, onun işçilərindən və onun alətlərindən istifadə edən agentlərdən gəlir.",
       "calls": "Leafen çağırışları",
       "reads": "Oxuma",
       "writes": "Yazma",
       "delayed": "Gecikdirilib",
       "refused": "Limit aşıldığı üçün rədd edilib",
       "limit": "Limit",
-      "limitValue": "Hər nəfər üçün dəqiqədə {{callsText}} və {{writesText}}, tətbiqin özü üçün də eyni sayda",
+      "limitValue": "Hər şəxs üçün dəqiqədə {{callsText}} və {{writesText}}, plaginin özü üçün də bu qədər",
       "callsCount_one": "{{count}} çağırış",
       "callsCount_other": "{{count}} çağırış",
       "writesCount_one": "{{count}} yazma",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Hər nəfər üçün dəqiqədə sorğular",
       "endpointConcurrent": "Eyni anda sorğular",
       "endpointPersonStorage": "Hər nəfər üçün saxlama (MiB, 0 — öz limiti yoxdur)",
-      "endpointLimitsNote": "Susmaya görə dəqiqədə {{perMinute}} və eyni anda {{concurrent}}, tətbiqin öz saxlama limiti yoxdur; təşkilatın saxlama limiti həmişə tətbiq olunur.",
+      "endpointLimitsNote": "Standart olaraq dəqiqədə {{perMinute}} və eyni anda {{concurrent}}, plaginin özünün saxlama limiti yoxdur; təşkilatın saxlama limiti həmişə qüvvədədir.",
       "endpointLimitsSave": "Limitləri saxla",
       "endpointLimitsSaved": "Saxlanıldı.",
       "endpointLimitsFailed": "Limitlər saxlanıla bilmədi",
       "endpointPublic": "Daxil olmadan açıq",
-      "endpointPublicNote": "Tətbiq bu endpointi ictimai elan edir. Açıldıqdan sonra hər kəs daxil olmadan bu ünvanda tətbiqə çata bilər; tətbiqin icazələrini dəyişən yeniləmə onu yenidən bağlayır.",
+      "endpointPublicNote": "Plagin bu endpointi açıq elan edib. Açıldıqdan sonra hər kəs hesaba daxil olmadan bu ünvandan plaginə çata bilər; plaginin icazələrini dəyişən yeniləmə onu yenidən bağlayır.",
       "endpointPublicFailed": "Son nöqtə dəyişdirilə bilmədi"
     },
     "revokedNote": "Kataloqu tərəfindən ləğv edilib: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Parametrlər",
       "title": "{{name}} parametrləri",
       "meta": "Tətbiq yalnız bu ünvanlara və yalnız onları təyin etdikdən sonra qoşulur. Port adi deyilsə, iki nöqtədən sonra əlavə edin.",
+      "meta_plugin": "Plagin yalnız bu ünvanlara və yalnız onları təyin etdikdən sonra qoşulur. Əgər port standart deyilsə, onu iki nöqtədən sonra əlavə edin.",
       "set": "Təyin edilib",
       "empty": "Təyin edilməyib — tətbiq hələ qoşula bilmir",
+      "empty_plugin": "Təyin edilməyib — plagin hələ qoşula bilmir",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Host adı və ya IP ünvanı daxil edin; lazım olsa, iki nöqtədən sonra portu yazın."
     },
     "credentials": {
       "title": "İstifadəçi etimadnamələri",
-      "enabled": "İnsanların bu plaginə öz giriş məlumatlarını verməsinə icazə verin",
-      "meta": "Hər kəs öz giriş məlumatlarını Leafen pəncərəsində daxil edir; plagin onları heç vaxt görmür. İnsanlar öz məlumatlarını istənilən vaxt silə bilərlər.",
+      "enabled": "İstifadəçilər bu tətbiqə öz etimad məlumatlarını verə bilsinlər",
+      "enabled_plugin": "İstifadəçilər bu plaginə öz etimad məlumatlarını verə bilsinlər",
+      "meta": "Hər kəs öz etimad məlumatlarını Leafen pəncərəsində daxil edir; tətbiq onları heç vaxt görmür. İstifadəçilər öz məlumatlarını istənilən vaxt silə bilər.",
+      "meta_plugin": "Hər kəs öz etimad məlumatlarını Leafen pəncərəsində daxil edir; plagin onları heç vaxt görmür. İstifadəçilər öz məlumatlarını istənilən vaxt silə bilər.",
       "people_one": "{{count}} nəfər öz məlumatını daxil edib",
       "people_other": "{{count}} nəfər öz məlumatını daxil edib",
       "revoke": "Hamısını sil",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Onları yenidən daxil etməli olacaqlar."
     },
     "data": {
-      "title": "Yeniləmə tətbiqin məlumatlarında nəyi dəyişir",
+      "title": "Yeniləmə plaginin məlumatlarında nəyi dəyişir",
       "add": "{{name}} əlavə edir",
       "remove": "{{name}} zibil qutusuna köçürür",
       "kept": "{{name}}: dəyişdirilmiş parametrlər tətbiq edilmir — istifadəçilər onları dəyişmiş ola bilər",
       "columnsAdded": "{{names}} əlavə edir",
       "columnsConverted": "{{names}} çevirir",
       "columnsRemoved": "{{names}} Zibil qutusuna köçürür",
-      "accept": "Zibil qutusuna atılanlar hər təşkilatda tətbiqin məlumatlarından çıxır; istifadəçilər onları Zibil qutusundan bərpa edə bilər. Anladım.",
+      "accept": "Zibil qutusuna gedən hər şey bütün təşkilatlarda plaginin məlumatlarından çıxır; istifadəçilər onu Zibil qutusundan bərpa edə bilər. Anladım.",
       "left": "{{name}}: olduğu kimi qalır — yeni versiya artıq ondan istifadə etmir",
-      "leftRows": "Tətbiqin {{name}} içinə yazdığı sətirlər: olduğu kimi qalır",
+      "leftRows": "Plaginin {{name}} daxilinə qoyduğu sətirlər: olduğu kimi saxlanılıb",
       "behind": "{{line}} — əvvəlki yeniləmənin tamamlanmadığı yer"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: təsvir",
         "input": "{{name}}: giriş"
       },
-      "summary": "Tətbiqin xülasəsi",
+      "summary": "Plaginin xülasəsi",
       "instructions": "Agentlər üçün təlimatlar",
       "resource": {
         "add": "Yeni resurs: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Ən böyük tətbiq faylı"
     },
-    "dataFailure": "Bu tətbiqin məlumatlarının hazırlanması tamamlanmadı. Növbəti dəfə kimsə tətbiqi açanda davam edəcək. Səbəb: {{reason}}",
-    "dataUpdateFailure": "Bu tətbiqin məlumatlarını yeni versiyaya köçürmək alınmadı. Tətbiq növbəti dəfə açılanda proses davam edəcək. Səbəb: {{reason}}",
-    "personDataFailure_one": "Bu tətbiq üçün bir nəfərin öz məlumatlarının hazırlanması tamamlanmadı. Növbəti dəfə tətbiqdən istifadə edəndə davam edəcək. Səbəb: {{reason}}",
-    "personDataFailure_other": "Bu tətbiq üçün {{count}} nəfərin öz məlumatlarının hazırlanması tamamlanmadı. Onların hər biri növbəti dəfə tətbiqdən istifadə edəndə davam edəcək. Səbəb: {{reason}}",
+    "dataFailure": "Bu plaginin məlumatlarını yaratmağı bitirmək alınmadı. Növbəti dəfə kimsə plagini açanda davam edəcək. Səbəb: {{reason}}",
+    "dataUpdateFailure": "Bu plaginin məlumatlarını yeni versiyaya çatdırmağı bitirmək alınmadı. Növbəti dəfə kimsə plagini açanda davam edəcək. Səbəb: {{reason}}",
+    "personDataFailure_one": "Bu plagin üçün bir nəfərin öz məlumatlarını yaratmağı bitirmək alınmadı. Həmin şəxs növbəti dəfə plagini istifadə edəndə davam edəcək. Səbəb: {{reason}}",
+    "personDataFailure_other": "Bu plagin üçün {{count}} nəfərin öz məlumatlarını yaratmağı bitirmək alınmadı. Hər biri növbəti dəfə plagini istifadə edəndə davam edəcək. Səbəb: {{reason}}",
     "policiesTitle": "Tətbiq siyasətləri",
     "nobodyYet": "Hələ heç kim ondan istifadə edə bilmir.",
     "statusHint": {
       "active": "Şəxslər tətbiqdən istifadə edə bilər.",
-      "stopped": "İşlər bitdikdən sonra tətbiq dayanır.",
-      "emergency": "İşlər kəsilir və tətbiq dərhal dayanır."
+      "active_plugin": "İstifadəçilər plagini istifadə edə bilər.",
+      "stopped": "Davam edən işlər bitir, sonra plagin dayanır.",
+      "emergency": "Davam edən işlər kəsilir və plagin dərhal dayanır."
     },
     "rowMenu": "{{name}} üçün daha çox",
     "installedToast": "{{name}} quraşdırıldı",
+    "installedToast_plugin": "{{name}} quraşdırıldı",
     "updatedToast": "{{name}} {{version}} versiyasına yeniləndi",
+    "updatedToast_plugin": "{{name}} {{version}} versiyasına yeniləndi",
     "reinstalledToast": "{{name}} yenidən quraşdırıldı",
+    "reinstalledToast_plugin": "{{name}} yenidən quraşdırıldı",
     "downgradedToast": "{{name}} {{version}} versiyasına qaytarıldı",
+    "downgradedToast_plugin": "{{name}} {{version}} versiyasına qaytarıldı",
     "removedToast": "{{name}} çıxarıldı.",
+    "removedToast_plugin": "{{name}} silindi.",
     "trashedToast": "{{name}} Zibil qutusuna köçürüldü",
     "restoredToast": "{{name}} bərpa edildi. Yenidən istifadə etmək üçün onu aktivləşdirin.",
     "updateTo": "{{version}} versiyasına yenilə",
-    "removeConfirmTrash_one": "Tətbiq dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində bərpa edə bilərsiniz.",
-    "removeConfirmTrash_other": "Tətbiq dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində bərpa edə bilərsiniz.",
+    "removeConfirmTrash_one": "Plagin dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində onu bərpa edə bilərsiniz.",
+    "removeConfirmTrash_other": "Plagin dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində onu bərpa edə bilərsiniz.",
     "reachOpen": "Hər təşkilatın üzvləri (qonaqlar yox). Hər təşkilatın sahibi və ya IT administratoru onu Parametrlər → Təşkilat → Səhifə plaginləri bölməsində söndürə bilər.",
-    "reachChosen": "Yalnız onu açan təşkilatlar: o, yeni tətbiqlər bütün təşkilatlara açılmazdan əvvəl quraşdırılıb. Təşkilatın sahibi və ya IT administratoru onu Parametrlər → Təşkilat → Səhifə plaginləri bölməsində açır.",
+    "reachChosen": "Yalnız onu aktivləşdirən təşkilatlar: o, yeni plaginlər bütün təşkilatlara açılmazdan əvvəl quraşdırılıb. Təşkilatın sahibi və ya İT administratoru onu Parametrlər → Təşkilat → Səhifə plaginləri bölməsində aktivləşdirir.",
     "kind": {
       "service-app": "Tətbiq",
       "page-plugin": "Səhifə plagini"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Dayandırılıb: heç nə işlətmir və istifadəçiləri onun dayandırıldığını görür. Məlumatları və kimin istifadə edə biləcəyi qalır.",
       "pausedForRefusals": "Server tərəfindən dayandırılıb: on dəqiqə ardıcıl hər dəqiqə 100 dəfədən çox rədd edilib. Məlumatları və kimin istifadə edə biləcəyi qalır.",
       "pausedRevoked": "Dayandırılıb: bu serverin etibar etdiyi kataloq bu tətbiqin imza açarını və ya paketini ləğv edib. {{reason}}",
+      "pausedSinceRevoked": "Dayandırılıb: bu serverin etibar etdiyi kataloq onu əvvəllər ləğv edib. Bu versiya ləğv edilməyib, ona görə də onu yenidən aktivləşdirə bilərsiniz.",
       "unavailable": "Bu tətbiqin məlumatlarından hazırda istifadə etmək mümkün deyil, buna görə tətbiq işləmir.",
       "failedRun": "Müəyyən vaxtda iş uğursuz oldu: {{name}} · {{date}}",
       "trouble": "{{name}} — son bir gündə: {{skipped}} buraxılıb, {{failed}} uğursuz olub",
@@ -1322,9 +1359,7 @@
       "callBy": "Şəxs",
       "callWhat": "Sorğu",
       "callAnswer": "Cavab",
-      "removeAsk": "Tətbiq, insanların ona verdiyi icazələrlə birlikdə silinir. Məlumatlar siz onları silənə qədər qalır; eyni tətbiqi yenidən quraşdırsanız, həmin məlumatlarla davam edir.",
       "removedNote": "{{date}} silindi · {{size}} məlumat saxlanılıb",
-      "empty": "Məlumatları sil",
       "emptyTitle": "{{name}} tətbiqindən qalan məlumatlar silinsin?",
       "emptyAsk": "Bu tətbiqin saxladığı hər şey silinir və geri qaytarıla bilməz.",
       "audienceLabel": "{{name}} tətbiqini kim istifadə edə bilər",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Onun ekranı brauzerdən bunları istəyə bilər: {{names}}",
       "reviewWebRTC": "Onun ekranı bu serverdən kənara çıxan peer bağlantılarını (WebRTC) saxlayır",
       "reviewGuests_one": "Hesabı olmayan insanlar linklə onun otaqlarına girə bilər — otaq başına {{count}} nəfərə qədər, siz ona qonaq qəbul etməyə icazə verdikdən sonra.",
-      "reviewGuests_other": "Hesabı olmayan insanlar linklə onun otaqlarına girə bilər — otaq başına {{count}} nəfərə qədər, siz ona qonaq qəbul etməyə icazə verdikdən sonra."
+      "reviewGuests_other": "Hesabı olmayan insanlar linklə onun otaqlarına girə bilər — otaq başına {{count}} nəfərə qədər, siz ona qonaq qəbul etməyə icazə verdikdən sonra.",
+      "gone": "Bu tətbiq bu serverdə quraşdırılmayıb."
     },
     "market": {
       "title": "Tətbiq əlavə et",
@@ -1471,7 +1507,7 @@
         "mayRead": "Oxuyur",
         "mayChange": "Oxuyur · dəyişir",
         "pluginUses": "Səhifələrin içində, quraşdırılarkən yoxlanılan icazələr çərçivəsində işləyir.",
-        "license": "Açıq mənbə lisenziyası: {{license}}",
+        "license": "Lisenziya: {{license}}",
         "desktopOnly": "Yalnız kompüter",
         "reviewed": "Leafen yoxlayıb",
         "shot_one": "{{name}} ekranı {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Yenidən cəhd edildi, amma yenə də oxumaq mümkün olmadı."
       },
       "sample": "Nümunə",
+      "englishApps": "İngilis dilli tətbiqləri də göstər",
+      "inEnglish": "İngiliscə",
       "publish": {
         "title": "Digər Leafen serverləri üçün yayımlama",
         "lead": "Bu tətbiq bu server üçün hazırlanıb və burada quraşdırılıb. Leafenin tətbiqlər siyahısına daxil olduqdan sonra digər Leafen serverlərinin administratorları onu «Tətbiq əlavə et» pəncərəsində tapıb quraşdıra bilərlər.",
-        "openSource": "Siyahıya kodu oxuna bilən açıq mənbəli tətbiqlər daxil edilir.",
+        "openSource": "Siyahıya kodu oxuna bilən tətbiqlər istənilən lisenziya ilə daxil edilir: açıq mənbə və ya kommersiya da daxil olmaqla öz lisenziyanız.",
         "english": "Tətbiqin adı və təsviri də ingilis dilində olmalı, hər cihaz üçün iki və ya daha çox ekran şəkli olmalıdır.",
-        "reviewed": "Siyahıda göstərilməzdən əvvəl Leafen hər versiyanı yoxlayır.",
+        "reviewed": "Siyahıda göstərilməzdən əvvəl Leafen hər versiyanı mənbəyindən agent vasitəsilə yoxlayır, buna görə də mənbə açıq olmalıdır.",
+        "copies": "Siyahıda yer almaq üçün müraciət etmək Leafenə tətbiqi yoxlamaq məqsədilə qurmağa, paketinin və ekran görüntülərinin surətlərini saxlamağa və onları digər Leafen serverlərinə təqdim etməyə imkan verir.",
+        "versions": "Hər versiya siyahıya pull request kimi gəlir: birincisi tətbiqin sətrini əlavə edir, sonrakıların hər biri isə yalnız həmin sətrin buraxılış teqini dəyişir. Yalnız buraxılış yaratmaq və ya issue açmaq onu siyahıya salmır.",
         "copy": "Agentə hazırlat",
         "copyHint": "Tətbiqi yaradan AI agentin söhbətinə yapışdırmaq üçün mətn kopyalayır",
         "guide": "Tətbiq siyahıya necə daxil olur (tərtibatçı təlimatı)"
       }
-    }
+    },
+    "pluginsHeading": "Səhifə plaginləri",
+    "pluginsMeta": "Səhifələrdə işləyən plaginlər. İnsanların məlumatlarına və ictimai ünvanlara yalnız təsdiqlədiyiniz icazələr daxilində çata bilirlər.",
+    "pluginsEmpty": "Quraşdırılmış səhifə plagini yoxdur"
   },
   "placeSearch": {
     "title": "Yer axtarışı",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Provayderinizdən aldığınız API açarının ID-sini daxil edin."
   },
   "tunnel": {
+    "plainAddress": "Bu serverin ünvanı {{address}} şifrələnməmiş http-dir, ona görə də digər təşkilatların serverləri ilə qoşula bilmir: serverlərin bir-birinə göndərdikləri məlumatlar yolda oxuna bilər. Aşağıda Leafenin öz https ünvanını (sürətli tunel və ya Tailscale) aktivləşdirin, o zaman qoşulacaq.",
     "configuredUnreached": "{{address}} artıq bu serverə çatmır, ona görə onunla yaradılmış linklər, dəvətlər və QR kodları heç yerə aparmır. LEAFEN_PUBLIC_URL-i serverin işə salındığı yerdə (Railway-də xidmətin Variables bölməsi) indi açdığınız ünvana dəyişib yenidən deploy edin.",
     "title": "Kənardan giriş",
     "meta": "Şəbəkənizdən kənardakı insanlar və agentlər (məsələn, vebdəki ChatGPT və ya Claude) domen, port yönləndirməsi və ya sertifikat olmadan bu serverə qoşula bilər. Onu yalnız administratorlar aktivləşdirə bilər.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Ləğv edilmiş lisenziyalar siyahısını burada oxumaq mümkün deyil: xarici bağlantılar söndürülüb və ya bu versiyada onun üçün ünvan göstərilməyib. Lisenziya öz imzası ilə qüvvədədir."
   },
   "services": {
-    "meta": "Bu serverin işlətdiyi xidmətlər, hər biri bir sətirdə. Messencer, Disk və Ofis serverdəki hər kəs üçün aktiv və ya deaktiv edilir. Xidmətin içindəki hər şey həmin xidmətin öz administratorları tərəfindən xidmətin içində idarə olunur.",
-    "state": {
-      "running": "İşləyir",
-      "other": "İşləmir",
-      "off": "Deaktiv"
-    },
     "people_one": "{{count}} nəfər",
     "people_other": "{{count}} nəfər",
     "storage": "{{size}} saxlanılıb",
-    "open": "Aç",
-    "openNamed": "{{name}} aç",
     "readFailed": "Xidmətləri yükləmək alınmadı.",
-    "platform": "Tətbiqləri idarə et",
     "switch": {
-      "named": "{{name}} xidmət statusu",
       "locked": "Server işə salınarkən verilən LEAFEN_SERVICES parametri hansı xidmətlərin aktiv olduğunu müəyyən edir. Onları dəyişmək üçün həmin parametri dəyişin və serveri yenidən başladın.",
-      "needs": "Yalnız {{needs}} aktiv olduqda əlçatandır.",
       "offTitle": "{{name}} hər kəs üçün deaktiv edilsin?",
-      "offBody": "{{name}} serverdəki hər kəs üçün yox olur: başlanğıc ekranından və masaüstü tətbiqindən çıxır, onun səhifələri, API, WebDAV, agent və MCP alətləri isə sanki o yoxmuş kimi cavab verir. Məlumatları olduğu kimi qalır və onu yenidən aktiv etdikdə geri qayıdır.",
-      "officeFiles": "Səhifələrə əlavə edilmiş Word, Excel və PowerPoint faylları ön izləmədə açılır, Hangul faylları isə endirilir.",
-      "driveOffice": "Ofis də onunla birlikdə deaktiv olur.",
       "onTitle": "{{name}} hər kəs üçün aktiv edilsin?",
-      "onBody": "{{name}} serverdəki hər kəs üçün, deaktiv olduğu müddətdə saxladığı məlumatlarla birlikdə geri qayıdır.",
-      "restartManual": "Bu, Leafen öz serverini yenidən başlatdıqda dəyişir. Sonra “İndi yenidən başlat” düyməsini basın və ya tətbiqi bağlayıb yenidən açın.",
       "waiting": "Yeni xidmət statusu server və ya tətbiq növbəti dəfə başladıqda qüvvəyə minir.",
-      "turnOff": "Deaktiv edin",
-      "turnOn": "Aktiv edin",
       "failed": "Xidmət statusunu dəyişmək alınmadı."
     }
   },

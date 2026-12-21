@@ -6,8 +6,10 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/drive/store"
 	"leafen.org/leafen/internal/servedfiles"
 )
 
@@ -22,16 +24,21 @@ import (
 // was published.
 
 // PublishedPath is where a published file answers, under the drive's own
-// path and with no sign-in; publishedScreen is the office's page that shows it.
-const (
-	PublishedPath   = "/drive/published/"
-	publishedScreen = "/office/p/"
-)
+// path and with no sign-in (published.get and the routes under it);
+// publishedScreen is the office's page that shows it.
+var PublishedPath = strings.TrimSuffix(publishedGetPath, "{token}")
 
-// publication is how a file is published.
+const publishedScreen = "/office/p/"
+
+// publication is how a file is published: token as it is kept, sealed with the
+// server's key (store.Seal), which its window alone needs; what reads the file
+// finds it by the token's hash.
 type publication struct {
 	token, revision, by string
 	outside, live       bool
+	// sheets are the workbook's that are published, as they are kept
+	// (readSheetNames): "" for every one it shows.
+	sheets string
 }
 
 // of is the version published of an item.
@@ -45,23 +52,17 @@ func (p *publication) of(item *file) string {
 // publicationOf is how a file is published, or nil where it never was.
 func publicationOf(ctx context.Context, q querier, fileID string) (*publication, error) {
 	var p publication
-	err := q.QueryRowContext(ctx, `SELECT token, revision_id, published_by, outside, live FROM published_files WHERE file_id = ?`, fileID).Scan(
-		&p.token, &p.revision, &p.by, &p.outside, &p.live)
+	err := q.QueryRowContext(ctx, `SELECT token, revision_id, published_by, outside, live, sheets FROM published_files WHERE file_id = ?`, fileID).Scan(
+		&p.token, &p.revision, &p.by, &p.outside, &p.live, &p.sheets)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	return &p, err
 }
 
-// publishInput is what a version's publishing is changed by.
-type publishInput struct {
-	Published *bool `json:"published"`
-	Auto      *bool `json:"publishAuto"`
-	Outside   *bool `json:"publishedOutsideDomain"`
-}
-
-func (wanted publishInput) given() bool {
-	return wanted.Published != nil || wanted.Auto != nil || wanted.Outside != nil
+// given says whether a version's change changes how it is published.
+func (wanted revisionChangeWire) given() bool {
+	return wanted.Published != nil || wanted.Auto != nil || wanted.Outside != nil || wanted.Sheets != nil || wanted.NewLink
 }
 
 // publishable says whether someone may publish a file, outside the
@@ -74,7 +75,7 @@ func publishable(item *file, role string) bool {
 // time what is published is read: as opening it to anyone with the link, or
 // to the organization, would be.
 func (api *API) publishingAllows(ctx context.Context, q querier, item *file, outside bool) error {
-	whom, to := permissionInput{Type: "anyone", Role: "reader"}, recipient{}
+	whom, to := permissionInput{permissionChangeWire: permissionChangeWire{Type: "anyone", Role: "reader"}}, recipient{}
 	owner := member{Identity: account.Identity{UserID: item.Owner.String}}
 	if !outside {
 		organization, err := api.directory.Organization(ctx)
@@ -145,12 +146,12 @@ func (api *API) mayPublishFile(ctx context.Context, q querier, person member, it
 // publishFile changes how a file is published, by what was asked of one of its
 // versions: that version stays the one published until it is published
 // again, unless it is to follow the file (publishAuto).
-func (api *API) publishFile(ctx context.Context, q querier, person member, item *file, role string, revision string, wanted publishInput) error {
+func (api *API) publishFile(ctx context.Context, q querier, person member, item *file, role string, revision string, wanted revisionChangeWire) error {
 	was, err := publicationOf(ctx, q, item.ID)
 	if err != nil {
 		return err
 	}
-	next := publication{token: NewID(), by: person.UserID}
+	next := publication{by: person.UserID}
 	if was != nil {
 		next = *was
 	}
@@ -161,6 +162,11 @@ func (api *API) publishFile(ctx context.Context, q querier, person member, item 
 	}{{wanted.Published, &next.live}, {wanted.Auto, &auto}, {wanted.Outside, &next.outside}} {
 		if change.asked != nil {
 			*change.to = *change.asked
+		}
+	}
+	if wanted.Sheets != nil {
+		if next.sheets, err = keptSheets(item, *wanted.Sheets); err != nil {
+			return err
 		}
 	}
 	if was == nil && !next.live {
@@ -184,13 +190,22 @@ func (api *API) publishFile(ctx context.Context, q querier, person member, item 
 	case wanted.Published != nil || next.revision == "":
 		next.revision = revision
 	}
+	hash := ""
+	if next.token == "" || wanted.NewLink && next.live {
+		token := NewID()
+		if next.token, err = api.store.Seal(token); err != nil {
+			return err
+		}
+		hash = store.HashToken(token)
+	}
 	if was != nil && *was == next {
 		return nil
 	}
-	if _, err := q.ExecContext(ctx, `INSERT INTO published_files (file_id, token, revision_id, outside, live, published_by, published_time) VALUES (?, ?, ?, ?, ?, ?, ?)
+	if _, err := q.ExecContext(ctx, `INSERT INTO published_files (file_id, token, token_hash, revision_id, outside, live, published_by, published_time, sheets) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (file_id) DO UPDATE SET revision_id = excluded.revision_id, outside = excluded.outside, live = excluded.live,
-			published_by = excluded.published_by, published_time = excluded.published_time`,
-		item.ID, next.token, next.revision, boolInt(next.outside), boolInt(next.live), next.by, Now()); err != nil {
+			published_by = excluded.published_by, published_time = excluded.published_time, token = excluded.token, sheets = excluded.sheets,
+			token_hash = CASE WHEN excluded.token_hash = '' THEN token_hash ELSE excluded.token_hash END`,
+		item.ID, next.token, hash, next.revision, boolInt(next.outside), boolInt(next.live), next.by, Now(), next.sheets); err != nil {
 		return err
 	}
 	// A version let go of may be due (pruneRevisions).
@@ -216,12 +231,23 @@ func seenBy(p *publication) string {
 // sayPublished adds to a version's resource how it is published. Asked for as
 // head, the current version answers for the file: an earlier one published on
 // its own is the file's all the same, and the editors' window asks of the file.
-func sayPublished(resource map[string]any, p *publication, item *file, revision string, asHead bool, person member) {
+// Where the server's key doesn't open its address — the drive's file put back
+// without the key it was sealed with — it says so in the address's place
+// (leafenPublishedLinkLost): the address people have opens all the same, and
+// the window offers a new one (revisionChangeWire.NewLink).
+func (api *API) sayPublished(resource *revisionWire, p *publication, item *file, revision string, asHead bool, person member) {
 	if p == nil || !p.live || revision != p.of(item) && !asHead {
 		return
 	}
-	resource["published"], resource["publishAuto"], resource["publishedOutsideDomain"] = true, p.revision == "", p.outside
-	resource["publishedLink"] = person.origin + publishedScreen + p.token
+	auto, outside := p.revision == "", p.outside
+	resource.Published, resource.PublishAuto, resource.PublishedOutsideDomain = true, &auto, &outside
+	resource.PublishedSheets = p.sheetNames()
+	token, err := api.store.Unseal(p.token)
+	if err != nil || token == "" {
+		resource.PublishedLinkLost = true
+		return
+	}
+	resource.PublishedLink = person.origin + publishedScreen + token
 }
 
 // published finds what a token names for whoever asks, with no sign-in or
@@ -230,7 +256,7 @@ func sayPublished(resource map[string]any, p *publication, item *file, revision 
 func (api *API) published(request *http.Request, token string) (*file, *publication, error) {
 	ctx, db := request.Context(), api.store.DB()
 	var id string
-	if err := db.QueryRowContext(ctx, `SELECT file_id FROM published_files WHERE token = ? AND live = 1`, token).Scan(&id); errors.Is(err, sql.ErrNoRows) {
+	if err := db.QueryRowContext(ctx, `SELECT file_id FROM published_files WHERE token_hash = ? AND live = 1`, store.HashToken(token)).Scan(&id); errors.Is(err, sql.ErrNoRows) {
 		return nil, nil, errNotFound
 	} else if err != nil {
 		return nil, nil, err
@@ -288,32 +314,49 @@ func (api *API) PublishedBy(request *http.Request, token string) (string, bool) 
 }
 
 // showPublished answers what a published file is called and is, and its
-// content's version, which changes as it is published again.
+// content's version, which changes as it is published again; its size is
+// its copy's, said once there is one.
 func (api *API) showPublished(response http.ResponseWriter, request *http.Request) {
 	item, p, r, ok := api.publishedVersion(response, request)
 	if !ok {
 		return
 	}
+	shown := publishedFileWire{Kind: "drive#published", Name: item.Name, MimeType: r.mimeType, ModifiedTime: r.modified, RevisionID: r.id,
+		PublishAuto: p.revision == "", PublishedOutsideDomain: p.outside, Version: copyVersion(r.key, p.sheets)}
+	made, err := api.copyKept(request.Context(), r.key, p.sheets)
+	if err != nil {
+		writeFailure(response, err)
+		return
+	}
+	if made != nil && made.key != "" {
+		shown.Size = strconv.FormatInt(made.size, 10)
+	}
 	response.Header().Set("Cache-Control", "no-cache")
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#published", "name": item.Name, "mimeType": r.mimeType, "size": strconv.FormatInt(r.size, 10),
-		"modifiedTime": r.modified, "revisionId": r.id, "publishAuto": p.revision == "", "publishedOutsideDomain": p.outside})
+	writeJSON(response, http.StatusOK, shown)
 }
 
-// publishedContent answers a published file's bytes, with ranges.
+// publishedContent answers the bytes a published file's page is drawn from,
+// with ranges: those of a copy that holds what the page shows
+// (publish_copy.go). The file's own are never the answer here, whoever asks.
 func (api *API) publishedContent(response http.ResponseWriter, request *http.Request) {
-	item, _, r, ok := api.publishedVersion(response, request)
+	item, p, r, ok := api.publishedVersion(response, request)
 	if !ok {
 		return
 	}
-	content, ok := api.openKey(response, request, r.key)
+	made, err := api.copyOf(request.Context(), r, p)
+	if err != nil {
+		writeFailure(response, err)
+		return
+	}
+	content, ok := api.openKey(response, request, made.key)
 	if !ok {
 		return
 	}
 	defer content.Close()
 	response.Header().Set("Cache-Control", "no-cache")
-	// An editor's stretch of work keeps a version's ID while its bytes change.
-	response.Header().Set("ETag", `"`+r.id+"-"+r.md5.String+`"`)
-	servedfiles.ServeSignedIn(response, request, servedFile(item.Name, r.mimeType, r.modified), content)
+	served := servedFile(item.Name, r.mimeType, r.modified)
+	served.Version = copyVersion(r.key, p.sheets)
+	servedfiles.ServeSignedIn(response, request, served, content)
 }
 
 func (api *API) publishedVersion(response http.ResponseWriter, request *http.Request) (*file, *publication, *revisionRow, bool) {

@@ -47,9 +47,10 @@ const shared = ["shared-web"];
 const closed = new Set(["messenger-web", "drive-web", "office-web", "platform-web"]);
 
 // sharedPackages are the packages a shared file may import — the icons'
-// (shared-web/src/icons.tsx). Every app builds the shared files it takes with
-// its own packages (each service's vite.config.ts takes them from its own
-// folder), so a package is a dependency of every app whose files reach it:
+// (shared-web/src/icons.tsx and the files it names). Every app builds the
+// shared files it takes with its own packages (each service's
+// vite.config.ts takes them from its own folder), so a package is a
+// dependency of every app whose files reach it:
 // the platform's frame, which draws no icon, has neither.
 const sharedPackages = ["react", "@phosphor-icons/react"];
 

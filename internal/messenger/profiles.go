@@ -37,7 +37,9 @@ import (
 
 const (
 	photoSide = 512
-	photoMost = 8 << 20
+	// photoMost is the most a picture uploaded for a person, a workspace's
+	// logo, an emoji, an app or a workflow may weigh, as Slack's 10 MB.
+	photoMost = 10 << 20
 )
 
 func (w *web) registerProfiles(api *slackapi.API) {
@@ -49,6 +51,9 @@ func (w *web) registerProfiles(api *slackapi.API) {
 	api.Handle("users.setPhoto", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.setPhoto})
 	api.Handle("users.deletePhoto", changing(w.deletePhoto))
 }
+
+// appPicture is the photo of an app without a picture of its own.
+const appPicture = "app"
 
 // photoURL is where a profile's photo is served, "" when it has none.
 func photoURL(profile store.Profile) string {
@@ -78,8 +83,18 @@ func profileObject(workspace store.Workspace, person store.Person) map[string]an
 			object["image_"+side] = url
 		}
 	}
+	if url := photoURL(store.Profile{PhotoKey: profile.OutsidePhotoKey}); url != "" {
+		object["outside_image_512"] = url
+	}
 	if recording := nameRecordingObject(profile.NameRecording); recording != nil {
 		object["name_recording"] = recording
+	}
+	// An app's bot says its app, and its ID as a bot, its app taken out or not.
+	if person.App != "" {
+		object["api_app_id"] = person.App
+	}
+	if person.Bot.ID != "" {
+		object["bot_id"] = person.Bot.ID
 	}
 	return object
 }
@@ -311,15 +326,22 @@ const mostPixels = 40_000_000
 // of pixels a side, and unpacked first it would take the server's memory
 // before its size could be seen. Past the limit it is too_large, as Slack
 // says of a picture too big; one that can't be read is bad_image.
-func decodeWithin(raw []byte) (image.Image, string, error) {
-	config, kind, err := image.DecodeConfig(bytes.NewReader(raw))
+func decodeWithin(raw []byte) (image.Image, string, error) { return decodeFrom(bytes.NewReader(raw)) }
+
+// decodeFrom is decodeWithin of a picture read where it is kept — an upload
+// past what is held in memory waits in a file —, never all of it read in first.
+func decodeFrom(file io.ReadSeeker) (image.Image, string, error) {
+	config, kind, err := image.DecodeConfig(file)
 	if err != nil || config.Width < 1 || config.Height < 1 {
 		return nil, "", slackapi.Refuse("bad_image")
 	}
 	if config.Width*config.Height > mostPixels {
 		return nil, kind, slackapi.Refuse("too_large")
 	}
-	picture, kind, err := image.Decode(bytes.NewReader(raw))
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return nil, kind, err
+	}
+	picture, kind, err := image.Decode(file)
 	if err != nil {
 		return nil, kind, slackapi.Refuse("bad_image")
 	}
@@ -346,11 +368,7 @@ func readPhoto(call *slackapi.Call) ([]byte, error) {
 		return nil, err
 	}
 	defer file.Close()
-	raw, err := io.ReadAll(io.LimitReader(file, photoMost))
-	if err != nil {
-		return nil, err
-	}
-	picture, _, err := decodeWithin(raw)
+	picture, _, err := decodeFrom(file)
 	if err != nil {
 		return nil, err
 	}
@@ -365,6 +383,11 @@ func readPhoto(call *slackapi.Call) ([]byte, error) {
 		}
 		x, y, side = bounds.Min.X+cropX, bounds.Min.Y+cropY, width
 	}
+	return squareOf(picture, x, y, side)
+}
+
+// squareOf is a square of a picture as photos are kept.
+func squareOf(picture image.Image, x, y, side int) ([]byte, error) {
 	out := image.NewRGBA(image.Rect(0, 0, photoSide, photoSide))
 	draw.CatmullRom.Scale(out, out.Bounds(), picture, image.Rect(x, y, x+side, y+side), draw.Src, nil)
 	var encoded bytes.Buffer
@@ -372,14 +395,6 @@ func readPhoto(call *slackapi.Call) ([]byte, error) {
 		return nil, err
 	}
 	return encoded.Bytes(), nil
-}
-
-func (w *web) setPhoto(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	return w.putPhoto(ctx, me, me.user, call)
 }
 
 // putPhoto puts the picture a call uploads on someone's profile — the
@@ -395,15 +410,20 @@ func (w *web) putPhoto(ctx context.Context, me caller, who store.User, call *sla
 // keepPhoto stores the picture a call uploads, a square, and answers its
 // key.
 func (w *web) keepPhoto(ctx context.Context, call *slackapi.Call) (string, error) {
+	photo, err := readPhoto(call)
+	if err != nil {
+		return "", err
+	}
+	return w.putInArea(ctx, photo)
+}
+
+// putInArea keeps a photo's bytes in the messenger's file area and answers their key.
+func (w *web) putInArea(ctx context.Context, photo []byte) (string, error) {
 	w.service.mu.RLock()
 	area := w.service.files
 	w.service.mu.RUnlock()
 	if area == nil {
 		return "", slackapi.Refuse("service_unavailable")
-	}
-	photo, err := readPhoto(call)
-	if err != nil {
-		return "", err
 	}
 	stored, err := area.Put(ctx, bytes.NewReader(photo), int64(len(photo)))
 	return stored.Key, err
@@ -417,14 +437,6 @@ func (w *web) dropPhoto(ctx context.Context, data *store.Store, key string) {
 	if key != "" && area != nil && !data.PhotoTaken(key) {
 		_ = area.Delete(context.WithoutCancel(ctx), key)
 	}
-}
-
-func (w *web) deletePhoto(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	return w.changePhoto(ctx, me, me.user, "")
 }
 
 // changePhoto puts a stored photo on someone's profile ("" none), lets
@@ -452,6 +464,10 @@ func (w *web) changePhoto(ctx context.Context, me caller, who store.User, key st
 // servePhoto answers a profile photo at its address.
 func (w *web) servePhoto(response http.ResponseWriter, request *http.Request) {
 	name := request.PathValue("key")
+	if name == appPicture {
+		http.Redirect(response, request, "/icon-96.png", http.StatusFound)
+		return
+	}
 	data := w.service.Data()
 	w.service.mu.RLock()
 	area := w.service.files

@@ -171,6 +171,8 @@
     "acknowledge": "Bevestig",
     "deadlineAcknowledged": "Bevestig",
     "acknowledgeFailed": "Kon nie bevestig nie. Probeer weer.",
+    "appCallsLost_one": "{{count}} oproep onuitgevoer",
+    "appCallsLost_other": "{{count}} oproepe onuitgevoer",
     "addressFixes": "Jy bly aangemeld. Dateer op na die nuwe adres: {{list}}",
     "quickAddressCut": "Afgesny: toestelle en fone wat by die ou adres aangemeld is, uitnodigings en bladsyskakels wat daarmee gestuur is, en eksterne agente. Stuur die nuwe adres aan mense, en aan diegene sonder 'n wagwoord 'n toestelkode uit Bediener → Gebruikers; agente verbind weer. 'n Vaste adres wat in Bediener → Toegang van buite gekies is, bly dieselfde wanneer die bediener herstart word.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Aanmelding met <page>{{title}}</page> vereis dat die bediener se nuwe herleidings-URI by die verskaffer bygevoeg word: tot dan gaan aanmeldings deur die ou adres",
       "appRevoked": "<page>{{title}}</page> is deur sy katalog teruggetrek en het gestop",
       "appStopped": "<page>{{title}}</page> het aanhoudend sy begroting oorskry en is gestop",
+      "appCallsLost": "<page>{{title}}</page> is vir 'n week gestaak, so die webhook-oproepe wat dit ontvang het, het nooit geloop nie en is uitgevee",
       "appNotice": "<page>{{title}}</page> het vir jou 'n kennisgewing gestuur",
       "system": "<page>{{title}}</page>",
       "appRequest": "Iemand het die <page>{{title}}</page>-app aangevra",

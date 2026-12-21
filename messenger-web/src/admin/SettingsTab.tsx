@@ -3,19 +3,20 @@
 // guidelines, how names, email addresses and pronouns show, the default
 // do-not-disturb hours, join and leave lines, how long messages and files
 // are kept, and the workspace's icon, name and address.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { LANGUAGE_OPTIONS } from "@leafen/shared-web/languages";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import type { ConversationObject } from "../conversationsWire.generated";
 import type { Word, Words } from "../words";
 import type { AdminShared } from "./AdminPage";
 import { HistoryRow, RetentionRow, type Override, type Retention } from "./RetentionRow";
 import { Choices, SettingLink, SettingRow, Tick } from "./SettingRow";
 import { clockShape } from "../myPrefs";
+import { channelsByName } from "../nameOrder";
 import { ReadFailed } from "../FailedLine";
-import { useEvery } from "../useEvery";
+import { useEvery } from "./adminCalls";
 import { OWN_LANGUAGE_NAMES } from "../ownLanguageNames";
 import { DEFAULT_THEME, themeOf } from "../palette";
 import { ThemeCards, themeWord } from "../Themes";
@@ -71,8 +72,8 @@ export function SettingsTab(o: AdminShared & {
   const { t, settings: set, team } = o;
   const clock = new Intl.DateTimeFormat(o.language, clockShape());
   const clockOf = (hour: string) => clock.format(new Date(2000, 0, 1, Number(hour.slice(0, 2)), Number(hour.slice(3))));
-  const all = useEvery<Channel>("conversations.list", "channels", { types: "public_channel", exclude_archived: "true" });
-  const channels = all.items;
+  const all = useEvery<Channel>("conversations.list", "channels", { team_id: o.place, types: "public_channel", exclude_archived: "true" });
+  const channels = useMemo(() => channelsByName(all.items), [all.items]);
   // Its primary owner alone deletes the workspace.
   const [owned, setOwned] = useState(false);
   useEffect(() => {

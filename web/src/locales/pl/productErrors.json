@@ -672,6 +672,8 @@
     "currentPasswordNext": "Jeśli nie pamiętasz hasła, wyloguj się i zresetuj je na stronie logowania.",
     "code": "Kod jest nieprawidłowy lub został już użyty.",
     "codeNext": "Wpisz kod, który teraz wyświetla aplikacja uwierzytelniająca.",
+    "twoStepUnreadable": "Ten serwer nie może teraz sprawdzać kodów dwuetapowych: brakuje klucza ustawień serwera lub nie jest to klucz, którym zapisano te kody.",
+    "twoStepUnreadableNext": "Zaloguj się za pomocą kodu odzyskiwania lub poinformuj administratora serwera — polecenie leafen lost-settings-key na serwerze mówi, co zrobić.",
     "recoveryCode": "Kod odzyskiwania jest nieprawidłowy lub został już użyty.",
     "recoveryCodeNext": "Wpisz kod odzyskiwania, którego jeszcze nie użyto.",
     "accountDeactivated": "To konto zostało wyłączone przez administratora serwera.",
@@ -975,6 +977,8 @@
     "useAnotherOptionName": "Użyj innej nazwy lub wybierz istniejącą już opcję.",
     "optionsInUseLeftOut": "Ta zmiana pomija opcje używane przez strony.",
     "keepOptionsOrDeleteOneByOne": "Zostaw te opcje lub usuń je pojedynczo z menu każdej opcji.",
-    "optionsRefusedUntilKeptOrDeleted": "Ponowna próba bez zmian zostanie odrzucona z tego samego powodu."
+    "optionsRefusedUntilKeptOrDeleted": "Ponowna próba bez zmian zostanie odrzucona z tego samego powodu.",
+    "providerEmailUnverified": "Dostawca logowania nie potwierdza, że ten adres e-mail jest zweryfikowany.",
+    "providerEmailUnverifiedNext": "Poproś administratora, aby dostawca przesyłał ten adres jako zweryfikowany albo aby dodano Cię przez katalog firmowy."
   }
 }

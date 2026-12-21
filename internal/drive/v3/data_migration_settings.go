@@ -20,23 +20,6 @@ import (
 // created or changed since a day, all but some endings, none larger than a
 // size. A file left out by them is told as such, never left out unsaid.
 
-// migrationSettings are a move's settings; the zero value takes every file
-// and an address nobody named as it is.
-type migrationSettings struct {
-	// Unmapped is "keep", the same address here, or "domain", its name at
-	// Domain.
-	Unmapped string `json:"unmapped,omitempty"`
-	Domain   string `json:"domain,omitempty"`
-	// Since is a day, YYYY-MM-DD: a file created before it stays out, or
-	// last changed before it when SinceBy is "modified".
-	Since   string `json:"since,omitempty"`
-	SinceBy string `json:"sinceBy,omitempty"`
-	// Skip are endings whose files stay out, without the dot.
-	Skip []string `json:"skip,omitempty"`
-	// Largest is the most bytes a file that comes holds, 0 for no limit.
-	Largest int64 `json:"largest,omitempty"`
-}
-
 const settingsSkipMost = 200
 
 var settingsDomain = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
@@ -162,7 +145,7 @@ func (run *importRun) unnamed(ctx context.Context, people map[string]permissionI
 		people[address] = permissionInput{}
 		return permissionInput{}, false, nil
 	}
-	found := permissionInput{Type: "user", EmailAddress: one.Email}
+	found := permissionInput{permissionChangeWire: permissionChangeWire{Type: "user", EmailAddress: one.Email}}
 	people[address] = found
 	return found, true, nil
 }

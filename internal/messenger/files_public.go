@@ -238,7 +238,7 @@ func (w *web) publicFileOf(ctx context.Context, data *store.Store, key string) (
 	}
 	id, secret := key[:cut], key[cut+1:]
 	file, err := data.FileByPublicHash(ctx, publicHash(secret))
-	if err != nil || file.ID != id || publicOK(file) != nil {
+	if err != nil || file.ID != id || file.Hidden || publicOK(file) != nil {
 		return store.File{}, false
 	}
 	return file, true

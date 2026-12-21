@@ -672,6 +672,8 @@
     "currentPasswordNext": "Se você esqueceu a senha, faça logout e redefina-a na página de login.",
     "code": "O código está incorreto ou já foi usado.",
     "codeNext": "Insira o código que o app autenticador mostra agora.",
+    "twoStepUnreadable": "Este servidor não consegue verificar códigos em duas etapas agora: a chave de configurações dele está ausente ou não é a mesma com que eles foram salvos.",
+    "twoStepUnreadableNext": "Faça login com um código de recuperação ou avise o administrador do servidor — leafen lost-settings-key no servidor explica o que fazer.",
     "recoveryCode": "O código de recuperação está incorreto ou já foi usado.",
     "recoveryCodeNext": "Insira um código de recuperação que você ainda não tenha usado.",
     "accountDeactivated": "Esta conta foi desativada pelo administrador do servidor.",
@@ -972,6 +974,8 @@
     "useAnotherOptionName": "Use outro nome ou escolha a opção que já existe.",
     "optionsInUseLeftOut": "Esta alteração deixa de fora opções que as páginas usam.",
     "keepOptionsOrDeleteOneByOne": "Mantenha essas opções ou exclua uma de cada vez no menu de cada opção.",
-    "optionsRefusedUntilKeptOrDeleted": "Tentar novamente assim como está é recusado pelo mesmo motivo."
+    "optionsRefusedUntilKeptOrDeleted": "Tentar novamente assim como está é recusado pelo mesmo motivo.",
+    "providerEmailUnverified": "O provedor de login não informa que este endereço de e-mail está verificado.",
+    "providerEmailUnverifiedNext": "Peça ao seu administrador que faça o provedor enviar o endereço como verificado ou que adicione você pelo diretório da empresa."
   }
 }

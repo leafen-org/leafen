@@ -43,10 +43,17 @@ const workspaceDocumentKindSQL = `CASE
 END`
 
 // workspaceDocumentHolders are where a document is listed from: a file
-// block, a PDF block and a files property. A picture, film, sound or embed
-// block holds no document, whatever its file — so each file has one kind,
-// and the documents' kinds read the same alone as among every kind.
-var workspaceDocumentHolders = []string{graphBlockTypeFile, graphBlockTypePDF}
+// block, a PDF block, an embed — a Word or PowerPoint file dropped on a page
+// shows there, and any file given to an embed — and a files property. A
+// picture, film or sound block holds no document, whatever its file — so
+// each file has one kind, and the documents' kinds read the same alone as
+// among every kind. The documents' index keeps these blocks, in this order
+// (workspace_document_holders_schema.go).
+var workspaceDocumentHolders = []string{graphBlockTypeFile, graphBlockTypePDF, graphBlockTypeEmbed}
+
+// workspaceDocumentHoldersSQL names those blocks for a read, as search
+// reads the words of their documents (file_text_extraction.go).
+var workspaceDocumentHoldersSQL = "('" + strings.Join(workspaceDocumentHolders, "', '") + "')"
 
 // workspaceMediaEndings are the name endings of a picture, film and sound
 // stored without its type.
@@ -164,7 +171,7 @@ func (filter workspaceDocumentsFilter) holdersRead() (types []string, index stri
 	}
 	documents := !slices.ContainsFunc(kinds, func(kind string) bool { return !slices.Contains(workspaceDocumentKindsOfDocuments, kind) })
 	if documents && !filter.Every {
-		return workspaceDocumentHolders, "idx_leafen_blocks_workspace_documents"
+		return workspaceDocumentHolders, workspaceDocumentsIndex
 	}
 	return workspaceFileHolders, workspaceFileBlocksIndex
 }
@@ -175,8 +182,11 @@ func (filter workspaceDocumentsFilter) holdersRead() (types []string, index stri
 // its own, in that order and no further than one batch, and the two are
 // then put in order together: so a batch walks the workspace's file blocks
 // latest first by their index from the cursor on, and stops, rather than
-// reading and sorting all of them for each batch.
-func scanWorkspaceDocuments(app core.App, workspaceID string, filter workspaceDocumentsFilter, after workspaceDocumentsCursor) ([]storedWorkspaceDocument, error) {
+// reading and sorting all of them for each batch. A page's files are read
+// so too, all of the workspace's and the caller keeping those under the
+// page, unless byPages: then by the pages under it (workspaceDocumentsTree).
+func scanWorkspaceDocuments(app core.App, workspaceID string, filter workspaceDocumentsFilter, after workspaceDocumentsCursor,
+	byPages bool) ([]storedWorkspaceDocument, error) {
 	params := dbx.Params{"workspaceId": workspaceID, "batch": workspaceDocumentsScanBatch, "pageId": filter.PageID}
 	where := []string{"[[file_id]] != ''"}
 	if !filter.Every {
@@ -210,7 +220,7 @@ func scanWorkspaceDocuments(app core.App, workspaceID string, filter workspaceDo
 
 	blockWhere, valueWhere := []string{"1"}, []string{"1"}
 	under := ""
-	if filter.PageID != "" {
+	if byPages {
 		under = workspaceDocumentsUnderSQL
 		blockWhere = append(blockWhere, "[[block]].[[page_id]] IN (SELECT [[id]] FROM [[under_page]])")
 		valueWhere = append(valueWhere, "[[value]].[[row_id]] IN (SELECT [[id]] FROM [[under_page]])")
@@ -219,7 +229,7 @@ func scanWorkspaceDocuments(app core.App, workspaceID string, filter workspaceDo
 	blockIndex = " INDEXED BY [[" + blockIndex + "]]"
 	valueIndex := " INDEXED BY [[idx_leafen_row_values_workspace_files]]"
 	blockWorkspace, valueWorkspace := "[[block]].[[workspace_id]]", "[[value]].[[workspace_id]]"
-	if filter.PageID != "" || len(filter.BlockIDs) > 0 {
+	if byPages || len(filter.BlockIDs) > 0 {
 		// A page's or some blocks' files are found by their page and ID, then
 		// put in order: the workspace's term is kept from choosing its index
 		// ("+"), which walks all its files in order to find the few.

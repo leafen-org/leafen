@@ -28,9 +28,10 @@ export function script(path) {
 
 // The light view's modules light.js imports, and those they import: asked for
 // together, not each once the one importing it has come. A sheet's view, which
-// light.js imports for a sheet only, comes for a sheet.
+// light.js imports for a sheet only, comes for a sheet, and what cuts a document's pages for a document.
 const modules = ["light.js", "light-hangul.js", "light-fonts.js"];
-const sheetModules = ["light-sheet.js", "light-looks.js", "light-sheet-book.js"];
+const pageModules = ["light-pages.js", "light-page-heads.js"];
+const sheetModules = ["light-sheet.js", "light-sheet-grid.js", "light-sheet-rows.js", "light-looks.js", "light-number-words.js", "light-sheet-book.js", "light-sheet-tools.js"];
 const preloaded = new Set();
 const preload = (href) => document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href, fetchPriority: "high" }));
 function preloadModules(names) {
@@ -65,7 +66,7 @@ const drawers = {
 // an answer up to), and one it has comes from there, the server asked nothing.
 export function readAheadFor(kinds = Object.keys(drawers)) {
   const files = [[new URL("light.css", import.meta.url).href, false]];
-  for (const name of ["light-ready.js", ...modules, ...sheetModules]) files.push([new URL(name, import.meta.url).href, true]);
+  for (const name of ["light-ready.js", ...modules, ...pageModules, ...sheetModules]) files.push([new URL(name, import.meta.url).href, true]);
   for (const kind of kinds) for (const path of drawers[kind] ?? []) files.push([new URL(path, vendor).href, path.endsWith(".es.js")]);
   if (document.createElement("link").relList?.supports?.("prefetch")) {
     for (const [href, cors] of files) document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href, ...(cors ? { crossOrigin: "anonymous" } : {}) }));
@@ -94,6 +95,6 @@ export function readyFor(ext) {
   const ready = ext === "docx" ? Promise.all(drawers.docx.map(script))
     : ext === "xlsx" || ext === "csv" ? script(drawers.xlsx[0])
     : ext === "pptx" ? deck() : Promise.resolve();
-  preloadModules(ext === "xlsx" || ext === "csv" ? [...modules, ...sheetModules] : modules);
+  preloadModules([...modules, ...(ext === "xlsx" || ext === "csv" ? sheetModules : ext === "docx" ? pageModules : [])]);
   return ready.then(() => undefined, () => undefined);
 }

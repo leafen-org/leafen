@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useTranslation } from "react-i18next";
@@ -114,7 +115,7 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
         <TopBarSharePermissionPicker value={person.role} disabled={disabled} readOnly={readOnly} note={t("teamspaceRoleNote")}
           {...(group.teamspace && teamspaceMemberRole && teamspaceMemberRole !== "none"
             ? { minimumRole: teamspaceMemberRole, removeDisabled: true } : {})}
-          current={<Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: person.fromTitle?.trim() || title }}
+          current={<Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: titleWithClosedMentions(person.fromTitle ?? "").trim() || title }}
             components={{ b: <strong /> }} />}
           onChange={next => { if (next !== person.role && next !== "none") onChange(person, next, group.teamspace); }}
           onRemove={() => onChange(person, null, group.teamspace)} />

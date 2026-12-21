@@ -38,7 +38,7 @@ func teamspaceMemberPageRole(teamspace storedTeamspace, memberships []storedTeam
 }
 
 // teamspaceMemberStoredPageRole is what a member change keeps as the
-// member's own role on the teamspace's pages: ” unless update_member gives
+// member's own role on the teamspace's pages: an empty string unless update_member gives
 // one above the members' role, which has to be a member's and no lower.
 func teamspaceMemberStoredPageRole(teamspace storedTeamspace, input teamspaceMutationInput) (string, error) {
 	switch {

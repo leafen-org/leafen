@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/messenger/ids"
 )
 
@@ -209,6 +210,8 @@ type Old struct {
 	Broadcast                  bool
 	EditedTS, EditedBy         int64
 	Reactions                  []Reaction
+	// Job is the import that brings it ("" for none).
+	Job string
 }
 
 // oldest is what a message's time is less as its number: numbers before
@@ -247,10 +250,10 @@ func (w *Writer) Old(message Old) (bool, error) {
 	}
 	for id := message.TS - oldest; ; id++ {
 		result, err := w.exec(`INSERT INTO messages
-			(id, conversation, ts, thread_ts, user, bot, subtype, text, search_terms, blocks, reply_broadcast, marks, metadata, attachments, edited_ts, edited_by, origin_ts)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+			(id, conversation, ts, thread_ts, user, bot, subtype, text, search_terms, blocks, reply_broadcast, marks, metadata, attachments, edited_ts, edited_by, origin_ts, import_job)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
 			id, message.Conversation, message.TS, number(message.ThreadTS), number(message.User), nothing(message.Bot), message.Subtype, message.Text, searchTerms(message.Text), nothing(message.Blocks),
-			message.Broadcast, marks, nothing(message.Metadata), nothing(message.Attachments), number(message.EditedTS), editor, message.TS)
+			message.Broadcast, marks, nothing(message.Metadata), nothing(message.Attachments), number(message.EditedTS), editor, message.TS, nothing(message.Job))
 		if err != nil {
 			return false, err
 		}
@@ -332,24 +335,32 @@ type OldFile struct {
 	ID, Org, Name, Title, Mimetype, Filetype string
 	User, Size, CreatedAt                    int64
 	URL                                      string
+	// Job is the import that brings it ("" for none).
+	Job string
 }
 
 // ShareOld adds a file, or finds the one brought before, and shares it where
 // it was; it says whether the file came now.
 func (w *Writer) ShareOld(file OldFile, conversation, ts int64) (pk int64, fresh bool, err error) {
-	err = w.row(`SELECT pk FROM files WHERE id = ?`, file.ID).Scan(&pk)
+	// An import's file deleted here (an import taken back) comes anew.
+	err = w.row(`SELECT pk FROM files WHERE id = ? AND (deleted_at IS NULL OR ? = '')`, file.ID, file.Job).Scan(&pk)
 	if errors.Is(err, sql.ErrNoRows) {
+		if file.ID, err = w.free("files", file.ID, func() (string, error) { return ids.New(ids.File) }); err != nil {
+			return 0, false, err
+		}
 		var user any
 		if file.User != 0 {
 			user = file.User
 		}
-		title := file.Title
+		// A file brought in keeps its name and title as every file name is kept (filenames.Kept).
+		file.Name = filenames.Kept(file.Name)
+		title := filenames.Kept(file.Title)
 		if title == "" {
 			title = file.Name
 		}
-		result, err := w.exec(`INSERT INTO files (id, user, org, name, title, mimetype, filetype, size, external_url, search_terms, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), ?, ?, ?)`,
-			file.ID, user, file.Org, file.Name, title, file.Mimetype, file.Filetype, file.Size, file.URL, searchTerms(file.Name+" "+title), file.CreatedAt, file.CreatedAt)
+		result, err := w.exec(`INSERT INTO files (id, user, org, name, title, mimetype, filetype, size, external_url, search_terms, created_at, updated_at, import_job)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), ?, ?, ?, nullif(?, ''))`,
+			file.ID, user, file.Org, file.Name, title, file.Mimetype, file.Filetype, file.Size, file.URL, searchTerms(file.Name+" "+title), file.CreatedAt, file.CreatedAt, file.Job)
 		if err != nil {
 			return 0, false, err
 		}
@@ -392,121 +403,6 @@ func (store *Store) Elsewhere(ctx context.Context, org string, after int64, limi
 func (w *Writer) StoreOld(file int64, key string, size int64) error {
 	_, err := w.exec(`UPDATE files SET stored_key = ?, size = ?, external_url = NULL WHERE pk = ? AND stored_key IS NULL`, key, size, file)
 	return err
-}
-
-// BroughtOver are the people and bots who wrote what was brought over and
-// have no account here: their names go with what they wrote.
-func (store *Store) BroughtOver(ctx context.Context, workspace Workspace) ([]Person, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT `+personColumns+`
-		FROM users AS u JOIN profiles AS p ON p.user = u.pk AND p.org = ?1
-		LEFT JOIN workspace_members AS wm ON wm.user = u.pk AND wm.workspace = ?2
-		WHERE u.account_id IS NULL AND (u.kind IN ('imported', 'remote') OR u.kind = 'bot' AND u.id IN (SELECT target_id FROM import_id_map WHERE target_kind = 'user'))
-			AND `+notInvitee+`
-		ORDER BY u.pk`, workspace.Org, workspace.ID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	people := []Person{}
-	for rows.Next() {
-		person, err := scanPerson(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		people = append(people, person)
-	}
-	return people, rows.Err()
-}
-
-// Unclaimed are the people brought over who have no account here (Slackbot,
-// brought before it came as the messenger's own, is nobody), with how much each wrote.
-func (store *Store) Unclaimed(ctx context.Context, workspace Workspace) ([]Person, []int, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT `+personColumns+`, (SELECT count(*) FROM messages WHERE user = u.pk)
-		FROM users AS u JOIN profiles AS p ON p.user = u.pk AND p.org = ?
-		LEFT JOIN workspace_members AS wm ON wm.user = u.pk AND wm.workspace = ?
-		WHERE u.kind = 'imported' AND u.id != 'USLACKBOT' AND u.account_id IS NULL AND `+notInvitee+` ORDER BY lower(p.real_name)`, workspace.Org, workspace.ID)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-	people, wrote := []Person{}, []int{}
-	for rows.Next() {
-		count := 0
-		person, err := scanPerson(func(into ...any) error { return rows.Scan(append(into, &count)...) })
-		if err != nil {
-			return nil, nil, err
-		}
-		people, wrote = append(people, person), append(wrote, count)
-	}
-	return people, wrote, rows.Err()
-}
-
-// Claim gives what someone brought over wrote and did to a person here: it
-// was them.
-func (w *Writer) Claim(imported, person int64) error {
-	for _, move := range []string{
-		`UPDATE messages SET user = ?2 WHERE user = ?1`,
-		`UPDATE messages SET edited_by = ?2 WHERE edited_by = ?1`,
-		`UPDATE OR IGNORE reactions SET user = ?2 WHERE user = ?1`,
-		`DELETE FROM reactions WHERE user = ?1 AND ?2 = ?2`,
-		`UPDATE files SET user = ?2 WHERE user = ?1`,
-		`UPDATE file_shares SET shared_by = ?2 WHERE shared_by = ?1`,
-		`UPDATE OR IGNORE conversation_members SET user = ?2 WHERE user = ?1`,
-		`DELETE FROM conversation_members WHERE user = ?1 AND ?2 = ?2`,
-		`UPDATE conversations SET created_by = ?2 WHERE created_by = ?1`,
-		// Their direct messages are the person's, except one with someone the
-		// person has a direct message with already, which stays beside it.
-		`UPDATE OR IGNORE dm_pairs SET low = min(?2, CASE WHEN low = ?1 THEN high ELSE low END), high = max(?2, CASE WHEN low = ?1 THEN high ELSE low END) WHERE low = ?1 OR high = ?1`,
-	} {
-		if _, err := w.exec(move, imported, person); err != nil {
-			return err
-		}
-	}
-	return w.claimThreads(imported, person)
-}
-
-// claimThreads puts a person in the place of someone brought over among who
-// replied in threads.
-func (w *Writer) claimThreads(imported, person int64) error {
-	rows, err := w.tx.QueryContext(w.ctx, `SELECT DISTINCT p.id, p.reply_users FROM messages AS r JOIN messages AS p ON p.conversation = r.conversation AND p.ts = r.thread_ts
-		WHERE r.user = ? AND r.thread_ts IS NOT NULL AND p.reply_users IS NOT NULL`, person)
-	if err != nil {
-		return err
-	}
-	changed := map[int64]string{}
-	for rows.Next() {
-		var id int64
-		var kept string
-		if err := rows.Scan(&id, &kept); err != nil {
-			rows.Close()
-			return err
-		}
-		users, next, seen := []int64{}, []int64{}, map[int64]bool{}
-		if json.Unmarshal([]byte(kept), &users) != nil {
-			continue
-		}
-		for _, user := range users {
-			if user == imported {
-				user = person
-			}
-			if !seen[user] {
-				seen[user] = true
-				next = append(next, user)
-			}
-		}
-		if encoded, err := json.Marshal(next); err == nil && string(encoded) != kept {
-			changed[id] = string(encoded)
-		}
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-		return err
-	}
-	for id, users := range changed {
-		if _, err := w.exec(`UPDATE messages SET reply_users = ? WHERE id = ?`, users, id); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // ChannelName is a name a channel may have in an organization: the one it

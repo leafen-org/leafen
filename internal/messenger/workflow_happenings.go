@@ -53,7 +53,7 @@ func (w *web) messageHappened(person string, channel store.Channel, ts, thread i
 // messagePosted starts what a person's message in a channel starts.
 func (w *web) messagePosted(ctx context.Context, me caller, channel store.Channel, message map[string]any) {
 	person, _ := message["user"].(string)
-	if subtype, _ := message["subtype"].(string); person == "" || subtype != "" && subtype != "thread_broadcast" && subtype != "file_share" {
+	if subtype, _ := message["subtype"].(string); person == "" || subtype != "" && subtype != "thread_broadcast" && subtype != "file_share" || huddleLine(message) {
 		return
 	}
 	at, _ := message["ts"].(string)
@@ -108,7 +108,7 @@ func (w *web) itemHappened(ctx context.Context, open openList, item listdoc.Item
 // workflow writes while the server's settings name none.
 func (w *web) seen(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		if w.checks.PublicOrigin != nil {
+		if w.checks.PublicOrigin != nil && !fromHostedCode(request) {
 			if origin, err := w.checks.PublicOrigin(request); err == nil {
 				if was, _ := w.seenOrigin.Load().(string); was != origin {
 					w.seenOrigin.Store(origin)

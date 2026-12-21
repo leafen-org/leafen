@@ -11,6 +11,7 @@ import (
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
+	"leafen.org/leafen/internal/signinreturn"
 )
 
 // Outside logins (docs/platform-apps.md "Outside logins"), as a page
@@ -21,6 +22,10 @@ import (
 // ran out. The provider sends the person back to /a/_platform/oauth/callback,
 // which the administrator registers with it beside the client's ID and
 // secret (the app's secrets KEY_CLIENT_ID and KEY_CLIENT_SECRET).
+// A login stays with the browser it was started in (internal/signinreturn):
+// whoever comes back in another is asked first whose Leafen it is for, or
+// one member could be given another's account by sending them the address of
+// a login of their own.
 
 // oauthCallbackPath is where every app's logins come back.
 const oauthCallbackPath = ownPrefix + "oauth/callback"
@@ -98,6 +103,7 @@ func (service *Service) startOAuth(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusInternalServerError, "oauth_failed", "The login couldn't start.")
 		return
 	}
+	service.returns.Mark(response.Header(), request, redirect, state)
 	answer(response, map[string]any{"authorizeUrl": address})
 }
 
@@ -112,16 +118,36 @@ func (service *Service) origin(request *http.Request) (string, error) {
 // oauthCallback takes the provider's answer: the state, once, then the code
 // traded for tokens kept for whoever started it; it goes on to the app's page.
 func (service *Service) oauthCallback(response http.ResponseWriter, request *http.Request) {
-	query, ctx := request.URL.Query(), request.Context()
+	query, ctx, canceled := request.URL.Query(), request.Context(), false
+	if request.Method == http.MethodPost {
+		waited, connect, ok := service.returns.Pressed(response, request)
+		query, canceled = waited, ok && !connect
+	}
 	hash := outbound.StateHash(query.Get("state"))
 	var appID, key, userID, sealed, redirect, expires string
 	err := service.db.QueryRowContext(ctx, `SELECT app_id, provider, user_id, verifier, redirect, expires_at FROM oauth_states WHERE state_hash = ?`,
 		hash).Scan(&appID, &key, &userID, &sealed, &redirect, &expires)
+	if err == nil && request.Method != http.MethodPost && query.Get("code") != "" && !service.returns.Same(response.Header(), request, redirect, query.Get("state")) {
+		if question, ok := service.loginQuestion(ctx, request, appID, key, userID, expires); ok {
+			service.returns.Ask(response, request, question)
+			return
+		}
+		query = url.Values{}
+	}
 	if err == nil {
 		_, err = service.db.ExecContext(ctx, `DELETE FROM oauth_states WHERE state_hash = ?`, hash)
 	}
+	if canceled && err == nil {
+		response.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		said := "Nothing was connected. You can close this tab."
+		if signinreturn.LanguageOf(request) == "ko" {
+			said = "연결하지 않았습니다. 이 탭을 닫아도 됩니다."
+		}
+		_, _ = response.Write([]byte(said + "\n"))
+		return
+	}
 	fail := func(why string) {
-		http.Error(response, "The login didn't finish: "+why+". Go back to the app and start it again.", http.StatusBadRequest)
+		http.Error(response, "The login didn’t finish: "+why+". Go back to the app and start it again.", http.StatusBadRequest)
 	}
 	if err != nil {
 		fail("it expired or was used")
@@ -134,7 +160,7 @@ func (service *Service) oauthCallback(response http.ResponseWriter, request *htt
 	}
 	app := service.appByID(appID)
 	if app == nil {
-		fail("the app isn't installed any more")
+		fail("the app isn’t installed any more")
 		return
 	}
 	provider, declared := app.manifest.provider(key)
@@ -152,7 +178,27 @@ func (service *Service) oauthCallback(response http.ResponseWriter, request *htt
 		fail(err.Error())
 		return
 	}
-	http.Redirect(response, request, Prefix+app.manifest.Slug+"/?connected="+url.QueryEscape(key), http.StatusFound)
+	http.Redirect(response, request, Prefix+app.manifest.Slug+"/?connected="+url.QueryEscape(key), http.StatusSeeOther)
+}
+
+// loginQuestion is what someone is asked who came back in another browser
+// than the login was started in; ok is false with nothing left to ask.
+func (service *Service) loginQuestion(ctx context.Context, request *http.Request, appID, key, userID, expires string) (signinreturn.Question, bool) {
+	question := signinreturn.Question{Language: signinreturn.LanguageOf(request), Icon: "/favicon.ico"}
+	app := service.appByID(appID)
+	at, _ := time.Parse(time.RFC3339, expires)
+	if app == nil || time.Now().After(at) || service.checks.Accounts == nil {
+		return question, false
+	}
+	provider, declared := app.manifest.provider(key)
+	authorize, err := url.Parse(provider.AuthorizeURL)
+	found, unread := service.checks.Accounts(ctx, account.AccountsWanted{IDs: []string{userID}, Most: 1})
+	if !declared || err != nil || unread != nil || len(found) == 0 {
+		return question, false
+	}
+	question.Name, question.Email = found[0].Name, found[0].Email
+	question.Service, question.App = authorize.Hostname(), app.manifest.NameIn(question.Language)
+	return question, true
 }
 
 // tokenRequest asks the provider's token address with the app's client.

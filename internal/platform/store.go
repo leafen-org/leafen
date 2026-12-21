@@ -42,6 +42,9 @@ func (service *Service) DataFile() datafiles.File {
 		},
 		Open:  service.open,
 		Close: service.close,
+		// What it keeps sealed with the server's key it can let go of, the
+		// key lost for good (forget.go).
+		Unopened: unopened,
 	}
 }
 
@@ -66,7 +69,7 @@ func (service *Service) close(ctx context.Context) error {
 		app.data.give()
 	}
 	if db := service.records(); db != nil {
-		failures = append(failures, db.Close())
+		failures = append(failures, datafiles.CloseDatabase(db))
 	}
 	return errors.Join(failures...)
 }
@@ -105,6 +108,7 @@ func (service *Service) open(ctx context.Context, path string) error {
 	service.db, service.folder = db, filepath.Dir(path)
 	service.openings.Begin()
 	service.mu.Unlock()
+	dropBodiesBeside(filepath.Dir(path))
 	if err := service.loadScreenKey(ctx); err != nil {
 		return err
 	}
@@ -135,6 +139,9 @@ type installed struct {
 	paused string
 	// source is where the version came from (sources.go).
 	source source
+	// added grows with each app installed here: the row's own number in
+	// platform.db, which a new version keeps (start_apps.go).
+	added int64
 }
 
 // loadApps reads the installed apps and opens each one's file, bringing it up
@@ -142,7 +149,7 @@ type installed struct {
 // made before that version lacks some. An app whose file doesn't open or
 // take its steps is held unavailable (its data nil), the others serve.
 func (service *Service) loadApps(ctx context.Context) error {
-	rows, err := service.db.QueryContext(ctx, `SELECT manifest, digest, package_bytes, signed_by, audience, paused, source FROM apps`)
+	rows, err := service.db.QueryContext(ctx, `SELECT manifest, digest, package_bytes, signed_by, audience, paused, source, rowid FROM apps`)
 	if err != nil {
 		return err
 	}
@@ -150,7 +157,7 @@ func (service *Service) loadApps(ctx context.Context) error {
 	apps := map[string]*installed{}
 	for rows.Next() {
 		raw, to, from, app := "", "", "", &installed{running: make(chan struct{}, maxAppCalls)}
-		if err := rows.Scan(&raw, &app.digest, &app.packageBytes, &app.signedBy, &to, &app.paused, &from); err != nil {
+		if err := rows.Scan(&raw, &app.digest, &app.packageBytes, &app.signedBy, &to, &app.paused, &from, &app.added); err != nil {
 			return err
 		}
 		app.audience, app.source = readAudience(to), readSource(from)
@@ -313,11 +320,37 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	if err := data.migrate(ctx, pack.Manifest.Storage.Migrations, service.keepBefore(ctx, pack.Manifest)); err != nil {
 		return err
 	}
-	manifest, _ := json.Marshal(pack.Manifest)
 	size := int64(0)
 	for _, content := range pack.Files {
 		size += int64(len(content))
 	}
+	_, err = service.change(slug, func(now *installed) (*installed, error) {
+		// Who may use it goes on as it stands now, with the data: for the
+		// version this one follows, or for the app removed whose data it
+		// takes. So does a stop, one that came as the steps above ran too.
+		next := &installed{manifest: pack.Manifest, digest: pack.Digest, packageBytes: size, signedBy: pack.SignedBy,
+			audience: left.audience, data: data, running: make(chan struct{}, maxAppCalls), source: from}
+		if now != nil {
+			next.audience, next.running, next.paused = now.audience, now.running, now.paused
+		}
+		return next, service.keepPackage(ctx, pack, next, by)
+	})
+	if err != nil {
+		return err
+	}
+	kept = true
+	// The version's events are what it hears from now on (tables.go).
+	service.watchTables(slug)
+	// A catalog's package of it kept for a question is behind what is installed now (catalog.go).
+	service.fetched.forget(pack.Manifest.ID)
+	return nil
+}
+
+// keepPackage writes an app to platform.db as it stands once its package is
+// installed: the version, its files, and who may use it.
+func (service *Service) keepPackage(ctx context.Context, pack Package, app *installed, by string) error {
+	slug := pack.Manifest.Slug
+	manifest, _ := json.Marshal(pack.Manifest)
 	tx, err := service.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -330,8 +363,8 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 			digest = excluded.digest, package_bytes = excluded.package_bytes,
 			installed_at = excluded.installed_at, installed_by = excluded.installed_by, signed_by = excluded.signed_by,
 			source = excluded.source`,
-		slug, pack.Manifest.ID, pack.Manifest.Version, string(manifest), pack.Digest, size,
-		time.Now().UTC().Format(time.RFC3339), by, pack.SignedBy, from.kept()); err != nil {
+		slug, pack.Manifest.ID, pack.Manifest.Version, string(manifest), pack.Digest, app.packageBytes,
+		time.Now().UTC().Format(time.RFC3339), by, pack.SignedBy, app.source.kept()); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM app_files WHERE slug = ?`, slug); err != nil {
@@ -345,13 +378,10 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	if _, err := tx.ExecContext(ctx, `DELETE FROM removed_apps WHERE slug = ?`, slug); err != nil {
 		return err
 	}
-	// Who may use it goes on as it was, with the data: for the version this
-	// one follows, or for the app removed whose data it takes.
-	running, to, paused := make(chan struct{}, maxAppCalls), left.audience, ""
-	if held {
-		running, to, paused = app.running, app.audience, app.paused
+	if _, err := tx.ExecContext(ctx, `UPDATE apps SET audience = ? WHERE slug = ?`, app.audience.kept(), slug); err != nil {
+		return err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE apps SET audience = ? WHERE slug = ?`, to.kept(), slug); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT rowid FROM apps WHERE slug = ?`, slug).Scan(&app.added); err != nil {
 		return err
 	}
 	// What people let the version before do, this one does only where it asks to.
@@ -360,20 +390,7 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 			return err
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	kept = true
-	service.mu.Lock()
-	service.apps[slug] = &installed{manifest: pack.Manifest, digest: pack.Digest, packageBytes: size, signedBy: pack.SignedBy,
-		audience: to, data: data, running: running, paused: paused, source: from}
-	now := service.apps[slug]
-	service.mu.Unlock()
-	// The version's events are what it hears from now on (tables.go).
-	service.watchTables(now)
-	// A catalog's package of it kept for a question is behind what is installed now (catalog.go).
-	service.fetched.forget(pack.Manifest.ID)
-	return nil
+	return tx.Commit()
 }
 
 // file is one of an app's package's files.

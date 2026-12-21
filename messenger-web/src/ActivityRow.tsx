@@ -1,9 +1,12 @@
 // One item of the Activity tab, as Slack's: who and when, what it says and
 // where it came from, unread ones lit; on hover marking it read or unread,
 // clearing it and its ⋮ menu; a reminder's "완료로 표시".
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type MouseEvent } from "react";
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 
+import { ActivityMenu } from "./ActivityMenu";
 import { EmojiFace, EmojiWords } from "./EmojiFace";
+import { useCovered } from "./hidePeople";
 import * as I from "./icons";
 import { MrkdwnText } from "./MessageText";
 import { Avatar } from "./ui";
@@ -23,12 +26,14 @@ export type FeedItem = {
     message?: { ts: string; text?: string; user?: string; thread_ts?: string };
     reaction?: string;
     file_comment?: { id: string; file: string; title: string; filetype: string; anchor: string; thread?: string; text: string };
+    // Named in a canvas: which, the section, and its words.
+    canvas_mention?: { file: string; title: string; section: string; text: string };
     list_record?: { id: string; list_id: string; list_title: string; text: string };
     todo?: { id: string; title: string; status: string; channel_id?: string; message_ts?: string; text?: string };
   };
 };
 
-export const MENTION_KINDS = ["at_user", "at_channel", "at_everyone", "keyword"];
+export const MENTION_KINDS = ["at_user", "at_channel", "at_everyone", "keyword", "canvas_mention"];
 
 /** When an item came: its time today, "어제", else its day. */
 export function itemTime(t: Words, language: string, at: Date): string {
@@ -47,6 +52,9 @@ export type RowActions = {
   copyLink: (item: FeedItem) => void;
   complete: (item: FeedItem) => void;
   mute: (item: FeedItem) => void;
+  // A reminder on its message then, or asking when.
+  remind: (item: FeedItem, due?: Date) => void;
+  openAtHome: (item: FeedItem) => void;
 };
 
 export function ActivityRow(props: {
@@ -60,23 +68,35 @@ export function ActivityRow(props: {
   picking: boolean;
   picked: boolean;
   onPick: () => void;
+  // Open beside the list now; the one the keys go to first.
+  opened: boolean;
+  first: boolean;
   actions: RowActions;
 }) {
   const { t, feed, names, actions } = props;
   const { item } = feed;
-  const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const reminder = item.type === "reminder";
   const channel = item.channel ?? item.todo?.channel_id ?? "";
   const place = channel ? props.placeName(channel) : "";
   const shownPlace = item.channel_type === "channel" || item.channel_type === "group" || (reminder && channel.startsWith("C")) ? `# ${place}` : place;
-  const who = reminder ? t("reminder") : (item.user && names[item.user]) || "";
-  const text = reminder
+  // One a person the reader hid did — come before they were hidden — is
+  // theirs unnamed, and what they wrote covered, as their message is.
+  const covered = useCovered(props.me);
+  const hidden = !reminder && covered(item.user);
+  const theirs = covered(item.message?.user) || (hidden && Boolean(item.file_comment || item.canvas_mention));
+  const who = reminder ? t("reminder") : hidden ? t("hiddenPerson") : (item.user && names[item.user]) || "";
+  const text = theirs && !item.todo?.title
+    ? t("hiddenPersonMessage")
+    : reminder
     ? (item.todo?.title || `${names[item.message?.user ?? ""] ?? ""}: ${item.todo?.text ?? ""}`)
-    : item.list_record ? item.list_record.text || t("untitledItem") : (item.file_comment?.text ?? item.message?.text ?? "");
+    : item.list_record ? item.list_record.text || t("untitledItem") : (item.canvas_mention?.text ?? item.file_comment?.text ?? item.message?.text ?? "");
   const where: [ReactNode, string] = item.type === "keyword"
     ? [<I.At size={14} />, t("activityKeywordIn", { place: shownPlace })]
     : item.type === "channel_post"
     ? [<I.Hash size={14} />, t("activityPostIn", { place: shownPlace })]
+    : item.canvas_mention
+    ? [<I.Canvas size={14} />, t("activityMentionIn", { place: fileNameInLine(item.canvas_mention.title ?? "") || t("untitled") })]
     : MENTION_KINDS.includes(item.type)
     ? [<I.At size={14} />, t("activityMentionIn", { place: shownPlace })]
     : item.type === "thread_v2"
@@ -86,9 +106,9 @@ export function ActivityRow(props: {
         : item.type === "internal_channel_invite"
           ? [<I.Send size={14} />, t("activityInvitedTo", { place: shownPlace })]
           : item.file_comment
-            ? [<I.Thread size={14} />, t("activityCommentIn", { file: item.file_comment.title || t("untitled") })]
+            ? [<I.Thread size={14} />, t("activityCommentIn", { file: fileNameInLine(item.file_comment.title ?? "") || t("untitled") })]
           : item.list_record
-            ? [<I.ListTable size={14} />, t("activityAssignedIn", { list: item.list_record.list_title || t("untitledList") })]
+            ? [<I.ListTable size={14} />, t(item.type === "list_record_updated" ? "activityUpdatedIn" : "activityAssignedIn", { list: item.list_record.list_title || t("untitledList") })]
           : reminder
             ? [<I.Bookmark size={14} />, channel ? t("activityReminderIn", { place: shownPlace }) : t("reminder")]
             : [null, t("directMessage")];
@@ -104,12 +124,6 @@ export function ActivityRow(props: {
       <MrkdwnText text={text} names={names} me={props.me} />
     );
   const at = new Date(Number(feed.feed_ts) * 1000);
-  const menuItem = (label: string, run: () => void, hint?: string) => (
-    <button type="button" role="menuitem" onClick={() => (setMenu(null), run())}>
-      <span>{label}</span>
-      {hint && <span className="m-menu-hint">{hint}</span>}
-    </button>
-  );
   const tools = (
     <span className="m-activity-tools" onClick={(event) => event.stopPropagation()}>
       <button type="button" className="m-icon-button" aria-label={t(feed.is_unread ? "markRead" : "markUnread")} title={t(feed.is_unread ? "markRead" : "markUnread")} onClick={() => actions.mark([feed.key], feed.is_unread ? "read" : "unread")}>
@@ -127,40 +141,38 @@ export function ActivityRow(props: {
         aria-expanded={Boolean(menu)}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setMenu(menu ? null : { top: box.bottom + 4, left: Math.max(8, box.right - 260) });
+          setMenu(menu ? null : { x: box.right - 260, y: box.bottom + 4 });
         }}
       >
         <I.Kebab size={16} />
       </button>
-      {menu && (
-        <>
-          <div className="m-menu-catch" role="presentation" onClick={() => setMenu(null)} />
-          <div className="m-menu m-activity-menu" role="menu" style={{ position: "fixed", top: menu.top, left: menu.left }}>
-            {menuItem(t(feed.is_unread ? "markRead" : "markUnread"), () => actions.mark([feed.key], feed.is_unread ? "read" : "unread"), "U")}
-            {item.message && !reminder && menuItem(t("addTodo"), () => actions.addTodo(feed), "A")}
-            <div className="m-menu-line" role="separator" />
-            {(item.channel_type === "channel" || item.channel_type === "group") && menuItem(t("muteChannel"), () => actions.mute(feed))}
-            {item.message && menuItem(t("copyLink"), () => actions.copyLink(feed))}
-            {!feed.is_cleared && menuItem(t("clearThrough"), () => actions.clearThrough(feed))}
-          </div>
-        </>
-      )}
+      {menu && <ActivityMenu t={t} language={props.language} feed={feed} at={menu} actions={actions} onClose={() => setMenu(null)} />}
     </span>
   );
   const pick = props.picking && (
     <input type="checkbox" className="m-activity-pick" aria-label={text} checked={props.picked} onClick={(event) => event.stopPropagation()} onChange={props.onPick} />
   );
-  const face = reminder ? <span className="m-activity-icon"><I.Clock size={18} /></span> : <Avatar name={who || "?"} size={props.compact ? 20 : 36} id={item.user} />;
+  const face = reminder ? <span className="m-activity-icon"><I.Clock size={18} /></span> : <Avatar name={who || "?"} size={props.compact ? 20 : 36} id={hidden ? undefined : item.user} />;
+  const own = {
+    role: "listitem", "data-leads": "", "data-key": feed.key,
+    tabIndex: props.opened || props.first ? 0 : -1, "aria-current": props.opened || undefined,
+    onClick: () => actions.open(feed),
+    onContextMenu: (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(".m-menu, .m-menu-catch")) return;
+      event.preventDefault();
+      setMenu({ x: event.clientX, y: event.clientY });
+    },
+  };
   if (props.compact) {
     return (
-      <div role="listitem" data-leads className={`m-activity-row m-compact${feed.is_unread ? " m-unread" : ""}`} onClick={() => actions.open(feed)}>
+      <div {...own} className={`m-activity-row m-compact${feed.is_unread ? " m-unread" : ""}`}>
         {pick}
         {face}
         <strong className="m-activity-who">{who}</strong>
         <span className="m-activity-kind">{where[0]}</span>
         <span className="m-activity-line">{body}</span>
         <span className="m-activity-place">
-          {item.type === "dm" ? t("directMessage") : <EmojiWords text={item.list_record ? item.list_record.list_title : item.file_comment ? item.file_comment.title : shownPlace} />}
+          {item.type === "dm" ? t("directMessage") : <EmojiWords text={item.list_record?.list_title ?? item.file_comment?.title ?? item.canvas_mention?.title ?? shownPlace} />}
         </span>
         <span className="m-activity-when">{itemTime(t, props.language, at)}</span>
         {tools}
@@ -168,7 +180,7 @@ export function ActivityRow(props: {
     );
   }
   return (
-    <div role="listitem" data-leads className={`m-activity-row${feed.is_unread ? " m-unread" : ""}`} onClick={() => actions.open(feed)}>
+    <div {...own} className={`m-activity-row${feed.is_unread ? " m-unread" : ""}`}>
       {pick}
       {face}
       <div className="m-activity-words">

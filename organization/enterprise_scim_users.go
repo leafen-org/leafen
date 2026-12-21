@@ -36,17 +36,8 @@ func (handler *enterpriseSCIMUserHandler) Create(
 	if request != nil {
 		ctx = request.Context()
 	}
-	email, ok := scimStringAttribute(attributes, "userName")
-	if !ok {
-		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "userName is required: the user's email address.")
-	}
-	email, ok = leafen.NormalizeEmailIdentity(email)
-	if !ok {
-		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, "userName must be an email address.")
-	}
-	if err := requireConnectionDomain(handler.app, handler.connectionID, email); errors.Is(err, errConnectionDomainNotVerified) {
-		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorInvalidValue, scimUnverifiedDomainDetail(email))
-	} else if err != nil {
+	email, userName, err := scimUserAddress(handler.app, handler.connectionID, attributes)
+	if err != nil {
 		return scim.Resource{}, err
 	}
 	name := scimDisplayName(attributes)
@@ -63,6 +54,10 @@ func (handler *enterpriseSCIMUserHandler) Create(
 		if err != nil {
 			return scim.Resource{}, err
 		}
+	}
+	sent := scimUserSent{UserName: userName, Name: name, ExternalID: externalID, Active: active, Profile: profile}
+	if resource, again, err := handler.sendAgain(email, sent, attributes); again || err != nil {
+		return resource, err
 	}
 	personID := ""
 	unknown := scimUnknownPassword(handler.app, email)
@@ -112,8 +107,11 @@ func (handler *enterpriseSCIMUserHandler) Create(
 		if personID, err = newSCIMRecordID("lcp_"); err != nil {
 			return err
 		}
+		if err := handler.in(txApp).freeUserName(userName, ""); err != nil {
+			return err
+		}
 		now := time.Now().UTC().UnixMilli()
-		row := dbx.Params{"id": personID, "connection_id": handler.connectionID, "user_id": user.Id,
+		row := dbx.Params{"id": personID, "connection_id": handler.connectionID, "user_id": user.Id, "user_name": userName,
 			"external_id": externalID, "active": leafen.BoolInt(active), "created_at": now, "updated_at": now}
 		for column, value := range profile.columns() {
 			row[column] = value
@@ -139,7 +137,12 @@ func (handler *enterpriseSCIMUserHandler) Create(
 				return err
 			}
 		}
-		if err := leafen.CompanyPeopleChanged(txApp, []string{user.Id}, now); err != nil {
+		// Whoever the directory brings is in their company groups where they joined.
+		groups, err := leafen.CompanyGroupsOfPeople(txApp, []string{user.Id})
+		if err != nil {
+			return err
+		}
+		if err := leafen.CompanyPeopleChanged(txApp, []string{user.Id}, groups, now); err != nil {
 			return err
 		}
 		return recordConnectionAudit(txApp, handler.connectionID, "scim", "scim.user.created", "user", user.Id, nil)
@@ -208,9 +211,8 @@ func (handler *enterpriseSCIMUserHandler) Replace(
 	if err != nil {
 		return scim.Resource{}, handler.storageError("user-replace-account", err)
 	}
-	email, ok := scimStringAttribute(attributes, "userName")
-	if !ok || !strings.EqualFold(strings.TrimSpace(email), user.Email()) {
-		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, "userName can't change; it is the user's email address.")
+	if sent, ok := scimStringAttribute(attributes, "userName"); !ok || !person.calledBy(sent, user) {
+		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorMutability, scimUserNameStays)
 	}
 	name := scimDisplayName(attributes)
 	externalID, _ := scimStringAttribute(attributes, "externalId")
@@ -317,12 +319,18 @@ func (handler *enterpriseSCIMUserHandler) updatePerson(
 				return err
 			}
 		}
+		// Turned off or on, they go out of their company groups or come back;
+		// a new name or address moves them in none.
+		var groups []string
 		if wasActive != active {
 			if err := leafen.PeopleMembershipChangedEverywhere(txApp, user.Id, "scim"); err != nil {
 				return err
 			}
+			if groups, err = leafen.CompanyGroupsOfPeople(txApp, []string{user.Id}); err != nil {
+				return err
+			}
 		}
-		if err := leafen.CompanyPeopleChanged(txApp, []string{user.Id}, now); err != nil {
+		if err := leafen.CompanyPeopleChanged(txApp, []string{user.Id}, groups, now); err != nil {
 			return err
 		}
 		// The line names whom it changed and, when it turned them off or
@@ -365,21 +373,10 @@ func (handler *enterpriseSCIMUserHandler) filteredUser(expression filterParser.E
 			return scim.Resource{}, false, nil
 		}
 		err = handler.app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_sso_people}}
-			WHERE [[connection_id]] = {:connectionId} AND [[external_id]] = {:externalId}`).
+			WHERE [[connection_id]] = {:connectionId} AND ` + leafen.PartialIndexKey(`[[external_id]]`, ` = {:externalId}`)).
 			Bind(dbx.Params{"connectionId": handler.connectionID, "externalId": value}).Row(&personID)
 	case "userName":
-		email, valid := leafen.NormalizeEmailIdentity(value)
-		if !valid {
-			return scim.Resource{}, false, nil
-		}
-		user, findErr := leafen.FindAccountByEmail(handler.app, email)
-		if findErr != nil {
-			err = findErr
-			break
-		}
-		err = handler.app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_sso_people}}
-			WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId}`).
-			Bind(dbx.Params{"connectionId": handler.connectionID, "userId": user.Id}).Row(&personID)
+		personID, err = handler.personCalled(value)
 	default:
 		return scim.Resource{}, false, scimRefusal(scimErrors.ScimErrorTooMany, "The filter takes id, userName or externalId.")
 	}
@@ -391,6 +388,13 @@ func (handler *enterpriseSCIMUserHandler) filteredUser(expression filterParser.E
 	}
 	resource, err := handler.resource(personID)
 	return resource, err == nil, err
+}
+
+// in is the handler reading and writing in a transaction.
+func (handler *enterpriseSCIMUserHandler) in(app core.App) *enterpriseSCIMUserHandler {
+	inside := *handler
+	inside.app = app
+	return &inside
 }
 
 func (handler *enterpriseSCIMUserHandler) storageError(stage string, err error) error {

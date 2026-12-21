@@ -131,6 +131,28 @@ own data folder out of a synced folder; only the backups go there.
   mail at most once a day if the server sends mail. Both stop after the next
   backup that works, and the next backup is back at its usual time.
 
+### When a data file is damaged
+
+A minute after it starts, the server checks each of its database files once
+with SQLite's quick check, behind everything else: nothing waits for it, and
+the server serves on whatever it finds. A file damaged in part still opens,
+but what is in its damaged part fails to open or save. When the check finds
+one:
+
+- Administrators see a band at the top of the app naming the file, and
+  **Restore and move** opens on **Damaged data files**, which says what the
+  check found and the way back. For `data.db`, with the accounts, settings and
+  pages, it is the whole server's restore from a backup made before the
+  damage; for a service's file, that service's data alone under **Service
+  data**, where its line says it was found damaged. `auxiliary.db` holds only
+  the server's request log, which backups leave out: with the server stopped,
+  moving it out of the data folder has the next start make a new one.
+- The server's log says the same, and an administrator's agent hears it in its
+  next answer (`server_notice`, at most twice a day); `damagedFiles` in
+  `/api/leafen/v1/admin/backups/schedule` lists them.
+
+A server whose files are whole shows nothing.
+
 ## Protect the backups
 
 A backup holds the server's secret keys too. Under **Backup protection** on

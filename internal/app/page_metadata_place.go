@@ -168,7 +168,7 @@ func pageParentConflictReason(app core.App, actorID, pageID string, input pageMe
 	}
 	parentRequested := input.ParentID != authorization.Page.GetString("parent_id")
 	// dropped read: chooses the refusal's words only; unread, the change's own check answers
-	if input, err = placePageMetadataInputAgainstTrash(app, authorization.Page, input); err != nil {
+	if input, err = placePageMetadataInputAgainstTrash(app, actorID, authorization.Page, input); err != nil {
 		return nil
 	}
 	_, refusal, err := pageMetadataPlaceRefusal(app, personAccessSubject(actorID), authorization, input, parentRequested, lock)

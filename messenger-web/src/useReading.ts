@@ -29,8 +29,16 @@ export function useReading(o: {
       held.current.delete(channel);
       marked.current.delete(channel);
     },
-    /** A message marked unread: the conversation waits to be opened again. */
-    hold: (channel: string) => void held.current.add(channel),
+    /** A message marked unread: the conversation, with so many unread, waits to be opened again; what undoes it. */
+    hold: (channel: string, unread: number) => {
+      let before = 0;
+      held.current.add(channel);
+      o.setUnread((now) => ((before = now[channel] ?? 0), { ...now, [channel]: Math.max(1, unread) }));
+      return () => {
+        held.current.delete(channel);
+        o.setUnread((now) => ({ ...now, [channel]: before }));
+      };
+    },
     /** A conversation's newest message, seen. */
     seen: (channel: string, ts: string) => {
       if (held.current.has(channel)) return;

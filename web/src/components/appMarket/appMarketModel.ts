@@ -2,6 +2,7 @@ import type { AppCatalogBrowse, AppCatalogEntry, UsableApp } from "@/appPlatform
 import { appDeveloperName, appText } from "@/components/admin/administratorAppsApi";
 import type { InstalledServiceApp } from "@/components/serviceChooser/installedServiceApps";
 import { type MarketInstalled, unlistedInstalled } from "./appMarketInstalled";
+import { entryLanguages, leafensOwn } from "./appMarketLanguages";
 
 /** A device an app says it is made for, as its listing names it. */
 export type MarketDevice = "desktop" | "mobile";
@@ -37,6 +38,12 @@ export type MarketApp = {
   updated?: string;
   /** The devices its listing says it is made for; none said is every device. */
   devices?: MarketDevice[];
+  /** The languages it speaks (entryLanguages), which decide the lists it is in (appMarketLanguages.ts). */
+  languages: readonly string[];
+  /** Leafen's own, named in every language Leafen's screens speak. */
+  leafens: boolean;
+  /** Installed here, at any version. */
+  installed: boolean;
   action: MarketAction;
   /** Where "열기" goes. */
   openPath?: string;
@@ -156,6 +163,7 @@ export function marketApps({ browse, installed, cards, usable, language }: {
       maker: entry.catalogKind === "builtin" ? { builtin: true } : { builtin: false, developer: appDeveloperName(entry.developer, language) },
       iconUrl: entry.iconUrl, category: entry.category, kind: entry.kind, version: entry.version, installedVersion: entry.installedVersion || undefined,
       minLeafen: entry.minLeafen, reviewed: entry.reviewed, network: entry.network, updated: entry.updated, devices: listedDevices(entry),
+      languages: entryLanguages(entry), leafens: leafensOwn(entry), installed: Boolean(entry.installedVersion),
       action: administratorAction(entry, openPath), openPath, entry, madeHere: madeHere(entry, installed),
     };
   });

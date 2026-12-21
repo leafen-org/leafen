@@ -51,7 +51,7 @@ export function AppTabs({ t, info, tab, onTab }: { t: Words; info: AppInfo; tab:
   const tabs: [AppPlace, string][] = [...(info.home ? [["home", t("appHome")] as [AppPlace, string]] : []),
     ["messages", t(info.assistant ? "talkNow" : "appMessages")], ...(info.assistant ? [["history", t("talkHistory")] as [AppPlace, string]] : []), ["about", t("appAbout")]];
   return (
-    <div className="m-kit-tabs" role="tablist" aria-label={info.name}>
+    <div className="m-kit-tabs" role="tablist" aria-label={info.name} data-view-head="">
       {tabs.map(([id, words]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)}>{words}</button>)}
       {info.user_connections && <span className="m-kit-tabs-end"><AppConnect t={t} app={info.id} /></span>}
     </div>

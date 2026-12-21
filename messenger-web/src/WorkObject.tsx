@@ -8,6 +8,7 @@ import { act } from "./act";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { linkTarget } from "./mrkdwn";
+import { Picture } from "./OutsidePicture";
 import { messengerLanguage, type Words } from "./words";
 import { PeopleContext } from "./usePeople";
 
@@ -68,7 +69,7 @@ export function FieldValue({ field }: { field: Field }) {
     const at = new Date(Number(field.value) * 1000);
     return <span>{Number.isNaN(at.getTime()) ? String(field.value) : new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(at)}</span>;
   }
-  if (field.image_url) return <img className="m-wo-image" src={linkTarget(field.image_url) ?? undefined} alt={field.alt_text ?? ""} />;
+  if (field.image_url) return <Picture className="m-wo-image" address={field.image_url} alt={field.alt_text ?? ""} roomy />;
   if (typeof field.boolean === "boolean" || typeof field.value === "boolean") return (field.boolean ?? field.value) ? <I.Check size={14} /> : <I.Close size={14} />;
   const words = String(field.value ?? "");
   if (field.tag_color) return <span className="m-wo-tag" data-color={field.tag_color}>{words}</span>;
@@ -95,10 +96,10 @@ export function ActionButton({ place, action, inDetails }: { place: EntityPlace;
 /** Its product's mark and name, as the card and the pane head them. */
 export function Product({ entity, app }: { entity: Entity; app?: string }) {
   const attributes = entity.entity_payload?.attributes;
-  const icon = attributes?.product_icon?.url && linkTarget(attributes.product_icon.url);
+  const icon = attributes?.product_icon?.url;
   return (
     <span className="m-wo-product">
-      {icon ? <img src={icon} alt={attributes?.product_icon?.alt_text ?? ""} width={16} height={16} /> : <I.Apps size={16} />}
+      {icon ? <Picture address={icon} alt={attributes?.product_icon?.alt_text ?? ""} width={16} height={16} /> : <I.Apps size={16} />}
       <span>{attributes?.product_name || app || ""}</span>
     </span>
   );

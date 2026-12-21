@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Súbor",
+      "newTab": "Nová karta",
+      "reopenTab": "Znovu otvoriť zatvorenú kartu",
+      "closeTab": "Zatvoriť kartu",
       "closeWindow": "Zavrieť okno",
       "switchService": "Prepnúť službu",
       "openOnWeb": "Otvoriť na webe",
@@ -53,6 +56,8 @@
       "title": "Okno",
       "minimize": "Minimalizovať",
       "zoom": "Priblížiť",
+      "nextTab": "Ďalšia karta",
+      "previousTab": "Predchádzajúca karta",
       "bringAllToFront": "Presunúť všetko do popredia"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Riešenie problémov",
       "showLogsInFinder": "Zobraziť záznamy vo Finderi",
       "showLogsInExplorer": "Zobraziť záznamy v Prieskumníkovi",
+      "showLogsInFiles": "Zobraziť logy v správcovi súborov",
       "openConsole": "Otvoriť konzolu",
       "documentation": "Otvoriť pomocníka a dokumentáciu",
       "whatsNewMac": "Otvoriť novinky v aplikácii Leafen pre macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen spustený z diskového obrazu alebo z miesta stiahnutia sa nedokáže sám aktualizovať. Presuňte ho do priečinka Aplikácie a znova ho otvorte.",
     "insideZip": "Leafen spustený priamo zo súboru ZIP sa nemôže sám aktualizovať. Rozbaľte ZIP a potom otvorte Leafen z rozbaleného priečinka.",
     "folderLocked": "Tento používateľ nemôže zmeniť priečinok, v ktorom je Leafen, takže aplikácia sa nemôže sama aktualizovať. Stiahnite novú verziu a nahraďte ňou Leafen v priečinku Aplikácie.",
-    "folderLockedWindows": "Tento používateľ nemôže zmeniť priečinok, v ktorom sa Leafen nachádza, takže aplikácia sa nemôže sama aktualizovať. Stiahnite nový ZIP a umiestnite jeho priečinok na miesto priečinka Leafenu."
+    "folderLockedWindows": "Tento používateľ nemôže zmeniť priečinok, v ktorom sa Leafen nachádza, takže aplikácia sa nemôže sama aktualizovať. Stiahnite nový ZIP a umiestnite jeho priečinok na miesto priečinka Leafenu.",
+    "byHand": "Vyšla novšia verzia Leafen. Stiahnite si ju zo stránky na stiahnutie a nainštalujte ju.",
+    "openDownload": "Otvoriť stránku na stiahnutie"
   },
   "tray": {
     "serving": "Poskytuje pracovný priestor",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Naozaj chcete opustiť túto stránku?",
     "leave": "Opustiť stránku",
-    "stay": "Zostať na stránke"
+    "stay": "Zostať na stránke",
+    "useCamera": "Povoliť lokalite {{site}} používať vašu kameru?",
+    "useMicrophone": "Povoliť lokalite {{site}} používať váš mikrofón?",
+    "useCameraAndMicrophone": "Povoliť lokalite {{site}} používať vašu kameru a váš mikrofón?",
+    "shareScreen": "Povoliť lokalite {{site}} zdieľať vašu obrazovku?",
+    "allow": "Povoliť",
+    "dontAllow": "Nepovoliť"
   },
   "fatal": {
     "windowFailed": "Leafen nedokázal otvoriť svoje okno: {{error}}",
-    "webviewMissing": "Leafen potrebuje na otvorenie svojho okna modul Microsoft Edge WebView2 Runtime. Kliknutím na OK otvoríte stránku s ponukou na jeho stiahnutie, nainštalujte ho a znova otvorte Leafen."
+    "webviewMissing": "Leafen potrebuje na otvorenie svojho okna modul Microsoft Edge WebView2 Runtime. Kliknutím na OK otvoríte stránku s ponukou na jeho stiahnutie, nainštalujte ho a znova otvorte Leafen.",
+    "sandboxTitle": "Leafen tu nemôže otvoriť svoje okno",
+    "sandboxWhy": "Okno Leafen zobrazuje webové stránky, napríklad vložené stránky a aplikácie, ktoré vytvorili iní ľudia. Uchováva ich v sandboxe mimo vašich súborov. Tento počítač nedovoľuje aplikácii Leafen takýto sandbox vytvoriť, preto sa Leafen neotvoril.",
+    "sandboxDeb": "Namiesto toho nainštalujte .deb zo stránky na stiahnutie. Ten sandbox pripraví. Vaše údaje v aplikácii Leafen zostanú také, aké sú.",
+    "sandboxGuide": "Návod na inštaláciu uvádza, čo robiť v tomto systéme.",
+    "sandboxMissing": "Okno Leafen zobrazuje webové stránky, napríklad vložené stránky a aplikácie, ktoré vytvorili iní ľudia. Uchováva ich v sandboxe mimo vašich súborov. Sandbox potrebuje {{programs}}, ktoré tento počítač nemá, preto sa Leafen neotvoril.",
+    "sandboxInstall": "Nainštalujte {{programs}} pomocou správcu balíkov tohto systému a potom Leafen znova otvorte.",
+    "openInstallGuide": "Otvoriť návod na inštaláciu"
   },
   "systemAsk": {
     "location": "Leafen používa vašu polohu iba vtedy, keď pre miesto zvolíte „Aktuálna poloha“.",

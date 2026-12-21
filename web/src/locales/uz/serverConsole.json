@@ -21,8 +21,7 @@
     "tunnel": "Tashqaridan ulanish",
     "general": "Umumiy",
     "standby": "Zaxira server",
-    "restore": "Tiklash va ko‘chirish",
-    "services": "Xizmatlar"
+    "restore": "Tiklash va ko‘chirish"
   },
   "page": {
     "title": "Server boshqaruvi",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Provayderingizdan olingan klient ID’ni kiriting",
     "oidcSecretRequired": "Provayderingizdan olingan klient sirini kiriting",
     "oidcScopesRequired": "Qamrovlarga openid’ni bo‘sh joy bilan ajratib qo‘shing",
-    "issuerRequired": "Provayderingiz manzilini https://login.example.com kabi kiriting."
+    "issuerRequired": "Provayderingiz manzilini https://login.example.com kabi kiriting.",
+    "connections": "Kompaniya logini",
+    "connectionsRow": "OIDC va SAML logini",
+    "connectionsHelp": "Kompaniyaning o‘z identifikatsiya provayderi orqali kirish SSO ulanishida sozlanadi.",
+    "connectionsOpen": "SSO ulanishlarini ochish"
   },
   "users": {
     "title": "Server foydalanuvchilari",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Leafen ilovasini avtomatik yangilash",
     "appAutoUpdateHelp": "Yangi versiyani fonda yuklab oladi, uni kim yaratganini tekshiradi va ilova qayta ishga tushganda yangisiga o‘tadi. Ma’lumotlarning nusxasi saqlanadi, ishga tushmaydigan versiya esa oldingi versiyaga qaytariladi.",
     "appAutoUpdateManaged": "Tashkilotingiz bu ilova uchun yangilashni o‘chirib qo‘ygan (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Yangi versiyalar haqida xabar berish",
+    "appUpdateNoticeHelp": "Yangiroq versiya chiqqanda xabar beradi. Uni o‘zingiz o‘rnatasiz.",
     "meta": "Bu serverning versiyasi va yangi versiyalarni tekshirish.",
     "currentTitle": "Joriy versiya",
     "securityBand": "{{version}} xavfsizlik yangilanishi chiqdi. Bu serverni yangilang.",
@@ -624,6 +629,7 @@
     "title": "Xizmat ma’lumotlari",
     "meta": "Har bir xizmat o‘z ma’lumotlarini alohida faylda saqlaydi. Bitta xizmatning ma’lumotlarini faqat zaxira nusxasidan tiklash mumkin, serverning qolgan qismi esa o‘zgarmaydi.",
     "open": "Server ishga tushganda odatdagidek ochildi.",
+    "damaged": "Ochilgan, ammo server ishga tushgandan keyingi tekshiruvda shikastlanganligi aniqlandi. Shikastlangan qismidagi ma’lumotlarni ochib yoki saqlab bo‘lmaydi. Uni shikastlanishdan oldin olingan zaxira nusxadan tiklang.",
     "maintenance": "Texnik xizmatda; serverning qolgan qismi odatdagidek ishlaydi. {{reason}}",
     "reason": {
       "no-room": "Server diskida ma’lumotlarni bu versiyaga moslashtirish uchun joy yetarli emas edi.",
@@ -645,20 +651,29 @@
       "app": "{{app}} ilovasi"
     }
   },
+  "damage": {
+    "title": "Shikastlangan ma’lumot fayllari",
+    "notice": "Server ma’lumotlarining bir fayli shikastlangan: {{files}}. Shikastlangan qismidagi ma’lumotlarni ochib yoki saqlab bo‘lmaydi.",
+    "open": "Tiklash va ko‘chirish",
+    "documents": "Serverning hisoblari, sozlamalari va sahifalari joylashgan fayl. Shikastlangan qismidagi ma’lumotlarni ochib yoki saqlab bo‘lmaydi; qolgani avvalgidek ishlaydi. Serverni shikastlanishdan oldin olingan zaxira nusxadan tiklang.",
+    "service": "{{service}} ma’lumotlari joylashgan fayl. Shikastlangan qismidagi ma’lumotlarni ochib yoki saqlab bo‘lmaydi; qolgani avvalgidek ishlaydi. Faqat shu xizmatning ma’lumotlarini shikastlanishdan oldin olingan zaxira nusxadan tiklash mumkin (Xizmat ma’lumotlari).",
+    "log": "Server so‘rovlari jurnali saqlanadigan fayl. Unda sahifalar yoki xizmatlarning ma’lumotlari yo‘q va zaxira nusxalarga kirmaydi. Serverni to‘xtatib, bu faylni ma’lumotlar jildidan tashqariga ko‘chirsangiz, keyingi ishga tushishda yangi fayl yaratiladi.",
+    "found": "SQLite tekshiruvi topdi: {{found}}"
+  },
   "apps": {
     "title": "Ilovalar",
-    "meta": "Leafen va bu server ishonadigan kataloglardagi ilovalarni ko‘rib chiqing va o‘rnating, bu serverga o‘rnatilgan ilovalarni bir joyda boshqaring. Ilova odamlarning ma’lumotlariga va tashqi manzillarga faqat siz tasdiqlagan ruxsatlar doirasida kira oladi.",
     "installFile": "Fayldan o‘rnatish",
-    "empty": "O‘rnatilgan ilovalar yo‘q",
     "loading": "Ilovalar yuklanmoqda…",
     "more": "Ko‘proq ko‘rsatish",
     "readFailed": "Ilovalarni o‘qib bo‘lmadi",
+    "readFailed_plugin": "Plaginlarni o‘qib bo‘lmadi",
     "uploadFailed": "Ilova faylini o‘qib bo‘lmadi.",
     "unsignedRefused": "Bu server faqat imzolangan ilovalarni o‘rnatadi, shuning uchun bu faylni qabul qilmadi. Uni o‘rnatish uchun quyidagi ilova siyosatlarida “Imzosiz ilova fayllariga ruxsat berish”ni yoqing.",
     "packageTooLarge": "Bu ilova fayli bu server qabul qiladigan eng katta ilova faylidan kattaroq.",
-    "workerModuleTooLarge": "Bu ilovaning ishchi modullaridan biri {{limit}} dan kattaroq — bu Leafen ishga tushiradigan eng katta hajm. Ilovani yaratgan kishi uni o‘rnatishdan oldin kichraytirishi kerak.",
+    "workerModuleTooLarge": "Bu plaginning ishchi modullaridan biri {{limit}}dan kattaroq; Leafen bundan kattasini ishga tushirmaydi. Plaginni yaratgan kishi uni o‘rnatishdan oldin kichraytirishi kerak.",
     "uploadRefused": "Leafen ilova faylini rad etdi: undagi biror narsa noto‘g‘ri. Nima ekanini ko‘rish uchun uning jildida leafen app validate buyrug‘ini ishga tushiring.",
     "changeFailed": "Ilovani o‘zgartirib bo‘lmadi",
+    "changeFailed_plugin": "Plaginni o‘zgartirib bo‘lmadi",
     "saved": "Saqlandi.",
     "version": "Versiya {{version}}",
     "by": "{{developer}} tomonidan",
@@ -685,6 +700,7 @@
     "serverTenancy": "tashkilotdan tashqaridagi ish maydonlari",
     "remove": "Olib tashlash",
     "removeConfirmTitle": "{{name}} olib tashlansinmi?",
+    "removeConfirmTitle_plugin": "{{name}} olib tashlansinmi?",
     "removeConfirmBody": "U bu serverda to‘xtaydi va ro‘yxatdan olib tashlanadi.",
     "review": {
       "title": "{{name}} o‘rnatish",
@@ -854,7 +870,7 @@
       "fullscreen": "to‘liq ekran"
     },
     "removal": {
-      "intro": "Ilova ma’lumotlari:",
+      "intro": "Plagin ma’lumotlari:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} sahifa",
       "pagesCount_other": "{{count}} sahifa",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} kishi",
       "held": "huquqiy saqlash ostida",
       "legalHold": "Huquqiy saqlash bu ma’lumotlarni saqlab qoladi, shuning uchun ularni Savatga ko‘chirib bo‘lmaydi; ular oddiy ish maydonlari sifatida saqlanadi.",
-      "trash_one": "Ilovani va uning ma’lumotlarini Savatga ko‘chirish ({{count}} kundan keyin butunlay o‘chiriladi)",
-      "trash_other": "Ilovani va uning ma’lumotlarini Savatga ko‘chirish ({{count}} kundan keyin butunlay o‘chiriladi)",
+      "trash_one": "Plagin va uning ma’lumotlarini Savatga ko‘chirish ({{count}} kundan so‘ng butunlay o‘chiriladi)",
+      "trash_other": "Plagin va uning ma’lumotlarini Savatga ko‘chirish ({{count}} kundan so‘ng butunlay o‘chiriladi)",
       "keep": "Ma’lumotlarni oddiy ish maydonlari sifatida qoldirish",
       "exportButton": "Eksport"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Bu server saqlangan qiymatni ocha olmaydi (u boshqa kalit bilan shifrlangan, masalan, boshqa joyda tiklangandan keyin). Uni qayta kiriting.",
       "open": "Sirlar",
       "meta": "Ilova quyidagi manzillarga ulanganda, bu server qiymatni to‘ldirib qo‘yadi. Ilova uni ko‘ra olmaydi va bu yerda faqat oxirgi to‘rt belgisi ko‘rinadi.",
+      "meta_plugin": "Plagin quyidagi manzillarga ulanganda, bu server qiymatni to‘ldiradi. Plagin uni ko‘ra olmaydi va bu yerda faqat uning oxirgi to‘rtta belgisi ko‘rinadi.",
       "set": "Belgilangan · oxiri {{last4}}",
       "empty": "Belgilanmagan",
       "usedBy": "{{hosts}} uchun",
@@ -909,6 +926,10 @@
       "empty": "Hali maxfiy kalit yo‘q: chaqiruvlarni qabul qilish uchun yarating",
       "waiting_one": "{{count}} chaqiruv kutilmoqda",
       "waiting_other": "{{count}} chaqiruv kutilmoqda",
+      "waitingStopped_one": "{{count}} ta chaqiruv ilova qayta yoqilishini kutmoqda",
+      "waitingStopped_other": "{{count}} ta chaqiruv ilova qayta yoqilishini kutmoqda",
+      "failed_one": "So‘nggi 7 kunda {{count}} ta chaqiruv muvaffaqiyatsiz bo‘ldi: {{reason}}",
+      "failed_other": "So‘nggi 7 kunda {{count}} ta chaqiruv muvaffaqiyatsiz bo‘ldi. Oxirgisi: {{reason}}",
       "last": "oxirgi {{date}}",
       "make": "Maxfiy kalit yaratish",
       "remake": "Maxfiy kalitni almashtirish",
@@ -939,7 +960,7 @@
       "events": "O‘zgarishlarda ishga tushadi",
       "whereEmpty": "{{property}} bo‘sh",
       "whereNotEmpty": "{{property}} bo‘sh emas",
-      "none": "Bu ilovada jadval yoki o‘zgarish triggerlari yo‘q",
+      "none": "Bu plaginda jadval yoki o‘zgarish tetiklari yo‘q",
       "runs": "So‘nggi bajarishlar",
       "noRuns": "Hali bajarishlar yo‘q.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "bajarildi",
         "failed": "bajarilmadi",
         "running": "ishlamoqda",
-        "halted": "ilova to‘xtatilganda tugadi"
+        "halted": "plagin to‘xtatilganda tugadi"
       },
       "failure": {
         "serverRestarted": "Server qayta ishga tushganda tugadi",
         "pastLimit": "{{limit}} vaqt chegarasidan oshib ketdi",
         "busy": "Ilova buni bajarish uchun juda band edi",
+        "busy_plugin": "Plagin juda band bo‘lgani uchun buni ishga tushira olmadi",
         "outputTooLarge_one": "Chiqish {{bytes}} baytdan oshib ketdi.",
         "outputTooLarge_other": "Chiqish {{bytes}} baytdan oshib ketdi.",
         "workerStopped": "Ilovaning bajaruvchisi tugashidan oldin to‘xtadi",
+        "workerStopped_plugin": "Plaginning ishga tushiruvchisi ishni tugatmasdan to‘xtadi",
         "moduleTooLarge": "Ilovaning ishchi moduli Leafen ishga tushiradigan eng katta hajm {{limit}} dan kattaroq",
+        "moduleTooLarge_plugin": "Plaginning ishchi moduli {{limit}}dan kattaroq; Leafen bundan kattasini ishga tushirmaydi",
         "moduleNotLoaded": "Leafen ilovaning ishchi modulini ocha olmadi",
-        "other": "Ilova buni tugata olmadi"
+        "moduleNotLoaded_plugin": "Leafen plaginning ishchi modulini ochib bo‘lmadi",
+        "other": "Ilova buni tugata olmadi",
+        "other_plugin": "Plagin buni tugata olmadi"
       },
       "longRuns": "Uzoq muddatli ishchilar",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "ketma-ket {{count}} marta xato",
       "restarts_other": "ketma-ket {{count}} marta xato",
       "approvals": "Tasdiqlashlar",
-      "screen": "ilova ekrani",
+      "screen": "plagin ekrani",
       "forHour": "bir soatga",
       "allowance": "{{person}} {{way}}da {{date}}gacha {{action}}ga ruxsat berdi",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} kishi o‘chirgan",
       "zone": {
         "label": "Vaqt mintaqasi",
-        "default": "Ilova standarti ({{zone}})",
+        "default": "Plagin standarti ({{zone}})",
         "server": "Server vaqti ({{offset}})",
         "eachPerson": "har bir kishining o‘z vaqt mintaqasi"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Mehmonlar",
       "title": "{{name}} mehmonlari",
-      "body_one": "Ilovadan foydalanadigan kishilar tizimga kirmasdan istalgan odam kirishi mumkin bo‘lgan havola yaratishi mumkin. Har bir xonada ko‘pi bilan {{count}} mehmon bo‘lishi mumkin. Mehmonlar faqat shu xona va ilovaning vaqtinchalik xotirasidan foydalanadi, hech qanday ma’lumotni ko‘ra olmaydi.",
-      "body_other": "Ilovadan foydalanadigan kishilar tizimga kirmasdan istalgan odam kirishi mumkin bo‘lgan havola yaratishi mumkin. Har bir xonada ko‘pi bilan {{count}} mehmon bo‘lishi mumkin. Mehmonlar faqat shu xona va ilovaning vaqtinchalik xotirasidan foydalanadi, hech qanday ma’lumotni ko‘ra olmaydi.",
+      "body_one": "Plagindan foydalanuvchilar istalgan odam tizimga kirmasdan kiradigan havola yaratishi mumkin. Har bir xonaga ko‘pi bilan {{count}} mehmon sig‘adi. Mehmonlar faqat o‘sha xona va plaginning vaqtinchalik xotirasidan foydalanadi, hech qanday ma’lumotni ko‘rmaydi.",
+      "body_other": "Plagindan foydalanuvchilar istalgan odam tizimga kirmasdan kiradigan havola yaratishi mumkin. Har bir xonaga ko‘pi bilan {{count}} mehmon sig‘adi. Mehmonlar faqat o‘sha xona va plaginning vaqtinchalik xotirasidan foydalanadi, hech qanday ma’lumotni ko‘rmaydi.",
       "enabled": "Odamlarga mehmon havolalarini yaratishga ruxsat berish",
       "enabledBody": "Sukut bo‘yicha o‘chirilgan. O‘chirsangiz, barcha mehmonlarning seanslari darhol tugaydi.",
       "links": "Ochiq havolalar",
@@ -1060,7 +1086,7 @@
         "installed": "O‘rnatilgan",
         "needsLeafen": "Leafen {{version}} kerak"
       },
-      "fetchFailed": "Ilovani katalogdan olib bo‘lmadi"
+      "fetchFailed": "Plaginni katalogdan yuklab bo‘lmadi"
     },
     "catalogs": {
       "title": "Ilova kataloglari",
@@ -1097,18 +1123,18 @@
       "invalid": "O‘sha katalogni o‘qib bo‘lmaydi yoki u kalitga mos kelmaydi. Kalit va manzilni tekshiring.",
       "refreshFailed": "Katalogni yangilab bo‘lmadi"
     },
-    "pausedBudget": "Leafen juda tez-tez va uzoq vaqt davomida chaqirilgani uchun to‘xtatildi. Ilova tuzatilgach, uni qayta yoqing.",
+    "pausedBudget": "Leafenni juda tez-tez va uzoq vaqt chaqirgani uchun to‘xtatildi. Plagin tuzatilgach, uni qayta yoqing.",
     "usage": {
       "open": "Foydalanish",
       "title": "{{name}} foydalanishi",
-      "body": "Oxirgi 24 soat. Leafen chaqiruvlari ilova ekranidan, uning workerlari va vositalaridan foydalanadigan agentlardan keladi.",
+      "body": "So‘nggi 24 soat. Leafenga chaqiruvlar plaginning ekrani, ishchi jarayonlari va uning vositalaridan foydalanadigan agentlardan keladi.",
       "calls": "Leafen chaqiruvlari",
       "reads": "O‘qishlar",
       "writes": "Yozishlar",
       "delayed": "Sekinlashtirilgan",
       "refused": "Limitdan oshgani uchun rad etilgan",
       "limit": "Limit",
-      "limitValue": "Har bir kishi uchun daqiqada {{callsText}} va {{writesText}}, ilovaning o‘zi uchun ham shuncha",
+      "limitValue": "Har bir kishi uchun daqiqada {{callsText}} va {{writesText}}, plaginning o‘ziga ham shuncha",
       "callsCount_one": "{{count}} chaqiruv",
       "callsCount_other": "{{count}} chaqiruv",
       "writesCount_one": "{{count}} yozish",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Kishi boshiga daqiqada so‘rovlar",
       "endpointConcurrent": "Bir vaqtda so‘rovlar",
       "endpointPersonStorage": "Har bir kishi uchun saqlash (MiB; 0 bo‘lsa, o‘z chegarasi yo‘q)",
-      "endpointLimitsNote": "Odatiy holatda daqiqada {{perMinute}} va bir vaqtda {{concurrent}} so‘rov qabul qilinadi, ilovaning o‘z saqlash chegarasi yo‘q; tashkilotning saqlash chegarasi doim amal qiladi.",
+      "endpointLimitsNote": "Odatiy holatda daqiqada {{perMinute}} va bir vaqtda {{concurrent}}, plaginning o‘z saqlash chegarasi yo‘q; tashkilotning saqlash chegarasi doim amal qiladi.",
       "endpointLimitsSave": "Chegaralarni saqlash",
       "endpointLimitsSaved": "Saqlandi.",
       "endpointLimitsFailed": "Chegaralarni saqlab bo‘lmadi",
       "endpointPublic": "Tizimga kirmasdan ochiq",
-      "endpointPublicNote": "Ilova bu endpointni ochiq deb e’lon qiladi. Ochilgach, har kim tizimga kirmasdan bu manzildagi ilovaga kira oladi; ilovaning ruxsatlarini o‘zgartiruvchi yangilanish uni yana yopadi.",
+      "endpointPublicNote": "Plagin bu endpointni ochiq deb e’lon qiladi. Ochilgach, har kim tizimga kirmasdan shu manzil orqali plaginga murojaat qilishi mumkin; plagin ruxsatlarini o‘zgartiruvchi yangilanish uni yana yopadi.",
       "endpointPublicFailed": "Endpointni o‘zgartirib bo‘lmadi"
     },
     "revokedNote": "Katalogi tomonidan bekor qilindi: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Sozlamalar",
       "title": "{{name}} sozlamalari",
       "meta": "Ilova faqat shu manzillarga, ular sozlangandan keyingina ulanadi. Port odatdagi bo‘lmasa, ikki nuqtadan keyin yozing.",
+      "meta_plugin": "Plagin faqat shu manzillarga va faqat siz ularni belgilaganingizdan keyin ulanadi. Port odatiy bo‘lmasa, uni ikki nuqtadan keyin yozing.",
       "set": "Sozlangan",
       "empty": "Sozlanmagan — ilova hali ulana olmaydi",
+      "empty_plugin": "Belgilanmagan — plagin hali ulana olmaydi",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Xost nomi yoki IP manzilini kiriting, kerak bo‘lsa ikki nuqtadan keyin portni yozing."
     },
     "credentials": {
       "title": "Odamlarning hisob ma’lumotlari",
-      "enabled": "Odamlar bu plaginga o‘z kirish ma’lumotlarini bera olsin",
-      "meta": "Har bir kishi o‘z ma’lumotini Leafen oynasida kiritadi; plagin uni hech qachon ko‘rmaydi. Har kim o‘z ma’lumotini istalgan vaqtda olib tashlashi mumkin.",
+      "enabled": "Odamlar bu ilovaga kirish ma’lumotlarini bera olsin",
+      "enabled_plugin": "Odamlar bu plaginga kirish ma’lumotlarini bera olsin",
+      "meta": "Har bir kishi o‘z ma’lumotlarini Leafen oynasida kiritadi; ilova ularni hech qachon ko‘rmaydi. Odamlar o‘z ma’lumotlarini istalgan vaqtda olib tashlashi mumkin.",
+      "meta_plugin": "Har bir kishi o‘z ma’lumotlarini Leafen oynasida kiritadi; plagin ularni hech qachon ko‘rmaydi. Odamlar o‘z ma’lumotlarini istalgan vaqtda olib tashlashi mumkin.",
       "people_one": "{{count}} kishi o‘z ma’lumotlarini kiritgan",
       "people_other": "{{count}} kishi o‘z ma’lumotlarini kiritgan",
       "revoke": "Hammasini o‘chirish",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Ular ularni qaytadan kiritishlari kerak bo‘ladi"
     },
     "data": {
-      "title": "Yangilanish ilova ma’lumotlarida nimalarni o‘zgartiradi",
+      "title": "Yangilanish o‘zgartiradigan plagin ma’lumotlari",
       "add": "{{name}} qo‘shiladi",
       "remove": "{{name}} savatga o‘tkaziladi",
       "kept": "{{name}}: o‘zgartirilgan sozlamalar qo‘llanilmaydi — odamlar ularni o‘zgartirgan bo‘lishi mumkin",
       "columnsAdded": "{{names}} qo‘shiladi",
       "columnsConverted": "{{names}} o‘zgartiriladi",
       "columnsRemoved": "{{names}} savatga o‘tkaziladi",
-      "accept": "Savatga tushgan narsa har bir tashkilotdagi ilova ma’lumotlaridan chiqadi; odamlar uni savatdan tiklay oladi. Tushundim.",
+      "accept": "Axlat qutisiga tushgan narsa har bir tashkilotdagi plagin ma’lumotlaridan olib tashlanadi; odamlar uni Axlat qutisidan tiklab olishi mumkin. Tushundim.",
       "left": "{{name}}: o‘z holicha qoldirildi — yangi versiya undan endi foydalanmaydi",
-      "leftRows": "Ilova {{name}}ga kiritgan qatorlar: o‘z holicha qoldirildi",
+      "leftRows": "{{name}} ichiga plagin joylashtirgan qatorlar: o‘zgarishsiz qoldirildi",
       "behind": "{{line}} — oldingi yangilanish tugallanmagan joy"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: tavsif",
         "input": "{{name}}: kirish"
       },
-      "summary": "Ilovaning xulosasi",
+      "summary": "Plagin xulosasi",
       "instructions": "Agentlar uchun ko‘rsatmalar",
       "resource": {
         "add": "Yangi resurs: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Eng katta ilova fayli"
     },
-    "dataFailure": "Bu ilovaning ma’lumotlarini tayyorlashni tugatib bo‘lmadi. Kimdir ilovani keyingi safar ochganda davom etadi. Sabab: {{reason}}",
-    "dataUpdateFailure": "Bu ilovaning ma’lumotlarini yangi versiyaga moslashtirishni tugatib bo‘lmadi. Kimdir ilovani keyingi safar ochganda davom etadi. Sabab: {{reason}}",
-    "personDataFailure_one": "Bu ilova uchun bir kishining o‘z ma’lumotlarini yaratib bo‘lmadi. U ilovadan keyingi safar foydalanganda bu davom etadi. Sabab: {{reason}}",
-    "personDataFailure_other": "Bu ilova uchun {{count}} kishining o‘z ma’lumotlarini yaratib bo‘lmadi. Ularning har biri ilovadan keyingi safar foydalanganda bu davom etadi. Sabab: {{reason}}",
+    "dataFailure": "Bu plaginning ma’lumotlarini oxirigacha tayyorlab bo‘lmadi. Ish kimdir plaginni keyingi safar ochganda davom etadi. Sabab: {{reason}}",
+    "dataUpdateFailure": "Bu plaginning ma’lumotlarini yangi versiyaga moslashtirishni oxirigacha bajarib bo‘lmadi. Ish kimdir plaginni keyingi safar ochganda davom etadi. Sabab: {{reason}}",
+    "personDataFailure_one": "Shu plagin uchun bir kishining shaxsiy ma’lumotlarini oxirigacha tayyorlab bo‘lmadi. Ish u plagindan keyingi safar foydalanganda davom etadi. Sabab: {{reason}}",
+    "personDataFailure_other": "Shu plagin uchun {{count}} kishining shaxsiy ma’lumotlarini oxirigacha tayyorlab bo‘lmadi. Ish ularning har biri plagindan keyingi safar foydalanganda davom etadi. Sabab: {{reason}}",
     "policiesTitle": "Ilova siyosatlari",
     "nobodyYet": "Hali hech kim undan foydalana olmaydi.",
     "statusHint": {
       "active": "Odamlar ilovadan foydalana oladi.",
-      "stopped": "Bajarilayotgan ishlar tugagach, ilova to‘xtaydi.",
-      "emergency": "Bajarilayotgan ishlar uziladi va ilova darhol to‘xtaydi."
+      "active_plugin": "Odamlar plagindan foydalanishi mumkin.",
+      "stopped": "Bajarilayotgan ish tugagach, plagin to‘xtaydi.",
+      "emergency": "Bajarilayotgan ish uziladi va plagin darhol to‘xtaydi."
     },
     "rowMenu": "{{name}} uchun ko‘proq",
     "installedToast": "{{name}} o‘rnatildi",
+    "installedToast_plugin": "{{name}} o‘rnatildi",
     "updatedToast": "{{name}} {{version}} versiyasiga yangilandi",
+    "updatedToast_plugin": "{{name}} {{version}} versiyasiga yangilandi",
     "reinstalledToast": "{{name}} qayta o‘rnatildi",
+    "reinstalledToast_plugin": "{{name}} qayta o‘rnatildi",
     "downgradedToast": "{{name}} {{version}} versiyasiga qaytarildi",
+    "downgradedToast_plugin": "{{name}} {{version}} versiyasiga qaytarildi",
     "removedToast": "{{name}} olib tashlandi.",
+    "removedToast_plugin": "{{name}} olib tashlandi.",
     "trashedToast": "{{name}} Savatga ko‘chirildi",
     "restoredToast": "{{name}} tiklandi. Qayta ishlatish uchun uni yoqing.",
     "updateTo": "{{version}} versiyasiga yangilash",
-    "removeConfirmTrash_one": "Ilova to‘xtaydi va Savatga o‘tkaziladi. Uni {{count}} kun ichida tiklashingiz mumkin.",
-    "removeConfirmTrash_other": "Ilova to‘xtaydi va Savatga o‘tkaziladi. Uni {{count}} kun ichida tiklashingiz mumkin.",
+    "removeConfirmTrash_one": "Plagin to‘xtaydi va Axlat qutisiga ko‘chadi. Uni {{count}} kun ichida tiklab olishingiz mumkin.",
+    "removeConfirmTrash_other": "Plagin to‘xtaydi va Axlat qutisiga ko‘chadi. Uni {{count}} kun ichida tiklab olishingiz mumkin.",
     "reachOpen": "Barcha tashkilotlar a’zolari (mehmonlar emas). Har bir tashkilotning egasi yoki IT administratori uni Sozlamalar → Tashkilot → Sahifa plaginlarida o‘chirib qo‘yishi mumkin.",
-    "reachChosen": "Faqat uni yoqqan tashkilotlar: u yangi ilovalar barcha tashkilotlarga ochilishidan oldin o‘rnatilgan. Tashkilotning egasi yoki IT administratori uni Sozlamalar → Tashkilot → Sahifa plaginlarida yoqadi.",
+    "reachChosen": "Faqat uni yoqqan tashkilotlar: u yangi plaginlar barcha tashkilotlarga ochilishidan oldin o‘rnatilgan. Tashkilot egasi yoki IT administratori uni Sozlamalar → Tashkilot → Sahifa plaginlari bo‘limida yoqadi.",
     "kind": {
       "service-app": "Ilova",
       "page-plugin": "Sahifa plagini"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "To‘xtatilgan: u hech narsa bajarmaydi, foydalanuvchilar esa uning to‘xtatilganini ko‘radi. Ma’lumotlari va undan foydalanish huquqi saqlanib qoladi.",
       "pausedForRefusals": "Server tomonidan to‘xtatilgan: u ketma-ket o‘n daqiqa davomida daqiqasiga 100 martadan ko‘p rad etilgan. Ma’lumotlari va undan foydalanish huquqi saqlanib qoladi.",
       "pausedRevoked": "To‘xtatilgan: bu server ishonadigan katalog ushbu ilovaning imzolash kaliti yoki paketini bekor qildi. {{reason}}",
+      "pausedSinceRevoked": "To‘xtatilgan: bu server ishonadigan katalog uni avval bekor qilgan. Bu versiya bekor qilinmagan, shuning uchun uni qayta yoqishingiz mumkin.",
       "unavailable": "Bu ilovaning ma’lumotlaridan hozir foydalanib bo‘lmaydi, shuning uchun ilova ishlamaydi.",
       "failedRun": "Belgilangan vaqtdagi ish bajarilmadi: {{name}} · {{date}}",
       "trouble": "{{name}} — so‘nggi bir kunda: {{skipped}} o‘tkazib yuborildi, {{failed}} bajarilmadi",
@@ -1322,9 +1359,7 @@
       "callBy": "Shaxs",
       "callWhat": "So‘rov",
       "callAnswer": "Javob",
-      "removeAsk": "Ilova odamlar bergan ruxsatlar bilan birga o‘chadi. Ma’lumotlari o‘chirmaguningizcha qoladi; o‘sha ilovani qayta o‘rnatsangiz, ular qaytadi.",
       "removedNote": "O‘chirilgan: {{date}} · {{size}} ma’lumot saqlangan",
-      "empty": "Ma’lumotni o‘chirish",
       "emptyTitle": "{{name}} qoldirgan ma’lumotlarni o‘chirasizmi?",
       "emptyAsk": "Bu ilova saqlagan barcha ma’lumot o‘chadi va uni tiklab bo‘lmaydi.",
       "audienceLabel": "{{name}}dan kim foydalanishi mumkin",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Ilova ekrani brauzerdan quyidagilarni so‘rashi mumkin: {{names}}",
       "reviewWebRTC": "Ilova ekrani bu serverdan tashqariga chiqadigan peer ulanishlarni (WebRTC) ushlaydi.",
       "reviewGuests_one": "Hisobi bo‘lmagan odamlarni havola orqali o‘z xonalariga kiritadi — har bir xonaga {{count}} kishigacha, siz unga mehmonlarni qabul qilishga ruxsat berganingizdan keyin",
-      "reviewGuests_other": "Hisobi bo‘lmagan odamlarni havola orqali o‘z xonalariga kiritadi — har bir xonaga {{count}} kishigacha, siz unga mehmonlarni qabul qilishga ruxsat berganingizdan keyin"
+      "reviewGuests_other": "Hisobi bo‘lmagan odamlarni havola orqali o‘z xonalariga kiritadi — har bir xonaga {{count}} kishigacha, siz unga mehmonlarni qabul qilishga ruxsat berganingizdan keyin",
+      "gone": "Bu ilova bu serverda o‘rnatilmagan."
     },
     "market": {
       "title": "Ilova qo‘shish",
@@ -1471,7 +1507,7 @@
         "mayRead": "O‘qish",
         "mayChange": "O‘qish · o‘zgartirish",
         "pluginUses": "Sahifalar ichida, o‘rnatilganda tekshirilgan ruxsatlar doirasida ishlaydi.",
-        "license": "Ochiq manba litsenziyasi: {{license}}",
+        "license": "Litsenziya: {{license}}",
         "desktopOnly": "Faqat kompyuterlar",
         "reviewed": "Leafen tekshirgan",
         "shot_one": "{{name}} ekrani {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Qayta urinib ko‘rildi, lekin baribir o‘qib bo‘lmadi."
       },
       "sample": "Namuna",
+      "englishApps": "Inglizcha ilovalarni ham ko‘rsatish",
+      "inEnglish": "Ingliz tilida",
       "publish": {
         "title": "Boshqa Leafen serverlari uchun nashr qilish",
         "lead": "Bu ilova shu server uchun yaratilgan va shu yerda o‘rnatilgan. U Leafen ilovalar ro‘yxatiga kiritilgach, boshqa Leafen serverlarining administratorlari uni “Ilova qo‘shish” oynasidan topib, o‘zlari ham o‘rnatishlari mumkin.",
-        "openSource": "Ro‘yxatga kodi odamlar o‘qiy oladigan ochiq kodli ilovalar qabul qilinadi.",
+        "openSource": "Ro‘yxatga kodi odamlar o‘qiy oladigan ilovalar har qanday litsenziya ostida qabul qilinadi: ochiq kodli yoki o‘zingizning, tijoriy ham.",
         "english": "Ilovaning nomi va tavsifi ingliz tilida ham bo‘lishi, har bir qurilma uchun kamida ikkita skrinshot bo‘lishi kerak.",
-        "reviewed": "Leafen har bir versiyani ro‘yxatda ko‘rinishidan oldin ko‘rib chiqadi.",
+        "reviewed": "Leafen har bir versiyani ro‘yxatda ko‘rinishidan oldin manbasidan agent orqali ko‘rib chiqadi, shuning uchun manba ochiq bo‘lishi kerak.",
+        "copies": "Ro‘yxatda joy so‘rash Leafenga ilovani ko‘rib chiqish uchun qurishga, uning paketi va skrinshotlarining nusxalarini saqlashga hamda ularni boshqa Leafen serverlariga taqdim etishga imkon beradi.",
+        "versions": "Har bir versiya ro‘yxatga pull request sifatida keladi: birinchisi ilovaning qatorini qo‘shadi, keyingilari esa faqat o‘sha qatorning reliz tegini o‘zgartiradi. Faqat reliz yaratish yoki issue ochish uni ro‘yxatga kiritmaydi.",
         "copy": "Agentga tayyorlatish",
         "copyHint": "Ilovani yaratgan AI agentning chatiga joylashtirish uchun matnni nusxalaydi.",
         "guide": "Ilova ro‘yxatga qanday qo‘shiladi (dasturchi qo‘llanmasi)"
       }
-    }
+    },
+    "pluginsHeading": "Sahifa plaginlari",
+    "pluginsMeta": "Sahifalar ichida ishlaydigan plaginlar. Odamlarning ma’lumotlari va ommaviy manzillariga faqat siz tasdiqlagan ruxsatlar doirasida kiradi.",
+    "pluginsEmpty": "O‘rnatilgan sahifa plaginlari yo‘q"
   },
   "placeSearch": {
     "title": "Joy qidirish",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Provayderingizdan olingan API kaliti ID’sini kiriting."
   },
   "tunnel": {
+    "plainAddress": "Bu serverning manzili {{address}} oddiy http, shuning uchun u boshqa tashkilotlarning serverlari bilan ulanmaydi: serverlar bir-biriga yuboradigan narsalarni yo‘lda o‘qish mumkin. Quyida Leafenning o‘z https manzilini yoqing (tezkor tunnel yoki Tailscale) va u ulanadi.",
     "configuredUnreached": "{{address}} endi bu serverga yetib bormaydi, shuning uchun u bilan yaratilgan havolalar, takliflar va QR kodlar hech qayerga olib bormaydi. LEAFEN_PUBLIC_URL ni server ishga tushiriladigan joyda hozir ochayotgan manzilingizga o‘zgartiring (Railway’da xizmatning Variables bo‘limida) va uni qayta deploy qiling.",
     "title": "Tashqaridan ulanish",
     "meta": "Tarmog‘ingizdan tashqaridagi odamlar va agentlar (masalan, vebdagi ChatGPT yoki Claude) domensiz, port yo‘naltirishsiz yoki sertifikatsiz bu serverga ulanishi mumkin. Uni faqat administratorlar yoqishi mumkin.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Bu yerda bekor qilingan litsenziyalar ro‘yxatini o‘qib bo‘lmaydi: tashqi ulanishlar o‘chirilgan yoki bu versiyada ro‘yxat manzili ko‘rsatilmagan. Litsenziya o‘z imzosi bilan amal qiladi."
   },
   "services": {
-    "meta": "Bu server ishga tushiradigan xizmatlar, har biri alohida qatorda. Messenger, Drive va Office serverdagi hamma uchun yoqiladi yoki o‘chiriladi. Xizmat ichidagi narsalarni o‘sha xizmatning o‘z administratorlari xizmatning o‘zida boshqaradi.",
-    "state": {
-      "running": "Ishlamoqda",
-      "other": "Ishlamayapti",
-      "off": "O‘chiq"
-    },
     "people_one": "{{count}} kishi",
     "people_other": "{{count}} kishi",
     "storage": "{{size}} saqlangan",
-    "open": "Ochish",
-    "openNamed": "{{name}} ochish",
     "readFailed": "Xizmatlarni yuklab bo‘lmadi.",
-    "platform": "Ilovalarni boshqarish",
     "switch": {
-      "named": "{{name}} xizmati holati",
       "locked": "Server ishga tushganda beriladigan LEAFEN_SERVICES sozlamasi qaysi xizmatlar yoqilganini belgilaydi. Ularni o‘zgartirish uchun shu sozlamani o‘zgartirib, serverni qayta ishga tushiring.",
-      "needs": "Faqat {{needs}} yoqilgan bo‘lsa mavjud.",
       "offTitle": "{{name}} hamma uchun o‘chirilsinmi?",
-      "offBody": "{{name}} serverdagi hamma uchun yo‘qoladi: u boshlang‘ich ekrandan va ish stoli ilovasidan yo‘qoladi, uning sahifalari, API, WebDAV hamda agent va MCP vositalari u yo‘qdek javob beradi. Ma’lumotlari o‘z holida qoladi va uni qayta yoqsangiz, qaytadi.",
-      "officeFiles": "Sahifalarga biriktirilgan Word, Excel va PowerPoint fayllari oldindan ko‘rishda ochiladi, Hangul fayllari esa yuklab olinadi.",
-      "driveOffice": "Office ham u bilan birga o‘chadi.",
       "onTitle": "{{name}} hamma uchun yoqilsinmi?",
-      "onBody": "{{name}} o‘chiq bo‘lganida saqlab turgan ma’lumotlari bilan birga serverdagi hamma uchun qaytadi.",
-      "restartManual": "U Leafen serverini qayta ishga tushirganda o‘zgaradi. Shundan keyin “Hozir qayta ishga tushirish”ni bosing yoki ilovani yopib, qayta oching.",
       "waiting": "Yangi xizmat holati server yoki ilova keyingi safar ishga tushganda kuchga kiradi.",
-      "turnOff": "O‘chirish",
-      "turnOn": "Yoqish",
       "failed": "Xizmat holatini o‘zgartirib bo‘lmadi."
     }
   },

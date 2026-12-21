@@ -10,15 +10,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
 )
-
-// keptCopies is how many copies of a service's file from just before an
-// upgrade stay, the newest.
-const keptCopies = 3
 
 // ErrNewer is a service's file a newer Leafen upgraded.
 var ErrNewer = errors.New("a newer Leafen upgraded it")
@@ -53,16 +48,44 @@ func withheld(service string) error {
 	return maintenance.withheld[service]
 }
 
+// The stages of a start's work on a service's file it brings up to this
+// program.
+const (
+	// StageKeeping is the copy from before the upgrade, begun.
+	StageKeeping = "keeping"
+	// StageKept is that copy, whole and on the disk.
+	StageKept = "kept"
+	// StageUpgrading is the upgrade's own steps, begun.
+	StageUpgrading = "upgrading"
+)
+
+// Progress is what a start does with a service's file now, or has done, as
+// Upgrade tells it: between two of these it may work for minutes, on a large
+// file and a slow disk.
+type Progress struct {
+	Service, File string
+	// From is the step the file holds, To the newest this program knows.
+	From, To int
+	Stage    string
+	// Bytes, Cloned and Took are the copy's, once it is kept: its size, whether
+	// it is a clone of the file, and how long it took.
+	Bytes  int64
+	Cloned bool
+	Took   time.Duration
+}
+
 // Upgrade brings the server's files up to this program as it starts: the
 // documents' first, by documents, whose error is Upgrade's — the server
 // doesn't start on documents it couldn't upgrade — then each service's, in
 // the order they were registered. A service's file holding fewer steps than
-// this program knows is copied into keep just before its upgrade; one that
+// this program knows is copied into keep just before its upgrade, by clone
+// where the disk takes it (before_upgrade.go), and tell hears of each as it
+// begins; one that
 // can't be upgraded or opened, or that a newer Leafen upgraded, leaves that
 // service under maintenance (Maintenance) while the rest of the server
 // serves; the server logs why, and notes it where its administrator reads it
 // (failure.go).
-func Upgrade(ctx context.Context, dataDir, keep string, documents func() error, logger *slog.Logger) error {
+func Upgrade(ctx context.Context, dataDir, keep string, documents func() error, clone Clone, tell func(Progress), logger *slog.Logger) error {
 	if err := documents(); err != nil {
 		return err
 	}
@@ -75,7 +98,7 @@ func Upgrade(ctx context.Context, dataDir, keep string, documents func() error, 
 		if Resting(file) {
 			continue
 		}
-		from, err := upgradeService(ctx, dataDir, keep, file)
+		from, err := upgradeService(ctx, dataDir, keep, file, clone, tell)
 		if err == nil {
 			if err := forgetFailure(keep, file.Service); err != nil {
 				logger.Warn("a service's note of an upgrade that failed before couldn't be taken away", "service", file.Service, "error", err)
@@ -98,7 +121,7 @@ func Upgrade(ctx context.Context, dataDir, keep string, documents func() error, 
 // upgradeService copies a file that needs an upgrade aside and has its
 // service upgrade and open it, and says the step the file held; a panic in
 // the service's own code is its failure alone.
-func upgradeService(ctx context.Context, dataDir, keep string, file File) (from int, err error) {
+func upgradeService(ctx context.Context, dataDir, keep string, file File, clone Clone, tell func(Progress)) (from int, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			err = fmt.Errorf("its upgrade stopped: %v", recovered)
@@ -121,63 +144,18 @@ func upgradeService(ctx context.Context, dataDir, keep string, file File) (from 
 			return version, fmt.Errorf("%w: it is at step %d, this Leafen knows %d; run that newer Leafen again", ErrNewer, version, file.Newest)
 		}
 		if version < file.Newest && !file.Itself {
-			if err := keepBeforeUpgrade(ctx, path, filepath.Join(keep, file.Service), version, file.Newest); err != nil {
+			step := Progress{Service: file.Service, File: file.Name, From: version, To: file.Newest}
+			if err := keepTelling(ctx, path, keep, file, step, clone, tell); err != nil {
 				return version, noCopy{err}
 			}
+			step.Stage = StageUpgrading
+			tell(step)
 		}
 		from = version
 	}
 	// One whose opening stops partway may hold its file open too.
 	noteOpened(dataDir, file.Service)
 	return from, file.Open(ctx, path)
-}
-
-// KeepBefore copies a service's file in the data folder, as it is, beside the
-// copies from before the server's own upgrades, just before the service
-// takes it from one step to another itself (File.Itself).
-func KeepBefore(ctx context.Context, dataDir, service string, from, to int) error {
-	file, found := Lookup(service)
-	maintenance.Lock()
-	keep := maintenance.keep
-	maintenance.Unlock()
-	if !found || keep == "" {
-		return errors.New("the server's copies have no place yet")
-	}
-	return keepBeforeUpgrade(ctx, filepath.Join(dataDir, file.Name), filepath.Join(keep, service), from, to)
-}
-
-// keepBeforeUpgrade copies a file as it is into folder, named by when and
-// between which steps, and lets go of the copies past the newest few.
-func keepBeforeUpgrade(ctx context.Context, path, folder string, from, to int) error {
-	if err := os.MkdirAll(folder, 0o700); err != nil {
-		return err
-	}
-	name := fmt.Sprintf("%s-step-%d-to-%d-%s", time.Now().UTC().Format("20060102T150405.000000000Z"), from, to, filepath.Base(path))
-	partial := filepath.Join(folder, "."+name+".partial")
-	_ = os.Remove(partial)
-	if err := Copy(ctx, path, partial); err != nil {
-		_ = os.Remove(partial)
-		return err
-	}
-	if err := os.Rename(partial, filepath.Join(folder, name)); err != nil {
-		_ = os.Remove(partial)
-		return err
-	}
-	entries, err := os.ReadDir(folder)
-	if err != nil {
-		return nil
-	}
-	copies := []string{}
-	for _, entry := range entries {
-		if !entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") && strings.HasSuffix(entry.Name(), ".db") {
-			copies = append(copies, entry.Name())
-		}
-	}
-	slices.Sort(copies)
-	for _, old := range copies[:max(len(copies)-keptCopies, 0)] {
-		_ = os.Remove(filepath.Join(folder, old))
-	}
-	return nil
 }
 
 // Maintenance is why a service is under maintenance, nil for one that

@@ -5,7 +5,7 @@ import type { AdminAct } from "./adminApi";
 import { audienceNamed } from "./AudienceList";
 import { defaultLabelsSaid } from "./labels/DefaultLabels";
 import { everySection, fieldsWithin, type Field, type Group } from "./schema";
-import { shownBytes, type AdminData } from "./useAdmin";
+import { organizationOf, shownBytes, type AdminData } from "./useAdmin";
 
 /** The acts the log keeps, by the names Google gives them. */
 export const events = {
@@ -37,7 +37,7 @@ const parameter = (act: AdminAct, name: string) => act.parameters.find((each) =>
 const groups: Group[] = everySection.flatMap(({ section }) => section.groups);
 
 /** A setting as the console's screens call it, from its name in the log: its type and field. */
-function settingNamed(name: string): { title: string; field?: Field } {
+function settingNamed(data: AdminData, name: string): { title: string; field?: Field } {
   const whole = groups.find((group) => group.type === name);
   if (whole) return { title: t(whole.title) };
   const at = name.lastIndexOf(".");
@@ -45,15 +45,17 @@ function settingNamed(name: string): { title: string; field?: Field } {
   const key = name.slice(at + 1);
   const field = group && fieldsWithin(group.fields).find((each) => each.key === key || (each.kind === "limit" && each.amount === key));
   if (field?.kind === "labels") return { title: t("admin.classification.title"), field };
-  return group && field ? { title: "label" in field && field.label ? `${t(group.title)} — ${t(field.label)}` : t(group.title), field } : { title: name };
+  if (!group || !field) return { title: name };
+  return { title: "label" in field && field.label ? `${t(group.title)} — ${t(field.label, { org: organizationOf(data) })}` : t(group.title), field };
 }
 
 /** A setting's value as the console's screens say it. */
 function valueNamed(data: AdminData, value: string, field?: Field): string {
   if (field?.kind === "radio") {
     const option = field.options.find((each) => each.value === value);
-    return option ? t(option.label) : value;
+    return option ? t(option.label, { org: organizationOf(data) }) : value;
   }
+  if (field?.kind === "onoff") return t(value === "true" ? "admin.on" : "admin.off");
   if (field?.kind === "check") return t((value === "true") !== Boolean(field.invert) ? "admin.on" : "admin.off");
   if (field?.kind === "limit") return value === "true" || value === "false" ? t(value === "true" ? "admin.on" : "admin.off") : shownBytes(Number(value));
   if (field?.kind === "template") return data.defaultTemplates.find((each) => each.id === value)?.name ?? (value || t("admin.defaultTemplate.none"));
@@ -93,7 +95,7 @@ export function told(data: AdminData, act: AdminAct): string {
     said.push(`${t("admin.nav.driveDocs")}: ${value === "INHERITED" ? t("admin.unset") : t(value === "true" ? "admin.on" : "admin.off")}`);
   } else if (act.name === "CHANGE_DIRECTORY_VISIBILITY") said.push(t(of("NEW_VALUE") === "true" ? "admin.groups.shown" : "admin.groups.hidden"));
   else if (of("SETTING_NAME")) {
-    const { title, field } = settingNamed(of("SETTING_NAME"));
+    const { title, field } = settingNamed(data, of("SETTING_NAME"));
     const before = act.parameters.some((each) => each.name === "OLD_VALUE") && act.name === "CHANGE_APPLICATION_SETTING" ? `${valueNamed(data, of("OLD_VALUE"), field)} → ` : "";
     said.push(of("NEW_VALUE") || before ? `${title}: ${before}${valueNamed(data, of("NEW_VALUE"), field)}` : title);
     if (of("GROUP_PRIORITIES")) said.push(of("GROUP_PRIORITIES"));

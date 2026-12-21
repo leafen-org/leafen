@@ -9,7 +9,9 @@ function frame(): HTMLIFrameElement {
   const made = document.createElement("iframe");
   made.id = "pv-print";
   made.setAttribute("aria-hidden", "true");
-  made.style.cssText = "position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0";
+  // A sheet's size, out of the way of every press: WebKit counts a printed page's vh from the frame on screen, so a
+  // picture printed from a frame a pixel high was left out.
+  made.style.cssText = "position:fixed;width:186mm;height:273mm;right:0;bottom:0;border:0;opacity:0;pointer-events:none;z-index:-1";
   document.body.append(made);
   return made;
 }
@@ -31,6 +33,13 @@ async function printAlone(content: (document: Document) => HTMLElement): Promise
 export async function printFile(file: DriveFile, shown: Shown): Promise<void> {
   if (shown === "pdf") {
     const address = await api.contentLink(file.id);
+    // Leafen's app on Linux prints a PDF downloaded under this name itself: its WebKit shows a PDF but prints no frame of one.
+    if (document.documentElement.hasAttribute("data-leafen-app-window") && /Linux/u.test(navigator.userAgent)) {
+      const held = URL.createObjectURL(await (await fetch(address)).blob());
+      Object.assign(document.createElement("a"), { href: held, download: "leafen-print.pdf" }).click();
+      window.setTimeout(() => URL.revokeObjectURL(held), 60_000);
+      return;
+    }
     const holder = frame();
     holder.onload = () => {
       holder.contentWindow?.focus();

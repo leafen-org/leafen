@@ -18,7 +18,7 @@ import (
 // that holds its address, with nothing told: most often that person took it
 // before and opens their mail's link again, and the service's own place
 // says how it stands.
-func takeServiceInvitation(app core.App, user *core.Record, token string, mailed bool, asked serviceInvitationsAsked, now time.Time) (invitationTakeResponse, error) {
+func takeServiceInvitation(app core.App, user *core.Record, token string, mailed, without bool, asked serviceInvitationsAsked, now time.Time) (invitationTakeResponse, error) {
 	invitation, err := loadServiceInvitation(app, token)
 	if err != nil {
 		return invitationTakeResponse{}, err
@@ -39,7 +39,7 @@ func takeServiceInvitation(app core.App, user *core.Record, token string, mailed
 	if invitation.Email == "" {
 		return response, nil
 	}
-	taken, err := settleInvitedAddress(app, user, token, invitation.Email, admission.Join, mailed, asked, now)
+	taken, err := settleInvitedAddress(app, user, token, invitation.Email, admission.Join, mailed, without, asked, now)
 	if taken {
 		response.addressTaken = invitation.Email
 	}

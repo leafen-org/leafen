@@ -5,7 +5,10 @@
 // they open here.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { serverUrl } from "@leafen/shared-web/serverOrigin";
+import type { About } from "../aboutWire.generated";
 import type { FileResource } from "../filesWire.generated";
+import type { Person as PersonRecord, PersonList } from "../peopleWire.generated";
+import { officeJson } from "../shownNames";
 
 export type ChipKind = "person" | "file" | "space";
 /** One to put in the file: its words, the link they go to, and what more the row shows. */
@@ -14,11 +17,11 @@ export type Chip = { kind: ChipKind; name: string; url: string; detail?: string;
 /** How many the box shows at once, as the original's menu. */
 const most = 8;
 
-type Person = { displayName: string; emailAddress: string };
+type Person = Pick<PersonRecord, "displayName" | "emailAddress">;
 /** The person themselves, whom the drive's suggestions leave out but the original's @ menu offers. */
 let me: Promise<Person | null> | null = null;
 const myself = () => (me ??= fetchSignedIn("/drive/v3/about?fields=user(displayName,emailAddress)")
-  .then(async (answer) => (answer.ok ? ((await answer.json()) as { user: Person }).user : null), () => null));
+  .then(async (answer) => (answer.ok ? ((await answer.json()) as Pick<About, "user">).user : null), () => null));
 
 const personChip = ({ displayName, emailAddress }: Person): Chip =>
   ({ kind: "person", name: displayName || emailAddress, email: emailAddress, detail: emailAddress, url: `mailto:${emailAddress}` });
@@ -26,7 +29,7 @@ const personChip = ({ displayName, emailAddress }: Person): Chip =>
 /** The organization's people whose names or addresses begin with what is typed, the person themselves among them. */
 export async function peopleLike(text: string, signal: AbortSignal): Promise<Chip[]> {
   const answer = await fetchSignedIn(`/drive/v3/people?query=${encodeURIComponent(text.trim())}`, { signal }).catch(() => null);
-  const { people = [] } = answer?.ok ? ((await answer.json()) as { people?: Person[] }) : {};
+  const { people = [] } = answer?.ok ? ((await answer.json()) as Partial<PersonList>) : {};
   const self = await myself();
   const typed = text.trim().toLowerCase();
   const mine = self && (!typed || `${self.displayName} ${self.emailAddress}`.toLowerCase().split(/\s+/u).some((word) => word.startsWith(typed)));
@@ -38,7 +41,7 @@ export async function personOf(email: string): Promise<Chip | null> {
   const self = await myself();
   if (self && self.emailAddress.toLowerCase() === email.toLowerCase()) return personChip(self);
   const answer = await fetchSignedIn(`/drive/v3/people?query=${encodeURIComponent(email)}`).catch(() => null);
-  const { people = [] } = answer?.ok ? ((await answer.json()) as { people?: Person[] }) : {};
+  const { people = [] } = answer?.ok ? ((await answer.json()) as Partial<PersonList>) : {};
   const found = people.find((one) => one.emailAddress.toLowerCase() === email.toLowerCase());
   return found ? personChip(found) : null;
 }
@@ -51,17 +54,25 @@ export async function filesLike(text: string, signal: AbortSignal): Promise<Chip
     q: `trashed = false and mimeType != 'application/vnd.google-apps.folder'${typed ? ` and name contains '${typed}'` : ""}`,
   });
   const answer = await fetchSignedIn(`/drive/v3/files?${query}`, { signal }).catch(() => null);
-  const { files = [] } = answer?.ok ? ((await answer.json()) as { files?: Pick<FileResource, "id" | "name" | "mimeType" | "webViewLink">[] }) : {};
+  const { files = [] } = answer?.ok ? await officeJson<{ files?: Pick<FileResource, "id" | "name" | "mimeType" | "webViewLink">[] }>(answer) : {};
   return files.map((file) => ({ kind: "file", id: file.id, name: file.name, mimeType: file.mimeType, url: file.webViewLink ?? serverUrl(`/drive/file/d/${file.id}/view`) }));
 }
 
 /** The messenger's channels the person is in, those named with what is typed. */
 export async function spacesLike(text: string, signal: AbortSignal): Promise<Chip[]> {
-  const body = new URLSearchParams({ types: "public_channel,private_channel", exclude_archived: "true", limit: "200" });
-  const answer = await fetchSignedIn("/messenger/api/users.conversations", { method: "POST", signal, headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }).catch(() => null);
-  const { ok, channels = [] } = answer?.ok ? ((await answer.json()) as { ok?: boolean; channels?: { id: string; name: string }[] }) : {};
+  type Space = { id: string; name: string };
   const typed = text.trim().toLowerCase();
-  return (ok ? channels : []).filter((one) => !typed || one.name.toLowerCase().includes(typed)).slice(0, most)
+  const named: Space[] = [];
+  // Read to its end, a page at a time: the channel typed may be on any.
+  for (let cursor = ""; ; ) {
+    const body = new URLSearchParams({ types: "public_channel,private_channel", exclude_archived: "true", limit: "1000", cursor });
+    const answer = await fetchSignedIn("/messenger/api/users.conversations", { method: "POST", signal, headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }).catch(() => null);
+    const page = answer?.ok ? ((await answer.json()) as { ok?: boolean; channels?: Space[]; response_metadata?: { next_cursor?: string } }) : {};
+    if (!page.ok) break;
+    named.push(...(page.channels ?? []).filter((one) => !typed || one.name.toLowerCase().includes(typed)));
+    if (!(cursor = page.response_metadata?.next_cursor ?? "")) break;
+  }
+  return named.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, most)
     .map((one) => ({ kind: "space", id: one.id, name: one.name, url: serverUrl(`/messenger/archives/${encodeURIComponent(one.id)}`) }));
 }
 

@@ -5,6 +5,7 @@
 // /office/qa/<code>. A session taking anyone's questions needs no sign-in.
 import { useCallback, useEffect, useState } from "react";
 import { signInAddress } from "@leafen/shared-web/commonSignIn";
+import { giveWordsBack } from "@leafen/shared-web/wordsBack";
 import { ask, refused, sessionAt, vote, type Question, type Refused, type Session } from "./audience";
 import { t } from "./i18n";
 import "./audience.css";
@@ -18,12 +19,15 @@ export function AudiencePage({ code, signedIn }: { code: string; signedIn: boole
   const [text, setText] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"full" | "other" | null>(null);
+  // A session its presenter stopped is shown so at once, as the next look would;
+  // one that keeps no more questions or votes says so.
   const answered = useCallback((answer: Session | Refused) => {
     if (!refused(answer)) return (setSession(answer), setMissing(null));
     if (answer.status === 401) setMissing("signIn");
     else if (answer.status === 404) setMissing("gone");
-    else setFailed(true);
+    else if (answer.reason === "sessionClosed") setSession((now) => now && { ...now, accepting: false });
+    else setFailed(answer.reason === "sessionFull" ? "full" : "other");
   }, []);
   useEffect(() => {
     let gone = false;
@@ -38,12 +42,16 @@ export function AudiencePage({ code, signedIn }: { code: string; signedIn: boole
   useEffect(() => {
     if (session) document.title = `${session.title} — ${t("qa.title")}`;
   }, [session]);
+  // The question leaves the box as it goes, so the next is written while it does; one not taken comes back to it.
   const send = () => {
-    if (!text.trim() || busy) return;
+    const words = text;
+    if (!words.trim() || busy) return;
     setBusy(true);
-    void ask(code, text, anonymous).then((answer) => {
+    const going = ask(code, words, anonymous);
+    setText("");
+    void going.then((answer) => {
       setBusy(false);
-      if (!refused(answer)) setText("");
+      if (refused(answer)) giveWordsBack(words.trim(), setText);
       answered(answer);
     });
   };
@@ -79,7 +87,7 @@ export function AudiencePage({ code, signedIn }: { code: string; signedIn: boole
       ) : (
         <p className="audience-closed">{t("qa.closed")}</p>
       )}
-      {failed && <p className="compare-failed" role="alert">{t("menu.notHere")}</p>}
+      {failed && <p className="compare-failed" role="alert">{t(failed === "full" ? "qa.full" : "menu.notHere")}</p>}
       {session.questions.length === 0 && <p className="muted">{t("qa.noQuestions")}</p>}
       <ol className="qa-questions">
         {session.questions.map((one) => (
@@ -87,9 +95,9 @@ export function AudiencePage({ code, signedIn }: { code: string; signedIn: boole
             <p>{one.text}</p>
             <div className="qa-meta">
               <small>{one.askedBy || t("qa.anonymous")}{one.mine ? ` · ${t("qa.yours")}` : ""}</small>
-              <button type="button" className="round small" aria-pressed={one.myVote === 1} aria-label={t("qa.like")} title={t("qa.like")} onClick={() => voteOn(one, 1)}>▲</button>
+              <button type="button" className="round small" aria-pressed={one.myVote === 1} disabled={!open} aria-label={t("qa.like")} title={t("qa.like")} onClick={() => voteOn(one, 1)}>▲</button>
               <span>{one.likes - one.dislikes}</span>
-              <button type="button" className="round small" aria-pressed={one.myVote === -1} aria-label={t("qa.dislike")} title={t("qa.dislike")} onClick={() => voteOn(one, -1)}>▼</button>
+              <button type="button" className="round small" aria-pressed={one.myVote === -1} disabled={!open} aria-label={t("qa.dislike")} title={t("qa.dislike")} onClick={() => voteOn(one, -1)}>▼</button>
             </div>
           </li>
         ))}

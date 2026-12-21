@@ -35,6 +35,7 @@
 .qa-meta { display: flex; align-items: center; gap: 12px; color: var(--muted); }
 .qa-meta small:first-child { flex: 1; }
 .qa-meta button[aria-pressed="true"] { color: var(--accent); }
+.qa-meta .round:disabled { opacity: 0.38; cursor: default; }
 
 /* The audience's page (AudiencePage.tsx). */
 .audience-page { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; padding: 32px 16px; color: var(--text); }

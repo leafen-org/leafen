@@ -4,6 +4,7 @@
 // own on a right press; none shows here (ContextMenu.tsx keeps the press from the word processor and the
 // presentations, and the spreadsheet's closes before it has come up).
 import type { Kind } from "../../engine";
+import { aside } from "../../engineCalls";
 import { objectChosen } from "../here";
 import { onMac } from "../keys";
 
@@ -21,11 +22,12 @@ export type Place =
   /** The cells chosen, by number from 1; `whole` where rows or columns are chosen from end to end. */
   | { in: "cells"; rows: [number, number]; columns: [number, number]; whole: "rows" | "columns" | "sheet" | null; linked: Linked | null }
   | { in: "tab"; sheet: number; name: string; shown: number[]; at: Press }
-  | { in: "words"; chosen: boolean; link: Linked | null; suggestions: string[]; table: { rows: number; columns: number } | null }
+  | { in: "words"; chosen: boolean; link: Linked | null; suggestions: string[]; table: { rows: number; columns: number } | null; unlisted: boolean }
   | { in: "object"; picture: boolean }
   | { in: "slide"; slide: number; hidden: boolean }
   | { in: "strip"; slide: number; hidden: boolean }
-  | { in: "shape"; writing: boolean; chosen: boolean; several: boolean; group: boolean };
+  /** `what` the one object chosen is, where it is no shape, and the address a text's caret is in. */
+  | { in: "shape"; writing: boolean; chosen: boolean; several: boolean; group: boolean; what: What; link: string | null };
 
 const frames = async (n: number) => {
   for (let left = n; left > 0; left--) await new Promise((next) => requestAnimationFrame(next));
@@ -190,12 +192,26 @@ async function inWords(control: Control, press: Press): Promise<Place | "engine"
     const page = layout.caret.page + on - caretOn;
     const [left, top, width] = seen.pages[on];
     const points = (layout.pages[page]?.w ?? 0) / width;
-    const { focus } = ((await control.execute("caret.set", { page, x: (x - left) * points, y: (y - top) * points }).catch(() => null)) ?? was) as Words;
-    kept = chosenHolds(was, focus);
-    if (kept) await control.execute("select.range", { anchor: was.anchor, focus: was.focus });
+    // Where the press is, read with the caret put there and back in a frame.
+    const [pressed] = await aside(control, [[["caret.set", { page, x: (x - left) * points, y: (y - top) * points }]]]);
+    kept = chosenHolds(was, ((pressed?.[0] ?? was) as Words).focus);
   }
   if (!kept) await pressLeft(press);
   return wordsNow(control);
+}
+
+type Styles = { id: string; name?: string; basedOn?: string | null }[];
+/** Whether a paragraph is a heading, or the Title, by its style and is kept out of the outline by a level of its own. */
+async function leftOut(control: Control, props: { style?: string; outlineLevel?: number } | undefined): Promise<boolean> {
+  if (props?.outlineLevel !== 9 || !props.style) return false;
+  const listed = (await control.execute("styles.list").catch(() => [])) as Styles | { styles?: Styles };
+  const styles = new Map((Array.isArray(listed) ? listed : listed.styles ?? []).map((style) => [style.id, style]));
+  const seen = new Set<string>();
+  for (let id: string | null | undefined = props.style; id && !seen.has(id); id = styles.get(id)?.basedOn) {
+    if (/^(?:heading [1-9]|title)$/iu.test(styles.get(id)?.name ?? "")) return true;
+    seen.add(id);
+  }
+  return false;
 }
 
 /** What is chosen in a document now. */
@@ -204,7 +220,8 @@ export async function wordsNow(control: Control): Promise<Place> {
   const object = await objectChosen(control, now);
   if (object) return { in: "object", picture: object === "picture" };
   const { path, off } = now.focus;
-  const { paragraph } = ((await control.execute("document.paragraph", { path, story: now.focus.story }).catch(() => null)) ?? {}) as { paragraph?: { runs?: { len: number; props?: { link?: string } }[] } };
+  type Said = { props?: { style?: string; outlineLevel?: number }; runs?: { len: number; props?: { link?: string } }[] };
+  const { paragraph } = ((await control.execute("document.paragraph", { path, story: now.focus.story }).catch(() => null)) ?? {}) as { paragraph?: Said };
   let end = 0;
   const run = paragraph?.runs?.find(({ len, props }) => (end += len) > off || (end === off && props?.link));
   const address = run?.props?.link;
@@ -214,10 +231,22 @@ export async function wordsNow(control: Control): Promise<Place> {
     in: "words", chosen: sooner(now.anchor, now.focus) !== 0, suggestions: (found?.suggestions ?? []).slice(0, 5),
     link: run && address ? { address, words: { anchor: spot(end - run.len), focus: spot(end) } } : null,
     table: cells && { rows: cells.rows[1] - cells.rows[0] + 1, columns: cells.columns[1] - cells.columns[0] + 1 },
+    unlisted: !cells && path.length === 1 && (await leftOut(control, paragraph?.props)),
   };
 }
 
 type Deck = { selection: { shapes: number[]; text: { notes?: boolean; anchor?: unknown; caret?: unknown } | null; slide: number; slides: number[] }; slides: { id: number; hidden: boolean }[] };
+
+let turns = 0;
+/**
+ * Where a slide in the list is pressed for the right button's press on it: in the same slide, to one side and then
+ * another of where that was. Pressed there, right after the person's own press or one before it, it is the engine's
+ * double press, which starts the slideshow.
+ */
+function besideLast(x: number, end: number): number {
+  const spots = [40, -40, 80, -80].map((by) => x + by).filter((at) => at >= 30 && at <= end - 20);
+  return spots[turns++ % spots.length] ?? x;
+}
 
 async function inSlides(control: Control, press: Press): Promise<Place | "engine" | null> {
   type Seen = { window: [number, number]; canvasRect: Rect | null; slideRect: Rect | null; canvasScale: number };
@@ -228,7 +257,8 @@ async function inSlides(control: Control, press: Press): Promise<Place | "engine
   if (x < canvasRect[0]) {
     // The slides down the side: the one pressed is chosen, and the others chosen with it stay.
     const { selection: was } = (await control.execute("document.inspect")) as Deck;
-    await pressLeft(press, true);
+    const { left, width } = press.canvas.getBoundingClientRect();
+    await pressLeft({ ...press, x: left + (besideLast(x, canvasRect[0]) * width) / seen.window[0] }, true);
     const { selection, slides } = (await control.execute("document.inspect")) as Deck;
     if (was.slides.length > 1 && was.slides.includes(slides[selection.slide]?.id ?? -1)) await control.execute("slide.selectSlides", { ids: was.slides }).catch(() => undefined);
     return { in: "strip", slide: selection.slide, hidden: Boolean(slides[selection.slide]?.hidden) };
@@ -246,10 +276,26 @@ export async function slideNow(control: Control): Promise<Place> {
   const { selection, slides } = (await control.execute("document.inspect")) as Deck;
   if (!selection.shapes.length && !selection.text) return { in: "slide", slide: selection.slide, hidden: Boolean(slides[selection.slide]?.hidden) };
   const { text, shapes } = selection;
-  const commands = (await control.request("engine.commands").catch(() => [])) as { id: string; enabled?: boolean }[];
-  const may = (id: string) => Boolean(Array.isArray(commands) && commands.find((command) => command.id === id)?.enabled);
   const chosen = Boolean(text && JSON.stringify(text.anchor) !== JSON.stringify(text.caret));
-  return { in: "shape", writing: Boolean(text), chosen, several: shapes.length > 1, group: !text && may("arrange.ungroup") };
+  // Whether one is a group is the object's to say: the engine has Ungroup for whatever is chosen.
+  const all = await Promise.all(shapes.map((id) => shapeNow(control, id, text)));
+  const { what, link } = all.length === 1 ? all[0] : { what: null, link: null };
+  return { in: "shape", writing: Boolean(text), chosen, several: shapes.length > 1, group: !text && all.some((one) => one.what === "group"), what, link };
+}
+
+const whats = ["picture", "table", "chart", "group"] as const;
+type What = (typeof whats)[number] | null;
+type Shape = { kind?: { type?: string }; text?: { paragraphs?: { runs?: { text?: string; props?: { link?: { action?: { url?: string } } | null } }[] }[] } | null };
+/** What an object on a slide is, and the address its text leads to where the caret is. */
+async function shapeNow(control: Control, id: number, text: Deck["selection"]["text"]): Promise<{ what: What; link: string | null }> {
+  const { shape = {} } = ((await control.execute("shape.inspect", { id }).catch(() => null)) ?? {}) as { shape?: Shape };
+  const type = shape.kind?.type;
+  const what = whats.find((one) => one === type) ?? null;
+  if (!text || what || text.notes || !Array.isArray(text.caret)) return { what, link: null };
+  const [paragraph, caret] = text.caret as [number, number];
+  let end = 0;
+  const run = shape.text?.paragraphs?.[paragraph]?.runs?.find((one) => (end += [...(one.text ?? "")].length) > caret || (end === caret && one.props?.link));
+  return { what, link: run?.props?.link?.action?.url ?? null };
 }
 
 /**

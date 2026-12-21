@@ -254,6 +254,9 @@ type Apps struct {
 	// End takes back what a person let an app do, or everyone with userID
 	// "", as the app is removed.
 	End func(ctx context.Context, appID, userID string) error
+	// Changed tells everyone's open screens that the installed apps, or who
+	// may use them, changed: what they list is read again. It doesn't wait.
+	Changed func()
 	// Call makes an app's request. A refusal of the service's or the
 	// server's is its answer, in the service's own error form; an answer
 	// longer than 1 MiB is one of status 413, never the part that fit. The

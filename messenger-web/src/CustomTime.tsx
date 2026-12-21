@@ -11,6 +11,15 @@ function day(at: Date): string {
   return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 }
 
+// Slack's reminder starts at the next quarter of an hour at least about four
+// minutes off: at 09:33 it starts at 09:45, at 09:55:43 at 10:00, at
+// 09:43:29 and 09:57:41 at the quarter after, at 10:11:37 at 10:30.
+const QUARTER_MS = 15 * 60000;
+const LEAD_MS = 4 * 60000;
+function firstQuarter(now = Date.now()): Date {
+  return new Date(Math.ceil((now + LEAD_MS) / QUARTER_MS) * QUARTER_MS);
+}
+
 export function CustomTime({
   t,
   title,
@@ -22,15 +31,15 @@ export function CustomTime({
   t: Words;
   title?: string;
   maxDays?: number;
-  // A reminder's, as Slack's: "When" for the date, today at the next whole
-  // hour to start from.
+  // A reminder's, as Slack's: "When" for the date, today at the first
+  // quarter of an hour far enough off to start from.
   reminder?: boolean;
   onClose: () => void;
   onPick: (at: Date) => void;
 }) {
-  const nextHour = new Date(Math.ceil((Date.now() + 1) / 3600000) * 3600000);
-  const [date, setDate] = useState(() => day(reminder ? nextHour : new Date(Date.now() + 86400000)));
-  const [time, setTime] = useState(() => (reminder ? `${String(nextHour.getHours()).padStart(2, "0")}:00` : "09:00"));
+  const first = firstQuarter();
+  const [date, setDate] = useState(() => day(reminder ? first : new Date(Date.now() + 86400000)));
+  const [time, setTime] = useState(() => (reminder ? `${String(first.getHours()).padStart(2, "0")}:${String(first.getMinutes()).padStart(2, "0")}` : "09:00"));
   const picked = new Date(`${date}T${time}`).getTime();
   const latest = maxDays ? Date.now() + maxDays * 86400000 : Infinity;
   const why = !date || !time || Number.isNaN(picked) ? "" : picked <= Date.now() ? t("timePast") : picked > latest ? whyWords(t, "time_too_far") : "";

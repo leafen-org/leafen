@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -63,7 +63,7 @@ func (updater *Updater) cannotSwitch(release *app.DesktopRelease, place string) 
 	desktop := updater.app
 	updater.mu.Unlock()
 	if !same && desktop != nil {
-		desktop.Event.Emit(updateEventUnswitchable, unswitchable)
+		tellPages(updateEventUnswitchable, unswitchable)
 	}
 }
 

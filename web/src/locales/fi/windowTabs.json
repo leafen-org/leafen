@@ -1,0 +1,47 @@
+{
+  "tabs": "Välilehdet",
+  "home": "Koti",
+  "newTab": "Uusi välilehti",
+  "allTabs": "Kaikki välilehdet",
+  "find": "Etsi välilehti",
+  "noneFound": "Ei vastaavaa välilehteä",
+  "pin": "Kiinnitä",
+  "unpin": "Poista kiinnitys",
+  "duplicate": "Kopioi",
+  "openOnWeb": "Avaa verkossa",
+  "close": "Sulje",
+  "closeOthers": "Sulje muut välilehdet",
+  "reopen": "Avaa suljettu välilehti uudelleen",
+  "closeName": "Sulje {{name}}",
+  "menuOf": "Välilehden {{name}} valikko",
+  "pinnedName": "{{name}}, kiinnitetty",
+  "saving": "Tallennetaan",
+  "unread_one": "{{count}} lukematon",
+  "unread_other": "{{count}} lukematonta",
+  "offline": "Ei verkkoyhteyttä · Kirjoittamasi on tällä tietokoneella",
+  "failed": "Yhteyden muodostaminen palvelimeen epäonnistui.",
+  "again": "Yritä uudelleen",
+  "asks": {
+    "keep": "Pidä auki",
+    "call": {
+      "title": "Olet puhelussa",
+      "detail": "Puhelu päättyy, kun suljet välilehden.",
+      "close": "Lopeta ja sulje"
+    },
+    "upload": {
+      "title": "Tiedostoja lähetetään yhä",
+      "detail": "Loput jäävät lähettämättä.",
+      "close": "Pysäytä ja sulje"
+    },
+    "unsaved": {
+      "title": "Jotain on jäänyt tallentamatta",
+      "detail": "Se katoaa, jos suljet välilehden.",
+      "close": "Hylkää ja sulje"
+    },
+    "ending": {
+      "title": "Jotain on jäänyt tallentamatta",
+      "detail": "Se katoaa, jos lopetat sovelluksen.",
+      "close": "Hylkää ja lopeta"
+    }
+  }
+}

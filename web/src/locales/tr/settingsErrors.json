@@ -11,6 +11,7 @@
   "unreachableSave": "Değişiklik kaydedilemedi: sunucuya ulaşılamıyor.",
   "backend": {
     "groupNameTaken": "Bu adı zaten başka bir grup kullanıyor.",
+    "groupCompanyKept": "Bu grup, şirket dizini veya bir sunucu yöneticisi tarafından yönetilen bir şirket grubudur. Bir çalışma alanında değiştirilemez.",
     "workspaceAdminRequired": "Çalışma alanı yöneticisi erişimi gerekiyor.",
     "workspaceOwnerRequired": "Çalışma alanı sahibi erişimi gerekiyor.",
     "onlyOwnersAssignAdmin": "Yönetici rolünü yalnızca çalışma alanı sahipleri atayabilir.",

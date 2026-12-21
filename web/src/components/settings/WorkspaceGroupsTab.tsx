@@ -18,7 +18,7 @@ import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { WorkspaceGroupNameLine } from "./WorkspaceGroupNameMarks";
 import { WorkspaceGroupPhoneList } from "./WorkspaceGroupPhoneList";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { WorkspaceGroupTypeFilter, type WorkspaceGroupType } from "./WorkspaceGroupTypeFilter";
+import { WorkspaceGroupTypeFilter, workspaceGroupTypeLabels, type WorkspaceGroupType } from "./WorkspaceGroupTypeFilter";
 import groupStyles from "./WorkspaceGroups.module.css";
 import tableStyles from "./WorkspaceMemberTable.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -142,7 +142,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
       {/* The line on what groups are for stands over an empty list only. */}
       {groups !== null && groups.length === 0 ? <p className={groupStyles.lead}>{t("groupsLead")}</p> : null}
       <div className={groupStyles.tools}>
-        <WorkspaceGroupTypeFilter value={types} onChange={filter} />
+        <WorkspaceGroupTypeFilter value={types} withCompany={(groups ?? []).some((group) => group.source === "company")} onChange={filter} />
         <span className={groupStyles.toolButtons}>
           <button ref={sortButton} type="button" className={groupStyles.iconButton} aria-label={t("groupsSort")}
             aria-haspopup="menu" aria-expanded={sortOpen} onClick={() => setSortOpen((current) => !current)}>
@@ -198,7 +198,9 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
                   </button>
                 </div>
                 <div role="cell" className={tableStyles.cell}>
-                  <span className={groupStyles.typeTag} title={t("groupTypeAdminManagedTooltip")}>{t("groupTypeAdminManaged")}</span>
+                  <span className={groupStyles.typeTag} title={t(group.source === "company" ? "groupTypeCompanyTooltip" : "groupTypeAdminManagedTooltip")}>
+                    {t(workspaceGroupTypeLabels[workspaceGroupType(group)])}
+                  </span>
                 </div>
                 <div role="cell" className={tableStyles.cell}>
                   {group.owners?.length ? (
@@ -237,10 +239,11 @@ export function WorkspaceGroupsTab({ session, workspace, members, membersReading
 }
 
 /**
- * Leafen's groups are all made and changed by the workspace's owner — no
+ * A workspace's own groups are all made and changed by its owner — no
  * member makes one, and a group's owners don't manage it here — so each is
- * a group its admins manage.
+ * a group its admins manage. The company's are there by themselves, kept by
+ * the company.
  */
-function workspaceGroupType(_group: WorkspacePermissionGroup): WorkspaceGroupType {
-  return "admin_managed";
+function workspaceGroupType(group: WorkspacePermissionGroup): WorkspaceGroupType {
+  return group.source === "company" ? "company" : "admin_managed";
 }

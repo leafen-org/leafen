@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"leafen.org/leafen/internal/account"
@@ -12,7 +13,7 @@ import (
 
 // Whoever has the link of an item open to anyone with it reads it with no
 // sign-in, as the original lets them: the item, what is in it when it is a
-// folder, and their content. This is the one place it is said who that is
+// folder, their content, and a file's comments. This is the one place it is said who that is
 // and which of the API's routes answer them (openRoutes); every other route
 // refuses a request with no sign-in, as it always has (person).
 //
@@ -24,6 +25,13 @@ import (
 // resource later isn't told them by itself. The drive keeps nothing of
 // them — no state, no place in a list, no view counted beside people's — but
 // that the file was opened or downloaded, which its log tells administrators.
+//
+// What one request of theirs does is bounded, whatever a folder the link
+// opens holds, as they may be anyone and ask as often as the server lets an
+// address: a route of theirs reads a bounded number of items, and where what
+// they asked for goes on past that, it says so and goes on from there when
+// asked again (a list, openReadMost), or refuses, saying why (an archive,
+// anonymousArchiveMost). A route added to openRoutes keeps to this.
 
 // AnonymousID stands where a person's ID does for whoever asks with no
 // sign-in: no account has it, whose IDs are letters and digits. It isn't "",
@@ -42,13 +50,23 @@ const (
 	// once: past it the oldest goes, and no person's does for it.
 	anonymousPicked   = 200
 	anonymousArchives = 500
+	// anonymousArchiveMost is how many items one archive of theirs holds at
+	// most, those picked and all in them counted, what they may not see too,
+	// and anonymousWalks how many the server goes through at once, the next
+	// waiting its turn.
+	anonymousArchiveMost = 10_000
+	anonymousWalks       = 2
+	// openReadMost is how many of a folder's items one list of theirs reads
+	// at most, those it passes over among them: as many as a page of anyone's
+	// list may hold (pageSizeOf).
+	openReadMost = 1000
 )
 
 // anonymous says whether a request came with no sign-in.
 func (person member) anonymous() bool { return person.UserID == AnonymousID }
 
 func anonymousMember() member {
-	return member{Identity: account.Identity{UserID: AnonymousID}, groups: &inGroups{}, domains: &inDomains{}, blocks: &blocks{}}
+	return member{Identity: account.Identity{UserID: AnonymousID}, groups: &inGroups{}, domains: &inDomains{}, blocks: &blocks{}, published: &published{}}
 }
 
 // hiddenFrom says whether an item isn't there for a person, whatever its
@@ -102,6 +120,34 @@ func (api *API) publishedIn(ctx context.Context, q querier, driveID, unit string
 	return api.publishesOf(ctx, func() (trusted, error) { return api.trustDrive(ctx, q, driveID) }, values)
 }
 
+// published is what publishedOnce read for a request.
+type published struct {
+	mutex sync.Mutex
+	open  map[string]bool
+}
+
+// publishedOnce is whether what one owner, or one shared drive, has may be
+// open to anyone with the link, read once of each for a request: a folder's
+// items are mostly one's.
+func (person member) publishedOnce(of string, read func() (bool, error)) (bool, error) {
+	if person.published == nil {
+		return read()
+	}
+	person.published.mutex.Lock()
+	defer person.published.mutex.Unlock()
+	if open, known := person.published.open[of]; known {
+		return open, nil
+	}
+	open, err := read()
+	if err == nil {
+		if person.published.open == nil {
+			person.published.open = map[string]bool{}
+		}
+		person.published.open[of] = open
+	}
+	return open, err
+}
+
 // openRoutes are the routes that answer with no sign-in too, each with the
 // method for a person and the one for anyone with the link.
 func (api *API) openRoutes() {
@@ -110,20 +156,22 @@ func (api *API) openRoutes() {
 	}
 	open(filesGetHTTPMethod+" "+filesGetPath, api.getFile, api.readFile)
 	open(filesListHTTPMethod+" "+filesListPath, api.listFiles, api.readFolder)
-	open("POST "+Root+"files/{fileId}/contentLink", api.contentLink, api.contentLink)
-	open("POST "+Root+"files/archive", api.prepareArchive, api.prepareArchive)
-	open("GET "+Root+"files/{fileId}/captions", api.listCaptions, api.readCaptions)
-	open("GET "+Root+"files/{fileId}/captions/{captionId}", api.getCaption, api.readCaption)
+	open(filesContentLinkHTTPMethod+" "+filesContentLinkPath, api.contentLink, api.contentLink)
+	open(filesArchiveHTTPMethod+" "+filesArchivePath, api.prepareArchive, api.prepareArchive)
+	open(captionsListHTTPMethod+" "+captionsListPath, api.listCaptions, api.readCaptions)
+	open(captionsGetHTTPMethod+" "+captionsGetPath, api.getCaption, api.readCaption)
+	// A file's comments, as anyone who may view it reads them (anonymous_comments.go).
+	open(commentsListHTTPMethod+" "+commentsListPath, api.listComments, api.readComments)
 	// A presentation's audience asks where its session takes anyone's questions (audience.go).
-	open("GET "+Root+"audience/{code}", api.askedAudience, api.askedAudience)
-	open("POST "+Root+"audience/{code}/questions", api.askAudience, api.askAudience)
-	open("POST "+Root+"audience/{code}/questions/{questionId}/vote", api.voteAudience, api.voteAudience)
+	open(audienceGetHTTPMethod+" "+audienceGetPath, api.askedAudience, api.askedAudience)
+	open(audienceAskHTTPMethod+" "+audienceAskPath, api.askAudience, api.askAudience)
+	open(audienceVoteHTTPMethod+" "+audienceVotePath, api.voteAudience, api.voteAudience)
 	// A file reported to the server's administrators, from its link too (report_admins.go).
-	open("POST "+Root+"files/{fileId}/leafenReport", api.reportToAdmins, api.reportToAdmins)
+	open(reportsSendHTTPMethod+" "+reportsSendPath, api.reportToAdmins, api.reportToAdmins)
 	// A file published to the web, read by whoever has its address, as what it was published to lets (publish.go).
-	api.mux.HandleFunc("GET "+PublishedPath+"{token}", api.showPublished)
-	api.mux.HandleFunc("GET "+PublishedPath+"{token}/content", api.publishedContent)
-	api.mux.HandleFunc("POST "+PublishedPath+"{token}/report", api.reportPublished)
+	api.mux.HandleFunc(publishedGetHTTPMethod+" "+publishedGetPath, api.showPublished)
+	api.mux.HandleFunc(publishedContentHTTPMethod+" "+publishedContentPath, api.publishedContent)
+	api.mux.HandleFunc(reportsSendPublishedHTTPMethod+" "+reportsSendPublishedPath, api.reportPublished)
 }
 
 // orAnyone runs a person's method for a request with a sign-in, or one that

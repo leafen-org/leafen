@@ -41,6 +41,10 @@
 .m-pconf-card-row > button.m-link-button {
   justify-self: center;
 }
+/* One the administrators added may be deleted too. */
+.m-pconf-card-own {
+  grid-template-columns: 236px minmax(0, 1fr) 72px max-content 56px;
+}
 .m-pconf-card-add {
   display: inline-flex;
   align-items: center;
@@ -105,9 +109,6 @@
   color: var(--m-text-bright);
   font: 700 15px/22.5px var(--m-font);
 }
-.m-profile-delete {
-  margin-inline-end: auto;
-}
 /* Its title and "변경사항 게시" stay at the top as the page scrolls, as Slack's. */
 .m-pconf > .m-admin-head {
   position: sticky;
@@ -123,4 +124,28 @@
   inset-block-end: 100%;
   height: 24px;
   background: var(--m-view);
+}
+/* Where the page is narrow (a phone, or beside the admin pages' list) a
+   field's row has who fills it under its name, its links and its switch
+   beside both. */
+@media (max-width: 1023px) {
+  .m-pconf-card-row {
+    grid-template-columns: minmax(0, 1fr) auto auto 56px;
+    row-gap: 2px;
+    padding-block: 12px;
+  }
+  .m-pconf-card-row > span:first-child,
+  .m-pconf-card-row > span:nth-child(2) {
+    grid-column: 1;
+  }
+  .m-pconf-card-row > :nth-child(n + 3) {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+  .m-pconf-card-row > .m-danger-link {
+    grid-column: 3;
+  }
+  .m-pconf-card-row > .m-big-switch {
+    grid-column: 4;
+  }
 }

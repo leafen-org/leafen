@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-comments",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["CommentBody"], "methods": ["comments.list", "comments.create", "replies.create"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "commentsList", "tsName": "list", "name": "comments.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/comments" }, "answer": "CommentList" },
+    { "goName": "commentsCreate", "tsName": "create", "name": "comments.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/comments" }, "request": "CommentBody", "answer": "Comment" },
+    { "goName": "commentsGet", "tsName": "get", "name": "comments.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/comments/{commentId}" }, "answer": "Comment" },
+    { "goName": "commentsUpdate", "tsName": "update", "name": "comments.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/comments/{commentId}" }, "request": "CommentBody", "answer": "Comment" },
+    { "goName": "commentsDelete", "tsName": "delete", "name": "comments.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}/comments/{commentId}" } },
+    { "goName": "repliesList", "tsName": "listReplies", "name": "replies.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/comments/{commentId}/replies" }, "answer": "ReplyList" },
+    { "goName": "repliesCreate", "tsName": "createReply", "name": "replies.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/comments/{commentId}/replies" }, "request": "CommentBody", "answer": "Reply" },
+    { "goName": "repliesGet", "tsName": "getReply", "name": "replies.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/comments/{commentId}/replies/{replyId}" }, "answer": "Reply" },
+    { "goName": "repliesUpdate", "tsName": "updateReply", "name": "replies.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/comments/{commentId}/replies/{replyId}" }, "request": "CommentBody", "answer": "Reply" },
+    { "goName": "repliesDelete", "tsName": "deleteReply", "name": "replies.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}/comments/{commentId}/replies/{replyId}" } },
+    { "goName": "commentNotificationsGet", "tsName": "getNotifications", "name": "commentNotifications.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/commentNotifications" }, "answer": "CommentNotifications" },
+    { "goName": "commentNotificationsUpdate", "tsName": "updateNotifications", "name": "commentNotifications.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/commentNotifications" }, "request": "CommentNotificationsChange", "answer": "CommentNotifications" }
+  ],
+  "records": [
+    {
+      "goName": "commentWire",
+      "tsName": "Comment",
+      "about": "A comment on a file, as Google Drive's Comment, kept beside the file, not\nin it. One deleted keeps its place without its words, for who asks for\nthose.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#comment\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string" },
+        { "goName": "Author", "jsonName": "author", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "Content", "jsonName": "content", "goType": "string", "tsType": "string" },
+        { "goName": "HTMLContent", "jsonName": "htmlContent", "goType": "string", "tsType": "string" },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Resolved", "jsonName": "resolved", "goType": "bool", "tsType": "boolean" },
+        { "goName": "MentionedEmailAddresses", "jsonName": "mentionedEmailAddresses", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "Whom its words name, by their addresses." },
+        { "goName": "AssigneeEmailAddress", "jsonName": "assigneeEmailAddress", "goType": "string", "tsType": "string", "optional": true, "about": "Whom it is given to as a task." },
+        { "goName": "Anchor", "jsonName": "anchor", "goType": "string", "tsType": "string", "optional": true, "about": "Where in the file it is, as its screen wrote it." },
+        { "goName": "QuotedFileContent", "jsonName": "quotedFileContent", "goType": "*quotedFileContentWire", "tsType": "QuotedFileContent", "optional": true },
+        { "goName": "Replies", "jsonName": "replies", "goType": "[]replyWire", "tsType": "Reply[]", "about": "Its thread, the first first." }
+      ]
+    },
+    {
+      "goName": "quotedFileContentWire",
+      "tsName": "QuotedFileContent",
+      "about": "The file's content a comment is about, as it was.",
+      "fields": [
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" },
+        { "goName": "Value", "jsonName": "value", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "replyWire",
+      "tsName": "Reply",
+      "about": "A reply in a comment's thread, as Google Drive's Reply, which may also\nresolve the comment or open it again.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#reply\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string" },
+        { "goName": "Author", "jsonName": "author", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "Content", "jsonName": "content", "goType": "string", "tsType": "string" },
+        { "goName": "HTMLContent", "jsonName": "htmlContent", "goType": "*string", "tsType": "string", "optional": true, "about": "Its words as HTML." },
+        { "goName": "Deleted", "jsonName": "deleted", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Action", "jsonName": "action", "goType": "*string", "tsType": "\"resolve\" | \"reopen\"", "optional": true, "about": "What it did to the comment, where it did something: left out of a reply that\nonly says something." },
+        { "goName": "MentionedEmailAddresses", "jsonName": "mentionedEmailAddresses", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "AssigneeEmailAddress", "jsonName": "assigneeEmailAddress", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "commentListWire",
+      "tsName": "CommentList",
+      "about": "Every comment of a file, the first first, or a page of them for one who\nasks by pageSize.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#commentList\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Comments", "jsonName": "comments", "goType": "[]commentWire", "tsType": "Comment[]" }
+      ]
+    },
+    {
+      "goName": "replyListWire",
+      "tsName": "ReplyList",
+      "about": "A page of a comment's replies.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#replyList\"" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Replies", "jsonName": "replies", "goType": "[]replyWire", "tsType": "Reply[]" }
+      ]
+    },
+    {
+      "goName": "commentBodyWire",
+      "tsName": "CommentBody",
+      "about": "What a person writes a comment or a reply with: its words, where in the\nfile it is and what it quotes (a comment's), what it does to the comment\n(a reply's), and whom it is given to — which Google's API only answers,\nand its screens, like the drive's, write.",
+      "fields": [
+        { "goName": "Content", "jsonName": "content", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Anchor", "jsonName": "anchor", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Action", "jsonName": "action", "goType": "*string", "tsType": "\"resolve\" | \"reopen\"", "optional": true },
+        { "goName": "AssigneeEmailAddress", "jsonName": "assigneeEmailAddress", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "QuotedFileContent", "jsonName": "quotedFileContent", "goType": "*quotedFileContentWire", "tsType": "QuotedFileContent", "optional": true }
+      ]
+    },
+    {
+      "goName": "commentNotificationsWire",
+      "tsName": "CommentNotifications",
+      "about": "Which comments on a file the person is told of — all, those that concern\nthem, none —, Leafen's: Google keeps it outside its API.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#commentNotifications\"" },
+        { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "\"all\" | \"mine\" | \"none\"" }
+      ]
+    },
+    {
+      "goName": "commentNotificationsChangeWire",
+      "tsName": "CommentNotificationsChange",
+      "about": "The level the person sets.",
+      "fields": [
+        { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "CommentNotifications[\"level\"]" }
+      ]
+    }
+  ]
+}

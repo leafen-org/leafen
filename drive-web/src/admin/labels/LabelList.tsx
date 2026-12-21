@@ -74,7 +74,7 @@ export function LabelList({ open }: ScreenProps) {
   const [labels, setLabels] = useState<AdminLabel[] | null>(null);
   const [text, setText] = useState("");
   const [making, setMaking] = useState(false);
-  const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ items: MenuItem[]; end: number; y: number } | null>(null);
   const load = () => void labelAdminApi.list().then(setLabels, fail);
   useEffect(load, []);
   const actions = useLabelActions(load);
@@ -101,7 +101,7 @@ export function LabelList({ open }: ScreenProps) {
     if (state === "PUBLISHED") items.push({ label: t("admin.labels.disable"), disabled: locked, hint: locked ? t("admin.classification.locked") : undefined, onSelect: () => actions.disable(label) });
     if (state === "DISABLED") items.push({ label: t("admin.labels.enable"), onSelect: () => actions.enable(label) });
     items.push({ label: t("admin.labels.delete"), disabled: state === "PUBLISHED", hint: state === "PUBLISHED" ? t("admin.labels.deleteFirst") : undefined, onSelect: () => actions.remove(label) });
-    setMenu({ items, x: at.right - 200, y: at.bottom + 2 });
+    setMenu({ items, end: at.right, y: at.bottom + 2 });
   };
   const move = (label: AdminLabel, by: number) => (event: MouseEvent) => {
     event.stopPropagation();
@@ -185,7 +185,7 @@ export function LabelList({ open }: ScreenProps) {
           })}
         </tbody>
       </table>
-      {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
+      {menu && <Menu items={menu.items} end={menu.end} y={menu.y} onClose={() => setMenu(null)} />}
     </div>
   );
 }

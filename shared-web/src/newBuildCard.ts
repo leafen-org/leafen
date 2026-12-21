@@ -9,8 +9,10 @@
 //
 // It takes the corner's look and place as each service gives them to the
 // early-access card (earlyAccess.css: its surface, ink, line, layer and
-// offset), so a service has it as it starts, with one line: sayNewBuild.
-import { closeMark } from "./earlyAccess";
+// offset), so a service has it as it starts, with one line: sayNewBuild. An
+// installed app's page says a new version of the app the same way, in the
+// same corner (showNewVersionCard).
+import { closeMark } from "./closeMark";
 import { followNewBuild } from "./newVersion";
 import { newVersionWords } from "./newVersionWords";
 import { languageRead } from "./sharedWords";
@@ -22,7 +24,16 @@ import "./newBuildCard.css";
  */
 export function sayNewBuild(base: string): void {
   if (typeof window === "undefined") return;
-  followNewBuild(base, () => document.body.append(drawCard(languageRead())));
+  followNewBuild(base, () => showNewVersionCard(languageRead()));
+}
+
+/**
+ * Shows the card in `language` for a screen that learns of a new version its
+ * own way too: an installed app's page, whose app may be installed anew while
+ * it is open (platform-web newVersion.ts).
+ */
+export function showNewVersionCard(language: string): void {
+  document.body.append(drawCard(language));
 }
 
 function drawCard(language: string): HTMLElement {

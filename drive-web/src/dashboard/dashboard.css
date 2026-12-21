@@ -61,7 +61,7 @@
 .dashboard-day { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .dashboard-bar { margin-inline: 19%; background: var(--chart-bar); }
 .dashboard-bar.dashboard-part-1 { opacity: .45; }
-.dashboard-days { display: flex; margin: 1px 0 0 21px; color: var(--muted); font-size: 10px; line-height: 11px; }
+.dashboard-days { display: flex; margin: 1px 0 0; margin-inline-start: 21px; color: var(--muted); font-size: 10px; line-height: 11px; }
 .dashboard-days span { flex: 1; text-align: center; }
 .dashboard-legend { display: flex; gap: 16px; font-size: 12px; }
 .dashboard-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 2px; background: var(--chart-bar); }

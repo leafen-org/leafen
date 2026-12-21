@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} har kommit. Leafen som öppnats från sin skivavbild eller från nedladdningen kan inte uppdatera sig själv: flytta den till Program och öppna den igen.",
     "insideZip": "Leafen {{version}} har släppts. Leafen som öppnats inifrån sin zip-fil kan inte uppdatera sig själv: extrahera zip-filen och öppna sedan Leafen från den extraherade mappen.",
     "folderLocked": "Leafen {{version}} har kommit. Den här användaren kan inte ändra mappen som Leafen ligger i, så ladda ner den nya versionen och ersätt den.",
+    "byHand": "Leafen {{version}} har kommit ut. Hämta den från nedladdningssidan och installera den.",
+    "byHandSecurity": "En säkerhetsuppdatering, Leafen {{version}}, har kommit ut. Hämta den från nedladdningssidan och installera den.",
     "update": "Uppdatera",
     "serverNewer": "Den här servern kör Leafen {{version}}. Uppdatera appen så att du kan använda serverns nya funktioner och länkar.",
     "serverNewerHere": "Den här servern kör Leafen {{version}}, som är nyare än den här appen. När du uppdaterar appen kan den här adressen öppnas.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} är en annan Leafen-server. Ange den nya adressen för den här.",
         "unproven": "{{host}} visade inte att det är den här servern, så den här fliken skickade inget dit. Kontrollera adressen med en administratör.",
         "locked": "Ändringar som är låsta med din lösenfras på den här enheten kan inte följa med till {{host}}. Lås upp dem först för att ta med dem, eller tryck igen för att fortsätta utan dem.",
-        "services": "Filer som har ändrats offline i den här webbläsaren finns inte på servern än. De stannar på den här adressen och kan inte följa med till {{host}}. Tryck igen för att fortsätta utan dem.",
+        "services": "Något som lämnats kvar i Messenger, Drive eller Office i den här webbläsaren finns ännu inte på servern. Det stannar på den här adressen och kan inte följa med till {{host}}. Tryck igen för att fortsätta utan det.",
+        "servicesUnknown": "Den här webbläsarens lagring svarade inte, så det gick inte att kontrollera om något som lämnats kvar här i Messenger, Drive eller Office ännu inte finns på servern. Sådant stannar kvar på den här adressen och kan inte följa med till {{host}}. Tryck igen för att fortsätta utan det.",
         "unsent": "En del av den här flikens ändringar har inte nått {{host}} ännu. Försök igen; tills dess stannar de i den här fliken.",
         "failed": "Det gick inte att öppna den här sidan på {{host}}. Försök igen."
       }

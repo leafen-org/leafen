@@ -672,6 +672,8 @@
     "currentPasswordNext": "Jos unohdit salasanan, kirjaudu ulos ja nollaa se kirjautumissivulta.",
     "code": "Koodi on väärä tai se on jo käytetty.",
     "codeNext": "Syötä koodi, jonka todennussovellus näyttää nyt.",
+    "twoStepUnreadable": "Tämä palvelin ei voi tarkistaa kaksivaiheisia koodeja juuri nyt: sen asetusavain puuttuu tai se ei ole sama, jolla ne tallennettiin.",
+    "twoStepUnreadableNext": "Kirjaudu sisään palautuskoodilla tai ilmoita palvelimen ylläpitäjälle – palvelimella komento leafen lost-settings-key kertoo, mitä pitää tehdä.",
     "recoveryCode": "Palautuskoodi on väärä tai se on jo käytetty.",
     "recoveryCodeNext": "Syötä palautuskoodi, jota et ole vielä käyttänyt.",
     "accountDeactivated": "Palvelimen ylläpitäjä on poistanut tämän käyttäjätilin käytöstä.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Käytä toista nimeä tai valitse jo olemassa oleva vaihtoehto.",
     "optionsInUseLeftOut": "Tämä muutos jättää pois vaihtoehtoja, joita sivut käyttävät.",
     "keepOptionsOrDeleteOneByOne": "Säilytä ne vaihtoehdot tai poista ne yksi kerrallaan kunkin vaihtoehdon valikosta.",
-    "optionsRefusedUntilKeptOrDeleted": "Uusi yritys sellaisenaan hylätään samasta syystä."
+    "optionsRefusedUntilKeptOrDeleted": "Uusi yritys sellaisenaan hylätään samasta syystä.",
+    "providerEmailUnverified": "Kirjautumisen tarjoaja ei ilmoita tätä sähköpostiosoitetta vahvistetuksi.",
+    "providerEmailUnverifiedNext": "Pyydä ylläpitäjää saamaan tarjoaja lähettämään se vahvistettuna tai lisäämään sinut yrityshakemiston kautta."
   }
 }

@@ -4,11 +4,18 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/datafiles"
 )
+
+// errSecretForgotten is a secret let go of as the server started anew
+// without its lost settings key: it is given again, never opened.
+var errSecretForgotten = errors.New("this secret was let go of when the server started over without its lost settings key: give it again")
 
 const (
 	administratorSecretDirectory     = ".secrets"
@@ -113,6 +120,11 @@ func encryptAdministratorSettings(app core.App, purpose administratorCipherPurpo
 func decryptAdministratorSetting(app core.App, cipher string) (string, error) {
 	if cipher == "" {
 		return "", nil
+	}
+	// No key opens a secret let go of with one lost for good
+	// (settings_key_forget.go): whatever needs it has it given again.
+	if strings.HasPrefix(cipher, datafiles.Forgotten) {
+		return "", errSecretForgotten
 	}
 	key, err := administratorSettingsSecret(app)
 	if err != nil {

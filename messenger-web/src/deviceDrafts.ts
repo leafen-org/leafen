@@ -9,9 +9,10 @@
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { changeWritten, readWritten, type Written } from "@leafen/shared-web/writtenHere";
 
-import { callMethod, type SlackAnswer } from "./api";
+import { callMethod, pageReader, type SlackAnswer } from "./api";
 import { joinWords } from "./joinedWords";
 import { richBlocks, type RichElement } from "./richtext";
+import type { SentFile } from "./unansweredSends";
 import type { WaitingFile } from "./useAttachments";
 
 /** Words at a place (its conversation and thread) the server may not have:
@@ -20,7 +21,8 @@ import type { WaitingFile } from "./useAttachments";
 export type Held = { text: string; blocks: string; files?: WaitingFile[]; at: number; seen: number };
 
 const NAME = "leafen-messenger-offline-drafts";
-const whose = () => loadSession()?.user.id ?? "";
+// Theirs who wrote them, whoever is signed in here by now; signed out by hand, nothing more is kept.
+const whose = () => (loadSession() ? pageReader() : "");
 
 /** What is kept here, place by place. */
 export async function heldHere(): Promise<Record<string, Held>> {
@@ -55,6 +57,22 @@ export function holdTyped(place: string, text: string, blocks: string, files: Wa
   return hold(place, { text, blocks, files, at: Date.now(), seen: seenThere(place) });
 }
 
+/** Keeps the words and files of a message that wasn't sent as its box's again, above what is put there since, till the
+ * box has them and keeps them itself; whether they are on the disk. */
+export function holdGivenBack(place: string, text: string, blocks = "", sent: SentFile[] = []): Promise<boolean> {
+  return write((all) => {
+    const since = all[place], there = since?.files ?? [];
+    const back = sent.filter((file) => !there.some((one) => one.id === file.id)).map(asWaiting);
+    const same = since?.text.trim() === text.trim();
+    if (since && same && back.length === 0) return;
+    const words = !since?.text.trim() || same ? { text, blocks } : text.trim() ? joined({ text, blocks: parsedBlocks(blocks) }, since.text, since.blocks) : { text: since.text, blocks: since.blocks };
+    all[place] = { ...words, files: [...back, ...there], at: Date.now(), seen: seenThere(place) };
+  });
+}
+
+/** A file a message went with, as a draft keeps it. */
+export const asWaiting = ({ id, name, size, media, thumb }: SentFile): WaitingFile => ({ id, name, size, ...(media && { media }), ...(thumb && { thumb }) });
+
 /** Lets go of the words kept at a place — with `upTo`, only words written by
  * then: the server has them. */
 export function letGo(place: string, upTo = Infinity): Promise<boolean> {
@@ -75,17 +93,20 @@ function elementsOf(text: string, blocks: unknown): RichElement[] {
   return elements.length || !text ? elements : [{ type: "rich_text_section", elements: [{ type: "text", text }] }];
 }
 
+// Blocks as they are kept, read: none where they can't be, its words alone then.
+function parsedBlocks(blocks: string): unknown {
+  try {
+    return blocks ? JSON.parse(blocks) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Words moved to a place after the draft left there, as the server joins
  * them (a message taken back, a scheduled one made a draft). */
 export function joined(draft: { text: string; blocks: unknown } | undefined, text: string, blocks: string): { text: string; blocks: string } {
   if (!draft?.text.trim()) return { text, blocks };
-  let added: unknown = [];
-  try {
-    added = blocks ? JSON.parse(blocks) : [];
-  } catch {
-    // Its words alone, then.
-  }
-  const elements = joinWords(elementsOf(draft.text, draft.blocks), elementsOf(text, added));
+  const elements = joinWords(elementsOf(draft.text, draft.blocks), elementsOf(text, parsedBlocks(blocks)));
   return { text: `${draft.text}\n${text}`, blocks: JSON.stringify([{ type: "rich_text", elements }]) };
 }
 

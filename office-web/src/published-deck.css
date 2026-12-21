@@ -1,0 +1,13 @@
+/* A presentation published to the web (publishedDeck.ts): its slide in the middle of the room, on the ground a show has, and a bar 29 high
+   under it, as the sizes the publish window offers leave one (480 by 299 for a slide 270 high). */
+.published-deck { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) 29px; background: var(--show-stage); outline: none; }
+.deck-room { container-type: size; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; cursor: pointer; }
+.deck-stage { width: min(100cqw, calc(100cqh * var(--slide-aspect, 1.7778))); aspect-ratio: var(--slide-aspect, 1.7778); overflow: hidden; }
+.deck-bar { display: flex; align-items: center; gap: 2px; padding-inline: 6px; background: var(--builder-band); color: var(--builder-ink); }
+.deck-bar > button { display: grid; place-items: center; width: 29px; height: 25px; border-radius: 4px; color: inherit; }
+.deck-bar > button:hover:not([aria-disabled="true"]), .deck-bar > select:hover { background: var(--on-color-hover); }
+.deck-bar > button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.deck-bar > button:last-child { margin-inline-start: auto; }
+.deck-bar > select { height: 25px; padding-inline: 8px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 12px; }
+.deck-bar > select > option { background: var(--panel); color: var(--text); }
+.deck-bar > :is(button, select):focus-visible, .published-deck:focus-visible { outline: 2px solid var(--publish-link); outline-offset: -2px; }

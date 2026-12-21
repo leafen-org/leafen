@@ -25,12 +25,12 @@ func (w *Writer) DecideConnectInvite(id, from, status, server, team, accepting s
 		accepting = CASE WHEN ? = '' THEN accepting ELSE ? END, decided_at = ? WHERE id = ? AND status = ?`, status, server, team, accepting, accepting, at.Unix(), id, from))
 }
 
-// DecideRequest moves an invite request on: approved (2), its limit as the
-// administrator set it, or denied (3). One another administrator decided
+// DecideRequest moves an invite request on: approved (2), its limit and its
+// note as the administrator set them, or denied (3). One another administrator decided
 // meanwhile stays as they did (ErrMoved).
-func (w *Writer) DecideRequest(id string, approved, limited bool, at time.Time) error {
+func (w *Writer) DecideRequest(id string, approved, limited bool, note string, at time.Time) error {
 	if approved {
-		return moved(w.exec(`UPDATE connect_invites SET requested = 2, limited = ?, decided_at = ? WHERE id = ? AND requested = 1`, limited, at.Unix(), id))
+		return moved(w.exec(`UPDATE connect_invites SET requested = 2, limited = ?, note = ?, decided_at = ? WHERE id = ? AND requested = 1`, limited, note, at.Unix(), id))
 	}
 	return moved(w.exec(`UPDATE connect_invites SET requested = 3, status = 'declined', decided_at = ? WHERE id = ? AND requested = 1`, at.Unix(), id))
 }

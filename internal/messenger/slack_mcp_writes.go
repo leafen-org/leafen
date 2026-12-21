@@ -349,6 +349,7 @@ func mcpSearchChannels(ctx context.Context, c *mcpCaller, args map[string]any) (
 	if len(found) == 0 {
 		return "No results found.", nil
 	}
+	slices.SortStableFunc(found, func(a, b map[string]any) int { return strings.Compare(mcpArg(a, "name"), mcpArg(b, "name")) })
 	from, limit := mcpPage(args, 100, 20)
 	page := found[min(from, len(found)):min(from+limit, len(found))]
 	lines := append([]string{"# Channels matching \"" + mcpArg(args, "query") + "\""}, channelLines(page, mcpArg(args, "response_format"))...)

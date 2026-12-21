@@ -49,12 +49,17 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 	if message.Bot != "" {
 		object.BotID = message.Bot
 		if bot, ok := people[message.User]; ok {
-			object.BotProfile = botProfileRecord(message.Bot, bot)
+			object.BotProfile = botProfileRecord(message.Bot, bot, team)
 			// An app's bot says which app it is, as Slack's messages do.
 			object.AppID = bot.App
 		}
 	}
 	object.Subtype = message.Subtype
+	// A huddle begun in a thread stands there as a reply also sent to the
+	// conversation, as Slack's (huddles_thread.go).
+	if threadHuddleLine(message) {
+		object.Subtype = "thread_broadcast"
+	}
 	if message.Deleted {
 		// A deleted thread's parent stays for its replies, as Slack's
 		// tombstone: no words, no sender's reactions.
@@ -92,7 +97,7 @@ func messageRecord(message store.Stored, people map[int64]store.Person, team str
 			if metadata["remote_bot"] == "1" && message.Bot == "" {
 				if bot, ok := people[message.User]; ok {
 					object.BotID = "B" + strings.TrimPrefix(bot.ID, "U")
-					object.BotProfile = botProfileRecord(object.BotID, bot)
+					object.BotProfile = botProfileRecord(object.BotID, bot, team)
 				}
 			}
 			// Slackbot's own line (a channel's reminder come), as Slack's.
@@ -168,16 +173,23 @@ func (w *web) threadsMarked(ctx context.Context, me caller, channel store.Channe
 
 // botProfile is who a workflow's or an app's message comes from, as Slack's
 // messages carry it (botProfileRecord) and events pass it on.
-func botProfile(id string, bot store.Person) map[string]any {
-	return slackapi.Fields(botProfileRecord(id, bot))
+func botProfile(id string, bot store.Person, team string) map[string]any {
+	return slackapi.Fields(botProfileRecord(id, bot, team))
 }
 
 // botProfileRecord is botProfile in its contract's shape
 // (contracts/messenger-messages-wire.json).
-func botProfileRecord(id string, bot store.Person) *messageBotProfileWire {
-	profile := &messageBotProfileWire{ID: id, Name: bot.RealName, IsWorkflowBot: strings.HasPrefix(id, "Wf"), AppID: bot.App}
-	if url := photoURL(bot.Profile); url != "" {
-		profile.Icons = &messageBotIconsWire{Image36: url, Image48: url, Image72: url}
+func botProfileRecord(id string, bot store.Person, team string) *messageBotProfileWire {
+	return &messageBotProfileWire{ID: id, Name: bot.RealName, IsWorkflowBot: strings.HasPrefix(id, "Wf"), Deleted: bot.Bot.Gone, Updated: bot.Bot.Updated,
+		AppID: bot.App, UserID: bot.ID, TeamID: team, Icons: botIcons(bot)}
+}
+
+// botIcons are a bot's picture as Slack's bots carry it, in three sizes
+// always: one without a picture of its own has any app's (appPicture).
+func botIcons(bot store.Person) *messageBotIconsWire {
+	url := photoURL(bot.Profile)
+	if url == "" {
+		url = Prefix + "photos/" + appPicture
 	}
-	return profile
+	return &messageBotIconsWire{Image36: url, Image48: url, Image72: url}
 }

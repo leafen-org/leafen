@@ -82,17 +82,16 @@ func workspaceActivityExpression(block pageHistoryChangeSpan) string {
 // else its source's as it is now. One there before the edit is no line — its
 // renaming, views and rows are activities of their own — and one taken off
 // the page shows nothing yet.
-func workspaceActivityDatabaseLine(app core.App, blockID string, after pageHistoryChangeSpan) (workspaceActivityChange, error) {
+func workspaceActivityDatabaseLine(app core.App, readerID, blockID string, after pageHistoryChangeSpan) (workspaceActivityChange, error) {
 	change := workspaceActivityChange{Kind: workspaceActivityChangeDatabase, BlockID: blockID}
 	content, err := parseDatabaseContainerBlockContent(json.RawMessage(after.Content))
 	if err != nil {
 		return change, nil
 	}
-	linked := struct {
-		Title string `json:"linkedTitle"`
-	}{}
+	linked := map[string]any{}
 	_ = json.Unmarshal([]byte(after.Content), &linked)
-	if change.Text = strings.TrimSpace(linked.Title); change.Text != "" || content.DataSourceID == "" {
+	graphNameAsRead(linked, "linkedTitle", "linkedTitleSpans", readerCloser(app, readerID))
+	if change.Text = strings.TrimSpace(mapString(linked, "linkedTitle")); change.Text != "" || content.DataSourceID == "" {
 		return change, nil
 	}
 	err = app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`).
@@ -100,6 +99,9 @@ func workspaceActivityDatabaseLine(app core.App, blockID string, after pageHisto
 	if errors.Is(err, sql.ErrNoRows) {
 		err = nil
 	}
+	names := newListedNames()
+	names.source(content.DataSourceID, &change.Text)
+	names.asRead(app, readerID)
 	change.Text = strings.TrimSpace(change.Text)
 	return change, err
 }

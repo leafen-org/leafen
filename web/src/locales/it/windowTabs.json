@@ -1,0 +1,48 @@
+{
+  "tabs": "Schede",
+  "home": "Home",
+  "newTab": "Nuova scheda",
+  "allTabs": "Tutte le schede",
+  "find": "Trova una scheda",
+  "noneFound": "Nessuna scheda corrisponde",
+  "pin": "Fissa",
+  "unpin": "Sblocca",
+  "duplicate": "Duplica",
+  "openOnWeb": "Apri sul web",
+  "close": "Chiudi",
+  "closeOthers": "Chiudi tutte le altre schede",
+  "reopen": "Riapri scheda chiusa",
+  "closeName": "Chiudi {{name}}",
+  "menuOf": "Menu della scheda {{name}}",
+  "pinnedName": "{{name}}, fissata",
+  "saving": "Salvataggio in corso",
+  "unread_one": "{{count}} non letto",
+  "unread_many": "{{count}} non letti",
+  "unread_other": "{{count}} non letti",
+  "offline": "Offline · Quello che hai scritto è su questo computer",
+  "failed": "Impossibile connettersi al server",
+  "again": "Riprova",
+  "asks": {
+    "keep": "Mantieni aperta",
+    "call": {
+      "title": "Sei in una chiamata",
+      "detail": "Chiudendo la scheda, la chiamata termina.",
+      "close": "Termina e chiudi"
+    },
+    "upload": {
+      "title": "Caricamento dei file ancora in corso",
+      "detail": "Il resto non verrà caricato.",
+      "close": "Interrompi e chiudi"
+    },
+    "unsaved": {
+      "title": "Qualcosa qui non è salvato",
+      "detail": "Se chiudi la scheda, andrà perso.",
+      "close": "Ignora e chiudi"
+    },
+    "ending": {
+      "title": "Qualcosa qui non è salvato",
+      "detail": "Se esci dall'app, andrà perso.",
+      "close": "Ignora ed esci"
+    }
+  }
+}

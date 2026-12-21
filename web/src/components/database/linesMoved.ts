@@ -16,7 +16,7 @@ function onlyRowsChangedHere(before: readonly string[], lines: readonly string[]
   const here = (line: string) => {
     const rowId = lineRowId(line);
     let own = known.get(rowId);
-    if (own === undefined) known.set(rowId, own = rowChangedHere(rowId, source ? { row: source(rowId) } : undefined));
+    if (own === undefined) known.set(rowId, own = rowChangedHere(rowId, source ? () => source(rowId) : undefined));
     return own;
   };
   let was = 0, now = 0;

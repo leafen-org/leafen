@@ -194,10 +194,10 @@ func (w *web) appsUninstall(ctx context.Context, call *slackapi.Call) (slackapi.
 	if err != nil {
 		return nil, err
 	}
-	if arg(call, "client_id") != app.ClientID || arg(call, "client_secret") != app.ClientSecret {
+	if arg(call, "client_id") != app.ClientID || !app.ProvedBy(arg(call, "client_secret")) {
 		return nil, slackapi.Refuse("bad_client_secret")
 	}
-	return slackapi.Result{}, w.uninstall(ctx, me, me.installation)
+	return slackapi.Result{}, w.uninstall(ctx, me, me.installation, uninstalledByDeveloper)
 }
 
 // blocksValidate says what is wrong with blocks, a message's or a view's,
@@ -261,12 +261,14 @@ func (w *web) authTeams(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 	}
 	var workspaces []store.Workspace
 	if me.app != "" && me.installation.Workspace == "" {
+		// An organization's installation's are those it is added to, as
+		// Slack's approved workspaces.
 		all, err := me.data.Workspaces(ctx)
 		if err != nil {
 			return nil, err
 		}
 		for _, workspace := range all {
-			if workspace.Org == me.workspace.Org {
+			if me.installation.Covers(workspace.ID) {
 				workspaces = append(workspaces, workspace)
 			}
 		}

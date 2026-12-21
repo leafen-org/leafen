@@ -73,7 +73,7 @@ export function TabBlockContent({
 }: {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
-  items: GraphBlock[];
+  items: readonly GraphBlock[];
   panels: ReadonlyMap<string, ReactNode>;
   renderPanel?: boolean;
   onActiveTabChange?(id: string): void;

@@ -8,7 +8,6 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // signatureTools are the drive's tools on electronic signatures: asking for
@@ -28,7 +27,7 @@ func signatureTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(id)+"/signature", url.Values{}, nil, "")
+				return toolRequest(ctx, signatureGetHTTPMethod, routed(signatureGetPath, id), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -63,22 +62,25 @@ func signatureTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				body := map[string]any{"title": in.Title, "message": in.Message, "remind": in.Remind, "language": in.Language, "signerEmails": in.SignerEmails}
-				if len(in.Fields) > 0 {
-					fields := make([]map[string]any, len(in.Fields))
-					for at, field := range in.Fields {
-						if field.Width == 0 {
-							field.Width = 0.16
-						}
-						if field.Height == 0 {
-							field.Height = 0.03
-						}
-						fields[at] = map[string]any{"signer": field.Signer - 1, "type": field.Type, "page": field.Page - 1, "label": field.Label,
-							"rect": map[string]any{"x": field.X, "y": field.Y, "w": field.Width, "h": field.Height}}
+				body := signatureAskWire{Title: in.Title, Message: in.Message, Remind: in.Remind, Language: in.Language, Emails: in.SignerEmails}
+				// The drive names the places and gives the zone; the places saved stand where none are given.
+				leftOut := []string{"fields.id", "zoneMinutes", "leafenWarnOutside"}
+				for _, field := range in.Fields {
+					if field.Width == 0 {
+						field.Width = 0.16
 					}
-					body["signers"], body["fields"] = in.SignerEmails, fields
+					if field.Height == 0 {
+						field.Height = 0.03
+					}
+					body.Fields = append(body.Fields, signatureFieldWire{Signer: field.Signer - 1, Type: field.Type, Page: field.Page - 1, Label: field.Label,
+						Rect: signatureRectWire{X: field.X, Y: field.Y, W: field.Width, H: field.Height}})
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/signature:request", url.Values{}, body, "")
+				if len(body.Fields) > 0 {
+					body.Signers = in.SignerEmails
+				} else {
+					leftOut = append(leftOut, "signers", "fields")
+				}
+				return toolRequest(ctx, signatureRequestHTTPMethod, routed(signatureRequestPath, in.FileID), url.Values{}, without{body, leftOut}, "")
 			},
 		},
 		{
@@ -97,7 +99,9 @@ func signatureTools() []agenttools.Tool {
 				if in.FileID == "" || (in.Action != "cancel" && in.Action != "decline") {
 					return nil, errors.New("give fileId and an action, cancel or decline")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(in.FileID)+"/signature:"+in.Action, url.Values{}, map[string]any{}, "")
+				// Ending a request takes nothing, as an empty object.
+				ended := map[string]string{"cancel": signatureCancelPath, "decline": signatureDeclinePath}[in.Action]
+				return toolRequest(ctx, http.MethodPost, routed(ended, in.FileID), url.Values{}, struct{}{}, "")
 			},
 		},
 	}

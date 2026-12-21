@@ -76,34 +76,81 @@ func (api *API) sightOf(ctx context.Context, q querier, person member) (*sight, 
 		listed(seen.items)); err != nil {
 		return nil, err
 	}
-	seen.loose, err = looseOf(ctx, q, person, seen.folders)
+	seen.loose, err = api.looseOf(ctx, q, person, seen.folders)
 	return seen, err
 }
 
+// seesInto says whether a person sees into a folder as openFolders finds
+// it, walking up from the folder rather than down from all they see: it,
+// or a folder above it with nothing limiting access between them, given to
+// them or their groups (not in their spam), or another's kept in a folder of
+// theirs. It takes the person's ID, their groups (groupsOf), the time now
+// and the folder.
+const seesInto = `WITH RECURSIVE up(id, parent, climbs) AS (
+	SELECT f.id, f.parent_id, f.mime_type = 'application/vnd.google-apps.folder' AND f.inherited_permissions_disabled = 0 FROM files f WHERE f.id = ?4
+	UNION SELECT f.id, f.parent_id, f.mime_type = 'application/vnd.google-apps.folder' AND f.inherited_permissions_disabled = 0
+		FROM up JOIN files f ON f.id = up.parent WHERE up.climbs)
+	SELECT EXISTS (SELECT 1 FROM up JOIN files f ON f.id = up.id WHERE f.mime_type = 'application/vnd.google-apps.folder' AND (
+		EXISTS (SELECT 1 FROM permissions p WHERE p.file_id = up.id
+			AND (p.user_id = ?1 OR p.group_id IN (SELECT value FROM json_each(?2))) AND (p.expiration_time IS NULL OR p.expiration_time > ?3)
+			AND NOT EXISTS (SELECT 1 FROM file_user_state s WHERE s.file_id = up.id AND s.user_id = ?1 AND s.spam_time IS NOT NULL))
+		OR (f.inherited_permissions_disabled = 0 AND EXISTS (SELECT 1 FROM guests g WHERE g.file_id = up.id AND g.host_id = ?1))))`
+
+// keptAway is an item a person keeps in another's folder, and that folder.
+type keptAway struct{ id, parent string }
+
 // looseOf are a person's own items in folders of others they don't see
 // into: one whose ownership came to them, or in a folder no longer shared
-// with them.
-func looseOf(ctx context.Context, q querier, person member, open []string) ([]string, error) {
+// with them. open are the folders shared with them or their groups; a folder
+// they see otherwise — open to the organization or to whoever has its link —
+// keeps what is theirs in it, as the original's does.
+func (api *API) looseOf(ctx context.Context, q querier, person member, open []string) ([]string, error) {
 	rows, err := q.QueryContext(ctx, `SELECT f.id, f.parent_id FROM guests g JOIN files f ON f.id = g.file_id WHERE g.owner_id = ?`, person.UserID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	var all []keptAway
+	for rows.Next() {
+		var one keptAway
+		if err := rows.Scan(&one.id, &one.parent); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		all = append(all, one)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	sees := map[string]bool{}
 	for _, id := range open {
 		sees[id] = true
 	}
+	return api.looseAmong(ctx, q, person, all, func(folder string) (bool, error) { return sees[folder], nil })
+}
+
+// looseAmong are those of a person's items in others' folders that are loose
+// (looseOf): in a folder they don't see into (sees) and hold no role on.
+func (api *API) looseAmong(ctx context.Context, q querier, person member, kept []keptAway, sees func(folder string) (bool, error)) ([]string, error) {
 	var loose []string
-	for rows.Next() {
-		var id, parent string
-		if err := rows.Scan(&id, &parent); err != nil {
+	known := api.rolesOf(q, person)
+	for _, one := range kept {
+		seen, err := sees(one.parent)
+		if err != nil {
 			return nil, err
 		}
-		if !sees[parent] {
-			loose = append(loose, id)
+		if seen {
+			continue
+		}
+		held, err := known.on(ctx, one.parent)
+		if err != nil {
+			return nil, err
+		}
+		if held.role == "" {
+			loose = append(loose, one.id)
 		}
 	}
-	return loose, rows.Err()
+	return loose, nil
 }
 
 // roles reads a person's role on many items, each folder above them asked

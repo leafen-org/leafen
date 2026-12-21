@@ -19,7 +19,9 @@ import (
 // password asked. An email invitation's address becomes the account's —
 // proven on the whole server by the server's mail, trusted inside the
 // invitation's workspace by a copied link (account_email_workspace_trust.go)
-// — and joins what it is invited to where it counts; a workspace invite
+// — and joins what it is invited to where it counts, or, where another
+// account says the address is its own and the person says that account isn't
+// theirs, comes in without it (invited_address_said.go); a workspace invite
 // link's account has no email and joins the workspace at once. The
 // device is the account's first, signed in until signed out; a password or
 // another address comes later, as a backup. Joins by a link many may use,
@@ -99,10 +101,16 @@ func joinWithInvitation(event *core.RequestEvent) error {
 			return err
 		}
 		// Another account's hold on the address gives way only to the
-		// server's mail (account_email_proof.go).
+		// server's mail (account_email_proof.go); by a copied link the account
+		// is made without it, once its person says so.
+		address := email
 		if email != "" {
-			if err := freeAddressForMailedInvitation(txApp, token, email, "", mailed, asked); err != nil {
+			given, err := freeAddressForInvitation(txApp, token, email, "", mailed, input.WithoutEmail, asked)
+			if err != nil {
 				return err
+			}
+			if !given {
+				address = ""
 			}
 		}
 		users, err := txApp.FindCollectionByNameOrId("users")
@@ -110,7 +118,7 @@ func joinWithInvitation(event *core.RequestEvent) error {
 			return err
 		}
 		record := core.NewRecord(users)
-		record.SetEmail(email)
+		record.SetEmail(address)
 		unknown.set(record)
 		record.Set("name", name)
 		// The token stands for its address (keepInvitedAddress says where);
@@ -125,11 +133,15 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		if err := recordAccountJoin(txApp, record.Id, admission.Join, time.Now()); err != nil {
 			return err
 		}
-		if email != "" {
+		if address != "" {
 			if err := keepInvitedAddress(txApp, record.Id, email, admission.Join.WorkspaceID, mailed, false, time.Now()); err != nil {
 				return err
 			}
 			if err := admitVerifiedEmailInvitations(txApp, record); err != nil {
+				return err
+			}
+		} else if email != "" {
+			if err := takeInvitationWithoutAddress(txApp, record.Id, token, time.Now()); err != nil {
 				return err
 			}
 		}
@@ -195,10 +207,25 @@ func takeJoinInvitation(ctx context.Context, txApp core.App, record *core.Record
 }
 
 func invitationJoinFailure(event *core.RequestEvent, email string, err error) error {
+	if errors.Is(err, errInvitedAddressSaid) {
+		apiErrorBecause(event, "", invitedAddressSaid)
+		return recordRejectedAuthAttempt(
+			event, "", email, authAuditMethodInvitationJoin, authAuditPhaseVerify,
+			http.StatusConflict, errorCodeAccountExists, invitedAddressSaidMessage,
+		)
+	}
 	if errors.Is(err, errRegistrationAccountExists) {
 		return recordRejectedAuthAttempt(
 			event, "", email, authAuditMethodInvitationJoin, authAuditPhaseVerify,
 			http.StatusConflict, errorCodeAccountExists, "This invitation's email already has an account here: log in to accept it.",
+		)
+	}
+	// An invited address of a company whose connection requires single
+	// sign-on joins through it, the invitation waiting for its login there.
+	if errors.Is(err, errSAMLRequired) {
+		return recordRejectedAuthAttempt(
+			event, "", email, authAuditMethodInvitationJoin, authAuditPhaseVerify,
+			http.StatusForbidden, errorCodeSAMLRequired, "This address logs in through its company's single sign-on.",
 		)
 	}
 	// A guest invite link whose page is held says so (page_guest_link_held.go).

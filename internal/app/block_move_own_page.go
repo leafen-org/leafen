@@ -53,13 +53,8 @@ func moveBlockToOwnPageEnd(
 		return storedBlockMoveJob{}, err
 	}
 	if len(operations) > 0 {
-		history, err := beginServerPageHistoryCapture(app, pageID, batch.doc, operations)
+		history, err := changeServerBlocks(app, batch, ownerID, workspaceID, pageID, actorID, operations, nil)
 		if err != nil {
-			return storedBlockMoveJob{}, err
-		}
-		if _, err := applyStructuralGraphMutation(
-			app, batch.doc, ownerID, workspaceID, pageID, actorID, operations, false, nil,
-		); err != nil {
 			return storedBlockMoveJob{}, err
 		}
 		if err := saveServerStructuralBatch(app, ownerID, pageID, actorID, reason, batch, history); err != nil {

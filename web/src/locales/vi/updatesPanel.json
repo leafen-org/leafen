@@ -161,6 +161,7 @@
     "acknowledge": "Xác nhận",
     "deadlineAcknowledged": "Đã xác nhận",
     "acknowledgeFailed": "Không thể xác nhận. Vui lòng thử lại.",
+    "appCallsLost_other": "{{count}} cuộc gọi chưa từng chạy",
     "addressFixes": "Bạn vẫn đang đăng nhập. Cập nhật sang địa chỉ mới: {{list}}",
     "quickAddressCut": "Đã ngắt: thiết bị và điện thoại đã đăng nhập tại địa chỉ cũ, lời mời và liên kết trang đã gửi bằng địa chỉ đó, cùng các trợ lý AI bên ngoài. Hãy gửi cho mọi người địa chỉ mới, và gửi mã thiết bị từ Máy chủ → Người dùng cho những ai không có mật khẩu; các trợ lý AI sẽ kết nối lại. Địa chỉ cố định chọn trong Máy chủ → Truy cập từ bên ngoài sẽ giữ nguyên qua các lần khởi động lại.",
     "permissionRoles": {
@@ -267,6 +268,7 @@
       "signInReturn": "Đăng nhập bằng <page>{{title}}</page> cần thêm URI chuyển hướng mới của máy chủ vào nhà cung cấp: cho đến lúc đó, đăng nhập vẫn đi qua địa chỉ cũ",
       "appRevoked": "<page>{{title}}</page> đã bị danh mục của nó thu hồi và dừng",
       "appStopped": "<page>{{title}}</page> liên tục vượt quá ngân sách và đã bị dừng",
+      "appCallsLost": "<page>{{title}}</page> đã bị dừng trong một tuần, nên các cuộc gọi webhook mà trang đã nhận không bao giờ chạy và đã bị xóa",
       "appNotice": "<page>{{title}}</page> đã gửi cho bạn một thông báo",
       "system": "<page>{{title}}</page>",
       "appRequest": "Ai đó đã yêu cầu ứng dụng <page>{{title}}</page>",

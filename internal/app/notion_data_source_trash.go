@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"net/http"
 	"slices"
 	"time"
 
@@ -199,14 +198,7 @@ func serveNotionDataSourceTrashChange(
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	response, err := loadNotionDataSourceResponse(
-		event.App, event.Request, identity, dataSourceID, permissionWorkspaceRead,
-	)
-	if err != nil {
-		return notionDataSourceReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return answerNotionWrittenDataSource(event, identity, dataSourceID, map[string]any{"in_trash": inTrash})
 }
 
 func notionDataSourceContainerBlock(doc *crdt.Doc, containerID string) (structuralBlockMetadata, databaseContainerBlockContent, error) {

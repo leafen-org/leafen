@@ -50,6 +50,7 @@ func (imports *importer) resume() {
 	for imports.web.service.Data() == nil {
 		time.Sleep(2 * time.Second)
 	}
+	imports.web.goOnTakingBack(imports.web.service.Data())
 	imports.goOn()
 }
 

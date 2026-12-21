@@ -80,11 +80,7 @@ func (principals pageSharePrincipals) condition(alias, workspaceParam string, pa
 		terms = append(terms, "("+workspace+" AND "+alias+".[[principal_type]]='workspace' AND "+alias+".[[principal_id]]={:"+workspaceParam+"})")
 	}
 	terms = append(terms, "("+workspace+" AND "+alias+".[[principal_type]]='group' AND "+
-		alias+".[[principal_id]] IN (SELECT [[share_group_member]].[[group_id]] "+
-		"FROM {{leafen_workspace_permission_group_members}} [[share_group_member]] "+
-		"JOIN {{leafen_workspace_permission_groups}} [[share_group]] ON [[share_group]].[[id]]=[[share_group_member]].[[group_id]] "+
-		"WHERE [[share_group_member]].[[user_id]]={:shareUser} AND [[share_group]].[[workspace_id]]={:"+workspaceParam+"} "+
-		"AND [[share_group]].[[deleted_at]] IS NULL))")
+		alias+".[[principal_id]] IN ("+workspaceGroupsOfSQL("{:"+workspaceParam+"}", "{:shareUser}")+"))")
 	if len(principals.Emails) > 0 {
 		placeholders := make([]string, 0, len(principals.Emails))
 		for index, email := range principals.Emails {

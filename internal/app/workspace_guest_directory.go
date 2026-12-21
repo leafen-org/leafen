@@ -233,11 +233,14 @@ func decodeWorkspaceGuestCursor(raw string) (*workspaceGuestCursor, bool) {
 // while more follow. A restricted reader sees the guests they share a place with
 // (restricted_member_people.go).
 func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, restricted bool, cursor *workspaceGuestCursor) (workspaceGuestDirectoryResponse, error) {
-	visible := ""
-	if restricted {
-		visible = `WHERE [[guest_share]].[[account_id]] IN (` + restrictedVisiblePeopleSQL() + `)`
-	}
 	params := dbx.Params{"workspaceId": workspaceID, "readerId": readerID, "limit": maxWorkspaceGuestDirectoryGuests + 1}
+	visible, err := restrictedPeopleKept(app, params, restricted, "[[guest_share]].[[account_id]]")
+	if err != nil {
+		return workspaceGuestDirectoryResponse{}, err
+	}
+	if visible != "" {
+		visible = `WHERE ` + visible
+	}
 	after := ""
 	if cursor != nil {
 		after = `HAVING (MIN([[guest_share]].[[created_at]]), [[guest_share]].[[guest_key]]) > ({:afterAt}, {:afterKey})`
@@ -349,13 +352,16 @@ func readWorkspaceGuestPages(event *core.RequestEvent) error {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceGuestListFailed,
 			"Couldn't load the guest's pages.", "workspace_guest_directory", "authorize", errorCodeWorkspaceGuestListFailed, err)
 	}
-	visible := ""
-	if authorization.Restricted {
-		visible = `AND [[guest_share]].[[account_id]] IN (` + restrictedVisiblePeopleSQL() + `)`
+	params := dbx.Params{"workspaceId": workspaceID, "readerId": user.Id, "guest": guest, "afterAt": afterAt, "afterPage": afterPage,
+		"limit": maxWorkspaceGuestDirectoryGuests + 1}
+	visible, err := restrictedPeopleKept(event.App, params, authorization.Restricted, "[[guest_share]].[[account_id]]")
+	if visible != "" {
+		visible = `AND ` + visible
 	}
 	// A page shared with the guest's account and an address they proved is one page.
 	shares := []storedWorkspaceGuestShare{}
-	if err := event.App.DB().NewQuery(workspaceGuestSharesSQL + `
+	if err == nil {
+		err = event.App.DB().NewQuery(workspaceGuestSharesSQL + `
 		SELECT [[page_id]], MAX([[title]]) AS [[title]], MAX([[icon]]) AS [[icon]], MAX([[icon_type]]) AS [[icon_type]],
 			MAX([[role]]) AS [[role]], MIN([[created_at]]) AS [[created_at]]
 		FROM [[guest_share]]
@@ -363,8 +369,9 @@ func readWorkspaceGuestPages(event *core.RequestEvent) error {
 		GROUP BY [[page_id]]
 		HAVING (MIN([[created_at]]), [[page_id]]) > ({:afterAt}, {:afterPage})
 		ORDER BY MIN([[created_at]]), [[page_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "readerId": user.Id, "guest": guest, "afterAt": afterAt, "afterPage": afterPage,
-		"limit": maxWorkspaceGuestDirectoryGuests + 1}).All(&shares); err != nil {
+	`).Bind(params).All(&shares)
+	}
+	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceGuestListFailed,
 			"Couldn't load the guest's pages.", "workspace_guest_directory", "pages", errorCodeWorkspaceGuestListFailed, err)
 	}
@@ -388,12 +395,17 @@ func readWorkspaceGuestPages(event *core.RequestEvent) error {
 			PageID: share.PageID, Title: share.Title, Icon: share.Icon, IconType: share.IconType, Role: share.Role,
 		})
 	}
+	names := newListedNames()
+	for index := range response.Pages {
+		names.page(response.Pages[index].PageID, &response.Pages[index].Title)
+	}
+	names.asRead(event.App, user.Id)
 	// Each named as the app names a page with no title, by its kind.
 	pageIDs := make([]string, 0, len(response.Pages))
 	for _, page := range response.Pages {
 		pageIDs = append(pageIDs, page.PageID)
 	}
-	kinds, err := loadPageNameKinds(event.App, pageIDs)
+	kinds, err := loadPageNameKinds(event.App, readerCloser(event.App, user.Id), pageIDs)
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeWorkspaceGuestListFailed,
 			"Couldn't load the guest's pages.", "workspace_guest_directory", "page-kinds", errorCodeWorkspaceGuestListFailed, err)

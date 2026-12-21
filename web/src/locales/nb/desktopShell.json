@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fil",
+      "newTab": "Ny fane",
+      "reopenTab": "Gjenåpne lukket fane",
+      "closeTab": "Lukk fane",
       "closeWindow": "Lukk vindu",
       "switchService": "Bytt tjeneste",
       "openOnWeb": "Åpne på nettet",
@@ -53,6 +56,8 @@
       "title": "Vindu",
       "minimize": "Minimer",
       "zoom": "Zoom",
+      "nextTab": "Neste fane",
+      "previousTab": "Forrige fane",
       "bringAllToFront": "Flytt alle til forgrunnen"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Feilsøking",
       "showLogsInFinder": "Vis logger i Finder",
       "showLogsInExplorer": "Vis logger i Filutforsker",
+      "showLogsInFiles": "Vis logger i filbehandleren",
       "openConsole": "Åpne konsoll",
       "documentation": "Åpne hjelp og dokumentasjon",
       "whatsNewMac": "Åpne nyheter i Leafen for macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen som er åpnet fra diskbildet eller der den ble lastet ned, kan ikke oppdatere seg selv. Flytt den til Programmer-mappen og åpne den igjen.",
     "insideZip": "Leafen som er åpnet fra innsiden av zip-filen, kan ikke oppdatere seg selv. Pakk ut zip-filen, og åpne Leafen fra mappen du pakket ut.",
     "folderLocked": "Denne brukeren kan ikke endre mappen Leafen ligger i, så appen kan ikke oppdatere seg selv. Last ned den nye versjonen og erstatt Leafen i Programmer med den.",
-    "folderLockedWindows": "Denne brukeren kan ikke endre mappen Leafen ligger i, så appen kan ikke oppdatere seg selv. Last ned den nye zip-filen, og sett mappen dens i stedet for Leafens mappe."
+    "folderLockedWindows": "Denne brukeren kan ikke endre mappen Leafen ligger i, så appen kan ikke oppdatere seg selv. Last ned den nye zip-filen, og sett mappen dens i stedet for Leafens mappe.",
+    "byHand": "En nyere versjon av Leafen er ute. Hent den på nedlastingssiden og installer den.",
+    "openDownload": "Åpne nedlastingssiden"
   },
   "tray": {
     "serving": "Betjener arbeidsområdet",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Er du sikker på at du ønsker å forlate denne siden?",
     "leave": "Forlat siden",
-    "stay": "Bli på siden"
+    "stay": "Bli på siden",
+    "useCamera": "Vil du tillate at {{site}} bruker kameraet ditt?",
+    "useMicrophone": "Vil du tillate at {{site}} bruker mikrofonen din?",
+    "useCameraAndMicrophone": "Vil du tillate at {{site}} bruker kameraet og mikrofonen din?",
+    "shareScreen": "Vil du tillate at {{site}} deler skjermen din?",
+    "allow": "Tillat",
+    "dontAllow": "Ikke tillat"
   },
   "fatal": {
     "windowFailed": "Leafen kunne ikke åpne vinduet: {{error}}",
-    "webviewMissing": "Leafen trenger Microsoft Edge WebView2 Runtime for å åpne vinduet. Velg OK for å åpne siden som tilbyr den, installer den og åpne Leafen på nytt."
+    "webviewMissing": "Leafen trenger Microsoft Edge WebView2 Runtime for å åpne vinduet. Velg OK for å åpne siden som tilbyr den, installer den og åpne Leafen på nytt.",
+    "sandboxTitle": "Leafen kan ikke åpne vinduet her",
+    "sandboxWhy": "Leafen-vinduet viser nettsider, for eksempel nettsteder du bygger inn og apper andre har laget. Det holder dem i en sandkasse, atskilt fra filene dine. Denne datamaskinen lar ikke Leafen opprette den sandkassen, så Leafen åpnet seg ikke.",
+    "sandboxDeb": "Installer .deb-filen fra nedlastingssiden i stedet. Den setter opp sandkassen. Leafen-dataene dine forblir som de er.",
+    "sandboxGuide": "Installasjonsveiledningen sier hva du skal gjøre på dette systemet.",
+    "sandboxMissing": "Leafen-vinduet viser nettsider, for eksempel nettsteder du bygger inn og apper andre har laget. Det holder dem i en sandkasse, atskilt fra filene dine. Sandkassen trenger {{programs}}, som denne datamaskinen ikke har, så Leafen åpnet seg ikke.",
+    "sandboxInstall": "Installer {{programs}} med dette systemets pakkebehandler, og åpne Leafen igjen.",
+    "openInstallGuide": "Åpne installasjonsveiledning"
   },
   "systemAsk": {
     "location": "Leafen bruker posisjonen din bare når du velger Gjeldende sted for et sted.",

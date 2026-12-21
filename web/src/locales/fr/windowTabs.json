@@ -1,0 +1,48 @@
+{
+  "tabs": "Onglets",
+  "home": "Accueil",
+  "newTab": "Nouvel onglet",
+  "allTabs": "Tous les onglets",
+  "find": "Rechercher un onglet",
+  "noneFound": "Aucune correspondance",
+  "pin": "Épingler",
+  "unpin": "Désépingler",
+  "duplicate": "Dupliquer",
+  "openOnWeb": "Ouvrir sur le Web",
+  "close": "Fermer",
+  "closeOthers": "Fermer les autres onglets",
+  "reopen": "Rouvrir l’onglet fermé",
+  "closeName": "Fermer {{name}}",
+  "menuOf": "Menu de l’onglet {{name}}",
+  "pinnedName": "{{name}}, épinglé",
+  "saving": "Enregistrement en cours",
+  "unread_one": "{{count}} non lu",
+  "unread_many": "{{count}} non lus",
+  "unread_other": "{{count}} non lus",
+  "offline": "Hors ligne · Ce que vous avez écrit se trouve sur cet ordinateur",
+  "failed": "Impossible de se connecter au serveur",
+  "again": "Réessayer",
+  "asks": {
+    "keep": "Laisser ouvert",
+    "call": {
+      "title": "Vous êtes en appel",
+      "detail": "Fermer l’onglet met fin à l’appel.",
+      "close": "Terminer et fermer"
+    },
+    "upload": {
+      "title": "Des fichiers sont en cours de chargement",
+      "detail": "Le reste ne sera pas chargé.",
+      "close": "Arrêter et fermer"
+    },
+    "unsaved": {
+      "title": "Du contenu ici n’est pas enregistré",
+      "detail": "Il sera perdu si vous fermez l’onglet.",
+      "close": "Ignorer et fermer"
+    },
+    "ending": {
+      "title": "Du contenu ici n’est pas enregistré",
+      "detail": "Il sera perdu si vous quittez l’application.",
+      "close": "Ignorer et quitter"
+    }
+  }
+}

@@ -13,33 +13,28 @@ import (
 // Workspaces are a person's sets of files they are working on: Leafen's
 // resource beside Google's (Google Drive has them, its API doesn't). A
 // workspace points at files; each stays in its one place, and a file the
-// person may no longer see doesn't show in it.
+// person may no longer see doesn't show in it. contracts/drive-workspaces-wire.json
+// writes what its methods take and answer.
 
-type workspaceInput struct {
-	Name   *string `json:"name"`
-	Hidden *bool   `json:"hidden"`
-	FileID string  `json:"fileId"`
-}
-
-func workspaceResource(id, name, created, modified string, hidden bool, files []string) map[string]any {
-	return map[string]any{"kind": "drive#workspace", "id": id, "name": name, "hidden": hidden,
-		"createdTime": created, "modifiedTime": modified, "fileCount": len(files), "fileIds": files}
+func workspaceResource(id, name, created, modified string, hidden bool, files []string) workspaceWire {
+	return workspaceWire{Kind: "drive#workspace", ID: id, Name: name, Hidden: hidden,
+		CreatedTime: created, ModifiedTime: modified, FileCount: len(files), FileIDs: files}
 }
 
 const workspaceSelect = `SELECT w.id, w.name, w.created_time, w.modified_time, w.hidden,
 	(SELECT json_group_array(i.file_id) FROM workspace_items i WHERE i.workspace_id = w.id) FROM workspaces w`
 
 // scanWorkspace reads a workspace, with those of its files that seen has.
-func scanWorkspace(row scanner, seen map[string]bool) (map[string]any, error) {
+func scanWorkspace(row scanner, seen map[string]bool) (workspaceWire, error) {
 	var id, name, created, modified string
 	var hidden bool
 	var held []byte
 	if err := row.Scan(&id, &name, &created, &modified, &hidden, &held); err != nil {
-		return nil, err
+		return workspaceWire{}, err
 	}
 	files := []string{}
 	if err := json.Unmarshal(held, &files); err != nil {
-		return nil, err
+		return workspaceWire{}, err
 	}
 	files = slices.DeleteFunc(files, func(file string) bool { return !seen[file] })
 	return workspaceResource(id, name, created, modified, hidden, files), nil
@@ -83,7 +78,7 @@ func (api *API) listWorkspaces(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []workspaceWire{}
 	for rows.Next() {
 		workspace, err := scanWorkspace(rows, seen)
 		if err != nil {
@@ -100,11 +95,11 @@ func (api *API) listWorkspaces(response http.ResponseWriter, request *http.Reque
 	if fields == "" {
 		fields = "*"
 	}
-	writeFields(response, fields, map[string]any{"kind": "drive#workspaceList", "workspaces": list})
+	writeFields(response, fields, workspaceListWire{Kind: "drive#workspaceList", Workspaces: list})
 }
 
 func (api *API) createWorkspace(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted workspaceInput
+	var wanted workspaceChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -170,7 +165,7 @@ func (api *API) updateWorkspace(response http.ResponseWriter, request *http.Requ
 	if !ok {
 		return
 	}
-	var wanted workspaceInput
+	var wanted workspaceChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -264,7 +259,7 @@ func (api *API) addWorkspaceFile(response http.ResponseWriter, request *http.Req
 	if !ok {
 		return
 	}
-	var wanted workspaceInput
+	var wanted workspaceChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

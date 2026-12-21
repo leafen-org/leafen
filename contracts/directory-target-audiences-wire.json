@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-target-audiences",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["TargetAudienceChange"], "methods": ["targetAudiences.list", "targetAudiences.get", "targetAudiences.insert", "targetAudiences.update", "targetAudiences.delete"] }
+  ],
+  "methods": [
+    { "goName": "targetAudiencesList", "tsName": "list", "name": "targetAudiences.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/targetAudiences" }, "answer": "TargetAudienceList" },
+    { "goName": "targetAudiencesGet", "tsName": "get", "name": "targetAudiences.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/targetAudiences/{id}" }, "answer": "TargetAudience" },
+    { "goName": "targetAudiencesInsert", "tsName": "insert", "name": "targetAudiences.insert", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/targetAudiences" }, "request": "TargetAudienceChange", "answer": "TargetAudience" },
+    { "goName": "targetAudiencesUpdate", "tsName": "update", "name": "targetAudiences.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/targetAudiences/{id}" }, "request": "TargetAudienceChange", "answer": "TargetAudience" },
+    { "goName": "targetAudiencesDelete", "tsName": "delete", "name": "targetAudiences.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/targetAudiences/{id}" } }
+  ],
+  "records": [
+    {
+      "goName": "audienceWire",
+      "tsName": "TargetAudience",
+      "about": "Leafen's beside Google's, whose API has none: people of the server and company\ngroups a file is shared with all at once, by the domain a permission names it\nby. The whole organization's (everyone) is called what the organization is,\nwith all its people. Its fields, and each member's, are in the order the\nanswer writes them, by name.",
+      "fields": [
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "DirectMembersCount", "jsonName": "directMembersCount", "goType": "int", "tsType": "number" },
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "Everyone", "jsonName": "everyone", "goType": "bool", "tsType": "boolean" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Members", "jsonName": "members", "goType": "[]audienceMemberWire", "tsType": "AudienceMember[]", "optional": true, "keepsEmpty": true, "about": "The one read, made or written answers its members, groups first: those the\nserver still has." },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "audienceMemberWire",
+      "tsName": "AudienceMember",
+      "fields": [
+        { "goName": "Email", "jsonName": "email", "goType": "*string", "tsType": "string", "optional": true, "about": "A person's address, \"\" where they have none; a group has none." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"USER\" | \"GROUP\"" }
+      ]
+    },
+    {
+      "goName": "targetAudienceListWire",
+      "tsName": "TargetAudienceList",
+      "fields": [
+        { "goName": "TargetAudiences", "jsonName": "targetAudiences", "goType": "[]audienceWire", "tsType": "TargetAudience[]" }
+      ]
+    },
+    {
+      "goName": "targetAudienceChangeWire",
+      "tsName": "TargetAudienceChange",
+      "about": "A target audience made, or the whole of one written: its name, no other's,\nwhat it is for, its people by their IDs or addresses and its groups by their\nIDs.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "UserKeys", "jsonName": "userKeys", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "GroupIDs", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

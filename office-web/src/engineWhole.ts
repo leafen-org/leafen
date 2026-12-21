@@ -12,7 +12,9 @@ import type { EngineControl } from "./engine";
 /**
  * Tells `cropped` whether the engine is shown under the page's bar, now and then and soon after a key or
  * a press that may open or close one of its windows, and keeps its ribbon folded there; a slideshow over
- * the screen (`stage`, full screen) leaves it with the show. Answers what stops it.
+ * the screen (`stage`, full screen) leaves it with the show, and the show ends as the full screen is left: a
+ * browser keeps the Escape that leaves it to itself, and the show went on in the page's window till another.
+ * Answers what stops it.
  */
 export function watchWhole(control: EngineControl, stage: () => HTMLElement | null, cropped: (now: boolean) => void): () => void {
   let live = true;
@@ -45,10 +47,19 @@ export function watchWhole(control: EngineControl, stage: () => HTMLElement | nu
       timers.add(timer);
     }
   };
+  // Whether the stage has the screen, as a show over it starts there.
+  let over = false;
+  const turned = () => {
+    const was = over;
+    over = document.fullscreenElement !== null && document.fullscreenElement === stage();
+    if (was && !over) void control.uiInspect().then((seen) => seen.showing && control.execute("show.end")).catch(() => undefined);
+  };
+  document.addEventListener("fullscreenchange", turned);
   window.addEventListener("keydown", soon, true);
   window.addEventListener("pointerup", soon, true);
   return () => {
     live = false;
+    document.removeEventListener("fullscreenchange", turned);
     window.clearInterval(every);
     for (const timer of timers) window.clearTimeout(timer);
     window.removeEventListener("keydown", soon, true);

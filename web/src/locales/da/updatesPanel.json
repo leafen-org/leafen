@@ -171,6 +171,8 @@
     "acknowledge": "Anerkend",
     "deadlineAcknowledged": "Kvitteret",
     "acknowledgeFailed": "Kunne ikke kvittere. Prøv igen.",
+    "appCallsLost_one": "{{count}} kald blev aldrig kørt",
+    "appCallsLost_other": "{{count}} kald blev aldrig kørt",
     "addressFixes": "Du forbliver logget ind. Opdatér til den nye adresse: {{list}}",
     "quickAddressCut": "Afbrudt: enheder og telefoner, der er logget ind på den gamle adresse, invitationer og sidelinks sendt med den og eksterne agenter. Send folk den nye adresse og en enhedskode fra Server → Brugere til dem uden adgangskode; agenter opretter forbindelse igen. En fast adresse valgt i Server → Adgang udefra forbliver den samme efter genstart.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Login med <page>{{title}}</page> kræver, at serverens nye omdirigerings-URI tilføjes hos udbyderen: indtil da går login gennem den gamle adresse",
       "appRevoked": "<page>{{title}}</page> blev tilbagekaldt af kataloget og stoppet",
       "appStopped": "<page>{{title}}</page> overskred sit budget gentagne gange og blev stoppet",
+      "appCallsLost": "<page>{{title}}</page> var stoppet i en uge, så de webhookkald, den havde modtaget, blev aldrig kørt og blev ryddet",
       "appNotice": "<page>{{title}}</page> sendte dig en meddelelse",
       "system": "<page>{{title}}</page>",
       "appRequest": "Nogen anmodede om appen <page>{{title}}</page>",

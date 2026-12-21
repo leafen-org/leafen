@@ -6,7 +6,7 @@
 // are left out with the rest of its places, and its survey, whose votes a
 // Word file has no way to keep.
 import { t, type MessageKey } from "../i18n";
-import { together, type Call } from "../engineCalls";
+import { aside, type Call } from "../engineCalls";
 import { chipTags } from "./chipColumns";
 import { quietly, type Do, type Doing } from "./types";
 
@@ -95,13 +95,12 @@ export const putTemplate = (template: Template): Do => async (doing: Doing) => {
   if (!focus || focus.path.length < 1) return;
   // The caret is in the paragraph after the table.
   const table = [...focus.path.slice(0, -1), focus.path[focus.path.length - 1] - 1];
-  const calls: Call[] = [];
+  const cells: Call[][] = [];
   for (let row = 0; row < template.rows; row++) {
     template.columns.forEach((column, at) => {
       const fill = chip(column, row);
-      if (fill.length) calls.push(["caret.set", { pos: { story: focus.story, path: [...table, row + 2, at, 0], off: 0 } }], ...fill);
+      if (fill.length) cells.push([["caret.set", { pos: { story: focus.story, path: [...table, row + 2, at, 0], off: 0 } }], ...fill]);
     });
   }
-  const engine = quietly(doing);
-  await together({ execute: (command, params) => engine(command, params).catch(() => undefined) }, [...calls, ["caret.set", { pos: focus }]]);
+  await aside({ execute: quietly(doing) }, cells);
 };

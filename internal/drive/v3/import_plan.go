@@ -26,7 +26,7 @@ func (run *importRun) recount(ctx context.Context) error {
 
 // plan is what the import's lists say, for its person to see before
 // anything comes and while it does.
-func (api *API) plan(ctx context.Context, one *importRow) (map[string]any, error) {
+func (api *API) plan(ctx context.Context, one *importRow) (*importPlanWire, error) {
 	var folders, files, fresh, changed, here, deleted, kept, moved, freshBytes, settings int64
 	err := api.store.DB().QueryRowContext(ctx, `SELECT COALESCE(SUM(folder), 0), COALESCE(SUM(folder = 0), 0),
 		COALESCE(SUM(folder = 0 AND state = 'needed' AND NOT known), 0), COALESCE(SUM(folder = 0 AND state = 'needed' AND known), 0),
@@ -49,9 +49,8 @@ func (api *API) plan(ctx context.Context, one *importRow) (map[string]any, error
 			return nil, err
 		}
 	}
-	plan := map[string]any{"folders": folders, "files": files, "toBring": fresh, "toUpdate": changed, "alreadyHere": here,
-		"deletedHere": deleted, "changedHere": kept, "movedAtSource": moved, "goneAtSource": gone, "bytesToBring": freshBytes, "leftBySettings": settings}
-	return plan, nil
+	return &importPlanWire{Folders: folders, Files: files, ToBring: fresh, ToUpdate: changed, AlreadyHere: here, DeletedHere: deleted, ChangedHere: kept,
+		MovedAtSource: moved, GoneAtSource: gone, BytesToBring: freshBytes, LeftBySettings: settings}, nil
 }
 
 // listNeeded answers the paths of the files whose bytes have to come, one a
@@ -112,15 +111,8 @@ func (api *API) listNeeded(response http.ResponseWriter, request *http.Request, 
 // neededPage is how many of the files an import needs one read takes.
 const neededPage = 1000
 
-// neededFile is a file an import needs: its current content, or the earlier
-// versions its list names.
-type neededFile struct {
-	Path     string          `json:"path"`
-	ID       string          `json:"id,omitempty"`
-	Size     int64           `json:"size"`
-	Content  bool            `json:"content"`
-	Versions []listedVersion `json:"versions,omitempty"`
-}
+// A file an import needs (neededFile, contracts/drive-import-door-wire.json)
+// is its current content, or the earlier versions its list names.
 
 // neededAfter reads the next of them, and the name of the last to go on from.
 func (run *importRun) neededAfter(ctx context.Context, id, condition, after string) ([]neededFile, string, error) {

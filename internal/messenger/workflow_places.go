@@ -139,6 +139,21 @@ func (turn *turn) given(kind, id, title string) map[string]any {
 	return is
 }
 
+// variables are what a step gives a canvas's variables by their names
+// (values): a person or a channel by its ID, anything else its words.
+func (turn *turn) variables(step workflowdoc.Step) map[string]string {
+	given, values := map[string]string{}, map[string]string{}
+	step.Input("values", &given)
+	for name, word := range given {
+		value := turn.state.Vars.One(word)
+		values[name] = value.Words()
+		if ids := value.IDs(); len(ids) > 0 && (value.Type == workflowdoc.User || value.Type == workflowdoc.Channel) {
+			values[name] = ids[0]
+		}
+	}
+	return values
+}
+
 // canvas does the steps about canvases.
 func (turn *turn) canvas(ctx context.Context, step workflowdoc.Step) error {
 	places := placesOf(turn.state.Origin)
@@ -154,7 +169,7 @@ func (turn *turn) canvas(ctx context.Context, step workflowdoc.Step) error {
 	id := turn.id(step, "canvas")
 	switch step.Type {
 	case "canvas_copy":
-		made, err := turn.call(ctx, "canvases.copy", map[string]any{"canvas_id": id, "title": turn.word(step, "title")})
+		made, err := turn.call(ctx, "canvases.copy", map[string]any{"canvas_id": id, "title": turn.word(step, "title"), "variables": turn.variables(step)})
 		if err != nil {
 			return err
 		}

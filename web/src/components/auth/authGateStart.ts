@@ -5,6 +5,7 @@ import { completeAuthenticationOnce } from "@/lib/authCompletionService";
 import { authErrorLine, authLine, authWords, productErrorLine, type AuthErrorContext, type AuthText } from "@/lib/authErrorPresentation";
 import { authProviderService, type AuthProviderOption } from "@/lib/authProviderService";
 import { instanceBootstrapService } from "@/lib/instanceBootstrapService";
+import { administratorCodeAnswered, askAdministratorCode } from "@/lib/administratorCodeAsk";
 import { appServerEntry } from "@/lib/appServerEntry";
 import { answerWaitMs } from "@/lib/serverAnswers";
 import { isServerUnreachable } from "@/lib/serverReach";
@@ -19,6 +20,7 @@ import type { Session } from "@/types";
 import type { AuthGateStep } from "./AuthGateScreen";
 import { companySignInThroughApp } from "./CompanySignIn";
 import { spendAuthEntry, unusedAuthEntry } from "./initialAuthEntry";
+import { noteSignedInByLink } from "../../../../shared-web/src/signedInByLink";
 import { invitationDetailsOf } from "./invitationLead";
 import { deadResetLink, isSessionCapacity } from "./authGateRounds";
 import type { SignupInvitationState } from "./useSignupInvitation";
@@ -36,6 +38,8 @@ export type AuthGateControllerStep = AuthGateStep | "checking" | "server-away";
 // it, or a few of its round trips where longer (answerWaitMs). A start on a
 // NAS-class server answers in about a second.
 const SERVER_WAIT_MS = 5_000;
+// How long the ways in wait, past the rest the start reads, for whether the server shows its administrator a code.
+const CODE_WAIT_MS = 1_000;
 
 type Set<T> = Dispatch<SetStateAction<T>>;
 
@@ -44,6 +48,8 @@ export type AuthGateStart = {
   onReturn?: () => void;
   /** Nobody is signed in here: not a link opened over a sign-in, nor an account being added beside one. */
   signedOut: boolean;
+  /** The ways in say how the server's away administrator gets a one-time code (SignInWays): whether it has one is asked with the rest. */
+  saysAdministratorCode: boolean;
   /** The address's invitation (useSignupInvitation.ts). */
   invitation: SignupInvitationState;
   /** A step opened at the sign-in limit keeps its offer past the step's reset. */
@@ -88,7 +94,7 @@ export type AuthGateStart = {
  */
 export function startAuthGate(gate: AuthGateStart): () => void {
   const {
-    onReturn, signedOut, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
+    onReturn, signedOut, saysAdministratorCode, invitation, capacityOfferOpened, startAgain, acceptSession, finishProviderAuthentication,
     setStep, setBusy, setError, setNotice, setDeviceCode, setPassword, setPasswordConfirm, setResetLinkDead, setProviders,
     setPasskeyCapability, setEmailRecoveryAvailable, setCompanySignIn, setSignupPolicy, setSuggestedName, setEmail,
     setSessionCapacityOffered, setSetupCode, setSetupCodeNeeded,
@@ -193,7 +199,8 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         setDeviceCode(code);
         try {
           const session = await completeAuthenticationOnce(`device:${code}`, () => api.joinWithDeviceCode(code));
-          if (live()) await acceptSession(session);
+          // Whose account the link opened is said once past the sign-in, as whoever opened it may not be its person.
+          if (live()) { noteSignedInByLink(session); await acceptSession(session); }
           return;
         } catch (caught) {
           deviceAtCapacity = isSessionCapacity(caught);
@@ -225,7 +232,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         // The app's window has no page of the server's to come back to: the
         // sign-in comes back to the app through the system's browser while
         // the sign-in ways load below (CompanySignIn.tsx).
-        void companySignInThroughApp(entry.organization, {
+        void companySignInThroughApp({ connectionId: entry.organization }, {
           setBusy, setNotice, finish: finishProviderAuthentication,
           fail: (caught) => setError(authErrorLine(caught, "auth.providerExchange")),
         });
@@ -254,6 +261,9 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         return;
       }
 
+      // Asked beside the rest where this start opens the ways in, an address of nothing else and no invitation (a server
+      // not set up yet has no administrator to show one), so the line it brings is drawn with them.
+      const codeAsked = saysAdministratorCode && !signupInvitation && !deviceFailure && !deviceAtCapacity ? askAdministratorCode() : null;
       const [status, providerOptions, runtime, passkeyOptions] = await Promise.all([
         instanceBootstrapService.readStatus(),
         authProviderService.listOptions().catch(() => []),
@@ -315,7 +325,13 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         setSetupCode(linked);
         setSetupCodeNeeded(status.setupAuthorizationRequired && !linked);
         setStep("setup");
-      } else setStep("signin");
+      } else {
+        if (codeAsked && administratorCodeAnswered() === null) {
+          await Promise.race([codeAsked, new Promise((done) => setTimeout(done, CODE_WAIT_MS))]);
+          if (!live()) return;
+        }
+        setStep("signin");
+      }
       setBusy(false);
     } catch (caught) {
       if (!live()) return;

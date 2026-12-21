@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-searches",
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "searchesList", "tsName": "list", "name": "searches.list", "http": { "method": "GET", "path": "/drive/v3/searches" }, "answer": "SearchList" },
+    { "goName": "searchesKeep", "tsName": "keep", "name": "searches.keep", "http": { "method": "POST", "path": "/drive/v3/searches" }, "request": "Search" },
+    { "goName": "searchesForget", "tsName": "forget", "name": "searches.forget", "http": { "method": "DELETE", "path": "/drive/v3/searches" } }
+  ],
+  "bounds": [
+    { "goName": "searchesShown", "tsName": "shown", "value": 10, "about": "How many the search box offers again." },
+    { "goName": "searchesKept", "tsName": "kept", "value": 50 },
+    { "goName": "searchMost", "tsName": "letters", "value": 500, "about": "Letters of one kept." }
+  ],
+  "records": [
+    {
+      "goName": "searchListWire",
+      "tsName": "SearchList",
+      "about": "What the person searched for lately, the newest first, which the search\nbox offers again as the original's does: kept with the person, not in the\nbrowser, so it is there on their other devices and leaves nothing behind\nwhere they log out. Leafen's resource beside Google's.",
+      "fields": [
+        { "goName": "Searches", "jsonName": "searches", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "searchWire",
+      "tsName": "Search",
+      "about": "A search to keep, the newest; one kept already comes first again.",
+      "fields": [
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+/* A list over the whole width and what it opened beside it (useSplit.ts):
+   the activity's head over both halves, the list, and the half that opens;
+   the activity's items as the keys go through them, and a search's results. */
+.m-panel.m-headed {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.m-list-top {
+  grid-column: 1 / -1;
+  min-width: 0;
+  background: var(--m-view);
+  color: var(--m-text);
+}
+.m-activity-row:focus-visible {
+  outline: 2px solid var(--m-link);
+  outline-offset: -2px;
+}
+.m-activity-row[aria-current="true"],
+.m-activity-row[aria-current="true"]:hover {
+  background: var(--m-link-soft);
+}
+.m-activity-chip:disabled {
+  opacity: 0.5;
+}
+.m-activity-row:focus-within .m-activity-tools {
+  display: flex;
+}
+.m-thread-head > div {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* A search's results: as wide as Slack's alone, the half's width beside what
+   one of them opened. */
+.m-search-page {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.m-search-found-all {
+  min-width: 0;
+  container-type: inline-size;
+}
+.m-search-roomy {
+  display: contents;
+}
+/* With no room for every filter in one row, those behind 더 보기 too give way. */
+@container (max-width: 720px) {
+  .m-search-roomy {
+    display: none;
+  }
+}
+.m-search-results[data-kinds] {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 24px;
+}
+.m-search-results[data-kinds] .m-search-head {
+  grid-column: 1 / -1;
+}
+/* The column says how many there are of each already. */
+.m-search-results[data-kinds] .m-search-count {
+  visibility: hidden;
+  height: 0;
+  margin: 0 0 6px;
+}
+.m-search-kinds [role="tab"] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding-inline: 36px 16px;
+  border-radius: 6px;
+  color: var(--m-text);
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.m-search-kinds [role="tab"].m-first {
+  gap: 8px;
+  padding-inline-start: 9px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-search-kinds [role="tab"] > :last-child {
+  margin-inline-start: auto;
+  color: var(--m-text-dim);
+  font-weight: 400;
+}
+.m-search-kinds [role="tab"]:hover {
+  background: var(--m-hover);
+}
+.m-search-kinds [role="tab"][aria-selected="true"],
+.m-search-kinds [role="tab"][aria-selected="true"] > :last-child {
+  background: var(--m-selected);
+  color: var(--m-on-accent);
+}
+.m-outline.m-search-placing {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: 8px;
+  padding: 0;
+}
+.m-search-results .m-channel-list {
+  margin: 0;
+}
+.m-channel-item[aria-current="true"],
+.m-search-card[aria-current="true"] {
+  background: var(--m-link-soft);
+}
+.m-channel-item.m-archived {
+  background: var(--m-hover-faint);
+}
+.m-channel-item.m-archived strong,
+.m-channel-item.m-archived .m-joined {
+  color: var(--m-text-dim);
+}
+/* A result's tools, over its corner while the pointer is on it. */
+.m-search-card {
+  position: relative;
+}
+.m-search-tools {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: none;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+}
+.m-search-card:is(:hover, :focus-within) > .m-search-tools {
+  display: flex;
+}
+.m-search-card.m-search-filed {
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: none;
+}
+.m-search-card.m-search-filed:hover {
+  background: var(--m-message-hover);
+}
+.m-search-filed > img,
+.m-search-filed > .m-file-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.m-search-filed .m-file-tools {
+  top: 12px;
+  inset-inline: auto 12px;
+}
+.m-search-filed:is(:hover, :focus-within) .m-file-tools {
+  display: flex;
+}
+.m-search-filed:hover .m-when-rest {
+  display: none;
+}
+.m-search-filed:hover .m-when-hover {
+  display: block;
+}
+.m-search-name {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  font: 700 15px/22px var(--m-font);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-search-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(274px, 100%), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.m-search-person {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  color: var(--m-text);
+  text-align: start;
+}
+.m-search-person:hover {
+  background: var(--m-hover-faint);
+}
+.m-search-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 102px;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+.m-search-who > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.m-search-who strong {
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+.m-search-who small {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-search-time {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 47px;
+  padding: 0 12px;
+  border-top: 1px solid var(--m-line);
+  font-size: 15px;
+}
+.m-search-role {
+  display: block;
+  padding: 8px 16px;
+  background: var(--m-raised);
+  color: var(--m-text-bright);
+  font: 700 13px/19px var(--m-font);
+}
+.m-search-title {
+  width: 252px;
+}
+/* A canvas or a list beside the list: its head is its own, the cross at its end the frame's. */
+.m-with-list > .m-view:has(> .m-split-close) {
+  position: relative;
+}
+.m-split-close {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 12px;
+  display: flex;
+  align-items: center;
+  height: 49px;
+}
+.m-view:has(> .m-split-close) .m-canvas-alone .m-given-head {
+  padding-inline-end: 48px;
+}
+@media (max-width: 767px) {
+  /* The arrow at its top is the way back to the list. */
+  .m-with-list > .m-view .m-header:has(.m-phone-back) [data-close],
+  .m-split-close {
+    display: none;
+  }
+  .m-view:has(> .m-split-close) .m-canvas-alone .m-given-head {
+    padding-inline-end: 12px;
+  }
+  .m-client[data-inside] .m-list-top {
+    display: none;
+  }
+  .m-search-page {
+    padding: 0 12px 24px;
+  }
+  .m-search-results[data-kinds] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A canvas or a list opened in a split view beside what was open, as
+   Slack's "분할 보기로 열기": in the thread's place, ☆ · its name · ⋮ · ✕
+   above it. */
+.m-thread.m-split-given {
+  overflow: hidden;
+}
+.m-split-given > * {
+  flex: 1;
+  min-height: 0;
+}
+.m-split-head.m-split-head {
+  padding-inline: 12px 8px;
+}

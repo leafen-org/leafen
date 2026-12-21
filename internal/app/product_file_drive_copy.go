@@ -113,11 +113,9 @@ func driveCopyRoom(event *core.RequestEvent, size int64) (room, answered bool, e
 	if answer.status != http.StatusOK {
 		return false, true, driveCopyRefusalOf(answer)
 	}
+	// about.get as driveCopyRoomTarget asks it: the storage alone.
 	var about struct {
-		StorageQuota struct {
-			Limit string `json:"limit"`
-			Usage string `json:"usage"`
-		} `json:"storageQuota"`
+		StorageQuota storageQuotaWire `json:"storageQuota"`
 	}
 	if err := json.Unmarshal(answer.body.Bytes(), &about); err != nil {
 		return false, true, err

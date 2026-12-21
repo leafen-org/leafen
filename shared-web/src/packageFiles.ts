@@ -29,8 +29,15 @@ export function watchPackage(base: string): WholeFolder {
   return where;
 }
 
-/** Fetches anew the files of a package this browser kept cut short (mendFolder). */
-export const mendPackage = (base: string, options?: Parameters<typeof mendFolder>[1]) => mendFolder(watchPackage(base), options);
+// The packages a file of which was fetched anew in this page: what else read it before, as it was, broke by it too.
+const mended = new Set<string>();
+
+/** Fetches anew the files of a package this browser kept cut short, or whose answer broke off (mendFolder). */
+export async function mendPackage(base: string, options?: Parameters<typeof mendFolder>[1]): Promise<boolean> {
+  const whole = await mendFolder(watchPackage(base), options);
+  if (whole) mended.add(base);
+  return whole;
+}
 
 /**
  * Fetches anew the files `which` takes of a package that fail nowhere when
@@ -45,13 +52,14 @@ export async function mendQuietFiles(base: string, which: (path: string) => bool
 
 /**
  * Loads the page again where what failed of a package was a file this
- * browser kept cut short, once that has come whole: a module that broke as
- * it was read stays broken for as long as the page does. It comes back here
+ * browser kept cut short, once that has come whole, here or for another of
+ * its readers in this page: a module that broke as it was read stays broken
+ * for as long as the page does. It comes back here
  * only where the page stays: nothing was cut short, something was written in
  * the page, what was waited for opened after all (`opened`), or the page
  * loaded again for this a moment ago.
  */
 export async function openPageAgainWhole(base: string, { opened = () => false, ...files }: Parameters<typeof mendFolder>[1] & { opened?: () => boolean } = {}): Promise<void> {
-  if (!(await mendPackage(base, files)) || opened() || written || document.activeElement instanceof HTMLIFrameElement) return;
+  if (!((await mendPackage(base, files)) || mended.has(base)) || opened() || written || document.activeElement instanceof HTMLIFrameElement) return;
   if (loadPageAgainOnce(`:${base}`)) await new Promise((done) => window.setTimeout(done, GOING_MS));
 }

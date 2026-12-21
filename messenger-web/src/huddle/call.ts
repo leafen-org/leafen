@@ -3,6 +3,7 @@
 // thing the screen follows.
 import { callMethod } from "../api";
 import { keep, kept } from "../kept";
+import { cameraWith, huddleBackdrop } from "./background";
 import { CAMERA, Lines, SCREEN, SCREEN_SOUND, VOICE, type HuddlePerson, type HuddleState } from "./lines";
 import { OwnLines } from "./ownLines";
 import { canShow } from "./pictures";
@@ -37,9 +38,8 @@ export const takeMic = (mic?: string) =>
   navigator.mediaDevices.getUserMedia({
     audio: { ...exactly(mic), echoCancellation: true, noiseSuppression: prefNow("huddle_noise") !== "false", autoGainControl: prefNow("huddle_auto_gain") !== "false" },
   });
-// Its background blurred where the reader asked and the browser can (환경설정 › 오디오 및 비디오).
-export const takeCamera = (camera?: string) => navigator.mediaDevices.getUserMedia({ video: { ...exactly(camera), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 },
-  ...(prefNow("huddle_blur") === "true" ? { backgroundBlur: true } : {}) } as MediaTrackConstraints });
+// Its background blurred where the reader asked (환경설정 › 오디오 및 비디오).
+export const takeCamera = (camera?: string) => cameraWith({ ...exactly(camera), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, huddleBackdrop());
 
 /** Says a person is out of a huddle; where that isn't heard or is refused,
  * the server counts them out once their lines are cut. */
@@ -85,17 +85,18 @@ export class Call {
       reaction: (from, name) => this.reactionOf(from, name),
       ask: (kind) => this.way instanceof OwnLines && this.way.ask(kind),
       fall: () => this.fall(),
-      up: (up) => ((this.up = up), this.say()),
+      up: (up) => {
+        this.up = up;
+        // LiveKit was over before these lines opened (a browser without
+        // WebRTC is refused at once): said now that it can be.
+        if (up && this.gone) this.lost();
+        this.say();
+      },
       ticket: async () => {
-        const answer = await callMethod("huddles.join", { channel: this.channel });
+        // Back to this huddle: over meanwhile, it is refused, and none begins.
+        const answer = await callMethod("huddles.join", { channel: this.channel, room: this.room.id });
         if (!answer.ok) {
           if (answer.error !== "network" && !answer.error.startsWith("http_")) this.end();
-          return null;
-        }
-        // Another huddle by now: this one is over.
-        if ((answer.room as Room).id !== this.room.id) {
-          void out((answer.room as Room).id);
-          this.end();
           return null;
         }
         // Cut for so long that LiveKit let go of them too: a place anew.
@@ -139,18 +140,19 @@ export class Call {
   }
 
   // Set once LiveKit is gone while this person's lines are cut too: they get
-  // a place anew with their next ticket.
+  // a place anew with their next ticket, or go by the lines once those open.
   private gone = false;
 
   private relayed(place: Place): Way {
     this.gone = false;
-    return new Relayed(place, this.heardAt, () => {
-      if (!this.up) this.gone = true;
-      else {
-        this.lines.fall();
-        this.fall();
-      }
-    });
+    return new Relayed(place, this.heardAt, () => (this.up ? this.lost() : (this.gone = true)));
+  }
+
+  /** LiveKit doesn't reach this person: the huddle goes by its own lines. */
+  private lost() {
+    this.gone = false;
+    this.lines.fall();
+    this.fall();
   }
 
   /** The huddle goes by its own lines from now on. */
@@ -227,14 +229,29 @@ export class Call {
   async mute(muted: boolean) {
     if (!muted && !this.mic) {
       await this.tried("mic", async () => {
-        this.mic = await takeMic(picks().mic);
-        await this.way.send(VOICE, this.mic.getAudioTracks()[0] ?? null);
+        const mic = await takeMic(picks().mic);
+        this.mic = mic;
+        const track = mic.getAudioTracks()[0] ?? null;
+        if (track) track.onended = () => this.mic === mic && void this.micGone();
+        await this.way.send(VOICE, track);
       });
       if (!this.mic) return;
     }
     for (const track of this.mic?.getAudioTracks() ?? []) track.enabled = !muted;
     this.way.mute(muted);
     this.stand({ muted });
+  }
+
+  // The microphone was pulled out, or taken back: another that is there goes
+  // on in its place, and where none does the person is muted, so nobody
+  // waits for words that don't come.
+  private async micGone() {
+    this.mic = null;
+    if (!this.state.muted) await this.mute(false);
+    if (this.mic) return;
+    await this.way.send(VOICE, null);
+    this.way.mute(true);
+    this.stand({ muted: true });
   }
 
   async video(on: boolean) {

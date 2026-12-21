@@ -19,9 +19,9 @@ import (
 
 // rewindRoutes are the page's.
 func (api *API) rewindRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+Root+"versions", api.listChanged)
-	handle("GET "+Root+"versions/days", api.countChanged)
-	handle("POST "+Root+"versions/restore", api.restoreTo)
+	handle(versionsListHTTPMethod+" "+versionsListPath, api.listChanged)
+	handle(versionsDaysHTTPMethod+" "+versionsDaysPath, api.countChanged)
+	handle(versionsRestoreHTTPMethod+" "+versionsRestorePath, api.restoreTo)
 }
 
 // rewindKept is how far back a person may go.
@@ -73,7 +73,7 @@ func (api *API) countChanged(response http.ResponseWriter, request *http.Request
 		}
 		counts = append(counts, count)
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"counts": counts})
+	writeJSON(response, http.StatusOK, written(versionCountsWire{Counts: counts}))
 }
 
 // listChanged lists the changes between two times (from, until), newest
@@ -111,10 +111,10 @@ func (api *API) listChanged(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	defer rows.Close()
-	changes, answer, last := []any{}, map[string]any{}, ""
+	answer, last := versionChangeListWire{Changes: []versionChangeWire{}}, ""
 	for rows.Next() {
-		if len(changes) == size {
-			answer["nextPageToken"] = last
+		if len(answer.Changes) == size {
+			answer.NextPageToken = last
 			break
 		}
 		var number int64
@@ -124,14 +124,13 @@ func (api *API) listChanged(response http.ResponseWriter, request *http.Request,
 			return
 		}
 		last = when + "|" + strconv.FormatInt(number, 10)
-		changes = append(changes, map[string]any{"time": when, "revisionId": id, "saveKind": kind,
-			"file": map[string]any{"id": fileID, "name": name, "mimeType": mimeType}, "user": user(who, display, email, person)})
+		answer.Changes = append(answer.Changes, versionChangeWire{Time: when, RevisionID: id, SaveKind: kind,
+			File: versionChangeFileWire{ID: fileID, Name: name, MimeType: mimeType}, User: user(who, display, email, person)})
 	}
 	if rows.Err() != nil {
 		writeBackendError(response)
 		return
 	}
-	answer["changes"] = changes
 	writeJSON(response, http.StatusOK, written(answer))
 }
 
@@ -147,9 +146,7 @@ const (
 // stays as it is and is counted apart, as does one made after the time. The
 // answer's undoTime, gone back to in turn, puts back what each held.
 func (api *API) restoreTo(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Time string `json:"time"`
-	}
+	var wanted versionRestoreWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -194,7 +191,7 @@ func (api *API) restoreTo(response http.ResponseWriter, request *http.Request, p
 		}
 		restored, locked, start = restored+back, locked+kept, end
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"restored": restored, "locked": locked, "undoTime": undo})
+	writeJSON(response, http.StatusOK, written(versionRestoredWire{Restored: restored, Locked: locked, UndoTime: undo}))
 }
 
 // rewind gives files the version each had at a time as their newest, in one

@@ -142,7 +142,8 @@ export function SignPage({ id }: { id: string }) {
             <Icon name="download" size={20} />
           </button>
         )}
-        {file && <Split primary label={t("menu.share")} icon={<Icon name="people" size={18} />} items={quick.items} moreLabel={t("preview.quickShare")} onClick={() => actions.share(file)} />}
+        {file && <Split primary label={t("menu.share")} icon={<Icon name="people" size={18} />} sign={<Icon name="share" size={20} />}
+          items={quick.items} moreLabel={t("preview.quickShare")} onClick={() => actions.share(file)} />}
       </div>
       <div className="pv-body">
         <div className="pv-stage" ref={stage}>

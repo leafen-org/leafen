@@ -398,11 +398,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 12px 8px;
+  margin: 0 8px 4px;
   padding: 0 8px;
-  height: 30px;
+  height: 28px;
+  box-sizing: border-box;
   border: 1px solid var(--m-line);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .m-dms-find input {
   flex: 1;
@@ -411,7 +412,7 @@
   outline: none;
   background: none;
   color: var(--m-text-bright);
-  font: 14px var(--m-font);
+  font: 13px var(--m-font);
 }
 .m-dms-find input::placeholder {
   color: var(--m-text-dim);
@@ -466,7 +467,19 @@
 .m-dms-preview {
   display: -webkit-box;
   overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   font-size: 14px;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+/* A pane that has taken the conversation's place (paneRoom.ts) stands over
+   it: the conversation keeps its place in its list for when it comes back. */
+.m-panel.m-pane-over > .m-view {
+  grid-area: 1 / 2;
+  visibility: hidden;
+}
+.m-panel.m-pane-over > .m-thread {
+  grid-area: 1 / 2;
 }

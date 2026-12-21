@@ -28,6 +28,12 @@ import (
 
 // Server is LiveKit's, inside this one.
 type Server struct {
+	// OnlyHere says whether this computer alone reaches the server: its
+	// media then come and go by this computer's own address, and no port is
+	// opened on its network — at which Windows asks whether to let the
+	// program through its firewall. Nil for a server others reach.
+	OnlyHere func() bool
+
 	mu      sync.Mutex
 	started *running
 	// asked is when someone was last given a place.
@@ -55,6 +61,10 @@ func (server *Server) Stop() {
 }
 
 type running struct {
+	// here says its media are at this computer's own address alone
+	// (OnlyHere), and media is the port of UDP they come and go by.
+	here  bool
+	media int
 	// over is closed as it stops before its rest (Stop).
 	over        chan struct{}
 	key, secret string
@@ -88,10 +98,15 @@ func random() string {
 	return hex.EncodeToString(raw)
 }
 
-// free is a port nobody listens at now, of TCP or UDP.
-func free(network string) (int, error) {
+// free is a port nobody listens at now, of TCP, or of UDP on every address
+// of this computer's, or its own alone (here).
+func free(network string, here bool) (int, error) {
 	if network == "udp" {
-		conn, err := net.ListenPacket("udp4", "0.0.0.0:0")
+		every := "0.0.0.0:0"
+		if here {
+			every = "127.0.0.1:0"
+		}
+		conn, err := net.ListenPacket("udp4", every)
 		if err != nil {
 			return 0, err
 		}
@@ -109,11 +124,24 @@ func free(network string) (int, error) {
 // again is how long after it failed to start it is tried once more.
 const again = time.Minute
 
-// ready starts LiveKit's server when it isn't.
+// Ready starts LiveKit's server when it isn't, before someone is let into a
+// huddle: its first start may take longer than the huddle waits for them.
+func (server *Server) Ready() { _, _ = server.ready() }
+
+// ready starts LiveKit's server when it isn't; anew, once no huddle goes on,
+// where others reach the server since it started for this computer alone.
 func (server *Server) ready() (*running, error) {
+	here := server.OnlyHere != nil && server.OnlyHere()
 	server.mu.Lock()
 	defer server.mu.Unlock()
 	server.asked = time.Now()
+	if run := server.started; run != nil && run.here && !here {
+		if empty, err := run.empty(); err == nil && empty {
+			server.started = nil
+			close(run.over)
+			run.stop()
+		}
+	}
 	if server.started != nil {
 		server.started.open()
 		return server.started, nil
@@ -121,7 +149,7 @@ func (server *Server) ready() (*running, error) {
 	if server.failed != nil && time.Since(server.failedAt) < again {
 		return nil, server.failed
 	}
-	started, err := start()
+	started, err := start(here)
 	if err != nil {
 		server.failed, server.failedAt = err, time.Now()
 		return nil, err
@@ -188,20 +216,28 @@ func (run *running) stop() {
 
 var countersOnce sync.Once
 
-func start() (*running, error) {
-	port, err := free("tcp")
+func start(here bool) (*running, error) {
+	port, err := free("tcp", true)
 	if err != nil {
 		return nil, err
 	}
-	udp, err := free("udp")
+	udp, err := free("udp", here)
 	if err != nil {
 		return nil, err
 	}
-	run := &running{key: "leafen", secret: random(), turnSecret: random(), over: make(chan struct{})}
+	run := &running{here: here, media: udp, key: "leafen", secret: random(), turnSecret: random(), over: make(chan struct{})}
 	// Its address is this computer's own, said beside those of its network:
 	// told none, it would ask servers on the internet what its address is.
+	// It is the IPv6 one, for LiveKit says it of each of its ports of that
+	// family too: told 127.0.0.1, it would say that of its port on the
+	// network as well, keep whichever came first by chance as it started,
+	// and answer nobody who comes by the door, where 127.0.0.1 is reached.
 	// Of TCP it opens no port of its own, whose number would be the same in
 	// every LiveKit: who can't reach the one for UDP comes by the door.
+	addresses := ""
+	if here {
+		addresses = `ips: { includes: ["127.0.0.1/32", "::1/128"] }`
+	}
 	conf, err := config.NewConfig(fmt.Sprintf(`
 port: %d
 bind_addresses: ["127.0.0.1"]
@@ -211,18 +247,19 @@ rtc:
   udp_port: %d
   tcp_port: 0
   use_external_ip: false
-  node_ip: 127.0.0.1
+  node_ip: "::1"
   advertise_internal_ip: true
   enable_loopback_candidate: true
   stun_servers: []
   allow_tcp_fallback: false
   congestion_control: { enabled: true, allow_pause: true }
+  %s
 room:
   auto_create: true
   empty_timeout: 60
   departure_timeout: 20
   max_participants: %d
-`, port, run.key, run.secret, udp, most), true, nil, nil)
+`, port, run.key, run.secret, udp, addresses, most), true, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +300,7 @@ room:
 		http.Error(response, "service_unavailable", http.StatusBadGateway)
 	}
 	run.rooms = livekit.NewRoomServiceProtobufClient(address.String(), &http.Client{Timeout: 10 * time.Second})
-	if err := run.openDoor(udp); err != nil {
+	if err := run.openDoor(); err != nil {
 		run.server.Stop(true)
 		return nil, err
 	}
@@ -380,11 +417,14 @@ func (server *Server) Handler(prefix string) http.Handler {
 
 // openDoor takes TURN's connections where the pages come in and relays them
 // to LiveKit's port of this computer, and nowhere else.
-func (run *running) openDoor(media int) error {
+func (run *running) openDoor() error {
 	door := &handed{conns: make(chan net.Conn), ended: make(chan struct{})}
-	relays, err := turn.NewServer(turn.ServerConfig{Realm: "leafen", AuthHandler: turn.LongTermTURNRESTAuthHandler(run.turnSecret, nil),
+	// Whoever came over IPv6 — by Tailscale's public address for one — is
+	// relayed to the same port, which is IPv4's, unless they ask otherwise:
+	// told nothing, the relay would open an IPv6 one for them, and can't.
+	relays, err := turn.NewServer(turn.ServerConfig{Realm: "leafen", AuthHandler: turn.LongTermTURNRESTAuthHandler(run.turnSecret, nil), StrictAddressFamily: true,
 		ListenerConfigs: []turn.ListenerConfig{{Listener: door, PermissionHandler: func(_ net.Addr, peer net.IP) bool { return peer.IsLoopback() },
-			RelayAddressGenerator: &toMedia{RelayAddressGeneratorStatic: turn.RelayAddressGeneratorStatic{RelayAddress: net.IPv4(127, 0, 0, 1), Address: "127.0.0.1"}, port: media}}}})
+			RelayAddressGenerator: &toMedia{RelayAddressGeneratorStatic: turn.RelayAddressGeneratorStatic{RelayAddress: net.IPv4(127, 0, 0, 1), Address: "127.0.0.1"}, port: run.media}}}})
 	if err != nil {
 		return err
 	}

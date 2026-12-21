@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -26,9 +25,14 @@ import (
 // the account here and one not paired the stand-in the content names. The
 // page's last version is then taken again from the page as imported: the
 // import made its documents anew, and the edits after the move go on from
-// them, while the versions before replay from the old checkpoints.
+// them, while the versions before replay from the old checkpoints. The file
+// is read as it comes (workspace_move_history_read.go) and its columns
+// renamed as they are read (renameJSON, crdt.RewriteUpdateV1To), so what a
+// line holds is what it keeps, whatever the server's memory.
 
 const (
+	// workspaceMoveHistoryLineBytes is the longest line the file may have;
+	// none of it is held but the columns it keeps.
 	workspaceMoveHistoryLineBytes = 512 << 20
 	workspaceMoveHistoryTurnLines = 2000
 	workspaceMoveHistoryTurnBytes = 64 << 20
@@ -141,10 +145,7 @@ func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload 
 		return workspaceImportStorageError(err)
 	}
 	defer file.Close()
-	if _, err := file.Seek(history.Offset, io.SeekStart); err != nil {
-		return workspaceImportStorageError(err)
-	}
-	reader := bufio.NewReaderSize(file, 1<<20)
+	lines := newWorkspaceMoveHistoryReader(file, history.Offset)
 	people := workspaceMoveHistoryPeopleOf(payload.People)
 	if len(history.Files) > 0 && !history.FilesDone {
 		r.publishWorkspaceMoveHistoryFiles(job, history)
@@ -161,9 +162,9 @@ func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload 
 			}
 		}
 		read := int64(0)
-		for lines := 0; lines < workspaceMoveHistoryTurnLines && read < workspaceMoveHistoryTurnBytes; lines++ {
-			line, err := readWorkspaceMoveHistoryLine(reader)
-			if errors.Is(err, io.EOF) && len(line) == 0 {
+		for count := 0; count < workspaceMoveHistoryTurnLines && read < workspaceMoveHistoryTurnBytes; count++ {
+			entry, length, err := lines.next()
+			if errors.Is(err, io.EOF) {
 				if history.Page != "" {
 					return workspaceImportInvalid("the moved workspace's history ends inside a page")
 				}
@@ -173,11 +174,7 @@ func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload 
 			if err != nil {
 				return err
 			}
-			read += int64(len(line))
-			entry := workspaceMoveHistoryLine{}
-			if json.Unmarshal(line, &entry) != nil {
-				return workspaceImportInvalid("a line of the moved workspace's history isn't one Leafen reads")
-			}
+			read += length
 			if err := takeWorkspaceMoveHistoryLine(txApp, current.WorkspaceID, history, people, entry); err != nil {
 				return err
 			}
@@ -198,27 +195,6 @@ func (r *durableJobRunner) applyWorkspaceMoveHistoryTurn(job storedJob, payload 
 		}).Execute()
 		return err
 	})
-}
-
-func readWorkspaceMoveHistoryLine(reader *bufio.Reader) ([]byte, error) {
-	var line []byte
-	for {
-		part, err := reader.ReadSlice('\n')
-		line = append(line, part...)
-		if len(line) > workspaceMoveHistoryLineBytes {
-			return nil, workspaceImportInvalid("a line of the moved workspace's history is too long")
-		}
-		if errors.Is(err, bufio.ErrBufferFull) {
-			continue
-		}
-		if err != nil {
-			if len(line) > 0 && errors.Is(err, io.EOF) {
-				return nil, workspaceImportInvalid("the moved workspace's history doesn't end with a line")
-			}
-			return line, err
-		}
-		return line, nil
-	}
 }
 
 func workspaceMoveHistoryDigest(path string) (string, int64, error) {
@@ -288,7 +264,7 @@ func takeWorkspaceMoveHistoryLine(app core.App, workspaceID string, history *wor
 		}).Execute()
 		return err
 	case entry.Checkpoint != nil:
-		return takeWorkspaceMoveHistoryCheckpoint(app, workspaceID, page, people, *entry.Checkpoint)
+		return takeWorkspaceMoveHistoryCheckpoint(app, workspaceID, page, people, entry.Checkpoint)
 	case entry.BlockSpan != nil:
 		row := entry.BlockSpan
 		content, err := people.json([]byte(row.Content))
@@ -323,26 +299,38 @@ func takeWorkspaceMoveHistoryLine(app core.App, workspaceID string, history *wor
 	return workspaceImportInvalid("a line of the moved workspace's history holds nothing Leafen keeps")
 }
 
+// takeWorkspaceMoveHistoryCheckpoint puts a checkpoint in, its columns
+// renamed one at a time, each as it was kept let go once it is renamed.
 func takeWorkspaceMoveHistoryCheckpoint(app core.App, workspaceID, page string, people workspaceMoveHistoryPeople,
-	row workspaceMoveHistoryCheckpoint) error {
+	row *workspaceMoveHistoryCheckpoint) error {
 	invalid := workspaceImportInvalid("a checkpoint of the moved workspace's history doesn't read")
-	pageJSON, err := people.storedText(row.PageJSON)
+	text := func(column *[]byte) (any, error) {
+		renamed, err := people.storedText(*column)
+		*column = nil
+		return renamed, err
+	}
+	state := func(column *[]byte) ([]byte, error) {
+		renamed, err := people.storedYgo(*column)
+		*column = nil
+		return renamed, err
+	}
+	pageJSON, err := text(&row.PageJSON)
 	if err != nil {
 		return invalid
 	}
-	blocksJSON, err := people.storedText(row.BlocksJSON)
+	blocksJSON, err := text(&row.BlocksJSON)
 	if err != nil {
 		return invalid
 	}
-	databasesJSON, err := people.storedText(row.DatabasesJSON)
+	databasesJSON, err := text(&row.DatabasesJSON)
 	if err != nil {
 		return invalid
 	}
-	structural, err := people.stored(row.StructuralState, people.ygo)
+	structural, err := state(&row.StructuralState)
 	if err != nil {
 		return invalid
 	}
-	collaboration, err := people.stored(row.CollaborationState, people.ygo)
+	collaboration, err := state(&row.CollaborationState)
 	if err != nil {
 		return invalid
 	}

@@ -17,18 +17,23 @@ import (
 // back; and moving one to another organizational unit, as Cloud Identity
 // moves a shared drive's membership.
 
+// Where the console lists the organization's shared drives, brings a
+// deleted one back and moves one to another unit, as the agent's tools ask
+// for them.
+const (
+	AdminDrivesPath       = adminDrivesListPath
+	AdminDriveRestorePath = adminDrivesRestorePath
+	MembershipMovePath    = orgUnitsMembershipsMovePath
+)
+
 // driveKept is how long a deleted shared drive waits to be brought back.
 const driveKept = 25 * 24 * time.Hour
 
-const (
-	adminDrivesPath = "/drive/admin/leafen/v1/sharedDrives"
-	unitsRoot       = "/drive/v1/orgUnits/"
-)
-
 func (api *API) adminDriveRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+adminDrivesPath, api.admin(api.listAdminDrives))
-	handle("POST "+adminDrivesPath+"/{driveId}", api.admin(api.restoreDrive))
-	handle("POST "+unitsRoot+"{unit}/memberships/{membership}", api.admin(api.moveMembership))
+	handle(adminDrivesListHTTPMethod+" "+adminDrivesListPath, api.admin(api.listAdminDrives))
+	// A custom method's segment is matched whole: …/{driveId}:restore is …/{driveId}.
+	handle(adminDrivesRestoreHTTPMethod+" "+strings.TrimSuffix(adminDrivesRestorePath, ":restore"), api.admin(api.restoreDrive))
+	handle(orgUnitsMembershipsMoveHTTPMethod+" "+strings.TrimSuffix(orgUnitsMembershipsMovePath, ":move"), api.admin(api.moveMembership))
 }
 
 // listAdminDrives answers the console's table of shared drives: all of them,
@@ -80,7 +85,7 @@ func (api *API) listAdminDrives(response http.ResponseWriter, request *http.Requ
 		all = append(all, r)
 	}
 	rows.Close()
-	drives := []map[string]any{}
+	drives := []adminSharedDriveWire{}
 	for _, r := range all {
 		// In no unit, or in one that isn't there, is in the top one.
 		unit, found := units.Get(r.unit)
@@ -91,21 +96,19 @@ func (api *API) listAdminDrives(response http.ResponseWriter, request *http.Requ
 		if r.deleted != "" {
 			status = "DELETED"
 		}
-		entry := map[string]any{"id": r.id, "name": r.name, "orgUnitId": unit.ID, "orgUnitPath": unit.Path, "status": status,
-			"createdTime": r.created, "createdBy": r.creator, "usageBytes": r.usage, "itemCount": r.items}
-		if r.deleted != "" {
-			entry["deletedTime"] = r.deleted
-		}
+		entry := adminSharedDriveWire{ID: r.id, Name: r.name, OrgUnitID: unit.ID, OrgUnitPath: unit.Path, Status: status,
+			CreatedTime: r.created, CreatedBy: r.creator, UsageBytes: r.usage, ItemCount: r.items, DeletedTime: r.deleted}
 		// Its unit's, as limitFor has it for one drive.
 		if values, err := api.directory.Setting(ctx, r.unit, driveStorageLimit); err != nil {
 			writeBackendError(response)
 			return
 		} else if values.Flag("limitEnabled") {
-			entry["limitBytes"] = int64(values.Number("limitBytes"))
+			limit := int64(values.Number("limitBytes"))
+			entry.LimitBytes = &limit
 		}
 		drives = append(drives, entry)
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"sharedDrives": drives})
+	writeJSON(response, http.StatusOK, written(adminSharedDriveListWire{SharedDrives: drives}))
 }
 
 // restoreDrive brings back a shared drive deleted in the last 25 days
@@ -131,7 +134,7 @@ func (api *API) restoreDrive(response http.ResponseWriter, request *http.Request
 	}
 	_, _ = db.ExecContext(ctx, `INSERT INTO changes (change_type, drive_id, removed, time) VALUES ('drive', ?, 0, ?)`, id, Now())
 	api.tellLog(ctx, "RESTORE_SHARED_DRIVE", "SHARED_DRIVE_ID", id, "SHARED_DRIVE_NAME", api.driveName(ctx, id))
-	writeJSON(response, http.StatusOK, map[string]any{"id": id, "status": "ACTIVE"})
+	writeJSON(response, http.StatusOK, written(adminSharedDriveRestoredWire{ID: id, Status: "ACTIVE"}))
 }
 
 // moveMembership moves a shared drive to another unit:
@@ -143,9 +146,7 @@ func (api *API) moveMembership(response http.ResponseWriter, request *http.Reque
 		writeError(response, http.StatusNotFound, "notFound", "Only a shared drive's membership moves here.")
 		return
 	}
-	var wanted struct {
-		DestinationOrgUnit string `json:"destinationOrgUnit"`
-	}
+	var wanted membershipMoveWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -174,8 +175,8 @@ func (api *API) moveMembership(response http.ResponseWriter, request *http.Reque
 	}
 	api.tellLog(ctx, "MOVE_SHARED_DRIVE_TO_ORG_UNIT", "SHARED_DRIVE_ID", id, "SHARED_DRIVE_NAME", api.driveName(ctx, id),
 		"ORG_UNIT_NAME", api.unitPath(ctx, was), "NEW_VALUE", api.unitPath(ctx, unit))
-	writeJSON(response, http.StatusOK, map[string]any{"done": true, "response": map[string]any{
-		"name": "orgUnits/" + unit + "/memberships/shared_drive;" + id, "type": "SHARED_DRIVE", "memberId": id}})
+	writeJSON(response, http.StatusOK, written(membershipMoveOperationWire{Done: true, Response: orgMembershipWire{
+		Name: "orgUnits/" + unit + "/memberships/shared_drive;" + id, Type: "SHARED_DRIVE", MemberID: id}}))
 }
 
 // movableToUnit refuses a move of a shared drive that couldn't be made: a

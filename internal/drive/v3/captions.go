@@ -27,34 +27,24 @@ const captionLimit = 1 << 20
 const captionTitleLimit = 100
 
 func (api *API) captionRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("POST "+Root+"files/{fileId}/captions", api.createCaption)
-	handle("PATCH "+Root+"files/{fileId}/captions/{captionId}", api.updateCaption)
-	handle("DELETE "+Root+"files/{fileId}/captions/{captionId}", api.deleteCaption)
-}
-
-type captionInput struct {
-	Language *string `json:"language"`
-	Name     *string `json:"name"`
-	// Whether viewers' players show it, as the original's "Enabled".
-	Enabled *bool `json:"enabled"`
-	// The track's file: one in the drive the person may take, or its text with its name.
-	SourceFileID string  `json:"sourceFileId"`
-	Content      *string `json:"content"`
-	FileName     string  `json:"fileName"`
+	handle(captionsCreateHTTPMethod+" "+captionsCreatePath, api.createCaption)
+	handle(captionsUpdateHTTPMethod+" "+captionsUpdatePath, api.updateCaption)
+	handle(captionsDeleteHTTPMethod+" "+captionsDeletePath, api.deleteCaption)
 }
 
 // captionSelect reads tracks (c) with whose they are, in one read.
 const captionSelect = `SELECT c.id, c.language, c.name, c.file_name, c.format, c.enabled, c.author_id, c.created_time, c.modified_time,
 	COALESCE(m.display_name, ''), COALESCE(m.email_address, '') FROM caption_tracks c LEFT JOIN members m ON m.user_id = c.author_id`
 
-func captionResource(person member, row scanner) (map[string]any, error) {
+func captionResource(person member, row scanner) (captionWire, error) {
 	var id, language, name, fileName, format, author, created, modified, authorName, authorEmail string
 	var enabled bool
 	if err := row.Scan(&id, &language, &name, &fileName, &format, &enabled, &author, &created, &modified, &authorName, &authorEmail); err != nil {
-		return nil, err
+		return captionWire{}, err
 	}
-	return map[string]any{"kind": "drive#caption", "id": id, "language": language, "name": name, "fileName": fileName,
-		"format": format, "enabled": enabled, "author": authorNamed(person, author, authorName, authorEmail), "createdTime": created, "modifiedTime": modified}, nil
+	whose := user(author, authorName, authorEmail, person)
+	return captionWire{Kind: "drive#caption", ID: id, Language: language, Name: name, FileName: &fileName, Format: &format, Enabled: enabled,
+		Author: &whose, CreatedTime: &created, ModifiedTime: &modified}, nil
 }
 
 // film finds a film for a person who may do what wanted asks with it.
@@ -79,7 +69,7 @@ func (api *API) listCaptions(response http.ResponseWriter, request *http.Request
 		return
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []captionWire{}
 	for rows.Next() {
 		caption, err := captionResource(person, rows)
 		if err != nil {
@@ -92,7 +82,7 @@ func (api *API) listCaptions(response http.ResponseWriter, request *http.Request
 		writeBackendError(response)
 		return
 	}
-	writeFields(response, fieldsOr(request, "*"), map[string]any{"kind": "drive#captionList", "captions": list})
+	writeFields(response, fieldsOr(request, "*"), captionListWire{Kind: "drive#captionList", Captions: list})
 }
 
 // getCaption answers a track, or with alt=media its file: as it was given, or
@@ -144,7 +134,7 @@ func (api *API) createCaption(response http.ResponseWriter, request *http.Reques
 	if !ok {
 		return
 	}
-	var wanted captionInput
+	var wanted captionChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -187,7 +177,7 @@ func (api *API) updateCaption(response http.ResponseWriter, request *http.Reques
 		id, item.ID).Scan(&language, &name)) {
 		return
 	}
-	var wanted captionInput
+	var wanted captionChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -236,7 +226,7 @@ func (api *API) deleteCaption(response http.ResponseWriter, request *http.Reques
 var captionLanguage = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
 // captionWords reads a track's language and title over what it had, or answers what is wrong with them.
-func captionWords(response http.ResponseWriter, wanted captionInput, language, name string) (string, string, bool) {
+func captionWords(response http.ResponseWriter, wanted captionChangeWire, language, name string) (string, string, bool) {
 	if wanted.Language != nil {
 		language = strings.TrimSpace(*wanted.Language)
 		if !captionLanguage.MatchString(language) {
@@ -256,7 +246,7 @@ func captionWords(response http.ResponseWriter, wanted captionInput, language, n
 
 // captionFile reads the track's file the person gave, if they gave one: its
 // name, its format and its text; or answers why it can't be one.
-func (api *API) captionFile(response http.ResponseWriter, request *http.Request, person member, wanted captionInput) (string, string, string, bool) {
+func (api *API) captionFile(response http.ResponseWriter, request *http.Request, person member, wanted captionChangeWire) (string, string, string, bool) {
 	text, fileName := "", wanted.FileName
 	switch {
 	case wanted.SourceFileID != "" && wanted.Content != nil:

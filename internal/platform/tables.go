@@ -248,13 +248,12 @@ func (service *Service) place(ctx context.Context, app *installed, userID, organ
 		[]string{userID})
 }
 
-// offIn says an organization turned the app off; an answer not read counts as off.
-func (service *Service) offIn(ctx context.Context, app *installed, organizationID string) bool {
+// offIn says an organization turned the app off.
+func (service *Service) offIn(ctx context.Context, app *installed, organizationID string) (bool, error) {
 	if service.checks.AppTables.Off == nil {
-		return true
+		return true, nil
 	}
-	off, err := service.checks.AppTables.Off(ctx, actorID(app.manifest.ID), organizationID)
-	return err != nil || off
+	return service.checks.AppTables.Off(ctx, actorID(app.manifest.ID), organizationID)
 }
 
 // placeOnOpen makes the app's places for a person who opened it, in each of
@@ -303,7 +302,7 @@ func (service *Service) callAsApp(ctx context.Context, app *installed, person ac
 		if _, err := service.place(ctx, app, person.UserID, organizationID); err != nil {
 			return account.AppAnswer{}, err
 		}
-	} else if service.offIn(ctx, app, organizationID) {
+	} else if off, err := service.offIn(ctx, app, organizationID); err != nil || off {
 		return account.AppAnswer{}, errOrganizationOff
 	}
 	request.For = made
@@ -314,44 +313,83 @@ func (service *Service) callAsApp(ctx context.Context, app *installed, person ac
 	return answer, err
 }
 
-// watchTables has the pages hand the app the changes its events ask for,
-// from now on, in place of what it heard before: stop ends it.
-func (service *Service) watchTables(app *installed) {
-	if stop, held := service.tableWatches.LoadAndDelete(app.manifest.ID); held {
-		stop.(func())()
-	}
-	if len(app.manifest.Events) == 0 || service.checks.AppTables.Watch == nil {
+// watchTables has the pages hand an app the changes its events ask for while
+// it runs, in place of what it heard before: as it is installed or updated,
+// stopped or turned on again, and as the server starts. It goes by how the
+// app stands as it looks, one look at a time, so calls that come together
+// leave what it hears as the app stands last. A stopped app hears no change
+// made meanwhile, and what waited for it waits on until it is on again.
+func (service *Service) watchTables(slug string) {
+	service.watching.Lock()
+	defer service.watching.Unlock()
+	app, held := service.app(slug)
+	if !held {
+		// Removed: what it heard ends with it (stopTables).
 		return
 	}
-	appID, slug := app.manifest.ID, app.manifest.Slug
+	appID := app.manifest.ID
+	if !app.runs() || len(app.manifest.Events) == 0 || service.checks.AppTables.Watch == nil {
+		service.unwatch(appID)
+		return
+	}
 	stop := service.checks.AppTables.Watch(actorID(appID), app.manifest.eventRules(), func(ctx context.Context, event account.AppEvent) error {
-		return service.deliver(ctx, slug, event)
+		return service.handed(ctx, slug, event)
 	})
 	service.tableWatches.Store(appID, stop)
 }
 
-// stopTables ends what the app hears of its places.
+// stopTables ends what an app removed hears of its places.
 func (service *Service) stopTables(appID string) {
+	service.watching.Lock()
+	defer service.watching.Unlock()
+	service.unwatch(appID)
+}
+
+// unwatch ends what an app hears, with service.watching held.
+func (service *Service) unwatch(appID string) {
 	if stop, held := service.tableWatches.LoadAndDelete(appID); held {
 		stop.(func())()
 	}
 }
 
 // deliver runs an event's action as the app itself — the one door of the
-// changes the pages hand: an organization that turned the app off, an app
-// stopped or no longer the one installed hears nothing.
+// changes the pages hand: an app no longer installed, or turned off in the
+// organization, also as the event waited for its place, hears nothing. One
+// the app, or the engine, was too busy for, whose app was stopped meanwhile,
+// or whose organization couldn't be read, is the pages' to hand again:
+// nothing ran.
 func (service *Service) deliver(ctx context.Context, slug string, event account.AppEvent) error {
 	app, held := service.app(slug)
-	if !held || !app.runs() || service.offIn(ctx, app, event.OrganizationID) {
+	if !held {
 		return nil
 	}
 	index := slices.IndexFunc(app.manifest.Events, func(each eventPart) bool { return each.Key == event.Rule })
 	if index < 0 {
 		return nil
 	}
-	_, err := service.perform(ctx, performance{app: app, person: account.Identity{}, action: app.manifest.Events[index].Action,
-		told: map[string]any{"event": map[string]any{"rule": event.Rule, "organization": event.OrganizationID, "change": event.Change,
-			"at": event.At.UTC().Format(time.RFC3339)}}})
+	hears := func(ctx context.Context, app *installed) error {
+		off, err := service.offIn(ctx, app, event.OrganizationID)
+		switch {
+		case err != nil:
+			return fmt.Errorf("%w: %w", account.ErrAppNotRun, err)
+		case off:
+			return errOrganizationOff
+		}
+		return nil
+	}
+	err := hears(ctx, app)
+	if err == nil {
+		_, err = service.perform(ctx, performance{app: app, person: account.Identity{}, action: app.manifest.Events[index].Action,
+			told: map[string]any{"event": map[string]any{"rule": event.Rule, "organization": event.OrganizationID, "change": event.Change,
+				"at": event.At.UTC().Format(time.RFC3339)}}, stands: hears})
+	}
+	stopped := appPaused{}
+	switch {
+	case errors.Is(err, errAppGone), errors.Is(err, errOrganizationOff):
+		return nil
+	case tooBusy(err), errors.As(err, &stopped):
+		return fmt.Errorf("%w: %w", account.ErrAppNotRun, err)
+	}
 	return err
 }
 
@@ -374,7 +412,7 @@ func (service *Service) keepMembers(ctx context.Context, apps ...*installed) {
 // places' members hourly, while platform.db is open.
 func (service *Service) startTables(ctx *datafiles.Opening) {
 	for _, app := range service.installedApps() {
-		service.watchTables(app)
+		service.watchTables(app.manifest.Slug)
 	}
 	ctx.Go("the apps' places", func() {
 		service.guardedLoop("the apps' places", func() {

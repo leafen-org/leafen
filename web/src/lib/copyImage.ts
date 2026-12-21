@@ -1,7 +1,7 @@
 import { i18next } from "@/i18n";
-import { loadSession } from "@/lib/authSessionStore";
+import { pictureShownAt } from "@/lib/outsidePictures";
 import { appToastStack } from "@/lib/productToast";
-import { isActiveServerOrigin, serverOrigin } from "@/lib/serverOrigin";
+import { serverOrigin } from "@/lib/serverOrigin";
 import { copyImage } from "../../../shared-web/src/copyImage";
 
 // The one way the screens put a picture on the clipboard — an image block's
@@ -19,28 +19,20 @@ import { copyImage } from "../../../shared-web/src/copyImage";
 export { copyImage };
 
 /**
- * The picture at an address, as PNG. A refused read is tried once more past
- * the cache: WebKit can answer from the copy an image on the page loaded
- * without asking the server's leave. A site that gives no leave to read its
- * pictures (CORS) is read through this server (outside_image_route.go).
+ * The picture at an address, as PNG: another site's from where the server
+ * shows it (lib/outsidePictures.ts), which any page of the server may read. A
+ * refused read is tried once more past the cache: WebKit can answer from the
+ * copy an image on the page loaded without asking the server's leave.
  */
 export async function imagePng(address: string | Promise<string>): Promise<Blob> {
   const given = await address;
-  if (!given) throw new Error("No picture to copy");
-  const url = new URL(given, serverOrigin()).href;
-  const response = await fetch(url).catch(() => fetch(url, { cache: "no-store" })).catch(() => outsidePicture(url));
+  const shown = given && await pictureShownAt(new URL(given, serverOrigin()).href);
+  if (!shown) throw new Error("No picture to copy");
+  const url = new URL(shown, serverOrigin()).href;
+  const response = await fetch(url).catch(() => fetch(url, { cache: "no-store" }));
   if (!response.ok) throw new Error(`The picture was not read (${response.status})`);
   const blob = await response.blob();
   return blob.type === "image/png" ? blob : await drawnAsPng(blob);
-}
-
-// Another site's picture as this server reads it for the person signed in
-// here; one on the server itself, at any of its addresses, is not another's.
-async function outsidePicture(url: string): Promise<Response> {
-  const session = loadSession(), address = new URL(url);
-  if (!session || isActiveServerOrigin(address.origin) || !/^https?:$/u.test(address.protocol)) throw new Error("The picture was not read");
-  const { requestBinaryResponse } = await import("@/apiTransport");
-  return requestBinaryResponse(`/outside-image?url=${encodeURIComponent(address.href)}`, session);
 }
 
 /** Any picture the page can draw, as PNG. */

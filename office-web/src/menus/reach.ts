@@ -70,8 +70,8 @@ export async function reachOf(menus: Menu[], tools: Tool[]): Promise<Reach> {
         pick: (_kind, then) => void Promise.resolve().then(() => then({ kind: "person", name: "Ada", url: "mailto:ada@example.test" })).catch(() => undefined),
         dropdown: (then) => void Promise.resolve().then(() => then(["One"])).catch(() => undefined),
         panel: (which) => {
-          const runs = { variables: ["file.properties", "insert.field", "fields.setCode"], extract: ["cell.set"], questions: [], templates: [], columnStats: [],
-            cleanup: ["range.setValues", "data.removeDuplicates"], themeColours: ["design.colors"], linkedObjects: [], prebuilt: [] }[which];
+          const runs = { variables: ["file.properties", "insert.field", "references.updateFields"], extract: ["cell.set"], questions: [], templates: [], columnStats: [],
+            cleanup: ["range.setValues", "home.deleteRows"], themeColours: ["design.colors"], linkedObjects: [], prebuilt: [] }[which];
           for (const command of runs) note(command, place);
         },
         // A presentation's Edit guides window moves, takes away and adds guides (GuidesWindow.tsx).

@@ -3,9 +3,9 @@
 // until when it works —, each turned off, or all at once.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { Confirm } from "../Confirm";
-import { whyWords } from "../FailedLine";
 import { useLive } from "../liveBus";
 import { ReadEnd } from "../ReadEnd";
 import { Avatar } from "../ui";
@@ -14,7 +14,7 @@ import type { AdminShared } from "./AdminPage";
 
 type Link = { id: string; code?: string; created_by?: string; date_created: number; date_expires: number; uses: number; is_expired: boolean };
 
-export function InviteLinks({ t, language, names, say }: AdminShared) {
+export function InviteLinks({ t, language, names }: AdminShared) {
   const [ending, setEnding] = useState(false);
   const read = useRead<Link>("invite-links", async () => {
     const answer = await callMethod("users.invites.links");
@@ -30,7 +30,7 @@ export function InviteLinks({ t, language, names, say }: AdminShared) {
   const off = async (links: Link[]) => {
     for (const one of links) {
       const answer = await callMethod("users.invites.revoke", { invite_id: one.id });
-      if (!answer.ok) say(whyWords(t, answer.error));
+      if (!answer.ok) sayWhy(answer.error);
     }
     read.reload();
   };
@@ -64,7 +64,7 @@ export function InviteLinks({ t, language, names, say }: AdminShared) {
             })}
           </tbody>
         </table>
-        <ReadEnd t={t} read={read} />
+        <ReadEnd t={t} read={read} words={t("inviteLinksFailed")} />
         {read.known && read.items.length === 0 && <p className="m-empty">{t("adminNoLinks")}</p>}
       </div>
       {ending && (

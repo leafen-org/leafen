@@ -102,15 +102,22 @@ func roomText(srv *ygws.Server, room string) string {
 	return doc.GetText("t").ToString()
 }
 
-// settle has the server answer a query for the room's awareness, which it
-// does only after every frame conn sent before.
+// settle has the server answer a ping, which it does only after every frame
+// conn sent before, and passes over what comes ahead of the answer.
 func settle(t *testing.T, conn *gws.Conn) {
 	t.Helper()
-	enc := encoding.NewEncoder()
-	enc.WriteVarUint(3) // msgQueryAwareness
-	require.NoError(t, conn.WriteMessage(gws.BinaryMessage, enc.Bytes()))
-	outer, _ := readOne(t, conn, 2*time.Second)
-	require.Equal(t, uint64(1), outer, "the awareness answer")
+	require.NoError(t, conn.WriteMessage(gws.BinaryMessage, encoding.EncodeBytes(func(enc *encoding.Encoder) {
+		enc.WriteVarUint(tagPing)
+	})))
+	for {
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, data, err := conn.ReadMessage()
+		_ = conn.SetReadDeadline(time.Time{})
+		require.NoError(t, err)
+		if tag, err := encoding.NewDecoder(data).ReadVarUint(); err == nil && tag == tagPong {
+			return
+		}
+	}
 }
 
 // readFrame reads one raw frame: its tag and the VarString after it.

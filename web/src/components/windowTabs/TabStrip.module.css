@@ -1,0 +1,453 @@
+/* The row of tabs across the top of the app's window (TabStrip.tsx). The tab
+   shown has the ground the page under it has along its top, and goes on into
+   it; the row's own keeps apart from that one (lib/windowTabs/grounds.ts sets
+   both), and each has the words that are read on it. */
+
+.strip {
+  --strip-ground: #cdccc3;
+  --strip-words: #3f463f;
+  --tab-ground: var(--bg-app);
+  --tab-words: #1f2420;
+  --strip-mark: #4c8a5b;
+  --strip-press: rgba(31, 36, 32, 0.07);
+  --strip-saving: #c98a1b;
+  /* The window's own buttons: their room at the row's start on a Mac, at its end elsewhere. */
+  --strip-buttons: 78px;
+  /* How far the shown tab's feet reach out into the row on either side, and how round they are. */
+  --tab-foot: 12px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 41px;
+  /* At its start, room for home's foot whole, with no window's buttons there or in full screen. */
+  padding-inline: var(--tab-foot) 8px;
+  background: var(--strip-ground);
+  color: var(--strip-words);
+  font-size: 13px;
+  user-select: none;
+  /* The window moves by what of the row no tab or button takes. */
+  --wails-draggable: drag;
+  /* On Windows as a title bar is: pressed twice it fills the screen, pressed right it has the window's menu. */
+  app-region: drag;
+}
+
+.strip[data-ground="dark"] {
+  --strip-words: #d2cfc9;
+  --strip-mark: #6fb583;
+  --strip-press: rgba(255, 255, 255, 0.09);
+}
+
+.strip[data-page="dark"] {
+  --tab-words: #f0efed;
+}
+
+.strip[data-buttons="start"] {
+  padding-inline-start: max(var(--tab-foot), var(--strip-buttons));
+}
+
+.strip[data-buttons="end"] {
+  --strip-buttons: 138px;
+  padding-inline-end: max(8px, var(--strip-buttons));
+}
+
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  /* Room at either end for the shown tab's feet, which the row would cut off, and as much again outside it, so the tabs
+     stand where they would; the tab shown is kept in sight with its feet. The row itself takes no press there from home
+     and the buttons beside it: only those feet do. */
+  margin-inline: calc(-1 * var(--tab-foot));
+  padding-inline: var(--tab-foot);
+  scroll-padding-inline: var(--tab-foot);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+
+.row > * {
+  pointer-events: auto;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+/* A tab: as wide as a name takes up to here; as more come they narrow
+   together, then are their icons alone, then go past the row's end. */
+.tab {
+  container: tab / inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* Its width, not its flex basis: what it holds counts for nothing in the
+     row's own width (it is a size container), so the basis alone left the
+     row as narrow as its narrowest tabs. */
+  flex: 0 1 auto;
+  width: 168px;
+  gap: 7px;
+  box-sizing: border-box;
+  min-width: 35px;
+  height: 34px;
+  padding-inline: 9px 6px;
+  border-radius: 10px 10px 0 0;
+  outline: none;
+  cursor: default;
+  --wails-draggable: no-drag;
+  app-region: no-drag;
+}
+
+/* The way home, before every tab: an icon alone, which no tab stands before
+   and the row never takes out of sight. It and the buttons after the tabs
+   stand over the room the row keeps at its ends for the shown tab's feet:
+   what of the other tabs goes past there as the row scrolls is under them,
+   and their presses are theirs. The tab shown stands over them all. */
+.home,
+.tool {
+  position: relative;
+  z-index: 1;
+  background: var(--strip-ground);
+}
+
+.home {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 38px;
+  height: 34px;
+  border-radius: 10px 10px 0 0;
+  outline: none;
+  cursor: default;
+  --wails-draggable: no-drag;
+  app-region: no-drag;
+}
+
+.home svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tab:hover {
+  background: var(--strip-press);
+}
+
+.home:hover {
+  background: linear-gradient(var(--strip-press), var(--strip-press)) var(--strip-ground);
+}
+
+:is(.tab, .home)[data-shown] {
+  z-index: 2;
+  background: var(--tab-ground);
+  color: var(--tab-words);
+}
+
+/* Its feet: at its foot it bends out into the row on either side, round, so that it and the page under it are one. Each
+   is its square less a quarter circle about the square's far top corner, in the tab's ground, cut by a path so that a
+   press takes the same shape: pressed, a foot is the tab, and moves no window. It lies over the tabs beside it. The
+   paths' 12 is --tab-foot. */
+:is(.tab, .home)[data-shown]::before,
+:is(.tab, .home)[data-shown]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  width: var(--tab-foot);
+  height: var(--tab-foot);
+  background: var(--tab-ground);
+  --wails-draggable: no-drag;
+  app-region: no-drag;
+}
+
+:is(.tab, .home)[data-shown]::before {
+  inset-inline-end: 100%;
+}
+
+:is(.tab, .home)[data-shown]::after {
+  inset-inline-start: 100%;
+}
+
+:is(.tab, .home)[data-shown]::before,
+:is(.tab, .home)[data-shown]:dir(rtl)::after {
+  clip-path: path("M12 0V12H0A12 12 0 0 0 12 0Z");
+}
+
+:is(.tab, .home)[data-shown]::after,
+:is(.tab, .home)[data-shown]:dir(rtl)::before {
+  clip-path: path("M0 0V12H12A12 12 0 0 1 0 0Z");
+}
+
+.tab[data-shown] {
+  flex-shrink: 0.35;
+  min-width: 112px;
+  font-weight: 600;
+}
+
+.tab[data-pinned] {
+  flex: none;
+  justify-content: center;
+  width: 38px;
+  min-width: 38px;
+  padding-inline: 0;
+}
+
+:is(.tab, .home):focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.tab[data-resting] > * {
+  opacity: 0.5;
+}
+
+.tab[data-resting] .icon {
+  filter: grayscale(1);
+}
+
+/* A size its app keeps it at, twice which is another: no line of it falls
+   between two pixels (desktop/window_tab_hears.go picks the picture). */
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What the page says of itself. */
+.unread {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  background: var(--danger-fill);
+  color: var(--danger-fill-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.saving {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px;
+  border-radius: 50%;
+  background: var(--strip-saving);
+}
+
+.call {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--strip-mark);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.callDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tab[data-pinned] :is(.unread, .saving, .call) {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 1px;
+}
+
+.tab[data-pinned] .unread {
+  min-width: 15px;
+  height: 15px;
+  padding-inline: 4px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.tab[data-pinned] .call {
+  font-size: 0;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  visibility: hidden;
+}
+
+.close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tab[data-shown] .close,
+.tab:hover .close {
+  visibility: visible;
+}
+
+.close:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  opacity: 1;
+}
+
+/* Narrow: the way to close it goes first, then its name; its icon stays. */
+@container tab (max-width: 84px) {
+  .close {
+    display: none;
+  }
+}
+
+@container tab (max-width: 58px) {
+  .name {
+    display: none;
+  }
+
+  /* On the icon's corner, however wide the tab still is. */
+  .unread,
+  .saving,
+  .call {
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-start: 19px;
+  }
+
+  /* The call's time has no room here: its dot alone says it goes on. */
+  .call {
+    font-size: 0;
+  }
+}
+
+.tool {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 27px;
+  height: 27px;
+  margin-block-end: 4px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  font: inherit;
+  --wails-draggable: no-drag;
+  app-region: no-drag;
+}
+
+.tool svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tool:hover,
+.tool[aria-expanded="true"] {
+  background: linear-gradient(var(--strip-press), var(--strip-press)) var(--strip-ground);
+}
+
+.tool:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.many {
+  font-variant-numeric: tabular-nums;
+}
+
+.room {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 12px;
+  align-self: stretch;
+}
+
+.offline {
+  min-width: 0;
+  padding-inline: 10px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A drag: the room the others make where the tab would land, and the tab
+   itself under the pointer. */
+.gap {
+  flex: none;
+  box-sizing: border-box;
+  width: 120px;
+  height: 31px;
+  border: 2px dashed var(--strip-mark);
+  border-block-end: 0;
+  border-radius: 8px 8px 0 0;
+  background: color-mix(in srgb, var(--strip-mark) 13%, transparent);
+  animation: gap-opens 110ms ease-out;
+}
+
+.gap[data-pinned] {
+  width: 38px;
+}
+
+@keyframes gap-opens {
+  from {
+    width: 0;
+  }
+}
+
+.ghost {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  height: 33px;
+  padding-inline: 9px;
+  border: 1.5px solid var(--strip-mark);
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  color: var(--text-default);
+  font-weight: 600;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gap {
+    animation: none;
+  }
+}

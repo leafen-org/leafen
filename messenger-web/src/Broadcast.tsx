@@ -1,9 +1,11 @@
 // A reply also sent to its conversation, as Slack's. In the conversation it
 // stands under its sender's name with a line naming the thread it answers:
 // the start of the thread's first message, pressed, the thread — or, the
-// first message not at hand (or not words), "replied to a thread" with the
-// thread a link. In the thread, a link under it goes to where it stands in
-// the conversation.
+// first message not at hand (or not words, or of a person the reader hid),
+// "replied to a thread" with the thread a link. In the thread, a line over it — Slack's #+ mark where its
+// sender's picture stands — goes to where it stands in the conversation.
+import * as I from "./icons";
+import { useCovered } from "./hidePeople";
 import { broadcast } from "./liveBus";
 import "./broadcast.css";
 import type { ShownMessage } from "./Message";
@@ -13,7 +15,8 @@ import type { Words } from "./words";
 /** The line over a reply also sent to the conversation, in the conversation. */
 export function RepliedTo(props: { t: Words; root?: ShownMessage; names: Record<string, string>; me: string; onOpen?: () => void }) {
   const { t, root, onOpen } = props;
-  const words = root && root.subtype !== "tombstone" && !root.hidden ? root.text.trim() : "";
+  const covered = useCovered(props.me);
+  const words = root && root.subtype !== "tombstone" && !root.hidden && !covered(root.user) ? root.text.trim() : "";
   if (!words) {
     const [before, after = ""] = t("repliedToShort").split("{link}");
     return (
@@ -34,14 +37,15 @@ export function RepliedTo(props: { t: Words; root?: ShownMessage; names: Record<
   );
 }
 
-/** The link under a reply also sent, in its thread: where it stands in the
+/** The line over a reply also sent, in its thread: where it stands in the
  * conversation (a channel, a group, a person). */
 export function AlsoSent(props: { t: Words; channel: string; ts: string; kind: "channel" | "dm" | "group" }) {
   const { t } = props;
   const words = t(props.kind === "dm" ? "alsoSentDm" : props.kind === "group" ? "alsoSentGroup" : "alsoSentChannel");
   return (
-    <div className="m-broadcast">
-      <button type="button" className="m-broadcast-link" onClick={() => broadcast({ type: "open_message", channel: props.channel, ts: props.ts })}>{words}</button>
+    <div className="m-broadcast m-also-sent">
+      <span className="m-also-mark" aria-hidden="true"><I.Hash size={12} /><I.Plus size={8} /></span>
+      <button type="button" className="m-also-link" onClick={() => broadcast({ type: "open_message", channel: props.channel, ts: props.ts })}>{words}</button>
     </div>
   );
 }

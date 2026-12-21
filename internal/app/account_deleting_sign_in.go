@@ -41,10 +41,11 @@ func refuseAccountBeingDeleted(app core.App, userID string) error {
 
 // authorizeSignInBeforeChallenge is what a sign-in checks before it asks an
 // account's 2-step code: the account is not being deleted (whose code step
-// would say it is there) and its organization takes the way it signed in.
-func authorizeSignInBeforeChallenge(app core.App, userID, method string) error {
+// would say it is there) and its organization takes the way it signed in,
+// through provider when it was one's login.
+func authorizeSignInBeforeChallenge(app core.App, userID, method, provider string) error {
 	if err := refuseAccountBeingDeleted(app, userID); err != nil {
 		return err
 	}
-	return authorizeEnterpriseSSOSignIn(app, userID, method, "")
+	return authorizeEnterpriseSSOSignIn(app, userID, method, provider)
 }

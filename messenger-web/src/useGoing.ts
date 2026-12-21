@@ -3,11 +3,11 @@
 // is open.
 import { useEffect, useRef } from "react";
 
-import { addressPath, adminPath, canvasPath, listPath, readAddress, toolsPath, useAddress, useNoticeAddress, type Address } from "./address";
+import { addressPath, adminPath, canvasPath, homePath, listPath, readAddress, spotNow, toolsPath, useAddress, useNoticeAddress, type Address, type Spot } from "./address";
 import type { Conversation } from "./Frame";
 import type { useAdmin } from "./admin/useAdmin";
 import { broadcast } from "./liveBus";
-import type { PageState } from "./Pages";
+import { keptPage, type PageState } from "./Pages";
 import type { RawChannel } from "./raw";
 import { goIn } from "./phone";
 import { useOwnLinks } from "./useOwnLinks";
@@ -17,7 +17,7 @@ import type { useRailTabs } from "./useRailTabs";
 export function useOpening() {
   const at = useRef<Address | null | undefined>(undefined);
   if (at.current === undefined) {
-    const read = readAddress(window.location);
+    const read = readAddress(window.location, spotNow());
     at.current = read.kind === "none" ? null : read;
   }
   return at as { current: Address | null };
@@ -40,6 +40,10 @@ export function useGoing(o: {
   // The thread to open once its conversation is at the reply.
   thread: (ts: string) => void;
   endSearch: () => void;
+  // Whether a search's results are shown, and showing again the one this tab had.
+  searching: boolean;
+  searchAgain: () => boolean;
+  settle: () => void;
   // Goes by what asks before this hook has run (the tabs).
   go: { current: (address: Address) => void };
 }) {
@@ -48,19 +52,25 @@ export function useGoing(o: {
   // Where an address leads: its conversation, the to-dos, or a message in
   // its conversation (a reply's thread open too); one the reader can't see
   // opens the workspace's general channel, as opening with no address does.
-  function go(address: Address) {
+  // step says the browser's back or forward leads there, not something pressed in the list beside it.
+  function go(address: Address, step = false) {
     // What covers the conversation gives way to where the address leads.
     if (address.kind !== "none" && address.kind !== "shortcut" && address.kind !== "allow" && address.kind !== "connect") o.endSearch();
-    if (address.kind === "admin") return o.admin.show(address.part);
+    if (address.kind === "admin") return o.admin.show(address.part, address.place);
     if (address.kind !== "none" && address.kind !== "allow" && address.kind !== "connect") o.admin.show("");
     if (address.kind === "connect") return broadcast({ type: "connect_link", link: window.location.href });
     if (address.kind === "todos") return rail.showTodos();
+    if (address.kind === "files") return rail.frame.onFiles();
+    // A page comes back over the conversation there was, or the workspace's first.
+    if (address.kind === "page") return (rail.atHome(), o.setPage(address.page), o.settle());
+    if (address.kind === "dms") return rail.showDms(address.at ? o.placeOf(address.at) : null, address.page);
+    if (address.kind === "search" && o.searchAgain()) return o.settle();
     // On a phone, what an address names fills the screen — a conversation, a
     // message, a canvas, a list, a workflow or the apps — its tab's list
     // behind it, a step back.
     if (["conversation", "message", "canvas", "list"].includes(address.kind) || (address.kind === "tools" && address.open)) goIn();
     // A workflow's link shows what it starts, over what is open — the canvas it was pressed in, if one is.
-    if (address.kind === "shortcut") broadcast({ type: "open_workflow", link: address.link, canvas: o.page?.kind === "given" && o.page.view.startsWith("canvas:") ? o.page.view.slice(7) : "" });
+    if (address.kind === "shortcut") broadcast({ type: "open_workflow", link: address.link, origin: address.origin ?? "", canvas: o.page?.kind === "given" && o.page.view.startsWith("canvas:") ? o.page.view.slice(7) : "" });
     if (address.kind === "allow") broadcast({ type: "allow_app", search: address.search });
     if (address.kind === "tools") {
       rail.frame.onTools();
@@ -73,12 +83,14 @@ export function useGoing(o: {
       o.setPage({ kind: "given", view: `${address.kind}:${address.id}`, part: address.kind === "canvas" ? address.section : address.item });
       return;
     }
-    // The activity, with the conversation open beside it (or the general one).
-    if (address.kind === "activity") rail.showList("activity");
+    // The activity alone, until something in it is opened beside it.
+    if (address.kind === "activity") return (rail.showList("activity"), o.settle());
     const id = address.kind === "message" ? address.channel : address.kind === "conversation" ? address.id : "";
     const place = id ? o.placeOf(id) : null;
     if (place) {
       rail.hideViews();
+      // A conversation's own address is Home's; one the activity's list opens stays beside it.
+      if (step || tabs.dms.on) rail.atHome();
       o.setPage(null);
       if (address.kind === "message") {
         o.thread(address.thread ?? "");
@@ -100,16 +112,24 @@ export function useGoing(o: {
     o.opening.current = null;
     go(at);
   }, [o.ready, channels]);
+  const kept = keptPage(page);
   const address = () => {
     if (!team) return null;
-    if (o.admin.part) return adminPath(team, o.admin.part);
+    if (o.admin.part) return adminPath(o.admin.place || team, o.admin.part);
+    if (o.searching) return addressPath(team, "search");
     if (tabs.todos.on) return addressPath(team, "todos");
     if (tabs.tools.on) return toolsPath(team, tabs.tools.open);
     if (tabs.activity.on) return addressPath(team, "activity");
     if (page?.kind === "given") return (page.view.startsWith("list:") ? listPath : canvasPath)(team, page.view.slice(page.view.indexOf(":") + 1));
+    if (tabs.dms.on) return addressPath(team, "dms");
+    if (tabs.files.on) return addressPath(team, "files");
+    if (kept) return homePath(team);
     return o.current ? addressPath(team, o.current.id) : null;
   };
-  useAddress(address(), go);
+  const path = address();
+  const beside = path === addressPath(team, "dms") && !kept;
+  const spot: Spot = { ...(kept && (path === homePath(team) || path === addressPath(team, "dms")) && { page: kept }), ...(beside && o.current && { at: o.current.id }) };
+  useAddress(path, spot, go);
   useNoticeAddress(go);
   useOwnLinks(go);
   return go;

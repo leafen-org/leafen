@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-members",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["members.list"] }
+  ],
+  "methods": [
+    { "goName": "membersList", "tsName": "list", "name": "members.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/groups/{groupKey}/members" }, "answer": "Members" },
+    { "goName": "membersGet", "tsName": "get", "name": "members.get", "http": { "method": "GET", "path": "/drive/admin/directory/v1/groups/{groupKey}/members/{memberKey}" }, "answer": "Member" },
+    { "goName": "membersHasMember", "tsName": "hasMember", "name": "members.hasMember", "http": { "method": "GET", "path": "/drive/admin/directory/v1/groups/{groupKey}/hasMember/{memberKey}" }, "answer": "MembersHasMember" }
+  ],
+  "records": [
+    {
+      "goName": "memberWire",
+      "tsName": "Member",
+      "about": "A person as a member of a company group, as Google's Directory API answers a\nmember, with their name, which Google's has not. Every member's role is\nMEMBER: the company's groups have no owners or managers. Its fields are in the\norder the answer writes them, by name.",
+      "fields": [
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#member\"" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"MEMBER\"" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"ACTIVE\" | \"SUSPENDED\"" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"USER\"" }
+      ]
+    },
+    {
+      "goName": "membersWire",
+      "tsName": "Members",
+      "about": "A page of a group's members (members.list), by address.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"admin#directory#members\"" },
+        { "goName": "Members", "jsonName": "members", "goType": "[]memberWire", "tsType": "Member[]" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "membersHasMemberWire",
+      "tsName": "MembersHasMember",
+      "fields": [
+        { "goName": "IsMember", "jsonName": "isMember", "goType": "bool", "tsType": "boolean" }
+      ]
+    }
+  ]
+}

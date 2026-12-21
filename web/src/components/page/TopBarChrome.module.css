@@ -189,6 +189,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* An archived page's name in the path, and the box after one above the page (BreadcrumbContent). */
+.crumbLabel[data-archived] {
+  color: var(--text-tertiary);
+}
+.crumbArchived {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--text-disabled);
+}
 .crumbWrap .crumb:hover,
 .crumbWrap .crumb:focus-visible {
   background: var(--bg-hover);

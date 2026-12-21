@@ -672,6 +672,8 @@
     "currentPasswordNext": "Ako ste je zaboravili, odjavite se i ponovno je postavite na stranici za prijavu.",
     "code": "Kôd je pogrešan ili je već iskorišten.",
     "codeNext": "Unesite kôd koji aplikacija za autentifikaciju sada prikazuje.",
+    "twoStepUnreadable": "Ovaj poslužitelj trenutačno ne može provjeriti dvostupanjske kodove: nedostaje mu ključ postavki ili nije onaj kojim su spremljeni.",
+    "twoStepUnreadableNext": "Prijavite se kodom za oporavak ili obavijestite administratora poslužitelja — naredba leafen lost-settings-key na poslužitelju kaže što učiniti.",
     "recoveryCode": "Kôd za oporavak je pogrešan ili je već iskorišten.",
     "recoveryCodeNext": "Unesite kôd za oporavak koji još niste iskoristili.",
     "accountDeactivated": "Administrator poslužitelja onemogućio je ovaj račun.",
@@ -972,6 +974,8 @@
     "useAnotherOptionName": "Upotrijebite drugi naziv ili odaberite već postojeću opciju.",
     "optionsInUseLeftOut": "Ova promjena izostavlja opcije koje stranice upotrebljavaju.",
     "keepOptionsOrDeleteOneByOne": "Zadržite te opcije ili ih izbrišite jednu po jednu iz izbornika svake opcije.",
-    "optionsRefusedUntilKeptOrDeleted": "Ponovni pokušaj bez promjena odbija se iz istog razloga."
+    "optionsRefusedUntilKeptOrDeleted": "Ponovni pokušaj bez promjena odbija se iz istog razloga.",
+    "providerEmailUnverified": "Pružatelj prijave ne navodi da je ova adresa e-pošte potvrđena.",
+    "providerEmailUnverifiedNext": "Zamolite administratora da od pružatelja zatraži da ovu adresu pošalje kao potvrđenu ili da vas doda putem imenika tvrtke."
   }
 }

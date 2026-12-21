@@ -30,6 +30,7 @@ func (api *API) addAccess(ctx context.Context, person member, fields, within str
 	if !wants("permissions") && !wants("permissionIds") {
 		return nil
 	}
+	known := api.rolesOf(api.store.DB(), person)
 	for at, item := range items {
 		resource := resources[at]
 		if !resource.Capabilities.CanShare {
@@ -39,9 +40,13 @@ func (api *API) addAccess(ctx context.Context, person member, fields, within str
 		if err != nil {
 			return err
 		}
-		list, ids := []permissionWire{}, []string{}
+		list, err := known.shown(ctx, held)
+		if err != nil {
+			return err
+		}
+		ids := []string{}
 		for _, perm := range held {
-			list, ids = append(list, perm.resource(person)), append(ids, perm.id)
+			ids = append(ids, perm.id)
 		}
 		resource.PermissionIDs = ids
 		if !item.Drive.Valid {

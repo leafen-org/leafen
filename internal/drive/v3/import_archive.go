@@ -121,8 +121,8 @@ type archiveLayout struct {
 	wrap string
 	// korean is whether the names that say no encoding are in Korean Windows'.
 	korean bool
-	// pacific is whether its times are Google Drive's own download's, in US
-	// Pacific time (import_times.go).
+	// pacific is whether it is Google Drive's own download, whose times are in
+	// US Pacific time (import_times.go).
 	pacific bool
 }
 
@@ -148,6 +148,12 @@ func entryName(entry *zip.File, korean bool) string {
 // archive's name: when it was made and its number, or " (1)" for one
 // downloaded again.
 var sentAs = regexp.MustCompile(`(-\d{8}T\d{6}Z(-\d+)*|\s*\(\d+\))$`)
+
+// driveNamed is the name Google Drive gives a ZIP it makes for a download:
+// what it holds, when it was made in UTC and its number,
+// "Plans-20261217T031500Z-1-001.zip". A ZIP of another name is one somebody
+// made, whatever drive its files are said to come from.
+var driveNamed = regexp.MustCompile(`-\d{8}T\d{6}Z-`)
 
 // unnamed are the names a drive gives a download of several things picked
 // together, which keep their own folders in it.
@@ -181,7 +187,7 @@ func layoutOf(source, name string, zipped *zip.Reader, tops map[string]bool) arc
 			outside = true
 		}
 	}
-	layout := archiveLayout{korean: korean, pacific: source == "googleDrive" && !takeout}
+	layout := archiveLayout{korean: korean, pacific: source == "googleDrive" && !takeout && driveNamed.MatchString(name)}
 	if !takeout && outside && base != "" && !unnamed.MatchString(base) {
 		layout.wrap = strings.ReplaceAll(base, "/", "_")
 	}

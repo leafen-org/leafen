@@ -1,0 +1,88 @@
+/* A menu of the start screen's: a place's, the server's (StartMenu.tsx). */
+.shade {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+}
+
+.menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 200px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+
+.menu:focus-visible {
+  outline: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.words {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note {
+  flex: none;
+  margin-inline-start: 12px;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+
+.note[data-waits] {
+  color: var(--accent-blue);
+}
+
+.note[data-waits]:empty {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.heading {
+  max-width: 320px;
+  padding: 6px 10px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.row[data-danger] {
+  color: var(--menu-danger);
+}
+
+.line {
+  margin: 4px 8px;
+  border-block-start: 1px solid var(--menu-divider);
+}
+
+/* A finger's menu: rows as tall as a fingertip. */
+:global([data-touch="true"]) .menu {
+  min-width: 236px;
+}
+
+:global([data-touch="true"]) .row {
+  min-height: 44px;
+  font-size: 16px;
+}

@@ -26,6 +26,18 @@ func (service *Service) AccountChanged(ctx context.Context, userID string) {
 	}
 }
 
+// SignInsEnded has the people's open connections to the messenger ask again
+// at once whether they may stay, as one of their sign-ins ended
+// (realtime/asked.go).
+func (service *Service) SignInsEnded(userIDs []string) {
+	service.mu.RLock()
+	methods := service.web
+	service.mu.RUnlock()
+	if methods != nil {
+		methods.live.Ask(userIDs)
+	}
+}
+
 func (w *web) accountChanged(ctx context.Context, userID string) {
 	data := w.service.Data()
 	if data == nil || w.checks.Accounts == nil {

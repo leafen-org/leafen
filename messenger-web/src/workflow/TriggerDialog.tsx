@@ -5,24 +5,38 @@
 import { useId, useState } from "react";
 
 import { Confirm, Over } from "../Confirm";
+import { GuideLink } from "../guide";
 import * as I from "../icons";
 import type { Word, Words } from "../words";
 import { useKnown } from "./context";
 import { EmojiField, FilePick } from "./fields";
 import { PeoplePicker } from "../PeoplePicker";
 import { zoneChoices } from "../zoneList";
-import type { Trigger, Variable } from "./model";
+import type { Trigger } from "./model";
 import { RequiredHere, Said, useMark, useRequired } from "./required";
+import { WebhookAsks } from "./WebhookAsks";
 
-export const STARTS: [NonNullable<Trigger["type"]>, Word, Word, typeof I.Thread][] = [
-  ["list_item", "wfStartList", "wfStartListAbout", I.ListTable],
-  ["joined", "wfStartJoined", "wfStartJoinedAbout", I.PersonPlus],
+// The kinds, with Slack's line under those it says one of in its list.
+export const STARTS: [NonNullable<Trigger["type"]>, Word, Word | null, typeof I.Thread][] = [
+  ["list_item", "wfStartList", null, I.ListTable],
+  ["joined", "wfStartJoined", null, I.PersonPlus],
   ["webhook", "wfStartWebhook", "wfStartWebhookAbout", I.LinkIcon],
   ["reaction", "wfStartReaction", "wfStartReactionAbout", I.Smile],
-  ["schedule", "wfStartSchedule", "wfStartScheduleAbout", I.Clock],
+  ["schedule", "wfStartSchedule", null, I.Clock],
   ["keyword", "wfStartKeyword", "wfStartKeywordAbout", I.Thread],
   ["link", "wfStartLink", "wfStartLinkAbout", I.Play],
 ];
+/** The kinds as Slack's list shows them: by their names, in the order of
+ * the screen's language — the link's last in Korean, where Slack's name for
+ * it begins with the service's own (Latin letters come after Hangul). */
+export function startsListed(t: Words, language: string): typeof STARTS {
+  const order = new Intl.Collator(language || undefined);
+  const sorted = [...STARTS].sort(([, one], [, other]) => order.compare(t(one), t(other)));
+  return language.startsWith("ko") ? [...sorted.filter(([type]) => type !== "link"), ...sorted.filter(([type]) => type === "link")] : sorted;
+}
+// What a kind's own window says over what it asks, where Slack's says
+// something: the others go straight to their fields.
+const HEADS: Partial<Record<NonNullable<Trigger["type"]>, Word>> = { webhook: "wfStartWebhookHead", schedule: "wfStartScheduleHead", keyword: "wfStartKeywordHead" };
 export const EVERY: [string, Word][] = [["once", "wfOnce"], ["daily", "wfDaily"], ["weekdays", "wfWeekdays"], ["weekly", "wfWeekly"], ["monthly", "wfMonthly"], ["yearly", "wfYearly"]];
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -65,16 +79,23 @@ export function TriggerDialog(props: {
   // Whether how it starts is fixed: the workflow was published (the server keeps it so, too).
   fixed?: boolean;
   webhook?: string;
+  // Its web request address can't be opened: the server started over without its settings key.
+  webhookUnread?: boolean;
+  // Makes its web request address anew, the one before starting it no more.
+  onNewWebhook?: () => Promise<void>;
   link?: string;
   onClose: () => void;
   onSave: (trigger: Trigger) => void;
 }) {
-  const { t } = useKnown();
+  const { t, language } = useKnown();
   const [trigger, setTrigger] = useState<Trigger>(props.trigger);
   const [find, setFind] = useState("");
   // Closing what was changed asks first, as Slack's window (and a step's) does; going back to the kinds doesn't.
   const [leaving, setLeaving] = useState(false);
+  // A web request's variable being set up and not yet kept holds the window's button.
+  const [held, setHeld] = useState(false);
   const kind = STARTS.find(([type]) => type === trigger.type);
+  const head = trigger.type && HEADS[trigger.type];
   const title = kind ? t(kind[1]) : t("wfPickEvent");
   const set = (next: Partial<Trigger>) => setTrigger((now) => ({ ...now, ...next }));
   const wanted = find.trim().toLowerCase();
@@ -87,23 +108,23 @@ export function TriggerDialog(props: {
   return (
     <>
       <Over onClose={close}>
-        <div className={kind ? "m-modal m-wf-step" : "m-modal m-wf-steps"} role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <div className={kind ? `m-modal m-wf-step${trigger.type === "webhook" ? " m-wf-step-hook" : ""}` : "m-modal m-wf-steps"} role="dialog" aria-label={title} onClick={(event) => event.stopPropagation()}>
           <div className="m-dialog-head">
-            {kind && !kept && <button type="button" className="m-icon-button" aria-label={t("stepBack")} title={t("stepBack")} onClick={() => setTrigger({})}><I.ArrowLeft size={16} /></button>}
+            {kind && !kept && <button type="button" className="m-icon-button" aria-label={t("stepBack")} title={t("stepBack")} onClick={() => setTrigger({})}><I.CaretLeft size={20} /></button>}
             <h2>{title}</h2>
             <button type="button" className="m-icon-button" aria-label={t("close")} onClick={close}><I.Close size={18} /></button>
           </div>
           {!kind ? (
             <div className="m-wf-kinds m-wf-starts">
               <input autoFocus value={find} placeholder={t("wfFindStart")} aria-label={t("wfFindStart")} onChange={(event) => setFind(event.target.value)} />
-              {STARTS.filter(([, word]) => t(word).toLowerCase().includes(wanted)).map(([type, word, about, Icon]) => {
+              {startsListed(t, language).filter(([, word]) => t(word).toLowerCase().includes(wanted)).map(([type, word, about, Icon]) => {
                 // The kind it starts by now, checked and not chosen again (Slack's).
                 const now = type === props.trigger.type;
                 return (
                   <button key={type} type="button" aria-disabled={now || undefined} onClick={() => !now && setTrigger(begun(type))}>
                     <span className="m-wf-mark"><Icon size={18} /></span>
-                    <span><strong>{t(word)}</strong><small>{t(about)}</small></span>
-                    {now ? <I.Check size={14} /> : <I.CaretRight size={12} />}
+                    <span><strong>{t(word)}</strong>{about && <small>{t(about)}</small>}</span>
+                    {now ? <I.Check size={14} /> : <I.Plus size={14} />}
                   </button>
                 );
               })}
@@ -111,9 +132,14 @@ export function TriggerDialog(props: {
           ) : (
             <>
               <div className="m-wf-step-body" onFocus={need.touch}>
-                <p className="m-dim">{t(kind[2])}</p>
+                {head && (
+                  <p className="m-wf-step-head">
+                    {t(head)}
+                    {trigger.type === "webhook" && <> <GuideLink to="workflows">{t("wfLearnBasics")}</GuideLink></>}
+                  </p>
+                )}
                 <RequiredHere marks={need.marks}>
-                  <Asks trigger={trigger} webhook={props.webhook} link={props.link} set={set} />
+                  <Asks trigger={trigger} webhook={props.webhook} webhookUnread={props.webhookUnread} onNewWebhook={props.onNewWebhook} link={props.link} set={set} onHeld={setHeld} />
                 </RequiredHere>
               </div>
               <div className="m-modal-buttons">
@@ -122,8 +148,8 @@ export function TriggerDialog(props: {
                 <button
                   type="button"
                   className="m-green"
-                  aria-disabled={need.dim || undefined}
-                  onClick={() => need.press() && props.onSave({ ...trigger, ...(trigger.groups ? { groups: trigger.groups.filter((group) => group.length > 0) } : {}) })}
+                  aria-disabled={need.dim || held || undefined}
+                  onClick={() => !held && need.press() && props.onSave({ ...trigger, ...(trigger.groups ? { groups: trigger.groups.filter((group) => group.length > 0) } : {}) })}
                 >{t(kept ? "save" : "wfContinue")}</button>
               </div>
             </>
@@ -152,7 +178,10 @@ function ChangeStart(props: { t: Words; fixed?: boolean; onChange: () => void })
 }
 
 /** What a start asks, its fields (a template's setup asks them too). */
-export function Asks(props: { trigger: Trigger; webhook?: string; link?: string; set: (next: Partial<Trigger>) => void }) {
+export function Asks(props: {
+  trigger: Trigger; webhook?: string; webhookUnread?: boolean; onNewWebhook?: () => Promise<void>; link?: string; set: (next: Partial<Trigger>) => void;
+  onHeld?: (held: boolean) => void;
+}) {
   const known = useKnown();
   const { t } = known;
   const { trigger, set } = props;
@@ -210,7 +239,10 @@ export function Asks(props: { trigger: Trigger; webhook?: string; link?: string;
       );
     }
     case "webhook":
-      return <WebhookAsks variables={trigger.variables ?? []} address={props.webhook} onChange={(variables) => set({ variables })} />;
+      return (
+        <WebhookAsks variables={trigger.variables ?? []} address={props.webhook} unread={props.webhookUnread} onRenew={props.onNewWebhook}
+          onChange={(variables) => set({ variables })} onHeld={props.onHeld} />
+      );
     case "reaction":
       return (
         <>
@@ -332,39 +364,5 @@ function Keywords(props: { words: string[]; onChange: (words: string[]) => void;
       />
       {props.onRemove && <button type="button" className="m-icon-button" aria-label={t("delete")} onClick={props.onRemove}><I.Close size={14} /></button>}
     </div>
-  );
-}
-
-const TYPES: [string, Word][] = [["text", "wfTypeText"], ["user", "wfTypeUser"], ["channel", "wfTypeChannel"], ["number", "wfTypeNumber"], ["boolean", "wfTypeBoolean"]];
-
-function WebhookAsks(props: { variables: Variable[]; address?: string; onChange: (variables: Variable[]) => void }) {
-  const { t } = useKnown();
-  const { variables } = props;
-  const mark = useMark("variables", !variables.every((one) => one.key));
-  const set = (at: number, next: Partial<Variable>) => props.onChange(variables.map((one, index) => (index === at ? { ...one, ...next } : one)));
-  const sample = Object.fromEntries(variables.map((one) => [one.key || "…", one.type === "number" ? 1 : one.type === "boolean" ? true : one.type === "user" ? "U0123456789" : one.type === "channel" ? "C0123456789" : t("wfSampleText")]));
-  return (
-    <>
-      <div className="m-wf-field" aria-invalid={mark.said || undefined} ref={mark.ref} onBlur={mark.onBlur}>
-        <span>{t("wfDataVariables")}</span>
-        {variables.map((variable, at) => (
-          <div key={at} className="m-wf-variable">
-            <input value={variable.key} maxLength={60} placeholder="key" aria-label={t("wfKey")} onChange={(event) => set(at, { key: event.target.value.replace(/[^a-zA-Z0-9_-]/g, "_") })} />
-            <select value={variable.type} aria-label={t("wfKind")} onChange={(event) => set(at, { type: event.target.value })}>
-              {TYPES.map(([type, word]) => <option key={type} value={type}>{t(word)}</option>)}
-            </select>
-            <button type="button" className="m-icon-button" aria-label={t("delete")} onClick={() => props.onChange(variables.filter((_, index) => index !== at))}><I.Close size={14} /></button>
-          </div>
-        ))}
-        {mark.said && <Said t={t} />}
-        <button type="button" className="m-plain m-small" disabled={variables.length >= 20} onClick={() => props.onChange([...variables, { key: "", type: "text" }])}><I.Plus size={14} /> {t("wfAddVariable")}</button>
-      </div>
-      {variables.length > 0 && <div className="m-wf-field"><span>{t("wfSampleBody")}</span><pre className="m-rt-pre">{JSON.stringify(sample, null, 2)}</pre></div>}
-      <p className="m-wf-note"><I.Info size={16} /> {t("wfKeepAddress")}</p>
-      <div className="m-wf-field">
-        <span>{t("wfWebAddress")}</span>
-        {props.address ? <input readOnly value={props.address} onFocus={(event) => event.target.select()} /> : <small className="m-dim">{t("wfAddressLater")}</small>}
-      </div>
-    </>
   );
 }

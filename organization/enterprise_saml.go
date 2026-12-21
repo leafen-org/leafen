@@ -78,6 +78,15 @@ func serveSAMLMetadata(event *core.RequestEvent) error {
 
 func beginSAMLSignIn(event *core.RequestEvent) error {
 	provider, err := enabledSAMLProvider(event.App, event.Request.PathValue("providerId"))
+	if errors.Is(err, errSAMLProviderNotFound) {
+		// A link that starts a company's sign-in by its connection goes on
+		// to its OIDC login when that is how the connection signs in now.
+		if oidc, oidcErr := leafen.OIDCProviderOfConnection(event.App, strings.TrimSpace(event.Request.PathValue("providerId"))); oidcErr == nil && oidc.SignsIn() {
+			query := event.Request.URL.Query()
+			query.Del("redirect")
+			return event.Redirect(http.StatusFound, leafen.APIRoot+"/auth/providers/"+url.PathEscape(oidc.ID)+"/start?"+query.Encode())
+		}
+	}
 	if err != nil {
 		return samlAPIError(event, err, "start-provider")
 	}
@@ -98,6 +107,14 @@ func beginSAMLSignIn(event *core.RequestEvent) error {
 	if err != nil {
 		return samlAPIError(event, err, "start-provider-build")
 	}
+	// A browser's login is kept with that browser (internal/app/sign_in_returned.go);
+	// an app's has its verifier.
+	back := serviceProvider.AcsURL.String()
+	if appReturn.Address == "" {
+		if there := leafen.LoginStartAt(event.Request, back); there != "" {
+			return event.Redirect(http.StatusFound, there)
+		}
+	}
 	request, err := serviceProvider.MakeAuthenticationRequest(
 		config.LoginURL, saml.HTTPRedirectBinding, saml.HTTPPostBinding,
 	)
@@ -115,6 +132,9 @@ func beginSAMLSignIn(event *core.RequestEvent) error {
 	kept := samlRelayStateWithPlace(relayState, query.Get("place"))
 	if err := storeSAMLAuthenticationRequest(event.App, provider.ID, request.ID, kept, appReturn); err != nil {
 		return samlAPIError(event, err, "start-request-write")
+	}
+	if appReturn.Address == "" {
+		leafen.MarkLoginStart(event, back, request.ID)
 	}
 	return event.Redirect(http.StatusFound, destination.String())
 }
@@ -156,6 +176,7 @@ func completeSAMLResponse(event *core.RequestEvent) error {
 	if err := validateVerifiedSAMLAssertion(assertion, envelope.Assertion.ID); err != nil {
 		return samlAPIError(event, err, "acs-assertion-validation")
 	}
+	responseContext.Back = serviceProvider.AcsURL.String()
 	code, relayState, err := acceptSAMLAssertion(
 		event.App, responseContext, assertion, envelope.Assertion.ID,
 	)
@@ -183,6 +204,10 @@ func exchangeSAMLCompletion(event *core.RequestEvent) error {
 	if strings.TrimSpace(input.Code) == "" {
 		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid,
 			"Check code: the completion code the SAML login page sent back.")
+	}
+	// One waiting on its person's choice was asked for here first, with none.
+	if input.Choice == "" && !leafen.LoginStartedHere(event.Request, strings.TrimSpace(input.Code)) {
+		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, leafen.LoginElsewhere)
 	}
 	ask, answered, err := samlExchangeAskOf(event, input)
 	if answered {
@@ -290,7 +315,7 @@ func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 	case errors.Is(err, errSAMLCompletionConsumed):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeSAMLCompletionConsumed, "The SAML login completion was already used."
 	case errors.Is(err, leafen.ErrSAMLRequired):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This account logs in with SAML single sign-on."
+		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This account logs in through its company's single sign-on."
 	case errors.Is(err, leafen.ErrAuthProviderChoiceOtherAccount):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeAuthProviderChoiceOtherAccount, "Log in to the account that holds this address."
 	default:

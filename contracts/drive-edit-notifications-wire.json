@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-edit-notifications",
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "editNotificationsGet", "tsName": "get", "name": "editNotifications.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/editNotifications" }, "answer": "EditNotifications" },
+    { "goName": "editNotificationsUpdate", "tsName": "update", "name": "editNotifications.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/editNotifications" }, "request": "EditNotificationsChange", "answer": "EditNotifications" }
+  ],
+  "records": [
+    {
+      "goName": "editNotificationsWire",
+      "tsName": "EditNotifications",
+      "about": "Whether the person is told when a file's content changes, Leafen's, as the original editors'\nnotification settings ask under Edits: right away (changes, once an hour at most), once a day\n(daily, a spreadsheet's notification rule) or never.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#editNotifications\"" },
+        { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "\"changes\" | \"daily\" | \"none\"" }
+      ]
+    },
+    {
+      "goName": "editNotificationsChangeWire",
+      "tsName": "EditNotificationsChange",
+      "about": "The level the person sets.",
+      "fields": [
+        { "goName": "Level", "jsonName": "level", "goType": "string", "tsType": "EditNotifications[\"level\"]" }
+      ]
+    }
+  ]
+}

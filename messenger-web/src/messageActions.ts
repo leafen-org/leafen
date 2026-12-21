@@ -16,11 +16,18 @@ export function messageActions(scope: {
   open: () => Conversation | null;
   savedChannel: (ts: string) => string | undefined;
   change: Change;
+  // Puts a message taken away back where it stood, where the screen can: one
+  // that can't takes it away once the server has.
+  putBack?: (message: ShownMessage) => void;
   openThread: (ts: string) => void;
   loadSaved: () => Promise<void>;
   // The reader's to-dos, what a reminder set says, and the to-dos' page.
   todos: ReturnType<typeof useTodos>;
   onReminded: (due: Date) => void;
+  // Says that a message was made a to-do, or its to-do done.
+  onTodo: (done: boolean) => void;
+  // Says what was done to a screen reader, which the screen shows by itself.
+  told: (what: "pinnedAloud" | "unpinnedAloud" | "unreadAloud") => void;
   openTodos: () => void;
   // The window a message is forwarded from.
   forward: (message: ShownMessage) => void;
@@ -28,9 +35,11 @@ export function messageActions(scope: {
   threadDraftAt: (ts: string) => boolean;
   // Says why something done to a message didn't go; copies a message's link.
   failed: (why: string) => void;
-  // A conversation left unread from a message on, until it is opened again.
-  hold: (channel: string) => void;
+  // A conversation left unread after a time, until it is opened again; what undoes it.
+  unreadFrom: (channel: string, after: string) => () => void;
   copyLink: (channel: string, ts: string) => void;
+  // What is done with a message that wasn't sent, by the ID it has here.
+  left: { again: (client: string) => void; drop: (client: string) => void };
 }): MessageActions {
   const { me, change } = scope;
   // A change shown at once that the server then refused is put back and
@@ -51,6 +60,8 @@ export function messageActions(scope: {
         change(ts, (old) => ({ ...old, reactions: reacted(old.reactions, name, me.id, !add) })),
       );
     },
+    onSendAgain: scope.left.again,
+    onDropSend: scope.left.drop,
     onThread: scope.openThread,
     onForward: scope.forward,
     threadDraftAt: scope.threadDraftAt,
@@ -70,16 +81,34 @@ export function messageActions(scope: {
       if (before) change(ts, () => before);
       return answer.error;
     },
+    onBroadcast: scope.putBack && ((reply, on) => {
+      const open = scope.open();
+      if (!open || !scope.putBack) return;
+      // In the conversation (or out of it) at once; back as it was where the server refuses.
+      scope.putBack({ ...reply, subtype: on ? "thread_broadcast" : "" });
+      void settle(callMethod("chat.update", { channel: open.id, ts: reply.ts, reply_broadcast: String(on) }), "", () => scope.putBack?.(reply));
+    }),
     onDelete: (ts) => {
       const open = scope.open();
       if (!open) return;
-      void settle(callMethod("chat.delete", { channel: open.id, ts }), "message_not_found", () => undefined);
+      // Gone at once, as the live line takes it away: one with replies leaves its mark.
+      const kept: { message?: ShownMessage } = {};
+      if (scope.putBack) {
+        change(ts, (old) => {
+          kept.message = old;
+          return (old.replyCount ?? 0) > 0 ? { ...old, subtype: "tombstone", text: "", reactions: [] } : null;
+        });
+      }
+      // Refused after the reader went on to another conversation, it is there as theirs is read again.
+      void settle(callMethod("chat.delete", { channel: open.id, ts }), "message_not_found", () => {
+        if (kept.message && scope.open()?.id === open.id) scope.putBack?.(kept.message);
+      });
     },
     onRemovePreview: (ts, id, block) => {
       const open = scope.open();
       if (!open) return;
       change(ts, (old) => ({ ...old, previews: old.previews?.filter((one) => one.id !== id) }));
-      void callMethod("chat.deleteAttachment", { channel: open.id, ts, attachment: String(id), ...(block ? { block: "true" } : {}) })
+      void callMethod("chat.deleteAttachment", { channel: open.id, ts, attachment: String(id), ...(block ? { block: block === "link" ? "link" : "true" } : {}) })
         .then((answer) => !answer.ok && scope.failed(answer.error));
     },
     onPress: async (ts, value) => {
@@ -105,6 +134,7 @@ export function messageActions(scope: {
         was.by = old.pinnedBy;
         return { ...old, pinnedBy: pin ? me.id : undefined };
       });
+      scope.told(pin ? "pinnedAloud" : "unpinnedAloud");
       void settle(callMethod(pin ? "pins.add" : "pins.remove", { channel: open.id, timestamp: ts }), pin ? "already_pinned" : "no_pin", () =>
         change(ts, (old) => ({ ...old, pinnedBy: was.by })),
       );
@@ -119,12 +149,13 @@ export function messageActions(scope: {
       if (!open) return;
       const todo = scope.todos.at(open.id, ts);
       if (due === null) {
-        if (todo) void scope.todos.complete(todo.id);
+        if (todo) void scope.todos.complete(todo.id).then((went) => went && scope.onTodo(true));
         return;
       }
       void scope.todos.add({ channel: open.id, ts }, due).then((made) => {
         if (!made.ok) scope.failed(made.why);
         else if (due) scope.onReminded(due);
+        else scope.onTodo(false);
       });
     },
     onOpenTodos: scope.openTodos,
@@ -132,11 +163,11 @@ export function messageActions(scope: {
     onMarkUnread: (ts) => {
       const open = scope.open();
       if (!open) return;
+      scope.told("unreadAloud");
       const [seconds, micros = "0"] = ts.split(".");
       const before = BigInt(seconds) * 1_000_000n + BigInt(micros.padEnd(6, "0")) - 1n;
       const at = `${before / 1_000_000n}.${String(before % 1_000_000n).padStart(6, "0")}`;
-      scope.hold(open.id);
-      void settle(callMethod("conversations.mark", { channel: open.id, ts: at }), "", () => undefined);
+      void settle(callMethod("conversations.mark", { channel: open.id, ts: at }), "", scope.unreadFrom(open.id, at));
     },
     onCopyLink: (ts) => {
       const where = scope.savedChannel(ts) ?? scope.open()?.id;

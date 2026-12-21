@@ -96,9 +96,12 @@ func notionLinkPath(address string) (string, bool) {
 // notionExternalFileName is the name Notion's API gives a file of an
 // external address (seen 2026-11-10): one given keeps its letters and takes
 // the address's file ending after them, unless it ends so already ("given" +
-// a.pdf → "given.pdf", "doc.pdf" stays, "n.PDF" → "n.PDF.pdf"); without one,
-// the last part of the address's path ("a%20b.pdf"), or, where that is
-// none, the whole address as given ("https://example.com/").
+// a.pdf → "given.pdf", "doc.pdf" stays, "n.PDF" → "n.PDF.pdf") — read past
+// the spaces, tabs, line feeds, no-break spaces and byte-order marks at its
+// end, which stay ("doc.pdf  " stays, "doc " → "doc .pdf"; seen twice
+// 2026-12-21); without one, the last part of the address's path
+// ("a%20b.pdf"), or, where that is none, the whole address as given
+// ("https://example.com/").
 func notionExternalFileName(given *string, address string) string {
 	path, found := notionLinkPath(address)
 	last := ""
@@ -115,11 +118,16 @@ func notionExternalFileName(given *string, address string) string {
 	if dot := strings.LastIndex(last, "."); dot >= 0 && dot < len(last)-1 {
 		ending = last[dot:]
 	}
-	if strings.HasSuffix(*given, ending) {
+	if strings.HasSuffix(strings.TrimRight(*given, notionFileNameEndReadPast), ending) {
 		return *given
 	}
 	return *given + ending
 }
+
+// notionFileNameEndReadPast are the characters at a given name's end read
+// past when it is judged to end in its address's file ending: other spaces
+// (an ideographic one, a thin one) and the next-line control aren't.
+const notionFileNameEndReadPast = " \t\n\u00a0\ufeff"
 
 // notionExternalFileRenamed is a file's name once its address changes, as
 // Notion's API names it (seen 2026-11-10): a name given through it
@@ -144,4 +152,26 @@ func notionExternalFileRenamed(name, givenName, lastAddress, address string) str
 		}
 	}
 	return notionExternalFileName(&name, address)
+}
+
+// notionLinkedFileName is a name given a linked file as Notion's API keeps it
+// (a file block's and a files property's alike, seen twice 2026-12-21): the
+// control characters taken out but a tab and a line feed — a carriage return
+// out too, "\r\n" kept as "\n" — and the zero-width space and the line and
+// paragraph separators out; everything else as given, spaces, direction
+// marks, DEL and the C1 controls among it.
+func notionLinkedFileName(given string) string {
+	if !strings.ContainsFunc(given, notionLinkedFileNameDrops) {
+		return given
+	}
+	return strings.Map(func(current rune) rune {
+		if notionLinkedFileNameDrops(current) {
+			return -1
+		}
+		return current
+	}, given)
+}
+
+func notionLinkedFileNameDrops(current rune) bool {
+	return current < 0x20 && current != '\t' && current != '\n' || current == 0x200b || current == 0x2028 || current == 0x2029
 }

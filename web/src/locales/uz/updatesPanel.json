@@ -171,6 +171,8 @@
     "acknowledge": "Qabul qilish",
     "deadlineAcknowledged": "Qabul qilindi",
     "acknowledgeFailed": "Qabul qilib bo‘lmadi. Qayta urinib ko‘ring.",
+    "appCallsLost_one": "{{count}} ta chaqiruv bajarilmadi",
+    "appCallsLost_other": "{{count}} ta chaqiruv bajarilmadi",
     "addressFixes": "Hisobingizga kirgan holda qolasiz. Yangi manzilga o‘tkazing: {{list}}",
     "quickAddressCut": "Uzildi: eski manzil orqali kirgan qurilmalar va telefonlar, u bilan yuborilgan takliflar va sahifa havolalari hamda tashqi agentlar. Odamlarga yangi manzilni yuboring, paroli yo‘qlarga esa Server → Foydalanuvchilar bo‘limidan qurilma kodini bering; agentlar qayta ulanadi. Server → Tashqaridan kirish bo‘limida tanlangan qat’iy manzil qayta ishga tushirishlarda o‘zgarmaydi.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "<page>{{title}}</page> bilan kirish uchun provayderda serverning yangi qayta yo‘naltirish URI manzili qo‘shilishi kerak: shungacha kirish eski manzil orqali bo‘ladi",
       "appRevoked": "<page>{{title}}</page> o‘z katalogi tomonidan bekor qilindi va to‘xtatildi",
       "appStopped": "<page>{{title}}</page> byudjetidan muntazam oshib ketgani uchun to‘xtatildi",
+      "appCallsLost": "<page>{{title}}</page> bir hafta to‘xtatilgan edi, shuning uchun qabul qilib olgan webhook chaqiruvlari bajarilmadi va tozalandi",
       "appNotice": "<page>{{title}}</page> sizga bildirishnoma yubordi",
       "system": "<page>{{title}}</page>",
       "appRequest": "Kimdir <page>{{title}}</page> ilovasini so‘radi",

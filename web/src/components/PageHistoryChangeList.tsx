@@ -30,7 +30,8 @@ type ChangeView = {
 
 /**
  * An entry's changes as the history reads them: opening an entry reads its
- * first page of changes and chooses the newest.
+ * first page of changes and chooses none, the preview showing all the entry
+ * changed until one is.
  */
 export function usePageHistoryChanges(
   service: PageHistoryService,
@@ -48,10 +49,7 @@ export function usePageHistoryChanges(
       setView((current) => {
         if (!current || current.group.version.id !== group.version.id) return current;
         const changes = cursor ? appendPageHistoryChanges(current.changes, result.changes) : appendPageHistoryChanges([], result.changes);
-        return {
-          ...current, changes, cursor: result.hasMore ? result.nextCursor : null, loading: false,
-          selectedKey: current.selectedKey || (changes[0] ? pageHistoryChangeKey(changes[0]) : ""),
-        };
+        return { ...current, changes, cursor: result.hasMore ? result.nextCursor : null, loading: false };
       });
     }).catch((caught) => {
       setView((current) => (current ? { ...current, loading: false } : current));

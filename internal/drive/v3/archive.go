@@ -5,11 +5,13 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -38,6 +40,8 @@ const (
 type archiving struct {
 	mutex sync.Mutex
 	asked map[string]archiveAsked
+	// walks are the turns of those asked for with no sign-in (anonymousWalks).
+	walks chan struct{}
 }
 
 type archiveAsked struct {
@@ -82,9 +86,7 @@ type zipEntry struct {
 // download the items named (fileIds) from as one zip, how many files it
 // holds, and how many it leaves out because the person may not download them.
 func (api *API) prepareArchive(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		FileIDs []string `json:"fileIds"`
-	}
+	var wanted archiveRequestWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -122,8 +124,8 @@ func (api *API) prepareArchive(response http.ResponseWriter, request *http.Reque
 	api.archives.mutex.Lock()
 	api.archives.keep(key, archiveAsked{person.UserID, person.Identity, wanted.FileIDs, now.Add(archiveLife)}, now)
 	api.archives.mutex.Unlock()
-	writeJSON(response, http.StatusOK, map[string]any{"downloadUrl": ArchivePath + key, "files": files, "leftOut": kept,
-		"expiresTime": now.Add(archiveLife).UTC().Format(timeLayout)})
+	writeJSON(response, http.StatusOK, written(archiveWire{DownloadURL: ArchivePath + key, Files: files, LeftOut: kept,
+		ExpiresTime: now.Add(archiveLife).UTC().Format(timeLayout)}))
 }
 
 // archiveByKey answers an archive's address.
@@ -172,6 +174,14 @@ func (api *API) archiveByKey(response http.ResponseWriter, request *http.Request
 // what they hold, that the person may take, and how many files they may see
 // but not download.
 func (api *API) archiveEntries(ctx context.Context, person member, ids []string) ([]*zipEntry, int, error) {
+	if person.anonymous() {
+		select {
+		case api.archives.walks <- struct{}{}:
+			defer func() { <-api.archives.walks }()
+		case <-ctx.Done():
+			return nil, 0, ctx.Err()
+		}
+	}
 	db := api.store.DB()
 	held := api.rolesOf(db, person)
 	for _, id := range ids {
@@ -183,14 +193,20 @@ func (api *API) archiveEntries(ctx context.Context, person member, ids []string)
 			return nil, 0, notFound(id)
 		}
 	}
-	// An item inside another picked comes with it, not twice.
-	rows, err := db.QueryContext(ctx, `WITH RECURSIVE inside(id, depth) AS (SELECT value, 0 FROM json_each(?)
-		UNION SELECT f.id, inside.depth + 1 FROM inside JOIN files f ON f.parent_id = inside.id WHERE f.trashed = 0 AND inside.depth < ?)
-		SELECT f.id, COALESCE(f.parent_id, ''), f.name, f.mime_type, COALESCE(r.blob, ''), f.modified_time, f.owner_id, f.drive_id,
+	most := -1
+	if person.anonymous() {
+		most = anonymousArchiveMost
+	}
+	depths, err := archiveTree(ctx, db, ids, most)
+	if err != nil {
+		return nil, 0, err
+	}
+	placed, _ := json.Marshal(depths)
+	rows, err := db.QueryContext(ctx, `SELECT f.id, COALESCE(f.parent_id, ''), f.name, f.mime_type, COALESCE(r.blob, ''), f.modified_time, f.owner_id, f.drive_id,
 			f.inherited_permissions_disabled, f.copy_requires_writer_permission, f.download_restricted_for_writers,
 			`+rulesOfDrive+`
-		FROM (SELECT id, MAX(depth) AS depth FROM inside GROUP BY id) i JOIN files f ON f.id = i.id
-		LEFT JOIN revisions r ON r.id = f.head_revision_id ORDER BY i.depth, f.name`, listed(ids), maxDepth)
+		FROM json_each(?) t CROSS JOIN files f ON f.id = t.key
+		LEFT JOIN revisions r ON r.id = f.head_revision_id ORDER BY t.value, f.name`, string(placed))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -230,6 +246,37 @@ func (api *API) archiveEntries(ctx context.Context, person member, ids []string)
 		}
 	}
 	return entries, kept, nil
+}
+
+// archiveTree is how deep each item named, and each in them, stands under
+// the items named, read a level at a time; an item inside another named
+// comes with it, not twice, as deep as it stands. With most past 0 it reads
+// no more than one item past that many and refuses an archive of more (what
+// one asked for with no sign-in holds, anonymousArchiveMost): each level is
+// one read that stops there, however many items a folder holds.
+func archiveTree(ctx context.Context, q querier, ids []string, most int) (map[string]int, error) {
+	depths, level, read := map[string]int{}, slices.Compact(slices.Sorted(slices.Values(ids))), 0
+	for depth := 0; len(level) > 0; depth++ {
+		for _, id := range level {
+			depths[id] = depth
+		}
+		if read += len(level); most > 0 && read > most {
+			return nil, forbidden("archiveTooLarge", fmt.Sprintf("An archive asked for without logging in holds at most %d items.", most))
+		}
+		if depth == maxDepth {
+			break
+		}
+		limit := -1
+		if most > 0 {
+			limit = most - read + 1
+		}
+		var err error
+		if level, err = idsOf(ctx, q, `SELECT f.id FROM json_each(?) t CROSS JOIN files f INDEXED BY files_parent ON f.parent_id = t.value
+			WHERE f.trashed = 0 LIMIT ?`, listed(level), limit); err != nil {
+			return nil, err
+		}
+	}
+	return depths, nil
 }
 
 func archiveStamp() string { return time.Now().UTC().Format("20060102T150405Z") }

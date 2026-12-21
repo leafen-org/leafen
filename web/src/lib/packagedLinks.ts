@@ -1,5 +1,6 @@
 import { desktopBackgroundAvailable } from "./desktopBackground";
 import { servicesInAppWindow } from "./packagedOrigins";
+import { inTab } from "./windowTab";
 import { leafenPagePath } from "./pageLinks";
 
 // Links into the packaged app (docs/app-platform.md 17): a leafen: link
@@ -15,9 +16,10 @@ export type PackagedLinkTarget = { server: string; path: string };
  * A place of a server's the app itself has its window show — a notice
  * pressed in the menu bar, a command search's pick —: its path, the server's
  * profile and the account it opens as, "" for the one used there last
- * (desktop/service_window.go).
+ * (desktop/service_window.go). `pressed`: it is the sign-out's, opened by a
+ * press of "Log out" in one of the window's tabs (window_tab_signs_out.go).
  */
-export type WindowPlace = { profile: string; user: string; path: string };
+export type WindowPlace = { profile: string; user: string; path: string; pressed?: boolean };
 
 const OPEN_LINK_EVENT = "leafen:open-link";
 const MAX_LINK = 4096;
@@ -142,6 +144,8 @@ export function listenForPackagedLinks(take: (links: string[]) => void, takePlac
   }
   let stopped = false;
   let stop: (() => void) | undefined;
+  // The links are the page's under the row of tabs to take, not one's in a tab.
+  if (inTab()) return () => window.removeEventListener(FOUND_LINK_EVENT, found);
   void import("@wailsio/runtime").then(({ Call, Events }) => {
     if (stopped) return;
     const drain = () => {

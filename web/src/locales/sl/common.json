@@ -138,7 +138,7 @@
       "trashedManager": "Ta vtičnik je v smeteh (trajno izbrisan {{date}}). Obnovite ga lahko v razdelku Skrbništvo strežnika → Aplikacije → Nameščeno.",
       "revoked": "Katalog aplikacij je preklical to različico, zato je vtičnik prenehal delovati. Prosite skrbnika, naj ga posodobi na drugo različico.",
       "platformRevoked": "Katalog aplikacij je preklical to različico, zato se je aplikacija ustavila. Prosite skrbnika, da jo posodobi na drugo različico.",
-      "revokedManager": "Katalog aplikacij je preklical to različico, zato je vtičnik prenehal delovati. Če ga želite znova uporabljati, ga posodobite na drugo različico v razdelku Skrbništvo strežnika → Aplikacije → Nameščeno.",
+      "revokedManager": "Katalog aplikacij je preklical to različico, zato se je vtičnik ustavil. V Upravljanju strežnika → Aplikacije → Nameščeno ga posodobite na drugo različico, nato pa ga vklopite, da ga spet uporabljate.",
       "notGranted": "Niste med tistimi, ki smejo uporabljati ta vtičnik. Vprašajte skrbnika.",
       "platformNotGranted": "Niste med ljudmi, ki smejo uporabljati to aplikacijo. Obrnite se na skrbnika.",
       "notGrantedManager": "Niste še med tistimi, ki smejo uporabljati ta vtičnik. Lastnik organizacije ali IT-skrbnik ga vklopi v razdelku Nastavitve → Organizacija → Vtičniki strani; za delovne prostore zunaj organizacije pa ga najdete v razdelku Skrbništvo strežnika → Aplikacije → Nameščeno.",
@@ -153,7 +153,7 @@
       "turnedOffUnread": "Ta aplikacija je v straneh te organizacije izklopljena. Lastnik organizacije ali skrbnik IT jo lahko znova vklopi v Nastavitvah → Organizacija → Vtičniki strani.",
       "openOrganizationApps": "Odpri vtičnike strani organizacije",
       "platformStoppedManager": "Ta aplikacija je ustavljena. Znova jo lahko vklopite v Upravljanju strežnika → Aplikacije → Nameščeno.",
-      "platformRevokedManager": "Katalog aplikacij je umaknil to različico, zato je aplikacija ustavljena. Če jo želite znova uporabljati, v Upravljanju strežnika → Aplikacije namestite drugo različico.",
+      "platformRevokedManager": "Katalog aplikacij je preklical to različico, zato se je aplikacija ustavila. V Upravljanju strežnika → Aplikacije namestite drugo različico, nato pa jo vklopite, da jo spet uporabljate.",
       "platformNotGrantedManager": "Niste še med osebami, ki lahko uporabljajo to aplikacijo. Kdo jo lahko uporablja, se nastavi v Upravljanju strežnika → Aplikacije → Nameščeno."
     },
     "unreachableTitle": "Vtičnika ni mogoče odpreti",
@@ -338,6 +338,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Nazaj na {{name}}",
     "loading": "Odpiranje vtičnika …",
     "serviceLoading": "Odpiram urejevalnik…",
     "consent": "Najprej na zaslonu vtičnika privolite v to, kaj sme početi.",

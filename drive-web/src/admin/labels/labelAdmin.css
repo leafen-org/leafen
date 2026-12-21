@@ -32,15 +32,15 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-editor-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .label-editor-head .pill-button { padding: 9px 24px; }
 .pill-button:disabled { opacity: 0.5; }
-.label-editor-body {
-  display: grid; grid-template-columns: 200px minmax(0, 700px) 320px; align-items: start; justify-content: space-between; gap: 24px; max-width: 1400px;
-  padding: 24px 24px 120px 0;
-}
+.label-editor-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 24px; max-width: 1400px; padding: 24px 24px 120px 0; }
+/* The label and its card side by side while the label keeps a width its fields and their tools fit in; past that the card goes under it,
+   rather than over the fields, whatever the width the console's menu leaves. */
+.label-editor-panes { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; min-width: 0; }
 .label-editor-nav { position: sticky; top: 92px; display: grid; }
 .label-editor-nav > a { display: flex; align-items: center; height: 44px; padding-inline: 24px 16px; border-radius: 0 24px 24px 0; color: var(--ink); text-decoration: none; }
 .label-editor-nav > a:hover { background: var(--hover); }
 .label-editor-nav > a.current { background: var(--accent-soft); color: var(--accent); }
-.label-editor-main { display: grid; gap: 20px; justify-items: stretch; }
+.label-editor-main { flex: 1 1 520px; min-width: 0; max-width: 700px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: stretch; }
 .label-editor-main > .outline-button { justify-self: start; }
 .label-editor h1 { display: flex; align-items: center; gap: 16px; margin: 0; font-size: 28px; line-height: 36px; font-weight: 400; }
 .label-editor h3 { margin: 16px 0 0; font-size: 18px; line-height: 24px; font-weight: 400; }
@@ -54,8 +54,8 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-optional > .icon-button { margin-top: 8px; }
 .label-check { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .label-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0 4px; accent-color: var(--accent); }
-.label-app { display: grid; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.label-app > .label-select { margin-inline-start: 34px; }
+.label-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.label-app > .label-select { max-width: calc(100% - 34px); margin-inline-start: 34px; }
 .label-select { position: relative; display: inline-block; width: 200px; max-width: 100%; }
 .label-select.wide { width: 470px; }
 .label-select > span { position: absolute; z-index: 1; left: 12px; top: -7px; padding: 0 4px; background: var(--bg); color: var(--muted); font-size: 12px; line-height: 14px; }
@@ -82,7 +82,7 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-field-card.disabled .label-field-title.folded { color: var(--muted); }
 .label-star { color: var(--danger); }
 .label-row-tools { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.label-field-body { display: grid; gap: 12px; justify-items: start; padding: 16px 16px 20px 54px; }
+.label-field-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; padding: 16px 16px 20px 54px; }
 .label-field-body h4 { margin: 0; font-size: 14px; font-weight: 400; }
 .label-choices { width: 100%; border: 1px solid var(--outline); border-radius: 8px; }
 .label-choice-row { position: relative; border-top: 1px solid var(--outline); }
@@ -96,9 +96,9 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-choice-name.folded { align-self: stretch; text-align: start; overflow-wrap: anywhere; }
 .label-choice-note { padding-inline-start: 12px; font-size: 12px; }
 .label-choice-off { color: var(--muted); }
-.label-choice-body { display: grid; gap: 20px; padding: 8px 24px 20px 60px; }
+.label-choice-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 8px 24px 20px 60px; }
 .label-choice-adds { display: flex; flex-wrap: wrap; gap: 8px; }
-.label-badge-colors { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.label-badge-colors { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .label-color-pick { position: relative; width: 240px; }
 .label-color-box {
   position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px; border: 1px solid var(--outline);
@@ -117,7 +117,7 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
 .label-badge-preview { display: grid; gap: 4px; font-size: 14px; }
 .label-badge-preview > span:first-child { font-size: 12px; }
 
-.label-editor-side { position: sticky; top: 92px; display: grid; border-radius: 12px; background: var(--panel); box-shadow: 0 1px 3px var(--shade-30); }
+.label-editor-side { flex: 0 0 320px; max-width: 100%; position: sticky; top: 92px; display: grid; border-radius: 12px; background: var(--panel); box-shadow: 0 1px 3px var(--shade-30); }
 .label-editor-side > section { display: grid; gap: 16px; padding: 12px 24px 20px; border-top: 1px solid var(--line); }
 .label-editor-side > section:first-child { border-top: 0; }
 .label-editor-side h3 { margin: 4px 0 0; font-size: 20px; }
@@ -178,7 +178,8 @@ tr:hover > td > .label-row-moves, tr:focus-within > td > .label-row-moves,
   .label-editor-body { padding-inline-start: 24px; }
   .label-editor-nav { position: static; display: flex; gap: 8px; }
   .label-editor-nav > a { border-radius: 24px; padding-inline: 16px; }
-  .label-editor-side { position: static; }
+  .label-editor-main { max-width: none; }
+  .label-editor-side { position: static; flex-basis: 100%; }
   .label-add-fields > aside { display: none; }
 }
 

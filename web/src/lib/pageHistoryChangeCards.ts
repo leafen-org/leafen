@@ -59,6 +59,17 @@ export function pageHistoryChangeKey(change: PageHistoryChange) {
 }
 
 /**
+ * The block a change is of, where the preview shows it by its block; null
+ * for one shown at the page's name or in a database's row, and for one the
+ * preview can't show.
+ */
+export function pageHistoryChangeBlock(change: PageHistoryChange): string | null {
+  if (change.itself || ["renamed", "pageEdited", "databaseEdited", "propertyChanged", "viewCreated", "rowAdded", "rowEdited", "rowRemoved"]
+    .includes(change.kind)) return null;
+  return change.blockId || null;
+}
+
+/**
  * Where the preview shows a change: the page's name, a block it holds, a
  * deleted block where the preview keeps it, or a row of its databases. The
  * page's other fields and its databases' other changes can't be shown in it.
@@ -74,9 +85,8 @@ export function pageHistoryChangeTarget(change: PageHistoryChange, blockIds: Rea
   if (change.kind === "rowAdded" || change.kind === "rowEdited" || change.kind === "rowRemoved") {
     return change.itemId ? { kind: "row", rowId: change.itemId } as const : null;
   }
-  if (change.kind === "pageEdited" || change.kind === "databaseEdited" || change.kind === "propertyChanged"
-    || change.kind === "viewCreated") return null;
-  return change.blockId && blockIds.has(change.blockId) ? { kind: "block", blockId: change.blockId } as const : null;
+  const blockId = pageHistoryChangeBlock(change);
+  return blockId && blockIds.has(blockId) ? { kind: "block", blockId } as const : null;
 }
 
 /**

@@ -6,11 +6,13 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 )
 
 // startPageToken answers changes.getStartPageToken: where a client starts
-// reading the change log from now on.
+// reading the change log from now on. It and changes.list answer with the
+// records of contracts/drive-changes-wire.json.
 func (api *API) startPageToken(response http.ResponseWriter, request *http.Request, person member) {
 	if drive := request.URL.Query().Get("driveId"); drive != "" {
 		if role, err := api.memberRole(request.Context(), api.store.DB(), person, drive); err != nil || role == "" {
@@ -27,7 +29,7 @@ func (api *API) startPageToken(response http.ResponseWriter, request *http.Reque
 	if fields == "" {
 		fields = "*"
 	}
-	writeFields(response, fields, map[string]any{"kind": "drive#startPageToken", "startPageToken": strconv.FormatInt(next, 10)})
+	writeFields(response, fields, startPageTokenWire{Kind: "drive#startPageToken", StartPageToken: strconv.FormatInt(next, 10)})
 }
 
 // listChanges answers changes.list: the changes from the page token on to
@@ -36,6 +38,10 @@ func (api *API) startPageToken(response http.ResponseWriter, request *http.Reque
 // drives unless they are asked for (includeItemsFromAllDrives, or driveId for
 // one of them), and the removed ones (includeRemoved) and all outside the
 // person's My Drive (restrictToMyDrive) where asked.
+//
+// Each change is told with its item as it is now, so a page tells an item
+// once, at the last of its changes there: told again for each, a client would
+// take the same item as often as it changed.
 func (api *API) listChanges(response http.ResponseWriter, request *http.Request, person member) {
 	values := request.URL.Query()
 	from, err := strconv.ParseInt(values.Get("pageToken"), 10, 64)
@@ -88,13 +94,20 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "drive#changeList"}
+	answer := changeListWire{Kind: "drive#changeList"}
 	if len(entries) > size {
 		entries = entries[:size]
-		answer["nextPageToken"] = strconv.FormatInt(entries[len(entries)-1].id+1, 10)
+		answer.NextPageToken = strconv.FormatInt(entries[len(entries)-1].id+1, 10)
 	}
-	changes := []any{}
+	changes, told := []*changeWire{}, map[string]int{}
 	seen, held := map[string]bool{}, api.rolesOf(db, person)
+	tell := func(id string, change *changeWire) {
+		if before, again := told[id]; again {
+			changes[before] = nil
+		}
+		told[id] = len(changes)
+		changes = append(changes, change)
+	}
 	for _, row := range entries {
 		if !row.fileID.Valid {
 			continue
@@ -107,13 +120,11 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 			drive, err := api.loadDrive(ctx, db, person, row.fileID.String)
 			switch {
 			case err == nil && drive.role != "":
-				changes = append(changes, map[string]any{"kind": "drive#change", "changeType": "drive", "driveId": drive.id,
-					"time": row.when, "removed": false, "drive": drive.resource()})
+				tell(drive.id, &changeWire{Kind: "drive#change", ChangeType: "drive", DriveID: drive.id, Time: row.when, Drive: drive.resource()})
 			case errors.Is(err, sql.ErrNoRows):
 				// Deleted, to those who were its members.
 				if was, _ := api.wasMember(ctx, db, person, row.fileID.String); was {
-					changes = append(changes, map[string]any{"kind": "drive#change", "changeType": "drive",
-						"driveId": row.fileID.String, "time": row.when, "removed": true})
+					tell(row.fileID.String, &changeWire{Kind: "drive#change", ChangeType: "drive", DriveID: row.fileID.String, Time: row.when, Removed: true})
 				}
 			case err != nil:
 				writeBackendError(response)
@@ -121,8 +132,7 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 			}
 			continue
 		}
-		change := map[string]any{"kind": "drive#change", "changeType": row.kind, "fileId": row.fileID.String,
-			"time": row.when, "removed": true}
+		change := &changeWire{Kind: "drive#change", ChangeType: row.kind, FileID: row.fileID.String, Time: row.when, Removed: true}
 		item, role, err := api.find(ctx, db, person, row.fileID.String, "reader")
 		switch {
 		case err == nil:
@@ -132,8 +142,8 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 			} else if !wants {
 				continue
 			}
-			change["removed"] = false
-			if change["file"], err = api.resourceOf(ctx, person, item, role, held); err != nil {
+			change.Removed = false
+			if change.File, err = api.resourceOf(ctx, person, item, role, held); err != nil {
 				writeBackendError(response)
 				return
 			}
@@ -156,18 +166,18 @@ func (api *API) listChanges(response http.ResponseWriter, request *http.Request,
 			return
 		}
 		seen[row.fileID.String] = true
-		changes = append(changes, change)
+		tell(row.fileID.String, change)
 	}
-	answer["changes"] = changes
+	answer.Changes = slices.DeleteFunc(changes, func(change *changeWire) bool { return change == nil })
 	// The last page's start for next time is right after the last change it
 	// read — never the newest change then, which a change written while the
 	// page was read would be past — or, with none read, where it started.
-	if _, more := answer["nextPageToken"]; !more {
+	if answer.NextPageToken == "" {
 		next := from
 		if len(entries) > 0 {
 			next = entries[len(entries)-1].id + 1
 		}
-		answer["newStartPageToken"] = strconv.FormatInt(next, 10)
+		answer.NewStartPageToken = strconv.FormatInt(next, 10)
 	}
 	fields := values.Get("fields")
 	if fields == "" {

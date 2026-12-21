@@ -55,9 +55,9 @@ func TestGuestSeesThePeopleOfTheirConversations(t *testing.T) {
 	ok(t, call(t, routes, third, "users.info", map[string]string{"user": ids[member]}), "their profile")
 	ok(t, call(t, routes, third, "conversations.open", map[string]string{"users": ids[member]}), "the direct message again")
 
-	// @everyone is no guest's; @channel is.
-	if got := call(t, routes, third, "chat.postMessage", map[string]string{"channel": plans, "text": "<!everyone> look"}); got["error"] != "restricted_action" {
-		t.Fatalf("a guest calls everyone: %v", got)
+	// @everyone is no guest's — it goes as its words —; @channel is.
+	if said := ok(t, call(t, routes, third, "chat.postMessage", map[string]string{"channel": plans, "text": "<!everyone> look"}), "@everyone")["message"].(map[string]any); said["text"] != "@everyone look" {
+		t.Fatalf("a guest calls everyone: %v", said["text"])
 	}
 	ok(t, call(t, routes, third, "chat.postMessage", map[string]string{"channel": plans, "text": "<!channel> look"}), "@channel")
 

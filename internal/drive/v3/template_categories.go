@@ -14,21 +14,15 @@ var builtInCategories = map[string]string{
 	"calendars": "Calendars and schedules", "letters": "Letters",
 }
 
-type templateCategory struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	BuiltIn bool   `json:"builtIn"`
-}
-
-func templateCategories(ctx context.Context, q querier) ([]templateCategory, error) {
+func templateCategories(ctx context.Context, q querier) ([]templateCategoryWire, error) {
 	rows, err := q.QueryContext(ctx, `SELECT id, name FROM template_categories ORDER BY position, id`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	list := []templateCategory{}
+	list := []templateCategoryWire{}
 	for rows.Next() {
-		var one templateCategory
+		var one templateCategoryWire
 		if err := rows.Scan(&one.ID, &one.Name); err != nil {
 			return nil, err
 		}
@@ -69,7 +63,7 @@ func (api *API) createCategory(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	api.tellLog(request.Context(), "CREATE_TEMPLATE_CATEGORY", "CATEGORY_NAME", name)
-	writeFields(response, "*", map[string]any{"id": id, "name": name, "builtIn": false})
+	writeFields(response, "*", templateCategoryWire{ID: id, Name: name})
 }
 
 func (api *API) renameCategory(response http.ResponseWriter, request *http.Request, _ member) {
@@ -89,7 +83,7 @@ func (api *API) renameCategory(response http.ResponseWriter, request *http.Reque
 		return
 	}
 	api.tellLog(request.Context(), "CHANGE_TEMPLATE_CATEGORY", "CATEGORY_NAME", was, "NEW_VALUE", name)
-	writeFields(response, "*", map[string]any{"id": id, "name": name, "builtIn": false})
+	writeFields(response, "*", templateCategoryWire{ID: id, Name: name})
 }
 
 func (api *API) deleteCategory(response http.ResponseWriter, request *http.Request, _ member) {
@@ -137,9 +131,7 @@ func (api *API) categoryNamed(ctx context.Context, id string) string {
 }
 
 func categoryName(response http.ResponseWriter, request *http.Request) (string, bool) {
-	var wanted struct {
-		Name string `json:"name"`
-	}
+	var wanted templateCategoryNameWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return "", false

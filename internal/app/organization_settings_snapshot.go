@@ -107,6 +107,7 @@ func organizationSettingsSnapshot(event *core.RequestEvent) error {
 		// The first window is long, so most organizations come whole and
 		// their table sorts and searches on the screen at once.
 		response.Members, response.AdminRoleMembers = []organizationSettingsMember{}, []organizationSettingsMember{}
+		response.AdminGroups = []organizationSettingsAdminGroup{}
 		if !cursor.MembersDone {
 			order := organizationSettingsMemberOrder{
 				Sort: organizationSettingsMemberSortUser, Locale: strings.TrimSpace(event.Request.URL.Query().Get("locale")),
@@ -122,6 +123,9 @@ func organizationSettingsSnapshot(event *core.RequestEvent) error {
 				return err
 			}
 			if response.AdminRoleMembers, err = loadOrganizationSettingsAdminRoleMembers(txApp, authorization, order); err != nil {
+				return err
+			}
+			if response.AdminGroups, err = loadOrganizationSettingsAdminGroups(txApp, organizationID); err != nil {
 				return err
 			}
 			cursor.MembersDone = true
@@ -196,7 +200,8 @@ func readOrganizationSettingsSummary(
 // loadOrganizationSettingsAdminRoleMembers is everyone who holds an admin
 // role — given one, or by a role that carries some — by name: the few the
 // admin roles list as their holders, whichever window of the members
-// they stand in.
+// they stand in. A company group's people are listed as the group
+// (organization_admin_groups.go), however many they are.
 func loadOrganizationSettingsAdminRoleMembers(
 	app core.App, authorization organizationAuthorization, order organizationSettingsMemberOrder,
 ) ([]organizationSettingsMember, error) {
@@ -205,8 +210,8 @@ func loadOrganizationSettingsAdminRoleMembers(
 		return nil, err
 	}
 	users := make([]string, 0, len(assigned))
-	for userID, roles := range assigned {
-		if len(roles) > 0 {
+	for userID, held := range assigned {
+		if len(held.Given) > 0 {
 			users = append(users, userID)
 		}
 	}
@@ -291,10 +296,10 @@ func organizationSettingsError(event *core.RequestEvent, err error, stage string
 // by their account, or by their membership of the organization — a group,
 // the organization, a workspace, page, row or teamspace by its name or title
 // (the organization's own only), a database's data source, view or property
-// by its name now (one without a name is ”, as an untitled page), a SCIM
+// by its name now (one without a name is an empty string, as an untitled page), a SCIM
 // token or personal access token by its name, an invitation by its address. A target gone since, or one no
 // record names, takes the name its line kept from then (metadata's name). It
-// is NULL when there is no name to show; a page without a title is ”. A
+// is NULL when there is no name to show; a page without a title is an empty string. A
 // database's template is named by its template's name, as its database
 // names it, not by its page's title, which a template named only in its
 // database's list leaves empty (a template deleted for good read untitled in

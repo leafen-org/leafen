@@ -289,7 +289,7 @@ func notionBlockObject(
 ) (map[string]any, error) {
 	// A sub-page's block, or a wiki's link standing for its page, is that
 	// page, as Notion shows it (notionPageBlockStandIn).
-	if value, isPage, err := notionPageBlockStandIn(app, block); err != nil || isPage {
+	if value, isPage, err := notionPageBlockStandIn(app, authorization.Identity, block); err != nil || isPage {
 		return value, err
 	}
 	createdBy, lastEditedBy, err := notionBlockPublicAuthorIDs(app, block)

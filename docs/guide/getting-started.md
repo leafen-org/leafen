@@ -17,8 +17,9 @@ web/src/locales/en/desktopLanding.json
 
 This chapter takes you from a Leafen that has just been installed to your
 first page: the first run's screens, the workspace they open, and the first
-things to do there. Installing Leafen itself — the desktop app, Docker or a
-build from source — is in [Installing Leafen](../install.md), which also shows
+things to do there. Installing Leafen itself — with Docker, on Google Cloud's
+free server, the desktop app or a build from source — is in
+[Installing Leafen](../install.md), which also shows
 an agent how to do the first run by commands. What the words workspace, page
 and teamspace mean is in [Concepts](concepts.md).
 
@@ -64,8 +65,8 @@ Leafen window that is open follows each step it finishes.
    (`LEAFEN_PUBLIC_URL`) shows that address here instead, with **Done**. The
    ways are explained in [Outside address](outside-address.md).
 4. **Connect your AI agents.** **Copy text** copies a text you paste into the
-   chat with an AI agent that works on your computer, such as Claude Code or
-   Codex, and the agent connects itself once you allow it; a moving example
+   chat with an AI agent that works on your computer, such as Claude Code,
+   Codex or Hermes Agent, and the agent connects itself once you allow it; a moving example
    under the button shows it, and the step goes on once Leafen sees the agent
    connected. An app that only chats connects under **The text and other
    ways** instead. An agent connected this way reaches all you reach; the line
@@ -74,15 +75,18 @@ Leafen window that is open follows each step it finishes.
    the sidebar › **Connect an AI agent** ([Agents](agents.md)).
 
 Leafen then shows its start screen, the same in a browser at the server's
-address and in the desktop app's window: a line on the server, then large
-icons over their names — **Pages**, **Messenger**, **Drive** and **Office**
-(the messenger, the drive and the office are in early access and say
-**Early access** under their names), under a thin line the apps installed and, for you as its
-administrator, **Add app** —, and under the icons **Add a device**,
-**Connect an AI agent** and, for you as its administrator, **Server**, which
-opens the server admin page. **Pages** opens the
-workspace on its welcome page: in a browser right there, at the server's
-address followed by `/pages`; in the desktop app in its window
+address and in the desktop app's window: icons over their names — **Pages**, **Messenger**,
+**Drive** and **Office** (the messenger, the drive and the office are in early
+access, which a small orange dot before their names says), the apps installed and,
+for you as its administrator, **Add app** —, and at its foot the server's name, a search, **Add a device**,
+**Connect an AI agent** and, for you as its administrator, **Manage apps** and
+**Server**, which opens the server admin page. You can drag the icons into your own order and
+hide those you don't use
+([Arranging the start screen](desktop-and-phone-apps.md#arranging-the-start-screen)). **Pages** opens the
+workspace on its welcome page, at the server's address followed by `/pages`.
+In a computer's browser each icon opens in a new tab and the start screen
+stays in its own; in a phone's browser it opens right there, and in the
+desktop app in a tab of the app's window
 ([Desktop and phone apps](desktop-and-phone-apps.md#the-start-screen)).
 Later visits to the server's address show the start screen too; **Pages**
 then opens your start page, the page you visited last unless you chose
@@ -107,7 +111,7 @@ all:
 - **Office**: Word, Excel, PowerPoint and Hangul files, opened and edited
   from the drive ([Word, Excel, PowerPoint and Hangul files](office.md)).
 
-Under the thin line are the apps the server's administrator added with **Add
+Beside them are the apps the server's administrator added with **Add
 app**: services of their own, such as a team quiz or an app an agent made for
 you ([Apps](apps.md)).
 
@@ -131,9 +135,10 @@ described in [The interface](interface.md).
 
 1. In the sidebar, choose **New** (the pencil at the top) and then **Page**.
    A new page opens in full, its title field ready: the sidebar lists it
-   under **Private** as **New page** until you name it. Left with nothing in
-   it — no title, words, icon or cover — when you open another page, it goes
-   and is listed nowhere, not even in the trash.
+   under **Private** as **New page** until you name it. It is a draft until
+   you put something in it: left with nothing in it — no title, words, icon
+   or cover — when you open another page, it goes and is listed nowhere, not
+   even in the trash.
 2. Type a title and press Enter: the caret moves into the page.
 3. Type. Each paragraph is a block. Type **/** to choose another kind of
    block — a heading, a to-do, a table, an image, a database — from the menu,

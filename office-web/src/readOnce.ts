@@ -13,7 +13,11 @@
 // moment after the first had all of it: such a browser keeps no file of about
 // 8 MB or more (measured 2026-12-17: Chrome in a new context kept a 6.4 MB
 // answer and none of 8.2 MB or more, the studio's engine among them), so the
-// engine came twice at every opening there.
+// engine came twice at every opening there. What came cut short, the browser's
+// own copy of it, looks whole here: it is let go of once it is found out
+// (forgetRead), or every reader after would have it again.
+import { readEngineFile } from "@leafen/shared-web/engineFiles";
+import { brokeOff } from "@leafen/shared-web/wholeFiles";
 
 type Reading = {
   /** The answer's status and headers, once there. */
@@ -41,12 +45,13 @@ const KEPT_MS = 120_000;
 export function readOnce(address: string): Promise<Response> {
   const going = coming.get(address);
   if (going) return join(address, going);
-  const answer = fetch(address, { credentials: "same-origin" });
+  const answer = readEngineFile(address);
   const reading: Reading = { head: answer, parts: [], joined: new Set(), over: false, whole: false };
   const drop = () => {
     if (coming.get(address) === reading) coming.delete(address);
     reading.parts = [];
   };
+  const broke = () => (brokeOff(address), done(false));
   const done = (whole: boolean) => {
     reading.over = true;
     reading.whole = whole;
@@ -55,12 +60,17 @@ export function readOnce(address: string): Promise<Response> {
     else drop();
   };
   reading.head = answer.then((first) => {
-    void follow(reading, first.clone()).then(() => done(first.ok), () => done(false));
+    void follow(reading, first.clone()).then(() => done(first.ok), broke);
     return first;
   });
-  void reading.head.catch(() => done(false));
+  void reading.head.catch(broke);
   coming.set(address, reading);
   return reading.head;
+}
+
+/** Has the files under a package's address read anew by whoever asks next: one of them was cut short, and has come whole since. */
+export function forgetRead(base: string): void {
+  for (const address of coming.keys()) if (new URL(address).pathname.startsWith(base)) coming.delete(address);
 }
 
 /** Reads the copy of an answer through, handing each part to those who joined. */

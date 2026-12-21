@@ -39,3 +39,9 @@
 }
 
 .add [data-app-select] { min-width: 0; max-width: 100%; }
+
+/* At a hook's line and at an organization's address: the calls its app failed
+   for good, and why the last one did. Twice, over the line's own grey. */
+.failed.failed {
+  color: var(--danger);
+}

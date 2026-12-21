@@ -7,8 +7,9 @@
 import { useState } from "react";
 
 import { addressPath } from "../address";
-import { callMethod, list } from "../api";
+import { callMethod } from "./adminCalls";
 import { Over } from "../Confirm";
+import { readEvery } from "../every";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import type { RawChannel } from "../raw";
@@ -33,8 +34,8 @@ const ABOUT = 250;
  * general channel, every workspace shown again, so it isn't left behind the
  * one the sidebar was kept to. */
 export async function openWorkspace(team: string) {
-  const read = await callMethod("conversations.list", { team_id: team, types: "public_channel" });
-  const general = (list<RawChannel>(read, "channels") ?? []).find((one) => one.is_general);
+  const read = await readEvery<RawChannel>("conversations.list", "channels", { team_id: team, types: "public_channel" });
+  const general = (read.ok ? read.items : []).find((one) => one.is_general);
   showAllPlaces();
   window.location.assign(general ? addressPath(team, general.id) : "/messenger/");
 }

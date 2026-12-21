@@ -29,7 +29,7 @@ func mcpServicesNone(kind connectionKind) string {
 	return "This connection has no external services yet. Connect one yourself, as Leafen's settings do: leafen_call POST /mcp-services " +
 		"with {\"url\": \"<the service's MCP address>\"} (a \"name\" too, if you like). A service with a login of its own answers with its " +
 		"authorizeUrl: open it in a tab of your own in a browser you work in (else in their browser yourself); logging in to the service " +
-		"there is the one step that is theirs, so say just that, marked. One that takes a token gets it by " +
+		"there is the one step that is theirs, so say just that, marked; then press Connect on Leafen's page, which names them. One that takes a token gets it by " +
 		leafenJSONCommandWords("mcp secret POST /mcp-services", `{"url": "<its address>"}`, " --from-file token=<path>") +
 		" (or --from-env, --from-keychain) on your computer, never " +
 		"reading it; only an agent not allowed to handle secrets sends \"secretsFromPerson\": [\"token\"] instead. Then call leafen_services " +
@@ -47,7 +47,7 @@ func mcpServiceSignInAgain(kind connectionKind, serviceID string) string {
 	}
 	return "log it in again yourself: leafen_call POST /mcp-services/" + serviceID + "/sign-in answers its authorizeUrl, which you open " +
 		"in a tab of your own in a browser you work in (else in their browser yourself); logging in to the service there is the one step " +
-		"that is theirs, so say just that, marked; leafen_services then shows it connected"
+		"that is theirs, so say just that, marked; then press Connect on Leafen's page, which names them, and leafen_services shows it connected"
 }
 
 // mcpServiceNotConnected is the instructions' word on a service not

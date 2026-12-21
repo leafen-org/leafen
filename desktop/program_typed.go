@@ -45,6 +45,7 @@ func typedProgramAnywhere() string {
 		}
 		return "& " + commandline.PowerShellQuoted(program)
 	}
+	program = typedByName(program)
 	if strings.ContainsAny(program, " '\"&;()") {
 		return "'" + strings.ReplaceAll(program, "'", `'\''`) + "'"
 	}

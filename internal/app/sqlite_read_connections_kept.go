@@ -122,8 +122,12 @@ func (keeper *readConnectionsKeeper) Shutdown(ctx context.Context) error {
 func (keeper *readConnectionsKeeper) run(ctx context.Context, done chan struct{}, held *[]readPoolHeld) {
 	defer close(done)
 	for {
+		// Past the critical mark it opens none: the server lets go of the
+		// idle ones then (memory_critical_let_go.go).
 		for _, pool := range dataReadPools(keeper.app) {
-			keepReadConnectionsOpen(ctx, pool, readPoolSize(pool, *held))
+			if !memoryCritical() {
+				keepReadConnectionsOpen(ctx, pool, readPoolSize(pool, *held))
+			}
 		}
 		select {
 		case <-ctx.Done():

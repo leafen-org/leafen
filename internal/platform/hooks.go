@@ -12,10 +12,10 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
-	"unicode/utf8"
 
-	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -25,7 +25,8 @@ import (
 // — which the administrator makes in Server admin › Apps and gives it. The
 // same delivery is taken once; what arrives waits, kept a week, for the
 // app's action the hook names, which runs as the app's own (no person),
-// tried again after a failure; the caller is answered 202 at once.
+// tried again after a failure; the caller is answered 202 at once
+// (hook_runs.go runs them).
 
 const (
 	maxHooks = 20
@@ -119,7 +120,8 @@ func (service *Service) receiveHook(response http.ResponseWriter, request *http.
 	}
 	if delivery != "" {
 		existing := ""
-		if service.db.QueryRowContext(ctx, `SELECT id FROM hook_events WHERE app_id = ? AND hook = ? AND delivery = ?`,
+		// Read by the index of the calls that carry a delivery, which this names.
+		if service.db.QueryRowContext(ctx, `SELECT id FROM hook_events WHERE app_id = ? AND hook = ? AND delivery = ? AND delivery <> ''`,
 			app.manifest.ID, hook.Key, delivery).Scan(&existing) == nil {
 			response.WriteHeader(http.StatusAccepted)
 			answer(response, map[string]any{"id": existing, "duplicate": true})
@@ -142,6 +144,7 @@ func (service *Service) receiveHook(response http.ResponseWriter, request *http.
 		refuse(response, http.StatusInternalServerError, "hook_unkept", "The call wasn't kept; send it again.")
 		return
 	}
+	service.hooksCame.Add(1)
 	service.wakeHooks()
 	response.Header().Set("Content-Type", "application/json")
 	response.WriteHeader(http.StatusAccepted)
@@ -162,72 +165,20 @@ func (service *Service) wakeHooks() {
 	}
 }
 
-// runHooks runs the deliveries that wait, each once its time came, oldest first.
-func (service *Service) runHooks(ctx context.Context) {
-	now := time.Now()
-	rows, err := service.records().QueryContext(ctx, `SELECT id, app_id, hook, content_type, body, received_at, tries FROM hook_events
-		WHERE state = 'waiting' AND (next_at = '' OR next_at <= ?) ORDER BY received_at LIMIT 20`, stamp(now))
-	if err != nil {
-		return
+// runFailureCode is why a run failed as its record keeps it: the engine's
+// code for it (appengine.FailureCode), which the administrator's screen puts
+// in words, and where there is none what was said, a line cut short.
+func runFailureCode(err error) string {
+	code := appengine.FailureCode(err)
+	switch {
+	case errors.Is(err, errAppBusy):
+		code = "busy"
+	case code == "failed":
+		line, _, _ := strings.Cut(err.Error(), "\n")
+		code += ":" + line
 	}
-	type waiting struct {
-		id, appID, hook, contentType, receivedAt string
-		body                                     []byte
-		tries                                    int
-	}
-	batch := []waiting{}
-	for rows.Next() {
-		each := waiting{}
-		if rows.Scan(&each.id, &each.appID, &each.hook, &each.contentType, &each.body, &each.receivedAt, &each.tries) == nil {
-			batch = append(batch, each)
-		}
-	}
-	rows.Close()
-	for _, each := range batch {
-		app := service.appByID(each.appID)
-		hook, declared := hookPart{}, false
-		if app != nil {
-			hook, declared = app.manifest.hook(each.hook)
-		}
-		if !declared {
-			_, _ = service.records().ExecContext(ctx, `UPDATE hook_events SET state = 'gone', error = 'the app or its webhook is gone', ended_at = ? WHERE id = ?`,
-				stamp(time.Now()), each.id)
-			continue
-		}
-		if !app.runs() {
-			continue
-		}
-		told := map[string]any{"id": each.id, "key": each.hook, "contentType": each.contentType, "receivedAt": each.receivedAt}
-		if utf8.Valid(each.body) {
-			told["body"] = string(each.body)
-		} else {
-			told["body"], told["bodyBase64"] = base64.StdEncoding.EncodeToString(each.body), true
-		}
-		_, err := service.perform(ctx, performance{app: app, person: account.Identity{}, action: hook.Action, told: map[string]any{"hook": told}})
-		tries := each.tries + 1
-		switch {
-		case err == nil:
-			_, _ = service.records().ExecContext(ctx, `UPDATE hook_events SET state = 'done', tries = ?, ended_at = ? WHERE id = ?`, tries, stamp(time.Now()), each.id)
-		case errors.Is(err, errAppBusy) || tries < hookTries:
-			// Again a little later each time: a minute, then 4, 9, 16.
-			_, _ = service.records().ExecContext(ctx, `UPDATE hook_events SET tries = ?, error = ?, next_at = ? WHERE id = ?`,
-				tries, hookError(err), stamp(time.Now().Add(time.Duration(tries*tries)*time.Minute)), each.id)
-		default:
-			_, _ = service.records().ExecContext(ctx, `UPDATE hook_events SET state = 'failed', tries = ?, error = ?, ended_at = ? WHERE id = ?`,
-				tries, hookError(err), stamp(time.Now()), each.id)
-		}
-	}
-	_, _ = service.records().ExecContext(ctx, `DELETE FROM hook_events WHERE rowid IN (SELECT rowid FROM hook_events WHERE received_at < ? LIMIT 200)`,
-		stamp(time.Now().Add(-outbound.HookKeep)))
-}
-
-// hookError is a run's failure as the record keeps it: a line, cut short.
-func hookError(err error) string {
-	runes := []rune(err.Error())
-	if len(runes) > 300 {
-		runes = runes[:300]
-	}
-	return string(runes)
+	runes := []rune(code)
+	return string(runes[:min(len(runes), 500)])
 }
 
 // hookView is one of an app's webhooks as the administrator sees it.
@@ -237,10 +188,13 @@ type hookView struct {
 	Verify  string `json:"verify"`
 	Address string `json:"address"`
 	// Made says a secret is made for it: until then it takes no call.
-	Made    bool   `json:"made"`
-	Waiting int    `json:"waiting,omitempty"`
-	Failed  int    `json:"failed,omitempty"`
-	Last    string `json:"last,omitempty"`
+	Made    bool `json:"made"`
+	Waiting int  `json:"waiting,omitempty"`
+	// Failed is how many calls of the week they are kept its action failed
+	// for good, and LastError why the last of them did (runFailureCode).
+	Failed    int    `json:"failed,omitempty"`
+	LastError string `json:"lastError,omitempty"`
+	Last      string `json:"last,omitempty"`
 }
 
 // hooksOf is an app's webhooks for the administrator.
@@ -255,6 +209,10 @@ func (service *Service) hooksOf(request *http.Request, app *installed, language 
 		view.Made = made > 0
 		_ = service.db.QueryRowContext(request.Context(), `SELECT coalesce(sum(state = 'waiting'), 0), coalesce(sum(state = 'failed'), 0),
 			coalesce(max(received_at), '') FROM hook_events WHERE app_id = ? AND hook = ?`, app.manifest.ID, hook.Key).Scan(&view.Waiting, &view.Failed, &view.Last)
+		if view.Failed > 0 {
+			_ = service.db.QueryRowContext(request.Context(), `SELECT error FROM hook_events WHERE app_id = ? AND hook = ? AND state = 'failed'
+				ORDER BY ended_at DESC, rowid DESC LIMIT 1`, app.manifest.ID, hook.Key).Scan(&view.LastError)
+		}
 		views = append(views, view)
 	}
 	return views
@@ -308,12 +266,24 @@ func (service *Service) adminHook(response http.ResponseWriter, request *http.Re
 	answer(response, map[string]any{"ok": true, "secret": secret, "address": address, "verify": hook.Verify})
 }
 
-// dropHooks forgets an app's webhooks' secrets and what waits for it as it is removed.
+// dropHooks forgets an app's webhooks' secrets, what waits for it and the
+// changes it lost as it is removed.
 func dropHooks(ctx context.Context, tx *sql.Tx, appID string) error {
-	for _, table := range []string{"hook_secrets", "hook_events"} {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE app_id = ?`, appID); err != nil {
-			return err
-		}
+	_, err := tx.ExecContext(ctx, `DELETE FROM hook_secrets WHERE app_id = ?`, appID)
+	return err
+}
+
+// dropRemovedAppsCalls lets go of a removed app's notices, the calls its
+// hooks heard and the events it failed, from before it went.
+func (service *Service) dropRemovedAppsCalls(ctx context.Context, appID, removedAt string) {
+	defer guardedExit("a removed app's notices and calls let go of")
+	db := service.records()
+	err := errors.Join(
+		deleteInPieces(ctx, db, pushOutbox, `notification_id IN (SELECT id FROM notices WHERE app_id = ? AND at <= ?)`, actorID(appID), removedAt),
+		deleteInPieces(ctx, db, "notices", `app_id = ? AND at <= ?`, actorID(appID), removedAt),
+		deleteInPieces(ctx, db, "hook_events", `app_id = ? AND received_at <= ?`, appID, removedAt),
+		deleteInPieces(ctx, db, "event_failures", `app_id = ? AND failed_at <= ?`, appID, removedAt))
+	if err != nil {
+		panicLog.Warn("leafen app removed: some of its notices and calls stay until their days are over", "service", Name, "app", appID, "error", err)
 	}
-	return nil
 }

@@ -20,6 +20,9 @@ export type Setup = {
   footer: string;
   title_rows: [number, number] | null;
   title_cols: [number, number] | null;
+  /** The rows and columns, from 0, the person has a page start at. */
+  row_breaks: number[];
+  col_breaks: number[];
 };
 
 /** The sheets printed: the one shown, all of them, or the cells chosen. */
@@ -41,6 +44,13 @@ export const scalingOf = ({ fit_to: fit, scale }: Setup): Scaling =>
 export const scaled = (way: Scaling, percent: number): object =>
   way === "width" ? { fitWidth: 1, fitHeight: 0 } : way === "height" ? { fitWidth: 0, fitHeight: 1 } : way === "page" ? { fitWidth: 1, fitHeight: 1 }
     : { fitToPage: false, scale: way === "normal" ? 100 : percent };
+
+/** Whether the pages end where the person has them end: a sheet fitted to pages takes no heed of it. */
+export const broken = ({ fit_to: fit, row_breaks: rows, col_breaks: columns }: Setup): boolean => !fit && rows.length + columns.length > 0;
+/** What the engine is told for pages that end at `rows` and `columns`, printed at `scale` percent. */
+export const breaking = ({ rows, columns, scale }: { rows: number[]; columns: number[]; scale: number }): object =>
+  ({ rowBreaks: rows.map((at) => at + 1), colBreaks: columns.map((at) => at + 1), fitToPage: false, scale });
+export const unbroken = { rowBreaks: [], colBreaks: [] };
 
 /** Excel's own three sets of margins, in inches: left, right, top, bottom. */
 const sets = { normal: [0.7, 0.7, 0.75, 0.75], narrow: [0.25, 0.25, 0.75, 0.75], wide: [1, 1, 1, 1] };

@@ -70,7 +70,7 @@ func createCommentRecordAs(
 		return commentMutationResponse{}, err
 	}
 	response := commentMutationResponse{}
-	err = app.RunInTransaction(func(txApp core.App) error {
+	insert := func(txApp core.App) error {
 		authorization, err := authorize(txApp)
 		if err != nil {
 			return err
@@ -122,6 +122,8 @@ func createCommentRecordAs(
 			txApp, actorID, row.WorkspaceID, target.StoragePageID,
 			input.RequestID, hash, "create", response,
 		)
-	})
+	}
+	// Its commit failed, whether it was kept is told by its request ID (transaction_outcome.go).
+	err = onceMoreWhenUnsure(func() error { return app.RunInTransaction(insert) })
 	return response, err
 }

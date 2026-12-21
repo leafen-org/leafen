@@ -8,7 +8,6 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // rewindTools are the drive's tools on the content of all the person's
@@ -37,7 +36,7 @@ func rewindTools() []agenttools.Tool {
 				set(query, "from", in.From)
 				set(query, "until", in.Until)
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"versions", query, nil, "")
+				return toolRequest(ctx, versionsListHTTPMethod, versionsListPath, query, nil, "")
 			},
 		},
 		{
@@ -55,7 +54,7 @@ func rewindTools() []agenttools.Tool {
 				if in.Time == "" {
 					return nil, errors.New("give time, the RFC 3339 time to go back to")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"versions/restore", nil, map[string]any{"time": in.Time}, "")
+				return toolRequest(ctx, versionsRestoreHTTPMethod, versionsRestorePath, nil, inOrder{versionRestoreWire{Time: in.Time}}, "")
 			},
 		},
 	}

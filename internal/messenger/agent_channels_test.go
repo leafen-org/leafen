@@ -1,6 +1,7 @@
 package messenger
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -42,8 +43,9 @@ func TestCodeChannels(t *testing.T) {
 		t.Fatalf("its session: %v", session)
 	}
 	ok(t, call(t, routes, member, "chat.postMessage", map[string]string{"channel": code, "text": "Synthetic: also the footer"}), "in the code channel")
+	// The code channel began with what was asked, by the one who asked (its "Context" line): past it.
 	heard := agent.next(t, "events_api")["event"].(map[string]any)
-	for heard["type"] != "message" || heard["channel"] != code || heard["subtype"] != nil {
+	for heard["type"] != "message" || heard["channel"] != code || heard["subtype"] != nil || strings.HasPrefix(fmt.Sprint(heard["text"]), "<") {
 		heard = agent.next(t, "events_api")["event"].(map[string]any)
 	}
 	if heard["user"] != ids[member] || heard["text"] != "Synthetic: also the footer" {

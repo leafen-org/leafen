@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { DriveFile } from "../api";
 import { sharingApi } from "../share/sharingApi";
-import { useDrive } from "../state";
+import { useDriveIfAny } from "../state";
 import { boxesOf, regionsOf, type Box, type Region } from "./anchors";
 import { AccessForNamed } from "./CommentDialogs";
 import { commentBody, namedIn, regionsOfComment, timeOf, useComments, type CommentsShown, type Draft } from "./comments";
@@ -14,6 +14,8 @@ import { t } from "../i18n";
 import type { MenuItem } from "../Menu";
 import { previewApi, type DriveComment } from "./previewApi";
 
+/** A failure no one is told of. */
+const unsaid = () => undefined;
 const topOf = (boxes: Box[] | undefined) => (boxes?.length ? Math.min(...boxes.map((box) => box.top)) : 0);
 
 export function useCommenting({ file, doc, select, pages, drawn, zoom, room, off, timed = false }: {
@@ -31,7 +33,9 @@ export function useCommenting({ file, doc, select, pages, drawn, zoom, room, off
   /** A film: its comments are made at the moment it is at, or on the whole of it, as the original's. */
   timed?: boolean;
 }) {
-  const { fail, openDialog } = useDrive();
+  // Read with no sign-in, a file's comments are only read (link/LinkFile.tsx): no drive is round it to tell of a failure.
+  const drive = useDriveIfAny();
+  const fail = drive?.fail ?? unsaid;
   const { comments, change } = useComments(file?.id, fail);
   const [shown, setShown] = useState<CommentsShown>("open");
   const [active, setOpen] = useState<string | null>(null);
@@ -149,10 +153,10 @@ export function useCommenting({ file, doc, select, pages, drawn, zoom, room, off
   /** Lets the people a comment names who can't open the file yet open it, where the person says so. */
   const access = async (text: string): Promise<boolean> => {
     const named = namedIn(text);
-    if (!file || !named.length || file.capabilities?.canShare === false) return true;
+    if (!file || !drive || !named.length || file.capabilities?.canShare === false) return true;
     const without = await sharingApi.withoutAccess(file.id, named);
     if (!without.length) return true;
-    return new Promise((answer) => openDialog(<AccessForNamed file={file} people={without} onAnswer={answer} />));
+    return new Promise((answer) => drive.openDialog(<AccessForNamed file={file} people={without} onAnswer={answer} />));
   };
   const send = async (work: () => Promise<unknown>, text: string) => {
     try {

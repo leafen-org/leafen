@@ -157,7 +157,7 @@ func notionBlockNamedInstead(app core.App, identity notionOAuthBearerIdentity, g
 	}
 	// A block standing in for a page (a wiki's link) answers as that page,
 	// which the page's own ID names; given its own, it is none.
-	if _, isPage, err := notionPageBlockStandIn(app, block); err != nil || isPage {
+	if _, isPage, err := notionPageBlockStandIn(app, identity, block); err != nil || isPage {
 		return notionNamedInstead{}, false, err
 	}
 	content := map[string]any{}

@@ -1,13 +1,19 @@
 // What the reader has marked, read from the server: the open
-// conversation's pins, their saved items, and everything they have
-// scheduled (with the first for the open conversation's banner).
+// conversation's pins, their saved messages (a page at a time, with how
+// many there are), and everything they have scheduled (with the first for
+// the open conversation's banner).
 import { useCallback, useRef, useState } from "react";
 
-import { callMethod, list } from "./api";
+import { callMethod, list, nextCursor } from "./api";
 import type { Scheduled } from "./Outbox";
-import { tellSavedFiles } from "./SavedFiles";
+import type { PinnedItem } from "./pinsWire.generated";
+import type { SavedItem } from "./starsWire.generated";
+import { readSavedFiles } from "./SavedFiles";
 import type { RawMessage } from "./raw";
 import type { ShownMessage } from "./Message";
+
+/** How many saved messages a page holds. */
+const SAVED_PAGE = 50;
 
 export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () => string | undefined) {
   const [pinned, setPinned] = useState<ShownMessage[]>([]);
@@ -26,7 +32,7 @@ export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () =>
     const answer = await callMethod("pins.list", { channel });
     // The reader went on to another conversation meanwhile.
     if (openID() !== channel) return;
-    const items = list<{ message: RawMessage; created_by?: string }>(answer, "items");
+    const items = list<Omit<PinnedItem, "message"> & { message: RawMessage }>(answer, "items");
     if (!items) {
       setPinned([]);
       later(`pins ${channel}`, () => channel === openID() && void loadPins(channel));
@@ -56,17 +62,56 @@ export function useMarks(shown: (raw: RawMessage) => ShownMessage, openID: () =>
     const first = all.find((item) => item.channel === (channel ?? openID()));
     setScheduledHere(first ? { at: first.at } : null);
   }, []);
+  // The saved messages a page at a time, the newest saved first: what is
+  // shown is read again as a whole as anything changes, and the next page as
+  // the list's end comes into view (SavedPage). The files are read apart.
+  const [savedTotal, setSavedTotal] = useState(0);
+  const [savedEnd, setSavedEnd] = useState({ left: false, reading: false, why: "" });
+  const savedNext = useRef("");
+  const savedShown = useRef(0);
+  const reading = useRef(false);
+  type SavedRaw = Omit<SavedItem, "message" | "file"> & { message?: RawMessage };
+  const savedOf = (items: SavedRaw[]) => items
+    .filter((item): item is SavedRaw & { channel: string; message: RawMessage } => Boolean(item.message && item.channel))
+    .map((item) => ({ ...shownRef.current(item.message), saved: true, channel: item.channel, channelName: item.channel }));
   const loadSaved = useCallback(async () => {
-    const answer = await callMethod("stars.list");
-    const items = list<{ channel: string; message?: RawMessage }>(answer, "items");
+    readSavedFiles();
+    const asked = savedNext.current;
+    const answer = await callMethod("stars.list", { types: "message", limit: String(Math.max(SAVED_PAGE, savedShown.current)) });
+    const items = list<SavedRaw>(answer, "items");
     if (!items) {
       later("saved", () => void loadSaved());
       return;
     }
-    // Files saved are listed by themselves (SavedFiles).
-    const messages = items.filter((item): item is { channel: string; message: RawMessage } => Boolean(item.message));
-    tellSavedFiles(items.length - messages.length);
-    setSaved(messages.map((item) => ({ ...shownRef.current(item.message), saved: true, channel: item.channel, channelName: item.channel })));
+    // A page read on meanwhile is read again with this.
+    if (savedNext.current !== asked) return void loadSaved();
+    const messages = savedOf(items);
+    savedNext.current = nextCursor(answer);
+    savedShown.current = messages.length;
+    setSavedTotal(Number((answer.paging as { total?: number } | undefined)?.total) || messages.length);
+    setSavedEnd({ left: savedNext.current !== "", reading: false, why: "" });
+    setSaved(messages);
   }, []);
-  return { pinned, saved, scheduledAll, scheduledHere, loadPins, loadScheduled, loadSaved };
+  const loadMoreSaved = useCallback(async () => {
+    const cursor = savedNext.current;
+    if (!cursor || reading.current) return;
+    reading.current = true;
+    setSavedEnd((end) => ({ ...end, reading: true, why: "" }));
+    const answer = await callMethod("stars.list", { types: "message", limit: String(SAVED_PAGE), cursor });
+    reading.current = false;
+    // Read again from the first meanwhile: this page is of the list before.
+    if (savedNext.current !== cursor) return;
+    const items = list<SavedRaw>(answer, "items");
+    if (!items) return setSavedEnd({ left: true, reading: false, why: answer.ok ? "" : answer.error });
+    savedNext.current = nextCursor(answer);
+    const more = savedOf(items);
+    setSavedEnd({ left: savedNext.current !== "", reading: false, why: "" });
+    setSaved((old) => {
+      const all = [...old, ...more.filter((one) => !old.some((was) => was.channel === one.channel && was.ts === one.ts))];
+      savedShown.current = all.length;
+      return all;
+    });
+  }, []);
+  const savedRead = { ...savedEnd, next: () => void loadMoreSaved(), again: () => void loadMoreSaved() };
+  return { pinned, saved, savedTotal, savedRead, scheduledAll, scheduledHere, loadPins, loadScheduled, loadSaved };
 }

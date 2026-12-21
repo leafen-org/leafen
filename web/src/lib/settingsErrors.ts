@@ -51,6 +51,7 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   // An organization group's name another of its groups has, a SCIM one too, and a workspace group's another of its groups has.
   LEAFEN_ORGANIZATION_SETTINGS_GROUP_CONFLICT: "groupNameTaken",
   LEAFEN_WORKSPACE_GROUP_NAME_TAKEN: "groupNameTaken",
+  LEAFEN_WORKSPACE_GROUP_COMPANY_KEPT: "groupCompanyKept",
   // An organization that asks for a password and 2-step verification makes no device code: said, not "couldn't finish".
   LEAFEN_DEVICE_SIGN_IN_RESTRICTED: "deviceSignInRestricted",
   LEAFEN_MCP_CONNECTION_CODE_CAPACITY: "mcpConnectionCodesFull",
@@ -89,6 +90,15 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   LEAFEN_SAML_LOGIN_URL_NOT_HTTPS: "samlLoginUrlNotHttps",
   LEAFEN_SAML_CERTIFICATE_INVALID: "samlCertificateInvalid",
   LEAFEN_SAML_ENFORCEMENT_NEEDS_SSO: "samlEnforcementNeedsSso",
+  // Which of an SSO connection's OIDC settings to fix, and who may change one that takes anyone.
+  LEAFEN_ADMINISTRATOR_OIDC_ISSUER_INVALID: "serverConsole:providers.issuerRequired",
+  LEAFEN_ADMINISTRATOR_OIDC_CLIENT_ID_REQUIRED: "serverConsole:providers.oidcClientIdRequired",
+  LEAFEN_ADMINISTRATOR_OIDC_SECRET_REQUIRED: "serverConsole:providers.oidcSecretRequired",
+  LEAFEN_ADMINISTRATOR_OIDC_SCOPES_INVALID: "serverConsole:providers.oidcScopesRequired",
+  LEAFEN_AUTH_PROVIDER_UNAVAILABLE: "serverConsole:providers.issuerUnusable",
+  LEAFEN_AUTH_PROVIDER_RESPONSE_INVALID: "serverConsole:providers.issuerUnusable",
+  LEAFEN_SSO_OIDC_ANYONE_ADMINISTRATORS_ONLY: "workspaceSettingsDialog:ssoOidc.administratorsOnly",
+  LEAFEN_SSO_OIDC_ISSUER_ADMINISTRATORS_ONLY: "workspaceSettingsDialog:ssoOidc.issuerAdministratorsOnly",
   // A change refused for the person's access says so, not that it failed
   // (2026-11-26: a refusal with its cause read "couldn't save the changes").
   LEAFEN_PERMISSION_DENIED: "permissionDenied",

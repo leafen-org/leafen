@@ -91,6 +91,64 @@ var productMigrationsFrom0972 = []productMigration{
 	{version: 1000, name: "native_service_switches", checksum: nativeServiceSwitchesChecksum,
 		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
 		up:     ensureNativeServiceSwitchesSchema, validate: validateNativeServiceSwitchesSchema},
+	{version: 1001, name: "native_sso_oidc_providers", checksum: nativeSSOOIDCProvidersChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeSSOOIDCProvidersSchema, validate: validateNativeSSOOIDCProvidersSchema},
+	{version: 1002, name: "native_sso_directory_groups", checksum: nativeSSODirectoryGroupsChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeSSODirectoryGroupsSchema, validate: validateNativeSSODirectoryGroupsSchema},
+	{version: 1003, name: "native_company_groups_in_use", checksum: nativeCompanyGroupsInUseChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeCompanyGroupsInUseSchema, validate: validateNativeCompanyGroupsInUseSchema},
+	{version: 1004, name: "native_property_conversion_cell_spans", checksum: nativePropertyConversionCellSpansChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativePropertyConversionCellSpansSchema, validate: validateNativePropertyConversionCellSpansSchema},
+	{version: 1005, name: "native_search_linked_database_names", checksum: nativeSearchLinkedDatabaseNamesChecksum,
+		impact: schemaMigrationImpact("BPR-022", "instance-product-export"), content: requeueSearchLinkedDatabaseNames,
+		validate: validateSearchLinkedDatabaseNamesRequeued},
+	{version: 1006, name: "native_account_start_screen", checksum: nativeAccountStartScreenChecksum,
+		impact: schemaMigrationImpact("BPR-038", "instance-product-export"),
+		up:     ensureNativeAccountStartScreenSchema, validate: validateNativeAccountStartScreenSchema},
+	{version: 1007, name: "native_credit_access_company_groups", checksum: nativeCreditAccessCompanyGroupsChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeCreditAccessCompanyGroupsSchema, validate: validateNativeCreditAccessCompanyGroupsSchema},
+	{version: 1008, name: "native_page_drafts", checksum: nativePageDraftsChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativePageDraftsSchema, validate: validateNativePageDraftsSchema},
+	{version: 1009, name: "native_page_draft_holdings_index", checksum: nativePageDraftHoldingsIndexChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativePageDraftHoldingsIndex, validate: validateNativePageDraftHoldingsIndex},
+	{version: 1010, name: "native_company_group_places_by_people", checksum: nativeCompanyGroupPlacesByPeopleChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeCompanyGroupPlacesByPeopleSchema, validate: validateNativeCompanyGroupPlacesByPeopleSchema},
+	{version: 1011, name: "native_database_row_mention_cells_index", checksum: nativeDatabaseRowMentionCellsIndexChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativeDatabaseRowMentionCellsIndex, validate: validateNativeDatabaseRowMentionCellsIndex},
+	{version: 1012, name: "native_platform_app_events_app_turn", checksum: nativePlatformAppEventsAppTurnChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativePlatformAppEventsAppTurnIndex, validate: validateNativePlatformAppEventsAppTurnIndex},
+	{version: 1013, name: "native_page_draft_opened_in", checksum: nativePageDraftOpenedInChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativePageDraftOpenedInSchema, validate: validateNativePageDraftOpenedInSchema},
+	{version: 1014, name: "native_service_accounts_version", checksum: nativeServiceAccountsVersionChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeServiceAccountsVersionSchema, validate: validateNativeServiceAccountsVersionSchema},
+	{version: 1015, name: "native_oidc_provider_server_network", checksum: nativeOIDCServerNetworkChecksum,
+		impact: schemaMigrationImpact("BPR-004,BPR-005", "instance-product-export"),
+		up:     ensureNativeOIDCServerNetworkSchema, validate: validateNativeOIDCServerNetworkSchema},
+	{version: 1016, name: "native_workspace_document_holders", checksum: nativeWorkspaceDocumentHoldersChecksum,
+		impact: schemaMigrationImpact("BPR-008,BPR-021,BPR-022", "instance-product-export"),
+		up:     ensureNativeWorkspaceDocumentHoldersIndex, content: requeueSearchEmbeddedDocuments,
+		validate: validateNativeWorkspaceDocumentHoldersIndex},
+	{version: 1017, name: "native_database_row_title_index", checksum: nativeDatabaseRowTitleIndexChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativeDatabaseRowTitleIndex, validate: validateNativeDatabaseRowTitleIndex},
+	{version: 1018, name: "native_relation_backlinks_two_way", checksum: nativeRelationBacklinksTwoWayChecksum,
+		impact: schemaMigrationImpact("BPR-018,BPR-021", "instance-product-export"),
+		up:     ensureNativeRelationBacklinksTwoWaySchema, validate: validateNativeRelationBacklinksTwoWaySchema},
+	{version: 1019, name: "native_search_file_names_shown", checksum: nativeSearchFileNamesShownChecksum,
+		impact:  schemaMigrationImpact("BPR-022", "instance-product-export"),
+		content: requeueSearchFileNamesShown, validate: validateSearchFileNamesShownRequeued},
 }
 
 const (
@@ -118,5 +176,18 @@ const (
 	nativeSidebarDefaultShortcutsLetGoChecksum      = "6b23cba2422d3220059eeebfa996d7aac3b2bebbba4d59946565a270d6b61788"
 	nativePageDeletionHoldRevisionChecksum          = "f8480295270f02e09bdc69a6087f2bd9ef20c4053ae09c93d7ad5812ad520f52"
 	nativeOfficeEnginesTakenFromAppsChecksum        = "d1451b7f4685cc630cf38561d3e4feef5c058f1c9a4f85aa8474a917262794bf"
+	nativeSearchLinkedDatabaseNamesChecksum         = "d0407faa3c99de4412a10cb0ef927263543faa52cb66f01505b7e1e4fad4f45b"
+	nativePropertyConversionCellSpansChecksum       = "8e6f162dbd6b7fbb9632710530627371c818b88dfc818c90a9257f08c0c6d5ef"
 	nativeOfficeEditorWorkspacesHiddenChecksum      = "4ff7381c623a971531381e85db7b8edf6e84d4d552193a56f823a651a3ac0346"
+	nativePageDraftsChecksum                        = "89c47e253fee1e1478f297db7fff73299b742d0f67e446ed6b54b52a6bc1bccc"
+	nativePageDraftHoldingsIndexChecksum            = "5c768d9573a57e635e74063cf757da9cd4105dfe1823c0b737ca2b6ea7761b61"
+	nativeCompanyGroupPlacesByPeopleChecksum        = "1dde4911ef9d15418a4371e1158f81a74d2977643180eb62f5057b58d889f1d6"
+	nativeDatabaseRowMentionCellsIndexChecksum      = "0af113c234855cb79d3010a1615f417c7bdbe88de85c809fbcae8a58e256fa20"
+	nativePlatformAppEventsAppTurnChecksum          = "45701bfe17846446ceedbf8fd102476da24fdf3d71199cfeb90780fad3dfbdad"
+	nativePageDraftOpenedInChecksum                 = "af3af93bd3cf993f58f419da16df712bf46de69a5e0b62468654fb2c3a5352e4"
+	nativeServiceAccountsVersionChecksum            = "72179515429bb0e7f2107758609acf48cd95ff2abc0b04c5df6074caea8a2d80"
+	nativeWorkspaceDocumentHoldersChecksum          = "5b972a9ce97e08f49d060b9dcfddf0f99dd24b34a5504bdfc7ea17c1dbb789d9"
+	nativeDatabaseRowTitleIndexChecksum             = "a4d552f0c0fcdf2a4c31fa4a118a9a30c80e123ff3c9dc7146f51ea8e4d16651"
+	nativeRelationBacklinksTwoWayChecksum           = "bdb4a03463cf3b958599da0e4aaf1bf47de398b723f39bb8901216c14449dad5"
+	nativeSearchFileNamesShownChecksum              = "6413f1e1fcbbbbbe863fc7aa718f2a05eeef0647c35ac5fadfbf3964ce362e69"
 )

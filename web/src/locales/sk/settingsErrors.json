@@ -11,6 +11,7 @@
   "unreachableSave": "Zmenu sa nepodarilo uložiť: server je nedostupný.",
   "backend": {
     "groupNameTaken": "Tento názov už používa iná skupina.",
+    "groupCompanyKept": "Toto je firemná skupina, ktorú spravuje firemný adresár alebo správca servera. V pracovnom priestore sa nedá zmeniť.",
     "workspaceAdminRequired": "Vyžaduje sa prístup správcu pracovného priestoru.",
     "workspaceOwnerRequired": "Vyžaduje sa prístup vlastníka pracovného priestoru.",
     "onlyOwnersAssignAdmin": "Rolu správcu môžu prideľovať len vlastníci pracovného priestoru.",

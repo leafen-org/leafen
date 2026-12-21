@@ -10,12 +10,18 @@ import { useMyPref } from "./myPrefs";
 import { clockOf } from "./recorder";
 import type { Words } from "./words";
 
+/** How large a file is, as Slack's cards say it. */
+const sizeWords = (bytes: number) => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1e3))}kB`);
+
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 // One clip sounds at a time: the one starting stops the one before.
 let sounding: HTMLMediaElement | null = null;
 
-export function useMedia(duration: number) {
+export function useMedia(given: number) {
+  // A file that didn't say how long it lasts, as a clip does, says it once the browser read it.
+  const [read, setRead] = useState(0);
+  const duration = given || read;
   const media = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
   const [at, setAt] = useState(0);
@@ -40,6 +46,10 @@ export function useMedia(duration: number) {
     return () => window.clearInterval(timer);
   }, [on]);
   const events = {
+    onLoadedMetadata: () => {
+      const seconds = media.current?.duration ?? 0;
+      if (Number.isFinite(seconds)) setRead(seconds * 1000);
+    },
     onPlay: () => {
       if (sounding && sounding !== media.current) sounding.pause();
       sounding = media.current;
@@ -54,6 +64,7 @@ export function useMedia(duration: number) {
   };
   return {
     media,
+    duration,
     on,
     at,
     speed,
@@ -135,8 +146,8 @@ export function Wave(props: { t: Words; samples: number[]; at: number; duration:
 }
 
 export function AudioClip({ t, file, tools }: { t: Words; file: ShownFile; tools?: ReactNode }) {
-  const duration = file.clip?.duration ?? 0;
-  const player = useMedia(duration);
+  const player = useMedia(file.clip?.duration ?? 0);
+  const { duration } = player;
   return (
     <div className="m-audio-clip">
       <audio ref={player.media} src={file.url} preload="metadata" {...player.events} />
@@ -172,15 +183,38 @@ function usePinned(playing: boolean) {
   return { spot, pinned: allowed && playing && away, height };
 }
 
-export function VideoClip({ t, file, tools }: { t: Words; file: ShownFile; tools?: ReactNode }) {
-  const duration = file.clip?.duration ?? 0;
-  const player = useMedia(duration);
+/** A sound file that is no clip, as Slack's card: its round play button, its name, how long it lasts and how large it is. */
+export function SoundFile({ t, file, tools, children }: { t: Words; file: ShownFile; tools?: ReactNode; children?: ReactNode }) {
+  const player = useMedia(0);
+  return (
+    <div className="m-file-card m-sound-file">
+      <audio ref={player.media} src={file.url} preload="metadata" {...player.events} />
+      <button type="button" className="m-clip-play" aria-label={t(player.on ? "pauseWord" : "playWord")} onClick={player.toggle}>
+        {player.on ? <span className="m-pause-mark" /> : <I.Play size={18} filled />}
+      </button>
+      <span className="m-attached-words">
+        <strong>{file.title || file.name}</strong>
+        <small>{clockOf(player.on || player.at ? player.at : player.duration)} ({sizeWords(file.size)})</small>
+      </span>
+      {tools}
+      {children}
+    </div>
+  );
+}
+
+/** A video playing in place. Its tools stand at its corner; given as what
+ * makes them from what holds it at the corner, they are a video file's
+ * own ⋮, which holds that, and its ▶ and length stay until it plays. */
+export function VideoClip({ t, file, tools, onOpen }: { t: Words; file: ShownFile; tools?: ReactNode | ((corner: () => void) => ReactNode); onOpen?: () => void }) {
+  const player = useMedia(file.clip?.duration ?? 0);
+  const { duration } = player;
   const [begun, setBegun] = useState(false);
   const part = duration ? (player.at / duration) * 100 : 0;
   const pin = usePinned(player.on);
+  const corner = () => void player.media.current?.requestPictureInPicture().catch(() => undefined);
   return (
-    <div ref={pin.spot} style={pin.pinned ? { height: pin.height } : undefined}>
-    <div className={`m-video-clip${begun ? " m-begun" : ""}${player.on ? " m-on" : ""}${pin.pinned ? " m-media-pinned" : ""}`}>
+    <div ref={pin.spot} className="m-video-spot" style={pin.pinned ? { height: pin.height } : undefined}>
+    <div className={`m-video-clip${typeof tools === "function" ? " m-video-file" : ""}${begun ? " m-begun" : ""}${player.on ? " m-on" : ""}${pin.pinned ? " m-media-pinned" : ""}`}>
       <video
         ref={player.media}
         src={file.url}
@@ -197,15 +231,19 @@ export function VideoClip({ t, file, tools }: { t: Words; file: ShownFile; tools
         </button>
       )}
       <div className="m-clip-corner">
-        <button type="button" className="m-icon-button" aria-label={t("fullScreen")} title={t("fullScreen")} onClick={() => void player.media.current?.requestFullscreen()}>
+        <button type="button" className="m-icon-button" aria-label={t("fullScreen")} title={t("fullScreen")} onClick={() => (onOpen ? (player.media.current?.pause(), onOpen()) : void player.media.current?.requestFullscreen())}>
           <I.Expand size={16} />
         </button>
-        {document.pictureInPictureEnabled && (
-          <button type="button" className="m-icon-button" aria-label={t("pinToCorner")} title={t("pinToCorner")} onClick={() => void player.media.current?.requestPictureInPicture().catch(() => undefined)}>
-            <I.Copy size={16} />
-          </button>
+        {typeof tools === "function" ? tools(corner) : (
+          <>
+            {document.pictureInPictureEnabled && (
+              <button type="button" className="m-icon-button" aria-label={t("pinToCorner")} title={t("pinToCorner")} onClick={corner}>
+                <I.Copy size={16} />
+              </button>
+            )}
+            {tools}
+          </>
         )}
-        {tools}
       </div>
       <div className="m-clip-line">
         <input

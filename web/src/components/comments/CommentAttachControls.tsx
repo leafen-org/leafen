@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CommentAttachment } from "@/commentWire.generated";
@@ -63,14 +64,14 @@ export function CommentPendingAttachments({ draft, held = [], onRemoveHeld }: {
   const [undrawn, setUndrawn] = useState<ReadonlySet<string>>(() => new Set());
   const pictures = draft.items.filter((item) => item.preview && !item.failed && !undrawn.has(item.key));
   const files = [
-    ...held.map((file) => ({ key: file.id, name: file.name, size: file.size, uploading: false, waiting: false, failed: false, remove: () => onRemoveHeld?.(file.id) })),
-    ...draft.items.filter((item) => !pictures.includes(item)).map((item) => ({ key: item.key, name: item.name, size: item.size,
+    ...held.map((file) => ({ key: file.id, name: shownFileName(file.name), size: file.size, uploading: false, waiting: false, failed: false, remove: () => onRemoveHeld?.(file.id) })),
+    ...draft.items.filter((item) => !pictures.includes(item)).map((item) => ({ key: item.key, name: shownFileName(item.name), size: item.size,
       uploading: !item.fileId && !item.failed, waiting: Boolean(item.waiting), failed: Boolean(item.failed), remove: () => draft.remove(item.key) })),
   ];
   if (files.length === 0 && pictures.length === 0) return null;
   const small = pictures.length > 3;
   const faces = pictures.map((item) => (
-    <PendingPicture key={item.key} name={item.name} src={item.preview ?? ""} small={small} uploading={!item.fileId}
+    <PendingPicture key={item.key} name={shownFileName(item.name)} src={item.preview ?? ""} small={small} uploading={!item.fileId}
       remove={() => draft.remove(item.key)} undrawn={() => setUndrawn((keys) => new Set(keys).add(item.key))} />
   ));
   return (
@@ -96,7 +97,7 @@ function PendingPicture({ name, src, small, uploading, remove, undrawn }: {
   const [viewing, setViewing] = useState(false);
   return (
     <span className={styles.pendingPicture} data-small={small || undefined} data-uploading={uploading || undefined}
-      aria-label={uploading ? t("attachments.uploading", { name }) : name} data-comment-pending-item data-comment-pending-picture>
+      aria-label={uploading ? t("attachments.uploading", { name: fileNameInLine(name) }) : name} data-comment-pending-item data-comment-pending-picture>
       {/* Pressed, the field keeps its caret, as the "×" does. */}
       <button type="button" className={styles.pendingPictureOpen} aria-haspopup="dialog"
         onMouseDown={(event) => event.preventDefault()} onClick={() => setViewing(true)}>

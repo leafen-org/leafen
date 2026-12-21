@@ -19,16 +19,16 @@ import (
 // audit line names it (auditConnectionMetadata). app is the call's
 // (event.App), which a key's call wraps with its connection.
 func contentReaderOf(app core.App, userID string) contentReader {
-	reader := contentReader{UserID: userID, Via: contentReadViaApp}
-	connection := pageHistoryConnectionOf(app)
+	return connectionContentReader(userID, pageHistoryConnectionOf(app))
+}
+
+// connectionContentReader is the person reading through a connection, or in
+// the app's screens where it is none.
+func connectionContentReader(userID string, connection pageHistoryConnection) contentReader {
 	if connection.Name == "" {
-		return reader
+		return contentReader{UserID: userID, Via: contentReadViaApp}
 	}
-	reader.Via, reader.Client = contentReadViaAPI, connection.Name
-	if pageHistoryConnectionKind(connection.ID) == "agent" {
-		reader.Via = contentReadViaMCP
-	}
-	return reader
+	return contentReader{UserID: userID, Via: connectionVia(connection), Client: connection.Name, Connection: connection.ID}
 }
 
 // recordRequestReads notes what a call of the native API gave its reader.

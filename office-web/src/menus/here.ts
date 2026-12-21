@@ -182,22 +182,35 @@ const reads: Record<Kind, (control: Control, press: Press) => Promise<Here>> = {
 /** How long after a key or a press the engine has taken it. */
 const settles = 120;
 
-/** Tells `shown` where the person is now and after each key or press, until the answer's stop; `again` looks at once. */
-export function watchHere(control: Control, kind: Kind, shown: (here: Here) => void): { again: () => void; stop: () => void } {
+/** The keys that change what is chosen or written, which `unread` counts; not those a slide's guard weighs (clipboardKeys.ts), nor a modifier alone. */
+const weighed = new Set(["Enter", "Delete", "Backspace", "Shift", "Control", "Alt", "Meta", "CapsLock"]);
+
+/**
+ * Tells `shown` where the person is now and after each key or press, until the answer's stop; `again` looks at once;
+ * `unread` says whether the person has pressed a key on the page since what `shown` was told was read: typed on, or
+ * chosen another shape by Tab, faster than it settles, which leaves the last reading behind.
+ */
+export function watchHere(control: Control, kind: Kind, shown: (here: Here) => void): { again: () => void; stop: () => void; unread: () => boolean } {
   let timer = 0;
   let looking = false;
   let stopped = false;
   let composing = false;
+  let keys = 0;
+  let read = 0;
   const press: Press = { at: null, left: "" };
   const pressed = (event: PointerEvent) => {
     if (event.target instanceof HTMLCanvasElement) press.at = { x: event.offsetX, y: event.offsetY };
   };
+  const keyed = (event: KeyboardEvent) => {
+    if (!weighed.has(event.key) && event.target instanceof Element && event.target.matches(".office-stage canvas, .office-stage > input")) keys += 1;
+  };
   const look = async () => {
     if (looking || stopped || composing) return;
     looking = true;
+    const asked = keys;
     const here = await reads[kind](control, press).catch(() => null);
     looking = false;
-    if (here && !stopped) shown(here);
+    if (here && !stopped) (shown(here), (read = asked));
   };
   const soon = (event?: Event) => {
     if (event) composing = event.type === "compositionupdate" || event.type === "compositionstart";
@@ -207,17 +220,20 @@ export function watchHere(control: Control, kind: Kind, shown: (here: Here) => v
   const kinds = ["keyup", "pointerup", "compositionstart", "compositionend"];
   for (const one of kinds) window.addEventListener(one, soon, true);
   window.addEventListener("pointerdown", pressed, true);
+  window.addEventListener("keydown", keyed, true);
   // A window made wider or narrower draws the file anew, at another zoom where it is fitted to it.
   const resized = () => soon();
   window.addEventListener("resize", resized);
   soon();
   return {
     again: () => soon(),
+    unread: () => keys !== read,
     stop: () => {
       stopped = true;
       window.clearTimeout(timer);
       for (const one of kinds) window.removeEventListener(one, soon, true);
       window.removeEventListener("pointerdown", pressed, true);
+      window.removeEventListener("keydown", keyed, true);
       window.removeEventListener("resize", resized);
     },
   };

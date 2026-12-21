@@ -40,21 +40,21 @@ func (api *API) defaultTemplate(ctx context.Context, q querier, id string) (defa
 
 // resource is a default template as the console shows it: the copy people
 // see, and the file it was made of, which may have changed since or be gone.
-func (api *API) defaultTemplateResource(ctx context.Context, person member, one defaultTemplate) (map[string]any, error) {
+func (api *API) defaultTemplateResource(ctx context.Context, person member, one defaultTemplate) (defaultTemplateWire, error) {
 	db := api.store.DB()
-	answer := map[string]any{"kind": "drive#defaultTemplate", "id": one.id, "fileId": one.fileID, "createdTime": one.when, "changedSince": false}
+	answer := defaultTemplateWire{Kind: "drive#defaultTemplate", ID: one.id, FileID: one.fileID, CreatedTime: one.when}
 	published, _, err := api.find(ctx, db, person, one.fileID, "reader")
 	if err != nil {
-		return nil, err
+		return defaultTemplateWire{}, err
 	}
-	answer["name"] = published.Name
+	answer.Name = published.Name
 	source, _, err := api.find(ctx, db, person, one.sourceID, "reader")
 	if err != nil && !errors.Is(err, errNotFound) {
-		return nil, err
+		return defaultTemplateWire{}, err
 	}
 	if err == nil && !source.Trashed {
-		answer["source"] = map[string]any{"id": source.ID, "name": source.Name}
-		answer["changedSince"] = source.HeadRevision.String != one.sourceRevision
+		answer.Source = &defaultTemplateSourceFileWire{ID: source.ID, Name: source.Name}
+		answer.ChangedSince = source.HeadRevision.String != one.sourceRevision
 	}
 	return answer, nil
 }
@@ -81,7 +81,7 @@ func (api *API) listDefaultTemplates(response http.ResponseWriter, request *http
 		writeBackendError(response)
 		return
 	}
-	list := []any{}
+	list := []defaultTemplateWire{}
 	for _, one := range found {
 		resource, err := api.defaultTemplateResource(ctx, person, one)
 		if errors.Is(err, errNotFound) {
@@ -93,16 +93,14 @@ func (api *API) listDefaultTemplates(response http.ResponseWriter, request *http
 		}
 		list = append(list, resource)
 	}
-	writeFields(response, "*", map[string]any{"kind": "drive#defaultTemplateList", "defaultTemplates": list})
+	writeFields(response, "*", defaultTemplateListWire{Kind: "drive#defaultTemplateList", DefaultTemplates: list})
 }
 
 // publishDefaultTemplate makes a default template of a file: the copy people
 // are to see, in the organization's branding drive, which is made with the
 // first. Setting it on a unit or group is the setting's.
 func (api *API) publishDefaultTemplate(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		FileID string `json:"fileId"`
-	}
+	var wanted defaultTemplateSourceWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -165,7 +163,7 @@ func (api *API) publish(ctx context.Context, tx *sql.Tx, person member, id strin
 	if err != nil {
 		return defaultTemplate{}, err
 	}
-	copied, err := api.insertFile(ctx, tx, person, metadata{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{driveID}}, body)
+	copied, err := api.insertFile(ctx, tx, person, metadata{fileChangeWire: fileChangeWire{Name: &source.Name, MimeType: &source.MimeType, Parents: []string{driveID}}}, body)
 	if err != nil {
 		return defaultTemplate{}, err
 	}
@@ -244,7 +242,7 @@ func (api *API) syncDefaultTemplate(response http.ResponseWriter, request *http.
 		if err != nil {
 			return err
 		}
-		if err := api.applyUpdate(ctx, tx, person, published, role, metadata{Name: &source.Name}, "", "", body); err != nil {
+		if err := api.applyUpdate(ctx, tx, person, published, role, metadata{fileChangeWire: fileChangeWire{Name: &source.Name}}, "", "", body); err != nil {
 			return err
 		}
 		one.sourceRevision = source.HeadRevision.String
@@ -265,8 +263,8 @@ func (api *API) syncDefaultTemplate(response http.ResponseWriter, request *http.
 // group gives them, by the kind of file; none for a guest.
 func (api *API) myDefaultTemplates(response http.ResponseWriter, request *http.Request, person member) {
 	ctx := request.Context()
-	answer := map[string]any{"kind": "drive#myDefaultTemplates"}
-	mine, err := func() (map[string]any, error) {
+	answer := myDefaultTemplatesWire{Kind: "drive#myDefaultTemplates"}
+	mine, err := func() (*myDefaultTemplateWire, error) {
 		if outside, err := api.isOutside(ctx, person.UserID); err != nil || outside {
 			return nil, err
 		}
@@ -293,14 +291,12 @@ func (api *API) myDefaultTemplates(response http.ResponseWriter, request *http.R
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"fileId": item.ID, "name": item.Name, "version": item.HeadRevision.String, "organizationName": organizationName}, nil
+		return &myDefaultTemplateWire{FileID: item.ID, Name: item.Name, Version: item.HeadRevision.String, OrganizationName: organizationName}, nil
 	}()
 	if err != nil {
 		writeBackendError(response)
 		return
 	}
-	if mine != nil {
-		answer["presentation"] = mine
-	}
+	answer.Presentation = mine
 	writeFields(response, "*", answer)
 }

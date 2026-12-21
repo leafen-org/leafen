@@ -22,6 +22,9 @@ import (
 func withJobConnection(connection pageHistoryConnection, payload map[string]any) map[string]any {
 	if connection.Name != "" {
 		payload["connectionName"], payload["connectionId"] = connection.Name, connection.ID
+		if connection.App {
+			payload["connectionApp"] = true
+		}
 	}
 	return payload
 }
@@ -59,9 +62,10 @@ func durableJobConnectionApp(app core.App, jobID string) core.App {
 	payload := struct {
 		Name string `json:"connectionName"`
 		ID   string `json:"connectionId"`
+		App  bool   `json:"connectionApp"`
 	}{}
 	if json.Unmarshal([]byte(raw), &payload) != nil || payload.Name == "" {
 		return app
 	}
-	return connectionNamedApp{App: app, connection: pageHistoryConnection{Name: payload.Name, ID: payload.ID}}
+	return connectionNamedApp{App: app, connection: pageHistoryConnection{Name: payload.Name, ID: payload.ID, App: payload.App}}
 }

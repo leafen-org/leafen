@@ -8,6 +8,7 @@ import { ask, isAsked, readOffline, useOffline } from "@leafen/shared-web/offlin
 import { t, type MessageKey } from "./i18n";
 import { SavedIcon } from "./menus/icons";
 import { ownPlaceLink } from "@leafen/shared-web/ownPlaces";
+import type { SaveFailure } from "./saveFailure";
 import type { SaveState } from "./saves";
 
 /** `away`: what is saved is on this device, the drive not reached (offline.ts). `readOnly`: nothing here is kept, the page only reads. */
@@ -20,9 +21,11 @@ const marks = { saved: SavedIcon, saving: RefreshIcon, unsaved: WarningIcon, fai
 /** How long "Saved to Drive" stands before the cloud is alone, as the original's. */
 const stands = 3_000;
 
-export function FileStatus({ fileId, state, owner, keeps }: {
+export function FileStatus({ fileId, state, failing = null, owner, keeps }: {
   fileId: string;
   state: FileState;
+  /** Why what was changed isn't saved, where that isn't the connection (saveFailure.ts). */
+  failing?: SaveFailure | null;
   /** Whose device it is. */
   owner: string;
   /** The file may be kept on this device. */
@@ -51,13 +54,13 @@ export function FileStatus({ fileId, state, owner, keeps }: {
         <Mark size={18} />
         <span className={`save-state${state === "saved" && rested ? " at-rest" : ""}`} role="status">{t(words[state])}</span>
       </button>
-      {at && <StatusCard fileId={fileId} state={state} owner={owner} keeps={keeps} at={at} opener={button} onClose={() => setAt(null)} />}
+      {at && <StatusCard fileId={fileId} state={state} failing={failing} owner={owner} keeps={keeps} at={at} opener={button} onClose={() => setAt(null)} />}
     </>
   );
 }
 
-function StatusCard({ fileId, state, owner, keeps, at, opener, onClose }: {
-  fileId: string; state: Exclude<FileState, "readOnly">; owner: string; keeps: boolean; at: DOMRect; opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void;
+function StatusCard({ fileId, state, failing, owner, keeps, at, opener, onClose }: {
+  fileId: string; state: Exclude<FileState, "readOnly">; failing: SaveFailure | null; owner: string; keeps: boolean; at: DOMRect; opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
   const offline = useOffline();
@@ -86,7 +89,13 @@ function StatusCard({ fileId, state, owner, keeps, at, opener, onClose }: {
   return (
     <div className="status-card" ref={card} role="dialog" aria-label={t("status.check")} tabIndex={-1} style={{ left, top: at.bottom }}>
       <h2><Mark size={20} /> {t(state === "saved" ? "status.allSaved" : words[state])}</h2>
-      {keeps && offline.possible && (
+      {failing && (
+        <div className="status-offline">
+          <p>{t(failing.why)}</p>
+          {failing.go && <a className="pill primary" href={failing.go.at} target="_blank" rel="noopener">{t(failing.go.label)}</a>}
+        </div>
+      )}
+      {!failing && keeps && offline.possible && (
         <div className="status-offline">
           <h3>{here ? <OnDeviceIcon size={20} filled /> : <WarningIcon size={20} />} {t(here ? "status.here" : "status.notHere")}</h3>
           <p>{t(here ? "status.hereWhat" : "status.notHereWhat")}</p>

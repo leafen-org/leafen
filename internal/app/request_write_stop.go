@@ -174,6 +174,7 @@ func endRequestWrites(ctx context.Context, app core.App) {
 type requestWriteNote struct {
 	answered  atomic.Bool // its handler returned
 	committed atomic.Bool // one of its transactions ended having changed a row
+	unsure    atomic.Bool // one's commit failed, and whether it was kept isn't known (transaction_outcome.go)
 	stopped   atomic.Bool // the server stopped one, or the request before it answered
 }
 
@@ -205,6 +206,17 @@ func noteRequestWriteKept(ctx context.Context) {
 	}
 }
 
+// noteRequestWriteUnsure notes, for the request whose context ctx is, that
+// whether one of its transactions was kept isn't known, or now is.
+func noteRequestWriteUnsure(ctx context.Context, unsure bool) {
+	if ctx == nil {
+		return
+	}
+	if note, ok := ctx.Value(requestWriteNoteContextKey{}).(*requestWriteNote); ok && !note.answered.Load() {
+		note.unsure.Store(unsure)
+	}
+}
+
 // requestWriteApp is the app a request that may write runs against.
 type requestWriteApp struct {
 	core.App
@@ -224,7 +236,7 @@ func (app requestWriteApp) RunInTransaction(fn func(txApp core.App) error) error
 	}
 	defer end()
 	changed := true
-	err := app.App.RunInTransaction(func(txApp core.App) error {
+	outcome, err := runTransactionTelling(app.App, func(txApp core.App) error {
 		// Its statements run under the stop; its commit, after fn, does not.
 		defer interruptWriteStatementsOn(app.App, stop)()
 		before, counted := transactionRowChanges(txApp)
@@ -237,11 +249,14 @@ func (app requestWriteApp) RunInTransaction(fn func(txApp core.App) error) error
 		// One the stop ended part way is rolled back whole, though fn went on.
 		return stop.Err()
 	})
+	err = outcome.failure(app.App, err)
 	switch {
-	case err == nil && changed:
+	case (err == nil || outcome.kept) && changed:
 		app.note.committed.Store(true)
 	case requestWriteStoppedBy(err):
 		app.note.stopped.Store(true)
+	case unsureTransaction(err) != nil:
+		app.note.unsure.Store(true)
 	}
 	return err
 }

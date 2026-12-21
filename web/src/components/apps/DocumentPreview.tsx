@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { type CSSProperties, type MutableRefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -18,11 +19,13 @@ import type { Session } from "@/types";
 import type { EmbedDocumentKind } from "@/lib/documentKinds";
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
+import type { EngineInfo } from "../../../../shared-web/src/engineWire.generated";
 import { readShownText } from "../../../../shared-web/src/readText";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 import styles from "./AppFileOpener.module.css";
 import { DocumentPreviewFailedCard } from "./DocumentPreviewFailedCard";
 import { DocumentSheetTabs, useDocumentSheets } from "./DocumentSheetTabs";
+import { useHeadRoom } from "./useHeadRoom";
 import { PreviewAddToPageMark, PreviewDownloadMark } from "./previewHeadMarks";
 import { DocumentPreviewZoom, documentPreviewZoomState, type DocumentPreviewZoomState, type DocumentPreviewZoomStep } from "./DocumentPreviewZoom";
 import { DocumentPreviewSheetZoom } from "./DocumentPreviewSheetZoom";
@@ -81,7 +84,7 @@ const frameAddress = () => /^https?:$/u.test(window.location.protocol) && isActi
 let editorFiles: Promise<string | null> | null = null;
 const editorFilesAt = () => (editorFiles ??= fetchRuntimeConfig().then(({ config }) => (config.services?.includes("office")
   ? fetchSignedIn("/office/engine/info") : Promise.reject(new Error("the office is off")))).then(async (answer) => {
-  const info = answer.ok ? ((await answer.json()) as { available?: boolean; base?: string }) : null;
+  const info = answer.ok ? ((await answer.json()) as EngineInfo) : null;
   return info?.available && info.base?.startsWith("/office/engine/") ? new URL(info.base, frameAddress()).href : null;
 }).catch(() => null));
 
@@ -94,7 +97,8 @@ const publish = () => {
 };
 
 export function openDocumentPreview(file: DocumentPreviewFile) {
-  previewing = file;
+  // Its head shows its name as a file's name shows (shownFileName).
+  previewing = { ...file, name: shownFileName(file.name) || file.name };
   publish();
 }
 
@@ -138,6 +142,9 @@ const GIVES_FOCUS_BACK = '[data-image-tools="pdf"] [data-image-tool="full-screen
 function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose: () => void }) {
   const { t } = useTranslation("blockItem");
   const root = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLElement>(null);
+  // A head short of room shows the download's mark alone, then adding to a page's, and then no adding.
+  const room = useHeadRoom(head, 3);
   const [opener] = useState(() => {
     const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const control = openerOf(focused);
@@ -164,11 +171,12 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
     initialFocus: root, onEscape: onClose });
   const sheets = useDocumentSheets();
   const office = officeKind(file.kind);
+  const downloadWords = t(office ? "file.previewDownloadDocument" : "file.previewDownload");
   return createPortal(
     <div className={styles.backdrop} style={{ zIndex, left, visibility: leaving ? "hidden" : undefined }}>
       <div ref={root} className={styles.dialog} role="dialog" aria-modal="true" aria-label={t("file.previewNamed", { fileName: file.name })}
         tabIndex={-1} data-document-preview={file.kind}>
-        <header className={styles.header}>
+        <header ref={head} className={styles.header}>
           {/* The head itself names nothing; the window's label does, and an Office file's name starts it.
               A plain-table sheet's tabs start it, after the name. */}
           {office ? <span className={styles.fileName} title={file.name} data-document-preview-name {...ownWords()}>{file.name}</span> : null}
@@ -178,10 +186,11 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
           <span className={styles.spacer} />
           {file.kind === "pdf" ? <DocumentPreviewZoom zoom={zoom} step={(which) => zoomStep.current?.(which)} /> : null}
           {sheetKind ? <DocumentPreviewSheetZoom percent={sheetZoom} onZoom={setSheetZoom} /> : null}
-          {file.download ? <button type="button" className={styles.download} onClick={file.download} data-document-preview-download>
-            <PreviewDownloadMark />{t(office ? "file.previewDownloadDocument" : "file.previewDownload")}</button> : null}
-          {file.pageId && (file.blockId || file.commentFile) && file.workspaceId
-            ? <AddFileToPageButton pageId={file.pageId} blockId={file.blockId} commentFile={file.commentFile} workspaceId={file.workspaceId}
+          {file.download ? <button type="button" className={styles.download} onClick={file.download} data-document-preview-download
+            {...(room ? { "aria-label": downloadWords, title: downloadWords } : {})}>
+            <PreviewDownloadMark />{room ? null : downloadWords}</button> : null}
+          {file.pageId && (file.blockId || file.commentFile) && file.workspaceId && room < 3
+            ? <AddFileToPageButton short={room > 1} pageId={file.pageId} blockId={file.blockId} commentFile={file.commentFile} workspaceId={file.workspaceId}
               onLeave={() => { setLeaving(true); return true; }} onAdded={onClose} onRefused={() => setLeaving(false)} /> : null}
           <button type="button" className={styles.close} aria-label={t("file.previewExit")} onClick={onClose}><X aria-hidden="true" /></button>
         </header>
@@ -317,7 +326,9 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
  * screen goes to the page at the new block, chosen. Refused, it comes back with why, so the person is where they
  * were.
  */
-export function AddFileToPageButton({ pageId, blockId = "", commentFile, workspaceId, onLeave, onAdded, onRefused }: {
+export function AddFileToPageButton({ short = false, pageId, blockId = "", commentFile, workspaceId, onLeave, onAdded, onRefused }: {
+  /** Its mark alone, its words its label, in a head short of room. */
+  short?: boolean;
   pageId: string; blockId?: string; commentFile?: CommentFileRef; workspaceId: string;
   /** Takes the window out of sight; false when it stays (changes the person chose to keep). */
   onLeave: () => Promise<boolean> | boolean;
@@ -334,8 +345,8 @@ export function AddFileToPageButton({ pageId, blockId = "", commentFile, workspa
   if (!session || !product) return null;
   return <>
     <button ref={button} type="button" className={styles.download} onClick={() => setAdding(true)} aria-expanded={adding}
-      data-file-add-to-page>
-      <PreviewAddToPageMark />{t("file.previewAddToPage")}</button>
+      data-file-add-to-page {...(short ? { "aria-label": t("file.previewAddToPage"), title: t("file.previewAddToPage") } : {})}>
+      <PreviewAddToPageMark />{short ? null : t("file.previewAddToPage")}</button>
     {adding ? <BlockMoveToDialog
       blockId={blockId} sourcePageId={pageId} workspaceId={workspaceId} pages={product.pages} session={session}
       title={t("file.previewAddToPage")} placeholder={t("file.previewAddToPageSearch")} sourcePage="always"

@@ -14,7 +14,7 @@ import (
 // notes how far it got once they are all in, or once one is refused or waits.
 // A line made a page by a change of its own wrote again the place of every
 // block after it on its page — the rows before it had left the page
-// (publishStructuralOrderProjection) — and a note after each row wrote the
+// (publishStructuralOrderProjectionNoting) — and a note after each row wrote the
 // whole move again; with a thousand lines both grew with every row.
 
 // blockMoveRowsTogether is how many of a move's rows go together: eight

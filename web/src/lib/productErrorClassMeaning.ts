@@ -175,6 +175,14 @@ export function meaningFor(
     "safe-after-action",
     { key: "meanings.safeTryAgainAfterCorrectingDetails" },
   );
+  // A recovery code still works; the administrator brings the key back or starts over without it.
+  if (classification === "mfa-secret-unreadable") return result(
+    { key: "correctable.twoStepUnreadable" },
+    deniedEffect,
+    { key: "correctable.twoStepUnreadableNext" },
+    "safe-after-action",
+    { key: "meanings.samlRetryAfterAdministrator" },
+  );
   if (classification === "setup-code-invalid") return result(
     { key: "correctable.setupCode" },
     deniedEffect,
@@ -280,6 +288,13 @@ export function meaningFor(
     { key: "meanings.samlAccountCreationOffNext" },
     "safe-after-action",
     { key: "meanings.samlRetryAfterInvite" },
+  );
+  if (classification === "provider-email-unverified") return result(
+    { key: "meanings.providerEmailUnverified" },
+    deniedEffect,
+    { key: "meanings.providerEmailUnverifiedNext" },
+    "safe-after-action",
+    { key: "meanings.samlRetryAfterAdministrator" },
   );
   if (classification === "saml-identity-denied") return result(
     { key: "meanings.samlIdentityDenied" },

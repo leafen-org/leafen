@@ -5,6 +5,8 @@ import { desktopOnly, type MarketApp, type MarketDevice } from "./appMarketModel
 import { makerWords, MarketActionButton, MarketIcon, type MarketPress } from "./AppMarketParts";
 import { AppMarketShots } from "./AppMarketShots";
 import { LISTING_GUIDE, usePublishCopy } from "./appPublishGuide";
+import { AppEnglishMark } from "./AppEnglishMark";
+import { drawnInEnglish } from "./appMarketLanguages";
 import { AppSampleMark } from "./AppSampleMark";
 import css from "./AppMarket.module.css";
 import page from "./AppMarketPage.module.css";
@@ -28,10 +30,14 @@ function networkWords(app: MarketApp, t: Translate) {
  * which each person allows the first time they open it — and whether it
  * reaches outside the server; and what is known of its version — reviewed by
  * Leafen (an app of the official catalog) or not, its kind, whether it is
- * signed, its licence, the devices it is made for, the Leafen it needs. An
+ * signed, its license, the devices it is made for, the Leafen it needs. An
  * app made here has, under what it is for, the way to publish it for other
- * Leafen servers: what Leafen's list of apps takes, the words that have an
- * agent get it ready (usePublishCopy) and the platform's guide.
+ * Leafen servers: what Leafen's list of apps takes — public source under any
+ * license, read by the agent that reviews each version —, what asking for
+ * it lets Leafen do, how each version comes as a pull request (the first
+ * adds the app's line, a later one changes only its release tag), the words
+ * that have an agent get it ready
+ * (usePublishCopy) and the platform's guide.
  */
 export function AppMarketDetail({ session, app, device, onBack, onPress }: {
   session: Session; app: MarketApp;
@@ -64,7 +70,7 @@ export function AppMarketDetail({ session, app, device, onBack, onPress }: {
       <header className={page.detailHead}>
         <MarketIcon app={app} className={page.detailIcon} />
         <div className={page.detailTitle}>
-          <h2 id="app-market-detail-name">{app.name}{entry.example ? <> <AppSampleMark /></> : null}</h2>
+          <h2 id="app-market-detail-name">{app.name}{entry.example ? <> <AppSampleMark /></> : null}{drawnInEnglish(app, i18n.language) ? <> <AppEnglishMark app={app} /></> : null}</h2>
           <span>{meta}</span>
         </div>
         <MarketActionButton app={app} onPress={onPress} wide />
@@ -100,6 +106,8 @@ export function AppMarketDetail({ session, app, device, onBack, onPress }: {
                 <li>{t("apps.market.publish.openSource")}</li>
                 <li>{t("apps.market.publish.english")}</li>
                 <li>{t("apps.market.publish.reviewed")}</li>
+                <li>{t("apps.market.publish.copies")}</li>
+                <li>{t("apps.market.publish.versions")}</li>
               </ul>
               <div className={panels.agentCopy}>
                 <button type="button" className={css.secondaryButton} onClick={copyPublish} data-market-publish-copy>

@@ -3,7 +3,6 @@ package messenger
 import (
 	"context"
 	"math"
-	"slices"
 	"time"
 
 	"leafen.org/leafen/internal/messenger/realtime"
@@ -46,6 +45,7 @@ func (w *web) keepRules(ctx context.Context) {
 		w.keepOrg(ctx, data, org, theirs, set)
 	}
 	w.keepGone(ctx, data)
+	w.dropUnrestored(ctx, data)
 	// What released holds kept of deleted messages goes too, once a hold
 	// changed (and once as the server starts).
 	if !w.holdsSettled.Swap(true) {
@@ -247,7 +247,8 @@ func (w *web) keepCanvasesAndDeleted(ctx context.Context, data *store.Store, org
 }
 
 // forgetIn lets go of a conversation's messages written before a time, a
-// few hundred a write, the oldest first.
+// few hundred read at once, the oldest first, and let go of in short writes
+// (inTurns), a thread's replies before its first message.
 func (w *web) forgetIn(ctx context.Context, data *store.Store, conversation, before int64) {
 	forgot := false
 	// Its people hear that its history changed at once, as Slack's
@@ -263,14 +264,13 @@ func (w *web) forgetIn(ctx context.Context, data *store.Store, conversation, bef
 			return
 		}
 		forgot = true
-		if data.Write(ctx, func(writer *store.Writer) error {
-			for _, ts := range slices.Backward(times) {
-				if err := writer.Delete(conversation, ts, w.now()); err != nil {
-					return err
-				}
+		if inTurns(ctx, data, len(times), func(writer *store.Writer, at int) error {
+			ts := times[len(times)-1-at]
+			if err := writer.Delete(conversation, ts, w.now()); err != nil {
+				return err
 			}
-			return writer.ForgetTimes(conversation, times)
-		}) != nil || len(times) < forgottenAtOnce {
+			return writer.ForgetTimes(conversation, []int64{ts})
+		}, nil) != nil || len(times) < forgottenAtOnce {
 			return
 		}
 	}

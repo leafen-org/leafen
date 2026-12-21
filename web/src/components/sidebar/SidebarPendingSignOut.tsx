@@ -12,18 +12,18 @@ import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 // this device still holds unsynced changes, or cannot tell whether it does,
 // or the account has no way back in. The app's one confirmation card;
 // cancelling goes back to the workspace button. The sign-out's own address
-// (components/auth/SignOutPage.tsx) asks here too, and where that is the
-// whole question it names the account it would sign out. Asked as a page
+// (components/auth/SignOutPage.tsx) asks here too. It names the account it
+// would sign out: several are signed in beside each other. Asked as a page
 // starts — another account's, signed out of from here — it stays in front of
 // any window opened after it, and what the page opens by itself waits for the
 // answer (windowsBesideProduct.ts).
 export function SidebarPendingSignOut({
   pending,
-  account = "",
+  account,
   returnFocusRef,
 }: {
   pending: PendingSignOutPrompt;
-  account?: string;
+  account: string;
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation(["sidebar", "common"]);
@@ -44,8 +44,8 @@ export function SidebarPendingSignOut({
         : readFailed ? t("sidebar:pendingSignOutReadFailedTitle") : t("sidebar:pendingSignOutTitle")}
       detail={nothingWaiting ? wayBackBody || account
         : pending.count === null
-          ? `${t("sidebar:pendingSignOutReadFailedDescription")}${wayBackLine}`
-          : `${joinSentences([t("sidebar:pendingSignOutCount", { count: pending.count }), t("sidebar:pendingSignOutDescription")])}${wayBackLine}`}
+          ? `${t("sidebar:pendingSignOutReadFailedDescription", { account })}${wayBackLine}`
+          : `${joinSentences([t("sidebar:pendingSignOutCount", { count: pending.count, account }), t("sidebar:pendingSignOutDescription")])}${wayBackLine}`}
       confirmLabel={nothingWaiting ? t("sidebar:logOut") : t("sidebar:pendingSignOutConfirm")} cancelLabel={t("common:actions.cancel")}
       markers={{ dialog: { "data-sidebar-pending-sign-out": "" } }}
       onAnswer={(answer) => {

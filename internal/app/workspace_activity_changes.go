@@ -74,6 +74,7 @@ func readWorkspaceActivityChangesFor(ctx context.Context, app core.App, user *co
 		if err != nil {
 			return err
 		}
+		targets.names = newWorkspaceActivityNames(tx, user.Id, []storedWorkspaceActivity{row}, targets, nil)
 		cache := map[string]*pageAuthorization{}
 		item, visible, err := visibleWorkspaceActivity(ctx, tx, user.Id, scope, row, targets, cache, nil)
 		if err != nil {
@@ -112,7 +113,7 @@ func readWorkspaceActivityChangesFor(ctx context.Context, app core.App, user *co
 			}
 			// Its new title first (workspace_activity_title_change.go).
 			if page := cache[item.PageID]; page != nil && !isDatabaseRowPageRecord(page.Page) {
-				if response.Changes, response.More, err = withWorkspaceActivityTitle(tx, item.PageID, row, response.Changes, response.More); err != nil {
+				if response.Changes, response.More, err = withWorkspaceActivityTitle(tx, user.Id, item.PageID, row, response.Changes, response.More); err != nil {
 					return err
 				}
 			}
@@ -156,7 +157,7 @@ func workspaceActivityVersionChanges(app core.App, actor string, scope workspace
 		return nil, 0, err
 	}
 	reader := pageHistoryChangeReader{app: app, pageID: pageID, spans: map[string]pageHistoryChangeSpan{}}
-	texts := workspaceActivityTexts{reader: reader, replayed: map[int]map[string]pageHistoryReplayedText{}}
+	texts := workspaceActivityTexts{reader: reader, closer: readerCloser(app, actor), replayed: map[int]map[string]pageHistoryReplayedText{}}
 	more := 0
 	add := func(change workspaceActivityChange) {
 		changes = append(changes, workspaceActivityTimedChange{change: change, at: times[change.BlockID]})
@@ -237,7 +238,7 @@ func workspaceActivityVersionChanges(app core.App, actor string, scope workspace
 			if !exists {
 				kind = workspaceActivityChangeDeletedPage
 			}
-			add(workspaceActivityChange{Kind: kind, BlockID: blockID, Text: strings.TrimSpace(child.Page.GetString("title"))})
+			add(workspaceActivityChange{Kind: kind, BlockID: blockID, Text: strings.TrimSpace(pageTitleAsRead(app, actor, child.Page))})
 		case shown.Type == graphBlockTypeInlineDatabase:
 			// One there before the edit is no line (workspaceActivityDatabaseLine).
 		case exists:
@@ -378,19 +379,21 @@ func workspaceActivityChangedBlocks(app core.App, pageID, actorID string, first,
 // before it, else the text the history kept for it.
 type workspaceActivityTexts struct {
 	reader   pageHistoryChangeReader
+	closer   func() searchMentionCloser
 	replayed map[int]map[string]pageHistoryReplayedText
 }
 
 // workspaceActivityText is a block's text at a version: its plain text, and
 // its spans where the history kept its formatting — the whole text, which the
 // change list cuts as the page's updates tab cuts its lines, so equations,
-// mentions and marks draw as in the page (web/src/lib/richTextSummary.ts).
+// mentions and marks draw as in the page (web/src/lib/richTextSummary.ts) — a
+// mention closed to whoever reads the updates in marks, as there.
 type workspaceActivityText struct {
 	plain string
 	spans []graphTextSpan
 }
 
-func workspaceActivityTextOf(plain, rich string) workspaceActivityText {
+func workspaceActivityTextOf(closer func() searchMentionCloser, plain, rich string) workspaceActivityText {
 	runs, known := decodePageHistoryTextRuns(plain, rich)
 	if !known || plain == "" {
 		return workspaceActivityText{plain: plain}
@@ -407,6 +410,9 @@ func workspaceActivityTextOf(plain, rich string) workspaceActivityText {
 	if spelled.String() != plain {
 		return workspaceActivityText{plain: plain}
 	}
+	if read, marked := typedSpansAsRead(spans, closer); marked {
+		return workspaceActivityText{plain: spelledName(read), spans: read}
+	}
 	return workspaceActivityText{plain: plain, spans: spans}
 }
 
@@ -420,7 +426,7 @@ func (texts workspaceActivityTexts) at(blockID string, version int) (workspaceAc
 		texts.replayed[version] = replayed
 	}
 	if text, found := replayed[blockID]; found {
-		return workspaceActivityTextOf(text.plain, text.rich), nil
+		return workspaceActivityTextOf(texts.closer, text.plain, text.rich), nil
 	}
 	kept := struct {
 		Plain string `db:"plain_text"`
@@ -435,7 +441,7 @@ func (texts workspaceActivityTexts) at(blockID string, version int) (workspaceAc
 	if errors.Is(err, sql.ErrNoRows) {
 		return workspaceActivityText{}, nil
 	}
-	return workspaceActivityTextOf(kept.Plain, kept.Rich), err
+	return workspaceActivityTextOf(texts.closer, kept.Plain, kept.Rich), err
 }
 
 // workspaceActivityAddedText is a line's new text cut where it differs from

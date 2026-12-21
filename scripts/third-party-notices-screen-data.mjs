@@ -11,7 +11,8 @@ const listed = (names) => names.length < 2 ? names.join('') : `${names.slice(0, 
 // The data the screens carry beside software: the emoji picker's names and
 // search words (generate-emoji-catalog.mjs, generate-emoji-names.mjs; the
 // messenger's emoji, messenger-web/scripts/generate-emoji.mjs) and the
-// time zone lists' city names (generate-zone-city-names.mjs). The emoji
+// time zone lists' city names (generate-zone-city-names.mjs), and the
+// messenger's selfie segmenter model (its camera backgrounds). The emoji
 // packages are installed at the versions the catalog was written from; CLDR's
 // are read only to write their tables, their licenses kept in vendor-licenses.
 export function bundledData(web) {
@@ -29,6 +30,8 @@ export function bundledData(web) {
     { name: `emojibase-data ${emojibase.version} (emoji names and search words)`, text: emojibase.license },
     { name: `emoji-datasource ${iamcal.version} (https://github.com/iamcal/emoji-data: the emoji picker's English names and short names, in web/src/emojiCatalog.generated.json, and the messenger's emoji, names and short names, in messenger-web/src/emoji.generated.json)`, text: iamcal.license },
     { name: `emojilib ${emojilib.version} (https://github.com/muan/emojilib: the emoji picker's English search words, in web/src/emojiCatalog.generated.json)`, text: emojilib.license },
+    { name: 'MediaPipe selfie segmenter, float16 (https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite: the model that finds the person on a camera, for a background blurred or replaced, in messenger-web/src/huddle/selfie_segmenter.tflite)',
+      text: text(join(web, '../messenger-web/vendor-licenses/selfie-segmenter.LICENSE')) },
     { name: `Unicode CLDR cldr-dates-full ${cities} (https://github.com/unicode-org/cldr-json: the time zone lists' city names, in web/src/components/database/zoneCities and the English, Korean, Arabic and Hebrew web/src/locales/<language>/timeZones.json)`,
       text: text(join(web, `vendor-licenses/cldr-dates-full-${cities}.LICENSE`)) },
   ]

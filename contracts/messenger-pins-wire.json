@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-pins",
+  "methods": [
+    { "goName": "pinsAdd", "tsName": "add", "name": "pins.add" },
+    { "goName": "pinsRemove", "tsName": "remove", "name": "pins.remove" },
+    { "goName": "pinsList", "tsName": "list", "name": "pins.list", "answer": "PinsListAnswer" }
+  ],
+  "events": [
+    { "goName": "pinAdded", "type": "pin_added", "record": "PinEvent" },
+    { "goName": "pinRemoved", "type": "pin_removed", "record": "PinEvent" }
+  ],
+  "records": [
+    {
+      "goName": "pinsListAnswer",
+      "tsName": "PinsListAnswer",
+      "about": "A conversation's pinned messages, the first pinned first.",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]pinnedItemWire", "tsType": "PinnedItem[]" }
+      ]
+    },
+    {
+      "goName": "pinnedItemWire",
+      "tsName": "PinnedItem",
+      "about": "A message pinned to a conversation, as Slack's pins.list item: when,\nby whom, and the message as it stands.",
+      "fields": [
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string", "optional": true, "about": "Whoever pinned it, where the workspace still knows them." },
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "MessageObject", "about": "The message gone out, as the method answers it." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" }
+      ]
+    },
+    {
+      "goName": "pinEventWire",
+      "tsName": "PinEvent",
+      "about": "The live line's word, to a conversation's people, that a message was\npinned there or is no more, as Slack's pin_added and pin_removed.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"pin_added\" | \"pin_removed\"" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "EventTS", "jsonName": "event_ts", "goType": "string", "tsType": "string" },
+        { "goName": "Item", "jsonName": "item", "goType": "pinEventItemWire", "tsType": "PinEventItem" }
+      ]
+    },
+    {
+      "goName": "pinEventItemWire",
+      "tsName": "PinEventItem",
+      "about": "What a pin event is of: the message, by its time.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"message\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
+        { "goName": "Created", "jsonName": "created", "goType": "int64", "tsType": "number" },
+        { "goName": "CreatedBy", "jsonName": "created_by", "goType": "string", "tsType": "string" },
+        { "goName": "Message", "jsonName": "message", "goType": "messageAtWire", "tsType": "MessageAt" }
+      ]
+    },
+    {
+      "goName": "messageAtWire",
+      "tsName": "MessageAt",
+      "about": "A message named by its time alone.",
+      "fields": [
+        { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

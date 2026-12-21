@@ -73,8 +73,8 @@ func (api *API) contentLink(response http.ResponseWriter, request *http.Request,
 		}
 	}
 	now := time.Now()
-	writeJSON(response, http.StatusOK, map[string]any{"url": contentAddress(person, item.ID, revision, now),
-		"expiresTime": now.Add(contentLife).UTC().Truncate(time.Second).Format(timeLayout)})
+	writeJSON(response, http.StatusOK, written(contentLinkWire{URL: contentAddress(person, item.ID, revision, now),
+		ExpiresTime: now.Add(contentLife).UTC().Truncate(time.Second).Format(timeLayout)}))
 }
 
 // contentAddress is a person's address for a file's content, or a version's.

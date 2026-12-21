@@ -3,19 +3,24 @@
 // the view has them. Only the lines in sight are drawn, so a long list moves
 // as a short one does. The arrows move among the cells, Enter changes one.
 import { prefNow } from "../myPrefs";
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import * as I from "../icons";
 import type { Words } from "../words";
 import { CellEditor, CellView, ChoiceChip, editable, pressed, useList } from "./Cell";
-import { HOLDS, type Column, type Group, type Item, type View } from "./model";
+import type { FieldActions } from "./FieldMenu";
+import { HOLDS, widthOf, type Column, type Group, type Item, type View } from "./model";
+import { ItemMenu } from "./ItemMenu";
+import { useLineWindow } from "./lineWindow";
+import { pasteInto } from "./paste";
+import "./listFields.css";
 import type { ListEdits } from "./useListData";
 
-const LINE = 37;
-const WIDTH = 180;
-const NAME_WIDTH = 320;
+// Slack's: a line 48 high, the heads' 44.
+const LINE = 48;
 
 type Row = { kind: "group"; group: Group } | { kind: "item"; item: Item; group: string; depth: 0 | 1 } | { kind: "add"; group: string };
+const keyOf = (row: Row) => (row.kind === "item" ? `${row.group}|${row.item.id}` : row.kind === "group" ? `g${row.group.key}` : `a${row.group}`);
 
 export function ListTable(props: {
   view: View;
@@ -31,24 +36,35 @@ export function ListTable(props: {
   addColumn?: ReactNode;
   onAdd: (group: string, name?: string) => Promise<string | null>;
   onWidth: (column: Column, width: number) => void;
+  // A field dragged by its head onto another's, to stand there (not the primary one).
+  onMove?: (column: Column, onto: Column) => void;
   sorted: boolean;
+  // What a cell's "필드 옵션" does with its field.
+  fields?: FieldActions;
 }) {
   const list = useList();
   const { t } = list;
   const { view, columns, edits } = props;
   const box = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState({ top: 0, height: 800 });
   const [shut, setShut] = useState<Set<string>>(new Set());
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
   const [at, setAt] = useState<{ item: string; column: string } | null>(null);
   // The group whose new item is being named.
   const [naming, setNaming] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ start?: string } | null>(null);
+  // The item whose menu is open, and where it was asked for (a right-click on its line).
   const [menu, setMenu] = useState("");
+  const [pointed, setPointed] = useState({ x: 0, y: 0 });
+  // The field of the cell it was asked for on, for its "필드 옵션".
+  const [menuColumn, setMenuColumn] = useState("");
   const [over, setOver] = useState("");
   const [dragging, setDragging] = useState("");
   const [width, setWidth] = useState<{ column: string; width: number } | null>(null);
+  // The field whose head is dragged, and the head it is over.
+  const [moving, setMoving] = useState("");
+  const [headOver, setHeadOver] = useState("");
 
+  const subtasksOf = (item: Item) => props.children.get(item.parent_record_id ?? "") ?? [];
   const rows: Row[] = [];
   const under = (items: Item[], group: string) => {
     for (const item of items) {
@@ -64,26 +80,25 @@ export function ListTable(props: {
       if (!shut.has(group.key)) under(group.items, group.key);
     }
   else under(props.items, "");
+  // Wrapped words make lines of their own heights, each measured as it is drawn.
+  const wraps = new Set((view.columns ?? []).filter((column) => column.should_wrap_text).map((column) => column.id));
   // The column's heads scroll with the lines; the first line starts under them.
-  useLayoutEffect(() => {
-    const page = box.current;
-    if (!page) return;
-    const look = () => setSeen({ top: page.scrollTop, height: page.clientHeight });
-    look();
-    page.addEventListener("scroll", look, { passive: true });
-    const sized = new ResizeObserver(look);
-    sized.observe(page);
-    return () => {
-      page.removeEventListener("scroll", look);
-      sized.disconnect();
-    };
-  }, []);
-  const first = Math.max(0, Math.floor(seen.top / LINE) - 12);
-  const last = Math.min(rows.length, Math.ceil((seen.top + seen.height) / LINE) + 12);
+  const sight = useLineWindow(box, rows.map(keyOf), LINE, wraps.size > 0);
+  const { first, last } = sight;
 
   const widths = new Map((view.columns ?? []).map((column) => [column.id, column.width]));
-  const wide = (column: Column) => (width?.column === column.id ? width.width : (widths.get(column.id) ?? (column.is_primary_column ? NAME_WIDTH : WIDTH)));
-  const grid = { gridTemplateColumns: `${columns.map((column) => `${wide(column)}px`).join(" ")} minmax(48px, 1fr)` };
+  const wide = (column: Column) => (width?.column === column.id ? width.width : (widths.get(column.id) ?? widthOf(column, Boolean(props.completed))));
+  // As Slack's, the table is as wide as its fields, in a frame: each line 4 in from the frame's sides.
+  const grid = { gridTemplateColumns: columns.map((column) => `${wide(column)}px`).join(" ") };
+  // A group's and "항목 추가"'s lines run as far as the items' do, scrolled across too.
+  const across = { width: columns.reduce((sum, column) => sum + wide(column), 8) };
+  // The first and the last item of a run of them (under the heads, a group's line or before "항목 추가"): the frame's rounded corners.
+  const ends = new Map<string, string>();
+  rows.forEach((row, at) => {
+    if (row.kind !== "item") return;
+    const end = [rows[at - 1]?.kind !== "item" && "top", rows[at + 1]?.kind !== "item" && "end"].filter(Boolean).join(" ");
+    if (end) ends.set(`${row.group}|${row.item.id}`, end);
+  });
 
   const lines = rows.filter((row): row is Row & { kind: "item" } => row.kind === "item");
   const step = (down: number, right: number) => {
@@ -99,9 +114,10 @@ export function ListTable(props: {
     const page = box.current;
     const place = rows.findIndex((row) => row.kind === "item" && row.item.id === at?.item);
     if (!page || place < 0) return;
-    const top = place * LINE;
+    const top = sight.startOf(place);
+    const end = top + sight.sizeOf(place) + LINE;
     if (top < page.scrollTop) page.scrollTop = top;
-    else if (top + 2 * LINE > page.scrollTop + page.clientHeight) page.scrollTop = top + 2 * LINE - page.clientHeight;
+    else if (end > page.scrollTop + page.clientHeight) page.scrollTop = end - page.clientHeight;
   }, [at?.item]);
   const focus = () => box.current?.focus({ preventScroll: true });
   const change = (item: Item, column: Column, start?: string) => {
@@ -166,13 +182,22 @@ export function ListTable(props: {
     const done = props.completed && item.cells[props.completed.id] !== undefined;
     return (
       <div
-        key={`${row.group}|${item.id}`}
+        key={keyOf(row)}
+        data-line={keyOf(row)}
         role="row"
         className="m-list-line"
         style={grid}
         data-done={done ? "" : undefined}
+        data-ends={ends.get(`${row.group}|${item.id}`)}
         data-open={props.opened === item.id ? "" : undefined}
         data-over={over === item.id ? "" : undefined}
+        onContextMenu={(event) => {
+          if (!list.writes) return;
+          event.preventDefault();
+          setPointed({ x: event.clientX, y: event.clientY });
+          setMenuColumn((event.target as Element).closest("[data-column]")?.getAttribute("data-column") ?? "");
+          setMenu(item.id);
+        }}
         onDragOver={(event) => dragging && depth === 0 && (event.preventDefault(), setOver(item.id))}
         onDragLeave={() => setOver((now) => (now === item.id ? "" : now))}
         onDrop={(event) => drop(event, item)}
@@ -184,7 +209,9 @@ export function ListTable(props: {
             <div
               key={column.id}
               role="gridcell"
+              data-column={column.id}
               className={`m-cell${name ? " m-cell-name" : ""}`}
+              data-wrap={wraps.has(column.id) ? "" : undefined}
               aria-selected={chosen}
               data-depth={name ? depth : undefined}
               onClick={() => {
@@ -251,42 +278,61 @@ export function ListTable(props: {
                   {!name && item.cells[column.id] === undefined && <BlankMark column={column} />}
                 </span>
               )}
+              {/* Under the pointer, as Slack's: "항목 열기" alone, a small mark; its menu is a right-click on the line. */}
               {name && !(chosen && editing) && (
                 <span className="m-list-own">
-                  <button type="button" className="m-outline m-small" onClick={(event) => (event.stopPropagation(), props.open(item))}>{t("openItem")}</button>
-                  {list.writes && (
-                    <span className="m-menu-holder">
-                      <button type="button" className="m-icon-button" aria-label={t("itemMenu")} aria-expanded={menu === item.id} onClick={(event) => (event.stopPropagation(), setMenu(menu === item.id ? "" : item.id))}><I.Kebab size={16} /></button>
-                      {menu === item.id && <ItemMenu item={item} edits={edits} open={props.open} onClose={() => setMenu("")} />}
-                    </span>
-                  )}
+                  <button type="button" className="m-icon-button" aria-label={t("openItem")} title={t("openItem")} onClick={(event) => (event.stopPropagation(), props.open(item))}><I.SidePane size={18} /></button>
                 </span>
               )}
             </div>
           );
         })}
-        <div className="m-cell" />
+        {menu === item.id && (
+          <ItemMenu
+            item={item}
+            edits={edits}
+            open={props.open}
+            at={pointed}
+            siblings={depth === 0 ? props.items.filter((one) => !one.parent_record_id) : subtasksOf(item)}
+            column={columns.find((one) => one.id === menuColumn)}
+            fields={props.fields}
+            paste={list.writes ? (into, column, across) => void pasteInto(list, lines.map((one) => one.item), columns, into, column, across) : undefined}
+            onClose={() => setMenu("")}
+          />
+        )}
       </div>
     );
   };
 
   return (
-    <div className="m-list-table" ref={box} role="grid" tabIndex={0} aria-rowcount={rows.length} onKeyDown={onKeyDown}>
+    <div className="m-list-table" ref={box} role="grid" tabIndex={0} aria-rowcount={rows.length} onKeyDown={onKeyDown} data-stick={view.stick_column_left ? "" : undefined} data-wrap={wraps.size > 0 ? "" : undefined}>
       <div className="m-list-line m-list-heads" role="row" style={grid}>
         {columns.map((column) => (
-          <div key={column.id} role="columnheader" className="m-list-head">
+          <div key={column.id} role="columnheader" className="m-list-head" data-over={headOver === column.id ? "" : undefined}
+            draggable={Boolean(props.onMove) && !column.is_primary_column}
+            onDragStart={(event) => (event.dataTransfer.setData("text/plain", column.name), setMoving(column.id))}
+            onDragOver={(event) => moving && moving !== column.id && (event.preventDefault(), setHeadOver(column.id))}
+            onDragLeave={() => setHeadOver("")}
+            onDragEnd={() => (setMoving(""), setHeadOver(""))}
+            onDrop={(event) => {
+              event.preventDefault();
+              const from = columns.find((one) => one.id === moving);
+              if (from) props.onMove?.(from, column);
+              setMoving("");
+              setHeadOver("");
+            }}>
             {props.head(column)}
             {list.writes && <span className="m-list-size" role="presentation" onPointerDown={(event) => (event.preventDefault(), resize(column, event.clientX))} />}
           </div>
         ))}
-        <div className="m-list-head">{props.addColumn}</div>
+        <div className="m-list-head m-list-head-add">{props.addColumn}</div>
       </div>
-      <div style={{ height: first * LINE }} />
+      <div style={{ height: sight.above }} />
       {rows.slice(first, last).map((row) =>
         row.kind === "item" ? (
           line(row)
         ) : row.kind === "group" ? (
-          <div key={`g${row.group.key}`} className="m-list-line m-list-group">
+          <div key={keyOf(row)} data-line={keyOf(row)} className="m-list-line m-list-group" style={across}>
             <button type="button" aria-expanded={!shut.has(row.group.key)} onClick={() => setShut((now) => {
               const next = new Set(now);
               if (!next.delete(row.group.key)) next.add(row.group.key);
@@ -298,7 +344,7 @@ export function ListTable(props: {
             </button>
           </div>
         ) : (
-          <div key={`a${row.group}`} className="m-list-line m-list-add">
+          <div key={keyOf(row)} data-line={keyOf(row)} className="m-list-line m-list-add" style={across}>
             {naming === row.group ? (
               <NewItem t={t} onName={(name) => void props.onAdd(row.group, name)} onClose={() => setNaming(null)} />
             ) : (
@@ -307,7 +353,7 @@ export function ListTable(props: {
           </div>
         ),
       )}
-      <div style={{ height: (rows.length - last) * LINE }} />
+      <div style={{ height: sight.below }} />
     </div>
   );
 }
@@ -345,26 +391,5 @@ function NewItem({ t, onName, onClose }: { t: Words; onName: (name: string) => v
         else if (event.key === "Escape") (setName(""), onClose());
       }}
     />
-  );
-}
-
-/** What can be done with an item, in the table and in its own window. */
-export function ItemMenu({ item, edits, open, onClose }: { item: Item; edits: ListEdits; open?: (item: Item) => void; onClose: () => void }) {
-  const { t } = useList();
-  const one = (words: string, run: () => void, danger = false) => (
-    <button type="button" role="menuitem" className={danger ? "m-danger" : undefined} onClick={(event) => (event.stopPropagation(), onClose(), run())}><span>{words}</span></button>
-  );
-  return (
-    <>
-      <div className="m-menu-catch" role="presentation" onClick={(event) => (event.stopPropagation(), onClose())} />
-      <div className="m-menu m-item-menu" role="menu">
-        {open && one(t("openItem"), () => open(item))}
-        {one(t("duplicateItem"), () => void edits.addItem([], { copy: item.id }))}
-        {!item.parent_record_id && one(t("insertItemBelow"), () => void edits.addItem([], { after: item.id }))}
-        <div className="m-menu-line" role="separator" />
-        {one(t("archiveItem"), () => void edits.archive([item.id], true))}
-        {one(t("deleteItem"), () => void edits.remove([item.id]), true)}
-      </div>
-    </>
   );
 }

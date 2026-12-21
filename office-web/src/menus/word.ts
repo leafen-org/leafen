@@ -1,12 +1,13 @@
 // Word files' menu bar and toolbar: Google Docs' lines, run by WordCraft's commands.
 import { equationBarShown, showEquationBar } from "./equationBar";
 import { editLines, emojiLine, fileMenu, fontLines, helpMenuOf, zoomLines, findKeys, dashboardLine, voiceLine } from "./common";
-import { named, runs, under, type Do, type Doing, type Here, type Line, type Menu, type Picture, type Tool } from "./types";
+import { named, runs, under, type Do, type Doing, type Here, type Line, type Menu, type Picture, type Tool, type ToolIcon } from "./types";
 import { t, type MessageKey } from "../i18n";
 import { checklistLines, checklistOf, listOptionsLine } from "./wordLists";
 import { accessibilityLine } from "./accessibilitySettings";
-import { liveCountOn, setLiveCount } from "./LiveWordCount";
+import { countBoth, liveCountOn, setLiveCount } from "./LiveWordCount";
 import { keptLine } from "./viewKept";
+import { twoPresses } from "./keys";
 import { grammarShown, showGrammar } from "./grammar";
 import { variablesLine, wordChipLines } from "./smartChips";
 import { blocks, tableTemplateLines } from "./wordBlocks";
@@ -21,7 +22,9 @@ const is = (what: keyof Here) => (here: Here) => Boolean(here[what]);
 const seen = (what: string) => (here: Here) => Boolean(here.view[what]);
 
 const link: Do = (doing) => doing.link();
-const put = (doing: Doing) => ({ base64, name }: Picture) => doing.run("insert.picture", { data: base64, alt: name });
+/** Puts a picture or a chart in, the caret after it, as the original's: left chosen, as the engine leaves it, the next letter would take its place. */
+const placed = (doing: Doing, command: string, params: object) => Promise.all([doing.run(command, params), doing.run("select.collapse", { end: true })]);
+const put = (doing: Doing) => ({ base64, name }: Picture) => void placed(doing, "insert.picture", { data: base64, alt: name });
 const image: Do = (doing) => doing.picture(put(doing));
 const imageFromDrive: Do = (doing) => doing.drivePicture?.(put(doing));
 const imageFromCamera: Do = (doing) => doing.cameraPicture?.(put(doing));
@@ -114,7 +117,7 @@ const numberLooks: [MessageKey, [string, string, string, string, string], (n: nu
 const numbers: Line[] = [{ label: "tool.numbersMenu", tiles: numberLooks.map(([label, marks, level]) => ({ label, marks, do: defines(Array.from({ length: 9 }, (_, n) => level(n))) })) }];
 
 // The original's order: bars, columns, lines, pie; then a spreadsheet's chart.
-const charts: Line[] = [...(["bar", "column", "line", "pie"] as const).map((type) => runs(`chart.${type}`, "insert.chart", { type })), "line", chartFromSheet];
+const charts: Line[] = [...(["bar", "column", "line", "pie"] as const).map((type): Line => ({ label: `chart.${type}`, do: (doing) => placed(doing, "insert.chart", { type }) })), "line", chartFromSheet];
 const shapes: Line[] = (["rectangle", "roundedRectangle", "ellipse", "triangle", "diamond", "line", "arrow", "star", "heart"] as const)
   .map((kind) => runs(`shape.${kind}`, "insert.shape", { kind }));
 const symbol: Do = (doing) => doing.ask({
@@ -232,7 +235,8 @@ export const wordMenus: Menu[] = [
       ]),
       // As the original's: no tick, the line saying what it will do — fold the sidebar shown, unfold it folded. The sidebar is the
       // original's outline (useEditorOutline.tsx), not the word processor's Navigation pane, which the menus' search still finds.
-      { label: "menu.outline", textAt: (_, page) => t(page?.outline?.shown === false ? "menu.outlineExpand" : "menu.outline"), do: ({ page }) => page.outline?.toggle?.() },
+      { label: "menu.outline", textAt: (_, page) => t(page?.outline?.shown === false ? "menu.outlineExpand" : "menu.outline"), keys: twoPresses("A", "H"), own: true,
+        do: ({ page }) => page.outline?.toggle?.() },
       "line",
       // The original's Text width, for a document without pages: greyed, as the engine sets no width of its own to the page.
       under("view.textWidth", [], { off: () => true }),
@@ -386,22 +390,20 @@ export const wordMenus: Menu[] = [
         keys: "Mod+Shift+C",
         own: true,
         do: async (doing) => {
-          const counted = (await doing.run("review.wordCount", {})) as Record<string, number> | undefined;
+          const counted = await countBoth({ execute: doing.run });
           if (!counted) return;
+          const { all, chosen } = counted;
           // As the original's window: the counts, whether they show while the document is written, Cancel and OK.
           doing.ask({
             title: "tools.wordCount", fields: [{ name: "live", label: "count.whileTyping", kind: "check", value: String(liveCountOn()) }], press: "ask.ok",
             then: ({ live }) => setLiveCount(live === "true"),
-            told: ([["count.pages", "pages"], ["count.words", "words"], ["count.letters", "charactersWithSpaces"], ["count.lettersOnly", "characters"]] as [MessageKey, string][])
-              .map(([label, name]) => [label, Number(counted[name]).toLocaleString()]),
+            told: ([["count.pages", "pages"], ["count.words", "words"], ["count.letters", "charactersWithSpaces"], ["count.lettersOnly", "characters"]] as const)
+              .map(([label, name]) => [label, chosen ? t("count.ofAll", { some: chosen[name], all: all[name] }) : String(all[name])]),
           });
         },
       },
-      under("tools.suggestions", [
-        runs("tools.next", "review.nextChange"), runs("tools.previous", "review.previousChange"), "line",
-        runs("tools.accept", "review.accept", { next: true }), runs("tools.reject", "review.reject", { next: true }), "line",
-        runs("tools.acceptAll", "review.acceptAll"), runs("tools.rejectAll", "review.rejectAll"),
-      ]),
+      // As the original's, a box to go through them in (EditorReview.tsx), on its two presses.
+      { label: "tools.suggestions", keys: twoPresses("O", "U"), own: true, do: (doing) => doing.chips?.window?.("review") },
       { label: "tools.compare", do: ({ page }) => page.compare?.(), off: (_, page) => !page.compare },
       { label: "tools.citations", do: ({ page }) => page.citations?.(), off: (_, page) => !page.citations },
       { label: "tools.esign", do: ({ page }) => page.sign?.(), off: (_, page) => !page.sign },
@@ -427,6 +429,12 @@ export function comment(doing: Parameters<Do>[0]) {
   doing.ask({ title: "insert.comment", fields: [{ name: "text", label: "ask.comment", kind: "lines" }], press: "ask.add", then: ({ text }) => doing.run("review.newComment", { text }) });
 }
 
+// Fitted to the page's width, the original says so in words, whatever the zoom it comes to.
+const zoomTool: Tool = { shown: (here) => (here.view.fit ? t("view.fit") : typeof here.view.zoom === "number" ? `${Math.round(here.view.zoom * 100)}%` : "100%"),
+  label: "view.zoom", width: 75,
+  // As the original's list: Fit, then the sizes.
+  lines: [runs("view.fit", "view.pageWidth"), ...zoomLines("view.zoom", "value", [50, 75, 90, 100, 125, 150, 200])] };
+
 export const wordTools: Tool[] = [
   { icon: "undo", label: "menu.undo", keys: "Mod+Z", do: (doing) => doing.run("edit.undo") },
   { icon: "redo", label: "menu.redo", keys: "Mod+Y", do: (doing) => doing.run("edit.redo") },
@@ -434,10 +442,7 @@ export const wordTools: Tool[] = [
   // The original's words and keys for it (the menu's line has them too); the engine's own F7 does the same.
   { icon: "spell", label: "tools.checkAll", keys: "Mod+Alt+X", do: (doing) => doing.run("review.spelling") },
   { icon: "paint", label: "tool.paint", do: (doing) => doing.run("edit.formatPainter") },
-  // Fitted to the page's width, the original says so in words, whatever the zoom it comes to.
-  { shown: (here) => (here.view.fit ? t("view.fit") : typeof here.view.zoom === "number" ? `${Math.round(here.view.zoom * 100)}%` : "100%"), label: "view.zoom", width: 75,
-    // As the original's list: Fit, then the sizes.
-    lines: [runs("view.fit", "view.pageWidth"), ...zoomLines("view.zoom", "value", [50, 75, 90, 100, 125, 150, 200])] },
+  zoomTool,
   "line",
   { shown: (here) => here.style ?? "", label: "tool.styles", width: 122, lines: styleList },
   "line",
@@ -472,4 +477,13 @@ export const wordTools: Tool[] = [
   { icon: "indent", label: "format.indent", keys: "Mod+M", do: (doing) => doing.run("para.indent") },
   { icon: "clear", label: "format.clear", keys: "Mod+\\", do: (doing) => doing.run("format.clear") },
 ];
+/** Greyed, as what would change the document is while it is only read. */
+const greyed = (tool: Tool): Tool => (typeof tool === "object" && "do" in tool ? { ...tool, off: () => true } : tool);
+const toolOf = (icon: ToolIcon): Tool => wordTools.find((tool) => typeof tool === "object" && "icon" in tool && tool.icon === icon) ?? "line";
+/**
+ * The toolbar while Review suggested edits shows the document as if all were accepted or rejected (changesPreview.ts), as
+ * the original's then: to read it, printed or zoomed, what would change it greyed, and no more.
+ */
+export const wordPreviewTools: Tool[] = [greyed(toolOf("undo")), greyed(toolOf("redo")), toolOf("print"), greyed(toolOf("spell")), greyed(toolOf("paint")), zoomTool,
+  "line", greyed(toolOf("comment"))];
 export const wordModes = modes;

@@ -52,7 +52,7 @@ func TestUsergroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := service.plain(t.Context(), service.Data(), workspaces[0].Org, "<!subteam^"+id+"> hi"); got != "@디자인-team hi" {
+	if got := service.plain(t.Context(), service.Data(), workspaces[0].Org, "<!subteam^"+id+"> hi", reader{}); got != "@디자인-team hi" {
 		t.Fatalf("a notice says the group as %q", got)
 	}
 	// Its people changed: the new one comes into its channel, the one who

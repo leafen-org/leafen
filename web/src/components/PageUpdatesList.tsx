@@ -6,7 +6,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { activeDateLocale } from "@/lib/i18n";
 import { recentTimeStep } from "@/lib/recentTime";
 import { koreanActorSubject, KOREAN_OBJECT_PAIR } from "@/lib/koreanParticles";
-import { plainTitleOf } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { pageHref } from "@/lib/navigation";
 import { dataSourcePieceId, pagePathPlaceHref, pagePathPlaceTitle } from "@/lib/pagePathPieces";
 import { pushRoute } from "@/lib/router";
@@ -424,7 +424,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
         if ("activity" in entry) {
           // One of the database's own updates, where it sits.
           const record = entry.activity;
-          const database = target?.title ?? "";
+          const database = titleWithClosedMentions(target?.title ?? "");
           const { avatar, summary, place, value } = databaseActivityHead({ item: record, database, databaseHref: target?.href ?? pageHref(pageId),
             titleLabel: target?.titleLabel, profiles, session, onFollow: followLink, t });
           // A row's update sits under the database, a view's under its page; a
@@ -434,7 +434,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           const found = record.location?.find((piece) => piece.kind === "source"), source = found && { ...found, kind: "source" as const };
           const links = place === "database" && target
             ? [...pageLinks, { id: lockTarget?.blockId ?? pageId, title: database.trim() || untitledPageDisplayTitle({ kind: "database" }), href: target.href },
-              ...(source ? [{ id: dataSourcePieceId(source.id), title: pagePathPlaceTitle(source), href: pagePathPlaceHref(source) }] : [])]
+              ...(source ? [{ id: dataSourcePieceId(source.id), title: titleWithClosedMentions(pagePathPlaceTitle(source)), href: pagePathPlaceHref(source) }] : [])]
             : place === "page" ? pageLinks : [];
           return item(`activity:${record.id}`, avatar, <>{summary}{links.length ? meta(entry.at, links) : (
             <p className={styles.updateMeta}>{updateTime(entry.at, now, (key, options) => String(t(key, options)))}</p>
@@ -470,7 +470,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           // A lock for everyone: who and when, where the page or database is.
           const { record } = entry.lock;
           const { avatar, summary } = head(entry.lock, record.locked ? "locked" : "unlocked",
-            lockTarget ? lockTarget.title || untitledPageDisplayTitle({ kind: "database" }) : page, lockTarget?.href ?? pageHref(pageId), lockTarget ? undefined : pageIcon);
+            lockTarget ? titleWithClosedMentions(lockTarget.title) || untitledPageDisplayTitle({ kind: "database" }) : page, lockTarget?.href ?? pageHref(pageId), lockTarget ? undefined : pageIcon);
           return item(`lock:${record.id}`, avatar, <>{summary}{meta(record.createdAt, lockTarget ? lockTarget.pathLinks : pathLinks)}</>,
             { "data-page-update": "true", "data-page-update-lock": record.locked ? "locked" : "unlocked" });
         }

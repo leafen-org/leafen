@@ -171,6 +171,8 @@
     "acknowledge": "Acknowledge",
     "deadlineAcknowledged": "Acknowledged",
     "acknowledgeFailed": "Couldn’t acknowledge. Try again.",
+    "appCallsLost_one": "{{count}} call never ran",
+    "appCallsLost_other": "{{count}} calls never ran",
     "addressFixes": "You stay logged in. Update to the new address: {{list}}",
     "quickAddressCut": "Cut off: devices and phones logged in at the old address, invitations and page links sent with it, and outside agents. Send people the new address, and a device code from Server → Users to those without a password; agents connect again. A fixed address chosen in Server → Access from outside stays the same across restarts.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Login with <page>{{title}}</page> needs the server’s new redirect URI added at the provider: until then, logins go through the old address",
       "appRevoked": "<page>{{title}}</page> was revoked by its catalog and stopped",
       "appStopped": "<page>{{title}}</page> kept exceeding its budget and was stopped",
+      "appCallsLost": "<page>{{title}}</page> was stopped for a week, so the webhook calls it had taken never ran and were cleared",
       "appNotice": "<page>{{title}}</page> sent you a notice",
       "system": "<page>{{title}}</page>",
       "appRequest": "Someone requested the <page>{{title}}</page> app",

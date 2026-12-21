@@ -33,10 +33,15 @@ func anchorOf(token string, keys int) (*anchor, bool) {
 		return nil, true
 	}
 	text, err := base64.RawURLEncoding.DecodeString(token)
-	at := &anchor{}
 	if err != nil {
 		return nil, false
 	}
+	return readAnchor(text, keys)
+}
+
+// readAnchor reads an anchor as a token holds it.
+func readAnchor(text []byte, keys int) (*anchor, bool) {
+	at := &anchor{}
 	reader := json.NewDecoder(bytes.NewReader(text))
 	reader.UseNumber()
 	if reader.Decode(at) != nil || at.ID == "" || at.Place < 0 || at.Place == 0 && len(at.Values) != keys {
@@ -46,9 +51,11 @@ func anchorOf(token string, keys int) (*anchor, bool) {
 		switch value := value.(type) {
 		case nil, string:
 		case json.Number:
-			if at.Values[index], err = value.Int64(); err != nil {
+			number, err := value.Int64()
+			if err != nil {
 				return nil, false
 			}
+			at.Values[index] = number
 		default:
 			return nil, false
 		}

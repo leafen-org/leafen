@@ -50,6 +50,13 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "apply-update" {
 		os.Exit(runUpdateHelper(os.Args[2:]))
 	}
+	// The window's libraries find what they need before any starts
+	// (launch_linux.go).
+	prepareWindowLibraries()
+	if windowStopsHere() {
+		os.Exit(1)
+	}
+	go keepAppImageLauncher()
 	// Started while the app on the same data ends, it waits for that one to
 	// end and goes on as the app (app_start_again.go).
 	waitForAppBefore()
@@ -104,6 +111,10 @@ func main() {
 		// Started behind its windows, the app stays out of the front until it
 		// shows one (login_launch_windows.go).
 		Windows: windowsOptions(),
+		// A Linux desktop knows the app's windows by this name, its launcher's
+		// (build/linux/org.leafen.app.desktop), and the app stays with its
+		// window closed as on a Mac.
+		Linux: application.LinuxOptions{DisableQuitOnLastWindowClosed: true, ApplicationID: linuxApplicationID()},
 		// An iPhone's or iPad's video plays in its block with its own
 		// controls; WebKit there otherwise plays every
 		// video only in full screen.
@@ -151,9 +162,8 @@ func main() {
 	// front until it shows a window.
 	watchLoginLaunch()
 	// One window: on a computer the app's start screen and its first setup,
-	// and a service its cards' "앱 창에서 열기" opens (service_window.go),
-	// opened again where it was when the app last ended (window_place.go);
-	// on a phone the pages. A Mac's waits for the app to finish launching,
+	// and the tabs of what is opened there (window_tabs.go); on a phone the
+	// pages. A Mac's waits for the app to finish launching,
 	// which says whether macOS opened it at login. Where the person chose the
 	// pages as the app starts, a start of theirs — not at login, not a new
 	// version taking over, the first screen behind them — opens them on the
@@ -162,10 +172,12 @@ func main() {
 	pagesFirst := func() bool {
 		return pagesAtLaunchHides(!handOff && !openedAtLogin() && firstRun.idleState() != "first-run")
 	}
-	options := appWindowOptions(windowStartPath(firstRun.idleState() != "first-run" && !pagesOpenAtLaunch()))
+	// The window has its own page at its start screen, the row of tabs opening
+	// what was open (window_tabs_kept.go); a phone's opens its pages there.
+	options := appWindowOptions("/")
 	openPagesFirst := !windowWaitsForLaunch && pagesFirst()
 	options.Hidden = windowWaitsForLaunch || openedAtLogin() || openPagesFirst
-	window := desktop.Window.NewWithOptions(options)
+	window := newAppWindow(desktop, options)
 	if openPagesFirst {
 		askPagesAtLaunch(window)
 	}
@@ -192,7 +204,10 @@ func main() {
 			if pagesFirst() {
 				askPagesAtLaunch(window)
 			} else {
-				application.InvokeAsync(func() { window.Show() })
+				application.InvokeAsync(func() {
+					dressForTabs(window)
+					window.Show()
+				})
 			}
 		}
 	})

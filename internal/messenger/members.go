@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/realtime"
@@ -108,7 +109,9 @@ func (w *web) conversationsInvite(ctx context.Context, call *slackapi.Call) (sla
 // invitee is whom a call names to add to a channel, as the workspaces the
 // channel is in know them; one of the organization in none of them can't see
 // it and isn't added, as Slack's Grid has it (invitee_cant_see_channel; the
-// store keeps every other way in to the same, channel_places.go).
+// store keeps every other way in to the same, channel_places.go). A frontline
+// member isn't added to one shared with another organization
+// (frontline_connect.go).
 func (w *web) invitee(ctx context.Context, me caller, channel store.Channel, id string) (store.Person, string, error) {
 	var found store.Person
 	for _, place := range w.channelPlaces(ctx, me, channel) {
@@ -119,6 +122,11 @@ func (w *web) invitee(ctx context.Context, me caller, channel store.Channel, id 
 			return person, "", err
 		}
 		if person.Here() && !person.Deactivated {
+			if channel.ExtShared && person.Kind == "person" {
+				if frontline, err := me.data.IsFrontline(ctx, me.workspace.Org, person.PK); err != nil || frontline {
+					return person, "user_is_restricted", err
+				}
+			}
 			return person, "", nil
 		}
 		found = person
@@ -171,7 +179,7 @@ func (w *web) addPeople(ctx context.Context, me caller, channel store.Channel, p
 				continue
 			}
 			line := store.Message{Conversation: channel.PK, User: person.PK, Subtype: "channel_join", At: now}
-			if person.PK != me.user.PK {
+			if person.PK != me.user.PK && me.user.ID != "" {
 				line.Metadata = string(inviter)
 			}
 			ts, err := writer.Post(line)
@@ -197,14 +205,14 @@ func (w *web) addPeople(ctx context.Context, me caller, channel store.Channel, p
 	for id, ts := range joined {
 		if ts > 0 {
 			message := joinMessage(id, ts)
-			if id != me.user.ID {
+			if id != me.user.ID && me.user.ID != "" {
 				message["inviter"] = me.user.ID
 			}
 			w.sendMessage(ctx, me, channel, message)
 		}
 		if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
 			event := realtime.Event{"type": "member_joined_channel", "user": id, "channel": channel.ID, "channel_type": memberChannelType(channel.Kind), "team": me.workspace.ID}
-			if id != me.user.ID {
+			if id != me.user.ID && me.user.ID != "" {
 				event["inviter"] = me.user.ID
 			}
 			w.live.Send(accounts, event)
@@ -215,22 +223,13 @@ func (w *web) addPeople(ctx context.Context, me caller, channel store.Channel, p
 }
 
 // setDefaultChannels is Slack's admin.teams.settings.setDefaultChannels: a
-// workspace's owner or admin names the channels every new member comes into,
+// workspace's owner or admin — or its organization's — names the channels
+// every new member of the workspace a call names (team_id) comes into,
 // beside its general channel — those, and no others.
 func (w *web) setDefaultChannels(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
+	me, err := w.adminIn(ctx, call)
 	if err != nil {
 		return nil, err
-	}
-	self, err := me.data.PersonByID(ctx, me.workspace, me.user.ID)
-	if err != nil {
-		return nil, err
-	}
-	if self.Role != "primary_owner" && self.Role != "owner" && self.Role != "admin" {
-		return nil, slackapi.Refuse("not_an_admin")
-	}
-	if team := arg(call, "team_id"); team != "" && team != me.workspace.ID {
-		return nil, slackapi.Refuse("team_not_found")
 	}
 	var channels []store.Channel
 	for _, id := range strings.Split(arg(call, "channel_ids"), ",") {
@@ -239,7 +238,8 @@ func (w *web) setDefaultChannels(ctx context.Context, call *slackapi.Call) (slac
 			continue
 		}
 		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, id)
-		if errors.Is(err, store.ErrNotFound) || (err == nil && channel.Kind != "public") {
+		// One of another workspace is no default of this one.
+		if errors.Is(err, store.ErrNotFound) || (err == nil && (channel.Kind != "public" || !slices.Contains(w.channelPlaces(ctx, me, channel), me.workspace.ID))) {
 			return nil, slackapi.Refuse("channel_not_found")
 		}
 		if err != nil {

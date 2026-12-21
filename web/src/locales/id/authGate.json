@@ -158,6 +158,7 @@
     "access": "Di ruang kerja yang dipilih, aplikasi ini dapat melakukan semua yang Anda dapat lakukan, sebagai Anda: membaca, mengedit, dan, jika Anda administrator, mengelola. Ruang kerja yang tidak Anda pilih tetap tersembunyi.",
     "agentAccess": "Ini bekerja sebagai Anda, dengan semua yang dapat Anda lakukan di Leafen, di semua ruang kerja Anda — membaca, mengedit, dan, jika Anda administrator, mengelola — dengan nama Anda pada apa pun yang diubahnya. Anda dapat memutuskan koneksinya kapan saja di pengaturan Leafen.",
     "agentAccessGuest": "Ini bekerja sebagai Anda, seorang tamu di sini: hanya pada halaman yang dibagikan kepada Anda, membaca dan mengedit sejauh yang Anda boleh, dengan nama Anda pada apa pun yang diubahnya. Anda dapat memutus koneksinya kapan saja di pengaturan Leafen.",
+    "agentAccessNoWorkspace": "Ia bekerja sebagai Anda, dengan apa yang dapat Anda lakukan di Leafen. Anda belum berada di ruang kerja mana pun, jadi ia tidak menjangkau halaman apa pun: di drive dan messenger, ia hanya membaca dan mengedit apa yang dapat Anda lihat, dengan nama Anda tercantum pada apa yang diubahnya. Anda dapat memutus koneksinya kapan saja di pengaturan Leafen.",
     "agentMessenger": "Di Messenger, Agent menulis atas nama Anda, termasuk di saluran yang berisi tamu atau terhubung ke Slack.",
     "agentRefusedGuest": "Anda adalah tamu di sini, dan organisasi yang membagikan halaman kepada Anda telah menonaktifkan agen milik tamu, sehingga agen Anda tidak dapat terhubung. Administrator di sana dapat mengaktifkannya kembali.",
     "workspacesLegend": "Ruang kerja untuk dihubungkan",
@@ -172,7 +173,7 @@
     "waitingFull": "Terlalu banyak koneksi yang sudah disetujui masih menunggu agent-nya. Coba lagi dalam beberapa menit.",
     "appTitle": "Setujui aplikasi",
     "appAccess": {
-      "read": "Aplikasi ini dapat membaca halaman, database, dan komentar di ruang kerja yang dipilih, sebagai Anda.",
+      "read": "Aplikasi ini dapat membaca halaman, database, komentar, dan file di ruang kerja yang dipilih sebagai Anda.",
       "content": "Aplikasi ini dapat membaca dan mengedit halaman, blok, komentar, file, dan baris database di ruang kerja yang dipilih, sebagai Anda.",
       "structure": "Aplikasi ini juga dapat mengubah database, tampilan, automasi, bilah sisi, dan berbagi di ruang kerja yang dipilih, sebagai Anda.",
       "admin": "Aplikasi ini juga dapat mengelola anggota dan pengaturan ruang kerja yang dipilih, sebagai Anda."
@@ -301,6 +302,8 @@
   "invitationWorking": "Bergabung…",
   "invitationHaveAccount": "Saya sudah punya akun di sini",
   "invitationSignIn": "Email undangan ini sudah memiliki akun di sini. Masuk, dan undangan ini menjadi milik Anda.",
+  "invitationAddressUsed": "Sudah ada akun di sini yang memakai email ini. Jika itu milik Anda, masuk.",
+  "invitationJoinAsNew": "Bukan akun saya — gabung sebagai baru",
   "deviceOwnerButton": "Masuk sebagai pemilik perangkat ini",
   "deviceOwnerHelp": "Touch ID, Face ID, atau kata sandi perangkat menunjukkan bahwa Anda pemilik perangkat ini.",
   "deviceOwnerHelpWindows": "Windows Hello atau kata sandi Windows Anda menunjukkan bahwa Anda pemilik perangkat ini.",
@@ -378,6 +381,9 @@
     "deviceTitle": "Tautan ini membuat perangkat masuk",
     "deviceBody": "Ini tautan sekali pakai yang membuat satu perangkat masuk ke akun. Browser ini sudah masuk sebagai {{account}}, jadi tautan ini tidak digunakan di sini. Buka di perangkat yang seharusnya masuk, atau di browser lain atau jendela privat.",
     "deviceBodyApp": "Ini tautan sekali pakai yang membuat satu perangkat masuk ke akun. Aplikasi ini sudah masuk sebagai {{account}}, jadi tautan ini tidak digunakan di sini. Buka di perangkat yang seharusnya masuk, atau di jendela privat browser.",
+    "addressUsedTitle": "Akun lain memakai email undangan ini",
+    "addressUsedBody": "Jika akun itu milik Anda, masuk ke akun tersebut untuk menerima undangan. Jika bukan, Anda dapat menerimanya sebagai {{account}}, yang saat ini masuk di sini.",
+    "takeHere": "Terima dengan akun ini",
     "copy": "Salin tautan",
     "close": "Tutup",
     "copied": "Tautan disalin"

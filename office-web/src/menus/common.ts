@@ -56,8 +56,8 @@ export function fileMenu({ blank, formats, setup, reuse, language, more, imports
       copy ?? { label: "menu.makeCopy", do: ({ page }) => page.copy() },
       "line",
       under("menu.share", [
-        { label: "menu.shareWithOthers", do: ({ page }) => page.share() },
-        { label: "publish.title", do: ({ page }) => page.publish?.(), off: (_, page) => !page.publish },
+        { label: "menu.shareWithOthers", mark: "share", do: ({ page }) => page.share() },
+        { label: "publish.title", mark: "web", do: ({ page }) => page.publish?.(), off: (_, page) => !page.publish },
       ]),
       under("menu.download", formats),
       approvalsLine,

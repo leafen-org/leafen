@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -30,6 +30,15 @@ func linkOpensOnWeb(link string) bool {
 	address, ok := linkAddress(link)
 	if !ok || windowTakesPlaces() {
 		return false
+	}
+	if windowHasTabs {
+		// Which server an address is on may wait for the app's own to answer.
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), noticeOpenWait)
+			defer cancel()
+			openAsTab(profileServing(ctx, address), "", address.String())
+		}()
+		return true
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), noticeOpenWait)

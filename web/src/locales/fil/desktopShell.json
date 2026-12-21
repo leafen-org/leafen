@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "File",
+      "newTab": "Bagong tab",
+      "reopenTab": "Buksang muli ang saradong tab",
+      "closeTab": "Isara ang tab",
       "closeWindow": "Isara ang window",
       "switchService": "Lumipat ng serbisyo",
       "openOnWeb": "Buksan sa web",
@@ -53,6 +56,8 @@
       "title": "Window",
       "minimize": "I-minimize",
       "zoom": "I-zoom",
+      "nextTab": "Susunod na tab",
+      "previousTab": "Nakaraang tab",
       "bringAllToFront": "Ilagay Lahat sa Harap"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Pag-troubleshoot",
       "showLogsInFinder": "Ipakita ang Mga Log sa Finder",
       "showLogsInExplorer": "Ipakita ang Mga Log sa Explorer",
+      "showLogsInFiles": "Ipakita ang mga log sa file manager",
       "openConsole": "Buksan ang Console",
       "documentation": "Buksan ang Tulong at Dokumentasyon",
       "whatsNewMac": "Buksan ang Ano’ng Bago sa Leafen para sa macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Ang Leafen na binuksan mula sa disk image nito o sa pinag-downloadan ay hindi makapag-update sa sarili. Ilipat ito sa folder na Applications at buksan muli.",
     "insideZip": "Ang Leafen na binuksan mula sa loob ng zip nito ay hindi makapag-update ng sarili. I-extract ang zip, pagkatapos ay buksan ang Leafen mula sa na-extract na folder.",
     "folderLocked": "Hindi mababago ng user na ito ang folder na kinalalagyan ng Leafen, kaya hindi makapag-update ang app sa sarili nito. I-download ang bagong bersyon at palitan ng iyon ang Leafen sa Applications.",
-    "folderLockedWindows": "Hindi mababago ng user na ito ang folder na kinaroroonan ng Leafen, kaya hindi makapag-update ng sarili ang app. I-download ang bagong zip at ilagay ang folder nito sa lugar ng folder ng Leafen."
+    "folderLockedWindows": "Hindi mababago ng user na ito ang folder na kinaroroonan ng Leafen, kaya hindi makapag-update ng sarili ang app. I-download ang bagong zip at ilagay ang folder nito sa lugar ng folder ng Leafen.",
+    "byHand": "Lumabas na ang mas bagong Leafen. Kunin ito sa pahina ng download at i-install.",
+    "openDownload": "Buksan ang pahina ng download"
   },
   "tray": {
     "serving": "Nagsisilbi sa workspace na ito",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Sigurado ka bang gusto mong umalis sa pahinang ito?",
     "leave": "Umalis sa pahina",
-    "stay": "Manatili sa pahina"
+    "stay": "Manatili sa pahina",
+    "useCamera": "Payagan ang {{site}} na gamitin ang iyong camera?",
+    "useMicrophone": "Payagan ang {{site}} na gamitin ang iyong mikropono?",
+    "useCameraAndMicrophone": "Payagan ang {{site}} na gamitin ang iyong camera at mikropono?",
+    "shareScreen": "Payagan ang {{site}} na ibahagi ang iyong screen?",
+    "allow": "Payagan",
+    "dontAllow": "Huwag payagan"
   },
   "fatal": {
     "windowFailed": "Hindi mabuksan ng Leafen ang window nito: {{error}}",
-    "webviewMissing": "Kailangan ng Leafen ang Microsoft Edge WebView2 Runtime para mabuksan ang window nito. Piliin ang OK para mabuksan ang page na nag-aalok nito, i-install ito, at buksan muli ang Leafen."
+    "webviewMissing": "Kailangan ng Leafen ang Microsoft Edge WebView2 Runtime para mabuksan ang window nito. Piliin ang OK para mabuksan ang page na nag-aalok nito, i-install ito, at buksan muli ang Leafen.",
+    "sandboxTitle": "Hindi mabuksan ng Leafen ang window nito dito",
+    "sandboxWhy": "Nagpapakita ang window ng Leafen ng mga web page, gaya ng mga site na ini-embed mo at mga app na ginawa ng ibang tao. Pinapanatili ito sa isang sandbox, na hiwalay sa iyong mga file. Hindi pinapayagan ng computer na ito ang Leafen na gumawa ng sandbox na iyon, kaya hindi bumukas ang Leafen.",
+    "sandboxDeb": "I-install na lang ang .deb mula sa pahina ng download. Inaayos nito ang sandbox. Mananatiling tulad ng dati ang data mo sa Leafen.",
+    "sandboxGuide": "Nasa install guide ang dapat gawin sa system na ito.",
+    "sandboxMissing": "Nagpapakita ang window ng Leafen ng mga web page, gaya ng mga site na ini-embed mo at mga app na ginawa ng ibang tao. Pinapanatili ito sa isang sandbox, na hiwalay sa iyong mga file. Kailangan ng sandbox ang {{programs}}, na wala sa computer na ito, kaya hindi bumukas ang Leafen.",
+    "sandboxInstall": "I-install ang {{programs}} gamit ang package manager ng system na ito, pagkatapos ay buksan muli ang Leafen.",
+    "openInstallGuide": "Buksan ang install guide"
   },
   "systemAsk": {
     "location": "Ginagamit lang ng Leafen ang iyong lokasyon kapag pinili mo ang Kasalukuyang lokasyon para sa isang lugar.",

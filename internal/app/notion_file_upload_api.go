@@ -89,7 +89,7 @@ func serveNotionFileUploadCreate(event *core.RequestEvent) error {
 	if err != nil {
 		return notionFileUploadError(event, err)
 	}
-	return writeNotionFileUpload(event, workspace.Identity, upload)
+	return answerNotionWrittenFileUpload(event, workspace.Identity, upload)
 }
 
 func serveNotionFileUploadRetrieve(event *core.RequestEvent, publicID string) error {
@@ -182,7 +182,7 @@ func serveNotionFileUploadSend(event *core.RequestEvent, publicID string) error 
 		}
 		notifyFileText(event.App)
 	}
-	return writeNotionFileUpload(event, workspace.Identity, upload)
+	return answerNotionWrittenFileUpload(event, workspace.Identity, upload)
 }
 
 func serveNotionFileUploadComplete(event *core.RequestEvent, publicID string) error {
@@ -209,7 +209,7 @@ func serveNotionFileUploadComplete(event *core.RequestEvent, publicID string) er
 		return notionFileUploadError(event, err)
 	}
 	notifyFileText(event.App)
-	return writeNotionFileUpload(event, workspace.Identity, upload)
+	return answerNotionWrittenFileUpload(event, workspace.Identity, upload)
 }
 
 func completeNotionFileUpload(
@@ -254,10 +254,14 @@ func completeNotionFileUpload(
 		return storedProductFileUpload{}, err
 	}
 	completed, err := loadProductFileUploadByID(app, upload.ActorID, upload.UploadID)
-	if err == nil {
-		recordFileUploadWebhookEvent(app, eventWebhookFileUploadCompleted, completed, pageHistoryConnection{}, nil)
+	if err != nil {
+		// Completed, it is answered so though it can't be read back.
+		logKeptWriteStep(app, "read", err, diagnosticSourcePosition(0))
+		completed = upload
+		completed.Status = fileUploadStatusCompleted
 	}
-	return completed, err
+	recordFileUploadWebhookEvent(app, eventWebhookFileUploadCompleted, completed, pageHistoryConnection{}, nil)
+	return completed, nil
 }
 
 func writeNotionFileUpload(

@@ -19,30 +19,8 @@ import (
 // with a warning, or blocks it. Of the rules that are met a block stands
 // first, then one that lets it, then a warning; where none is met it isn't
 // let. What was shared before is asked the same way each time it is opened.
-
-// trustRule is a rule.
-type trustRule struct {
-	ID          string           `json:"id"`
-	Standard    string           `json:"standard,omitempty"`
-	Name        string           `json:"displayName"`
-	Description string           `json:"description"`
-	State       string           `json:"state"`
-	Scope       protectionScope  `json:"scope"`
-	Sharing     bool             `json:"sharingFiles"`
-	Receiving   bool             `json:"receivingFiles"`
-	Conditions  []trustCondition `json:"conditions"`
-	Action      string           `json:"action"`
-	Created     string           `json:"createTime,omitempty"`
-	Updated     string           `json:"updateTime,omitempty"`
-}
-
-// trustCondition is whom a rule is about: Value is a person's, a unit's or a
-// group's ID, or a mail domain; Visitors takes those with no account here in.
-type trustCondition struct {
-	Type     string `json:"type"`
-	Value    string `json:"value,omitempty"`
-	Visitors bool   `json:"includeVisitors,omitempty"`
-}
+// A rule and whom it is about are as contracts/drive-trust-wire.json writes
+// them (trustRule, trustCondition).
 
 // Whom a condition is about, and what a rule does.
 const (

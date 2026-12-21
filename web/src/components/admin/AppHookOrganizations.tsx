@@ -7,6 +7,7 @@ import { confirmAction } from "../ConfirmActionDialog";
 import { makeAppHookSecret, removeAppHookOrg } from "./administratorAppsApi";
 import styles from "./AdministratorApps.module.css";
 import orgStyles from "./AppHookOrganizations.module.css";
+import { runFailure } from "./appRunWords";
 import { displayDateTime } from "@/lib/displayDate";
 import { AppSelect } from "@/components/AppSelect";
 
@@ -38,7 +39,7 @@ export function AppHookOrganizations({ session, installId, hook, tenancies, busy
     try {
       await work();
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       onBusy(false);
     }
@@ -70,6 +71,9 @@ export function AppHookOrganizations({ session, installId, hook, tenancies, busy
               ...(organization.waiting ? [t("apps.hooks.waiting", { count: organization.waiting })] : []),
               ...(organization.lastReceivedAt ? [t("apps.hooks.last", { date: displayDateTime(organization.lastReceivedAt) })] : []),
             ].join(" · ")}</span>
+            {organization.failed ? (
+              <span className={orgStyles.failed} data-app-hook-failed>{t("apps.hooks.failed", { count: organization.failed, reason: runFailure(organization.lastError ?? "", t, "plugin") })}</span>
+            ) : null}
             {organization.needsNewSecret ? <span className={styles.unreadable}>{t("apps.hooks.needsNewSecret")}</span> : null}
             <code className={styles.callback}>{organization.url}</code>
             {organization.earlierAddress ? (

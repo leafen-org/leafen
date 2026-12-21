@@ -36,27 +36,30 @@ export function Targets({ data, target, choose, types, parts, everyone, notify }
       {everyone && (
         <button className={`ac-everyone${target.kind === "everyone" ? " current" : ""}`} aria-current={target.kind === "everyone"} onClick={() => choose({ kind: "everyone" })}>{t("admin.everyone")}</button>
       )}
-      {parts.map((part) => (
-        <section key={part} className="ac-part">
-          <button className="ac-part-head" aria-expanded={open === part} disabled={parts.length === 1} onClick={() => setOpen(open === part ? null : part)}>
-            <span className="grow">{titles[part]}</span>
-            {parts.length > 1 && <Icon name={open === part ? "up" : "down"} size={18} />}
-          </button>
-          {open === part && (
-            <div className="ac-part-body">
-              {part === "users" && (
-                <PersonField value={target.kind === "user" ? target.user : null} label={t("admin.users.pick")} notify={notify}
-                  onChange={(user) => choose(user ? { kind: "user", user } : { kind: "unit", id: bareId(data.root) })} />
-              )}
-              {part === "groups" && <GroupChoice data={data} target={target} choose={choose} types={types} />}
-              {part === "units" && (
-                <UnitTree data={data} current={target.kind === "unit" ? target.id : null} choose={(id) => choose({ kind: "unit", id })}
-                  marked={(id) => id !== bareId(data.root) && types.some((type) => policyOn(data, id, type))} />
-              )}
-            </div>
-          )}
-        </section>
-      ))}
+      {/* The original's well under the name, each part's way in turned beside its name. */}
+      <div className="ac-parts">
+        {parts.map((part) => (
+          <section key={part} className="ac-part">
+            <button className="ac-part-head" aria-expanded={open === part} disabled={parts.length === 1} onClick={() => setOpen(open === part ? null : part)}>
+              {parts.length > 1 && <Icon name={open === part ? "down" : "right"} size={18} />}
+              <span className="grow">{titles[part]}</span>
+            </button>
+            {open === part && (
+              <div className="ac-part-body">
+                {part === "users" && (
+                  <PersonField value={target.kind === "user" ? target.user : null} label={t("admin.users.pick")} notify={notify}
+                    onChange={(user) => choose(user ? { kind: "user", user } : { kind: "unit", id: bareId(data.root) })} />
+                )}
+                {part === "groups" && <GroupChoice data={data} target={target} choose={choose} types={types} />}
+                {part === "units" && (
+                  <UnitTree data={data} current={target.kind === "unit" ? target.id : null} choose={(id) => choose({ kind: "unit", id })}
+                    marked={(id) => id !== bareId(data.root) && types.some((type) => policyOn(data, id, type))} />
+                )}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
     </>
   );
 }
@@ -71,7 +74,10 @@ function GroupChoice({ data, target, choose, types }: { data: AdminData; target:
   const shown = wanted ? data.groups.filter((group) => group.name.toLowerCase().includes(wanted)).slice(0, 20) : data.groups.filter((group) => marked.has(group.id) || group.id === chosen);
   return (
     <div className="ac-tree">
-      <input className="ac-line-search" type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("admin.groups.search")} aria-label={t("admin.groups.search")} />
+      <label className="ac-pill-search">
+        <Icon name="search" size={20} />
+        <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("admin.groups.search")} aria-label={t("admin.groups.search")} />
+      </label>
       {wanted && shown.length === 0 && <p className="muted small">{t("admin.groups.noneFound")}</p>}
       {shown.map((group) => (
         <span key={group.id} className={`ac-unit-row${group.id === chosen ? " current" : ""}`}>

@@ -239,9 +239,10 @@ func dropServiceFileEntries(held map[string]scheduledBackupEntry) {
 }
 
 // followCannotResume is a follow that can't go on from the replica as it is
-// now: the copy is only a copy, so it is read anew.
+// now, or from a copy whose log holds changes the follow didn't put there:
+// the copy is only a copy, so it is read anew.
 func followCannotResume(err error) bool {
-	return strings.Contains(err.Error(), "cannot resume follow mode")
+	return strings.Contains(err.Error(), "cannot resume follow mode") || strings.Contains(err.Error(), "cannot follow database with non-empty WAL")
 }
 
 // standbyService is a standby following one service's file's replica.

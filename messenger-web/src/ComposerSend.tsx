@@ -3,12 +3,16 @@
 // a scheduled message's ✓ with its ▾ (send now, keep as a draft); a
 // to-do's Add; Cancel and Save for a message edited in place; nothing for
 // a note its window sends.
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 
 import * as I from "./icons";
 import { scheduleChoices } from "./schedule";
 import { Catch } from "./Under";
 import type { Words } from "./words";
+
+// Pressed, it leaves the caret in the box, and a phone's keyboard up with it:
+// what is typed next goes there.
+const keepsBox = (event: MouseEvent) => event.preventDefault();
 
 export type SendKind = "message" | "scheduled" | "todo" | "note" | "inline";
 
@@ -51,6 +55,7 @@ export function ComposerSend(props: {
           aria-label={scheduled ? t("saveChanges") : t("sendNow")}
           title={scheduled ? t("saveChanges") : undefined}
           disabled={!ready && !scheduled}
+          onMouseDown={keepsBox}
           onClick={() => onSend()}
         >
           {scheduled ? <I.Check size={16} /> : <I.Send size={16} />}

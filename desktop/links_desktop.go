@@ -1,11 +1,10 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"os"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -14,11 +13,11 @@ import (
 // singleInstance keeps one app running for its data: starting it again —
 // as the system does on Windows to open a leafen: link — hands the new
 // start's link to the running app (links.go), or, started without one,
-// brings its window forward. A development build pointed at other data is
-// its own app.
+// brings its window forward. A development build pointed at other data, or a
+// test, is its own app.
 func singleInstance() *application.SingleInstanceOptions {
 	id := signInReturnScheme
-	if dir := os.Getenv(localDataDirEnvironment); dir != "" {
+	if dir := otherDataFolder(); dir != "" {
 		digest := sha256.Sum256([]byte(dir))
 		id += ".dev-" + hex.EncodeToString(digest[:6])
 	}
@@ -26,8 +25,10 @@ func singleInstance() *application.SingleInstanceOptions {
 	// front (app_take_front_windows.go).
 	passFrontToRunningApp(id)
 	return &application.SingleInstanceOptions{
-		UniqueID: id,
+		UniqueID:       id,
+		AdditionalData: secondStartData(),
 		OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+			keepFrontToken(data.AdditionalData)
 			// Started again as it ends, it starts again once it has ended,
 			// with that start's link (app_start_again.go).
 			if len(data.Args) > 0 && startAgainOnceEnded(data.Args[1:]) {

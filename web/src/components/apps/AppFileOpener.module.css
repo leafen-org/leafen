@@ -10,13 +10,23 @@
 /* 48px under a #2c2c2b line in dark, 16px each side. */
 .header { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-bottom: 1px solid var(--border-secondary); }
 .spacer { flex: 1; min-width: 0; }
+/* Back to the page a file was opened on, by its name, at the head's start: as tall as the head's other buttons, its arrow before the words, and giving way before the file's own name does. */
+.back { flex: 0 100 auto; min-width: 30px; max-width: 280px; display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-inline-start: -6px; padding-block: 0; padding-inline: 6px 8px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 14px; cursor: pointer; }
+.back svg { flex: none; width: 18px; height: 18px; color: var(--icon-secondary); }
+[dir="rtl"] .back svg { transform: scaleX(-1); }
+.back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.back:hover, .back:focus-visible { background: var(--bg-hover); color: var(--text-default); }
 /* An Office file's name in the preview's head (DocumentPreview), giving way before the buttons on a narrow screen. */
 .fileName { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+/* In a head whose buttons give way (useHeadRoom) they do before the name is cut to a letter: "p…" on a phone told no file from another. */
+.nameRead { min-width: 72px; }
 /* A plain-table sheet's tabs starting the head stand 10px in. */
 .header > [data-document-sheet-tabs]:first-child { margin-inline-start: -6px; }
 /* A narrow head gives up the words before the buttons: the app's mark
-   shortens to nothing first, and close stays in reach (2026-11-07: at 768
-   with the sidebar open, close sat past the window). Who else has it open is
+   goes first, whole, never cut to a letter (useNoteUnderHead), and close
+   stays in reach (2026-11-07: at 768 with the sidebar open, close sat past
+   the window). Who else has it open is
    never cut: a head that can't hold it whole lays it on its own line under
    the head (useNoteUnderHead), its words where the head's begin. */
 .others { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 13px; }

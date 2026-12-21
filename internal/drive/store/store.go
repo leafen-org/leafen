@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/directory"
 	_ "modernc.org/sqlite"
 )
@@ -35,13 +36,23 @@ const busyTimeout = 10 * time.Second
 type Store struct {
 	db *sql.DB // the connection that writes
 	to *DB
+	// keys are what its secrets are sealed and opened with, and unsealed says
+	// that it still holds some from before they were sealed (sealed.go).
+	keys     Keys
+	unsealed bool
 }
 
 // Open opens the drive's database at path, making it on first use, and
 // brings its tables to this build's version (Newest). The family's directory
 // is open before it, and holds the organization the drive's records are
-// under (organization.go).
+// under (organization.go). Without the server's key (OpenWith) it keeps no
+// secret it has to give again, and opens none.
 func Open(ctx context.Context, path string, shared *directory.Directory) (*Store, error) {
+	return OpenWith(ctx, path, shared, Keys{})
+}
+
+// OpenWith is Open with what the drive's secrets are sealed with (sealed.go).
+func OpenWith(ctx context.Context, path string, shared *directory.Directory, keys Keys) (*Store, error) {
 	if path == "" {
 		return nil, errors.New("drive: no path for its data")
 	}
@@ -58,7 +69,7 @@ func Open(ctx context.Context, path string, shared *directory.Directory) (*Store
 		return nil, fmt.Errorf("drive: open %s: %w", FileName, err)
 	}
 	db.SetMaxOpenConns(1)
-	store := &Store{db: db}
+	store := &Store{db: db, keys: keys}
 	if err := store.migrate(ctx, shared); err != nil {
 		db.Close()
 		return nil, err
@@ -66,6 +77,10 @@ func Open(ctx context.Context, path string, shared *directory.Directory) (*Store
 	if err := store.takeID(ctx, shared); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("drive: the organization's ID: %w", err)
+	}
+	if err := store.sealLeft(ctx); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("drive: encrypting its secrets: %w", err)
 	}
 	reads, err := openReads(path)
 	if err != nil {
@@ -78,7 +93,7 @@ func Open(ctx context.Context, path string, shared *directory.Directory) (*Store
 
 // Close closes the database.
 func (store *Store) Close() error {
-	return errors.Join(store.to.reads.Close(), store.db.Close())
+	return errors.Join(datafiles.CloseDatabase(store.to.reads), datafiles.CloseDatabase(store.db))
 }
 
 // DB is the database for the drive's own packages.

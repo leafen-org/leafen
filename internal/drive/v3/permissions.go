@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 )
 
 // A permission as the API names it: a person's is their ID, the same on
@@ -29,7 +30,12 @@ type permission struct {
 	ownsFolder bool
 }
 
-type detail struct{ role, inheritedFrom string }
+// detail is one place an access comes from: the item itself, or a folder
+// above it, unseen where who asks doesn't see that folder.
+type detail struct {
+	role, inheritedFrom string
+	unseen              bool
+}
 
 const anyoneID = "anyoneWithLink"
 
@@ -56,13 +62,53 @@ func (perm permission) resource(person member) permissionWire {
 	}
 	details := perm.details
 	if len(details) == 0 {
-		details = []detail{{perm.role, perm.inheritedFrom}}
+		details = []detail{{role: perm.role, inheritedFrom: perm.inheritedFrom}}
 	}
 	resource.PermissionDetails = make([]permissionDetailWire, len(details))
 	for i, from := range details {
-		resource.PermissionDetails[i] = permissionDetailWire{PermissionType: "file", Role: from.role, Inherited: from.inheritedFrom != "", InheritedFrom: from.inheritedFrom}
+		resource.PermissionDetails[i] = permissionDetailWire{PermissionType: "file", Role: from.role, Inherited: from.inheritedFrom != ""}
+		if !from.unseen {
+			resource.PermissionDetails[i].InheritedFrom = from.inheritedFrom
+		}
 	}
 	return resource
+}
+
+// shown are permissions as the API answers them to a person: one that comes
+// from a folder they don't see — their file in a folder no longer shared with
+// them, or one given to them alone — says that it is inherited, not from where.
+func (known *roles) shown(ctx context.Context, perms []permission) ([]permissionWire, error) {
+	list := make([]permissionWire, len(perms))
+	for at, perm := range perms {
+		perm.details = slices.Clone(perm.details)
+		for i := range perm.details {
+			from := &perm.details[i]
+			if from.inheritedFrom == "" {
+				continue
+			}
+			above, err := known.on(ctx, from.inheritedFrom)
+			if err != nil {
+				return nil, err
+			}
+			from.unseen = above.role == ""
+		}
+		list[at] = perm.resource(known.person)
+	}
+	return list, nil
+}
+
+// answerPermission answers one permission as a person is shown it.
+func (api *API) answerPermission(response http.ResponseWriter, request *http.Request, person member, perm permission) {
+	list, err := api.rolesOf(api.store.DB(), person).shown(request.Context(), []permission{perm})
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
+	fields := request.URL.Query().Get("fields")
+	if fields == "" {
+		fields = "kind,id,type,role"
+	}
+	writeFields(response, fields, list[0])
 }
 
 // permissionsOf reads an item's permissions as its share dialog lists
@@ -113,7 +159,7 @@ func (api *API) permissionsOf(ctx context.Context, q querier, item *file) ([]per
 			}
 			perm.inheritedFrom = inherited
 			perm.id = permissionID(perm)
-			perm.details = []detail{{perm.role, inherited}}
+			perm.details = []detail{{role: perm.role, inheritedFrom: inherited}}
 			put(perm)
 		}
 		return rows.Err()
@@ -137,7 +183,7 @@ func (api *API) permissionsOf(ctx context.Context, q querier, item *file) ([]per
 			break
 		}
 		id = parent.String
-		above := permission{kind: "user", role: "writer", inheritedFrom: id, ownsFolder: true, details: []detail{{"writer", id}}}
+		above := permission{kind: "user", role: "writer", inheritedFrom: id, ownsFolder: true, details: []detail{{role: "writer", inheritedFrom: id}}}
 		if err := q.QueryRowContext(ctx, `SELECT f.parent_id, f.inherited_permissions_disabled, COALESCE(f.owner_id, ''), COALESCE(m.email_address, ''), COALESCE(m.display_name, '')
 			FROM files f LEFT JOIN members m ON m.user_id = f.owner_id WHERE f.id = ?`, id).
 			Scan(&parent, &limited, &above.userID, &above.email, &above.name); err != nil {
@@ -195,9 +241,10 @@ func (api *API) listPermissions(response http.ResponseWriter, request *http.Requ
 		return
 	}
 	perms, next := pageFrom(perms, size, offset)
-	answer := permissionListWire{Kind: "drive#permissionList", NextPageToken: next, Permissions: make([]permissionWire, len(perms))}
-	for i, perm := range perms {
-		answer.Permissions[i] = perm.resource(person)
+	answer := permissionListWire{Kind: "drive#permissionList", NextPageToken: next}
+	if answer.Permissions, err = api.rolesOf(api.store.DB(), person).shown(ctx, perms); err != nil {
+		writeBackendError(response)
+		return
 	}
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
@@ -222,11 +269,7 @@ func (api *API) getPermission(response http.ResponseWriter, request *http.Reques
 		writeFailure(response, err)
 		return
 	}
-	fields := request.URL.Query().Get("fields")
-	if fields == "" {
-		fields = "kind,id,type,role"
-	}
-	writeFields(response, fields, perm.resource(person))
+	api.answerPermission(response, request, person, perm)
 }
 
 func (api *API) permissionByID(ctx context.Context, q querier, item *file, permissionID string) (permission, error) {

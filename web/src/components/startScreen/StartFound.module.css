@@ -1,0 +1,111 @@
+/* What the start screen's search found (StartFound.tsx): over the field,
+   in the middle of it, the gap under it as deep as the foot's line leaves
+   above the field. */
+.found {
+  --start-found: #fff;
+  --start-found-edge: rgba(0, 0, 0, 0.12);
+  --start-found-lit: rgba(0, 0, 0, 0.07);
+  position: absolute;
+  inset-block-end: calc(100% + 17.5px);
+  z-index: 2;
+  box-sizing: border-box;
+  width: min(340px, calc(100cqw - 24px));
+  max-height: min(392px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 7px;
+  border: 1px solid var(--start-found-edge);
+  border-radius: 12px;
+  background: var(--start-found);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+:global([data-theme="dark"]) .found {
+  --start-found: #26302a;
+  --start-found-edge: rgba(255, 255, 255, 0.18);
+  --start-found-lit: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.53);
+}
+
+.list {
+  display: grid;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.row[aria-selected="true"] {
+  background: var(--start-found-lit);
+}
+
+/* The way on to the app store, after the places found, a line over it. */
+.row[data-apart]:not(:first-child) {
+  margin-block-start: 9px;
+}
+
+.row[data-apart]:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline: 9px;
+  height: 1px;
+  background: var(--start-found-edge);
+}
+
+.picture {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.picture > img,
+.picture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.none {
+  margin: 0;
+  padding: 7px 9px;
+}
+
+/* On a phone the gap is a finger's, over the round field. */
+@container (max-width: 519px) {
+  /* As wide as the field typed in. */
+  .found {
+    inset-block-end: calc(100% + 10px);
+    inset-inline: 0;
+    width: auto;
+    font-size: 15px;
+  }
+
+  .row {
+    padding-block: 9px;
+  }
+}

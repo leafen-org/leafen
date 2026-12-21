@@ -223,7 +223,7 @@ func searchNamedIndexed(app core.App, pageID string, named []string) (map[string
 		}
 	}
 	// dropped read: search words only; unread, the child lines go without their mentions' words
-	if named, err := pagesNamedWith(app, childIDs, searchNameSpansSQL); err == nil && len(named) > 0 {
+	if named, err := pagesFoundByOtherWords(app, childIDs); err == nil && len(named) > 0 {
 		words := map[string]bool{}
 		for _, id := range named {
 			words[id] = true

@@ -160,6 +160,7 @@
     "access": "In the selected workspaces it can do everything you can, as you: read, edit and, if you’re an administrator, manage. Workspaces you don’t select stay hidden.",
     "agentAccess": "It works as you, with everything you can do in Leafen, in all your workspaces — read, edit and, if you’re an administrator, manage — your name on what it changes. You can disconnect it anytime in Leafen’s settings.",
     "agentAccessGuest": "It works as you, a guest here: only on the pages shared with you, reading and editing as far as you may, your name on what it changes. You can disconnect it anytime in Leafen’s settings.",
+    "agentAccessNoWorkspace": "It works as you, with what you can do in Leafen. You’re in no workspace yet, so it reaches no page: in the drive and the messenger it reads and edits only what you can see, your name on what it changes. You can disconnect it anytime in Leafen’s settings.",
     "agentMessenger": "In Messenger the agent writes in your name, including in channels with guests or joined to Slack.",
     "agentRefusedGuest": "You’re a guest here, and the organization that shared pages with you has turned guests’ agents off, so an agent of yours can’t connect. An administrator there can turn them back on.",
     "workspacesLegend": "Workspaces to connect",
@@ -175,7 +176,7 @@
     "waitingFull": "Too many approved connections are still waiting for their agents. Try again in a few minutes.",
     "appTitle": "Approve app",
     "appAccess": {
-      "read": "It can read pages, databases and comments in the selected workspaces, as you.",
+      "read": "It can read pages, databases, comments and files in the selected workspaces, as you.",
       "content": "It can read and edit pages, blocks, comments, files and database rows in the selected workspaces, as you.",
       "structure": "It can also change databases, views, automations, the sidebar and sharing in the selected workspaces, as you.",
       "admin": "It can also manage members and settings of the selected workspaces, as you."
@@ -307,6 +308,8 @@
   "invitationWorking": "Joining…",
   "invitationHaveAccount": "I already have an account here",
   "invitationSignIn": "This invitation’s email already has an account here. Log in, and the invitation is yours.",
+  "invitationAddressUsed": "An account here already uses this email. If it’s yours, log in.",
+  "invitationJoinAsNew": "Not my account — join as new",
   "deviceOwnerButton": "Log in as this device’s owner",
   "deviceOwnerHelp": "Touch ID, Face ID or the device’s password shows you own this device.",
   "deviceOwnerHelpWindows": "Windows Hello or your Windows password shows you own this device.",
@@ -384,6 +387,9 @@
     "deviceTitle": "This link logs a device in",
     "deviceBody": "It’s a one-time link that logs one device in to an account. This browser is already logged in as {{account}}, so it wasn’t used here. Open it on the device that should log in, or in another browser or a private window.",
     "deviceBodyApp": "It’s a one-time link that logs one device in to an account. This app is already logged in as {{account}}, so it wasn’t used here. Open it on the device that should log in, or in a browser’s private window.",
+    "addressUsedTitle": "Another account uses this invitation’s email",
+    "addressUsedBody": "If that account is yours, log in to it to accept the invitation. If it isn’t, you can accept it as {{account}}, logged in here now.",
+    "takeHere": "Accept with this account",
     "copy": "Copy link",
     "close": "Close",
     "copied": "Link copied"

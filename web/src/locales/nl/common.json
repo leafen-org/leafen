@@ -134,7 +134,7 @@
       "trashedManager": "Deze plug-in staat in de prullenbak (op {{date}} definitief verwijderd). Je kunt hem herstellen in Serverbeheer → Apps → Geïnstalleerd.",
       "revoked": "Een app-catalogus heeft deze versie ingetrokken, waardoor de plug-in is gestopt. Vraag een beheerder om hem naar een andere versie bij te werken.",
       "platformRevoked": "Een app-catalogus heeft deze versie ingetrokken, waardoor de app is gestopt. Vraag een beheerder om hem naar een andere versie bij te werken.",
-      "revokedManager": "Een app-catalogus heeft deze versie ingetrokken, waardoor de plug-in is gestopt. Werk hem bij naar een andere versie in Serverbeheer → Apps → Geïnstalleerd om hem weer te gebruiken.",
+      "revokedManager": "Een appcatalogus heeft deze versie ingetrokken, dus de plug-in is gestopt. Werk hem bij naar een andere versie in Serverbeheer → Apps → Geïnstalleerd en schakel hem dan in om hem weer te gebruiken.",
       "notGranted": "Je behoort niet tot de mensen die deze plug-in mogen gebruiken. Vraag het een beheerder.",
       "platformNotGranted": "Je behoort niet tot de mensen die deze app mogen gebruiken. Vraag het een beheerder.",
       "notGrantedManager": "Je behoort nog niet tot de mensen die deze plug-in mogen gebruiken. De eigenaar of IT-beheerder van een organisatie schakelt hem in via Instellingen → Organisatie → Paginaplug-ins; voor workspaces buiten een organisatie staat dit in Serverbeheer → Apps → Geïnstalleerd.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Deze app is uitgeschakeld in de pagina’s van deze organisatie. De organisatie-eigenaar of een IT-beheerder kan de app weer inschakelen via Instellingen → Organisatie → Paginaplug-ins.",
       "openOrganizationApps": "Pagina-plug-ins van de organisatie openen",
       "platformStoppedManager": "Deze app is gestopt. Je kunt hem weer inschakelen in Serverbeheer → Apps → Geïnstalleerd.",
-      "platformRevokedManager": "Een appcatalogus heeft deze versie ingetrokken, waardoor de app is gestopt. Installeer een andere versie in Serverbeheer → Apps om hem weer te gebruiken.",
+      "platformRevokedManager": "Een appcatalogus heeft deze versie ingetrokken, dus de app is gestopt. Installeer een andere versie in Serverbeheer → Apps en schakel hem dan in om hem weer te gebruiken.",
       "platformNotGrantedManager": "Je hoort nog niet bij de mensen die deze app mogen gebruiken. Wie hem mag gebruiken, wordt ingesteld in Serverbeheer → Apps → Geïnstalleerd."
     },
     "unreachableTitle": "Kan de plug-in niet openen",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Terug naar {{name}}",
     "loading": "App openen…",
     "serviceLoading": "Editor openen…",
     "consent": "Ga eerst op het eigen scherm van de app akkoord met wat deze mag doen.",

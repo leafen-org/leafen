@@ -16,6 +16,7 @@ type workspaceActivityRowState struct {
 	SourceID string `db:"data_source_id"`
 	Trashed  bool   `db:"trashed"`
 	Name     string `db:"name"`
+	Spans    string `db:"spans"`
 }
 
 func workspaceActivityTitleValue(raw string) string {
@@ -34,16 +35,17 @@ func workspaceActivityTitleValue(raw string) string {
 	return strings.TrimSpace(text.String())
 }
 
-func workspaceActivityPageName(app core.App, page *core.Record) (string, error) {
+func workspaceActivityPageName(app core.App, page *core.Record) (string, []graphTextSpan, error) {
 	if !isDatabaseRowPageRecord(page) {
-		return page.GetString("title"), nil
+		return page.GetString("title"), workspaceActivityPageNameMentions(app, page), nil
 	}
-	var raw string
-	err := app.DB().NewQuery(`SELECT [[value]] FROM {{leafen_database_row_values}} WHERE [[row_id]]={:id} AND [[type]]='title' LIMIT 1`).Bind(dbx.Params{"id": page.Id}).Row(&raw)
+	var raw, spans string
+	err := app.DB().NewQuery(`SELECT [[value]], COALESCE([[spans]], '') FROM {{leafen_database_row_values}} WHERE [[row_id]]={:id} AND [[type]]='title' LIMIT 1`).
+		Bind(dbx.Params{"id": page.Id}).Row(&raw, &spans)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+		return "", nil, nil
 	}
-	return workspaceActivityTitleValue(raw), err
+	return workspaceActivityTitleValue(raw), workspaceActivityNameMentions(spans), err
 }
 
 func captureWorkspaceActivityRows(app core.App, ids []string) (map[string]workspaceActivityRowState, error) {
@@ -58,7 +60,8 @@ func captureWorkspaceActivityRows(app core.App, ids []string) (map[string]worksp
 	rows := []workspaceActivityRowState{}
 	if err = app.DB().NewQuery(`SELECT [[row]].[[id]],[[row]].[[page_id]],[[row]].[[data_source_id]],
 		EXISTS(SELECT 1 FROM {{leafen_database_row_trash}} [[trash]] WHERE [[trash]].[[row_id]]=[[row]].[[id]]) AS [[trashed]],
-		COALESCE((SELECT [[value]] FROM {{leafen_database_row_values}} [[title]] WHERE [[title]].[[row_id]]=[[row]].[[id]] AND [[title]].[[type]]='title' LIMIT 1),'') AS [[name]]
+		COALESCE((SELECT [[value]] FROM {{leafen_database_row_values}} [[title]] WHERE [[title]].[[row_id]]=[[row]].[[id]] AND [[title]].[[type]]='title' LIMIT 1),'') AS [[name]],
+		COALESCE((SELECT [[spans]] FROM {{leafen_database_row_values}} [[title]] WHERE [[title]].[[row_id]]=[[row]].[[id]] AND [[title]].[[type]]='title' LIMIT 1),'') AS [[spans]]
 		FROM {{leafen_database_rows}} [[row]] WHERE [[row]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))`).Bind(dbx.Params{"ids": string(encoded)}).All(&rows); err != nil {
 		return nil, err
 	}
@@ -161,7 +164,7 @@ func recordWorkspaceRowActivities(app core.App, actor, origin string, at int64, 
 		if page == nil {
 			return changed, sql.ErrNoRows
 		}
-		metadata := workspaceActivityMetadata{OperationJobID: jobID, Name: now.Name, Kind: kind, LocationID: now.PageID, SourceID: now.SourceID}
+		metadata := workspaceActivityMetadata{OperationJobID: jobID, Name: now.Name, Mentions: workspaceActivityNameMentions(now.Spans, was.Spans), Kind: kind, LocationID: now.PageID, SourceID: now.SourceID}
 		if action == "rename" {
 			metadata.PreviousName = was.Name
 		}

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-about",
+  "screens": ["drive", "office"],
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["about.get"] },
+    { "goDir": "internal/app", "goPackage": "app", "records": ["StorageQuota"] }
+  ],
+  "methods": [
+    { "goName": "aboutGet", "tsName": "get", "name": "about.get", "http": { "method": "GET", "path": "/drive/v3/about" }, "answer": "About" }
+  ],
+  "records": [
+    {
+      "goName": "aboutWire",
+      "tsName": "About",
+      "about": "The person, their drive and what the drive can do, as Google Drive's About\nresource; it is answered with the fields asked for. The fields named\nleafen… are Leafen's.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#about\"" },
+        { "goName": "User", "jsonName": "user", "goType": "driveUserWire", "tsType": "DriveUser" },
+        { "goName": "StorageQuota", "jsonName": "storageQuota", "goType": "storageQuotaWire", "tsType": "StorageQuota" },
+        { "goName": "LeafenOrganization", "jsonName": "leafenOrganization", "goType": "leafenOrganizationWire", "tsType": "LeafenOrganization", "about": "The organization the drive is in, and the person's place in it." },
+        { "goName": "DomainSharingPolicy", "jsonName": "domainSharingPolicy", "goType": "string", "tsType": "\"allowed\" | \"allowedWithWarning\" | \"incomingOnly\" | \"disallowed\"", "about": "Whether the person may share outside the organization, and receive what\nis shared from outside it." },
+        { "goName": "CanCreateDrives", "jsonName": "canCreateDrives", "goType": "bool", "tsType": "boolean", "about": "Whether the person may make shared drives: a guest, or whom the\norganization doesn't let, may not." },
+        { "goName": "LeafenCanRequestSignatures", "jsonName": "leafenCanRequestSignatures", "goType": "bool", "tsType": "boolean", "about": "Whether the person may ask for signatures on PDFs." },
+        { "goName": "LeafenCanTakeOut", "jsonName": "leafenCanTakeOut", "goType": "bool", "tsType": "boolean", "about": "Whether the organization lets them export all of theirs at once." },
+        { "goName": "RootFolderID", "jsonName": "rootFolderId", "goType": "string", "tsType": "string" },
+        { "goName": "FolderColorPalette", "jsonName": "folderColorPalette", "goType": "[]string", "tsType": "string[]", "about": "The colors a folder may take; another given is kept as the nearest of\nthem." },
+        { "goName": "AppInstalled", "jsonName": "appInstalled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "MaxUploadSize", "jsonName": "maxUploadSize", "goType": "string", "tsType": "string" },
+        { "goName": "ExportFormats", "jsonName": "exportFormats", "goType": "map[string][]string", "tsType": "Record<string, string[]>", "about": "What files.export turns each type into." },
+        { "goName": "ImportFormats", "jsonName": "importFormats", "goType": "map[string][]string", "tsType": "Record<string, string[]>", "about": "None: files keep their own formats, nothing is turned into another on\nits way in." },
+        { "goName": "MaxImportSizes", "jsonName": "maxImportSizes", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "DriveThemes", "jsonName": "driveThemes", "goType": "[]driveThemeWire", "tsType": "DriveTheme[]", "about": "The looks a shared drive may take." }
+      ]
+    },
+    {
+      "goName": "storageQuotaWire",
+      "tsName": "StorageQuota",
+      "about": "What the person's files take of the storage, in bytes, and how much they\nmay take when the organization limits it.",
+      "fields": [
+        { "goName": "Limit", "jsonName": "limit", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Usage", "jsonName": "usage", "goType": "string", "tsType": "string" },
+        { "goName": "UsageInDrive", "jsonName": "usageInDrive", "goType": "string", "tsType": "string" },
+        { "goName": "UsageInDriveTrash", "jsonName": "usageInDriveTrash", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "leafenOrganizationWire",
+      "tsName": "LeafenOrganization",
+      "about": "What the drive's organization is called — the server's name, in the\nperson's language, one for every screen —, whether the person\nadministers it, and whether the person is outside it, a guest, whom\nnothing of it is shown as theirs.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Administrator", "jsonName": "administrator", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Outside", "jsonName": "outside", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "driveThemeWire",
+      "tsName": "DriveTheme",
+      "about": "A look of the gallery a shared drive may take.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ColorRgb", "jsonName": "colorRgb", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

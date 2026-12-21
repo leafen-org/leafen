@@ -227,7 +227,7 @@ func publishWorkspaceArchiveSettings(
 }
 
 // workspaceMoveRole is whether a role a move brings is one a page's row
-// holds; ” (the teamspace's own) only where open says it may be.
+// holds; an empty string (the teamspace's own) only where open says it may be.
 func workspaceMoveRole(role string, open bool) bool {
 	return role == teamspacePageRoleNone || validTeamspacePageRole(role) || open && role == ""
 }

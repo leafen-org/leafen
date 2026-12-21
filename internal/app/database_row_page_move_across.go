@@ -357,12 +357,12 @@ func (leave databaseRowPageMoveLeave) finish(app core.App, actorID, mutationID, 
 		if err != nil {
 			return err
 		}
-		name, err := workspaceActivityPageName(app, rowPage)
+		name, mentions, err := workspaceActivityPageName(app, rowPage)
 		if err != nil {
 			return err
 		}
 		if err = recordWorkspaceActivity(app, rowPage, actorID, "row-move:"+mutationID, "page", rowID, "move",
-			workspaceActivityMetadata{Name: name, Kind: "database_row", LocationID: targetPageID, SourceID: targetDataSourceID},
+			workspaceActivityMetadata{Name: name, Mentions: mentions, Kind: "database_row", LocationID: targetPageID, SourceID: targetDataSourceID},
 			time.Now().UTC().UnixMilli()); err != nil {
 			return err
 		}

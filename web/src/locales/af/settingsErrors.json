@@ -11,6 +11,7 @@
   "unreachableSave": "Kon nie die verandering stoor nie: die bediener kan nie bereik word nie.",
   "backend": {
     "groupNameTaken": "’n Ander groep het reeds hierdie naam.",
+    "groupCompanyKept": "Dit is 'n maatskappygroep wat deur die maatskappy se gids of 'n bedieneradministrateur onderhou word. Dit kan nie in 'n werkruimte verander word nie.",
     "workspaceAdminRequired": "Toegang as werkruimte-administrateur is nodig.",
     "workspaceOwnerRequired": "Toegang as werkruimte-eienaar is nodig.",
     "onlyOwnersAssignAdmin": "Slegs werkruimte-eienaars kan die administrateurrol toeken.",

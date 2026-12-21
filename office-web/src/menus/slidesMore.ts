@@ -94,11 +94,13 @@ export const arrowheadSizes: Line = under("format.arrowheadSize", (["sm", "med",
   label: `arrowhead.${size}`, do: (doing) => doing.run("shape.line", { headSize: size, tailSize: size }),
 })));
 
-type Deck = { selection?: { slide?: number; slides?: number[] }; slides?: unknown[] };
+type Deck = { selection?: { slide?: number; slides?: number[] }; slides?: { id: number }[] };
 /** Slide › Move slide: the slide shown, or those chosen down the side, to the beginning, up, down or to the end. */
 const moved = (to: "start" | "up" | "down" | "end"): Do => async (doing) => {
   const { selection = {}, slides = [] } = ((await doing.run("document.inspect")) ?? {}) as Deck;
-  const chosen = selection.slides?.length ? [...selection.slides].sort((one, other) => one - other) : [selection.slide ?? 0];
+  // Those chosen are told by their names in the file, not by their places.
+  const named = (selection.slides ?? []).map((id) => slides.findIndex((slide) => slide.id === id)).filter((at) => at >= 0);
+  const chosen = named.length ? named.sort((one, other) => one - other) : [selection.slide ?? 0];
   const first = chosen[0], last = chosen[chosen.length - 1], others = slides.length - chosen.length;
   const at = { start: 0, up: Math.max(0, first - 1), down: Math.min(others, first + 1), end: others }[to];
   if (at === first && chosen.length === last - first + 1) return;
@@ -107,13 +109,15 @@ const moved = (to: "start" | "up" | "down" | "end"): Do => async (doing) => {
   await doing.run("slide.go", { index: at });
   if (chosen.length > 1) await doing.run("slide.selectSlides", { indices: chosen.map((_, n) => at + n) });
 };
+/** Chosen in the list down the side, where the original's keys move them. */
+const inList = (here: Here) => !here.picked && !here.nothing;
 const atStart = (here: Here) => here.view.slideAt === 0;
 const atEnd = (here: Here) => here.view.slideAt === here.view.slideCount;
 export const slideMoves: Line = under("slides.move", [
-  { label: "slides.moveStart", do: moved("start"), off: atStart, finishing: ["slide.go", "slide.selectSlides"] },
+  { label: "slides.moveStart", do: moved("start"), off: atStart, own: true, alsoKeys: "Mod+Shift+Up", ownWhen: inList, finishing: ["slide.go", "slide.selectSlides"] },
   { label: "slides.moveUp", do: moved("up"), off: atStart, finishing: ["slide.go", "slide.selectSlides"] },
   { label: "slides.moveDown", do: moved("down"), off: atEnd, finishing: ["slide.go", "slide.selectSlides"] },
-  { label: "slides.moveEnd", do: moved("end"), off: atEnd, finishing: ["slide.go", "slide.selectSlides"] },
+  { label: "slides.moveEnd", do: moved("end"), off: atEnd, own: true, alsoKeys: "Mod+Shift+Down", ownWhen: inList, finishing: ["slide.go", "slide.selectSlides"] },
 ], { off: (here) => atStart(here) && atEnd(here) });
 
 /** Tools › Spelling, as the original's: the engine's check, and the person's own dictionary. */

@@ -160,6 +160,7 @@
     "access": "A kiválasztott munkaterületeken mindent megtehet, amit te, a te nevedben: olvashat, szerkeszthet, és ha te adminisztrátor vagy, kezelhet is. A ki nem választott munkaterületek rejtve maradnak.",
     "agentAccess": "A te nevedben működik, ugyanazokkal a jogosultságokkal, mint te a Leafenben az összes munkaterületeden – olvashat, szerkeszthet, és ha te rendszergazda vagy, kezelhet –; a módosításain pedig a te neved szerepel. A Leafen beállításaiban bármikor megszakíthatod a kapcsolatot.",
     "agentAccessGuest": "A te nevedben működik: mivel itt vendég vagy, csak a veled megosztott oldalakon olvas és szerkeszt, amennyire a jogosultságod engedi, és a neved szerepel mindenen, amit módosít. A Leafen beállításaiban bármikor megszakíthatod a kapcsolatot.",
+    "agentAccessNoWorkspace": "A te nevedben működik, azzal, amit a Leafenben megtehetsz. Még egy munkaterülethez sem tartozol, ezért egyetlen oldalt sem ér el: a meghajtóban és a hírnökben csak azt olvassa és szerkeszti, amit te látsz, és a neved kerül mindenre, amit módosít. A Leafen beállításaiban bármikor leválaszthatod.",
     "agentMessenger": "A Messengerben az ügynök a te nevedben ír, beleértve a vendégekkel rendelkező vagy Slackhez csatolt csatornákat is.",
     "agentRefusedGuest": "Vendég vagy itt, és a szervezet, amely oldalakat osztott meg veled, kikapcsolta a vendégek ügynökeit, ezért a te ügynököd nem tud csatlakozni. Az ottani rendszergazda visszakapcsolhatja őket.",
     "workspacesLegend": "Csatlakoztatandó munkaterületek",
@@ -175,7 +176,7 @@
     "waitingFull": "Túl sok jóváhagyott kapcsolat vár még az ügynökére. Próbáld újra néhány perc múlva.",
     "appTitle": "Alkalmazás jóváhagyása",
     "appAccess": {
-      "read": "A kiválasztott munkaterületeken a te nevedben olvashat oldalakat, adatbázisokat és megjegyzéseket.",
+      "read": "A kiválasztott munkaterületeken a te nevedben olvashat oldalakat, adatbázisokat, hozzászólásokat és fájlokat.",
       "content": "A kiválasztott munkaterületeken a te nevedben olvashat és szerkeszthet oldalakat, blokkokat, megjegyzéseket, fájlokat és adatbázissorokat.",
       "structure": "A kiválasztott munkaterületeken a te nevedben az adatbázisokat, nézeteket, automatizálásokat, az oldalsávot és a megosztást is módosíthatja.",
       "admin": "A te nevedben a kiválasztott munkaterületek tagjait és beállításait is kezelheti."
@@ -307,6 +308,8 @@
   "invitationWorking": "Csatlakozás…",
   "invitationHaveAccount": "Már van fiókom itt",
   "invitationSignIn": "A meghívóban megadott e-mail-címmel már létezik fiók itt. Jelentkezz be, és a meghívó a tiéd lesz.",
+  "invitationAddressUsed": "Egy fiók már használja ezt az e-mail-címet. Ha a tiéd, jelentkezz be.",
+  "invitationJoinAsNew": "Nem az én fiókom – újként csatlakozom",
   "deviceOwnerButton": "Bejelentkezés eszköztulajdonosként",
   "deviceOwnerHelp": "A Touch ID, a Face ID vagy az eszköz jelszava igazolja, hogy a tiéd ez az eszköz.",
   "deviceOwnerHelpWindows": "A Windows Hello vagy a Windows-jelszavad igazolja, hogy a tiéd ez az eszköz.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Bejelentkeztető hivatkozás",
     "deviceBody": "Ez egy egyszer használatos hivatkozás, amely egy eszközt bejelentkeztet egy fiókba. Ez a böngésző már {{account}} fiókkal van bejelentkezve, ezért itt nem lett felhasználva. Nyisd meg a bejelentkeztetni kívánt eszközön, vagy egy másik böngészőben vagy privát ablakban.",
     "deviceBodyApp": "Ez egy egyszer használatos hivatkozás, amely egy eszközt bejelentkeztet egy fiókba. Ez az alkalmazás már {{account}} fiókkal van bejelentkezve, ezért itt nem lett felhasználva. Nyisd meg a bejelentkeztetni kívánt eszközön, vagy egy böngésző privát ablakában.",
+    "addressUsedTitle": "A meghívó e-mail-címét más fiók használja",
+    "addressUsedBody": "Ha az a fiók a tiéd, jelentkezz be vele, hogy elfogadd a meghívót. Ha nem, a most itt bejelentkezett {{account}} fiókkal is elfogadhatod.",
+    "takeHere": "Elfogadás ezzel a fiókkal",
     "copy": "Hivatkozás másolása",
     "close": "Bezárás",
     "copied": "Hivatkozás másolva"

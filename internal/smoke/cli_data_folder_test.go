@@ -46,7 +46,8 @@ func TestDataFreeCommandsMakeNoDataFolder(t *testing.T) {
 			t.Fatalf("leafen --dir %s %s made %s, which it doesn't use (%v)", dir, strings.Join(line.args, " "), never, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(app, "leafen-app.json")); err != nil {
+	// A new app is the app platform's, its manifest as the platform names it.
+	if _, err := os.Stat(filepath.Join(app, "leafen-service-app.json")); err != nil {
 		t.Fatalf("app init made no app folder: %v", err)
 	}
 }

@@ -136,7 +136,7 @@ func readDatabaseShareState(
 		}
 		if state.WebSharingEnabled = holder.WebSharingEnabled; state.WebSharingEnabled && holder.ShareLink != nil {
 			state.InheritedWebLink = &publicMutationInheritedWebLink{
-				PageID: pageID, PageTitle: pageResponseTitle(page.Page), Role: holder.ShareLink.Role, ExpiresAt: holder.ShareLink.ExpiresAt,
+				PageID: pageID, PageTitle: strings.TrimSpace(pageTitleAsRead(app, authorization.Workspace.PrincipalID, page.Page)), Role: holder.ShareLink.Role, ExpiresAt: holder.ShareLink.ExpiresAt,
 			}
 			state.WebSharingEnabled = false
 		}
@@ -363,12 +363,19 @@ func grantDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 			return err
 		}
 	}
-	var existed int
-	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_shares}}
-		WHERE [[container_id]]={:containerId} AND [[principal_type]]={:type} AND [[principal_id]]={:principal}`).Bind(dbx.Params{
-		"containerId": containerID, "type": input.PrincipalType, "principal": input.PrincipalID,
-	}).Row(&existed); err != nil {
+	storedType, stored, err := storedSharePrincipal(app, databaseShareHolder, authorization.Workspace.WorkspaceID, containerID, input.PrincipalType, input.PrincipalID)
+	if err != nil {
 		return err
+	}
+	existed := stored != ""
+	if existed {
+		// Sharing again changes the share it already has with them, by whichever name it has them.
+		input.PrincipalType, input.PrincipalID = storedType, stored
+	}
+	if !existed {
+		if err := admitShareGroup(app, authorization, input); err != nil {
+			return err
+		}
 	}
 	shareID := securityRandomID()
 	if _, err := app.DB().NewQuery(`
@@ -386,7 +393,10 @@ func grantDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 	}).Execute(); err != nil {
 		return err
 	}
-	if existed > 0 {
+	if err := keepOneShareOf(app, databaseShareHolder, authorization.Workspace.WorkspaceID, containerID, input.PrincipalType, input.PrincipalID); err != nil {
+		return err
+	}
+	if existed {
 		return nil
 	}
 	invited := ""

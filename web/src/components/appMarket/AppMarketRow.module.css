@@ -1,0 +1,119 @@
+/* The market's list of apps, as an app store lists them: as many columns as
+   fit rows wide enough for a name to read, and in each row the picture, the
+   name on a line of its own, the words under it and the round button at the
+   end, which gives way before the name does. */
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  column-gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  --market-row-icon: 60px;
+  --market-row-gap: 14px;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 14px;
+}
+
+/* The line under a row starts where its words do. */
+.row::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: calc(var(--market-row-icon) + var(--market-row-gap)) 0;
+  border-block-end: 1px solid var(--border-default);
+  content: "";
+}
+
+/* The picture and the words take what the button leaves, but never less
+   than room for the name's first words: past that the button wraps. */
+.rowOpen {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--market-row-gap);
+  min-width: calc(var(--market-row-icon) + var(--market-row-gap) + 112px);
+  border-radius: 12px;
+  color: inherit;
+  text-align: start;
+}
+
+.rowOpen:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rowIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: var(--market-row-icon);
+  height: var(--market-row-icon);
+  border-radius: 15px;
+  background: var(--border-subtle);
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-secondary);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.rowText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The name alone on its line, and under it the marks (샘플, 영어로 표시)
+   leading the summary; a line each, cut short at the row's end. */
+.rowName,
+.rowLine,
+.rowNote {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowName {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rowLine {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.rowLine > small {
+  margin-inline-end: 6px;
+}
+
+/* What an app this server can't install yet needs, under its words. */
+.rowNote {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+@media (max-width: 599px) {
+  .row {
+    --market-row-icon: 52px;
+
+    gap: 8px;
+    padding-block: 10px;
+  }
+
+  .rowIcon {
+    border-radius: 13px;
+    font-size: 20px;
+  }
+}

@@ -120,6 +120,59 @@ func TestPersistMetadata_MixedPeersRemainOrderedInOneBatch(t *testing.T) {
 	assert.Equal(t, "actor-b", batches[0][1].Metadata)
 }
 
+// A batch that reaches its count or byte bound is stored then: no timer fires
+// here, so one held for its window would never be. What follows it waits for
+// the window as before.
+func TestPersistMetadata_AFullBatchIsStoredAtOnce(t *testing.T) {
+	first, second := attributedTextUpdates(t)
+	for _, testCase := range []struct {
+		name                 string
+		maxUpdates, maxBytes int
+	}{
+		{name: "item bound", maxUpdates: 2, maxBytes: 1 << 20},
+		{name: "byte bound", maxUpdates: 64, maxBytes: len(first) + len(second)},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			adapter := &metadataBatchAdapter{}
+			server := newCoalesceServer(adapter, newFakeClock(), 50*time.Millisecond, 500*time.Millisecond)
+			server.PersistCoalesceMaxUpdates = testCase.maxUpdates
+			server.PersistCoalesceMaxBytes = testCase.maxBytes
+			httpServer := httptest.NewServer(server)
+			defer httpServer.Close()
+			peer := dialWS(t, httpServer, "full-room")
+			drainWS(t, peer, crdt.New())
+
+			sendV1Update(t, peer, first)
+			sendV1Update(t, peer, second)
+			require.Eventually(t, func() bool { return len(adapter.snapshot()) == 1 }, 2*time.Second, 5*time.Millisecond)
+			assert.Len(t, adapter.snapshot()[0], 2)
+		})
+	}
+}
+
+// A full batch whose store failed waits for its window before the next try,
+// and is stored whole then.
+func TestPersistMetadata_AFullBatchThatFailedIsTriedAgainAtItsWindow(t *testing.T) {
+	adapter := &metadataBatchAdapter{failAt: 1}
+	clock := newFakeClock()
+	server := newCoalesceServer(adapter, clock, 50*time.Millisecond, 500*time.Millisecond)
+	server.PersistCoalesceMaxUpdates = 2
+	httpServer := httptest.NewServer(server)
+	defer httpServer.Close()
+	peer := dialWS(t, httpServer, "failed-room")
+	drainWS(t, peer, crdt.New())
+	first, second := attributedTextUpdates(t)
+
+	sendV1Update(t, peer, first)
+	clock.nextTimerOfDur(t, 50*time.Millisecond) // the first update's window
+	sendV1Update(t, peer, second)
+	retry := clock.nextTimerOfDur(t, 50*time.Millisecond) // armed as the store failed
+	assert.Empty(t, adapter.snapshot())
+	retry.fire()
+	require.Eventually(t, func() bool { return len(adapter.snapshot()) == 1 }, 2*time.Second, 5*time.Millisecond)
+	assert.Len(t, adapter.snapshot()[0], 2)
+}
+
 func TestPersistMetadata_AttributedStoreRespectsCollectionBounds(t *testing.T) {
 	updates := []PersistenceUpdate{
 		{Update: []byte{1, 2}, Metadata: "actor-a"},

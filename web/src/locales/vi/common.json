@@ -132,7 +132,7 @@
       "trashedManager": "Plugin này đang ở trong Thùng rác (sẽ bị xóa vĩnh viễn vào ngày {{date}}). Bạn có thể khôi phục trong Quản trị máy chủ → Ứng dụng → Đã cài đặt.",
       "revoked": "Danh mục ứng dụng đã thu hồi phiên bản này nên plugin đã dừng. Hãy yêu cầu quản trị viên cập nhật lên phiên bản khác.",
       "platformRevoked": "Danh mục ứng dụng đã thu hồi phiên bản này nên ứng dụng đã dừng. Hãy yêu cầu quản trị viên cập nhật lên phiên bản khác.",
-      "revokedManager": "Danh mục ứng dụng đã thu hồi phiên bản này nên plugin đã dừng. Hãy cập nhật lên phiên bản khác trong Quản trị máy chủ → Ứng dụng → Đã cài đặt để sử dụng lại.",
+      "revokedManager": "Một danh mục ứng dụng đã thu hồi phiên bản này, nên plugin đã dừng. Hãy cập nhật nó lên phiên bản khác trong Quản trị máy chủ → Ứng dụng → Đã cài đặt, rồi bật lên để dùng lại.",
       "notGranted": "Bạn không nằm trong số những người được phép sử dụng plugin này. Hãy hỏi quản trị viên.",
       "platformNotGranted": "Bạn không nằm trong số những người được phép sử dụng ứng dụng này. Hãy hỏi quản trị viên.",
       "notGrantedManager": "Bạn chưa nằm trong số những người được phép sử dụng plugin này. Chủ sở hữu tổ chức hoặc quản trị viên IT bật plugin trong Cài đặt → Tổ chức → Plugin trang; với các không gian làm việc nằm ngoài tổ chức, mục này nằm trong Quản trị máy chủ → Ứng dụng → Đã cài đặt.",
@@ -147,7 +147,7 @@
       "turnedOffUnread": "Ứng dụng này đang bị tắt trong các trang của tổ chức này. Chủ sở hữu tổ chức hoặc quản trị viên CNTT có thể bật lại trong Cài đặt → Tổ chức → Plugin trang.",
       "openOrganizationApps": "Mở plugin trang của tổ chức",
       "platformStoppedManager": "Ứng dụng này đã dừng. Bạn có thể bật lại trong Quản trị máy chủ → Ứng dụng → Đã cài đặt.",
-      "platformRevokedManager": "Danh mục ứng dụng đã thu hồi phiên bản này nên ứng dụng đã dừng. Hãy cài đặt phiên bản khác trong Quản trị máy chủ → Ứng dụng để dùng lại.",
+      "platformRevokedManager": "Một danh mục ứng dụng đã thu hồi phiên bản này, nên ứng dụng đã dừng. Hãy cài đặt phiên bản khác trong Quản trị máy chủ → Ứng dụng, rồi bật lên để dùng lại.",
       "platformNotGrantedManager": "Bạn chưa thuộc nhóm người được phép dùng ứng dụng này. Ai được phép dùng ứng dụng được đặt trong Quản trị máy chủ → Ứng dụng → Đã cài đặt."
     },
     "unreachableTitle": "Không mở được plugin",
@@ -320,6 +320,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Quay lại {{name}}",
     "loading": "Đang mở ứng dụng...",
     "serviceLoading": "Đang mở trình chỉnh sửa…",
     "consent": "Trước tiên hãy đồng ý với những gì ứng dụng này được phép làm trên màn hình riêng của nó.",

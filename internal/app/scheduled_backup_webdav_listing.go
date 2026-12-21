@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -83,7 +84,11 @@ func (store *webdavBackupStore) propfind(relative, depth string, collection bool
 		asked = response.Request.URL
 	}
 	status := webdavMultistatus{}
-	if err := xml.NewDecoder(io.LimitReader(backupPlaceFile{ReadCloser: response.Body, remote: true}, webdavBackupListLimit)).Decode(&status); err != nil {
+	input := &webdavListingInput{reader: backupPlaceFile{ReadCloser: response.Body, remote: true}, left: webdavBackupListLimit}
+	if err := xml.NewDecoder(input).Decode(&status); err != nil {
+		if input.over {
+			return nil, fmt.Errorf("%w: %s", errBackupPlaceListTooLong, relative)
+		}
 		return nil, err
 	}
 	self := webdavCleanPath(asked.Path)
@@ -113,6 +118,38 @@ func (store *webdavBackupStore) propfind(relative, depth string, collection bool
 		listed = append(listed, webdavListed{entry: entry, self: at == self, child: at != self && path.Dir(at) == self})
 	}
 	return listed, nil
+}
+
+// errBackupPlaceListTooLong is a folder whose listing runs past what is read
+// of one (webdavBackupListLimit): what it holds can't be told, nor anything in
+// it found by listing, until fewer are there. Apart from a listing that fails
+// for another reason, so the one that filled the folder can empty it.
+var errBackupPlaceListTooLong = errors.New("the place lists more in a folder than is read of a listing")
+
+// webdavListingInput is a listing as it is read, up to left bytes; over once
+// a byte past them comes.
+type webdavListingInput struct {
+	reader io.Reader
+	left   int64
+	over   bool
+}
+
+func (input *webdavListingInput) Read(buffer []byte) (int, error) {
+	if input.left <= 0 {
+		// One more byte says whether the listing ended where it may.
+		count, err := input.reader.Read(make([]byte, 1))
+		if count > 0 {
+			input.over = true
+			return 0, errBackupPlaceListTooLong
+		}
+		return 0, err
+	}
+	if int64(len(buffer)) > input.left {
+		buffer = buffer[:input.left]
+	}
+	count, err := input.reader.Read(buffer)
+	input.left -= int64(count)
+	return count, err
 }
 
 // webdavHrefPath is the decoded path an href names, read against the

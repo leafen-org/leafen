@@ -58,6 +58,8 @@ func graphItemsAsRead(app core.App, readerID string, items []graphReadItem) []gr
 			case graphReadKindDataSource:
 				graphNameAsRead(item.Value, "title", "titleSpans", closer)
 				graphNameAsRead(item.Value, "description", "descriptionSpans", closer)
+			case graphReadKindProperty:
+				propertyStepsAsRead(item.Value, closer)
 			}
 		}
 	}
@@ -122,6 +124,10 @@ func graphBlockAsRead(block map[string]any, closer func() searchMentionCloser) {
 	graphNameAsRead(content, "linkedTitle", "linkedTitleSpans", closer)
 	if spans, ok := content["pageTitleSpans"].([]any); ok {
 		graphSpansAsRead(spans, closer)
+	}
+	// A button's steps (content_graph_step_mentions.go).
+	if steps, ok := content[buttonBlockStepsKey]; ok {
+		stepsAsRead(steps, closer)
 	}
 }
 
@@ -329,24 +335,25 @@ func rowPageAsRead(app core.App, readerID string, page *databaseRowPageSnapshot)
 			page.RelatedPages[index].Values = cellsAsRead(page.RelatedPages[index].Values)
 		}
 		for index, block := range page.Body {
-			page.Body[index].Content, _, _ = rawBlockContentAsRead(block.Type, block.Content, closer)
+			page.Body[index].Content, _, _ = rawBlockContentAsRead(app, block.Type, block.Content, closer)
 		}
+		rowPagePropertiesAsRead(page, closer)
 	}
 	walk(readerCloserFor(app, readerID, walk))
 }
 
 // rawBlockContentAsRead is a block's stored content as its reader reads it
 // (graphBlockAsRead), and whether it read it again.
-func rawBlockContentAsRead(blockType string, raw json.RawMessage, closer func() searchMentionCloser) (json.RawMessage, map[string]any, bool) {
+func rawBlockContentAsRead(app core.App, blockType string, raw json.RawMessage, closer func() searchMentionCloser) (json.RawMessage, map[string]any, bool) {
 	if !bytes.Contains(raw, []byte(`"mention"`)) && !bytes.Contains(raw, []byte(`"childPageId"`)) &&
-		!bytes.Contains(raw, []byte(`"pageId"`)) {
+		!bytes.Contains(raw, []byte(`"pageId"`)) && !bytes.Contains(raw, []byte(`"generatedPageTitle"`)) {
 		return raw, nil, false
 	}
 	content := map[string]any{}
 	if json.Unmarshal(raw, &content) != nil {
 		return raw, nil, false
 	}
-	graphBlockAsRead(map[string]any{"type": blockType, "content": content}, closer)
+	graphBlockAsReadWithName(app)(map[string]any{"type": blockType, "content": content}, closer)
 	encoded, err := json.Marshal(content)
 	if err != nil {
 		return raw, nil, false
@@ -359,7 +366,7 @@ func rawBlockContentAsRead(blockType string, raw json.RawMessage, closer func() 
 func pageHistoryAsRead(app core.App, readerID string, version *pageHistorySnapshotResponse) {
 	walk := func(closer func() searchMentionCloser) {
 		for index, block := range version.Blocks {
-			read, content, again := rawBlockContentAsRead(block.Type, block.Content, closer)
+			read, content, again := rawBlockContentAsRead(app, block.Type, block.Content, closer)
 			if !again {
 				continue
 			}
@@ -373,6 +380,9 @@ func pageHistoryAsRead(app core.App, readerID string, version *pageHistorySnapsh
 			version.Title = *title
 		}
 		for _, database := range version.databaseTables() {
+			for index, property := range database.Properties {
+				database.Properties[index].Config = propertyConfigAsRead(property.Type, property.Config, closer)
+			}
 			for _, row := range database.Rows {
 				historyValuesAsRead(row.Values, closer)
 			}
@@ -417,7 +427,7 @@ func historyValuesAsRead(values map[string]pageHistoryRowValue, closer func() se
 func backlinksAsRead(app core.App, readerID string, backlinks *pageBacklinksResponse) {
 	closer := readerCloser(app, readerID)
 	for index, block := range backlinks.Blocks {
-		backlinks.Blocks[index].Content, _, _ = rawBlockContentAsRead(block.Type, block.Content, closer)
+		backlinks.Blocks[index].Content, _, _ = rawBlockContentAsRead(app, block.Type, block.Content, closer)
 	}
 	listed := make([]*pageResponse, 0, len(backlinks.Pages))
 	for index, page := range backlinks.Pages {

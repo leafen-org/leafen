@@ -22,10 +22,13 @@ import (
 	"sort"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appengine"
+	"leafen.org/leafen/internal/appturns"
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/signinreturn"
 )
 
 // Name names the platform among the server's services and data files.
@@ -42,36 +45,55 @@ const ownPrefix = Prefix + "_platform/"
 type Config struct {
 	// Enabled says whether the platform answers.
 	Enabled func(context.Context) bool
-	// Engine runs the apps' workers, and LongEngine the actions they keep
-	// running, each in a child of its own for up to an hour (live.go).
-	Engine, LongEngine *appengine.Engine
+	// Engine runs the apps' workers, LongEngine the actions they keep
+	// running and LoopEngine their rooms' loops, each of those in a child of
+	// its own for up to an hour (live.go, rooms.go).
+	Engine, LongEngine, LoopEngine *appengine.Engine
 }
 
 // Service is the platform as the server mounts it.
 type Service struct {
-	config     Config
-	checks     account.Checks
-	mu         sync.RWMutex
-	db         *sql.DB
-	folder     string
-	apps       map[string]*installed
-	installing sync.Mutex
-	notices    noticed
+	config Config
+	checks account.Checks
+	mu     sync.RWMutex
+	db     *sql.DB
+	folder string
+	apps   map[string]*installed
+	// installing is held while a package is installed, an app removed or
+	// emptied, or what it is given set; changing for as long as a change of
+	// how an app stands is written and held (standing.go).
+	installing, changing sync.Mutex
+	notices              noticed
 	// openings is whether platform.db is open, with the schedules and the
 	// outbox that run on it each time (datafiles.Opening).
 	openings datafiles.Openings
-	// hookWake has the webhooks' runner look at once at what arrived (hooks.go).
-	hookWake chan struct{}
+	// hookWake has the webhooks' runner look at once at what arrived, and
+	// hooksCame counts what did, so a line that ran out knows whether one
+	// came while it ran (hooks.go, hook_runs.go).
+	hookWake  chan struct{}
+	hooksCame atomic.Uint64
 	// longs are the apps' actions kept running (live.go).
 	longs longRuns
-	// rooms are the apps' realtime rooms, and loops each room's loop's stop (rooms.go).
-	rooms *approoms.Hub
-	loops sync.Map
+	// rooms are the apps' realtime rooms, and loops each room's loop's stop
+	// (rooms.go), held while it runs; loopsMu is held while a loop starts,
+	// ends, is told to stop or taken back.
+	rooms   *approoms.Hub
+	loops   map[string]*runStop
+	loopsMu sync.Mutex
+	// guestDoor is held while one more guest's session opens, and room is made for it (guests.go).
+	guestDoor sync.Mutex
+	// inbox is where what the rooms send the server waits for the apps' answers (rooms.go).
+	inbox *approoms.Inbox
 	// tableWatches stop what each app hears of its places, and placed is
-	// when a person's opening an app last made its places (tables.go).
+	// when a person's opening an app last made its places (tables.go);
+	// watching is held while what an app hears is set to how it stands.
 	tableWatches, placed sync.Map
-	// batch says a batch of scheduled runs is under way (schedule_runs.go).
-	batch atomic.Bool
+	watching             sync.Mutex
+	// batches are the apps whose scheduled runs are under way (schedule_runs.go).
+	batches *appturns.Turns
+	// unattended holds a place for each run under way that no one waits for
+	// (perform.go), as many as plan leaves them (memory.go).
+	unattended atomic.Pointer[chan struct{}]
 	// fetched are the catalogs' packages downloaded lately (catalog.go).
 	fetched fetchedPackages
 	// refusals count the calls the server refused each app (pause.go).
@@ -84,11 +106,16 @@ type Service struct {
 	screenKey []byte
 	// under counts the requests and scheduled runs under way (shutdown.go).
 	under underWay
+	// returns keeps each outside login with the browser it was started in (oauth.go).
+	returns *signinreturn.Returns
 }
 
 // New makes the platform; its file opens as the server starts (DataFile).
 func New(config Config) *Service {
-	service := &Service{config: config, apps: map[string]*installed{}, hookWake: make(chan struct{}, 1), rooms: approoms.New()}
+	service := &Service{config: config, apps: map[string]*installed{}, hookWake: make(chan struct{}, 1), rooms: approoms.New(), loops: map[string]*runStop{},
+		batches: appturns.New(1), returns: signinreturn.New(time.Now)}
+	service.setUnattended(unattendedAtOnce)
+	service.inbox = approoms.NewInbox(maxAppCalls, service.messagesLost)
 	service.rooms.Heard, service.rooms.Began, service.rooms.Emptied = service.heard, service.began, service.emptied
 	return service
 }

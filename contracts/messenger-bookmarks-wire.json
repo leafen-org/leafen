@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-bookmarks",
+  "methods": [
+    { "goName": "bookmarksList", "tsName": "list", "name": "bookmarks.list", "answer": "BookmarksListAnswer" },
+    { "goName": "bookmarksAdd", "tsName": "add", "name": "bookmarks.add", "answer": "BookmarkAnswer" },
+    { "goName": "bookmarksEdit", "tsName": "edit", "name": "bookmarks.edit", "answer": "BookmarkAnswer" },
+    { "goName": "bookmarksRemove", "tsName": "remove", "name": "bookmarks.remove" },
+    { "goName": "bookmarksMove", "tsName": "move", "name": "bookmarks.move" },
+    { "goName": "bookmarksFoldersList", "tsName": "foldersList", "name": "bookmarks.folders.list", "answer": "BookmarkFoldersListAnswer" },
+    { "goName": "bookmarksFoldersAdd", "tsName": "foldersAdd", "name": "bookmarks.folders.add", "answer": "BookmarkFolderAnswer" },
+    { "goName": "bookmarksFoldersRename", "tsName": "foldersRename", "name": "bookmarks.folders.rename" },
+    { "goName": "bookmarksFoldersRemove", "tsName": "foldersRemove", "name": "bookmarks.folders.remove" }
+  ],
+  "events": [
+    { "goName": "bookmarksChanged", "type": "bookmarks_changed", "record": "BookmarksChangedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "bookmarkWire",
+      "tsName": "Bookmark",
+      "about": "A link or a file at a conversation's top, as Slack's bookmark object\n(bookmarks.add and the rest), in the folder it is in (parent_id). Its\nfields in name order, as a map's.",
+      "fields": [
+        { "goName": "AppID", "jsonName": "app_id", "goType": "*string", "tsType": "string | null", "about": "null: no app made it." },
+        { "goName": "ChannelID", "jsonName": "channel_id", "goType": "string", "tsType": "string" },
+        { "goName": "DateCreated", "jsonName": "date_created", "goType": "int64", "tsType": "number", "about": "Unix seconds." },
+        { "goName": "DateUpdated", "jsonName": "date_updated", "goType": "int64", "tsType": "number" },
+        { "goName": "Emoji", "jsonName": "emoji", "goType": "string", "tsType": "string" },
+        { "goName": "EntityID", "jsonName": "entity_id", "goType": "*string", "tsType": "string | null", "about": "The file it is, by its ID; null for a link." },
+        { "goName": "File", "jsonName": "file", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true, "about": "A file's, as a folder lists it (bookmarks.folders.list): the file itself, as files.info answers it." },
+        { "goName": "IconURL", "jsonName": "icon_url", "goType": "*string", "tsType": "string | null" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "LastUpdatedByTeamID", "jsonName": "last_updated_by_team_id", "goType": "string", "tsType": "string" },
+        { "goName": "LastUpdatedByUserID", "jsonName": "last_updated_by_user_id", "goType": "string", "tsType": "string" },
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string", "about": "\"\" for a file." },
+        { "goName": "ParentID", "jsonName": "parent_id", "goType": "string", "tsType": "string", "about": "The folder it is in." },
+        { "goName": "Rank", "jsonName": "rank", "goType": "int64", "tsType": "number", "about": "Its place among its conversation's." },
+        { "goName": "ShortcutID", "jsonName": "shortcut_id", "goType": "*string", "tsType": "string | null" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "about": "\"\" for a file, which goes by its own name." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"link\" | \"file\"" }
+      ]
+    },
+    {
+      "goName": "bookmarksListAnswer",
+      "tsName": "BookmarksListAnswer",
+      "about": "A conversation's links, as Slack's bookmarks.list: its files aside.",
+      "fields": [
+        { "goName": "Bookmarks", "jsonName": "bookmarks", "goType": "[]bookmarkWire", "tsType": "Bookmark[]" }
+      ]
+    },
+    {
+      "goName": "bookmarkAnswer",
+      "tsName": "BookmarkAnswer",
+      "about": "A link or a file added or changed.",
+      "fields": [
+        { "goName": "Bookmark", "jsonName": "bookmark", "goType": "bookmarkWire", "tsType": "Bookmark" }
+      ]
+    },
+    {
+      "goName": "bookmarkFolderWire",
+      "tsName": "BookmarkFolder",
+      "about": "A folder at a conversation's top, a tab of its own, with the links and\nthe files in it that the reader may open; \"\" for the name of the first,\nmade for the first link, which each reader's screen names. Its fields\nin name order, as a map's.",
+      "fields": [
+        { "goName": "Bookmarks", "jsonName": "bookmarks", "goType": "[]bookmarkWire", "tsType": "Bookmark[]" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "bookmarkFoldersListAnswer",
+      "tsName": "BookmarkFoldersListAnswer",
+      "about": "A conversation's folders, in their order.",
+      "fields": [
+        { "goName": "Folders", "jsonName": "folders", "goType": "[]bookmarkFolderWire", "tsType": "BookmarkFolder[]" }
+      ]
+    },
+    {
+      "goName": "bookmarkFolderAnswer",
+      "tsName": "BookmarkFolderAnswer",
+      "about": "A folder made, empty.",
+      "fields": [
+        { "goName": "Folder", "jsonName": "folder", "goType": "bookmarkFolderWire", "tsType": "BookmarkFolder" }
+      ]
+    },
+    {
+      "goName": "bookmarksChangedEventWire",
+      "tsName": "BookmarksChangedEvent",
+      "about": "The live line's word, to a conversation's people, that what is at its\ntop changed: its screens read it anew.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"bookmarks_changed\"" },
+        { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

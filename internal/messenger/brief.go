@@ -1,6 +1,7 @@
 package messenger
 
 import (
+	"cmp"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/store"
@@ -54,6 +55,42 @@ func briefedAll(messages []map[string]any, people map[int64]store.Person) []map[
 	for _, message := range messages {
 		short = append(short, briefed(message, names))
 	}
+	return short
+}
+
+// briefConversation is a conversation as an agent reads it in a list: what
+// it is called and about, or who it is with, and whether the person is in
+// it.
+func briefConversation(me caller, channel store.Channel, people map[int64]store.Person) map[string]any {
+	short := map[string]any{"id": channel.ID, "is_member": channel.IsMember}
+	for name, value := range map[string]string{"name": cmp.Or(channel.Name, channel.GroupName), "topic": channel.Topic, "purpose": channel.Purpose,
+		"latest_ts": latestTS(channel)} {
+		if value != "" {
+			short[name] = value
+		}
+	}
+	for name, is := range map[string]bool{"is_private": channel.Kind == "private", "is_im": channel.Kind == "im", "is_mpim": channel.Kind == "mpim",
+		"is_archived": channel.Archived} {
+		if is {
+			short[name] = true
+		}
+	}
+	if channel.Kind == "public" || channel.Kind == "private" {
+		short["num_members"] = channel.Members
+		return short
+	}
+	// Who a direct message is with: the person, where it is with nobody else.
+	others := channel.Others
+	if len(others) == 0 {
+		others = []int64{me.user.PK}
+	}
+	with := []map[string]any{}
+	for _, pk := range others {
+		if person, ok := people[pk]; ok {
+			with = append(with, map[string]any{"id": person.ID, "name": person.Name()})
+		}
+	}
+	short["people"] = with
 	return short
 }
 

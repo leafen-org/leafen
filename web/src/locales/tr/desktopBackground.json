@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Kısayolda Option, Control veya Command tuşlarından biri bulunmalı",
   "shortcutModifierWindows": "Kısayolda Control veya Alt tuşlarından biri bulunmalı",
   "shortcutTaken": "{{shortcut}} zaten kullanılıyor",
+  "shortcutRefusedLinux": "{{shortcut}} kullanılamıyor: başka bir uygulama bu kısayolu kullanıyor ya da bu masaüstü bu kısayolu Leafen'e vermemiş. Başka bir kısayol seçin veya aramayı sistem tepsisindeki Leafen simgesinden açın.",
   "failed": "Ayar değiştirilemedi. Tekrar deneyin.",
   "finishSkipped": "Kurulumda atlananları tamamlayın",
   "finishSkippedSection": "Kurulum",

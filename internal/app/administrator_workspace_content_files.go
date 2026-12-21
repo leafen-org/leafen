@@ -136,7 +136,7 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 			pageIDs = append(pageIDs, pageID)
 		}
 	}
-	kinds, err := loadPageNameKinds(event.App, pageIDs)
+	kinds, err := loadPageNameKinds(event.App, readerCloser(event.App, workspace.OwnerID), pageIDs)
 	if err != nil {
 		return administratorContentError(event, err, "files")
 	}

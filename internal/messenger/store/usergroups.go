@@ -15,25 +15,35 @@ type Usergroup struct {
 	ID, Org, Handle, Name, Description string
 	CreatedBy                          string
 	CreatedAt, UpdatedAt, DisabledAt   int64
+	// Company is the company's group it is, "" for one made here: its people
+	// and its name are the server's, and it has a handle and is on only while
+	// it may be called on (idp_groups.go).
+	Company string
 	// Users are its people's IDs, Channels its channels', each in the order
 	// of their IDs.
 	Users, Channels []string
 }
 
+// companyHidden is true of a company group (g) none of the organization's
+// people is in any more: neither its name nor anything else of it is shown,
+// but the handle it was called on by, so what was written reads the same.
+const companyHidden = `(g.company_group IS NOT NULL AND g.company_shown != 1)`
+
 // Usergroups are an organization's user groups by name, the disabled too
-// when asked.
+// when asked. A company group is one of them once it was made one to call on.
 func (store *Store) Usergroups(ctx context.Context, org string, disabled bool) ([]Usergroup, error) {
 	return store.usergroups(ctx, org, disabled, "")
 }
 
 // usergroups are an organization's user groups, or the one id names.
 func (store *Store) usergroups(ctx context.Context, org string, disabled bool, id string) ([]Usergroup, error) {
-	which := `g.org = ?1 AND (?2 OR g.disabled_at IS NULL)`
+	which := `g.org = ?1 AND (?2 OR (g.disabled_at IS NULL AND NOT ` + companyHidden + `)) AND (g.company_group IS NULL OR g.handle != '')`
 	if id != "" {
 		which = `g.id = ?3 AND g.org = ?1`
 	}
-	rows, err := store.db.QueryContext(ctx, `SELECT g.id, g.org, g.handle, g.name, g.description, ifnull(c.id, ''), g.created_at, g.updated_at,
-			ifnull(g.disabled_at, 0),
+	rows, err := store.db.QueryContext(ctx, `SELECT g.id, g.org, g.handle, CASE WHEN NOT `+companyHidden+` THEN g.name WHEN g.handle = '' THEN '' ELSE '@' || g.handle END,
+			g.description, ifnull(c.id, ''), g.created_at, g.updated_at,
+			CASE WHEN `+companyHidden+` THEN ifnull(g.disabled_at, g.updated_at) ELSE ifnull(g.disabled_at, 0) END, ifnull(g.company_group, ''),
 			(SELECT json_group_array(id) FROM (SELECT u.id FROM usergroup_users AS gu JOIN users AS u ON u.pk = gu.user
 				WHERE gu.usergroup = g.id AND u.deactivated_at IS NULL ORDER BY u.id)),
 			(SELECT json_group_array(id) FROM (SELECT v.id FROM usergroup_channels AS gc JOIN conversations AS v ON v.pk = gc.conversation
@@ -49,7 +59,7 @@ func (store *Store) usergroups(ctx context.Context, org string, disabled bool, i
 		one := Usergroup{}
 		var users, channels string
 		if err := rows.Scan(&one.ID, &one.Org, &one.Handle, &one.Name, &one.Description, &one.CreatedBy, &one.CreatedAt, &one.UpdatedAt,
-			&one.DisabledAt, &users, &channels); err != nil {
+			&one.DisabledAt, &one.Company, &users, &channels); err != nil {
 			return nil, err
 		}
 		if err := errors.Join(json.Unmarshal([]byte(users), &one.Users), json.Unmarshal([]byte(channels), &one.Channels)); err != nil {
@@ -83,7 +93,8 @@ var ErrHandleTaken = errors.New("store: handle taken")
 // handle and description.
 func (w *Writer) KeepUsergroup(group Usergroup, by int64, workspace string, at time.Time) error {
 	var other string
-	err := w.row(`SELECT id FROM usergroups WHERE org = ? AND handle = ? AND disabled_at IS NULL AND id != ?`, group.Org, group.Handle, group.ID).Scan(&other)
+	err := w.row(`SELECT id FROM usergroups WHERE org = ? AND handle = ? AND handle != '' AND disabled_at IS NULL AND id != ?`,
+		group.Org, group.Handle, group.ID).Scan(&other)
 	if err == nil {
 		return ErrHandleTaken
 	}
@@ -176,7 +187,13 @@ func (w *Writer) SetUsergroupChannels(id string, channels []int64) error {
 	if _, err := w.exec(`DELETE FROM usergroup_channels WHERE usergroup = ? AND conversation NOT IN (SELECT value FROM json_each(?))`, id, string(named)); err != nil {
 		return err
 	}
-	_, err = w.exec(`INSERT INTO usergroup_channels (usergroup, conversation) SELECT ?, value FROM json_each(?) WHERE true ON CONFLICT DO NOTHING`, id, string(named))
+	if _, err = w.exec(`INSERT INTO usergroup_channels (usergroup, conversation) SELECT ?, value FROM json_each(?) WHERE true ON CONFLICT DO NOTHING`, id, string(named)); err != nil {
+		return err
+	}
+	// A company group's people were put in a channel it is no longer
+	// connected to once; connected again, they come into it again.
+	_, err = w.exec(`DELETE FROM idp_group_placed WHERE usergroup = ?1 AND place NOT IN (SELECT workspace FROM idp_group_workspaces WHERE usergroup = ?1)
+		AND place NOT IN (SELECT v.id FROM usergroup_channels AS gc JOIN conversations AS v ON v.pk = gc.conversation WHERE gc.usergroup = ?1)`, id)
 	return err
 }
 
@@ -255,7 +272,11 @@ func anyOf(ids []string) []any {
 	return list
 }
 
-// GroupInWorkspaces makes a user group one of some workspaces too.
+// UsergroupWorkspaces are the workspaces a user group made here is of.
+func (store *Store) UsergroupWorkspaces(ctx context.Context, id string) ([]string, error) {
+	return store.accounts(ctx, `SELECT workspace FROM usergroup_workspaces WHERE usergroup = ? ORDER BY workspace`, id)
+}
+
 // GroupOutOfWorkspaces makes a group one of some workspaces no longer.
 func (w *Writer) GroupOutOfWorkspaces(group string, workspaces []string) error {
 	for _, workspace := range workspaces {
@@ -266,6 +287,7 @@ func (w *Writer) GroupOutOfWorkspaces(group string, workspaces []string) error {
 	return nil
 }
 
+// GroupInWorkspaces makes a user group one of some workspaces too.
 func (w *Writer) GroupInWorkspaces(group string, workspaces []string) error {
 	for _, workspace := range workspaces {
 		if _, err := w.exec(`INSERT INTO usergroup_workspaces (usergroup, workspace) VALUES (?, ?) ON CONFLICT DO NOTHING`, group, workspace); err != nil {

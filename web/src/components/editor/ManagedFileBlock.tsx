@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { fileKindIcon, fileRowKindOf } from "./fileKindIcon";
 import { fileOpening, type FileDocumentApp } from "@/components/apps/fileOpenRule";
 import type { GraphBlock } from "../../contentGraph";
@@ -37,7 +38,7 @@ export function fileActionsInMenu(readOnly: boolean | undefined, session: unknow
 }
 
 export function ManagedFileBlock({ block, session, readOnly = false, onReplace, documentApp, onPreview, pageId, workspaceId }: ManagedFileBlockProps) {
-  const fileName = String(block.content.name ?? blockItemText("file.label"));
+  const fileName = shownFileName(String(block.content.name ?? "")) || blockItemText("file.label");
   const size = Number(block.content.size);
   // A file an import brought shows no size, as a ZIP import's file does.
   const fileSize = block.content.sizeHidden === true ? ""

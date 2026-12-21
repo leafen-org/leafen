@@ -11,6 +11,7 @@
   "unreachableSave": "Couldn’t save the change: the server can’t be reached.",
   "backend": {
     "groupNameTaken": "Another group already has this name.",
+    "groupCompanyKept": "This is a company group, kept by the company’s directory or a server administrator. It can’t be changed in a workspace.",
     "workspaceAdminRequired": "Workspace admin access is required.",
     "workspaceOwnerRequired": "Workspace owner access is required.",
     "onlyOwnersAssignAdmin": "Only workspace owners can assign the admin role.",

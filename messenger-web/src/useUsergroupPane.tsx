@@ -29,7 +29,7 @@ export function useUsergroupPane(o: {
   });
   const shown = { t: o.t, me: o.me, names: o.names, channels: o.channels };
   const pane: ReactNode = open ? (
-    <UsergroupPane key={open} {...shown} id={open} onClose={() => setOpen(null)} onOpenChannel={o.onOpenChannel} onCopy={o.onCopy} say={o.say} />
+    <UsergroupPane key={open} {...shown} id={open} onClose={() => setOpen(null)} onOpenChannel={o.onOpenChannel} onCopy={o.onCopy} />
   ) : undefined;
   const layer: ReactNode = making && (
     <UsergroupDialog
@@ -41,5 +41,5 @@ export function useUsergroupPane(o: {
       }}
     />
   );
-  return { pane, layer, close: () => setOpen(null) };
+  return { pane, layer, at: open, open: show, close: () => setOpen(null) };
 }

@@ -136,7 +136,7 @@
       "trashedManager": "Questo plugin è nel cestino (eliminato definitivamente il {{date}}). Puoi ripristinarlo in Amministrazione server → App → Installate.",
       "revoked": "Un catalogo di app ha revocato questa versione, quindi il plugin si è interrotto. Chiedi a un amministratore di aggiornarlo a un'altra versione.",
       "platformRevoked": "Un catalogo di app ha revocato questa versione, quindi l'app è stata interrotta. Chiedi a un amministratore di aggiornarla a un'altra versione.",
-      "revokedManager": "Un catalogo app ha revocato questa versione, quindi il plugin è stato interrotto. Aggiornalo a un'altra versione in Amministrazione server → App → Installate per usarlo di nuovo.",
+      "revokedManager": "Un catalogo di app ha revocato questa versione, quindi il plugin si è fermato. Aggiornalo a un’altra versione in Amministrazione server → App → Installate, poi attivalo per usarlo di nuovo.",
       "notGranted": "Non fai parte delle persone che possono usare questo plugin. Chiedi a un amministratore.",
       "platformNotGranted": "Non sei tra le persone che possono usare questa app. Chiedi a un amministratore.",
       "notGrantedManager": "Non fai ancora parte delle persone che possono usare questo plugin. Il proprietario o l'amministratore IT di un'organizzazione lo attiva in Impostazioni → Organizzazione → Plugin di pagina; per gli spazi di lavoro esterni a un'organizzazione, si trova in Amministrazione server → App → Installate.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Questa app è disattivata nelle pagine di questa organizzazione. Il proprietario dell'organizzazione o un amministratore IT può riattivarla in Impostazioni → Organizzazione → Plugin delle pagine.",
       "openOrganizationApps": "Apri i plugin di pagina dell'organizzazione",
       "platformStoppedManager": "Questa app è arrestata. Puoi riattivarla in Amministrazione server → App → Installate.",
-      "platformRevokedManager": "Un catalogo di app ha revocato questa versione, quindi l'app si è arrestata. Installa un'altra versione in Amministrazione server → App per usarla di nuovo.",
+      "platformRevokedManager": "Un catalogo di app ha revocato questa versione, quindi l’app si è fermata. Installa un’altra versione in Amministrazione server → App, poi attivala per usarla di nuovo.",
       "platformNotGrantedManager": "Non fai ancora parte delle persone che possono usare questa app. Chi può usarla viene stabilito in Amministrazione server → App → Installate."
     },
     "unreachableTitle": "Impossibile aprire il plugin",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Torna a {{name}}",
     "loading": "Apertura del plugin in corso…",
     "serviceLoading": "Apertura dell'editor…",
     "consent": "Prima accetta ciò che questo plugin può fare, nella sua schermata.",

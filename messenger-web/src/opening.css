@@ -15,10 +15,12 @@ button.m-files-open {
 /* A document opened large: its pages on paper down the middle, scrolled;
    its sizes at the bottom left over them, as Slack's. */
 .m-viewer-stage.m-document-stage {
-  position: relative;
   display: block;
   overflow: auto;
-  padding-block: 16px 72px;
+  padding-block: 23px 72px;
+}
+.m-document-stage[data-sheet] {
+  background: var(--m-viewer-desk);
 }
 .m-document {
   margin-inline: auto;
@@ -71,15 +73,16 @@ button.m-files-open {
   text-align: center;
 }
 .m-document-zoom {
-  position: fixed;
-  inset-block-end: 72px;
-  inset-inline-start: 16px;
+  position: absolute;
+  inset-block-end: 64px;
+  inset-inline-start: 12px;
+  z-index: 1;
   display: flex;
   align-items: center;
   block-size: 34px;
   border: 1px solid var(--m-line);
-  border-radius: 6px;
-  background: var(--m-raised);
+  border-radius: 4px;
+  background: var(--m-viewer-ground);
 }
 .m-document-zoom button {
   inline-size: 28px;
@@ -113,6 +116,14 @@ button.m-files-open {
   align-items: center;
   justify-content: space-between;
   padding-block: 8px;
+}
+/* Opened from a thread, ← before its name goes back to it, ✕ still at the end. */
+.m-given-details-kind:has(> .m-given-details-back) {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.m-given-details-back ~ .m-icon-button {
+  margin-inline-start: auto;
 }
 .m-file-words {
   max-block-size: 50vh;

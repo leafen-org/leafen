@@ -11,8 +11,10 @@ import {
   appText, clearAppSecret, listAppAdminCredentials, listAppHooks, listAppSecrets, listAppSettings, makeAppHookSecret, revokeAppCredentials,
   setAppCredentialsPolicy, setAppOAuthReturn, setAppSecret, setAppSetting,
 } from "./administratorAppsApi";
+import { runFailure } from "./appRunWords";
 import styles from "./AdministratorApps.module.css";
 import credentialStyles from "./AppCredentialsSection.module.css";
+import hookStyles from "./AppHookOrganizations.module.css";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { displayDateTime } from "@/lib/displayDate";
 import { SettingSwitch } from "./AdministratorSettingRows";
@@ -79,7 +81,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
         setReturns(listed.oauthReturns ?? []);
         setHooks(listedHooks.hooks);
       },
-      (failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed"))); },
+      (failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" }))); },
     );
     return () => { live = false; };
   }, [installId, readTurn, session, t]);
@@ -93,7 +95,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
       setValues((current) => ({ ...current, [secretName]: "" }));
       toast?.notify(t("apps.saved"), "success");
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -107,7 +109,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
       setReturns(listed.oauthReturns ?? []);
       toast?.notify(t("apps.saved"), "success");
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -141,7 +143,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
       // The switch shows its own state; revoking them all shows nothing, so it says so.
       if (enabled === "revoke") toast?.notify(t("apps.saved"), "success");
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -159,7 +161,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
       setMade(next);
       setHooks((current) => current.map((item) => (item.key === hook.key ? next.hook : item)));
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -171,7 +173,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.settings.title", { name })}</h2>
-        {settings.length ? <p className={styles.note}>{t("apps.settings.meta")}</p> : null}
+        {settings.length ? <p className={styles.note}>{t("apps.settings.meta", { context: "plugin" })}</p> : null}
         {settings.map((setting) => {
           const label = appText(setting.name, i18n.language);
           const value = addresses[setting.key] ?? "";
@@ -180,7 +182,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
               onSubmit={(event) => { event.preventDefault(); void changeAddress(setting.key, value); }}>
               <span className={styles.secretName}>
                 <strong>{label}</strong>
-                <span>{setting.value ? t("apps.settings.set") : t("apps.settings.empty")}</span>
+                <span>{setting.value ? t("apps.settings.set") : t("apps.settings.empty", { context: "plugin" })}</span>
                 {setting.help ? <span>{appText(setting.help, i18n.language)}</span> : null}
               </span>
               <input type="text" autoComplete="off" spellCheck={false} disabled={busy} value={value}
@@ -199,7 +201,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
         {credentials ? (
           <div className={credentialStyles.credentialsSection} data-app-credentials>
             {settings.length ? <h3 className={styles.permissionsTitle}>{t("apps.credentials.title")}</h3> : null}
-            <SettingSwitch title={t("apps.credentials.enabled")} description={t("apps.credentials.meta")} on={credentials.enabled} disabled={busy}
+            <SettingSwitch title={t("apps.credentials.enabled", { context: "plugin" })} description={t("apps.credentials.meta", { context: "plugin" })} on={credentials.enabled} disabled={busy}
               onChange={(enabled) => void changeCredentials(enabled)} control={{ "data-app-credentials-enabled": "" }} />
             {credentials.credentials.map((credential) => (
               <div key={credential.key} className={credentialStyles.credentialRow} data-app-credential={credential.key}>
@@ -216,7 +218,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
           </div>
         ) : null}
         {(settings.length || credentials) && secrets.length ? <h3 className={styles.permissionsTitle}>{t("apps.secrets.open")}</h3> : null}
-        {secrets.length ? <p className={styles.note}>{t("apps.secrets.meta")}</p> : null}
+        {secrets.length ? <p className={styles.note}>{t("apps.secrets.meta", { context: "plugin" })}</p> : null}
         {callback ? (
           <p className={styles.note} data-app-oauth-callback>
             {t("apps.secrets.callback")} <code className={styles.callback}>{callback}</code>
@@ -260,6 +262,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
                 ...(hook.waiting ? [t("apps.hooks.waiting", { count: hook.waiting })] : []),
                 ...(hook.lastReceivedAt ? [t("apps.hooks.last", { date: displayDateTime(hook.lastReceivedAt) })] : []),
               ].join(" · ")}</span>
+              {hook.failed ? <span className={hookStyles.failed} data-app-hook-failed>{t("apps.hooks.failed", { count: hook.failed, reason: runFailure(hook.lastError ?? "", t, "plugin") })}</span> : null}
               {hook.needsNewSecret ? <span className={styles.unreadable} data-app-hook-unreadable>{t("apps.hooks.needsNewSecret")}</span> : null}
               <code className={styles.callback}>{hook.url}</code>
               {hook.earlierAddress ? <span className={styles.note} data-app-hook-earlier>{t("apps.hooks.earlier", { earlier: hook.earlierAddress })}</span> : null}

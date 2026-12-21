@@ -162,6 +162,7 @@
     "access": "În spațiile de lucru selectate poate face, în numele tău, tot ce poți face tu: să citească, să editeze și, dacă ești administrator, să administreze. Spațiile de lucru pe care nu le selectezi rămân ascunse.",
     "agentAccess": "Funcționează în numele tău, cu tot ce poți face în Leafen, în toate spațiile de lucru — citește, editează și, dacă ești administrator, administrează — iar numele tău apare pe ceea ce modifică. Îl poți deconecta oricând din setările Leafen.",
     "agentAccessGuest": "Funcționează ca tine, invitat aici: doar pe paginile partajate cu tine, citind și editând în măsura în care ai voie, cu numele tău pe ce modifică. Îl poți deconecta oricând din setările Leafen.",
+    "agentAccessNoWorkspace": "Acționează ca tine, cu ce poți face în Leafen. Încă nu ești în niciun spațiu de lucru, așa că nu ajunge la nicio pagină: în drive și în mesagerie citește și modifică doar ce poți vedea, iar numele tău rămâne pe ce schimbă. Îl poți deconecta oricând din setările Leafen.",
     "agentMessenger": "În Messenger, agentul scrie în numele tău, inclusiv în canalele cu invitați sau conectate la Slack.",
     "agentRefusedGuest": "Ești invitat aici, iar organizația care a partajat pagini cu tine a dezactivat agenții invitaților, așa că un agent al tău nu se poate conecta. Un administrator al acelei organizații îi poate reactiva.",
     "workspacesLegend": "Spații de lucru de conectat",
@@ -178,7 +179,7 @@
     "waitingFull": "Prea multe conexiuni aprobate așteaptă încă agenții lor. Încearcă din nou peste câteva minute.",
     "appTitle": "Aprobare aplicație",
     "appAccess": {
-      "read": "Poate citi pagini, baze de date și comentarii în spațiile de lucru selectate, în numele tău.",
+      "read": "Poate citi pagini, baze de date, comentarii și fișiere din spațiile de lucru selectate, în numele tău.",
       "content": "Poate citi și edita pagini, blocuri, comentarii, fișiere și rânduri din bazele de date în spațiile de lucru selectate, în numele tău.",
       "structure": "Poate modifica, de asemenea, bazele de date, vizualizările, automatizările, bara laterală și partajarea în spațiile de lucru selectate, în numele tău.",
       "admin": "Poate administra, de asemenea, membrii și setările spațiilor de lucru selectate, în numele tău."
@@ -313,6 +314,8 @@
   "invitationWorking": "Se alătură…",
   "invitationHaveAccount": "Am deja un cont aici",
   "invitationSignIn": "E-mailul acestei invitații are deja un cont aici. Conectează-te, iar invitația este a ta.",
+  "invitationAddressUsed": "Un cont de aici folosește deja această adresă de email. Dacă e al tău, conectează-te.",
+  "invitationJoinAsNew": "Nu e contul meu — alătură-te ca nou",
   "deviceOwnerButton": "Conectare ca proprietarul dispozitivului",
   "deviceOwnerHelp": "Touch ID, Face ID sau parola dispozitivului arată că ești proprietarul acestui dispozitiv.",
   "deviceOwnerHelpWindows": "Windows Hello sau parola Windows arată că ești proprietarul acestui dispozitiv.",
@@ -390,6 +393,9 @@
     "deviceTitle": "Acest link conectează un dispozitiv",
     "deviceBody": "Este un link de unică folosință care conectează un dispozitiv la un cont. Acest browser este deja conectat cu contul {{account}}, așa că nu a fost folosit aici. Deschide-l pe dispozitivul care trebuie să se conecteze sau într-un alt browser ori într-o fereastră privată.",
     "deviceBodyApp": "Este un link de unică folosință care conectează un dispozitiv la un cont. Această aplicație este deja conectată cu contul {{account}}, așa că nu a fost folosit aici. Deschide-l pe dispozitivul care trebuie să se conecteze sau în fereastra privată a browserului.",
+    "addressUsedTitle": "Alt cont folosește emailul invitației",
+    "addressUsedBody": "Dacă acel cont e al tău, conectează-te la el ca să accepți invitația. Dacă nu, poți accepta invitația ca {{account}}, conectat aici acum.",
+    "takeHere": "Acceptă cu acest cont",
     "copy": "Copiază linkul",
     "close": "Închide",
     "copied": "Link copiat"

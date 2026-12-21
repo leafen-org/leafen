@@ -2,7 +2,9 @@
 // so over the screen, with the press that opens the new one, as every screen
 // of Leafen's says a new version of what it was drawn from is there
 // (shared-web newVersion.ts) — in the same words, looked for at the same
-// moments: as the tab shows again, and each minute it shows. The words stay
+// moments: as the tab shows again, and each minute it shows. The app's own
+// page says it in the services' corner card (shared-web newBuildCard.ts), a
+// place in a page in its own line (sayNewVersion). The words stay
 // until the person takes them. The screen is never opened anew by itself:
 // what the person is writing in it is the app's, which the frame can't keep.
 //
@@ -34,13 +36,6 @@ export function followInstalled(slug: string, session: Session, drawn: string | 
       .then(async (response) => (response.ok ? ((await response.json()) as { digest?: unknown }).digest : undefined))
       .then((digest) => (typeof digest === "string" ? digest : undefined)),
   }, newer);
-}
-
-/** The line under the app's bar that says a new version is there (sayNewVersion). */
-export function newVersionLine(language: string): HTMLElement {
-  const line = element("p", undefined, "newer");
-  sayNewVersion(line, language);
-  return line;
 }
 
 /** Says in `line` that a new version is there, with the press that opens it: the page loads again. */

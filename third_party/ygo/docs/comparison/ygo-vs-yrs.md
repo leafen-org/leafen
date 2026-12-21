@@ -90,7 +90,7 @@
 | **GC struct decoding (tag 0)** | ✅ | ✅ Fixed in v1.0.2 | ✅ | ygo pre-1.0.2 rejected tag-0 structs |
 | **Skip struct decoding (tag 10)** | ✅ | ✅ Fixed in v1.0.2 | ✅ | ygo pre-1.0.2 rejected tag-10 structs |
 | **Cross-client parent resolution** | ✅ | ✅ Fixed in v1.0.2–v1.0.3 | ✅ | Pending retry loop for items referencing later-decoded client groups |
-| **GC'd origin handling** | ✅ | ✅ Fixed in v1.0.3 | ✅ | Orphaned items encoded as GC structs; multi-client resolved via store scan |
+| **GC'd origin handling** | ✅ | ✅ Fixed in v1.0.3 and v1.57.2 | ✅ | Orphaned items encoded as GC structs; an origin that names a GC struct is encoded unchanged, as in Yjs |
 | **Out-of-order delta convergence** | ✅ `Store.pending` | ✅ `StructStore.pending` (inline retry, v1.2.0) | ✅ `pendingStructs` | parity — items with unresolved Origin/OriginRight are parked and retried on each subsequent apply; pendingDs mirrors JS pendingDs |
 
 ### 4.4 Undo / Redo
@@ -195,7 +195,7 @@
 | **JsonPath queries** | ✅ Documented as available for state extraction | ❌ Not implemented | — | Nice-to-have; limited adoption |
 | **Doc.ClientID** | ✅ `u32` (fits JS 53-bit VarUint limit) | ✅ `uint32` (fixed in v1.0.0, was uint64) | ✅ | — |
 | **GUID** | ✅ Auto-UUID if not set | ✅ `WithGUID()`, `GUID()` | — | — |
-| **Doc options** | `client_id`, `guid`, `collection_id`, `offset_kind`, `skip_gc`, `auto_load`, `should_load` | `WithClientID`, `WithGUID`, `WithGC` | — | yrs has `offset_kind` and `collection_id`/`auto_load` that ygo lacks |
+| **Doc options** | `client_id`, `guid`, `collection_id`, `offset_kind`, `skip_gc`, `auto_load`, `should_load` | `WithClientID`, `WithGUID`, `WithGC`, `WithCollectionID`, `WithAutoLoad`, `WithShouldLoad` | — | yrs has `offset_kind`, which ygo lacks; ygo always counts UTF-16 units |
 | **offset_kind** | ✅ `Bytes` or `UTF16` — controls how text offsets are counted | ❌ Hardcoded UTF-16 (fixed in v1.0.4) | ⚠️ yrs default is `Bytes`; must be set to `UTF16` for JS client compat | **Critical JS-compat risk in yrs.** If Rust integrators don't set `offset_kind: UTF16`, their YText offsets will be wrong for emoji/supplementary chars. ygo is correct by default. |
 | **TransactContext** | ❌ Not present | ✅ `Doc.TransactContext(ctx, ...)` | — | ygo-only; fn polls ctx to exit early; no mid-fn interrupt (matches yrs' no-cancel model) |
 
@@ -215,7 +215,7 @@ The B4 trace (182,315 character insertions + 77,463 deletions from a real LaTeX 
 
 **⚠️ Hardware caveat:** Yjs JS numbers are on Intel i5-8400 (2018 server-class), ygo numbers are on M4 Max (2024 high-end laptop). Direct time comparisons are misleading. The important signal is the ratio.
 
-**V1 document size note:** ygo's 3.4 MB V1 vs Yjs JS ~160 KB reflects a difference in squashing behavior — Yjs JS aggressively merges consecutive same-client insertions into single string items on GC, reducing item count. ygo's encoder preserves each insertion item individually in the V1 stream. After V2 encoding (which applies column-oriented RLE compression), ygo produces 235 KB — 6.9% of V1 size — which is much closer to the Yjs baseline.
+**V1 document size note:** The 3.4 MB V1 size above is from v1.0.4, when ygo kept one item per insertion and wrote each one to the V1 stream. Yjs merges neighbouring structs of one client at the end of each transaction. Since v1.59.0 ygo does the same, and `BenchmarkB4_Size` reports about 387 KB V1 and 226 KB V2. That benchmark applies only the trace's inserts, under a random client ID, so its bytes are not comparable with the Yjs row. With the same operations and client ID, ygo and Yjs write the same bytes for this trace.
 
 **Language-level expectations:** yrs will outperform ygo on raw CPU benchmarks due to Rust's zero-cost abstractions, no GC pauses, and yrs's use of arena-friendly allocation patterns (smallvec, smallstr for short strings). These advantages are inherent to the language choice and not actionable at the ygo level.
 

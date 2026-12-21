@@ -672,6 +672,8 @@
     "currentPasswordNext": "忘れた場合は、ログアウトしてログイン画面からリセットしてください。",
     "code": "コードが正しくないか、すでに使用されています。",
     "codeNext": "認証システムに現在表示されているコードを入力してください。",
+    "twoStepUnreadable": "このサーバーは現在、2段階認証コードを確認できません。サーバーの設定キーがないか、コードを保存したときのキーと一致しないためです。",
+    "twoStepUnreadableNext": "リカバリーコードでログインするか、サーバー管理者に伝えてください。サーバーで leafen lost-settings-key を実行すると、対処方法が表示されます。",
     "recoveryCode": "リカバリーコードが正しくないか、すでに使用されています。",
     "recoveryCodeNext": "まだ使用していないリカバリーコードを入力してください。",
     "accountDeactivated": "このアカウントはサーバーの管理者によって無効にされました。",
@@ -966,6 +968,8 @@
     "useAnotherOptionName": "別の名前を使用するか、すでに存在するオプションを選択してください。",
     "optionsInUseLeftOut": "この変更では、ページで使用されているオプションが除外されます。",
     "keepOptionsOrDeleteOneByOne": "それらのオプションを残すか、各オプションのメニューから1つずつ削除してください。",
-    "optionsRefusedUntilKeptOrDeleted": "そのままもう一度試しても、同じ理由で拒否されます。"
+    "optionsRefusedUntilKeptOrDeleted": "そのままもう一度試しても、同じ理由で拒否されます。",
+    "providerEmailUnverified": "ログインプロバイダーが、このメールアドレスを確認済みとして示していません。",
+    "providerEmailUnverifiedNext": "管理者に、プロバイダーが確認済みとして送信するよう設定するか、会社のディレクトリから追加するよう依頼してください。"
   }
 }

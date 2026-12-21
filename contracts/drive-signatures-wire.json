@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-signatures",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["SignatureAsk"], "methods": ["signature.get", "signature.request", "signature.decline", "signature.cancel"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "signatureGet", "tsName": "get", "name": "signature.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/signature" }, "answer": "Signature" },
+    { "goName": "signaturePut", "tsName": "put", "name": "signature.put", "http": { "method": "PUT", "path": "/drive/v3/files/{fileId}/signature" }, "request": "SignaturePlaces", "answer": "Signature" },
+    { "goName": "signatureRequest", "tsName": "request", "name": "signature.request", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/signature:request" }, "request": "SignatureAsk", "answer": "Signature" },
+    { "goName": "signatureSign", "tsName": "sign", "name": "signature.sign", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/signature:sign" }, "request": "SignatureGiven", "answer": "Signature" },
+    { "goName": "signatureDecline", "tsName": "decline", "name": "signature.decline", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/signature:decline" }, "answer": "Signature" },
+    { "goName": "signatureCancel", "tsName": "cancel", "name": "signature.cancel", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/signature:cancel" }, "answer": "Signature" }
+  ],
+  "records": [
+    {
+      "goName": "signatureWire",
+      "tsName": "Signature",
+      "about": "A PDF's electronic signatures, as the original's eSignature, Leafen's\nresource beside the file's (Google's API has none): the request it is of,\nor the places it was given for one (NONE).",
+      "fields": [
+        { "goName": "Capabilities", "jsonName": "capabilities", "goType": "signatureCapabilitiesWire", "tsType": "SignatureCapabilities" },
+        { "goName": "CompleteTime", "jsonName": "completeTime", "goType": "string", "tsType": "string", "optional": true, "about": "When the last signer signed." },
+        { "goName": "CreateTime", "jsonName": "createTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#leafenSignature\"" },
+        { "goName": "Log", "jsonName": "log", "goType": "[]signatureLogEntryWire", "tsType": "SignatureLogEntry[]", "optional": true, "keepsEmpty": true, "about": "What was done with the request, the newest first." },
+        { "goName": "Message", "jsonName": "message", "goType": "*string", "tsType": "string", "optional": true, "about": "What whoever asked wrote the signers; empty where they wrote nothing." },
+        { "goName": "Places", "jsonName": "places", "goType": "signaturePlacesWire", "tsType": "SignaturePlaces" },
+        { "goName": "Requester", "jsonName": "requester", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true },
+        { "goName": "Signers", "jsonName": "signers", "goType": "[]signatureSignerWire", "tsType": "SignatureSigner[]", "optional": true, "keepsEmpty": true },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"NONE\" | \"PENDING\" | \"SIGNED\" | \"COMPLETED\" | \"DECLINED\" | \"CANCELED\"" }
+      ]
+    },
+    {
+      "goName": "signatureCapabilitiesWire",
+      "tsName": "SignatureCapabilities",
+      "about": "What the person may do with the file's signatures.",
+      "fields": [
+        { "goName": "Allowed", "jsonName": "allowed", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether the organization lets them ask for signatures: before a request, an editor of another kind of file asks by it." },
+        { "goName": "CanCancel", "jsonName": "canCancel", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "CanDecline", "jsonName": "canDecline", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "CanRequest", "jsonName": "canRequest", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanSavePlaces", "jsonName": "canSavePlaces", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanSign", "jsonName": "canSign", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "signatureSignerWire",
+      "tsName": "SignatureSigner",
+      "about": "Someone a request asks to sign.",
+      "fields": [
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string" },
+        { "goName": "LeafenPermissionID", "jsonName": "leafenPermissionId", "goType": "string", "tsType": "string", "optional": true, "about": "Their share of the file, by which whoever asked copies their link." },
+        { "goName": "Me", "jsonName": "me", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true, "about": "The name they signed with, once they signed, as are the fields after it." },
+        { "goName": "PendingInvite", "jsonName": "pendingInvite", "goType": "bool", "tsType": "boolean", "about": "Whether they have no account yet." },
+        { "goName": "Signed", "jsonName": "signed", "goType": "*signatureSignedWire", "tsType": "SignatureSigned", "optional": true },
+        { "goName": "SignedTime", "jsonName": "signedTime", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"PENDING\" | \"SIGNED\" | \"DECLINED\"" },
+        { "goName": "User", "jsonName": "user", "goType": "driveUserWire", "tsType": "DriveUser" }
+      ]
+    },
+    {
+      "goName": "signatureLogEntryWire",
+      "tsName": "SignatureLogEntry",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"REQUESTED\" | \"SIGNED\" | \"DECLINED\" | \"CANCELED\" | \"COMPLETED\" | \"REMINDED\"" },
+        { "goName": "Time", "jsonName": "time", "goType": "string", "tsType": "string" },
+        { "goName": "User", "jsonName": "user", "goType": "*driveUserWire", "tsType": "DriveUser", "optional": true }
+      ]
+    },
+    {
+      "goName": "signaturePlacesWire",
+      "tsName": "SignaturePlaces",
+      "about": "The fields of a PDF and the labels of who fills them in, as they are\nkept and written: field by field in this order.",
+      "fields": [
+        { "goName": "Signers", "jsonName": "signers", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "[]signatureFieldWire", "tsType": "SignatureField[]" }
+      ]
+    },
+    {
+      "goName": "signatureFieldWire",
+      "tsName": "SignatureField",
+      "about": "One place to sign on a page: its type signature, initials, name or text,\nfilled in by its signer, or date, filled in as they sign.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Signer", "jsonName": "signer", "goType": "int", "tsType": "number" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"signature\" | \"initials\" | \"name\" | \"text\" | \"date\"" },
+        { "goName": "Page", "jsonName": "page", "goType": "int", "tsType": "number", "about": "Counts from 0." },
+        { "goName": "Rect", "jsonName": "rect", "goType": "signatureRectWire", "tsType": "SignatureRect" },
+        { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string", "optional": true, "about": "A text field's hint." },
+        { "goName": "FontSize", "jsonName": "fontSize", "goType": "float64", "tsType": "number", "optional": true, "about": "The size a text field's words are written in, in points." }
+      ]
+    },
+    {
+      "goName": "signatureRectWire",
+      "tsName": "SignatureRect",
+      "about": "In parts of a page as it is shown, from its top left.",
+      "fields": [
+        { "goName": "X", "jsonName": "x", "goType": "float64", "tsType": "number" },
+        { "goName": "Y", "jsonName": "y", "goType": "float64", "tsType": "number" },
+        { "goName": "W", "jsonName": "w", "goType": "float64", "tsType": "number" },
+        { "goName": "H", "jsonName": "h", "goType": "float64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "signatureSignedWire",
+      "tsName": "SignatureSigned",
+      "about": "What a signer signed with, as it is kept and written: field by field in\nthis order.",
+      "fields": [
+        { "goName": "Signature", "jsonName": "signature", "goType": "*signatureMarkWire", "tsType": "SignatureMark", "optional": true },
+        { "goName": "Initials", "jsonName": "initials", "goType": "*signatureMarkWire", "tsType": "SignatureMark", "optional": true },
+        { "goName": "Texts", "jsonName": "texts", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "about": "The words of their text fields, by field." },
+        { "goName": "Date", "jsonName": "date", "goType": "string", "tsType": "string", "optional": true, "about": "The day they signed, as it is where they are." },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string][]byte", "tsType": "Record<string, string>", "optional": true, "about": "Texts of theirs as PNGs (base64), where the signed file's letters lack one of theirs." }
+      ]
+    },
+    {
+      "goName": "signatureMarkWire",
+      "tsName": "SignatureMark",
+      "about": "A signature: words, or a drawing's lines in parts of its width and\nheight, its aspect one over the other.",
+      "fields": [
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Strokes", "jsonName": "strokes", "goType": "[][][2]float64", "tsType": "[number, number][][]", "optional": true },
+        { "goName": "Aspect", "jsonName": "aspect", "goType": "float64", "tsType": "number", "optional": true }
+      ]
+    },
+    {
+      "goName": "signatureAskWire",
+      "tsName": "SignatureAsk",
+      "about": "A request as a client writes it: the places to sign, who signs each\nlabel's, and what they are told.",
+      "fields": [
+        { "goName": "Signers", "jsonName": "signers", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Fields", "jsonName": "fields", "goType": "[]signatureFieldWire", "tsType": "SignatureField[]" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Emails", "jsonName": "signerEmails", "goType": "[]string", "tsType": "string[]", "about": "Each signer, in the order of their labels: an address, or the ID of someone the drive suggests.\nA signer with no field isn't asked." },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
+        { "goName": "Language", "jsonName": "language", "goType": "string", "tsType": "string", "about": "The trail's, as the drive writes: ko or en." },
+        { "goName": "Remind", "jsonName": "remind", "goType": "bool", "tsType": "boolean", "about": "Sends those who haven't signed a reminder every three days, for nine." },
+        { "goName": "Zone", "jsonName": "zoneMinutes", "goType": "int", "tsType": "number", "about": "The requester's minutes ahead of UTC, for the trail's times." },
+        { "goName": "TitlePicture", "jsonName": "titlePicture", "goType": "[]byte", "tsType": "string", "optional": true, "about": "The title as a PNG (base64), kept where the trail's letters lack one of it." },
+        { "goName": "WarnOutside", "jsonName": "leafenWarnOutside", "goType": "bool", "tsType": "boolean", "about": "Asks to be told before it goes outside the organization." },
+        { "goName": "SourceID", "jsonName": "sourceId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SourceRevision", "jsonName": "sourceRevisionId", "goType": "string", "tsType": "string", "optional": true, "about": "The version of the document the PDF was made of." }
+      ]
+    },
+    {
+      "goName": "signatureGivenWire",
+      "tsName": "SignatureGiven",
+      "about": "What a signer gives: their name, their signature and initials, the words\nof their text fields by field, and those as pictures where letters lack.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Signature", "jsonName": "signature", "goType": "*signatureMarkWire", "tsType": "SignatureMark", "optional": true },
+        { "goName": "Initials", "jsonName": "initials", "goType": "*signatureMarkWire", "tsType": "SignatureMark", "optional": true },
+        { "goName": "Texts", "jsonName": "texts", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string][]byte", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "Zone", "jsonName": "zoneMinutes", "goType": "int", "tsType": "number" }
+      ]
+    }
+  ]
+}

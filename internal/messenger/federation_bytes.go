@@ -26,7 +26,8 @@ type hostBytes struct {
 var errHostFile = errors.New("messenger: a file's host answered something else")
 
 // begin asks for the file from its start: store.ErrNotFound for one its
-// host doesn't give.
+// host doesn't give, hostSaidPlain for one it refuses for an address read
+// on the way.
 func (file *hostBytes) begin() error {
 	answer, err := file.ask(0)
 	if err != nil {
@@ -35,6 +36,10 @@ func (file *hostBytes) begin() error {
 	if answer.StatusCode == http.StatusNotFound {
 		answer.Body.Close()
 		return store.ErrNotFound
+	}
+	if refused := hostPlain(answer); refused != nil {
+		answer.Body.Close()
+		return refused
 	}
 	if answer.StatusCode != http.StatusOK || answer.ContentLength < 0 || answer.ContentLength > maxFileSize {
 		answer.Body.Close()

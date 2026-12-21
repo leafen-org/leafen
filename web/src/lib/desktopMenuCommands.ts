@@ -2,7 +2,7 @@ import { afterHeldTyping } from "./heldTypingPlayback";
 import { isComputerApp } from "./packagedOrigins";
 
 // What the desktop app asks of its windows' pages: its preferences
-// ("환경설정…", ⌘, — desktop/app_menu_bar_darwin.go, the Windows tray) over
+// ("환경설정…", ⌘, — desktop/app_menu_bar_darwin.go, the Windows and Linux tray) over
 // the window's start screen, in the pages' settings over the pages; from the
 // Mac's menu bar the pages' sidebar ("사이드바 표시/숨기기") and the page's
 // export window ("인쇄", desktop/app_menu_page_darwin.go); and the command
@@ -33,6 +33,16 @@ export function hasDesktopMenuBar(): boolean {
 /** Whether this window is the Windows app's, which has no menu bar. */
 export function packagedWindows(): boolean {
   return packagedComputer() && /Windows/u.test(navigator.userAgent);
+}
+
+/** Whether this window is the Linux app's, which has no menu bar. */
+export function packagedLinux(): boolean {
+  return packagedComputer() && /Linux/u.test(navigator.userAgent);
+}
+
+/** Whether this window is an app's without a menu bar, the Windows or the Linux one: its tray's menu holds what a Mac's app menu does. */
+export function packagedWithoutMenuBar(): boolean {
+  return packagedWindows() || packagedLinux();
 }
 
 /** Whether this window saves a PDF export straight to a file, with no print window: the Mac app's (desktopPdfFile.ts). */

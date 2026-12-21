@@ -101,8 +101,13 @@ func countedCheck(app core.App, userID string, check func() (proven bool, err er
 }
 
 // answerPersonCheckWait answers a check refused for the account's wait with
-// how long it is, or false for any other refusal.
+// how long it is, and one whose 2-step code this server can't check, its
+// settings key not opening the code's secret, with why and what is left;
+// false for any other refusal.
 func answerPersonCheckWait(event *core.RequestEvent, err error) (bool, error) {
+	if errors.Is(err, errMFASecretUnreadable) {
+		return true, apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeMFASecretUnreadable, mfaSecretUnreadableWords(), err)
+	}
 	wait := personCheckWait{}
 	if !errors.As(err, &wait) {
 		return false, nil

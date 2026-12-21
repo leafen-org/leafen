@@ -138,7 +138,7 @@ func pageAppConnectionsResponse(app core.App, authorization pageAuthorization, m
 	if err != nil {
 		return publicMutationAppConnections{}, err
 	}
-	notion, err := loadPageNotionConnections(app, authorization.Workspace.WorkspaceID, authorization.Page)
+	notion, err := loadPageNotionConnections(app, authorization.Workspace.PrincipalID, authorization.Workspace.WorkspaceID, authorization.Page)
 	return publicMutationAppConnections{
 		Revision: stored.Revision, Manageable: manageable, Apps: apps, Connections: connections, NotionConnections: notion,
 	}, err

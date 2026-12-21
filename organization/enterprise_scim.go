@@ -12,6 +12,7 @@ import (
 )
 
 func registerEnterpriseSCIMRoutes(event *core.ServeEvent, operations *scimOperationRunner) {
+	takeSCIMTextValues()
 	serveProtocol := func(request *core.RequestEvent) error {
 		return serveEnterpriseSCIM(request, operations)
 	}

@@ -1,6 +1,7 @@
 import { api } from "@/api";
 import { addLookedUpPeople, directoryPeopleCount } from "@/lib/peopleDirectory";
 import { setWorkspaceWorkdayCalendar } from "@/components/database/formulaWorkdays";
+import { withItsPictures } from "@/lib/outsidePictures";
 import { takePublicFirstRead } from "@/lib/publicFirstRead";
 import {
   publicContentActions,
@@ -23,7 +24,7 @@ type SiteSearchWindow = Omit<PublicContentSearchRequest, "action" | "siteSlug">;
  * last edited a page and who verified it read "알 수 없는 사용자" (2026-11-29).
  */
 async function withItsPeople(read: Promise<PublicContentSnapshotResult>) {
-  const snapshot = await read;
+  const snapshot = await withItsPictures(read);
   // Its formulas count working days on its workspace's calendar, as the server does (formulaWorkdays.ts).
   if (snapshot.workdayCalendar !== undefined) setWorkspaceWorkdayCalendar(snapshot.workdayCalendar);
   const people = snapshot.people ?? [];
@@ -41,10 +42,10 @@ export function createSharedPageContentService(token: string) {
       api.checkPublicContent({ action: publicContentActions.check, sourceKind: publicContentSourceKinds.share, token, pageId }, options)
     ),
     discussions: (pageId: string, cursor = "", options: RequestOptions = {}) => (
-      api.publicContentDiscussions({
+      withItsPictures(api.publicContentDiscussions({
         action: publicContentActions.discussions, sourceKind: publicContentSourceKinds.share, token, pageId,
         ...(cursor ? { cursor } : {}),
-      }, options)
+      }, options))
     ),
     // The first read of the whole source, asked for as the page loaded (publicFirstRead.ts), is taken once.
     snapshot: (input: SnapshotWindow = {}, options: RequestOptions = {}) => withItsPeople(
@@ -92,11 +93,11 @@ export function createPublicSiteContentService(siteSlug?: string) {
       }, options)
     ),
     search: (input: SiteSearchWindow, options: RequestOptions = {}) => (
-      api.searchPublicSiteContent({
+      withItsPictures(api.searchPublicSiteContent({
         action: publicContentActions.searchSite,
         ...siteRoute,
         ...input,
-      }, options)
+      }, options))
     ),
   };
 }

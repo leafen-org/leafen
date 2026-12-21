@@ -28,6 +28,7 @@
     "appOpen": "Қолданбада ашылды",
     "appList": "Қолданбадағы тізімде көрсетілді",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Агент",
     "mcpClient": "Агент · {{client}}",
     "share": "Бөлісу сілтемесі",

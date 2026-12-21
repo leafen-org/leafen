@@ -672,6 +672,8 @@
     "currentPasswordNext": "ከረሱት፣ ከመለያ ይውጡ እና ከመግቢያ ገጹ እንደገና ያስተካክሉት።",
     "code": "ኮዱ ትክክል አይደለም ወይም አስቀድሞ ጥቅም ላይ ውሏል።",
     "codeNext": "አሁን በማረጋገጫ መተግበሪያዎ የሚታየውን ኮድ ያስገቡ።",
+    "twoStepUnreadable": "ይህ አገልጋይ አሁን የ2-ደረጃ ኮዶችን ማረጋገጥ አይችልም፦ የቅንብሮቹ ቁልፍ ጠፍቷል ወይም ኮዶቹ የተቀመጡበት ቁልፍ አይደለም።",
+    "twoStepUnreadableNext": "በመልሶ ማግኛ ኮድ ይግቡ፣ ወይም ለአገልጋዩ አስተዳዳሪ ይንገሩ — በአገልጋዩ ላይ leafen lost-settings-key ሲሄድ ምን ማድረግ እንዳለብዎት ይነግርዎታል።",
     "recoveryCode": "የመመለሻ ኮዱ ትክክል አይደለም ወይም አስቀድሞ ጥቅም ላይ ውሏል።",
     "recoveryCodeNext": "እስካሁን ጥቅም ላይ ያላዋሉትን የመመለሻ ኮድ ያስገቡ።",
     "accountDeactivated": "ይህ መለያ በአገልጋዩ አስተዳዳሪ ተሰናክሏል።",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "ሌላ ስም ይጠቀሙ ወይም አስቀድሞ ያለውን አማራጭ ይምረጡ።",
     "optionsInUseLeftOut": "ይህ ለውጥ ገጾች የሚጠቀሙባቸውን አማራጮች ያስቀራል።",
     "keepOptionsOrDeleteOneByOne": "እነዚያን አማራጮች አቆዩ ወይም ከእያንዳንዱ አማራጭ ምናሌ አንድ በአንድ ይሰርዙ።",
-    "optionsRefusedUntilKeptOrDeleted": "እንዳለ ሆኖ እንደገና መሞከር በዚያው ምክንያት ውድቅ ይደረጋል።"
+    "optionsRefusedUntilKeptOrDeleted": "እንዳለ ሆኖ እንደገና መሞከር በዚያው ምክንያት ውድቅ ይደረጋል።",
+    "providerEmailUnverified": "የመግቢያ አቅራቢው ይህ የኢሜይል አድራሻ የተረጋገጠ መሆኑን አይገልጽም።",
+    "providerEmailUnverifiedNext": "አስተዳዳሪዎን አቅራቢው እንደ የተረጋገጠ እንዲልከው ወይም በኩባንያው ማውጫ በኩል እንዲያክልዎ ይጠይቁ።"
   }
 }

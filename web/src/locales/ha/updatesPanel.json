@@ -171,6 +171,8 @@
     "acknowledge": "Yarda",
     "deadlineAcknowledged": "An yarda",
     "acknowledgeFailed": "An kasa yarda. Sake gwadawa.",
+    "appCallsLost_one": "{{count}} kira bai gudana ba",
+    "appCallsLost_other": "{{count}} kira ba su gudana ba",
     "addressFixes": "Za ka ci gaba da shiga. Sabunta zuwa sabon adireshi: {{list}}",
     "quickAddressCut": "An katse: na'urori da wayoyin da suka shiga da tsohon adireshin, gayyata da hanyoyin haɗin shafi da aka aika da shi, da wakilai na waje. Ku aika wa mutane sabon adireshin, kuma ku ba waɗanda ba su da kalmar sirri lambar na'ura daga Sabar → Masu amfani; wakilai za su sake haɗawa. Adireshin da aka zaɓa a Sabar → Shiga daga waje ba ya canzawa duk lokacin da aka sake farawa.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Shiga da <page>{{title}}</page> yana buƙatar a ƙara sabon URI na juyawa na sabar a wurin mai bayarwa: har sai lokacin, shiga yana bi ta tsohon adireshi",
       "appRevoked": "An soke <page>{{title}}</page> daga kataloginsa kuma ya daina aiki",
       "appStopped": "<page>{{title}}</page> ya ci gaba da wuce kasafinsa kuma an tsayar da shi",
+      "appCallsLost": "An tsayar da <page>{{title}}</page> na mako guda, don haka kiraye-kirayen webhook da ya karɓa ba su gudana ba kuma an share su.",
       "appNotice": "<page>{{title}}</page> ya aika maka da sanarwa",
       "system": "<page>{{title}}</page>",
       "appRequest": "Wani ya nemi manhajar <page>{{title}}</page>",

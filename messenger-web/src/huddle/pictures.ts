@@ -5,6 +5,17 @@ import { CAMERA, SCREEN, type Frame, type Lines } from "./lines";
 // The codecs frames go by, in the order they are tried; a frame says which.
 const CODECS = ["vp8", "avc1.42E01F"];
 
+// How colours are written, as a frame says it. VP8 itself says nothing of it,
+// and a decoder told nothing takes them as HD's (the first), which shows an
+// older camera's greens dull and a full-range one's shades too dark.
+const SD = { primaries: "smpte170m", transfer: "smpte170m", matrix: "smpte170m" } as const;
+const HD = { primaries: "bt709", transfer: "bt709", matrix: "bt709" } as const;
+const COLOURS: VideoColorSpaceInit[] = [{ ...HD, fullRange: false }, { ...SD, fullRange: false }, { ...SD, fullRange: true }, { ...HD, fullRange: true }];
+// Chromium writes them as it says; Firefox and Safari in SD's, and say HD's.
+const ALWAYS_SD = typeof navigator !== "undefined" && !/Chrom(e|ium)\//.test(navigator.userAgent);
+const colourOf = (said?: VideoColorSpaceInit | null) =>
+  ALWAYS_SD ? 1 : said?.matrix === "smpte170m" || said?.matrix === "bt470bg" ? (said.fullRange ? 2 : 1) : said?.matrix === "bt709" && said.fullRange ? 3 : 0;
+
 export const canShow = () => typeof VideoEncoder !== "undefined" && typeof VideoDecoder !== "undefined";
 
 async function codecHere(): Promise<number> {
@@ -64,6 +75,8 @@ export class Shower {
   private asked = [0, 0];
   private rate: number;
   private size = { width: 0, height: 0 };
+  // How the track writes its colours.
+  private written: VideoColorSpace | null = null;
   private codec = -1;
   private last = 0;
   private stopFrames: () => void;
@@ -136,6 +149,7 @@ export class Shower {
     if (frame.displayWidth !== this.size.width || frame.displayHeight !== this.size.height) {
       // Turned on its side, or another window: both sizes are made anew.
       this.size = { width: frame.displayWidth, height: frame.displayHeight };
+      this.written = frame.colorSpace;
       for (const one of this.encoders) if (one && one.state !== "closed") one.close();
       this.encoders = [0, 1].map((at) => this.made(at));
       this.width = this.configOf(0).width;
@@ -156,8 +170,14 @@ export class Shower {
   }
 
   private made(which: number): VideoEncoder {
+    // Said by the encoder as it begins, and by the camera where it isn't.
+    let colour = colourOf(this.written);
     const encoder = new VideoEncoder({
-      output: (chunk) => this.lines.show(this.kind + which, chunk.type === "key", this.codec, chunk.timestamp / 1000, chunk),
+      output: (chunk, about) => {
+        const said = about?.decoderConfig?.colorSpace;
+        if (said?.matrix) colour = colourOf(said);
+        this.lines.show(this.kind + which, chunk.type === "key", this.codec, CODECS[this.codec] === "vp8" ? colour : 0, chunk.timestamp / 1000, chunk);
+      },
       error: () => undefined,
     });
     encoder.configure(this.configOf(which));
@@ -176,18 +196,21 @@ export class Seer {
   private decoder?: VideoDecoder;
   private kind = -1;
   private codec = -1;
+  private colour = 0;
   readonly places = new Set<HTMLCanvasElement>();
 
   take(frame: Frame) {
-    if (frame.kind !== this.kind || frame.codec !== this.codec || this.decoder?.state !== "configured") {
+    const anew = frame.codec !== this.codec || frame.colour !== this.colour || this.decoder?.state !== "configured";
+    if (frame.kind !== this.kind || anew) {
       // Another size, or the first: it begins with a whole picture.
       if (!frame.whole || frame.codec >= CODECS.length) return;
       this.kind = frame.kind;
-      if (frame.codec !== this.codec || this.decoder?.state !== "configured") {
+      if (anew) {
         if (this.decoder && this.decoder.state !== "closed") this.decoder.close();
         this.codec = frame.codec;
+        this.colour = frame.colour;
         this.decoder = new VideoDecoder({ output: (made) => this.draw(made), error: () => undefined });
-        this.decoder.configure({ codec: CODECS[frame.codec]!, optimizeForLatency: true });
+        this.decoder.configure({ codec: CODECS[frame.codec]!, optimizeForLatency: true, ...(frame.colour ? { colorSpace: COLOURS[frame.colour] } : {}) });
       }
     }
     this.decoder!.decode(new EncodedVideoChunk({ type: frame.whole ? "key" : "delta", timestamp: frame.at * 1000, data: frame.data }));

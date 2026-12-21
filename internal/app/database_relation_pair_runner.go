@@ -293,9 +293,12 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 		// The pair's existing values reach the other side in turns.
 		err := p.app.RunInTransaction(func(txApp core.App) error {
 			backfill := payload
-			backfill.Name = ""
-			return admitDatabaseRelationPairWork(txApp, work.OwnerID, work.WorkspaceID, work.ActorID, "backfill:"+work.ID,
-				[]databaseRelationPairWork{{Kind: databaseRelationPairBackfill, Payload: backfill}})
+			backfill.Name, backfill.Gather = "", false
+			backfills := []databaseRelationPairWork{{Kind: databaseRelationPairBackfill, Payload: backfill}}
+			if payload.Gather {
+				backfills = append(backfills, databaseRelationPairWork{Kind: databaseRelationPairBackfill, Payload: backfill.otherWay()})
+			}
+			return admitDatabaseRelationPairWork(txApp, work.OwnerID, work.WorkspaceID, work.ActorID, "backfill:"+work.ID, backfills)
 		})
 		return err == nil, err
 	case databaseRelationPairBackfill:
@@ -306,13 +309,17 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 			return true, nil
 		}
 		// The window's end is read first, so a replayed turn still moves on.
-		_, next, err := databaseRelationPairBackfillOperations(p.app, work.OwnerID, payload)
+		_, next, err := databaseRelationPairBackfillOperations(p.app, work.OwnerID, payload, nil)
 		if err != nil {
 			return false, err
 		}
 		if err := mutate("backfill:"+payload.Cursor, func(txApp core.App) ([]graphOperation, error) {
-			operations, _, err := databaseRelationPairBackfillOperations(txApp, work.OwnerID, payload)
-			return operations, err
+			taken := map[string][]string{}
+			operations, _, err := databaseRelationPairBackfillOperations(txApp, work.OwnerID, payload, taken)
+			if err != nil {
+				return operations, err
+			}
+			return operations, p.letGoDatabaseRelationPairTaken(txApp, work, payload, "limit:"+work.ID+":"+payload.Cursor, taken)
 		}); err != nil {
 			return false, err
 		}
@@ -333,21 +340,10 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 		return true, mutate("links", func(txApp core.App) ([]graphOperation, error) {
 			taken := map[string][]string{}
 			operations, err := databaseRelationPairLinkOperationsTaking(txApp, work.OwnerID, payload, taken)
-			if err != nil || len(taken) == 0 {
+			if err != nil {
 				return operations, err
 			}
-			// A row its other side keeps to one page leaves the pages it let go,
-			// as their own lists, in the same turns.
-			reverse := databaseRelationPairPayload{
-				SourceDataSourceID: payload.TargetDataSourceID, PropertyID: payload.PairPropertyID,
-				TargetDataSourceID: payload.SourceDataSourceID, PairPropertyID: payload.PropertyID,
-				RowsBy: payload.RowsBy,
-			}
-			for _, rowID := range workspaceExportSortedKeys(taken) {
-				reverse.Links = append(reverse.Links, databaseRelationPairLink{RowID: rowID, Remove: taken[rowID]})
-			}
-			return operations, admitDatabaseRelationPairWork(txApp, work.OwnerID, work.WorkspaceID, work.ActorID, "limit:"+work.ID,
-				[]databaseRelationPairWork{{Kind: databaseRelationPairLinks, Payload: reverse}})
+			return operations, p.letGoDatabaseRelationPairTaken(txApp, work, payload, "limit:"+work.ID, taken)
 		})
 	case databaseRelationPairDelete:
 		return true, p.deleteDatabaseRelationPair(ctx, work, payload, targetPageID, system, mutate)
@@ -464,17 +460,10 @@ func databaseRelationPairDefaultName(app core.App, ownerID, sourceDataSourceID s
 	return strings.TrimSpace(name), nil
 }
 
-// databaseRelationPairRowOperations rewrites each target row's pair value
-// with the source rows it gains and loses.
-func databaseRelationPairRowOperations(
-	app core.App, ownerID string, payload databaseRelationPairPayload, changes map[string][2][]string,
-) ([]graphOperation, error) {
-	return databaseRelationPairRowOperationsTaking(app, ownerID, payload, changes, nil)
-}
-
-// databaseRelationPairRowOperationsTaking is databaseRelationPairRowOperations
-// that, given taken, keeps a side limited to one page to the page just added
-// (keepDatabaseRelationLimit), and names in taken the pages each row let go.
+// databaseRelationPairRowOperationsTaking rewrites each target row's pair
+// value with the source rows it gains and loses. Given taken, it keeps a side
+// limited to one page to the page just added (keepDatabaseRelationLimit), and
+// names in taken the pages each row let go.
 func databaseRelationPairRowOperationsTaking(
 	app core.App, ownerID string, payload databaseRelationPairPayload, changes map[string][2][]string, taken map[string][]string,
 ) ([]graphOperation, error) {
@@ -552,47 +541,6 @@ func databaseRelationPairLinkOperationsTaking(
 		}
 	}
 	return databaseRelationPairRowOperationsTaking(app, ownerID, payload, changes, taken)
-}
-
-// databaseRelationPairBackfillOperations gives a window of target rows the
-// source rows that already relate to them; the returned cursor continues it.
-func databaseRelationPairBackfillOperations(
-	app core.App, ownerID string, payload databaseRelationPairPayload,
-) ([]graphOperation, string, error) {
-	if named, err := databaseRelationPairNamesBack(app, ownerID, payload); err != nil || !named {
-		return nil, "", err
-	}
-	rows := []struct {
-		TargetID string `db:"target_row_id"`
-		Sources  string `db:"sources"`
-	}{}
-	err := app.DB().NewQuery(`
-		SELECT [[items]].[[target_row_id]], json_group_array([[items]].[[row_id]]) AS [[sources]]
-		FROM {{leafen_database_relation_items}} AS [[items]]
-		WHERE [[items]].[[owner]]={:owner} AND [[items]].[[property_id]]={:property}
-			AND [[items]].[[target_row_id]]>{:cursor}
-		GROUP BY [[items]].[[target_row_id]] ORDER BY [[items]].[[target_row_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"owner": ownerID, "property": payload.PropertyID, "cursor": payload.Cursor,
-		"limit": databaseRelationPairBackfillRows,
-	}).All(&rows)
-	if err != nil {
-		return nil, "", err
-	}
-	changes := map[string][2][]string{}
-	for _, row := range rows {
-		sources := []string{}
-		if err := json.Unmarshal([]byte(row.Sources), &sources); err != nil {
-			return nil, "", err
-		}
-		changes[row.TargetID] = [2][]string{sources, nil}
-	}
-	operations, err := databaseRelationPairRowOperations(app, ownerID, payload, changes)
-	next := ""
-	if len(rows) == databaseRelationPairBackfillRows {
-		next = rows[len(rows)-1].TargetID
-	}
-	return operations, next, err
 }
 
 // deleteDatabaseRelationPair deletes the pair property while it still names

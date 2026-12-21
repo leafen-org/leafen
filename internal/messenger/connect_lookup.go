@@ -23,7 +23,7 @@ const lookupWait = 3 * time.Second
 // lookupElsewhere is someone of a connected server with an email, as a
 // person here.
 func (w *web) lookupElsewhere(ctx context.Context, me caller, email string) (store.User, bool) {
-	if w.outsideOff() {
+	if w.outsideRefused() != nil {
 		return store.User{}, false
 	}
 	servers, err := me.data.TrustedServers(ctx)
@@ -71,12 +71,12 @@ func (w *web) takePeopleLookup(ctx context.Context, data *store.Store, _ string,
 		return nil, err
 	}
 	for _, workspace := range workspaces {
-		people, err := data.People(ctx, workspace)
+		people, err := data.PeopleByEmail(ctx, workspace, asked.Email)
 		if err != nil {
 			return nil, err
 		}
 		for _, person := range people {
-			if !strings.EqualFold(person.Profile.Email, asked.Email) || person.Deactivated || !person.Here() || person.App != "" || person.Kind != "person" {
+			if !person.Here() || person.App != "" || person.Kind != "person" {
 				continue
 			}
 			prefs, err := data.Prefs(ctx, person.PK)

@@ -136,7 +136,7 @@ func publicMutationSharesAbove(app core.App, workspaceID, pageID string) (string
 // database item's database's among them), giving them more than any share
 // above does.
 func populatePublicMutationShareDiffers(
-	ctx context.Context, app core.App, state *publicMutationState, ancestors []string, database databaseAbove,
+	ctx context.Context, app core.App, readerID string, state *publicMutationState, ancestors []string, database databaseAbove,
 ) error {
 	if ctx.Value(shareDiffersUnread{}) != nil {
 		return nil
@@ -168,7 +168,7 @@ func populatePublicMutationShareDiffers(
 	})).Row(&differs); err != nil || !differs {
 		return err
 	}
-	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, state.WorkspaceID, state.PageID)
+	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, readerID, state.WorkspaceID, state.PageID)
 	if err != nil || parentID == "" {
 		return err
 	}
@@ -181,13 +181,13 @@ func populatePublicMutationShareDiffers(
 // above does and opening it whole (databaseRowSharePlace) — a wiki's page
 // the page above it.
 func populatePublicMutationRowShareDiffers(
-	ctx context.Context, app core.App, rowPage *core.Record, state *publicMutationState, ancestors []string, database string,
+	ctx context.Context, app core.App, readerID string, rowPage *core.Record, state *publicMutationState, ancestors []string, database string,
 ) error {
 	above, err := loadDatabaseAbove(app, rowPage)
 	if err != nil {
 		return err
 	}
-	if err := populatePublicMutationShareDiffers(ctx, app, state, ancestors, above); err != nil || state.ShareDiffers == nil {
+	if err := populatePublicMutationShareDiffers(ctx, app, readerID, state, ancestors, above); err != nil || state.ShareDiffers == nil {
 		return err
 	}
 	if wiki, err := databaseRowInWiki(app, rowPage); err != nil || wiki {

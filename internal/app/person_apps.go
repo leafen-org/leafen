@@ -56,7 +56,8 @@ func personApps(app core.App) account.Apps {
 		Keep: func(ctx context.Context, appID string, asked account.AppAccess) error {
 			return keepPersonApp(ctx, app, appID, asked)
 		},
-		End: func(ctx context.Context, appID, userID string) error { return endPersonApp(ctx, app, appID, userID) },
+		End:     func(ctx context.Context, appID, userID string) error { return endPersonApp(ctx, app, appID, userID) },
+		Changed: appsChanged,
 		Call: func(ctx context.Context, call account.AppCall) (account.AppAnswer, error) {
 			return callForPersonApp(ctx, app, call)
 		},

@@ -8,6 +8,7 @@ import (
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/directory"
 	"leafen.org/leafen/internal/drive"
+	"leafen.org/leafen/internal/drive/store"
 	v3 "leafen.org/leafen/internal/drive/v3"
 	"leafen.org/leafen/internal/drive/wopi"
 	"leafen.org/leafen/internal/messenger"
@@ -83,10 +84,12 @@ func driveInstalledApps(ctx context.Context, userID string, all bool) ([]v3.Inst
 
 // driveScreens are the server's open screens that hear of the drive's
 // changes, which the drive tells that something of a person's changed
-// (app.TellScreens): its lists follow other people's changes by them.
+// (app.TellScreens): its lists follow other people's changes by them. A
+// screen hears of them by the name the open socket's contract gives the
+// drive (contracts/open-screen-wire.json).
 var driveScreens = v3.Screens{
-	Hearing: func() []string { return app.ScreensHearing(drive.Name) },
-	Tell:    func(userIDs []string) { app.TellScreens(drive.Name, userIDs) },
+	Hearing: func() []string { return app.ScreensHearing(app.DriveScreensHear) },
+	Tell:    func(userIDs []string) { app.TellScreens(app.DriveScreensHear, userIDs) },
 }
 
 // driveReads are the drive's routes that only read though they are sent as a
@@ -116,7 +119,7 @@ var driveReads = []string{
 func mountDrive() {
 	// The organization's file opens before the drive's (familyDirectory).
 	service := drive.New(drive.Config{Enabled: driveOn, Office: officeOn, Directory: familyDirectory(), Outside: app.ServiceOutsideClient(), Within: app.ServeCallWithin,
-		InstalledApps: driveInstalledApps, Screens: driveScreens})
+		InstalledApps: driveInstalledApps, Screens: driveScreens, Secrets: store.Keys{Seal: app.SealForService, Unseal: app.UnsealForService}})
 	datafiles.Register(service.DataFile())
 	service.StoreFilesIn(storedfiles.Register(drive.Name, service.Holds))
 	storedfiles.Releases(drive.Name, service.Released())
@@ -127,7 +130,7 @@ func mountDrive() {
 	// Its WebDAV door (v3.DavRoot) takes the methods file programs send, a file
 	// as large as an office save, and the person's password made for it; it
 	// takes the WebDAV drive app's place, its files and its old address.
-	app.RegisterService(app.Service{Name: drive.Name, Title: "Drive", Prefix: "/drive/", Routes: service.DriveRoutes, Delivery: service.UseDelivery,
+	app.RegisterService(app.Service{Name: drive.Name, Title: "Drive", Prefix: "/drive/", Routes: service.DriveRoutes, BuildFiles: "/drive/", Delivery: service.UseDelivery,
 		Changes: app.ChangesBesides(driveReads...), Apps: v3.AppRule, AgentAsks: v3.AgentAsks, AppQuestion: service.AppQuestion,
 		// Its API's answers in JSON go compressed: a folder's list of two hundred items is over half a megabyte.
 		JSONReads: []string{v3.Root},
@@ -153,7 +156,7 @@ func mountDrive() {
 	// service chooser calls it in each language (app.Service's Names), where those openers and its line say it.
 	// It keeps its files in the drive, whose API its screens use: it is off while the drive is (app.Service's Needs).
 	app.RegisterService(app.Service{Name: officeName, Title: "Office", Needs: drive.Name,
-		Prefix: "/office/", Routes: service.OfficeRoutes,
+		Prefix: "/office/", Routes: service.OfficeRoutes, BuildFiles: "/office/",
 		FileOpeners: officeFileOpeners(service), ServerLanguage: service.ReadFontsAhead, FrameRoutes: []string{drive.EngineFrameRoute},
 		// Its line among the server's services, as the drive's and the messenger's.
 		Lines: officeLines(service),
@@ -169,6 +172,8 @@ func mountDrive() {
 	// alone (app.ServeCallWithin).
 	app.RegisterService(app.Service{Name: drive.Name, Prefix: "/batch/drive/", Routes: service.DriveRoutes,
 		Changes: app.ChangesBesides("POST " + v3.BatchPath)})
+	// A messenger workflow adds rows to its office sheets.
+	handSheets(service)
 }
 
 // officeLines is the office's line among the server's services on the

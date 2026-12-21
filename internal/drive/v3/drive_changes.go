@@ -64,7 +64,7 @@ func (api *API) recordDriveChange(ctx context.Context, q querier, person member,
 // updateDrive answers drives.update: the name, the theme, and the
 // restrictions an organizer may change (not those the administrator keeps).
 func (api *API) updateDrive(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted driveInput
+	var wanted driveChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

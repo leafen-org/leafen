@@ -8,7 +8,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	ygowebsocket "github.com/reearth/ygo/provider/websocket"
+
+	"leafen.org/leafen/internal/roomclosing"
 )
 
 // A locked page or database keeps everyone's access but stops
@@ -163,10 +164,7 @@ type pageRoomInvalidator interface {
 }
 
 func (a *ygoRoomAuthorization) InvalidatePageRoom(pageID string) error {
-	err := a.server.CloseRoom(pageID, true)
-	if errors.Is(err, ygowebsocket.ErrRoomNotFound) {
-		return nil
-	}
+	err := roomclosing.Close(a.server, pageID)
 	if err != nil {
 		a.closeRoomSockets(pageID)
 		a.app.Logger().Warn("leafen page collaboration room not closed; its sockets were cut", "page", pageID, "error", err)

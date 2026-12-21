@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Lêer",
+      "newTab": "Nuwe oortjie",
+      "reopenTab": "Heropen geslote oortjie",
+      "closeTab": "Sluit oortjie",
       "closeWindow": "Sluit venster",
       "switchService": "Wissel diens",
       "openOnWeb": "Maak op die web oop",
@@ -53,6 +56,8 @@
       "title": "Venster",
       "minimize": "Minimeer",
       "zoom": "Zoom",
+      "nextTab": "Volgende oortjie",
+      "previousTab": "Vorige oortjie",
       "bringAllToFront": "Bring alles na vore"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Probleemoplossing",
       "showLogsInFinder": "Wys logs in Finder",
       "showLogsInExplorer": "Wys logs in Explorer",
+      "showLogsInFiles": "Wys logboeke in die lêerbestuurder",
       "openConsole": "Open konsole",
       "documentation": "Open hulp en dokumentasie",
       "whatsNewMac": "Open wat nuut is in Leafen vir macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen wat van sy skyfbeeld of van die aflaai-plek oopgemaak is, kan homself nie bywerk nie. Skuif dit na die Applications-gids en maak dit weer oop.",
     "insideZip": "Leafen wat van binne sy zip oopgemaak is, kan nie homself bywerk nie. Pak die zip oop en maak dan Leafen uit die uitgepakte vouer oop.",
     "folderLocked": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan nie homself bywerk nie. Laai die nuwe weergawe af en vervang Leafen in Toepassings daarmee.",
-    "folderLockedWindows": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan nie homself bywerk nie. Laai die nuwe zip af en plaas sy vouer in die plek van Leafen s’n."
+    "folderLockedWindows": "Hierdie gebruiker kan nie die vouer verander waarin Leafen is nie, so die app kan nie homself bywerk nie. Laai die nuwe zip af en plaas sy vouer in die plek van Leafen s’n.",
+    "byHand": "'n Nuwer Leafen is beskikbaar. Kry dit van die aflaaibladsy en installeer dit.",
+    "openDownload": "Open aflaaibladsy"
   },
   "tray": {
     "serving": "Die werkruimte word bedien",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Is jy seker jy wil hierdie bladsy verlaat?",
     "leave": "Verlaat bladsy",
-    "stay": "Bly op bladsy"
+    "stay": "Bly op bladsy",
+    "useCamera": "Laat {{site}} toe om jou kamera te gebruik?",
+    "useMicrophone": "Laat {{site}} toe om jou mikrofoon te gebruik?",
+    "useCameraAndMicrophone": "Laat {{site}} toe om jou kamera en mikrofoon te gebruik?",
+    "shareScreen": "Laat {{site}} toe om jou skerm te deel?",
+    "allow": "Laat toe",
+    "dontAllow": "Moenie toelaat nie"
   },
   "fatal": {
     "windowFailed": "Leafen kon nie sy venster oopmaak nie: {{error}}",
-    "webviewMissing": "Leafen het die Microsoft Edge WebView2 Runtime nodig om sy venster oop te maak. Kies OK om die bladsy oop te maak waar dit aangebied word, installeer dit en maak Leafen weer oop."
+    "webviewMissing": "Leafen het die Microsoft Edge WebView2 Runtime nodig om sy venster oop te maak. Kies OK om die bladsy oop te maak waar dit aangebied word, installeer dit en maak Leafen weer oop.",
+    "sandboxTitle": "Leafen kan nie sy venster hier oopmaak nie",
+    "sandboxWhy": "Leafen se venster wys webbladsye, soos werwe wat jy inbed en programme wat ander mense gemaak het. Dit hou hulle in 'n sandbox, weg van jou lêers. Hierdie rekenaar laat Leafen nie toe om daardie sandbox te maak nie, daarom het Leafen nie oopgemaak nie.",
+    "sandboxDeb": "Installeer eerder die .deb vanaf die aflaaibladsy. Dit stel die sandbox op. Jou Leafen-data bly soos dit is.",
+    "sandboxGuide": "Die installasiegids sê wat om op hierdie stelsel te doen.",
+    "sandboxMissing": "Leafen se venster wys webbladsye, soos werwe wat jy inbed en programme wat ander mense gemaak het. Dit hou hulle in 'n sandbox, weg van jou lêers. Die sandbox benodig {{programs}}, wat hierdie rekenaar nie het nie, daarom het Leafen nie oopgemaak nie.",
+    "sandboxInstall": "Installeer {{programs}} met hierdie stelsel se pakketbestuurder en open Leafen dan weer.",
+    "openInstallGuide": "Open installasiegids"
   },
   "systemAsk": {
     "location": "Leafen gebruik jou ligging net wanneer jy Huidige ligging vir ’n plek kies.",

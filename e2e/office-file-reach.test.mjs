@@ -69,7 +69,7 @@ describe("what the office's screen on a page's file reaches", () => {
     const context = await personBrowser(browser)
     context.setDefaultTimeout(seen)
     page = await context.newPage()
-    await setUpFromFirstScreen(page, server.origin, 'Owner Person')
+    page = await setUpFromFirstScreen(page, server.origin, 'Owner Person')
     agent = await connectAgent(server)
   })
 

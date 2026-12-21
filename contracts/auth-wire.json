@@ -32,7 +32,8 @@
     { "goName": "accountDeletionWorkspaceListLimit", "tsName": "deletionWorkspaceListLimit", "value": 100 },
     {"goName": "passkeyLimit", "tsName": "passkeyLimit", "value": 5},
     {"goName": "passkeyCeremonyTTLSeconds", "tsName": "passkeyCeremonyTTLSeconds", "value": 300},
-    {"goName": "passkeyMaxBodyBytes", "tsName": "passkeyBodyBytes", "value": 196608}
+    {"goName": "passkeyMaxBodyBytes", "tsName": "passkeyBodyBytes", "value": 196608},
+    {"goName": "signInEndMaxBodyBytes", "tsName": "signInEndBodyBytes", "value": 4096}
   ],
   "errors": [
     {
@@ -91,6 +92,7 @@
     { "goName": "errorCodeMFACodeInvalid", "tsName": "mfaCodeInvalid", "value": "LEAFEN_MFA_CODE_INVALID" },
     { "goName": "errorCodeMFARecoveryCodeInvalid", "tsName": "mfaRecoveryCodeInvalid", "value": "LEAFEN_MFA_RECOVERY_CODE_INVALID" },
     { "goName": "errorCodeMFAChallengeInvalid", "tsName": "mfaChallengeInvalid", "value": "LEAFEN_MFA_CHALLENGE_INVALID" },
+    { "goName": "errorCodeMFASecretUnreadable", "tsName": "mfaSecretUnreadable", "value": "LEAFEN_MFA_SECRET_UNREADABLE" },
     { "goName": "errorCodeMFAReadFailed", "tsName": "mfaReadFailed", "value": "LEAFEN_MFA_READ_FAILED" },
     { "goName": "errorCodeMFAEnrollmentFailed", "tsName": "mfaEnrollmentFailed", "value": "LEAFEN_MFA_ENROLLMENT_FAILED" },
     { "goName": "errorCodeMFAConfirmationFailed", "tsName": "mfaConfirmationFailed", "value": "LEAFEN_MFA_CONFIRMATION_FAILED" },
@@ -116,6 +118,8 @@
     { "goName": "errorCodeAuthProviderResponseInvalid", "tsName": "providerResponseInvalid", "value": "LEAFEN_AUTH_PROVIDER_RESPONSE_INVALID" },
     { "goName": "errorCodeAuthProviderStateInvalid", "tsName": "providerStateInvalid", "value": "LEAFEN_AUTH_PROVIDER_STATE_INVALID" },
     { "goName": "errorCodeAuthProviderClaimsInvalid", "tsName": "providerClaimsInvalid", "value": "LEAFEN_AUTH_PROVIDER_CLAIMS_INVALID" },
+    { "goName": "errorCodeAuthProviderIdentityDenied", "tsName": "providerIdentityDenied", "value": "LEAFEN_AUTH_PROVIDER_IDENTITY_DENIED" },
+    { "goName": "errorCodeAuthProviderEmailUnverified", "tsName": "providerEmailUnverified", "value": "LEAFEN_AUTH_PROVIDER_EMAIL_UNVERIFIED" },
     { "goName": "errorCodeAuthProviderExchangeInvalid", "tsName": "providerExchangeInvalid", "value": "LEAFEN_AUTH_PROVIDER_EXCHANGE_INVALID" },
     { "goName": "errorCodeAuthProviderExchangeConsumed", "tsName": "providerExchangeConsumed", "value": "LEAFEN_AUTH_PROVIDER_EXCHANGE_CONSUMED" },
     { "goName": "errorCodeAuthProviderAccountFailed", "tsName": "providerAccountFailed", "value": "LEAFEN_AUTH_PROVIDER_ACCOUNT_FAILED" },
@@ -491,7 +495,8 @@
         { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
         { "goName": "Password", "jsonName": "password", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
-        { "goName": "Invitation", "jsonName": "invitation", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Invitation", "jsonName": "invitation", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "WithoutEmail", "jsonName": "withoutEmail", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -565,6 +570,13 @@
       ]
     },
     {
+      "goName": "authSignInEndInput",
+      "tsName": "AuthSignInEndInput",
+      "fields": [
+        { "goName": "Proof", "jsonName": "proof", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
       "goName": "authAppSignInResponse",
       "tsName": "AuthAppSignIn",
       "fields": [
@@ -607,7 +619,8 @@
       "tsName": "AuthInvitationJoinInput",
       "fields": [
         { "goName": "Invitation", "jsonName": "invitation", "goType": "string", "tsType": "string" },
-        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "WithoutEmail", "jsonName": "withoutEmail", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

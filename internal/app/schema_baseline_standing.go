@@ -86,7 +86,8 @@ type schemaBaselineRetirement struct {
 // out or reshaped on purpose — a table, index, trigger or view, or a
 // table's column as "table.column" — each with that migration's version and
 // name; what 835 took of areas is retiredAreaBaselineObjects, and what
-// 946–949 took of sign-in ssoConnectionsBaselineRetired.
+// 946–949 took of sign-in ssoConnectionsBaselineRetired, and 1001
+// ssoOIDCBaselineRetired.
 var schemaBaselineRetired = map[string]schemaBaselineRetirement{
 	// 832: the list an earlier wiki made of its pages (wiki_earlier_listing.go),
 	// with its indexes and triggers.
@@ -141,6 +142,9 @@ var schemaBaselineRetired = map[string]schemaBaselineRetirement{
 	"leafen_page_backlinks_relation_property": {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
 	"leafen_page_backlinks_title_insert":      {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
 	"leafen_page_backlinks_title_update":      {nativePageLinkTargetsVersion, nativePageLinkTargetsName},
+	// 1016: the documents' index, made again over the embeds that hold a
+	// document too (workspace_document_holders_schema.go).
+	workspaceDocumentsRetiredIndex: {nativeWorkspaceDocumentHoldersVersion, nativeWorkspaceDocumentHoldersName},
 }
 
 var earlierWikiListingRetired = schemaBaselineRetirement{832, "native_retire_earlier_wiki_listing"}
@@ -149,6 +153,9 @@ func schemaBaselineObjectRetired(app core.App, object string) (bool, error) {
 	retiredBy, listed := schemaBaselineRetired[object]
 	if !listed {
 		retiredBy, listed = ssoConnectionsBaselineRetired[object]
+	}
+	if !listed {
+		retiredBy, listed = ssoOIDCBaselineRetired[object]
 	}
 	if !listed && retiredAreaBaselineObjects[object] {
 		retiredBy.version, retiredBy.name, listed = nativeRetireAreasVersion, nativeRetireAreasName, true

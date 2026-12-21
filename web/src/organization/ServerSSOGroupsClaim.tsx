@@ -1,0 +1,109 @@
+import { type FormEvent, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { enterpriseSCIMBounds, type SSOGroupsClaim, type SSOGroupsClaimInput } from "@/enterpriseSCIMWire.generated";
+import { AppSelect } from "@/components/AppSelect";
+import dialogs from "@/components/settings/DeveloperSettings.module.css";
+import { SettingsFormDialog } from "@/components/settings/SettingsFormDialog";
+import local from "@/components/settings/SettingsRows.module.css";
+import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
+import { SwitchMark } from "@/components/Switch";
+import { displayDateTime } from "@/lib/displayDate";
+import { DirectoryProblems } from "./enterprise/DirectoryProblems";
+import { GroupsClaimGuide } from "./enterprise/ProviderSetupGuide";
+import css from "./enterprise/ssoDirectory.module.css";
+
+const VALID_DAYS = [1, 7, 30, 90, 180];
+
+/**
+ * The second way a connection's company groups fill: what each login says
+ * the person's groups are. Off by default; passed over while the directory is
+ * on over SCIM, which this says, as it says what becomes of the groups it
+ * filled when either is turned on or off.
+ */
+export function ServerSSOGroupsClaim({ claim, scimOn, busy, onSave }: {
+  claim: SSOGroupsClaim;
+  scimOn: boolean;
+  busy: boolean;
+  onSave: (input: SSOGroupsClaimInput) => Promise<boolean>;
+}) {
+  const { t } = useTranslation("workspaceSettingsDialog");
+  const [editing, setEditing] = useState(false);
+  return (
+    <>
+      <div className={styles.securityRow} data-sso-groups-claim={claim.enabled ? (claim.inUse ? "in-use" : "passed-over") : "off"}>
+        <div className={styles.securityInstruction}>
+          <strong>{t("ssoDirectory.claimTitle")}</strong>
+          <span>{t(claim.enabled && scimOn ? "ssoDirectory.claimPassedOver" : "ssoDirectory.claimDescription")}</span>
+          {claim.enabled || claim.groups ? (
+            <span className={css.check}>
+              <span>{t("ssoDirectory.claimNameIs", { claim: claim.claim })}</span>
+              {claim.prefix ? <span>{t("ssoDirectory.claimPrefixIs", { prefix: claim.prefix })}</span> : null}
+              <span>{t("ssoDirectory.claimValidFor", { count: claim.validDays })}</span>
+              <span>{claim.lastReceivedAt > 0
+                ? t("ssoDirectory.lastReceived", { time: displayDateTime(claim.lastReceivedAt) }) : t("ssoDirectory.nothingReceived")}</span>
+              <span>{t("ssoDirectory.groups", { count: claim.groups })}</span>
+            </span>
+          ) : null}
+          <button type="button" className={local.rowButton} disabled={busy} data-sso-groups-claim-edit onClick={() => setEditing(true)}>
+            {t("ssoDirectory.claimEdit")}
+          </button>
+        </div>
+        <button type="button" role="switch" aria-checked={claim.enabled} aria-label={t("ssoDirectory.claimTitle")}
+          disabled={busy} data-sso-groups-claim-enabled onClick={() => void onSave({ enabled: !claim.enabled })}>
+          <SwitchMark on={claim.enabled} />
+        </button>
+      </div>
+      <DirectoryProblems problems={claim.enabled ? claim.problems : []} />
+      {claim.inUse ? <GroupsClaimGuide /> : null}
+      {editing ? <GroupsClaimDialog claim={claim} busy={busy} onSave={onSave} onClose={() => setEditing(false)} /> : null}
+    </>
+  );
+}
+
+function GroupsClaimDialog({ claim, busy, onSave, onClose }: {
+  claim: SSOGroupsClaim;
+  busy: boolean;
+  onSave: (input: SSOGroupsClaimInput) => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
+  const [name, setName] = useState(claim.claim);
+  const [prefix, setPrefix] = useState(claim.prefix);
+  const [days, setDays] = useState(claim.validDays);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || busy) return;
+    if (await onSave({ claim: name.trim(), prefix: prefix.trim(), validDays: days })) onClose();
+  };
+  return (
+    <SettingsFormDialog title={t("ssoDirectory.claimEdit")} busy={busy} wide initialFocus={nameRef} onClose={onClose}>
+      <form className={dialogs.dialogBody} onSubmit={(event) => void submit(event)} data-sso-groups-claim-dialog>
+        <label className={local.dialogField}>
+          {t("ssoDirectory.claimName")}
+          <input ref={nameRef} value={name} maxLength={enterpriseSCIMBounds.claimNameRunes} placeholder="groups"
+            onChange={(event) => setName(event.target.value)} />
+        </label>
+        <label className={local.dialogField}>
+          {t("ssoDirectory.claimPrefix")}
+          <input value={prefix} maxLength={enterpriseSCIMBounds.claimPrefixRunes} placeholder="leafen-"
+            onChange={(event) => setPrefix(event.target.value)} />
+        </label>
+        <p className={dialogs.dialogNote}>{t("ssoDirectory.claimPrefixNote")}</p>
+        <label className={local.dialogField}>
+          {t("ssoDirectory.claimValid")}
+          <AppSelect aria-label={t("ssoDirectory.claimValid")} value={String(days)} onChange={(event) => setDays(Number(event.target.value))}>
+            {[...new Set([...VALID_DAYS, claim.validDays])].sort((a, b) => a - b)
+              .map((each) => <option key={each} value={each}>{t("ssoDirectory.days", { count: each })}</option>)}
+          </AppSelect>
+        </label>
+        <p className={dialogs.dialogNote}>{t("ssoDirectory.claimValidNote")}</p>
+        <div className={dialogs.dialogActions}>
+          <button type="button" className={dialogs.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
+          <button type="submit" className={dialogs.primary} disabled={busy || !name.trim()}>{t("common:actions.save")}</button>
+        </div>
+      </form>
+    </SettingsFormDialog>
+  );
+}

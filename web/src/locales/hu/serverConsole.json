@@ -21,8 +21,7 @@
     "tunnel": "Hozzáférés kívülről",
     "general": "Általános",
     "standby": "Készenléti szerver",
-    "restore": "Visszaállítás és áthelyezés",
-    "services": "Szolgáltatások"
+    "restore": "Visszaállítás és áthelyezés"
   },
   "page": {
     "title": "Szerveradmin",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Add meg a szolgáltató ügyfél-azonosítóját",
     "oidcSecretRequired": "Add meg a szolgáltató ügyféltitkát",
     "oidcScopesRequired": "A hatókörök között szerepeljen az openid, szóközökkel elválasztva",
-    "issuerRequired": "Add meg a szolgáltatód címét, például: https://login.example.com."
+    "issuerRequired": "Add meg a szolgáltatód címét, például: https://login.example.com.",
+    "connections": "Vállalati bejelentkezés",
+    "connectionsRow": "OIDC- és SAML-bejelentkezés",
+    "connectionsHelp": "A vállalat saját identitásszolgáltatóján keresztüli bejelentkezést egy SSO-kapcsolatban állítod be.",
+    "connectionsOpen": "SSO-kapcsolatok megnyitása"
   },
   "users": {
     "title": "Szerverfelhasználók",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "A Leafen alkalmazás automatikus frissítése",
     "appAutoUpdateHelp": "Újabb verziót tölt le a háttérben, ellenőrzi, ki készítette, és az alkalmazás újraindításakor átvált rá. Az adatokról másolatot őriz meg, és ha egy verzió nem indul el, visszaáll az előzőre.",
     "appAutoUpdateManaged": "A szervezete kikapcsolta az alkalmazás frissítését (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Értesíts az új verziókról",
+    "appUpdateNoticeHelp": "Jelzi, ha újabb verzió jelent meg. A telepítést magad végzed.",
     "meta": "A szerver verziója és az új verziók ellenőrzése.",
     "currentTitle": "Jelenlegi verzió",
     "securityBand": "Megjelent a {{version}} biztonsági frissítés. Frissítsd ezt a szervert.",
@@ -624,6 +629,7 @@
     "title": "Szolgáltatási adatok",
     "meta": "Minden szolgáltatás a saját fájljában tartja az adatait. Egy szolgáltatás adatai önállóan is visszaállíthatók egy biztonsági mentésből, a szerver többi része pedig változatlan marad.",
     "open": "A szerver indításakor normálisan megnyílt.",
+    "damaged": "Megnyílt, de a szerver indulása utáni ellenőrzés sérültnek találta. A sérült részében lévő elemek nem nyithatók meg és nem menthetők. Állítsd vissza a sérülés előtt készült biztonsági mentésből.",
     "maintenance": "Karbantartás alatt; a szerver többi része a megszokott módon működik. {{reason}}",
     "reason": {
       "no-room": "Nem volt elég hely a szerver lemezén ahhoz, hogy az adatokat erre a verzióra frissítse.",
@@ -645,20 +651,29 @@
       "app": "{{app}} app"
     }
   },
+  "damage": {
+    "title": "Sérült adatfájlok",
+    "notice": "A szerver egyik adatfájlja sérült: {{files}}. A sérült részében lévő elemek nem nyithatók meg és nem menthetők.",
+    "open": "Visszaállítás és áthelyezés",
+    "documents": "Ez a fájl tartalmazza a szerver fiókjait, beállításait és oldalait. A sérült részében lévő elemek nem nyithatók meg és nem menthetők; a többi úgy működik, mint korábban. Állítsd vissza a szervert a sérülés előtt készült biztonsági mentésből.",
+    "service": "Ez a fájl tartalmazza a(z) {{service}} adatait. A sérült részében lévő elemek nem nyithatók meg és nem menthetők; a többi úgy működik, mint korábban. Kizárólag ennek a szolgáltatásnak az adatai állíthatók vissza a sérülés előtt készült biztonsági mentésből (Szolgáltatás adatai).",
+    "log": "A szerver kérésnaplóját tartalmazó fájl. Sem oldalakat, sem a szolgáltatások adatait nem tartalmazza, és a biztonsági mentésekből is kimarad. Ha a szerver le van állítva, és ezt a fájlt kiviszed az adatmappából, a szerver a következő indításkor újat hoz létre.",
+    "found": "Az SQLite ellenőrzése ezt találta: {{found}}"
+  },
   "apps": {
     "title": "Alkalmazások",
-    "meta": "Böngéssz és telepíts alkalmazásokat a Leafentől és a szerver által megbízhatónak tartott katalógusokból, és egy helyen kezeld az erre a szerverre telepített alkalmazásokat. Az alkalmazás csak az általad jóváhagyott engedélyek keretein belül éri el az emberek adatait és a külső címeket.",
     "installFile": "Telepítés fájlból",
-    "empty": "Nincs telepített alkalmazás",
     "loading": "Alkalmazások betöltése…",
     "more": "Továbbiak",
     "readFailed": "Nem sikerült beolvasni az alkalmazásokat",
+    "readFailed_plugin": "Nem sikerült beolvasni a bővítményeket",
     "uploadFailed": "Nem sikerült beolvasni az alkalmazásfájlt.",
     "unsignedRefused": "Ez a szerver csak aláírt alkalmazásokat telepít, ezért nem fogadta el ezt a fájlt. A telepítéshez kapcsolja be az „Aláírás nélküli alkalmazásfájlok engedélyezése” lehetőséget az alábbi alkalmazásszabályzatokban.",
     "packageTooLarge": "Ez az alkalmazásfájl nagyobb, mint a legnagyobb, amelyet ez a szerver elfogad.",
-    "workerModuleTooLarge": "Az alkalmazás egyik worker modulja nagyobb, mint {{limit}}, a Leafen által futtatható legnagyobb méret. Az alkalmazás készítőjének csökkentenie kell a modult, mielőtt az telepíthető.",
+    "workerModuleTooLarge": "A bővítmény egyik feldolgozómodulja nagyobb, mint {{limit}}, ami a legnagyobb, amit a Leafen futtat. A bővítmény készítőjének kisebbre kell tennie, mielőtt telepíthető lenne.",
     "uploadRefused": "A Leafen elutasította az alkalmazásfájlt: valami érvénytelen benne. Futtasd a leafen app validate parancsot a mappájában, hogy lásd, mi a hiba.",
     "changeFailed": "Nem sikerült módosítani az alkalmazást",
+    "changeFailed_plugin": "Nem sikerült módosítani a bővítményt",
     "saved": "Mentve.",
     "version": "Verzió: {{version}}",
     "by": "Fejlesztő: {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "szervezeten kívüli munkaterületek",
     "remove": "Eltávolítás",
     "removeConfirmTitle": "{{name}} eltávolítása?",
+    "removeConfirmTitle_plugin": "Eltávolítod: {{name}}?",
     "removeConfirmBody": "Leáll ezen a szerveren, és lekerül a listáról.",
     "review": {
       "title": "{{name}} telepítése",
@@ -854,7 +870,7 @@
       "fullscreen": "teljes képernyő"
     },
     "removal": {
-      "intro": "Az alkalmazás adatai:",
+      "intro": "A bővítmény adatai:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} oldal",
       "pagesCount_other": "{{count}} oldal",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} ember",
       "held": "jogi megőrzés alatt",
       "legalHold": "A jogi megőrzés megtartja ezeket az adatokat, ezért nem helyezhetők a Kukába; rendes munkaterületként maradnak meg.",
-      "trash_one": "Az alkalmazás és adatai a Lomtárba kerülnek ({{count}} nap után véglegesen törlődnek)",
-      "trash_other": "Az alkalmazás és adatai a Lomtárba kerülnek ({{count}} nap után véglegesen törlődnek)",
+      "trash_one": "Helyezd át a bővítményt és adatait a Kukába ({{count}} nap után véglegesen törlődnek).",
+      "trash_other": "Helyezd át a bővítményt és adatait a Kukába ({{count}} nap után véglegesen törlődnek).",
       "keep": "Az adatok megtartása rendes munkaterületként",
       "exportButton": "Exportálás"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Ez a szerver nem tudja megnyitni a mentett értéket (más kulccsal titkosították, például miután máshol visszaállították). Add meg újra.",
       "open": "Titkok",
       "meta": "Amikor az alkalmazás az alábbi címekhez kapcsolódik, ez a szerver kitölti az értéket. Az alkalmazás nem láthatja, és itt csak az utolsó négy karaktere jelenik meg.",
+      "meta_plugin": "Amikor a bővítmény az alábbi címekhez csatlakozik, az értéket ez a szerver tölti ki. A bővítmény nem látja, és itt csak az utolsó négy karaktere látszik.",
       "set": "Beállítva · végződés: {{last4}}",
       "empty": "Nincs beállítva",
       "usedBy": "{{hosts}} számára",
@@ -909,6 +926,10 @@
       "empty": "Még nincs titok: hozz létre egyet a hívások fogadásához",
       "waiting_one": "{{count}} várakozó hívás",
       "waiting_other": "{{count}} várakozó hívás",
+      "waitingStopped_one": "{{count}} hívás vár a bővítmény újbóli bekapcsolására",
+      "waitingStopped_other": "{{count}} hívás vár a bővítmény újbóli bekapcsolására",
+      "failed_one": "{{count}} hívás sikertelen az elmúlt 7 napban: {{reason}}",
+      "failed_other": "{{count}} hívás sikertelen az elmúlt 7 napban. Az utolsó: {{reason}}",
       "last": "utoljára: {{date}}",
       "make": "Titok létrehozása",
       "remake": "Titok cseréje",
@@ -939,7 +960,7 @@
       "events": "Változásesemények",
       "whereEmpty": "{{property}} üres",
       "whereNotEmpty": "{{property}} nem üres",
-      "none": "Az alkalmazásnak nincsenek ütemezései vagy változáseseményei.",
+      "none": "Ennek a bővítménynek nincsenek ütemezései vagy változási eseményindítói",
       "runs": "Legutóbbi futások",
       "noRuns": "Még nincs futás.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "kész",
         "failed": "sikertelen",
         "running": "futásban",
-        "halted": "az alkalmazás leállításakor megszakadt"
+        "halted": "a bővítmény leállításakor megszakadt"
       },
       "failure": {
         "serverRestarted": "A szerver újraindulásakor ért véget",
         "pastLimit": "Túllépte az időkorlátot: {{limit}}",
         "busy": "Az alkalmazás túlterhelt volt a futtatáshoz",
+        "busy_plugin": "A bővítmény túl leterhelt volt ahhoz, hogy ezt futtassa",
         "outputTooLarge_one": "A kimenet meghaladta a {{bytes}} bájtot",
         "outputTooLarge_other": "A kimenet meghaladta a {{bytes}} bájtot",
         "workerStopped": "Az alkalmazás futtatója befejezés előtt leállt",
+        "workerStopped_plugin": "A bővítmény futtatója még a befejezés előtt leállt",
         "moduleTooLarge": "Az alkalmazás worker modulja nagyobb, mint {{limit}}, a Leafen által futtatható legnagyobb méret",
+        "moduleTooLarge_plugin": "A bővítmény feldolgozómodulja nagyobb, mint {{limit}}, ami a legnagyobb, amit a Leafen futtat",
         "moduleNotLoaded": "A Leafen nem tudta megnyitni az alkalmazás worker modulját",
-        "other": "Az alkalmazás nem tudta befejezni ezt"
+        "moduleNotLoaded_plugin": "A Leafen nem tudta megnyitni a bővítmény feldolgozómodulját",
+        "other": "Az alkalmazás nem tudta befejezni ezt",
+        "other_plugin": "A bővítmény nem tudta befejezni ezt"
       },
       "longRuns": "Hosszan futó folyamatok",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} hiba egymás után",
       "restarts_other": "{{count}} hiba egymás után",
       "approvals": "Jóváhagyások",
-      "screen": "alkalmazásképernyő",
+      "screen": "bővítményfelület",
       "forHour": "1 órára",
       "allowance": "{{person}} engedélyezte: {{action}} · {{way}} · {{date}}-ig",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} ember kikapcsolta",
       "zone": {
         "label": "Időzóna",
-        "default": "Alkalmazás alapértéke ({{zone}})",
+        "default": "Bővítmény alapértelmezése ({{zone}})",
         "server": "Szerveridő ({{offset}})",
         "eachPerson": "mindenki saját időzónája"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Vendégek",
       "title": "{{name}} vendégei",
-      "body_one": "Az alkalmazást használók olyan hivatkozást hozhatnak létre, amellyel bárki bejelentkezés nélkül beléphet. Egy szobába legfeljebb {{count}} vendég fér be. A vendégek csak azt a szobát és az alkalmazás ideiglenes tárhelyét használják, és semmilyen adatot nem látnak.",
-      "body_other": "Az alkalmazást használók olyan hivatkozást hozhatnak létre, amellyel bárki bejelentkezés nélkül beléphet. Egy szobába legfeljebb {{count}} vendég fér be. A vendégek csak azt a szobát és az alkalmazás ideiglenes tárhelyét használják, és semmilyen adatot nem látnak.",
+      "body_one": "A bővítményt használók olyan linket hozhatnak létre, amellyel bárki bejelentkezés nélkül bejuthat. Egy szoba legfeljebb {{count}} vendéget fogadhat. A vendégek csak azt a szobát és a bővítmény ideiglenes tárhelyét használják, és semmilyen adatot nem látnak.",
+      "body_other": "A bővítményt használók olyan linket hozhatnak létre, amellyel bárki bejelentkezés nélkül bejuthat. Egy szoba legfeljebb {{count}} vendéget fogadhat. A vendégek csak azt a szobát és a bővítmény ideiglenes tárhelyét használják, és semmilyen adatot nem látnak.",
       "enabled": "Vendég linkek létrehozásának engedélyezése",
       "enabledBody": "Alapértelmezésben ki van kapcsolva. Kikapcsolásakor minden vendég munkamenete azonnal véget ér.",
       "links": "Nyitott linkek",
@@ -1060,7 +1086,7 @@
         "installed": "Telepítve",
         "needsLeafen": "Leafen {{version}} szükséges"
       },
-      "fetchFailed": "Nem sikerült lekérni az alkalmazást a katalógusából."
+      "fetchFailed": "Nem sikerült letölteni a bővítményt a katalógusából"
     },
     "catalogs": {
       "title": "Alkalmazáskatalógusok",
@@ -1097,18 +1123,18 @@
       "invalid": "Ez a katalógus nem olvasható, vagy nem egyezik a kulccsal. Ellenőrizd a kulcsot és a címet.",
       "refreshFailed": "Nem sikerült frissíteni a katalógust"
     },
-    "pausedBudget": "Leállt, mert túl gyakran és túl sokáig hívta a Leafent. Miután kijavították az alkalmazást, kapcsolja be újra.",
+    "pausedBudget": "A bővítmény leállt, mert túl gyakran és túl sokáig hívta a Leafent. Miután kijavítottad a bővítményt, kapcsold be újra.",
     "usage": {
       "open": "Használat",
       "title": "{{name}} használata",
-      "body": "Az elmúlt 24 óra. A Leafen felé irányuló hívások az alkalmazás képernyőjéről, annak feldolgozóitól és az eszközeit használó ügynököktől érkeznek.",
+      "body": "Az elmúlt 24 óra. A Leafen felé irányuló hívások a bővítmény felületéről, feldolgozóitól és az eszközeit használó ügynököktől származnak.",
       "calls": "Leafen-hívások",
       "reads": "Olvasás",
       "writes": "Írás",
       "delayed": "Késleltetve",
       "refused": "Korlát túllépése miatt elutasítva",
       "limit": "Korlát",
-      "limitValue": "{{callsText}} és {{writesText}} percenként fejenként, az alkalmazásnak pedig ugyanennyi",
+      "limitValue": "Személyenként percenként {{callsText}} és {{writesText}}, a bővítménynek pedig ugyanennyi",
       "callsCount_one": "{{count}} hívás",
       "callsCount_other": "{{count}} hívás",
       "writesCount_one": "{{count}} írás",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Kérés/perc személyenként",
       "endpointConcurrent": "Egyidejű kérések",
       "endpointPersonStorage": "Tárhely személyenként (MiB, 0 = nincs saját korlát)",
-      "endpointLimitsNote": "Alapértelmezés szerint percenként {{perMinute}} és egyszerre {{concurrent}}, az alkalmazásnak nincs saját tárhelykorlátja; a szervezet tárhelykorlátja mindig érvényes.",
+      "endpointLimitsNote": "Alapértelmezés szerint percenként {{perMinute}} hívás és egyszerre {{concurrent}} hívás engedélyezett, a bővítménynek nincs saját tárolási korlátja; a szervezet tárolási korlátja mindig érvényes.",
       "endpointLimitsSave": "Korlátok mentése",
       "endpointLimitsSaved": "Mentve.",
       "endpointLimitsFailed": "Nem sikerült menteni a korlátokat.",
       "endpointPublic": "Bejelentkezés nélkül nyitva",
-      "endpointPublicNote": "Az alkalmazás nyilvánosnak jelöli ezt a végpontot. Ha megnyitja, bárki elérheti az alkalmazást ezen a címen bejelentkezés nélkül; az alkalmazás engedélyeit módosító frissítés ismét bezárja.",
+      "endpointPublicNote": "A bővítmény nyilvánosnak jelölte ezt a végpontot. Ha megnyitod, bárki elérheti a bővítményt ezen a címen bejelentkezés nélkül; egy olyan frissítés, amely megváltoztatja a bővítmény jogosultságait, újra bezárja.",
       "endpointPublicFailed": "Nem sikerült módosítani a végpontot."
     },
     "revokedNote": "A katalógus visszavonta: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Beállítások",
       "title": "{{name}} beállításai",
       "meta": "Az alkalmazás csak ezekhez a címekhez csatlakozik, és csak miután be vannak állítva. Ha a port nem a szokásos, kettőspont után kell megadni.",
+      "meta_plugin": "A bővítmény csak ezekhez a címekhez csatlakozik, és csak miután beállítod őket. Ha a port nem a szokásos, kettőspont után írd oda.",
       "set": "Beállítva",
       "empty": "Nincs beállítva — az alkalmazás még nem tud csatlakozni",
+      "empty_plugin": "Nincs beállítva — a bővítmény még nem tud csatlakozni",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Adj meg egy hosztnevet vagy IP-címet, szükség esetén kettőspont után a porttal."
     },
     "credentials": {
       "title": "Személyek hitelesítő adatai",
-      "enabled": "Az emberek hitelesítő adatokat adhatnak a bővítménynek",
-      "meta": "Mindenki egy Leafen-ablakban adja meg a hitelesítő adatait; a bővítmény soha nem látja őket. Bárki bármikor törölheti a sajátját.",
+      "enabled": "A felhasználók megadhatják az alkalmazásnak a belépési adataikat",
+      "enabled_plugin": "A felhasználók megadhatják a bővítménynek a belépési adataikat",
+      "meta": "Mindenki a sajátját adja meg egy Leafen-ablakban; az alkalmazás soha nem látja. A felhasználók bármikor törölhetik a sajátjukat.",
+      "meta_plugin": "Mindenki a sajátját adja meg egy Leafen-ablakban; a bővítmény soha nem látja. A felhasználók bármikor törölhetik a sajátjukat.",
       "people_one": "{{count}} ember megadta a sajátját",
       "people_other": "{{count}} ember megadta a sajátját",
       "revoke": "Összes törlése",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Újra meg kell adniuk őket"
     },
     "data": {
-      "title": "A frissítés változásai az alkalmazás adataiban",
+      "title": "A frissítés változásai a bővítmény adataiban",
       "add": "Hozzáadja: {{name}}",
       "remove": "Kukába: {{name}}",
       "kept": "{{name}}: a módosított beállítások nem lesznek alkalmazva – előfordulhat, hogy a személyek módosították őket",
       "columnsAdded": "hozzáadja: {{names}}",
       "columnsConverted": "átalakítja: {{names}}",
       "columnsRemoved": "Kukába: {{names}}",
-      "accept": "Ami a kukába kerül, az minden szervezetben kikerül az alkalmazás adatai közül; a kukából visszaállítható. Megértettem.",
+      "accept": "Ami a Lomtárba kerül, az minden szervezetben kikerül a bővítmény adatai közül; a Lomtárból visszaállítható. Megértettem.",
       "left": "{{name}}: változatlanul marad – az új verzió már nem használja",
-      "leftRows": "Az alkalmazás által a {{name}} elembe tett sorok: változatlanul maradnak",
+      "leftRows": "A(z) {{name}} elembe a bővítmény által beírt sorok: érintetlenül maradnak",
       "behind": "{{line}} — ahol egy korábbi frissítés nem fejeződött be"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: leírás",
         "input": "{{name}}: bemenet"
       },
-      "summary": "Az app összefoglalója",
+      "summary": "A bővítmény összefoglalója",
       "instructions": "Útmutató az ügynököknek",
       "resource": {
         "add": "Új erőforrás: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Legnagyobb alkalmazásfájl"
     },
-    "dataFailure": "Nem sikerült befejezni az alkalmazás adatainak létrehozását. A folyamat legközelebb folytatódik, amikor valaki megnyitja az alkalmazást. Ok: {{reason}}",
-    "dataUpdateFailure": "Nem sikerült befejezni az alkalmazás adatainak frissítését az új verzióra. A folyamat a következő megnyitáskor folytatódik. Ok: {{reason}}",
-    "personDataFailure_one": "Nem sikerült befejezni egy személy saját adatainak létrehozását ehhez az alkalmazáshoz. A folyamat legközelebb akkor folytatódik, amikor az illető használja az alkalmazást. Ok: {{reason}}",
-    "personDataFailure_other": "Nem sikerült befejezni {{count}} személy saját adatainak létrehozását ehhez az alkalmazáshoz. A folyamat legközelebb akkor folytatódik, amikor bármelyikük használja az alkalmazást. Ok: {{reason}}",
+    "dataFailure": "Nem sikerült befejezni a bővítmény adatainak elkészítését. Amikor valaki legközelebb megnyitja a bővítményt, folytatódik. Ok: {{reason}}",
+    "dataUpdateFailure": "Nem sikerült befejezni a bővítmény adatainak frissítését az új verzióra. Amikor valaki legközelebb megnyitja a bővítményt, folytatódik. Ok: {{reason}}",
+    "personDataFailure_one": "Nem sikerült befejezni a bővítmény egy személy saját adatainak elkészítését. Amikor legközelebb használja a bővítményt, folytatódik. Ok: {{reason}}",
+    "personDataFailure_other": "Nem sikerült befejezni a bővítmény {{count}} személy saját adatainak elkészítését. Amikor bármelyikük legközelebb használja a bővítményt, folytatódik. Ok: {{reason}}",
     "policiesTitle": "Alkalmazásszabályok",
     "nobodyYet": "Még senki sem használhatja.",
     "statusHint": {
       "active": "Az alkalmazás használható.",
-      "stopped": "A futó feladatok befejeződnek, majd az alkalmazás leáll.",
-      "emergency": "A futó feladatok megszakadnak, és az alkalmazás azonnal leáll."
+      "active_plugin": "A felhasználók használhatják a bővítményt.",
+      "stopped": "A futó munka befejeződik, majd a bővítmény leáll.",
+      "emergency": "A futó munka megszakad, és a bővítmény azonnal leáll."
     },
     "rowMenu": "{{name}} további műveletei",
     "installedToast": "{{name}} telepítve",
+    "installedToast_plugin": "{{name}} telepítve",
     "updatedToast": "{{name}} frissítve a(z) {{version}} verzióra",
+    "updatedToast_plugin": "{{name}} frissítve a {{version}} verzióra",
     "reinstalledToast": "{{name}} újratelepítve",
+    "reinstalledToast_plugin": "{{name}} újratelepítve",
     "downgradedToast": "{{name}} visszaállítva a(z) {{version}} verzióra",
+    "downgradedToast_plugin": "{{name}} visszaállítva a {{version}} verzióra",
     "removedToast": "{{name}} eltávolítva.",
+    "removedToast_plugin": "{{name}} eltávolítva.",
     "trashedToast": "{{name}} áthelyezve a kukába",
     "restoredToast": "{{name}} visszaállítva. Kapcsold be, hogy újra használhasd.",
     "updateTo": "Frissítés a(z) {{version}} verzióra",
-    "removeConfirmTrash_one": "Az alkalmazás leáll, és a Lomtárba kerül. {{count}} napon belül visszaállíthatja.",
-    "removeConfirmTrash_other": "Az alkalmazás leáll, és a Lomtárba kerül. {{count}} napon belül visszaállíthatja.",
+    "removeConfirmTrash_one": "A bővítmény leáll és a Lomtárba kerül. {{count}} napon belül visszaállíthatod.",
+    "removeConfirmTrash_other": "A bővítmény leáll és a Lomtárba kerül. {{count}} napon belül visszaállíthatod.",
     "reachOpen": "Minden szervezet tagjai (a vendégek nem). Az egyes szervezetek tulajdonosa vagy IT-rendszergazdája a Beállítások → Szervezet → Oldalbővítmények menüben kikapcsolhatja.",
-    "reachChosen": "Csak azok a szervezetek, amelyek bekapcsolták: az új appok minden szervezetnek történő megnyitása előtt telepítették. A szervezet tulajdonosa vagy IT-rendszergazdája a Beállítások → Szervezet → Oldalbővítmények menüben kapcsolja be.",
+    "reachChosen": "Csak azok a szervezetek, amelyek bekapcsolták: még azelőtt telepítve lett, hogy az új bővítmények minden szervezetnek megnyíltak. A szervezet tulajdonosa vagy IT-adminisztrátora a Beállítások → Szervezet → Oldalak bővítményei menüben kapcsolja be.",
     "kind": {
       "service-app": "Alkalmazás",
       "page-plugin": "Oldalbővítmény"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Szüneteltetve: nem futtat semmit, és a használói látják, hogy szünetel. Az adatai és az, hogy ki használhatja, megmaradnak.",
       "pausedForRefusals": "A szerver leállította: egymás után tíz percen át percenként több mint 100-szor elutasították. Az adatai és az, hogy ki használhatja, megmaradnak.",
       "pausedRevoked": "Leállítva: a katalógus, amelyben ez a szerver megbízik, visszavonta az alkalmazás aláírókulcsát vagy csomagját. {{reason}}",
+      "pausedSinceRevoked": "Leállítva: egy, a szerver által megbízhatónak tartott katalógus korábban visszavonta. Ez a verzió nincs visszavonva, ezért újra bekapcsolhatod.",
       "unavailable": "Az alkalmazás adatai most nem használhatók, ezért az alkalmazás nem fut.",
       "failedRun": "Egy ütemezett futás sikertelen: {{name}} · {{date}}",
       "trouble": "{{name}} az elmúlt napban: {{skipped}} kihagyva, {{failed}} sikertelen",
@@ -1322,9 +1359,7 @@
       "callBy": "Ki",
       "callWhat": "Kérés",
       "callAnswer": "Válasz",
-      "removeAsk": "Az alkalmazás eltűnik a rá adott engedélyekkel együtt. Adatai addig maradnak, amíg nem törlöd; ugyanaz az alkalmazás újratelepítve visszaveszi őket.",
       "removedNote": "Eltávolítva: {{date}} · {{size}} adat megőrizve",
-      "empty": "Adatok törlése",
       "emptyTitle": "Törlöd a(z) {{name}} által hagyott adatokat?",
       "emptyAsk": "Az alkalmazás minden megőrzött adata törlődik, és nem állítható vissza.",
       "audienceLabel": "{{name}} használói köre",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "A képernyője ezeket kérheti a böngészőtől: {{names}}",
       "reviewWebRTC": "A képernyője társ-társ kapcsolatokat (WebRTC) tart fenn, amelyek ezen a szerveren túlra is elérnek",
       "reviewGuests_one": "Linkkel beengedi a fiók nélküli embereket a szobáiba, szobánként legfeljebb {{count}} fő, ha engedélyezed a vendégfogadást.",
-      "reviewGuests_other": "Linkkel beengedi a fiók nélküli embereket a szobáiba, szobánként legfeljebb {{count}} fő, ha engedélyezed a vendégfogadást."
+      "reviewGuests_other": "Linkkel beengedi a fiók nélküli embereket a szobáiba, szobánként legfeljebb {{count}} fő, ha engedélyezed a vendégfogadást.",
+      "gone": "Ez az alkalmazás nincs telepítve ezen a szerveren."
     },
     "market": {
       "title": "Alkalmazás hozzáadása",
@@ -1471,7 +1507,7 @@
         "mayRead": "Olvasás",
         "mayChange": "Olvasás · módosítás",
         "pluginUses": "Oldalakon belül, a telepítéskor ellenőrzött jogosultságokon belül.",
-        "license": "Nyílt forráskódú licenc: {{license}}",
+        "license": "Licenc: {{license}}",
         "desktopOnly": "Csak számítógép",
         "reviewed": "Ellenőrizte: Leafen",
         "shot_one": "{{name}} {{count}}. képernyő",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Újra próbáltuk, de még mindig nem sikerült beolvasni."
       },
       "sample": "Minta",
+      "englishApps": "Angol nyelvű alkalmazások megjelenítése is",
+      "inEnglish": "Angolul",
       "publish": {
         "title": "Közzététel más Leafen-szerverek számára",
         "lead": "Ez az alkalmazás ehhez a szerverhez készült, és itt van telepítve. Miután felkerül a Leafen alkalmazáslistájára, a többi Leafen-szerver rendszergazdái megtalálják az Alkalmazás hozzáadása felületen, és ők is telepíthetik.",
-        "openSource": "A listára olyan nyílt forráskódú alkalmazások kerülnek, amelyek kódját bárki elolvashatja.",
+        "openSource": "A listára olyan alkalmazások kerülnek, amelyek kódját bárki elolvashatja, bármilyen licenc alatt: nyílt forráskódú, vagy a sajátod, akár kereskedelmi is.",
         "english": "Az alkalmazás neve és leírása angolul is szerepel, és eszközönként két vagy több képernyőkép tartozik hozzá.",
-        "reviewed": "A Leafen minden verziót átvizsgál, mielőtt felkerülne a listára.",
+        "reviewed": "A Leafen minden verziót átvizsgál egy ügynökkel a forráskódjából, mielőtt felkerülne a listára, ezért kell a forrásnak nyilvánosnak lennie.",
+        "copies": "Ha helyet kérsz a listán, engedélyezed, hogy a Leafen felépítse az alkalmazást az átvizsgáláshoz, megőrizze a csomagja és a képernyőképei másolatait, és kiszolgálja őket más Leafen-szervereknek.",
+        "versions": "Minden verzió pull requestként kerül a listára: az első hozzáadja az alkalmazás sorát, a későbbiek pedig csak az adott sor kiadási tagját változtatják. Egy kiadás létrehozása önmagában vagy egy issue megnyitása nem teszi fel a listára.",
         "copy": "Bízd az előkészítést egy ügynökre",
         "copyHint": "Szöveget másol, amit beilleszthetsz az alkalmazást készítő AI-ügynök beszélgetésébe.",
         "guide": "Hogyan kerül fel egy alkalmazás a listára (fejlesztői útmutató)"
       }
-    }
+    },
+    "pluginsHeading": "Oldalbővítmények",
+    "pluginsMeta": "Oldalakon belül működő bővítmények. Az emberek adatait és nyilvános címeit csak az általad jóváhagyott jogosultságokon belül érik el.",
+    "pluginsEmpty": "Nincs telepített oldalbővítmény"
   },
   "placeSearch": {
     "title": "Helykeresés",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Add meg a szolgáltatótól kapott API-kulcs-azonosítót."
   },
   "tunnel": {
+    "plainAddress": "Ennek a szervernek a címe ({{address}}) sima http, ezért nem kapcsolódik más szervezetek szervereihez: amit a szerverek egymásnak küldenek, azt útközben el lehet olvasni. Kapcsold be alább a Leafen saját https-címét (gyors alagút vagy Tailscale), és kapcsolódni fog.",
     "configuredUnreached": "A {{address}} címről már nem érhető el ez a szerver, ezért az ezzel készült hivatkozások, meghívók és QR-kódok nem vezetnek sehova. A szerver indítási helyén (Railway esetén a szolgáltatás Variables szakaszán) módosítsa a LEAFEN_PUBLIC_URL értékét arra a címre, amelyet most megnyit, majd telepítse újra.",
     "title": "Külső hozzáférés",
     "meta": "Lehetővé teszi, hogy a hálózatán kívüli emberek és ügynökök (például a webes ChatGPT vagy Claude) domain, porttovábbítás vagy tanúsítvány nélkül elérjék ezt a szervert. Csak rendszergazdák kapcsolhatják be.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "A visszavont licencek listája itt nem olvasható: a külső kapcsolatok ki vannak kapcsolva, vagy ez a verzió nem ad meg címet hozzá. A licenc az aláírása alapján érvényes."
   },
   "services": {
-    "meta": "A szerveren futó szolgáltatások, soronként egy. Az üzenetküldő, a tárhely és az iroda be- vagy kikapcsolása a szerveren mindenkire érvényes. Egy szolgáltatás tartalmát annak saját rendszergazdái kezelik, magában a szolgáltatásban.",
-    "state": {
-      "running": "Fut",
-      "other": "Nem fut",
-      "off": "Ki"
-    },
     "people_one": "{{count}} fő",
     "people_other": "{{count}} fő",
     "storage": "Tárolt: {{size}}",
-    "open": "Megnyitás",
-    "openNamed": "{{name}} megnyitása",
     "readFailed": "Nem sikerült betölteni a szolgáltatásokat.",
-    "platform": "Appok kezelése",
     "switch": {
-      "named": "{{name}} szolgáltatás állapota",
       "locked": "A szerver indításkor megadott LEAFEN_SERVICES beállítása határozza meg, mely szolgáltatások vannak bekapcsolva. Módosításukhoz változtasd meg ezt a beállítást, és indítsd újra a szervert.",
-      "needs": "Csak akkor érhető el, ha a(z) {{needs}} be van kapcsolva.",
       "offTitle": "Kikapcsolod a(z) {{name}} szolgáltatást mindenkinek?",
-      "offBody": "A(z) {{name}} szolgáltatás eltűnik a szerver minden felhasználója számára: kikerül a kezdőképernyőről és az asztali alkalmazásból, az oldalai, API-ja, WebDAV-ja, valamint az ügynök- és MCP-eszközei pedig úgy válaszolnak, mintha nem is lenne ott. Az adatai változatlanok maradnak, és visszatérnek, amikor újra bekapcsolod.",
-      "officeFiles": "Az oldalakhoz csatolt Word-, Excel- és PowerPoint-fájlok előnézetben nyílnak meg, a Hangul-fájlok pedig letöltődnek.",
-      "driveOffice": "Az iroda is kikapcsol.",
       "onTitle": "Bekapcsolod a(z) {{name}} szolgáltatást mindenkinek?",
-      "onBody": "A(z) {{name}} szolgáltatás visszatér a szerver minden felhasználója számára, a kikapcsolt állapotban megőrzött adataival együtt.",
-      "restartManual": "A módosítás akkor lép életbe, amikor a Leafen újraindítja a szervert. Ezután nyomd meg az „Újraindítás most” gombot, vagy zárd be az alkalmazást, és nyisd meg újra.",
       "waiting": "Az új szolgáltatásállapot a szerver vagy az alkalmazás legközelebbi indításakor lép életbe.",
-      "turnOff": "Kikapcsolás",
-      "turnOn": "Bekapcsolás",
       "failed": "Nem sikerült módosítani a szolgáltatás állapotát."
     }
   },

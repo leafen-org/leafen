@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { emojiChar } from "../emoji";
 import { MrkdwnText } from "../MessageText";
-import { linkTyped } from "../richtext";
+import { linkTyped } from "../typedLinks";
 import { useKit } from "./context";
 import type { Text } from "./model";
 

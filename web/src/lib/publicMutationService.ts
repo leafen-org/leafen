@@ -69,7 +69,8 @@ export function databaseShareSubject(pageId: string, databaseId: string) {
   return `${pageId}${DATABASE_SUBJECT}${databaseId}`;
 }
 
-function subjectOf(subject: string) {
+/** The page a share window's subject names, and the database in it where it is one's own window ("" for the page's). */
+export function subjectOf(subject: string) {
   const [pageId, database = ""] = subject.split(DATABASE_SUBJECT);
   return { pageId, database };
 }
@@ -157,11 +158,13 @@ function changedLinesOf(held: PublicMutationState | undefined, input: PublicMuta
   return { type, id };
 }
 
-/** A page's people held before, with the lines of the one person or address `of` read anew (`lines`) in place of theirs. */
+/** A page's people held before, with the lines of the one person or address `of` read anew (`lines`) in place of theirs, by whichever name each has them. */
 function putLinesIn(held: PublicMutationPermission[], lines: PublicMutationPermission[], of: LinesOf) {
   const fresh = new Map(lines.map(permission => [permission.id, permission]));
-  const theirs = (permission: PublicMutationPermission) => permission.principalType === of.type
-    && (of.type === "email" ? permission.principalId.trim().toLowerCase() : permission.principalId) === of.id;
+  const personOf = (permission: PublicMutationPermission) => (permission.principalType === "user" ? permission.principalId : permission.principalUserId ?? "");
+  const person = of.type === "user" ? of.id : lines.map(personOf).find(Boolean);
+  const theirs = (permission: PublicMutationPermission) => (person ? personOf(permission) === person : false)
+    || (of.type === "email" && permission.principalType === "email" && permission.principalId.trim().toLowerCase() === of.id);
   const kept = held.flatMap(permission => fresh.has(permission.id)
     ? [fresh.get(permission.id)!] : theirs(permission) ? [] : [permission]);
   return [...kept, ...lines.filter(permission => !held.some(line => line.id === permission.id))];

@@ -200,12 +200,16 @@ export function adaptedProgramCode() {
 
 // What the program's own Go packages carry beside code: PDFium, which the
 // go-pdfium module has as a WebAssembly file with no license but its own, and
-// the font the server draws with.
-export function carriedByProgram() {
+// the font the server draws with; with the app platform (apps), the
+// JavaScript engine the code it is handed runs in, built from QuickJS and the
+// C library it is built with (internal/hostedjs/quickjs), which a build
+// without apps leaves out.
+export function carriedByProgram(apps = true) {
   const text = (path) => readFileSync(join(product, path), 'utf8').replace(/\r\n/g, '\n').trim()
   return [
     { name: 'PDFium chromium/8111 (https://pdfium.googlesource.com/pdfium: in github.com/klippa-app/go-pdfium, run by internal/pdfpages)', text: text('internal/pdfpages/PDFium-LICENSES.txt') },
     { name: 'Noto Sans KR 2.004 (https://github.com/notofonts/noto-cjk: internal/hangulfont)', text: text('internal/hangulfont/NotoSansKR-LICENSE.txt') },
+    ...(apps ? [{ name: 'QuickJS-ng 0.18.0 and wasi-libc (https://github.com/quickjs-ng/quickjs, https://github.com/WebAssembly/wasi-libc: internal/hostedjs/quickjs/quickjs.wasm, run by internal/hostedjs)', text: text('internal/hostedjs/quickjs/QuickJS-LICENSES.txt') }] : []),
   ]
 }
 
@@ -222,9 +226,10 @@ function generate() {
     writeFileSync(output, '')
   }
 
-  // The desktop module builds the desktop apps; Linux, which has no
-  // desktop app, gets the server alone (cmd/leafen), as the Docker image does.
-  const desktopPlatforms = [['darwin', 'arm64'], ['darwin', 'amd64'], ['windows', 'amd64'], ['windows', 'arm64']]
+  // The desktop module builds the desktop apps, and the Docker image's server
+  // is cmd/leafen. The libraries the Linux app's AppImage carries beside the
+  // program have their own list in it (scripts/package-desktop-linux.mjs).
+  const desktopPlatforms = [['darwin', 'arm64'], ['darwin', 'amd64'], ['windows', 'amd64'], ['windows', 'arm64'], ['linux', 'amd64'], ['linux', 'arm64']]
   const serverPlatforms = [['linux', 'amd64'], ['linux', 'arm64']]
   const programModules = (tags, extra = []) => {
     return goModules([
@@ -237,7 +242,8 @@ function generate() {
   const screenData = section('Leafen\'s screens (data bundled into the web client)', bundledData(web))
   const screenFaces = section('Leafen\'s screens (fonts bundled into its web clients)', bundledFaces(web))
   const screenCode = section('Leafen\'s screens (code adapted from other projects into the web client)', adaptedCode())
-  const programCarries = section('The Leafen program (a library and a font its Go packages carry)', carriedByProgram())
+  const programCarries = section('The Leafen program (the libraries and the font its Go packages carry)', carriedByProgram())
+  const programCarriesNoApps = section('The Leafen program (a library and a font its Go packages carry)', carriedByProgram(false))
   const programCode = section('The Leafen program (code adapted from other projects into its Go source)', adaptedProgramCode())
   const appendix = apacheAppendix()
   const about = aboutLines()
@@ -295,7 +301,7 @@ function generate() {
       '',
       programCode,
       '',
-      programCarries,
+      programCarriesNoApps,
       '',
       section('Leafen\'s built-in apps (the libraries of their screens this edition carries, inside the program)', builtinAppLibraries(embedded.noapps)),
       '',

@@ -1,13 +1,14 @@
 // The live line while the workspace is open: every event handed on, what was
-// missed while it was down read again as it comes back, and whether it is
-// down after having been up. The reader is present while it stands.
+// missed before it first came up (its hello says) and while it was down read
+// again, and whether it is down after having been up. The reader is present
+// while it stands.
 import { useEffect, useRef, useState } from "react";
 
 import { openLive, type LiveEvent } from "./live";
 import { setSender } from "./liveBus";
 import { startPresence } from "./usePresence";
 
-export function useLiveLine(o: { ready: boolean; onEvent: (event: LiveEvent) => void; onBack: () => void }): boolean {
+export function useLiveLine(o: { ready: boolean; onEvent: (event: LiveEvent) => void; onFirst: (hello: LiveEvent) => void; onBack: () => void }): boolean {
   const [connecting, setConnecting] = useState(false);
   const wasUp = useRef(false);
   const latest = useRef(o);
@@ -16,10 +17,12 @@ export function useLiveLine(o: { ready: boolean; onEvent: (event: LiveEvent) => 
     if (!o.ready) return;
     const live = openLive(
       (event) => latest.current.onEvent(event),
-      (up) => {
+      (up, hello) => {
         setConnecting(!up && wasUp.current);
-        if (up && wasUp.current) latest.current.onBack();
-        if (up) wasUp.current = true;
+        if (!up || !hello) return;
+        if (wasUp.current) latest.current.onBack();
+        else latest.current.onFirst(hello);
+        wasUp.current = true;
       },
     );
     setSender(live.send);

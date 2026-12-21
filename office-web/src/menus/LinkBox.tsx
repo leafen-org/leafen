@@ -6,9 +6,11 @@
 // bookmarks". The link goes in by each engine's own command.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { shownFileName } from "@leafen/shared-web/fileNames";
 import { ArrowRightIcon, ArrowLeftIcon, BookmarkIcon, FileIcon, GlobeIcon, SearchIcon } from "@leafen/shared-web/icons";
 import { entered } from "../entered";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
+import { whyNot } from "../protectedSheet";
 import type { FileResource } from "../filesWire.generated";
 
 type Control = { execute: (command: string, params?: object) => Promise<unknown>; uiInspect?: () => Promise<unknown> };
@@ -50,7 +52,7 @@ async function filesLike(text: string, signal: AbortSignal): Promise<Target[]> {
   const answer = await fetchSignedIn(`/drive/v3/files?${query}`, { signal }).catch(() => null);
   if (!answer?.ok) return [];
   const { files = [] } = (await answer.json()) as { files?: Pick<FileResource, "id" | "name" | "webViewLink">[] };
-  return files.map((file) => ({ label: file.name, kind: "file", link: { url: file.webViewLink ?? `${window.location.origin}/drive/file/d/${file.id}/view` } }));
+  return files.map((file) => ({ label: shownFileName(file.name), kind: "file", link: { url: file.webViewLink ?? `${window.location.origin}/drive/file/d/${file.id}/view` } }));
 }
 
 export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; control: Control; selected: string; onClose: () => void }) {
@@ -59,7 +61,7 @@ export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; cont
   const [files, setFiles] = useState<{ words: string; found: Target[] }>({ words: "", found: [] });
   /** The words Enter was pressed on before their files had come: the first of them is linked as they do. */
   const [waits, setWaits] = useState<string | null>(null);
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState<MessageKey | null>(null);
   const [places, setPlaces] = useState<Target[]>([]);
   const [allPlaces, setAllPlaces] = useState(false);
   const [where, setWhere] = useState<{ left: number; top: number }>({ left: Math.max(16, window.innerWidth / 2 - 162), top: 160 });
@@ -90,7 +92,7 @@ export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; cont
 
   const apply = (target: Target) => {
     // Kept open where the engine wouldn't have it, a protected sheet's cell say: what was typed stays, with why.
-    void linkIn(kind, control, target.link, selected ? undefined : target.label).then(onClose, () => setRefused(true));
+    void linkIn(kind, control, target.link, selected ? undefined : target.label).then(onClose, (error) => setRefused(whyNot(error)));
   };
   const typed = text.trim();
   const came = files.words === typed;
@@ -135,7 +137,7 @@ export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; cont
             <div className="link-field">
               <label>
                 <SearchIcon size={18} />
-                <input ref={field} autoFocus value={text} placeholder={t("link.search")} aria-label={t("link.search")} onChange={(event) => (setText(event.target.value), setWaits(null), setRefused(false))}
+                <input ref={field} autoFocus value={text} placeholder={t("link.search")} aria-label={t("link.search")} onChange={(event) => (setText(event.target.value), setWaits(null), setRefused(null))}
                   onKeyDown={(event) => entered(event) && enter()} />
               </label>
               <button type="button" className="link-apply" disabled={!web} onClick={() => web && apply(web)}>{t("link.apply")}</button>
@@ -150,7 +152,7 @@ export function LinkBox({ kind, control, selected, onClose }: { kind: Kind; cont
             </button>
           </>
         )}
-        {refused && <p className="box-refused" role="alert">{t("menu.notHere")}</p>}
+        {refused && <p className="box-refused" role="alert">{t(refused)}</p>}
       </div>
     </>
   );

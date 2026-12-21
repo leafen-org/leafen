@@ -75,7 +75,7 @@ func notionDatabaseTemplateBlockObject(
 	if err != nil {
 		return nil, err
 	}
-	return notionChildPageBlockObject(app, page.Page, map[string]any{
+	return notionChildPageBlockObject(app, identity, page.Page, map[string]any{
 		"type": "data_source_id", "data_source_id": publicSourceID, "database_id": databaseID,
 	}, hasChildren[templateID])
 }

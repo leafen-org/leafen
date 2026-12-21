@@ -91,5 +91,7 @@ func readPublicContentDiscussions(app core.App, input publicContentDiscussionsRe
 	if response.People, err = readCanonicalActorProfiles(app, authors); err != nil {
 		return publicContentDiscussionsResponse{}, err
 	}
-	return response, nil
+	// The pictures other sites keep that they draw (public_content_pictures.go).
+	response.Pictures, err = publicPictureSignatures(app, response)
+	return response, err
 }

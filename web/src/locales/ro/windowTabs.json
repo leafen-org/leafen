@@ -1,0 +1,48 @@
+{
+  "tabs": "Taburi",
+  "home": "Acasă",
+  "newTab": "Tab nou",
+  "allTabs": "Toate taburile",
+  "find": "Caută un tab",
+  "noneFound": "Niciun tab nu corespunde",
+  "pin": "Fixează",
+  "unpin": "Anulează fixarea",
+  "duplicate": "Duplică",
+  "openOnWeb": "Deschide pe web",
+  "close": "Închide",
+  "closeOthers": "Închide celelalte taburi",
+  "reopen": "Redeschide tabul închis",
+  "closeName": "Închide {{name}}",
+  "menuOf": "Meniul tabului {{name}}",
+  "pinnedName": "{{name}}, fixat",
+  "saving": "Se salvează",
+  "unread_one": "{{count}} necitit",
+  "unread_few": "{{count}} necitite",
+  "unread_other": "{{count}} de necitite",
+  "offline": "Offline · Ce ai scris este pe acest computer",
+  "failed": "Nu se poate conecta la server",
+  "again": "Reîncearcă",
+  "asks": {
+    "keep": "Las-o deschisă",
+    "call": {
+      "title": "Ești într-un apel",
+      "detail": "Dacă închizi fila, apelul se încheie.",
+      "close": "Încheie și închide"
+    },
+    "upload": {
+      "title": "Încă se încarcă fișiere",
+      "detail": "Restul nu va fi încărcat.",
+      "close": "Oprește și închide"
+    },
+    "unsaved": {
+      "title": "Ceva de aici nu este salvat",
+      "detail": "Se pierde dacă închizi fila.",
+      "close": "Renunță și închide"
+    },
+    "ending": {
+      "title": "Ceva de aici nu este salvat",
+      "detail": "Se pierde dacă ieși din aplicație.",
+      "close": "Renunță și ieși"
+    }
+  }
+}

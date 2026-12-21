@@ -5,12 +5,12 @@
 import type { ReactNode } from "react";
 
 import { copyText } from "@leafen/shared-web/copyText";
+import { ChannelMention } from "./ChannelMention";
 import { EmojiFace } from "./EmojiFace";
 import { GroupMention } from "./GroupMention";
 import * as I from "./icons";
 import { linkTarget, SlackText } from "./mrkdwn";
 import { useMentionNames } from "./quick";
-import { channelPicks } from "./sidebar";
 import { UserMention } from "./UserMention";
 import { toned, type Inline, type RichBlock, type RichElement, type Style } from "./richtext";
 
@@ -83,11 +83,12 @@ function inlines(elements: Inline[], who: Names): ReactNode[] {
   });
 }
 
-/** A channel named in a message: "#name", going there as its address does (one the reader isn't in by its ID). */
-function ChannelMention({ id }: { id: string }) {
-  const team = window.location.pathname.split("/")[3] ?? "";
-  const name = channelPicks().find((one) => one.id === id)?.name ?? id;
-  return <a className="m-mention m-channel-mention" href={`${window.location.origin}/messenger/client/${team}/${id}`}>#{name}</a>;
+/** The messenger's own words to the reader, the channels (<#C…>) and the people (<@U…>) they name drawn as a message's are. */
+export function OwnWords({ text, who }: { text: string; who: Names }): ReactNode {
+  return text.split(/(<[#@][A-Z0-9]+>)/).map((part, at) => {
+    const [, kind, id] = /^<([#@])([A-Z0-9]+)>$/.exec(part) ?? [];
+    return !id ? part : kind === "#" ? <ChannelMention key={at} id={id} /> : <UserMention key={at} id={id} name={who.names[id] ?? id} me={who.me} />;
+  });
 }
 
 function element(item: RichElement, key: number, who: Names): ReactNode {
@@ -165,19 +166,30 @@ export function MrkdwnText({ text, names, me }: { text: string } & Names): React
     }
     const lines = part.split("\n");
     let quote: string[] = [];
+    // A quote is a block of its own: the line after it starts under it.
+    let ended = false;
     const flushQuote = () => {
       if (quote.length > 0) {
         out.push(<blockquote key={key.n++} className="m-rt-quote">{quote.flatMap((line, at) => (at === 0 ? mrkdwnInline(line, who, key) : [<br key={key.n++} />, ...mrkdwnInline(line, who, key)]))}</blockquote>);
+        ended = true;
       }
       quote = [];
     };
+    // A line begun with > is quoted, its space after it or not, written as
+    // Slack keeps it (&gt;) or as an app sent it; >>> quotes the rest.
+    let rest = false;
     lines.forEach((line, at) => {
-      if (line.startsWith("&gt; ") || line === "&gt;") {
-        quote.push(line.replace(/^&gt; ?/, ""));
+      const whole = !rest && /^(&gt;|>){3}/.test(line);
+      if (whole || rest || /^(&gt;|>)/.test(line)) {
+        // An empty line before it stays one, though a break right before a block shows none.
+        if (quote.length === 0 && at > 0 && lines[at - 1] === "") out.push(<br key={key.n++} />);
+        rest ||= whole;
+        quote.push(whole ? line.replace(/^(&gt;|>){3} ?/, "") : rest ? line : line.replace(/^(&gt;|>) ?/, ""));
         return;
       }
       flushQuote();
-      if (at > 0 && !(at === lines.length - 1 && line === "" && index < parts.length - 1)) out.push(<br key={key.n++} />);
+      if (at > 0 && !ended && !(at === lines.length - 1 && line === "" && index < parts.length - 1)) out.push(<br key={key.n++} />);
+      ended = false;
       out.push(...mrkdwnInline(line, who, key));
     });
     flushQuote();

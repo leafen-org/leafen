@@ -8,6 +8,7 @@ import { createNativeFormProductAdapter } from "@/lib/nativeFormProductAdapter";
 import { createNativeTableProductAdapter, type NativeTableProductAdapter, type ValueChange } from "@/lib/nativeTableProductAdapter";
 import { createNativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAdapter";
 import type { RecordRows } from "@/lib/nativeTableRowSteps";
+import { steppingWithItsChoice } from "@/lib/stepRowChoice";
 import { TYPED_VALUE_MS, typingRun, valueStepRecorder } from "@/lib/valueSteps";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { Session } from "@/types";
@@ -57,8 +58,8 @@ export function usePageDatabaseAdapters(input: {
   // which lands at once as it is taken back or written again: its values show then.
   const recordValueSteps = useMemo(() => valueStepRecorder<ValueChange>({
     cell: (change) => `${change.rowId}/${change.propertyId}`,
-    record: (key, changes) => void latest.current.dateCommands.recordShownValueCommand(key,
-      (forward) => latestTable.current?.restoreValues(changes, forward) ?? Promise.resolve(false)),
+    record: (key, changes) => void latest.current.dateCommands.recordShownValueCommand(key, steppingWithItsChoice(
+      (forward) => latestTable.current?.restoreValues(changes, forward) ?? Promise.resolve(false))),
     isLatest: (key) => latest.current.dateCommands.isLatestCommand(key),
     drop: (key) => latest.current.dateCommands.dropCommand(key),
   }), []);
@@ -94,6 +95,7 @@ export function usePageDatabaseAdapters(input: {
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, rereadGraph: graphWrites.reread,
       collectGraphOperations: graphWrites.collect, readAfterWrites: graphWrites.readSettled, session, organizationId, workspaceId, setGraph, setMessage, graphStore,
       recordValues: recordValueSteps,
+      recordDates: (rowIds) => commands().recordDatesShown(rowIds),
       recordRows,
       recordMove: (step, withDates) => (withDates ? commands().recordMoveWithDates : commands().recordValueCommand)(step.key,
         (forward) => latestTable.current?.stepMove?.(step, forward) ?? Promise.resolve(false)),
@@ -119,7 +121,7 @@ export function usePageDatabaseAdapters(input: {
     }));
     const timelineAdapter = madeAtEachCall(() => createNativeTimelineProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, session, setGraph, setMessage,
-      recordRows, recordValues: recordValueSteps,
+      recordRows, recordValues: recordValueSteps, recordDates: (rowIds) => commands().recordDatesShown(rowIds),
     }));
     return { databaseViewAdapter, tableAdapter, boardAdapter, timelineAdapter };
   }, [graphStore, graphWrites, organizationId, pageId, readGraph, recordValueSteps, session, setGraph, setMessage, workspaceId]);

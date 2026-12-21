@@ -118,10 +118,7 @@ func queueAppDataEvent(app core.App, input eventWebhookEventInput) error {
 			app.Logger().Warn("leafen app event not queued", "install", install.ID, "error", err)
 			continue
 		}
-		select {
-		case appHookWake <- struct{}{}:
-		default:
-		}
+		wakeAppCalls()
 	}
 	return nil
 }

@@ -30,6 +30,7 @@
     "appOpen": "Odprto v aplikaciji",
     "appList": "Prikazano na seznamu v aplikaciji",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Povezava za deljenje",

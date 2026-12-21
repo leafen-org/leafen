@@ -93,7 +93,7 @@ func recordWorkspaceGraphActivities(app core.App, page *core.Record, version sto
 			if err != nil {
 				return err
 			}
-			metadata.Name = child.GetString("title")
+			metadata.Name, metadata.Mentions = child.GetString("title"), workspaceActivityPageNameMentions(app, child)
 			metadata.SubjectPageID = child.Id
 		}
 		// A sub-page made — a block turned into one too — is only an edit of
@@ -131,12 +131,12 @@ func recordWorkspaceGraphActivities(app core.App, page *core.Record, version sto
 	// An empty update — no items, no deletions — changed nothing: a page
 	// made a full-page database alone.
 	if !changed && len(update) > 0 && !bytes.Equal(update, []byte{0, 0}) {
-		name, err := workspaceActivityPageName(app, page)
+		name, mentions, err := workspaceActivityPageName(app, page)
 		if err != nil {
 			return err
 		}
 		return recordWorkspaceActivityOfVersion(app, page, version.ActorID, origin, "page", page.Id, "edit",
-			workspaceActivityMetadata{OperationJobID: jobID, Name: name, LocationID: page.GetString("parent_id")},
+			workspaceActivityMetadata{OperationJobID: jobID, Name: name, Mentions: mentions, LocationID: page.GetString("parent_id")},
 			version.CreatedAt, version.VersionCursor)
 	}
 	return nil

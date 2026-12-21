@@ -672,6 +672,8 @@
     "currentPasswordNext": "Si vous l’avez oublié, déconnectez-vous et réinitialisez-le depuis la page de connexion.",
     "code": "Le code est incorrect ou a déjà été utilisé.",
     "codeNext": "Saisissez le code actuellement affiché par votre application d’authentification.",
+    "twoStepUnreadable": "Ce serveur ne peut pas vérifier les codes de validation en deux étapes pour le moment : sa clé de paramètres est absente ou n’est pas celle qui a servi à enregistrer ces codes.",
+    "twoStepUnreadableNext": "Connectez-vous avec un code de secours ou prévenez l’administrateur du serveur — la commande leafen lost-settings-key sur le serveur indique quoi faire.",
     "recoveryCode": "Le code de secours est incorrect ou a déjà été utilisé.",
     "recoveryCodeNext": "Saisissez un code de secours que vous n’avez pas encore utilisé.",
     "accountDeactivated": "Ce compte a été désactivé par l’administrateur·rice du serveur.",
@@ -972,6 +974,8 @@
     "useAnotherOptionName": "Utilisez un autre nom ou choisissez l’option qui existe déjà.",
     "optionsInUseLeftOut": "Cette modification exclut des options utilisées par des pages.",
     "keepOptionsOrDeleteOneByOne": "Conservez ces options ou supprimez-les une par une depuis le menu de chaque option.",
-    "optionsRefusedUntilKeptOrDeleted": "Une nouvelle tentative telle quelle est refusée pour le même motif."
+    "optionsRefusedUntilKeptOrDeleted": "Une nouvelle tentative telle quelle est refusée pour le même motif.",
+    "providerEmailUnverified": "Le fournisseur de connexion n’indique pas que cette adresse e-mail est vérifiée.",
+    "providerEmailUnverifiedNext": "Demandez à votre administrateur que le fournisseur l’envoie comme vérifiée, ou qu’il vous ajoute via l’annuaire de l’entreprise."
   }
 }

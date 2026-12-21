@@ -4,21 +4,15 @@
 // version asked for after another comes as its difference from that one
 // (differences.ts), which the drive knows without reading either.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type { Approval, ApprovalList } from "./approvalsWire.generated";
 import { differenceType, joined } from "./differences";
 import { t } from "./i18n";
 import { refusalOf } from "./refusals";
+import type { Revision, RevisionChange, RevisionList } from "./revisionsWire.generated";
 import { answerOf, type Content } from "./wopi";
 
-export type Version = {
-  id: string;
-  modifiedTime: string;
-  keepForever?: boolean;
-  /** The name a person gave it. */
-  name?: string;
-  /** How an editor made it: saved by the person, by itself, or restored; none for one uploaded. */
-  saveKind?: "saved" | "autosaved" | "restored";
-  lastModifyingUser?: { displayName?: string; emailAddress?: string; me?: boolean };
-};
+/** A version, with the fields the history asks for of it: its name, and how an editor made it. */
+export type Version = Pick<Revision, "id" | "modifiedTime"> & Partial<Pick<Revision, "keepForever" | "name" | "saveKind" | "lastModifyingUser">>;
 
 const at = (fileId: string) => `/drive/v3/files/${encodeURIComponent(fileId)}/revisions`;
 
@@ -29,7 +23,7 @@ export async function allVersions(fileId: string): Promise<Version[]> {
   for (;;) {
     const response = await fetchSignedIn(`${at(fileId)}?${query}`);
     if (!response.ok) throw await refusalOf(response);
-    const page = (await response.json()) as { revisions: Version[]; nextPageToken?: string };
+    const page = (await response.json()) as Pick<RevisionList, "nextPageToken"> & { revisions: Version[] };
     all.push(...page.revisions);
     if (!page.nextPageToken) return all;
     query.set("pageToken", page.nextPageToken);
@@ -39,7 +33,7 @@ export async function allVersions(fileId: string): Promise<Version[]> {
 /** Gives a version a name, or with "" takes it away. */
 export async function nameVersion(fileId: string, id: string, name: string): Promise<void> {
   await answerOf(await fetchSignedIn(`${at(fileId)}/${encodeURIComponent(id)}`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }),
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name } satisfies RevisionChange),
   }));
 }
 
@@ -49,12 +43,12 @@ export async function nameVersion(fileId: string, id: string, name: string): Pro
  */
 export async function approvedVersions(fileId: string, oldestFirst: Version[]): Promise<Set<string>> {
   // All of them, page after page: a file's approvals are few, and one left out would leave its versions out.
-  const items: { createTime: string; approvedRevisionId?: string }[] = [];
+  const items: Pick<Approval, "createTime" | "approvedRevisionId">[] = [];
   for (let token = ""; ;) {
     const asked = new URLSearchParams({ pageSize: "100", fields: "nextPageToken,items(createTime,approvedRevisionId)", ...(token ? { pageToken: token } : {}) });
     const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}/approvals?${asked}`);
     if (!response.ok) throw await refusalOf(response);
-    const page = (await response.json()) as { items?: typeof items; nextPageToken?: string };
+    const page = (await response.json()) as Partial<Omit<ApprovalList, "items">> & { items?: typeof items };
     items.push(...(page.items ?? []));
     if (!page.nextPageToken || page.nextPageToken === token) break;
     token = page.nextPageToken;

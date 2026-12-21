@@ -1,0 +1,48 @@
+{
+  "tabs": "Kartice",
+  "home": "Početna",
+  "newTab": "Nova kartica",
+  "allTabs": "Sve kartice",
+  "find": "Pronađi karticu",
+  "noneFound": "Nema podudarnih kartica",
+  "pin": "Prikvači",
+  "unpin": "Otkvači",
+  "duplicate": "Dupliciraj",
+  "openOnWeb": "Otvori na webu",
+  "close": "Zatvori",
+  "closeOthers": "Zatvori ostale kartice",
+  "reopen": "Ponovno otvori zatvorenu karticu",
+  "closeName": "Zatvori {{name}}",
+  "menuOf": "Izbornik kartice {{name}}",
+  "pinnedName": "{{name}}, prikvačeno",
+  "saving": "Spremanje",
+  "unread_one": "{{count}} nepročitano",
+  "unread_few": "{{count}} nepročitana",
+  "unread_other": "{{count}} nepročitanih",
+  "offline": "Izvan mreže · Ono što ste napisali nalazi se na ovom računalu.",
+  "failed": "Nije moguće povezati se s poslužiteljem",
+  "again": "Pokušajte ponovno",
+  "asks": {
+    "keep": "Ostavite otvoreno",
+    "call": {
+      "title": "U pozivu ste",
+      "detail": "Zatvaranjem kartice poziv završava.",
+      "close": "Završite i zatvorite"
+    },
+    "upload": {
+      "title": "Datoteke se još učitavaju",
+      "detail": "Ostatak se neće učitati.",
+      "close": "Zaustavite i zatvorite"
+    },
+    "unsaved": {
+      "title": "Nešto ovdje nije spremljeno",
+      "detail": "Izgubit će se ako zatvorite karticu.",
+      "close": "Odbacite i zatvorite"
+    },
+    "ending": {
+      "title": "Nešto ovdje nije spremljeno",
+      "detail": "Izgubit će se ako izađete iz aplikacije.",
+      "close": "Odbacite i izađite"
+    }
+  }
+}

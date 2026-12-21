@@ -85,6 +85,12 @@ type Service struct {
 	// beside its people takes them up there and tells those who see them
 	// (service_account_changes.go).
 	AccountChanged func(ctx context.Context, userID string)
+	// SignInsEnded, when set, is told the people one of whose sign-ins ended —
+	// logged out, or every way in ended as someone else blocked the account —
+	// once saved: a service that keeps connections open asks again at once
+	// whether each of theirs still holds (account.Checks.SessionAlive),
+	// rather than at its next look (sign_ins_ended_tell.go).
+	SignInsEnded func(userIDs []string)
 	// Invitations is what the service is asked and told about the
 	// invitations it makes links for (account.Checks.InviteAddress,
 	// service_invitations.go); one that makes none leaves it empty.
@@ -149,6 +155,16 @@ type Service struct {
 	// reads: the server answering only its own pages (the desktop app's)
 	// answers such a frame there and nowhere else (frame_routes.go).
 	FrameRoutes []string
+	// BuildFiles, when set, is the folder its screens' build is answered
+	// from, under its prefix — assets/ and the build's own files beside it
+	// there: the request limits don't count them, as they don't the pages'
+	// (request_limit_crowds.go).
+	BuildFiles string
+	// Guest, when set, names the guest a request to its guests' routes comes
+	// from, by a session that stands, "" for none and at any other route: the
+	// request limits count such a request as that guest's, as they count a
+	// person's (request_limit_crowds.go).
+	Guest func(request *http.Request) string
 	// Methods are the methods its routes take besides serviceMethods, such
 	// as WebDAV's PROPFIND, PROPPATCH, MKCOL, COPY, MOVE, LOCK and UNLOCK; a
 	// service that takes any also answers an OPTIONS that is no browser's
@@ -212,6 +228,10 @@ type Service struct {
 	// every one, for an organization's owner or IT admin, who turns one off
 	// in its pages whether they use it or not (organization_platform_apps.go).
 	PagesApps func(ctx context.Context, userID string, all bool) []ServicePagesApp
+	// StartApps, when set, are the apps the service installs that a person
+	// may open, each a place of its own on their start screen, the first
+	// installed first, named in their language (account_start_screen.go).
+	StartApps func(ctx context.Context, userID string) []ServiceStartApp
 	// Shutdown, when set, is the service's part of the server's stop, called
 	// once the server takes no more requests and before its listener closes
 	// (service_shutdown.go): its requests under way end and what it keeps
@@ -255,6 +275,14 @@ type ServicePagesApp struct {
 	ID, Slug, Name, Icon string
 }
 
+// ServiceStartApp is an app a service installs, on a person's start screen:
+// the id the screen knows it by ("app:" and its slug), its name, and how many
+// of its notices wait unread for them.
+type ServiceStartApp struct {
+	ID, Name string
+	Unread   int
+}
+
 // services are the mounted services on at this start (service_switches.go).
 var services []Service
 
@@ -296,6 +324,7 @@ func RegisterService(service Service) {
 	checkServiceBugReport(service)
 	checkServiceAppPasswordPaths(service)
 	checkServiceFrameRoutes(service)
+	checkServiceBuildFiles(service)
 	checkServiceTakeover(service)
 	checkServiceFileOpeners(service)
 	service.Names = serviceNamesFilled(service)

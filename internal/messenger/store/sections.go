@@ -95,8 +95,8 @@ func (w *Writer) CreateSection(user int64, org, name, emoji, sort string, at tim
 	return id, err
 }
 
-// BuiltInSection is a person's row for a built-in section (channels or
-// direct_messages), made when first needed to keep how it sorts, filters
+// BuiltInSection is a person's row for a built-in section (stars, channels,
+// direct_messages or recent_apps), made when first needed to keep how it sorts, filters
 // and folds.
 func (w *Writer) BuiltInSection(user int64, org, kind string, at time.Time) (string, error) {
 	var id string

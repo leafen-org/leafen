@@ -13,6 +13,7 @@
 // by Back takes it back under the same name before anything is saved, or,
 // someone else holding the file now, is told lost and reads it.
 import { loadSession } from "@leafen/shared-web/authSessionStore";
+import { tellTab } from "@leafen/shared-web/tabState";
 import { lockGone, lockKept } from "./lockName";
 import { Refusal } from "./refusals";
 import { host, LockedElsewhere, NotOpened, openForEditing, type Opened } from "./wopi";
@@ -59,6 +60,8 @@ export function holdFile(fileId: string, opened: Opened, first: File, lock: stri
   let file = first;
   let ticket = opened;
   let stopped = false;
+  // Edited in one tab at a time: the Leafen app's window offers no second one.
+  tellTab({ single: true });
   const person = loadSession()?.user.id;
   let out = false;
   let asked: Promise<boolean> | null = null;
@@ -167,7 +170,7 @@ export function holdFile(fileId: string, opened: Opened, first: File, lock: stri
     const ttl = ticket.accessTokenTtl;
     if (!ttl) return;
     tokenTimer = window.setTimeout(async () => {
-      const fresh = await openForEditing(fileId).catch(() => null);
+      const fresh = loadSession()?.user.id === person ? await openForEditing(fileId).catch(() => null) : null;
       if (fresh && !stopped) {
         ticket = fresh;
         file = host(fresh);
@@ -200,6 +203,7 @@ export function holdFile(fileId: string, opened: Opened, first: File, lock: stri
     async stop(release) {
       if (stopped) return;
       stopped = true;
+      tellTab({ single: false });
       window.clearInterval(renewer);
       window.clearInterval(ticker);
       window.clearTimeout(tokenTimer);

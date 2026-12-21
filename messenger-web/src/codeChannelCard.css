@@ -1,0 +1,79 @@
+/* A code channel's line and card under the message it was made from, as
+   Slack's: the line 13 and dim, the card 600 wide (less on a narrow pane),
+   its corners 8, an icon on the theme's deep ground, the name bold, "코드
+   채널" under it, and a foot under a line with who is in it and how many
+   messages. Colors only by the palette's names (palettes.css). */
+.m-code-origin {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-block-start: 4px;
+}
+.m-code-origin-line {
+  color: var(--m-text-dim);
+  font-size: 13px;
+  line-height: 16px;
+}
+.m-code-card {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, 100%);
+  border: 1px solid var(--m-row-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+  text-align: start;
+}
+.m-code-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px 14px;
+}
+.m-code-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--m-theme-deep);
+  color: var(--m-accent-page);
+}
+.m-code-card-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-code-card-words > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-code-card-words > small,
+.m-code-card-foot {
+  color: var(--m-icon);
+  font-size: 13px;
+  line-height: 20px;
+}
+.m-code-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--m-row-line);
+}
+.m-code-card-people {
+  display: inline-flex;
+}
+.m-code-card-people > * + * {
+  margin-inline-start: -4px;
+}
+.m-code-card:hover {
+  background: var(--m-hover-faint);
+}

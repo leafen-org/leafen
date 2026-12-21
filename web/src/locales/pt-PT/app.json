@@ -20,6 +20,8 @@
     "moveToApplications": "O Leafen {{version}} já saiu. O Leafen aberto a partir da imagem de disco ou da transferência não se consegue atualizar sozinho: mova-o para Aplicações e abra-o novamente.",
     "insideZip": "O Leafen {{version}} já saiu. O Leafen aberto a partir do interior do ficheiro zip não consegue atualizar-se sozinho: extraia o zip e abra o Leafen a partir da pasta extraída.",
     "folderLocked": "O Leafen {{version}} já saiu. Este utilizador não pode alterar a pasta onde o Leafen está, por isso transfira a nova versão e substitua-o.",
+    "byHand": "O Leafen {{version}} já está disponível. Descarregue-o na página de transferência e instale-o.",
+    "byHandSecurity": "A atualização de segurança do Leafen {{version}} já está disponível. Descarregue-a na página de transferência e instale-a.",
     "update": "Atualizar",
     "serverNewer": "Este servidor executa o Leafen {{version}}. Atualize a aplicação para acompanhar as novas funcionalidades e links.",
     "serverNewerHere": "Este servidor executa o Leafen {{version}}, mais recente do que esta aplicação. Atualizar a aplicação pode abrir este endereço.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} é outro servidor Leafen. Introduza o novo endereço deste servidor.",
         "unproven": "{{host}} não mostrou que é este servidor, por isso este separador não enviou nada para aí. Verifique o endereço com um administrador.",
         "locked": "As alterações bloqueadas com a sua frase-passe neste dispositivo não podem ser levadas para {{host}}. Desbloqueie-as primeiro para as levar, ou carregue novamente para continuar sem elas.",
-        "services": "Os ficheiros alterados offline neste navegador ainda não estão no servidor. Ficam neste endereço e não podem ser levados para {{host}}. Carregue novamente para continuar sem eles.",
+        "services": "Algo que ficou no Messenger, Drive ou Office neste navegador ainda não está no servidor. Fica neste endereço e não pode ir consigo para {{host}}. Volte a premir para continuar sem isso.",
+        "servicesUnknown": "O armazenamento deste navegador não respondeu, por isso não foi possível verificar se algo que ficou aqui no Messenger, no Drive ou no Office ainda não está no servidor. Se houver algo assim, fica neste endereço e não pode ir para {{host}}. Prima novamente para continuar sem isso.",
         "unsent": "Algumas das alterações deste separador ainda não chegaram a {{host}}. Tente novamente; até lá, ficam neste separador.",
         "failed": "Não foi possível abrir esta página em {{host}}. Tente novamente."
       }

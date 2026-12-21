@@ -129,7 +129,8 @@ function closeEditsWhenSuspended(): void {
  */
 async function openKeptSignIn(profile: string, setUp = true): Promise<void> {
   const credentials = await packagedCredentials();
-  let value = credentials ? await credentials.load(profile).catch(() => "") : "";
+  let read = true;
+  let value = credentials ? await credentials.load(profile).catch(() => { read = false; return ""; }) : "";
   let opened = value;
   if (!setUp && value && credentials) {
     const earlierFolder = value;
@@ -139,7 +140,7 @@ async function openKeptSignIn(profile: string, setUp = true): Promise<void> {
   }
   const kept = sessionFromStored(opened);
   const earlier = kept || !setUp ? null : loadSession();
-  keepSessionsInMemory({ initial: kept ?? earlier, profile: credentials ? profile : undefined, kept: value });
+  keepSessionsInMemory({ initial: kept ?? earlier, profile: credentials ? profile : undefined, kept: read ? value : undefined });
   if (earlier && credentials) void keepSessionInApp().catch(() => undefined);
 }
 

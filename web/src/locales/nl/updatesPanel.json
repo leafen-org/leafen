@@ -171,6 +171,8 @@
     "acknowledge": "Bevestigen",
     "deadlineAcknowledged": "Bevestigd",
     "acknowledgeFailed": "Kan niet bevestigen. Probeer het opnieuw.",
+    "appCallsLost_one": "{{count}} aanroep nooit uitgevoerd",
+    "appCallsLost_other": "{{count}} aanroepen nooit uitgevoerd",
     "addressFixes": "Je blijft ingelogd. Werk bij naar het nieuwe adres: {{list}}",
     "quickAddressCut": "Verbroken: apparaten en telefoons die op het oude adres zijn ingelogd, uitnodigingen en paginalinks die ermee zijn verzonden, en externe agents. Stuur mensen het nieuwe adres, en een apparaatcode uit Server → Gebruikers naar wie geen wachtwoord hebben; agents maken opnieuw verbinding. Een vast adres dat je kiest in Server → Toegang van buiten blijft gelijk na herstarts.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Voor inloggen met <page>{{title}}</page> moet de nieuwe omleidings-URI van de server bij de provider worden toegevoegd: tot die tijd verlopen logins via het oude adres",
       "appRevoked": "<page>{{title}}</page> is door de catalogus ingetrokken en gestopt",
       "appStopped": "<page>{{title}}</page> bleef het budget overschrijden en is gestopt",
+      "appCallsLost": "<page>{{title}}</page> is een week stopgezet, waardoor de webhook-aanroepen die het had ontvangen nooit zijn uitgevoerd en zijn gewist",
       "appNotice": "<page>{{title}}</page> heeft je een kennisgeving gestuurd",
       "system": "<page>{{title}}</page>",
       "appRequest": "Iemand heeft de app <page>{{title}}</page> aangevraagd",

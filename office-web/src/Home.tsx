@@ -15,13 +15,14 @@ import { AccountMenu } from "./AccountMenu";
 import { hangulOffered, blankFile, kindPage, newFrom, offerHangul, removeFromView, rename, trash, uploadFile, type OfficeFile, type Order, type Owner } from "./api";
 import { engineBase } from "./engine";
 import { hangulBase } from "./hangul";
-import { t, type MessageKey } from "./i18n";
+import { spokenBundle, t, type MessageKey } from "./i18n";
 import { editorAddress, homeAddress, homeKinds, homeOf, kindInfo, type HomeKind } from "./kinds";
 import { toastFor } from "./motion";
 import {
   AdminIcon, AppsIcon, ArrowLeftIcon, BulletListIcon, CaretDownIcon, CloseIcon, EditIcon, FolderOpenIcon, GridIcon, MenuIcon, MoreVerticalIcon, OnDeviceIcon, OpenInNewIcon, PeopleIcon, PlusIcon,
   HelpIcon, RobotIcon, SearchIcon, SettingsIcon, SortIcon, TrashIcon,
 } from "@leafen/shared-web/icons";
+import { RenameDialog, TrashDialog } from "./HomeDialogs";
 import { HomeSettings } from "./HomeSettings";
 import { useFollowedList } from "./homeFollow";
 import { ListEnd, usePages } from "./listPages";
@@ -118,6 +119,9 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   const [strip, setStrip] = useState(() => stored("templates", "1") === "1");
   const showStrip = (shown: boolean) => (setStrip(shown), keep("templates", shown ? "1" : "0"));
   const [renaming, setRenaming] = useState<OfficeFile | null>(null);
+  const [trashing, setTrashing] = useState<OfficeFile | null>(null);
+  // The button a file's menu opened from, which takes the keys back as the window its line opened goes.
+  const menuFrom = useRef<HTMLElement | null>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [failed, setFailed] = useState("");
   // The organization turned the drive off for the person: the home says so and offers nothing (Google's domainPolicy).
@@ -131,8 +135,10 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   const files = listed.items;
   // What changes elsewhere shows in the list within a moment, as the original's (homeFollow.ts).
   useFollowedList(session.user.id, info.mimeTypes, files, load);
+  // The tab's title in the words the screens are in: again once a newly chosen language's words have come.
+  const spoken = spokenBundle();
+  useEffect(() => void (document.title = `${t(info.title)} — ${t("app.name")}`), [info.title, spoken]);
   useEffect(() => {
-    document.title = `${t(info.title)} — ${t("app.name")}`;
     void (info.pack === "hwp" ? hangulBase() : engineBase()).then((base) => {
       setEditors(Boolean(base));
       if (base) readAhead(base, language, [info.engine ?? "hwp"]);
@@ -172,7 +178,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
   // A blank file made is marked as just made: left as it was made, it goes as the original's untitled files do.
   const started = (made: Promise<OfficeFile>, blank = false) => {
     going.start();
-    made.then((made) => going.go(blank ? madeNew(editorAddress(kind, made.id)) : editorAddress(kind, made.id)), (error: unknown) =>
+    made.then((made) => going.go(blank ? madeNew(editorAddress(kind, made.id), made.version) : editorAddress(kind, made.id)), (error: unknown) =>
       (going.stop(), setToast({ text: t("home.failed", { message: saidOf(error) }) })));
   };
   const start = () => started(newFrom(blankFile(info.blankExt), info.blankExt, info.blankType, t(info.untitled)), true);
@@ -180,26 +186,29 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
     startedFrom(kind, template.id);
     started(newFrom(template.file, info.blankExt, info.blankType, template.name));
   };
-  const fileMenu = (file: OfficeFile, under: DOMRect) =>
+  // Out of the person's lists — to the trash, or a file of someone else's out of their view alone.
+  const take = (file: OfficeFile) => {
+    const [out, said] = others(file) ? ([removeFromView, "home.removedFromView"] as const) : ([trash, "home.removed"] as const);
+    void out(file.id, true).then(() => {
+      load();
+      setToast({
+        text: t(said),
+        // Undone or not, the list shows where the file is; a refusal is told, as the removal's own is.
+        undo: () => void out(file.id, false).then(load, (error: unknown) => (load(), setToast({ text: t("home.failed", { message: saidOf(error) }) }))),
+      });
+    }, (error: unknown) => setToast({ text: t("home.failed", { message: saidOf(error) }) }));
+  };
+  const fileMenu = (file: OfficeFile, from: HTMLElement) => {
+    menuFrom.current = from;
     setMenu({
-      under, of: file.id,
+      under: from.getBoundingClientRect(), of: file.id,
       items: [
         { label: t("home.rename"), icon: <EditIcon size={24} />, disabled: file.capabilities?.canRename === false, why: t("home.offByOwner"), onSelect: () => setRenaming(file) },
         {
           // A file of someone else's goes out of the person's lists alone, as the original's Remove takes it.
           label: t("home.remove"), icon: <TrashIcon size={24} />,
           disabled: !others(file) && file.capabilities?.canTrash === false,
-          onSelect: () => {
-            const [take, said] = others(file) ? ([removeFromView, "home.removedFromView"] as const) : ([trash, "home.removed"] as const);
-            void take(file.id, true).then(() => {
-              load();
-              setToast({
-                text: t(said),
-                // Undone or not, the list shows where the file is; a refusal is told, as the removal's own is.
-                undo: () => void take(file.id, false).then(load, (error: unknown) => (load(), setToast({ text: t("home.failed", { message: saidOf(error) }) }))),
-              });
-            }, (error: unknown) => setToast({ text: t("home.failed", { message: saidOf(error) }) }));
-          },
+          onSelect: () => (others(file) ? take(file) : setTrashing(file)),
         },
         { label: t("home.newTab"), icon: <OpenInNewIcon size={24} />, onSelect: () => openNewTab(editorAddress(kind, file.id)) },
         {
@@ -208,6 +217,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
         },
       ],
     });
+  };
   const pick = (event: React.MouseEvent, items: MenuItem[]) => {
     setMenu({ items, under: event.currentTarget.getBoundingClientRect() });
   };
@@ -371,7 +381,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
                         {order === "viewedByMeTime desc" && file.viewedByMeTime && <span className="card-opened">{t("home.lastOpened")}</span>}
                         <span>{shownTime(timeOf(file, order), language)}</span>
                       </span>
-                      <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), fileMenu(file, event.currentTarget.getBoundingClientRect()))}>
+                      <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), fileMenu(file, event.currentTarget))}>
                         <MoreVerticalIcon />
                       </button>
                     </div>
@@ -385,7 +395,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
                     </span>
                     <span>{ownerOf(file)}</span>
                     <span>{shownTime(timeOf(file, order), language)}</span>
-                    <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), fileMenu(file, event.currentTarget.getBoundingClientRect()))}>
+                    <button className="round small" aria-label={t("home.more")} onClick={(event) => (event.stopPropagation(), fileMenu(file, event.currentTarget))}>
                       <MoreVerticalIcon />
                     </button>
                   </div>
@@ -412,7 +422,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
       {renaming && (
         <RenameDialog
           file={renaming}
-          onClose={() => setRenaming(null)}
+          onClose={() => (setRenaming(null), menuFrom.current?.focus())}
           onDone={(name) => {
             setRenaming(null);
             if (name === renaming.name) return;
@@ -424,6 +434,7 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
           }}
         />
       )}
+      {trashing && <TrashDialog file={trashing} onClose={() => (setTrashing(null), menuFrom.current?.focus())} onDone={() => (setTrashing(null), take(trashing))} />}
       {toast && (
         <div className="toast" role="status">
           {toast.text}
@@ -433,34 +444,6 @@ export function Home({ kind, session, language }: { kind: HomeKind; session: Ses
         </div>
       )}
       <GoingTo to={going.going} />
-    </div>
-  );
-}
-
-function RenameDialog({ file, onClose, onDone }: { file: OfficeFile; onClose: () => void; onDone: (name: string) => void }) {
-  const [name, setName] = useState(file.name);
-  return (
-    <div className="scrim" onClick={onClose}>
-      <form
-        className="dialog rename"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rename-title"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.key === "Escape" && onClose()}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.trim()) onDone(name.trim());
-        }}
-      >
-        <h2 id="rename-title">{t("home.rename")}</h2>
-        <p className="dialog-said">{t("home.renameSaid")}</p>
-        <input autoFocus aria-label={t("home.name")} value={name} onChange={(event) => setName(event.target.value)} onFocus={(event) => event.target.select()} />
-        <div className="dialog-buttons">
-          <button type="button" className="pill" onClick={onClose}>{t("home.cancel")}</button>
-          <button type="submit" className="pill primary">{t("home.ok")}</button>
-        </div>
-      </form>
     </div>
   );
 }

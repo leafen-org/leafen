@@ -5,13 +5,15 @@
 // tells of (useChannelRefresh). A read that fails puts nothing in place of
 // what was shown: it is read again in a while, the screen saying the server
 // can't be reached only while nothing has been read yet.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { callMethod } from "./api";
+import { keepChannelNames } from "./channelNames";
 import type { Counts, RawChannel } from "./raw";
 import type { Place } from "./sidebar";
+import type { TeamInfo } from "./teamWire.generated";
 import { useChannelRefresh } from "./useChannelRefresh";
-import { readWorkspace, type Gone } from "./workspace";
+import { readCounts, readWorkspace, type Gone } from "./workspace";
 
 // "start" is a server with no workspace yet, the reader the one who makes
 // it; "unmade" the same for anyone else, who waits for it, or a reader in
@@ -44,6 +46,8 @@ export function useWorkspace(o: {
   const [mentioned, setMentioned] = useState<Counts>({});
   const channelsRef = useRef(channels);
   channelsRef.current = channels;
+  // What messages call them by, however they came to change.
+  useLayoutEffect(() => keepChannelNames(channels), [channels]);
   const onRead = useRef(o.onRead);
   onRead.current = o.onRead;
 
@@ -61,7 +65,7 @@ export function useWorkspace(o: {
       else again();
       return;
     }
-    const info = team.team as { name?: string; id?: string; icon?: { image_132?: string }; enterprise_name?: string };
+    const info: Partial<TeamInfo> = team.team;
     setWorkspace(info.name ?? "");
     setIcon(info.icon?.image_132 ?? "");
     setTeamID(info.id ?? "");
@@ -84,6 +88,14 @@ export function useWorkspace(o: {
     setMentioned(read.calling);
     setPhase("ready");
     onRead.current(read.channels, info.id ?? "");
+  }, []);
+
+  /** What waits unread, read again alone. */
+  const recount = useCallback(async () => {
+    const read = await readCounts();
+    if (!read) return;
+    setUnread(read.waiting);
+    setMentioned(read.calling);
   }, []);
 
   // What the live line tells of a conversation or person changes that one
@@ -109,5 +121,5 @@ export function useWorkspace(o: {
     });
   }, []);
 
-  return { phase, setPhase, workspace, icon, ownDomain, teamID, org, places, channels, channelsRef, names, gone, unread, setUnread, mentioned, setMentioned, load, refresh, rename };
+  return { phase, setPhase, workspace, icon, ownDomain, teamID, org, places, channels, channelsRef, names, gone, unread, setUnread, mentioned, setMentioned, load, recount, refresh, rename };
 }

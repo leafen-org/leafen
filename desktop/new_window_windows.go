@@ -24,9 +24,7 @@ import (
 // page fills itself is WebView2's pop-up, and anything else opens nothing;
 // the app's page taken to an address outside the app opens that by the rule
 // instead and stays, as a pressed link does in the Mac app
-// (new_window_darwin.m). The app's window on a visit to a service goes by
-// the visit's rule first (service_visit.go), and the visit follows its page
-// as each one starts loading.
+// (new_window_darwin.m).
 func routeNewWindows(window *application.WebviewWindow) {
 	handler := &newWindowHandler{window: window}
 	handler.newWindow = webViewAnswer{methods: &newWindowAnswerMethods, iid: &iidNewWindowRequestHandler, handler: handler}
@@ -138,6 +136,9 @@ func (handler *newWindowHandler) listen() {
 		return
 	}
 	add(coreWebView2AddNavigationStarting, &handler.navigation)
+	// What its pages ask to use — a server's sign-in it went to too — the app
+	// answers by their address (page_asks_windows.go), after Wails.
+	hearPageAsks(webView)
 	if handler.window == links.appWindow() {
 		if add(coreWebView2AddContentLoading, &handler.loading) {
 			appWindowPages.followed.Store(true)
@@ -176,42 +177,24 @@ func newWindowRequested(answer *webViewAnswer, _, args *comObject) uintptr {
 	return 0
 }
 
-// navigationStarting answers the page going elsewhere. The app's window on
-// a visit to a service goes by the visit's rule first, its redirects too (a
-// service's sign-in ended sends it to the server's): the page goes on, or
-// the app takes it elsewhere (visitGoes). Else the app's page taken to an
-// address outside the app — by a pressed link without a target, a frame's
-// link to the top, or the page's own going there — and a visit's page taken
-// there by a press, as a pressed link is, open that by the rule and the page
-// stays, the window kept. A redirect, a page already outside the app (a
-// sign-in the server sent it to) and the window going back or forward to the
-// last visit go on, as does going anywhere else.
+// navigationStarting answers the page going elsewhere: the app's page taken to
+// an address outside the app — by a pressed link without a target, a frame's
+// link to the top, or the page's own going there — opens that by the rule and
+// the page stays, the window kept. A redirect and a page already outside the
+// app (a sign-in the server sent it to) go on, as does going anywhere else.
 func navigationStarting(answer *webViewAnswer, sender, args *comObject) uintptr {
 	address, ok := argsAddress(args, navigationArgsGetURI)
 	if !ok {
 		return 0
 	}
-	var redirected, pressed int32
+	var redirected int32
 	args.call(navigationArgsGetIsRedirected, uintptr(unsafe.Pointer(&redirected)))
-	args.call(navigationArgsGetIsUserInitiated, uintptr(unsafe.Pointer(&pressed)))
 	window := answer.handler.window
-	visiting := window == links.appWindow() && visit.visiting()
-	if visiting {
-		switch visitGoes(window, address, pressed != 0, false) {
-		case visitGoesOn:
-			return 0
-		case visitStops:
-			args.call(navigationArgsPutCancel, 1)
-			return 0
-		}
-	}
 	if redirected != 0 {
 		return 0
 	}
-	// On a visit its server's services went on above (visitGoes), so the
-	// app's rule for its page going elsewhere holds as it is.
 	source, ok := argsAddress(sender, coreWebView2GetSource)
-	if !ok || !(appAddress(source) || (visiting && pressed != 0)) || !pageLeavesApp(address) {
+	if !ok || !appAddress(source) || !pageLeavesApp(address) {
 		return 0
 	}
 	args.call(navigationArgsPutCancel, 1)
@@ -229,23 +212,18 @@ var appWindowPages struct {
 }
 
 // contentLoading follows the app's window's page as it starts loading, before
-// any of its scripts run: it is counted (appWindowPages), the title bar waits
-// for the page to say what it shows (serviceBarKeptThrough), and a visit goes
-// on, or ends back on the window's own page (service_visit.go committed).
-// Only a page the window goes into starts loading: a navigation stopped
+// any of its scripts run: it is counted (appWindowPages) and the title bar
+// waits for the page to say what it shows (serviceBarKeptThrough). Only a page the window goes into starts loading: a navigation stopped
 // before it — one the app opened in the browser instead (navigationStarting)
 // — leaves the page and its title bar as they were, though WebView2 tells of
 // it as completed too.
-func contentLoading(answer *webViewAnswer, sender, _ *comObject) uintptr {
+func contentLoading(answer *webViewAnswer, _, _ *comObject) uintptr {
 	window := answer.handler.window
 	if window != links.appWindow() {
 		return 0
 	}
 	appWindowPages.entered.Add(1)
 	serviceBar.pageLoads(window)
-	if address, ok := argsAddress(sender, coreWebView2GetSource); ok {
-		visit.committed(window, address)
-	}
 	return 0
 }
 

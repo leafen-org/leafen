@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} 已推出。从磁盘映像或下载位置打开的 Leafen 无法自行更新：请将它移到“应用程序”文件夹，然后重新打开。",
     "insideZip": "Leafen {{version}} 已发布。从 zip 内打开的 Leafen 无法自行更新：请解压缩 zip，然后从解压后的文件夹中打开 Leafen。",
     "folderLocked": "Leafen {{version}} 已推出。此用户无法更改 Leafen 所在的文件夹，因此请下载新版本并替换它。",
+    "byHand": "Leafen {{version}} 已发布。请前往下载页面获取并安装。",
+    "byHandSecurity": "安全更新 Leafen {{version}} 已发布。请前往下载页面获取并安装。",
     "update": "更新",
     "serverNewer": "此服务器运行 Leafen {{version}}。请更新应用，以用上它的新功能和链接。",
     "serverNewerHere": "此服务器运行 Leafen {{version}}，比此应用更新。更新应用后可能会打开此地址。",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} 是另一个 Leafen 服务器。请输入此服务器的新地址。",
         "unproven": "{{host}} 未表明自己是此服务器，因此此选项卡没有向那里发送任何内容。请与管理员核对地址。",
         "locked": "在这台设备上用你的口令锁定的更改无法一起带到 {{host}}。请先解锁以带上它们，或再次按下按钮以不带它们继续。",
-        "services": "在此浏览器中离线更改的文件尚未上传到服务器。它们会留在这个地址，无法一起带到 {{host}}。再次按下按钮即可不带它们继续。",
+        "services": "此浏览器中留在 Messenger、Drive 或 Office 里的内容尚未保存到服务器。这些内容会留在当前地址，无法随你前往 {{host}}。再按一次即可不带这些内容继续。",
+        "servicesUnknown": "此浏览器的存储空间没有响应，因此无法检查在信使、网盘或 Office 中留在此处的任何内容是否尚未保存到服务器。这类内容会留在这个地址，无法随你一起前往 {{host}}。再按一次即可不带它们继续。",
         "unsent": "此选项卡中的部分更改尚未发送到 {{host}}。请再试一次；在此之前，这些更改会留在此选项卡中。",
         "failed": "无法在 {{host}} 上打开此页面。请再试一次。"
       }

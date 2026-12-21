@@ -3,9 +3,11 @@ package messenger
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
+	"leafen.org/leafen/internal/messenger/appdoc"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/richtext"
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -18,13 +20,14 @@ func (w *web) registerBots(api *slackapi.API) {
 	api.Handle("users.conversations", reading(w.usersConversations))
 	api.Handle("users.lookupByEmail", reading(w.usersLookupByEmail))
 	api.Handle("users.identity", reading(w.usersIdentity))
-	api.Handle("reactions.get", reading(w.reactionsGet))
-	api.Handle("reactions.list", reading(w.reactionsList))
+	api.Handle(reactionsGetMethod, reading(w.reactionsGet))
+	api.Handle(reactionsListMethod, reading(w.reactionsList))
 	api.Handle(conversationsCloseMethod, changing(w.conversationsClose))
-	api.Handle("bookmarks.add", changing(w.bookmarksAdd))
-	api.Handle("bookmarks.edit", changing(w.bookmarksEdit))
-	api.Handle("bookmarks.remove", changing(w.bookmarksRemove))
-	api.Handle("bookmarks.list", reading(w.bookmarksList))
+	api.Handle(bookmarksAddMethod, changing(w.bookmarksAdd))
+	api.Handle(bookmarksEditMethod, changing(w.bookmarksEdit))
+	api.Handle(bookmarksRemoveMethod, changing(w.bookmarksRemove))
+	api.Handle(bookmarksListMethod, reading(w.bookmarksList))
+	w.registerFolders(api)
 }
 
 // who adds to auth.test the workspace a call is in and, for an app's token,
@@ -40,7 +43,7 @@ func (w *web) who(ctx context.Context, call *slackapi.Call) (slackapi.Result, er
 	}
 	who := slackapi.Result{"team": me.workspace.Name, "team_id": me.workspace.ID, "user_id": me.user.ID}
 	if me.app != "" {
-		who["app_id"], who["enterprise_id"] = me.app, me.workspace.Org
+		who["app_id"], who["enterprise_id"], who["is_enterprise_install"] = me.app, me.workspace.Org, me.installation.ID != "" && me.installation.Workspace == ""
 		people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{me.user.PK})
 		if err != nil {
 			return nil, err
@@ -53,8 +56,13 @@ func (w *web) who(ctx context.Context, call *slackapi.Call) (slackapi.Result, er
 	return who, nil
 }
 
-// handleOf is the short name Slack's answers call a person or a bot by.
+// handleOf is the short name Slack's answers call a person or a bot by: an
+// app's bot by the username its display name makes (appdoc.Username), as
+// Slack's App Home shows it ("Default Name").
 func handleOf(person store.Person) string {
+	if person.Kind == "bot" && person.App != "" {
+		return appdoc.Username(person.Name())
+	}
 	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(person.Name())), " ", "_")
 }
 
@@ -64,8 +72,12 @@ func (w *web) botsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		return nil, err
 	}
 	id := arg(call, "bot")
+	// With no bot named, an app's bot is told of itself, and anyone else of
+	// none, as Slack's: the call goes well and says no bot.
 	if id == "" {
-		id = me.bot
+		if id = me.bot; id == "" {
+			return slackapi.Result{}, nil
+		}
 	}
 	installation, err := me.data.InstallationOfBot(ctx, id)
 	if err != nil || installation.Org != me.workspace.Org {
@@ -81,53 +93,7 @@ func (w *web) botsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 		return nil, err
 	}
 	return slackapi.Result{"bot": map[string]any{"id": installation.Bot, "deleted": err != nil, "name": bot.RealName, "updated": installation.InstalledAt,
-		"app_id": installation.App, "user_id": bot.ID, "icons": botProfile(installation.Bot, bot)["icons"]}}, nil
-}
-
-// usersConversations are the conversations someone is in — the caller, or
-// another, as far as the caller sees them.
-func (w *web) usersConversations(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	whose := me.user.PK
-	if id := arg(call, "user"); id != "" && id != me.user.ID {
-		person, err := me.data.PersonByID(ctx, me.workspace, id)
-		if err != nil || !person.Here() {
-			return nil, errors.Join(found(err, "user_not_found"), slackapi.Refuse("user_not_found"))
-		}
-		// One a guest doesn't see is no one to them (guests_people.go).
-		if seen, err := seesPerson(ctx, me, person.PK); err != nil {
-			return nil, err
-		} else if !seen {
-			return nil, slackapi.Refuse("user_not_found")
-		}
-		whose = person.PK
-	}
-	if arg(call, "types") == "" {
-		call.Args["types"] = "public_channel"
-	}
-	answer, err := w.conversationsList(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	theirs := map[string]bool{}
-	list, err := me.data.Conversations(ctx, whose, me.workspace)
-	if err != nil {
-		return nil, err
-	}
-	for _, channel := range list {
-		theirs[channel.ID] = channel.IsMember
-	}
-	in := []conversationWire{}
-	for _, channel := range answer["channels"].([]conversationWire) {
-		if theirs[channel.ID] {
-			in = append(in, channel)
-		}
-	}
-	answer["channels"] = in
-	return answer, nil
+		"app_id": installation.App, "user_id": bot.ID, "icons": botIcons(bot)}}, nil
 }
 
 func (w *web) usersLookupByEmail(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -136,15 +102,13 @@ func (w *web) usersLookupByEmail(ctx context.Context, call *slackapi.Call) (slac
 		return nil, err
 	}
 	email := strings.ToLower(arg(call, "email"))
-	members, err := me.data.People(ctx, me.workspace)
+	found, err := me.data.PeopleByEmail(ctx, me.workspace, email)
 	if err != nil {
 		return nil, err
 	}
-	for _, person := range members {
-		if email != "" && strings.ToLower(person.Profile.Email) == email && !person.Deactivated {
-			call.Args["user"] = person.ID
-			return foundByEmail(w.usersInfo(ctx, call))
-		}
+	if len(found) > 0 {
+		call.Args["user"] = found[0].ID
+		return foundByEmail(w.usersInfo(ctx, call))
 	}
 	// One's own screen finds someone of a connected organization who lets it.
 	if call.Token == nil && strings.Contains(email, "@") {
@@ -199,7 +163,7 @@ func (w *web) reactionsGet(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"type": "message", "channel": channel.ID, "message": objects[0]}, nil
+	return slackapi.Answer(reactionsGetAnswer{Type: "message", Channel: channel.ID, Message: objects[0]}), nil
 }
 
 // reactionsList are the messages someone reacted to, the latest first.
@@ -234,7 +198,7 @@ func (w *web) reactionsList(ctx context.Context, call *slackapi.Call) (slackapi.
 		last := places[most-1]
 		next = keysetOf(last.At, strconv.FormatInt(last.Conversation, 10)+"|"+strconv.FormatInt(last.TS, 10))
 	}
-	items := []map[string]any{}
+	items := []reactedItemWire{}
 	for _, place := range places {
 		channel, err := me.data.ChannelByPK(ctx, me.user.PK, place.Conversation)
 		if err != nil {
@@ -251,9 +215,9 @@ func (w *web) reactionsList(ctx context.Context, call *slackapi.Call) (slackapi.
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, map[string]any{"type": "message", "channel": channel.ID, "message": objects[0]})
+		items = append(items, reactedItemWire{Type: "message", Channel: channel.ID, Message: objects[0]})
 	}
-	return slackapi.Result{"items": items, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Answer(reactionsListAnswer{Items: items, ResponseMetadata: conversationsCursorWire{NextCursor: next}}), nil
 }
 
 // readable says whether a caller reads a conversation: one they are in, or
@@ -309,15 +273,26 @@ func (w *web) sayOpen(me caller, kind, id string, open bool) {
 	}
 }
 
-// bookmark is a channel's bookmark as Slack's methods answer it.
-func bookmarkObject(one store.Bookmark, channel store.Channel) map[string]any {
-	return map[string]any{"id": one.ID, "channel_id": channel.ID, "title": one.Title, "link": one.Link, "emoji": one.Emoji, "icon_url": nil, "type": one.Type, "entity_id": nil,
-		"date_created": one.CreatedAt, "date_updated": one.UpdatedAt, "rank": one.Position, "last_updated_by_user_id": one.UpdatedBy, "last_updated_by_team_id": "", "shortcut_id": nil, "app_id": nil}
+// bookmarkObject is a channel's bookmark as Slack's methods answer it.
+func bookmarkObject(one store.Bookmark, channel store.Channel) bookmarkWire {
+	return bookmarkWire{ID: one.ID, ChannelID: channel.ID, Title: one.Title, Link: one.Link, Emoji: one.Emoji, Type: one.Type, EntityID: entityOf(one), ParentID: one.Parent,
+		DateCreated: one.CreatedAt, DateUpdated: one.UpdatedAt, Rank: one.Position, LastUpdatedByUserID: one.UpdatedBy}
 }
 
-// bookmarked is the channel a call names, when its caller may change what
+// bookmarking is the conversation a call names, when its caller may change
+// its folders or what they hold so.
+func (w *web) bookmarking(ctx context.Context, call *slackapi.Call, what topChange) (caller, store.Channel, error) {
+	me, err := w.people.member(ctx, call)
+	if err != nil {
+		return me, store.Channel{}, err
+	}
+	channel, err := w.tabChannel(ctx, me, arg(call, "channel_id"), what)
+	return me, channel, err
+}
+
+// bookmarked is the conversation a call names, when its caller may read what
 // is at its top.
-func (w *web) bookmarked(ctx context.Context, call *slackapi.Call, change bool) (caller, store.Channel, error) {
+func (w *web) bookmarked(ctx context.Context, call *slackapi.Call) (caller, store.Channel, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
 		return me, store.Channel{}, err
@@ -326,38 +301,46 @@ func (w *web) bookmarked(ctx context.Context, call *slackapi.Call, change bool) 
 	if err != nil || !readable(me, channel) {
 		return me, channel, errors.Join(found(err, "channel_not_found"), slackapi.Refuse("channel_not_found"))
 	}
-	if change && !channel.IsMember {
-		return me, channel, slackapi.Refuse("not_in_channel")
-	}
-	if change && channel.Archived {
-		return me, channel, slackapi.Refuse("is_archived")
-	}
 	return me, channel, nil
 }
 
 func (w *web) bookmarksList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, channel, err := w.bookmarked(ctx, call, false)
+	me, channel, err := w.bookmarked(ctx, call)
 	if err != nil {
 		return nil, err
 	}
 	list, err := me.data.Bookmarks(ctx, channel.PK)
-	objects := []map[string]any{}
+	objects := []bookmarkWire{}
 	for _, one := range list {
-		objects = append(objects, bookmarkObject(one, channel))
+		if one.Type == store.BookmarkLink {
+			objects = append(objects, bookmarkObject(one, channel))
+		}
 	}
-	return slackapi.Result{"bookmarks": objects}, err
+	return slackapi.Answer(bookmarksListAnswer{Bookmarks: objects}), err
 }
 
 // mostBookmarks is how many a channel has, as Slack's.
 const mostBookmarks = 100
 
 func (w *web) bookmarksAdd(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, channel, err := w.bookmarked(ctx, call, true)
+	me, channel, err := w.bookmarking(ctx, call, tabInside)
 	if err != nil {
 		return nil, err
 	}
 	one := store.Bookmark{Title: arg(call, "title"), Link: arg(call, "link"), Emoji: arg(call, "emoji"), Type: "link", CreatedAt: w.now().Unix(), UpdatedAt: w.now().Unix(), UpdatedBy: me.user.ID}
+	var file store.File
+	gives := false
 	switch {
+	case arg(call, "type") == store.BookmarkFile && me.app == "" && me.bot == "":
+		// A person's own screen puts a file in a folder; it goes by its own name.
+		var access string
+		if file, access, err = w.fileHere(ctx, me, channel, arg(call, "entity_id")); err != nil {
+			return nil, err
+		}
+		if gives, err = w.givesAtTop(ctx, me, file, access); err != nil {
+			return nil, err
+		}
+		one.Type, one.Title, one.Link, one.Emoji, one.Entity = store.BookmarkFile, "", "", "", file.ID
 	case arg(call, "type") != "link":
 		return nil, slackapi.Refuse("invalid_bookmark_type")
 	case one.Title == "":
@@ -369,17 +352,36 @@ func (w *web) bookmarksAdd(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil {
 		return nil, err
 	}
-	if len(now) >= mostBookmarks {
+	if len(kept(now)) >= mostBookmarks {
 		return nil, slackapi.Refuse("too_many_bookmarks")
 	}
+	// The folder it goes in, by its ID.
+	if named := arg(call, "parent_id"); named != "" {
+		if _, err := folderOf(now, named); err != nil {
+			return nil, err
+		}
+	} else if !slices.ContainsFunc(now, func(one store.Bookmark) bool { return one.Type == store.BookmarkFolder }) {
+		// The first one makes the folder it goes in, and so a tab.
+		if _, err := w.tabChannel(ctx, me, channel.ID, tabRow); err != nil {
+			return nil, err
+		}
+	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		one, err = writer.AddBookmark(channel.PK, me.user.PK, one)
-		return err
+		if one.Parent, err = folderFor(writer, w, me, channel, arg(call, "parent_id")); err != nil {
+			return err
+		}
+		if one, err = writer.AddBookmark(channel.PK, me.user.PK, one); err != nil || !file.Given() || !gives {
+			return err
+		}
+		return writer.GrantFile(file.PK, store.FileGrant{Conversation: channel.PK, Access: "write"})
 	}); err != nil {
 		return nil, err
 	}
+	if file.Given() {
+		w.announceGiven(ctx, me, file)
+	}
 	w.bookmarksChanged(ctx, me, channel)
-	return slackapi.Result{"bookmark": bookmarkObject(one, channel)}, nil
+	return slackapi.Answer(bookmarkAnswer{Bookmark: bookmarkObject(one, channel)}), nil
 }
 
 func (w *web) bookmarkAt(ctx context.Context, me caller, channel store.Channel, call *slackapi.Call) (store.Bookmark, error) {
@@ -387,7 +389,7 @@ func (w *web) bookmarkAt(ctx context.Context, me caller, channel store.Channel, 
 	if err != nil {
 		return store.Bookmark{}, err
 	}
-	for _, one := range list {
+	for _, one := range kept(list) {
 		if one.ID == arg(call, "bookmark_id") {
 			return one, nil
 		}
@@ -396,7 +398,7 @@ func (w *web) bookmarkAt(ctx context.Context, me caller, channel store.Channel, 
 }
 
 func (w *web) bookmarksEdit(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, channel, err := w.bookmarked(ctx, call, true)
+	me, channel, err := w.bookmarking(ctx, call, tabInside)
 	if err != nil {
 		return nil, err
 	}
@@ -417,18 +419,20 @@ func (w *web) bookmarksEdit(ctx context.Context, call *slackapi.Call) (slackapi.
 		return nil, err
 	}
 	w.bookmarksChanged(ctx, me, channel)
-	return slackapi.Result{"bookmark": bookmarkObject(one, channel)}, nil
+	return slackapi.Answer(bookmarkAnswer{Bookmark: bookmarkObject(one, channel)}), nil
 }
 
-// bookmarksChanged has a channel's screens read its top anew.
+// bookmarksChanged has a channel's screens read its top anew, those of the
+// servers it is shared with too: they hear of its tabs.
 func (w *web) bookmarksChanged(ctx context.Context, me caller, channel store.Channel) {
 	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, realtime.Event{"type": "bookmarks_changed", "channel": channel.ID})
+		w.live.Send(accounts, realtime.Event(slackapi.Fields(bookmarksChangedEventWire{Type: bookmarksChangedEvent, Channel: channel.ID})))
 	}
+	w.announceTabs(ctx, me, channel)
 }
 
 func (w *web) bookmarksRemove(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, channel, err := w.bookmarked(ctx, call, true)
+	me, channel, err := w.bookmarking(ctx, call, tabInside)
 	if err != nil {
 		return nil, err
 	}

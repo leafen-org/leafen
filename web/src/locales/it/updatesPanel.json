@@ -181,6 +181,9 @@
     "acknowledge": "Conferma",
     "deadlineAcknowledged": "Confermato",
     "acknowledgeFailed": "Impossibile confermare. Riprova.",
+    "appCallsLost_one": "{{count}} chiamata mai eseguita",
+    "appCallsLost_many": "{{count}} chiamate mai eseguite",
+    "appCallsLost_other": "{{count}} chiamate mai eseguite",
     "addressFixes": "Resta connesso. Aggiorna al nuovo indirizzo: {{list}}",
     "quickAddressCut": "Tagliati fuori: i dispositivi e i telefoni che avevano effettuato l'accesso con il vecchio indirizzo, gli inviti e i link alle pagine inviati con quello, e gli agenti esterni. Invia alle persone il nuovo indirizzo e, a chi non ha una password, un codice dispositivo da Server → Utenti; gli agenti si riconnettono. Un indirizzo fisso scelto in Server → Accesso dall'esterno resta invariato anche dopo i riavvii.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "Per l'accesso con <page>{{title}}</page> occorre aggiungere il nuovo URI di reindirizzamento del server nel provider: fino ad allora, gli accessi passano dal vecchio indirizzo",
       "appRevoked": "<page>{{title}}</page> è stata revocata dal suo catalogo e interrotta",
       "appStopped": "<page>{{title}}</page> ha continuato a superare il budget ed è stata interrotta",
+      "appCallsLost": "<page>{{title}}</page> è stata fermata per una settimana, quindi le chiamate webhook che aveva ricevuto non sono state eseguite e sono state rimosse.",
       "appNotice": "<page>{{title}}</page> ti ha inviato un avviso",
       "system": "<page>{{title}}</page>",
       "appRequest": "Qualcuno ha richiesto l'app <page>{{title}}</page>",

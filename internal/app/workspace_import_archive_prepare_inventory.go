@@ -2,7 +2,6 @@ package app
 
 import (
 	"archive/zip"
-	"bufio"
 	"crypto/sha256"
 	"database/sql"
 	"encoding"
@@ -13,7 +12,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"unicode/utf8"
 )
 
 func validateWorkspaceImportArchiveFileEnvelope(
@@ -296,18 +294,33 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 	for state.EntityOffset < int64(entry.UncompressedSize64) &&
 		turnItems < workspaceImportMutationTurnItems && turnBytes < workspaceImportArchiveDirectBytes {
 		place := fmt.Sprintf("%s line %d", workspaceExportEntitiesPath, state.EntitySequence+1)
-		line, err := readWorkspaceImportArchiveLine(
+		// A text document's line is read as it comes, its state left in the
+		// bundle (workspace_import_archive_entity_lines.go); any other is read
+		// whole.
+		streamed, length, err := readWorkspaceImportArchiveYgoLine(
 			file, dataOffset, int64(entry.UncompressedSize64), state.EntityOffset,
-			workspaceImportArchiveDirectBytes,
 		)
 		if err != nil {
 			return workspaceImportAt(err, place)
 		}
-		if turnItems > 0 && turnBytes+int64(len(line)) > workspaceImportArchiveDirectBytes {
+		var line []byte
+		if streamed == nil {
+			line, err = readWorkspaceImportArchiveLine(
+				file, dataOffset, int64(entry.UncompressedSize64), state.EntityOffset,
+				workspaceImportArchiveLineBytes(),
+			)
+			if err != nil {
+				return workspaceImportAt(err, place)
+			}
+			length = int64(len(line))
+		}
+		if turnItems > 0 && turnBytes+length > workspaceImportArchiveDirectBytes {
 			break
 		}
 		entity := workspaceImportArchiveEntity{}
-		if json.Unmarshal(line[:len(line)-1], &entity) != nil || entity.Value == nil {
+		if streamed != nil {
+			entity = *streamed
+		} else if json.Unmarshal(line[:len(line)-1], &entity) != nil || entity.Value == nil {
 			return workspaceImportAt(workspaceImportInvalid("not an object with kind and value"), place)
 		}
 		if _, ok := state.EntityCounts[entity.Kind]; !ok {
@@ -323,14 +336,19 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 		); err != nil {
 			return workspaceImportAt(err, place)
 		}
-		if _, err := hasher.Write(line); err != nil {
+		if streamed != nil {
+			_, err = io.Copy(hasher, io.NewSectionReader(file, dataOffset+state.EntityOffset, length))
+		} else {
+			_, err = hasher.Write(line)
+		}
+		if err != nil {
 			return workspaceImportStorageErrorAt(err, "archive-entity-hash")
 		}
 		state.EntityCounts[entity.Kind]++
 		state.EntitySequence++
-		state.EntityOffset += int64(len(line))
+		state.EntityOffset += length
 		turnItems++
-		turnBytes += int64(len(line))
+		turnBytes += length
 	}
 	state.EntityHashState, err = marshalWorkspaceImportArchiveHash(hasher)
 	if err != nil {
@@ -405,31 +423,6 @@ func openWorkspaceImportArchiveStoredEntry(
 		return nil, 0, workspaceImportStorageErrorAt(err, "archive-entry-open")
 	}
 	return file, offset, nil
-}
-
-func readWorkspaceImportArchiveLine(
-	file *os.File,
-	dataOffset, entryBytes, logicalOffset, limit int64,
-) ([]byte, error) {
-	remaining := entryBytes - logicalOffset
-	if remaining <= 0 || limit < 2 {
-		return nil, workspaceImportInputError()
-	}
-	reader := bufio.NewReaderSize(
-		io.NewSectionReader(file, dataOffset+logicalOffset, min(remaining, limit+1)),
-		workspaceExportReaderWindowBytes,
-	)
-	line, err := reader.ReadBytes('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, workspaceImportInputError()
-	}
-	if int64(len(line)) > limit {
-		return nil, workspaceImportInvalid(fmt.Sprintf("the line is longer than %d bytes", limit))
-	}
-	if len(line) < 2 || line[len(line)-1] != '\n' || !utf8.Valid(line[:len(line)-1]) {
-		return nil, workspaceImportInvalid(workspaceImportArchiveLineShape)
-	}
-	return line, nil
 }
 
 func marshalWorkspaceImportArchiveHash(hasher interface{ Sum([]byte) []byte }) (string, error) {

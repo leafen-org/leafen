@@ -39,14 +39,9 @@ func loadTeamspaceAuthority(app core.App, principalID, workspaceID string) (team
 		Name string `db:"name"`
 	}{}
 	err = app.DB().NewQuery(`
-		SELECT [[group]].[[id]],[[group]].[[name]]
-		FROM {{leafen_workspace_permission_group_members}} [[member]]
-		JOIN {{leafen_workspace_permission_groups}} [[group]]
-			ON [[group]].[[id]]=[[member]].[[group_id]]
-		WHERE [[member]].[[user_id]]={:principalId}
-			AND [[group]].[[workspace_id]]={:workspaceId}
-			AND [[group]].[[deleted_at]] IS NULL
-		ORDER BY [[group]].[[id]]
+		SELECT [[group]].[[group_id]] AS [[id]],` + workspaceGroupNameSQL("{:workspaceId}", "[[group]].[[group_id]]") + ` AS [[name]]
+		FROM (` + workspaceGroupsOfSQL("{:workspaceId}", "{:principalId}") + `) [[group]]
+		ORDER BY 1
 	`).Bind(dbx.Params{"principalId": principalID, "workspaceId": workspaceID}).All(&rows)
 	if err != nil {
 		return teamspaceAuthority{}, err
@@ -106,15 +101,11 @@ func loadActorTeamspaceMembers(app core.App, authority teamspaceAuthority, teams
 			AND [[member]].[[teamspace_id]] IN (` + strings.Join(placeholders, ",") + `)
 		UNION ALL
 		SELECT ` + columns + `
-		FROM {{leafen_workspace_permission_group_members}} [[group_member]]
-		JOIN {{leafen_workspace_permission_groups}} [[group]]
-			ON [[group]].[[id]]=[[group_member]].[[group_id]]
-				AND [[group]].[[workspace_id]]={:workspaceId} AND [[group]].[[deleted_at]] IS NULL
-		JOIN {{leafen_teamspace_members}} [[member]]
-			ON [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[principal_type]]='group'
-				AND [[member]].[[principal_id]]=[[group]].[[id]] AND [[member]].[[deleted_at]]=0
-				AND [[member]].[[teamspace_id]] IN (` + strings.Join(placeholders, ",") + `)
-		WHERE [[group_member]].[[user_id]]={:principalId}
+		FROM {{leafen_teamspace_members}} [[member]]
+		WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[principal_type]]='group'
+			AND [[member]].[[principal_id]] IN (` + workspaceGroupsOfSQL("{:workspaceId}", "{:principalId}") + `)
+			AND [[member]].[[deleted_at]]=0
+			AND [[member]].[[teamspace_id]] IN (` + strings.Join(placeholders, ",") + `)
 	`).Bind(params).All(&rows)
 	return rows, err
 }

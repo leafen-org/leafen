@@ -81,8 +81,12 @@ func appAvailabilityFor(ctx context.Context, app core.App, userID, slug, appID, 
 	answer.Slug = install.Slug
 	answer.Name = appInstallName(app, install)
 	if install.Status == "revoked" {
-		answer.State = "revoked"
-		return answer, nil
+		if revoked, err := appPackageRevoked(app, install.PackageHash); err != nil {
+			return answer, err
+		} else if revoked {
+			answer.State = "revoked"
+			return answer, nil
+		}
 	}
 	if install.Status != "active" {
 		answer.State = "stopped"

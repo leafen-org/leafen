@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"strings"
 )
@@ -37,35 +36,27 @@ var importSources = map[string]string{
 const archivesMost = 500
 
 func (api *API) importRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+ImportPath+"imports", api.listImports)
-	handle("POST "+ImportPath+"imports", api.createImport)
-	handle("GET "+ImportPath+"imports/{importId}", api.getImport)
-	handle("DELETE "+ImportPath+"imports/{importId}", api.dismissImport)
-	handle("POST "+ImportPath+"imports/{importId}/stop", api.stopImport)
-	handle("POST "+ImportPath+"imports/{importId}/resume", api.resumeImport)
-	handle("GET "+ImportPath+"imports/{importId}/failures", api.importFailures)
-	handle("PUT "+ImportPath+"imports/{importId}/archives/{seq}", api.receiveArchive)
-	handle("POST "+ImportPath+"imports/{importId}/finish", api.finishImport)
-	handle("POST "+ImportPath+"imports/{importId}/door", api.newDoor)
-	handle("GET "+ImportPath+"imports/{importId}/check", api.checkImport)
-	handle("GET "+ImportPath+"imports/{importId}/shares", api.importShares)
-	handle("POST "+ImportPath+"imports/{importId}/shares", api.makeShares)
-	handle("GET "+ImportPath+"folders", api.importFolders)
-	handle("GET "+ImportPath+"guide", api.importGuide)
+	handle(importsListHTTPMethod+" "+importsListPath, api.listImports)
+	handle(importsCreateHTTPMethod+" "+importsCreatePath, api.createImport)
+	handle(importsGetHTTPMethod+" "+importsGetPath, api.getImport)
+	handle(importsDismissHTTPMethod+" "+importsDismissPath, api.dismissImport)
+	handle(importsStopHTTPMethod+" "+importsStopPath, api.stopImport)
+	handle(importsResumeHTTPMethod+" "+importsResumePath, api.resumeImport)
+	handle(importsFailuresHTTPMethod+" "+importsFailuresPath, api.importFailures)
+	handle(importsArchiveHTTPMethod+" "+importsArchivePath, api.receiveArchive)
+	handle(importsFinishHTTPMethod+" "+importsFinishPath, api.finishImport)
+	handle(importsDoorHTTPMethod+" "+importsDoorPath, api.newDoor)
+	handle(importsCheckHTTPMethod+" "+importsCheckPath, api.checkImport)
+	handle(importsSharesHTTPMethod+" "+importsSharesPath, api.importShares)
+	handle(importsShareHTTPMethod+" "+importsSharePath, api.makeShares)
+	handle(importsFoldersHTTPMethod+" "+importsFoldersPath, api.importFolders)
+	handle(importsGuideHTTPMethod+" "+importsGuidePath, api.importGuide)
 	api.migrationRoutes(handle)
 	api.doorRoutes()
 }
 
 // importArchiveInput is a ZIP an import is asked to take: one to be sent to
 // the import, by its name and size, or a file already in the drive.
-type importArchiveInput struct {
-	Name   string `json:"name"`
-	Size   int64  `json:"size"`
-	FileID string `json:"fileId"`
-	// Remove deletes the drive's ZIP once the import is done.
-	Remove bool `json:"remove"`
-}
-
 // importInput is an import as it is asked for: from where (source), the
 // ZIPs — or list, for what comes one by one by a list — and the folder it
 // goes in: parentId, in which it has a folder of its own, the one an earlier
@@ -73,13 +64,7 @@ type importArchiveInput struct {
 // folderId, an earlier import's folder wherever it is. door asks for an
 // address that takes it with no sign-in (import_door.go).
 type importInput struct {
-	Source    string               `json:"source"`
-	ParentID  string               `json:"parentId"`
-	FolderID  string               `json:"folderId"`
-	NewFolder bool                 `json:"newFolder"`
-	Archives  []importArchiveInput `json:"archives"`
-	List      bool                 `json:"list"`
-	Door      bool                 `json:"door"`
+	importCreateWire
 
 	// migration and line are the organization's move it is part of
 	// (data_migration.go), "" for a person's own.
@@ -103,7 +88,7 @@ func (api *API) createImport(response http.ResponseWriter, request *http.Request
 
 // startImport makes an import of a person's, answering its ID and what of it
 // is told this once (openDoor).
-func (api *API) startImport(ctx context.Context, person member, wanted importInput) (string, map[string]any, error) {
+func (api *API) startImport(ctx context.Context, person member, wanted importInput) (string, *importDoor, error) {
 	if _, known := importSources[wanted.Source]; !known {
 		return "", nil, invalid("Unknown source: " + wanted.Source + ". It is one of googleDrive, dropbox, oneDrive and sharePoint.")
 	}
@@ -141,9 +126,9 @@ func (api *API) startImport(ctx context.Context, person member, wanted importInp
 			return "", nil, err
 		}
 	}
-	more := map[string]any{}
+	var more *importDoor
 	if wanted.Door {
-		err = openDoor(ctx, tx, person, id, more)
+		more, err = openDoor(ctx, tx, person, id)
 	}
 	if err == nil {
 		err = importReceived(ctx, tx, id)
@@ -171,7 +156,7 @@ func findError(id string, err error) error {
 
 // addArchive keeps one of an import's ZIPs: an upload to come, or the bytes
 // a file of the drive has now.
-func (api *API) addArchive(ctx context.Context, q querier, person member, importID string, seq int, archive importArchiveInput) error {
+func (api *API) addArchive(ctx context.Context, q querier, person member, importID string, seq int, archive importArchiveInputWire) error {
 	if archive.FileID == "" {
 		if archive.Size <= 0 {
 			return invalid("Each archive needs its size in bytes.")
@@ -225,8 +210,8 @@ func (api *API) answerImport(response http.ResponseWriter, request *http.Request
 	api.answerImportWith(response, request, person, id, nil)
 }
 
-// answerImportWith answers an import with more beside what is kept of it.
-func (api *API) answerImportWith(response http.ResponseWriter, request *http.Request, person member, id string, more map[string]any) {
+// answerImportWith answers an import with its door, told this once, beside what is kept of it.
+func (api *API) answerImportWith(response http.ResponseWriter, request *http.Request, person member, id string, more *importDoor) {
 	one, err := api.importOf(request.Context(), api.store.DB(), person, id)
 	if err != nil {
 		writeFailure(response, err)
@@ -235,14 +220,16 @@ func (api *API) answerImportWith(response http.ResponseWriter, request *http.Req
 	resource, err := api.importResource(request.Context(), one)
 	if err == nil && one.door {
 		// Read for one import alone: it looks at all its list names.
-		resource["plan"], err = api.plan(request.Context(), one)
+		resource.Plan, err = api.plan(request.Context(), one)
 	}
 	if err != nil {
 		writeBackendError(response)
 		return
 	}
-	maps.Copy(resource, more)
-	writeJSON(response, http.StatusOK, resource)
+	if more != nil {
+		resource.Door, resource.DoorLogin = more.door, more.login
+	}
+	writeJSON(response, http.StatusOK, written(resource))
 }
 
 func (api *API) getImport(response http.ResponseWriter, request *http.Request, person member) {
@@ -284,12 +271,12 @@ func (api *API) listImports(response http.ResponseWriter, request *http.Request,
 		all = append(all, one)
 	}
 	rows.Close()
-	answer := map[string]any{"kind": "drive#importList"}
+	answer := importListWire{Kind: "drive#importList"}
 	if len(all) > size {
 		all = all[:size]
-		answer["nextPageToken"] = newestToken(all[size-1].created, all[size-1].id)
+		answer.NextPageToken = newestToken(all[size-1].created, all[size-1].id)
 	}
-	list := []any{}
+	list := []importWire{}
 	for _, one := range all {
 		resource, err := api.importResource(ctx, one)
 		if err != nil {
@@ -298,8 +285,8 @@ func (api *API) listImports(response http.ResponseWriter, request *http.Request,
 		}
 		list = append(list, resource)
 	}
-	answer["imports"] = list
-	writeJSON(response, http.StatusOK, answer)
+	answer.Imports = list
+	writeJSON(response, http.StatusOK, written(answer))
 }
 
 // stopImport stops an import where it is: what came stays, and it can go on.

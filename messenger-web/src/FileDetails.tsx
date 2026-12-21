@@ -2,7 +2,8 @@
 // the left (turned and zoomed to look at it), its name and its description —
 // its alt text, what it shows in words — on the right, kept on `완료`. After a
 // message went with pictures that said nothing, the same window asks for each
-// one's description in turn (`다음`, then `완료`).
+// one's description in turn (`다음`, then `완료`). Any other file's has its
+// name alone.
 import { useState } from "react";
 
 import { Over } from "./Confirm";
@@ -64,6 +65,30 @@ export function FileDetails(o: {
         </div>
         <div className="m-dialog-foot">
           <button type="submit" className="m-green">{t(o.more ? "next" : "done")}</button>
+        </div>
+      </form>
+    </Over>
+  );
+}
+
+/** Any other file's details, as Slack's "파일 세부정보 편집" of a PDF: its name alone, kept on `완료`. */
+export function FileNameDetails(o: { t: Words; name: string; onDone: (name: string) => void; onClose: () => void }) {
+  const { t } = o;
+  const [name, setName] = useState(o.name);
+  return (
+    <Over onClose={o.onClose}>
+      <form className="m-modal m-file-name-details" role="dialog" aria-label={t("fileDetails")} onClick={(event) => event.stopPropagation()}
+        onSubmit={(event) => (event.preventDefault(), name.trim() ? o.onDone(name.trim()) : o.onClose())}>
+        <div className="m-dialog-head">
+          <h2>{t("fileDetails")}</h2>
+          <button type="button" className="m-icon-button" aria-label={t("close")} onClick={o.onClose}><I.Close size={18} /></button>
+        </div>
+        <label className="m-app-field">
+          <span>{t("fileName")}</span>
+          <input value={name} maxLength={255} autoFocus onChange={(event) => setName(event.target.value)} />
+        </label>
+        <div className="m-dialog-foot">
+          <button type="submit" className="m-green">{t("done")}</button>
         </div>
       </form>
     </Over>

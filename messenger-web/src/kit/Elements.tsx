@@ -6,6 +6,7 @@ import { Composer } from "../Composer";
 import { Confirm } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
+import { broadcast } from "../liveBus";
 import { linkTarget } from "../mrkdwn";
 import { Under } from "../Under";
 import { upload } from "../useAttachments";
@@ -55,12 +56,20 @@ function useAsk(element: Element) {
   return { before, window };
 }
 
+function startWorkflow(trigger: NonNullable<NonNullable<Element["workflow"]>["trigger"]>) {
+  const link = /\/shortcuts\/(Ft[A-Za-z0-9]+)/.exec(trigger.url ?? "")?.[1];
+  const given = Object.fromEntries((trigger.customizable_input_parameters ?? []).map((one) => [one.name, one.value]));
+  if (link) broadcast({ type: "start_workflow", link, inputs: JSON.stringify(given) });
+}
+
 function Button({ block, element }: { block: string; element: Element }) {
   const kit = useKit();
   const { before, window } = useAsk(element);
   const look = `m-block-button${LOOKS[element.style ?? ""] ?? ""}`;
   const target = element.url ? linkTarget(element.url) : undefined;
-  const press = () => kit.run(block, element);
+  // A workflow's button opens its link, giving it what the app says.
+  const starts = element.type === "workflow_button" ? element.workflow?.trigger : undefined;
+  const press = () => (starts ? startWorkflow(starts) : kit.run(block, element));
   if (target) return <a className={look} href={target} target="_blank" rel="noreferrer noopener" aria-label={element.accessibility_label} onClick={press}>{plain(element.text)}</a>;
   return (
     <>

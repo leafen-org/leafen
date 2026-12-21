@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-spam",
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "filesReport", "tsName": "report", "name": "files.report", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/report" }, "request": "Report" },
+    { "goName": "spamDeleteAll", "tsName": "deleteAll", "name": "spam.deleteAll", "http": { "method": "DELETE", "path": "/drive/v3/spam" } },
+    { "goName": "spamDelete", "tsName": "delete", "name": "spam.delete", "http": { "method": "DELETE", "path": "/drive/v3/spam/{fileId}" } },
+    { "goName": "blockedList", "tsName": "listBlocked", "name": "blocked.list", "http": { "method": "GET", "path": "/drive/v3/blocked" }, "answer": "BlockedList" },
+    { "goName": "blockedCreate", "tsName": "block", "name": "blocked.create", "http": { "method": "POST", "path": "/drive/v3/blocked" }, "request": "Block" },
+    { "goName": "blockedDelete", "tsName": "unblock", "name": "blocked.delete", "http": { "method": "DELETE", "path": "/drive/v3/blocked/{personId}" } }
+  ],
+  "records": [
+    {
+      "goName": "reportWire",
+      "tsName": "Report",
+      "about": "What an item someone outside the organization shared is reported for, as\nGoogle's window asks, and whether its owner is blocked too: Leafen's\nresource beside Google's, whose API doesn't have it. Reported, it goes in\nthe reporter's spam.",
+      "fields": [
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "\"spam\" | \"intimate\" | \"offensive\" | \"harmful\" | \"illegal\"" },
+        { "goName": "Block", "jsonName": "block", "goType": "bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "blockWire",
+      "tsName": "Block",
+      "about": "Whom a person blocks: the owner of an item they shared with the person.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "blockedListWire",
+      "tsName": "BlockedList",
+      "about": "The people a person blocked, the last first. A person and who blocked\nthem reach nothing of the other's and share nothing with each other.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#blockedList\"" },
+        { "goName": "People", "jsonName": "people", "goType": "[]driveUserWire", "tsType": "DriveUser[]" }
+      ]
+    }
+  ]
+}

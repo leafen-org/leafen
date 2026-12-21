@@ -13,15 +13,16 @@ import * as I from "../icons";
 import { broadcast } from "../liveBus";
 import { useNameRules } from "../quick";
 import { ReadEnd } from "../ReadEnd";
+import { saveAsFile } from "../saveAsFile";
 import { Under } from "../Under";
 import type { Read } from "../useRead";
+import { setVip, useVips } from "../vips";
 import type { Word, Words } from "../words";
 import { KnownHere } from "./context";
 import type { Workflow } from "./model";
 import { ShareDialog } from "./ShareDialog";
 import { TEMPLATES, type Spec } from "./starters";
 import { TemplateSetup } from "./TemplateSetup";
-import { saveFile } from "./WorkflowMenu";
 import { WorkflowMark } from "./WorkflowMark";
 
 type Shared = {
@@ -132,7 +133,7 @@ export function WorkflowCards(props: Shared & {
             <Pick t={t} label={t(orders.find(([one]) => one === order)?.[1] ?? orders[0]![1])} choices={orders} value={order} onPick={setOrder} />
           </div>
           {shown.map((one) => <Line key={one.id} {...props} workflow={one} />)}
-          <ReadEnd t={t} read={read} />
+          <ReadEnd t={t} read={read} words={t("workflowsFailed")} />
         </>
       )}
     </div>
@@ -151,21 +152,24 @@ function Line(props: Shared & { workflow: Workflow; mine: boolean; onOpen: (id: 
     const answer = await acted("workflows.info", { workflow_id: workflow.id });
     if (!answer.ok) return;
     const whole = answer.workflow as Workflow;
-    saveFile(`${whole.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "workflow"}.json`, JSON.stringify({ title: whole.title, description: whole.description, definition: whole.definition }, null, 2), "application/json");
+    saveAsFile(`${whole.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "workflow"}.json`, JSON.stringify({ title: whole.title, description: whole.description, definition: whole.definition }, null, 2), "application/json");
   };
   const duplicate = async () => {
     const answer = await acted("workflows.duplicate", { workflow_id: workflow.id, title: t("copyOf", { name: workflow.title }).slice(0, 70) });
     if (answer.ok) props.onOpen(String(answer.workflow_id));
   };
   const manages = workflow.can_manage;
+  const vip = useVips().ids.includes(workflow.id);
   // Slack's ⋮ of a line, in its groups.
   const items: ([Word, () => void] | [Word, () => void, true] | null)[] = [
-    ...(startable ? [["wfStart", () => broadcast({ type: "start_workflow", workflow: workflow.id })] as [Word, () => void], null] : []),
+    ...(startable ? [["wfStart", () => broadcast({ type: "start_workflow", workflow: workflow.id, title: workflow.title })] as [Word, () => void], null] : []),
     ...(code ? [["wfCopyLink", () => copy(`${linkOrigin()}${workflow.link}`, t("linkCopied"))] as [Word, () => void], ["wfSeeDetails", () => broadcast({ type: "open_workflow", link: code })] as [Word, () => void], null] : []),
-    ["wfSeeLog", () => props.onLog(workflow.id)], null,
+    // Slack's VIPs take workflows: what they post is heard of first.
+    [vip ? "vipRemove" : "vipAdd", () => void setVip(workflow.id, !vip, workflow.title)], null,
+    ...(workflow.app_id ? [] : [["wfSeeLog", () => props.onLog(workflow.id)] as [Word, () => void], null]),
     ...(manages ? [["wfEdit", () => props.onOpen(workflow.id)] as [Word, () => void]] : []),
     ...(manages && workflow.is_published ? [["wfUnpublishMenu", () => setAsking("unpublish")] as [Word, () => void]] : []),
-    ["wfDuplicate", () => void duplicate()], null,
+    ...(workflow.app_id ? [] : [["wfDuplicate", () => void duplicate()] as [Word, () => void], null]),
     ...(manages && rules.workflowExport ? [["wfExport", () => void exported()] as [Word, () => void], null] : []),
     ["wfCopyID", () => copy(workflow.id, t("wfIDCopied"))],
     ...(code ? [["wfForward", () => setAsking("share")] as [Word, () => void]] : []),
@@ -185,7 +189,7 @@ function Line(props: Shared & { workflow: Workflow; mine: boolean; onOpen: (id: 
       </button>
       <span className="m-wf-line-tools">
         {props.mine ? manages && <button type="button" className="m-icon-button" aria-label={t("wfEdit")} title={t("wfEdit")} onClick={() => props.onOpen(workflow.id)}><I.Edit size={16} /></button>
-          : startable && <button type="button" className="m-icon-button" aria-label={t("wfStart")} title={t("wfStart")} onClick={() => broadcast({ type: "start_workflow", workflow: workflow.id })}><I.Play size={16} /></button>}
+          : startable && <button type="button" className="m-icon-button" aria-label={t("wfStart")} title={t("wfStart")} onClick={() => broadcast({ type: "start_workflow", workflow: workflow.id, title: workflow.title })}><I.Play size={16} /></button>}
         <span className="m-menu-holder">
           <button type="button" className="m-icon-button" aria-label={t("moreActions")} title={t("moreActions")} aria-expanded={open} onClick={() => setOpen(!open)}><I.Kebab size={16} /></button>
           {open && (

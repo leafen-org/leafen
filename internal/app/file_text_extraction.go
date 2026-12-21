@@ -12,6 +12,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/filetext"
 )
 
@@ -210,8 +211,9 @@ func readFileTextContext(ctx context.Context, app core.App, fileID string) error
 	if text == "" && partial == "" {
 		return nil
 	}
-	// The pages holding the file in a file or PDF block, and the database
-	// pages whose file properties hold it, found by the file among the
+	// The pages holding the file in a block that lists a document
+	// (workspaceDocumentHolders), and the database pages whose file
+	// properties hold it, found by the file among the
 	// references every write of a block or a value keeps beside it
 	// (product_file_reference_schema.go): a read the size of the file's
 	// holders, where a look through the blocks and the values read every
@@ -223,7 +225,7 @@ func readFileTextContext(ctx context.Context, app core.App, fileID string) error
 		SELECT DISTINCT [[block]].[[page_id]] FROM {{leafen_file_references}} [[reference]]
 		CROSS JOIN {{leafen_blocks}} [[block]] ON [[block]].[[id]] = [[reference]].[[owner_id]]
 		WHERE [[reference]].[[file_id]] = {:fileId} AND [[reference]].[[owner_kind]] = {:block}
-			AND [[block]].[[type]] IN ('file', 'pdf') AND json_extract([[block]].[[content]], '$.fileId') = {:fileId}
+			AND [[block]].[[type]] IN ` + workspaceDocumentHoldersSQL + ` AND json_extract([[block]].[[content]], '$.fileId') = {:fileId}
 	`).Bind(dbx.Params{"fileId": fileID, "block": productFileReferenceOwnerBlock}).Column(&pages); err != nil {
 		return err
 	}
@@ -349,9 +351,12 @@ type searchFileText struct {
 }
 
 // searchFileTexts are a page's file blocks by block, for its search body: a
-// file block's name, which its page is found by (a file block named
-// "….txt" found by its name, a PDF's or an image's file name not), and the
-// words of a file or PDF block's document.
+// file block's name as it shows (filenames.Kept: one kept before that rule
+// is found and shown without what would turn it around), which its page is
+// found by (a file block named
+// "….txt" found by its name, a PDF's, an embed's or an image's file name
+// not), and the words of the document a file, PDF or embed block holds
+// (workspaceDocumentHolders).
 // A file whose words weren't read is still found by its name (2026-11-12:
 // "docx" found nothing, though the page held plan.docx).
 func searchFileTexts(app core.App, pageID string) (map[string]searchFileText, error) {
@@ -369,13 +374,13 @@ func searchFileTexts(app core.App, pageID string) (map[string]searchFileText, er
 		FROM {{leafen_blocks}} [[block]]
 		LEFT JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = json_extract([[block]].[[content]], '$.fileId')
 			AND ([[text]].[[status]] = 'done' OR [[text]].[[partial]] != '')
-		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ('file', 'pdf')
+		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ` + workspaceDocumentHoldersSQL + `
 	`).Bind(dbx.Params{"pageId": pageID}).All(&rows); err != nil {
 		return nil, err
 	}
 	texts := make(map[string]searchFileText, len(rows))
 	for _, row := range rows {
-		name := strings.TrimSpace(row.Name)
+		name := filenames.Kept(row.Name)
 		if name == "" && row.Text == "" && row.Partial == "" {
 			continue
 		}

@@ -21,8 +21,7 @@
     "tunnel": "Toegang van buite",
     "general": "Algemeen",
     "standby": "Reserwebediener",
-    "restore": "Herstel en skuif",
-    "services": "Dienste"
+    "restore": "Herstel en skuif"
   },
   "page": {
     "title": "Serverbeheer",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Voer die kliënt-ID van jou verskaffer in",
     "oidcSecretRequired": "Voer die kliëntgeheim van jou verskaffer in",
     "oidcScopesRequired": "Sluit openid by die omvang in, geskei deur spasies",
-    "issuerRequired": "Voer jou verskaffer se adres in, soos https://login.example.com."
+    "issuerRequired": "Voer jou verskaffer se adres in, soos https://login.example.com.",
+    "connections": "Maatskappyaanmelding",
+    "connectionsRow": "OIDC- en SAML-aanmelding",
+    "connectionsHelp": "Aanmelding deur 'n maatskappy se eie identiteitsverskaffer word op 'n SSO-verbinding ingestel.",
+    "connectionsOpen": "Open SSO-verbindings"
   },
   "users": {
     "title": "Bedienergebruikers",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Dateer die Leafen-app outomaties op",
     "appAutoUpdateHelp": "Laai 'n nuwer weergawe in die agtergrond af, verifieer wie dit gemaak het en skakel oor wanneer die app herbegin. 'n Kopie van die data word gehou, en 'n weergawe wat nie wil begin nie, rol terug na die vorige een.",
     "appAutoUpdateManaged": "Jou organisasie het opdatering vir hierdie app afgeskakel (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Vertel my van nuwe weergawes",
+    "appUpdateNoticeHelp": "Sê wanneer 'n nuwer weergawe beskikbaar is. Jy installeer dit self.",
     "meta": "Hierdie bediener se weergawe, en om na nuwes te soek.",
     "currentTitle": "Huidige weergawe",
     "securityBand": "Sekuriteitsopdatering {{version}} is beskikbaar. Dateer hierdie bediener op.",
@@ -624,6 +629,7 @@
     "title": "Diensdata",
     "meta": "Elke diens hou sy data in sy eie lêer. Een diens se data kan alleen na 'n rugsteun teruggaan; die res van die bediener bly onveranderd.",
     "open": "Normaal oopgemaak toe die bediener begin het.",
+    "damaged": "Dit is oopgemaak, maar die kontrole nadat die bediener begin het, het gewys dat dit beskadig is. Wat in sy beskadigde deel is, kan nie oopgemaak of gestoor word nie. Herstel dit uit ’n rugsteun wat voor die skade gemaak is.",
     "maintenance": "Onder instandhouding; die res van die bediener werk soos gewoonlik. {{reason}}",
     "reason": {
       "no-room": "Daar was nie genoeg spasie op die bediener se skyf om sy data na hierdie weergawe op te dateer nie.",
@@ -645,20 +651,29 @@
       "app": "{{app}}-app"
     }
   },
+  "damage": {
+    "title": "Beskadigde datalêers",
+    "notice": "’n Lêer van die bediener se data is beskadig: {{files}}. Wat in sy beskadigde deel is, kan nie oopgemaak of gestoor word nie.",
+    "open": "Herstel en skuif",
+    "documents": "Die lêer met die bediener se rekeninge, instellings en bladsye. Wat in sy beskadigde deel is, kan nie oopgemaak of gestoor word nie; die res werk soos voorheen. Herstel die bediener uit ’n rugsteun wat voor die skade gemaak is.",
+    "service": "Die lêer met {{service}} se data. Wat in sy beskadigde deel is, kan nie oopgemaak of gestoor word nie; die res werk soos voorheen. Net hierdie diens se data kan teruggaan na ’n rugsteun wat voor die skade gemaak is (Diensdata).",
+    "log": "Die lêer met die bediener se versoeklog. Dit bevat geen bladsye of diensdata nie, en rugsteune sluit dit uit. As die bediener gestop is en jy die lêer uit die datagids skuif, maak die volgende begin ’n nuwe een.",
+    "found": "SQLite se kontrole het gevind: {{found}}"
+  },
   "apps": {
     "title": "Toepassings",
-    "meta": "Blaai deur en installeer toepassings van Leafen en die katalogusse wat hierdie bediener vertrou, en bestuur die toepassings wat op hierdie bediener geïnstalleer is op een plek. 'n Toepassing kry toegang tot mense se data en eksterne adresse net binne die toestemmings wat jy goedkeur.",
     "installFile": "Installeer vanaf lêer",
-    "empty": "Geen apps geïnstalleer nie",
     "loading": "Laai tans apps…",
     "more": "Wys meer",
     "readFailed": "Kon nie die apps lees nie",
+    "readFailed_plugin": "Kon nie die inproppies lees nie",
     "uploadFailed": "Kon nie die applêer lees nie.",
     "unsignedRefused": "Hierdie bediener installeer slegs ondertekende apps, daarom het dit nie hierdie lêer aanvaar nie. Om dit te installeer, skakel “Ongetekende app-lêers toelaat” in die app-beleide hier onder aan.",
     "packageTooLarge": "Hierdie applêer is groter as die grootste applêer wat hierdie bediener aanvaar.",
-    "workerModuleTooLarge": "Een van hierdie toepassing se werkermodules is groter as {{limit}}, die maksimum wat Leafen laat loop. Die maker van die toepassing moet dit kleiner maak voordat dit geïnstalleer kan word.",
+    "workerModuleTooLarge": "Een van hierdie inproppie se werkermodules is groter as {{limit}}, die meeste wat Leafen laat loop. Die maker van die inproppie moet dit kleiner maak voordat dit geïnstalleer kan word.",
     "uploadRefused": "Leafen het die applêer verwerp: iets daarin is nie geldig nie. Voer leafen app validate in sy vouer uit om te sien wat.",
     "changeFailed": "Kon nie die app verander nie",
+    "changeFailed_plugin": "Kon nie die inproppie verander nie",
     "saved": "Gestoor.",
     "version": "Weergawe {{version}}",
     "by": "Deur {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "werkruimtes buite 'n organisasie",
     "remove": "Verwyder",
     "removeConfirmTitle": "Verwyder {{name}}?",
+    "removeConfirmTitle_plugin": "Verwyder {{name}}?",
     "removeConfirmBody": "Dit stop op hierdie bediener en word uit die lys verwyder.",
     "review": {
       "title": "Installeer {{name}}",
@@ -854,7 +870,7 @@
       "fullscreen": "volskerm"
     },
     "removal": {
-      "intro": "Die app se data:",
+      "intro": "Die inproppie se data:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} bladsy",
       "pagesCount_other": "{{count}} bladsye",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} mense",
       "held": "onder regterlike bewaring",
       "legalHold": "’n Regterlike bewaring hou hierdie data, so dit kan nie na die asblik geskuif word nie; dit word as gewone werkruimtes gehou.",
-      "trash_one": "Skuif die app en sy data na Asblik (permanent uitgevee ná {{count}} dag)",
-      "trash_other": "Skuif die app en sy data na Asblik (permanent uitgevee ná {{count}} dae)",
+      "trash_one": "Skuif die inproppie en sy data na Asblik (ná {{count}} dag permanent verwyder)",
+      "trash_other": "Skuif die inproppie en sy data na Asblik (ná {{count}} dae permanent verwyder)",
       "keep": "Bewaar die data as gewone werkruimtes",
       "exportButton": "Voer uit"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Hierdie bediener kan nie die gestoorde waarde oopmaak nie (dit is met 'n ander sleutel geënkripteer, soos ná 'n herstel elders). Voer dit weer in.",
       "open": "Geheime",
       "meta": "Wanneer die app aan die adresse hieronder koppel, vul hierdie bediener die waarde in. Die app kan dit nie sien nie, en net die laaste vier karakters wys hier.",
+      "meta_plugin": "Wanneer die inproppie aan die adresse hieronder koppel, vul hierdie bediener die waarde in. Die inproppie kan dit nie sien nie, en net die laaste vier karakters wys hier.",
       "set": "Ingestel · eindig op {{last4}}",
       "empty": "Nie gestel nie",
       "usedBy": "vir {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Nog geen geheim nie: skep een om oproepe te aanvaar",
       "waiting_one": "{{count}} oproep wag",
       "waiting_other": "{{count}} oproepe wag",
+      "waitingStopped_one": "{{count}} oproep wag dat die toep weer aangeskakel word",
+      "waitingStopped_other": "{{count}} oproepe wag dat die toep weer aangeskakel word",
+      "failed_one": "{{count}} oproep het in die laaste 7 dae misluk: {{reason}}",
+      "failed_other": "{{count}} oproepe het in die laaste 7 dae misluk. Die laaste een: {{reason}}",
       "last": "laaste {{date}}",
       "make": "Skep geheim",
       "remake": "Vervang geheim",
@@ -939,7 +960,7 @@
       "events": "Loop op veranderinge",
       "whereEmpty": "{{property}} is leeg",
       "whereNotEmpty": "{{property}} is nie leeg nie",
-      "none": "Hierdie app het geen skedules of veranderingstriggers nie.",
+      "none": "Hierdie inproppie het geen skedules of veranderingssnellers nie",
       "runs": "Onlangse uitvoerings",
       "noRuns": "Nog geen uitvoerings nie.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "voltooi",
         "failed": "misluk",
         "running": "loop",
-        "halted": "het geëindig toe die app gestop is"
+        "halted": "geëindig toe die inproppie gestop is"
       },
       "failure": {
         "serverRestarted": "Het geëindig toe die bediener herbegin het",
         "pastLimit": "Het die tydlimiet van {{limit}} oorskry",
         "busy": "Die app was te besig om dit uit te voer",
+        "busy_plugin": "Die inproppie was te besig om dit te laat loop",
         "outputTooLarge_one": "Die uitset het {{bytes}} byte oorskry",
         "outputTooLarge_other": "Die uitset het {{bytes}} bytes oorskry",
         "workerStopped": "Die app se uitvoerder het gestop voordat dit klaar was",
+        "workerStopped_plugin": "Die inproppie se loper het gestop voordat dit klaar was",
         "moduleTooLarge": "Die toepassing se werkermodule is groter as {{limit}}, die maksimum wat Leafen laat loop",
+        "moduleTooLarge_plugin": "Die inproppie se werkermodule is groter as {{limit}}, die meeste wat Leafen laat loop",
         "moduleNotLoaded": "Leafen kon nie die app se werker-module oopmaak nie.",
-        "other": "Die app kon dit nie voltooi nie"
+        "moduleNotLoaded_plugin": "Leafen kon nie die inproppie se werkermodule oopmaak nie",
+        "other": "Die app kon dit nie voltooi nie",
+        "other_plugin": "Die inproppie kon dit nie klaarmaak nie"
       },
       "longRuns": "Langdurige werkers",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} mislukking in 'n ry",
       "restarts_other": "{{count}} mislukkings in 'n ry",
       "approvals": "Goedkeurings",
-      "screen": "app-skerm",
+      "screen": "inproppieskerm",
       "forHour": "vir 'n uur",
       "allowance": "{{person}} het tot {{date}} toestemming vir {{action}} op {{way}}",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} het dit afgeskakel",
       "zone": {
         "label": "Tydsone",
-        "default": "App-verstek ({{zone}})",
+        "default": "Inproppie se verstek ({{zone}})",
         "server": "Bedienertyd ({{offset}})",
         "eachPerson": "elke persoon se eie tydsone"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Gaste",
       "title": "{{name}}-gaste",
-      "body_one": "Mense wat die app gebruik, kan ’n skakel skep wat enigiemand sonder om aan te meld laat inkom. Elke kamer het plek vir tot {{count}} gas. Gaste gebruik net daardie kamer en die app se tydelike berging, en sien geen data nie.",
-      "body_other": "Mense wat die app gebruik, kan ’n skakel skep wat enigiemand sonder om aan te meld laat inkom. Elke kamer het plek vir tot {{count}} gaste. Gaste gebruik net daardie kamer en die app se tydelike berging, en sien geen data nie.",
+      "body_one": "Mense wat die inproppie gebruik, kan ’n skakel maak waarmee enigiemand sonder aanmelding inkom. Elke kamer hou tot {{count}} gas. Gaste gebruik net daardie kamer en die inproppie se tydelike berging, en sien geen data nie.",
+      "body_other": "Mense wat die inproppie gebruik, kan ’n skakel maak waarmee enigiemand sonder aanmelding inkom. Elke kamer hou tot {{count}} gaste. Gaste gebruik net daardie kamer en die inproppie se tydelike berging, en sien geen data nie.",
       "enabled": "Laat mense gasteskakels maak",
       "enabledBody": "By verstek af. As jy dit afskakel, word elke gas se sessie dadelik beëindig.",
       "links": "Oop skakels",
@@ -1060,7 +1086,7 @@
         "installed": "Geïnstalleer",
         "needsLeafen": "Vereis Leafen {{version}}"
       },
-      "fetchFailed": "Kon nie die app uit sy katalogus haal nie."
+      "fetchFailed": "Kon nie die inproppie uit sy katalogus haal nie"
     },
     "catalogs": {
       "title": "App-katalogusse",
@@ -1097,18 +1123,18 @@
       "invalid": "Daardie katalogus kan nie gelees word nie of pas nie by die sleutel nie. Kontroleer die sleutel en die adres.",
       "refreshFailed": "Kon nie die katalogus herlaai nie"
     },
-    "pausedBudget": "Gestop omdat die app Leafen te dikwels en oor te lang tyd aangeroep het. Skakel dit weer aan sodra die app reggemaak is.",
+    "pausedBudget": "Gestop omdat dit Leafen te gereeld en te lank geroep het. Skakel dit weer aan sodra die inproppie reggemaak is.",
     "usage": {
       "open": "Gebruik",
       "title": "{{name}}-gebruik",
-      "body": "Die afgelope 24 uur. Aanroepe aan Leafen kom van die app se skerm, sy werkers en agente wat die app se gereedskap gebruik.",
+      "body": "Die laaste 24 uur. Oproepe na Leafen kom van die inproppie se skerm, sy werkers en agente wat sy gereedskap gebruik.",
       "calls": "Leafen-aanroepe",
       "reads": "Lees",
       "writes": "Skryf",
       "delayed": "Beperk",
       "refused": "Geweier bo die limiet",
       "limit": "Limiet",
-      "limitValue": "{{callsText}} en {{writesText}} per minuut vir elke persoon, en net soveel vir die app self",
+      "limitValue": "{{callsText}} en {{writesText}} per minuut vir elke persoon, en net soveel vir die inproppie self",
       "callsCount_one": "{{count}} oproep",
       "callsCount_other": "{{count}} oproepe",
       "writesCount_one": "{{count}} skryfaksie",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Versoeke per minuut per persoon",
       "endpointConcurrent": "Gelyktydige versoeke",
       "endpointPersonStorage": "Berging per persoon (MiB, 0 vir geen eie limiet)",
-      "endpointLimitsNote": "Standaard is {{perMinute}} per minuut en {{concurrent}} gelyktydig, sonder 'n eie bergingslimiet van die app; die organisasie se bergingslimiet geld altyd.",
+      "endpointLimitsNote": "Standaard {{perMinute}} per minuut en {{concurrent}} gelyktydig, sonder ’n eie bergingslimiet vir die inproppie; die organisasie se bergingslimiet geld altyd.",
       "endpointLimitsSave": "Stoor limiete",
       "endpointLimitsSaved": "Gestoor.",
       "endpointLimitsFailed": "Kon nie die limiete stoor nie.",
       "endpointPublic": "Oop sonder aanmelding",
-      "endpointPublicNote": "Die app verklaar hierdie eindpunt openbaar. Sodra dit oopgemaak is, kan enigiemand die app by hierdie adres bereik sonder om aan te meld; ’n opdatering wat die app se toestemmings verander, maak dit weer toe.",
+      "endpointPublicNote": "Die inprop verklaar hierdie eindpunt as openbaar. Sodra dit oopgemaak is, kan enigiemand die inprop by hierdie adres bereik sonder om aan te meld; ’n opdatering wat die inprop se toestemmings verander, maak dit weer toe.",
       "endpointPublicFailed": "Kon nie die eindpunt verander nie."
     },
     "revokedNote": "Herroep deur sy katalogus: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Instellings",
       "title": "{{name}}-instellings",
       "meta": "Die app verbind net met hierdie adresse, en eers nadat jy dit instel. Voeg 'n poort ná 'n dubbelpunt by as dit nie die gewone een is nie.",
+      "meta_plugin": "Die inprop maak net aan hierdie adresse verbinding, en eers wanneer jy dit instel. Voeg ’n poort ná ’n dubbelpunt by as dit nie die gewone een is nie.",
       "set": "Ingestel",
       "empty": "Nie ingestel nie — die app kan nog nie verbind nie",
+      "empty_plugin": "Nie ingestel nie — die inprop kan nog nie verbind nie",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Voer 'n gasheernaam of IP-adres in, met 'n poort ná 'n dubbelpunt indien nodig."
     },
     "credentials": {
       "title": "Mense se aanmeldgegewens",
-      "enabled": "Laat mense hul aanmeldgegewens aan hierdie inprop gee",
-      "meta": "Elke persoon voer sy eie aanmeldgegewens in 'n Leafen-venster in; die inprop sien dit nooit nie. Mense kan hul eie enige tyd verwyder.",
+      "enabled": "Laat mense hierdie app hul aanmeldgegewens gee",
+      "enabled_plugin": "Laat mense hierdie inprop hul aanmeldgegewens gee",
+      "meta": "Elkeen voer sy eie in ’n Leafen-venster in; die app sien dit nooit nie. Mense kan dit enige tyd verwyder.",
+      "meta_plugin": "Elkeen voer sy eie in ’n Leafen-venster in; die inprop sien dit nooit nie. Mense kan dit enige tyd verwyder.",
       "people_one": "{{count}} persoon het dit ingevoer",
       "people_other": "{{count}} mense het dit ingevoer",
       "revoke": "Verwyder alles",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Hulle sal dit weer moet invoer"
     },
     "data": {
-      "title": "Wat die opdatering in die app se data verander",
+      "title": "Wat die opdatering in die inprop se data verander",
       "add": "Voeg {{name}} by",
       "remove": "Skuif {{name}} na die asblik",
       "kept": "{{name}}: veranderde instellings word nie toegepas nie — mense het dit dalk verander",
       "columnsAdded": "voeg {{names}} by",
       "columnsConverted": "skakel {{names}} om",
       "columnsRemoved": "skuif {{names}} na die asblik",
-      "accept": "Wat na die asblik gaan, verdwyn uit die app se data in elke organisasie; mense kan dit uit die asblik herstel. Ek verstaan.",
+      "accept": "Wat na die asblik gaan, verdwyn uit die inprop se data in elke organisasie; mense kan dit uit die asblik herstel. Ek verstaan.",
       "left": "{{name}}: gelaat soos dit is — die nuwe weergawe gebruik dit nie meer nie",
-      "leftRows": "Die rye wat die app in {{name}} gesit het: gelaat soos dit is",
+      "leftRows": "Die rye wat die inprop in {{name}} gesit het: gelaat soos dit is",
       "behind": "{{line}} — waar 'n vorige opdatering nie voltooi is nie"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: beskrywing",
         "input": "{{name}}: invoer"
       },
-      "summary": "Die app se opsomming",
+      "summary": "Die inprop se opsomming",
       "instructions": "Instruksies vir agente",
       "resource": {
         "add": "Nuwe hulpbron: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Grootste app-lêer"
     },
-    "dataFailure": "Kon nie klaarmaak met die maak van hierdie app se data nie. Dit gaan voort die volgende keer wanneer iemand die app oopmaak. Rede: {{reason}}",
-    "dataUpdateFailure": "Kon nie klaarmaak om hierdie app se data na die nuwe weergawe op te dateer nie. Dit gaan voort wanneer iemand die app volgende keer oopmaak. Rede: {{reason}}",
-    "personDataFailure_one": "Kon nie een persoon se eie data vir hierdie app klaarmaak nie. Dit word voortgesit die volgende keer wanneer hulle die app gebruik. Rede: {{reason}}",
-    "personDataFailure_other": "Kon nie {{count}} mense se eie data vir hierdie app klaarmaak nie. Dit word voortgesit die volgende keer wanneer elkeen die app gebruik. Rede: {{reason}}",
+    "dataFailure": "Kon nie klaarmaak om hierdie inprop se data te maak nie. Dit gaan voort die volgende keer dat iemand die inprop oopmaak. Rede: {{reason}}",
+    "dataUpdateFailure": "Kon nie klaarmaak om hierdie inprop se data na die nuwe weergawe op te dateer nie. Dit gaan voort die volgende keer dat iemand die inprop oopmaak. Rede: {{reason}}",
+    "personDataFailure_one": "Kon nie klaarmaak om een persoon se eie data vir hierdie inprop te maak nie. Dit gaan voort die volgende keer dat hy of sy die inprop gebruik. Rede: {{reason}}",
+    "personDataFailure_other": "Kon nie klaarmaak om {{count}} mense se eie data vir hierdie inprop te maak nie. Dit gaan voort die volgende keer dat elkeen die inprop gebruik. Rede: {{reason}}",
     "policiesTitle": "App-beleide",
     "nobodyYet": "Nog niemand kan dit gebruik nie.",
     "statusHint": {
       "active": "Mense kan die app gebruik.",
-      "stopped": "Lopende werk word voltooi, dan stop die app.",
-      "emergency": "Lopende werk word afgesny en die app stop dadelik."
+      "active_plugin": "Mense kan die inprop gebruik.",
+      "stopped": "Lopende werk word klaargemaak, dan stop die inprop.",
+      "emergency": "Lopende werk word afgekap en die inprop stop dadelik."
     },
     "rowMenu": "Meer vir {{name}}",
     "installedToast": "{{name}} is geïnstalleer",
+    "installedToast_plugin": "{{name}} geïnstalleer",
     "updatedToast": "{{name}} opgedateer na weergawe {{version}}",
+    "updatedToast_plugin": "{{name}} opgedateer na weergawe {{version}}",
     "reinstalledToast": "{{name}} herinstalleer",
+    "reinstalledToast_plugin": "{{name}} herïnstalleer",
     "downgradedToast": "{{name}} teruggesit na weergawe {{version}}",
+    "downgradedToast_plugin": "{{name}} terugverander na weergawe {{version}}",
     "removedToast": "{{name}} verwyder.",
+    "removedToast_plugin": "{{name}} verwyder.",
     "trashedToast": "{{name}} na asblik geskuif",
     "restoredToast": "{{name}} herstel. Skakel dit aan om dit weer te gebruik.",
     "updateTo": "Opdateer na {{version}}",
-    "removeConfirmTrash_one": "Die app stop en word na die asblik geskuif. Jy kan dit binne {{count}} dag herstel.",
-    "removeConfirmTrash_other": "Die app stop en word na die asblik geskuif. Jy kan dit binne {{count}} dae herstel.",
+    "removeConfirmTrash_one": "Die inprop stop en gaan na die asblik. Jy kan dit binne {{count}} dag herstel.",
+    "removeConfirmTrash_other": "Die inprop stop en gaan na die asblik. Jy kan dit binne {{count}} dae herstel.",
     "reachOpen": "Elke organisasie se lede (nie gaste nie). Elke organisasie se eienaar of IT-admin kan dit afskakel in Instellings → Organisasie → Bladsy-inproppe.",
-    "reachChosen": "Slegs die organisasies wat dit aangeskakel het: dit is geïnstalleer voordat nuwe apps vir elke organisasie oopgestel is. ’n Organisasie se eienaar of IT-admin skakel dit aan in Instellings → Organisasie → Bladsy-inproppe.",
+    "reachChosen": "Net die organisasies wat dit aangeskakel het: dit is geïnstalleer voordat nuwe inproppe vir elke organisasie oopgegaan het. ’n Organisasie se eienaar of IT-administrateur skakel dit aan by Instellings → Organisasie → Bladinproppe.",
     "kind": {
       "service-app": "App",
       "page-plugin": "Bladsy-inprop"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Gepouseer: dit doen niks, en die mense wat dit gebruik, sien dat dit gepouseer is. Die data en wie dit mag gebruik, bly.",
       "pausedForRefusals": "Deur die bediener gestop: dit is tien minute aanmekaar meer as 100 keer per minuut geweier. Die data en wie dit mag gebruik, bly.",
       "pausedRevoked": "Gestop: 'n katalogus wat hierdie bediener vertrou, het hierdie app se ondertekeningsleutel of pakket herroep. {{reason}}",
+      "pausedSinceRevoked": "Gestop: ’n katalogus wat hierdie bediener vertrou, het dit vroeër herroep. Hierdie weergawe is nie herroep nie, so jy kan dit weer aanskakel.",
       "unavailable": "Hierdie app se data kan nie nou gebruik word nie, so die app loop nie.",
       "failedRun": "'n Loop op 'n vasgestelde tyd het misluk: {{name}} · {{date}}",
       "trouble": "{{name}} die afgelope dag: {{skipped}} oorgeslaan, {{failed}} misluk",
@@ -1322,9 +1359,7 @@
       "callBy": "Wie",
       "callWhat": "Versoek",
       "callAnswer": "Antwoord",
-      "removeAsk": "Die app verdwyn, saam met wat mense daarvoor toegelaat het. Die data bly totdat jy dit uitvee, en as jy dieselfde app weer installeer, word dit opgetel.",
       "removedNote": "Verwyder {{date}} · {{size}} data behou",
-      "empty": "Vee data uit",
       "emptyTitle": "Vee die data uit wat {{name}} nagelaat het?",
       "emptyAsk": "Alles wat hierdie app gehou het, word uitgevee en kan nie herstel word nie.",
       "audienceLabel": "Wie kan {{name}} gebruik",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Sy skerm kan die blaaier vra vir: {{names}}",
       "reviewWebRTC": "Sy skerm onderhou eweknieverbindings (WebRTC) wat verby hierdie bediener reik.",
       "reviewGuests_one": "Laat mense sonder ’n rekening per skakel in sy kamers toe, tot {{count}} persoon per kamer, sodra jy dit toelaat om gaste te neem",
-      "reviewGuests_other": "Laat mense sonder ’n rekening per skakel in sy kamers toe, tot {{count}} mense per kamer, sodra jy dit toelaat om gaste te neem"
+      "reviewGuests_other": "Laat mense sonder ’n rekening per skakel in sy kamers toe, tot {{count}} mense per kamer, sodra jy dit toelaat om gaste te neem",
+      "gone": "Hierdie app is nie op hierdie bediener geïnstalleer nie."
     },
     "market": {
       "title": "Voeg app by",
@@ -1471,7 +1507,7 @@
         "mayRead": "Lees",
         "mayChange": "Lees · verander",
         "pluginUses": "Binne bladsye, volgens die toestemmings wat tydens installasie nagegaan is.",
-        "license": "Oopbronlisensie: {{license}}",
+        "license": "Lisensie: {{license}}",
         "desktopOnly": "Slegs rekenaar",
         "reviewed": "Deur Leafen nagegaan",
         "shot_one": "{{name}}-skerm {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Weer probeer, maar kon dit steeds nie lees nie."
       },
       "sample": "Voorbeeld",
+      "englishApps": "Wys ook Engelse apps",
+      "inEnglish": "In Engels",
       "publish": {
         "title": "Publiseer dit vir ander Leafen-bedieners",
         "lead": "Hierdie app is vir hierdie bediener gemaak en hier geïnstalleer. Sodra dit in Leafen se applys is, vind die administrateurs van ander Leafen-bedieners dit in Voeg app by en installeer dit ook.",
-        "openSource": "Die lys neem oopbron-apps op waarvan mense die kode kan lees.",
+        "openSource": "Die lys neem apps op waarvan mense die kode kan lees, onder enige lisensie: oopbron, of een van jou eie, ook kommersieel.",
         "english": "Die app se naam en beskrywing is ook in Engels, met twee of meer skermbeelde vir elke toestel.",
-        "reviewed": "Leafen gaan elke weergawe na voordat die lys dit wys.",
+        "reviewed": "Leafen laat ’n agent elke weergawe vanaf sy bron nagaan voordat die lys dit wys, en daarom moet die bron openbaar wees.",
+        "copies": "As jy om ’n plek op die lys vra, laat dit Leafen toe om die app te bou om dit na te gaan, kopieë van sy pakket en skermbeelde te bewaar en dit aan ander Leafen-bedieners beskikbaar te stel.",
+        "versions": "Elke weergawe kom na die lys as ’n trekversoek: die eerste voeg die app se reël by, en elke latere een verander net daardie reël se vrystelling-etiket. Om net ’n vrystelling te maak, of ’n kwessie oop te maak, sit dit nie op die lys nie.",
         "copy": "Laat 'n agent dit voorberei",
         "copyHint": "Kopieer woorde om in die gesprek van die KI-agent wat die app gemaak het, te plak",
         "guide": "Hoe 'n app by die lys aansluit (ontwikkelaargids)"
       }
-    }
+    },
+    "pluginsHeading": "Bladsy-invoegtoepassings",
+    "pluginsMeta": "Invoegtoepassings wat in bladsye werk. Hulle het net toegang tot mense se data en openbare adresse binne die toestemmings wat jy goedkeur.",
+    "pluginsEmpty": "Geen bladsy-invoegtoepassings geïnstalleer nie."
   },
   "placeSearch": {
     "title": "Plekopsoek",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Voer die API-sleutel-ID van jou verskaffer in."
   },
   "tunnel": {
+    "plainAddress": "Hierdie bediener se adres {{address}} is gewone http, so dit verbind nie met ander organisasies se bedieners nie: wat bedieners aan mekaar stuur, kan onderweg gelees word. Skakel Leafen se eie https-adres hieronder aan (’n vinnige tonnel of Tailscale) en dit verbind.",
     "configuredUnreached": "{{address}} bereik nie meer hierdie bediener nie, so skakels, uitnodigings en QR-kodes wat daarmee gemaak is, lei nêrens heen. Verander LEAFEN_PUBLIC_URL na die adres wat jy nou oopmaak waar die bediener opgestart word (op Railway, die diens se Variables) en ontplooi dit weer.",
     "title": "Toegang van buite",
     "meta": "Laat mense en agente buite jou netwerk (soos ChatGPT of Claude op die web) hierdie bediener bereik sonder 'n domein, poortaanstuur of sertifikaat. Net administrateurs kan dit aanskakel.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Die lys van herroepte lisensies kan hier nie gelees word nie: buiteverbindings is af, of hierdie weergawe gee geen adres daarvoor nie. Die lisensie geld op grond van sy handtekening."
   },
   "services": {
-    "meta": "Die dienste wat hierdie bediener laat loop, een reël elk. Die boodskapper, die skyf en die kantoor word vir almal op die bediener aan- of afgeskakel. Wat binne 'n diens is, word deur daardie diens se eie administrateurs in die diens bestuur.",
-    "state": {
-      "running": "Aktief",
-      "other": "Onaktief",
-      "off": "Af"
-    },
     "people_one": "{{count}} persoon",
     "people_other": "{{count}} mense",
     "storage": "{{size}} gestoor",
-    "open": "Open",
-    "openNamed": "Open {{name}}",
     "readFailed": "Kon nie die dienste laai nie.",
-    "platform": "Bestuur apps",
     "switch": {
-      "named": "{{name}}-diensstatus",
       "locked": "Die bediener se LEAFEN_SERVICES-instelling, wat by die opstart gegee word, bepaal watter dienste aan is. Om dit te verander, verander daardie instelling en herbegin die bediener.",
-      "needs": "Slegs beskikbaar terwyl {{needs}} aan is.",
       "offTitle": "Skakel {{name}} vir almal af?",
-      "offBody": "{{name}} verdwyn vir almal op die bediener: dit verdwyn van die beginskerm en die lessenaartoepassing, en sy bladsye, API, WebDAV en agent- en MCP-nutsgoed antwoord asof dit nie daar is nie. Die data bly soos dit is en kom terug wanneer jy dit weer aanskakel.",
-      "officeFiles": "Word-, Excel- en PowerPoint-lêers wat aan bladsye geheg is, maak in die voorskou oop, en Hangul-lêers word afgelaai.",
-      "driveOffice": "Die kantoor skakel saam daarmee af.",
       "onTitle": "Skakel {{name}} vir almal aan?",
-      "onBody": "{{name}} kom terug vir almal op die bediener, saam met die data wat dit gehou het terwyl dit af was.",
-      "restartManual": "Dit verander wanneer Leafen sy bediener herbegin. Druk daarna Herbegin nou, of sluit die toepassing en maak dit weer oop.",
       "waiting": "Die nuwe diensstatus geld wanneer die bediener of die toepassing volgende keer begin.",
-      "turnOff": "Skakel af",
-      "turnOn": "Skakel aan",
       "failed": "Kon nie die diensstatus verander nie."
     }
   },

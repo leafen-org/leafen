@@ -4,6 +4,7 @@ import { lazyScreen } from "@/lib/lazyScreen";
 import { useWorkspaceFileUrl } from "@/lib/fileUrls";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import { EmojiGlyph, PageIconGlyph } from "@/components/page/PageIcon";
+import { AddressPicture } from "@/components/AddressPicture";
 import { CreditedPicture } from "@/components/page/CoverCredit";
 import { RichTextCellText } from "@/components/database/RichTextCellText";
 import { calloutIconType } from "@/components/editor/blockIconModel";
@@ -151,7 +152,7 @@ function PreviewText({ spans, card }: { spans: readonly TextSpan[]; card: boolea
 export function PagePreviewImage({ block, className, frameClassName }: { block: PreviewLineBlock; className: string; frameClassName?: string }) {
   const stored = useWorkspaceFileUrl(block.fileId ? nativeWorkspaceFileLocator(block.fileId) : undefined, [], { enabled: Boolean(block.fileId), width: 1024 });
   const src = block.fileId ? stored : block.url && /^https?:/iu.test(block.url) ? block.url : "";
-  return src ? <CreditedPicture cover={block.url} fill className={frameClassName}><img className={className} src={src} alt="" data-preview-block="image" /></CreditedPicture>
+  return src ? <CreditedPicture cover={block.url} fill className={frameClassName}><AddressPicture className={className} src={src} alt="" data-preview-block="image" /></CreditedPicture>
     : <div className={`${className} ${styles.imagePlace}`} data-preview-block="image" />;
 }
 

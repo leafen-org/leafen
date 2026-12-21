@@ -1,0 +1,23 @@
+[
+  { "name": "GET", "reads": true },
+  { "name": "SET" },
+  { "name": "INCR" },
+  { "name": "DEL" },
+  { "name": "EXISTS", "reads": true },
+  { "name": "EXPIRE" },
+  { "name": "TTL", "reads": true },
+  { "name": "HGET", "reads": true },
+  { "name": "HGETALL", "reads": true },
+  { "name": "HSET" },
+  { "name": "HDEL" },
+  { "name": "LPUSH" },
+  { "name": "RPUSH" },
+  { "name": "LPOP" },
+  { "name": "RPOP" },
+  { "name": "LRANGE", "reads": true },
+  { "name": "LLEN", "reads": true },
+  { "name": "ZADD" },
+  { "name": "ZSCORE", "reads": true },
+  { "name": "ZREM" },
+  { "name": "ZRANGE", "reads": true }
+]

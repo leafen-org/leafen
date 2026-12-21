@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/signinreturn"
 )
 
 // A person's services: look at an address before connecting it, list them,
@@ -32,6 +34,7 @@ func registerMCPServiceRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/mcp-services/{serviceId}/check", checkMCPServiceRoute)
 	event.Router.DELETE(apiRoot+"/mcp-services/{serviceId}", deleteMCPServiceRoute)
 	event.Router.GET(apiRoot+mcpServiceCallbackPath, mcpServiceCallbackRoute)
+	event.Router.POST(apiRoot+mcpServiceCallbackPath, mcpServiceCallbackRoute).Bind(requestBodyLimit(mcpServiceMaxBodyBytes))
 	event.Router.GET(apiRoot+mcpServiceClientMetadataPath, mcpServiceClientMetadataRoute)
 	event.Router.POST(apiRoot+"/mcp-services/{serviceId}/return", setMCPServiceReturnRoute)
 	event.Router.GET(apiRoot+"/mcp-services/oauth/callback-address", mcpServiceCallbackAddressRoute)
@@ -283,6 +286,7 @@ func addMCPServiceRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return mcpServiceFailure(event, err)
 	}
+	markSignInStart(event, answer.AuthorizeURL)
 	return event.JSON(http.StatusOK, answer)
 }
 
@@ -338,6 +342,7 @@ func signInMCPServiceRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return mcpServiceFailure(event, err)
 	}
+	markSignInStart(event, address)
 	return event.JSON(http.StatusOK, mcpServiceAnswer{Service: stored.view(), AuthorizeURL: address})
 }
 
@@ -385,10 +390,37 @@ const mcpServiceCallbackCallWords = "Check state: no login to an external servic
 	"This is where the service sends the person's browser back after they log in; POST /mcp-services/{serviceId}/sign-in " +
 	"starts one and answers the authorizeUrl they open."
 
+// mcpServiceSignInStarted is the sign-in a state finds under way.
+func mcpServiceSignInStarted(app core.App, state string) (signInStarted, error) {
+	serviceID := ""
+	found, err := queryRow(app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_mcp_services}} WHERE [[state_hash]] = {:hash} AND [[state_expires_at]] >= {:now}`).
+		Bind(dbx.Params{"hash": mcpServiceStateHash(state), "now": time.Now().UnixMilli()}), &serviceID)
+	if err != nil {
+		return signInStarted{}, err
+	}
+	if !found {
+		return signInStarted{}, errSignInNotUnderWay
+	}
+	stored, err := loadMCPServiceByID(app, serviceID)
+	if err != nil {
+		return signInStarted{}, err
+	}
+	config, _, _, err := stored.signInConfig(app)
+	if err != nil {
+		return signInStarted{}, err
+	}
+	return signInStarted{Back: config.RedirectURL, PersonID: stored.UserID,
+		Question: signinreturn.Question{Service: signInSite(config.Endpoint.AuthURL)}}, nil
+}
+
 // mcpServiceCallbackRoute is where a service sends the person back: the
-// sign-in completes and the page says so (signInCallbackPage).
+// sign-in completes and the page says so (signInCallbackPage). A browser it
+// wasn't started in is asked first (sign_in_returned.go).
 func mcpServiceCallbackRoute(event *core.RequestEvent) error {
-	query := event.Request.URL.Query()
+	query, canceled, asked := signInCameBack(event, func(state string) (signInStarted, error) { return mcpServiceSignInStarted(event.App, state) })
+	if asked {
+		return nil
+	}
 	// The service trades the code and lists its tools in its own time; kept
 	// after each is the one service.
 	giveTurnsBack(event.Request)
@@ -400,6 +432,9 @@ func mcpServiceCallbackRoute(event *core.RequestEvent) error {
 		Result: map[string]any{"type": "leafen:mcp-service", "service": stored.ID, "ok": err == nil},
 		Back:   pagesSettingsAddress("section=integrations"),
 		Code:   errorCodeMCPServiceInvalid, Call: mcpServiceCallbackCallWords,
+	}
+	if canceled {
+		return page.canceled(event)
 	}
 	if err != nil {
 		event.App.Logger().Warn("leafen service sign-in failed", "service", stored.ID, "error", err)

@@ -10,9 +10,12 @@ import { clockShape } from "./myPrefs";
 
 /** The dimmed backdrop a window stands on; a press on it closes the window.
  * The keys are the window's while it is open — what was written in behind it
- * hears none —, and go back there as it closes. */
-export function Over(props: { onClose: () => void; children: ReactNode }) {
+ * hears none —, and go back there as it closes: to what had them, or, where
+ * that was a menu's row gone with its menu, to what the window is of where
+ * it says (back — a message's windows, as Slack's give them to the message). */
+export function Over(props: { onClose: () => void; children: ReactNode; back?: () => HTMLElement | null | undefined }) {
   const back = useRef<HTMLDivElement>(null);
+  const of = useRef(props.back);
   useEffect(() => {
     const before = document.activeElement;
     const shown = back.current?.querySelector<HTMLElement>("[role=dialog], [role=alertdialog]");
@@ -21,7 +24,8 @@ export function Over(props: { onClose: () => void; children: ReactNode }) {
       shown.focus({ preventScroll: true });
     }
     return () => {
-      if (before instanceof HTMLElement && before.isConnected && (document.activeElement === document.body || shown?.contains(document.activeElement))) before.focus({ preventScroll: true });
+      const to = before instanceof HTMLElement && before !== document.body && before.isConnected ? before : of.current?.();
+      if (to?.isConnected && (document.activeElement === document.body || shown?.contains(document.activeElement))) to.focus({ preventScroll: true });
     };
   }, []);
   return (
@@ -48,12 +52,24 @@ export function Confirm(props: {
   // The word that closes it, when not Cancel.
   no?: string;
   danger?: boolean;
+  // Its change waits for something chosen in it.
+  off?: boolean;
   t: Words;
   onClose: () => void;
   onYes: () => void;
+  // What it is of, where the keys go back to as it closes (Over).
+  back?: () => HTMLElement | null | undefined;
 }) {
+  // Its change is what the keys are on as it opens, as Slack's — the red
+  // one too: Enter does it, Tab goes back to Cancel. Not while it waits for
+  // a choice, nor where a field in it took the keys first.
+  const yes = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const window = yes.current?.closest<HTMLElement>("[role=alertdialog]");
+    if (!props.off && window && (document.activeElement === window || !window.contains(document.activeElement))) yes.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <Over onClose={props.onClose}>
+    <Over onClose={props.onClose} back={props.back}>
       <div className="m-modal m-edit-dialog" role="alertdialog" aria-label={props.title} onClick={(event) => event.stopPropagation()}>
         <div className="m-dialog-head">
           <h2>{props.title}</h2>
@@ -65,7 +81,7 @@ export function Confirm(props: {
         {props.children}
         <div className="m-modal-buttons">
           <button type="button" className="m-plain" onClick={props.onClose}>{props.no ?? props.t("cancel")}</button>
-          <button type="button" className={props.danger ? "m-red" : "m-green"} onClick={props.onYes}>{props.yes}</button>
+          <button ref={yes} type="button" className={props.danger ? "m-red" : "m-green"} disabled={props.off} onClick={props.onYes}>{props.yes}</button>
         </div>
       </div>
     </Over>

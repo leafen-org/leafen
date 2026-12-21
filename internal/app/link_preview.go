@@ -19,18 +19,18 @@ import (
 // checked again at each connection and each redirect, with the same limits
 // on redirects, header and body sizes and each step's time, and the person's
 // reads counted with their reads on the documents' pages, a few at once
-// (outbound_fetch_gate.go). Its icon and picture are addresses on this
-// server, through the outside picture route (outside_image_route.go), so the
-// browser of whoever sees the card never goes to the other site itself.
+// (outbound_fetch_gate.go). Its icon and picture are where the page says
+// they are: a service's screens show them through this server
+// (outside_image_ask.go), so the browser of whoever sees the card never
+// goes to the other site itself, and a card that goes on to another server
+// is shown there through that one.
 
 // LinkPreview is what the server read of a public page for its preview: the
 // address it ended at after its redirects, its title, description and
-// site's name, and its site's icon and its own picture as addresses on this
-// server — a path from the server's root, which a screen the server doesn't
-// serve, or an answer that gives a client an address, joins to the server's
-// own address — "" for none. Title is never "" (the address's host name
-// stands in for a page with none); Description is the page's description,
-// else its first paragraph.
+// site's name, and the addresses of its site's icon and its own picture, ""
+// for none. Title is never "" (the address's host name stands in for a page
+// with none); Description is the page's description, else its first
+// paragraph.
 type LinkPreview struct {
 	URL, Title, Description, SiteName, IconURL, ImageURL string
 }
@@ -98,8 +98,7 @@ func ReadLinkPreview(ctx context.Context, userID, link string) (LinkPreview, err
 	}
 	return LinkPreview{
 		URL: metadata.URL, Title: metadata.Title, Description: metadata.Description, SiteName: metadata.SiteName,
-		IconURL:  outsidePictureAddress(reads.app, metadata.IconURL),
-		ImageURL: outsidePictureAddress(reads.app, metadata.ImageURL),
+		IconURL: metadata.IconURL, ImageURL: metadata.ImageURL,
 	}, nil
 }
 

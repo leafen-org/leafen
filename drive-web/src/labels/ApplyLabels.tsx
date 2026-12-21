@@ -4,32 +4,47 @@
 import { useState } from "react";
 import type { DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
-import { eachItem, told } from "../files/each";
+import { eachShown } from "../files/doing";
+import { told } from "../files/each";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import { useDrive } from "../state";
 import { LabelFields, type Filled } from "./LabelFields";
-import { changeOf, heldOf, labelsApi, lacks, useLabels, type FileLabel, type Label } from "./labelsApi";
+import { changeOf, heldOf, labelsApi, lacks, putLabel, useLabels, withLabel, type Field, type FileLabel, type Label } from "./labelsApi";
 import { LabelPicker } from "./LabelPicker";
 
 export const FILES_MOST = 100;
 
-/** The window that puts a label on the files picked. */
-export function ApplyLabels({ files, first }: { files: DriveFile[]; /** One picked already. */ first?: Label }) {
-  const { closeDialog, refresh, notify, fail } = useDrive();
+/**
+ * Puts a label on files, or changes its values on them: shown on each at once, and after the server has it as it says
+ * it is — a person's name by their address —, or as it was where it was refused.
+ */
+const putOn = (files: DriveFile[], label: Label, fields: Field[], filled: Filled, refused: () => void) => {
+  const change = { labelId: label.id, fieldModifications: fields.map((field) => changeOf(field, filled[field.id])) };
+  const values = Object.fromEntries(fields.map((field) => [field.id, filled[field.id]]));
+  const shown = ({ id, labelInfo }: DriveFile, on?: FileLabel) => {
+    const labels = withLabel(labelInfo?.labels, label, values);
+    return { id, labelInfo: { labels: on ? putLabel(labels, on) : labels } };
+  };
+  return eachShown(files, (file) => shown(file), (file) => labelsApi.modify(file.id, [change]), { answered: ({ modifiedLabels }, file) => shown(file, modifiedLabels[0]), refused });
+};
+
+/** The window that puts a label on the files picked; it closes as it is answered, and opens again with what was filled in where none of them took it. */
+export function ApplyLabels({ files, first, had }: { files: DriveFile[]; /** One picked already. */ first?: Label; /** What was filled in. */ had?: Filled }) {
+  const { closeDialog, reopenDialog, refresh, notify, fail } = useDrive();
   const labels = useLabels();
   const [label, setLabel] = useState<Label | null>(first ?? null);
-  const [filled, setFilled] = useState<Filled>({});
-  const [busy, setBusy] = useState(false);
+  const [filled, setFilled] = useState<Filled>(had ?? {});
   const given = label?.fields.filter((field) => filled[field.id]?.length) ?? [];
   const apply = async () => {
-    if (!label || busy) return;
-    setBusy(true);
-    const change = { labelId: label.id, fieldModifications: given.map((field) => changeOf(field, filled[field.id])) };
-    const { done, failed } = await eachItem(files, (file) => labelsApi.modify(file.id, [change]));
-    setBusy(false);
-    if (!done.length) return fail(failed[0].error);
+    if (!label) return;
     closeDialog();
+    const { done, failed } = await putOn(files, label, given, filled, refresh);
+    if (!done.length) {
+      reopenDialog(<ApplyLabels files={files} first={label} had={filled} />);
+      return fail(failed[0].error);
+    }
+    // What a list finds by its labels only the server knows.
     refresh();
     notify(told(t("labels.applied", { count: done.length }), failed));
   };
@@ -49,7 +64,7 @@ export function ApplyLabels({ files, first }: { files: DriveFile[]; /** One pick
           <button className="text-button" onClick={closeDialog}>
             {t("dialog.cancel")}
           </button>
-          <button className="text-button label-apply" disabled={!label || busy} onClick={() => void apply()}>
+          <button className="text-button label-apply" disabled={!label} onClick={() => void apply()}>
             {t("labels.applyTo", { count: files.length })}
           </button>
         </>
@@ -81,23 +96,18 @@ export function ApplyLabels({ files, first }: { files: DriveFile[]; /** One pick
   );
 }
 
-/** The window that changes a label's values on a file. */
-export function EditLabel({ file, label, on }: { file: DriveFile; label: Label; on?: FileLabel }) {
-  const { closeDialog, refresh, fail } = useDrive();
+/** The window that changes a label's values on a file; as the one above, it closes as it is answered. */
+export function EditLabel({ file, label, on, had }: { file: DriveFile; label: Label; on?: FileLabel; /** What was filled in. */ had?: Filled }) {
+  const { closeDialog, reopenDialog, refresh, fail } = useDrive();
   const [first] = useState<Filled>(() => Object.fromEntries(label.fields.map((field) => [field.id, heldOf(on?.fields[field.id])])));
-  const [filled, setFilled] = useState(first);
-  const [busy, setBusy] = useState(false);
+  const [filled, setFilled] = useState(had ?? first);
   const changed = label.fields.filter((field) => filled[field.id].join("\n") !== first[field.id].join("\n"));
   const save = async () => {
-    setBusy(true);
-    try {
-      await labelsApi.modify(file.id, [{ labelId: label.id, fieldModifications: changed.map((field) => changeOf(field, filled[field.id])) }]);
-      closeDialog();
-      refresh();
-    } catch (error) {
-      fail(error);
-      setBusy(false);
-    }
+    closeDialog();
+    const { failed } = await putOn([file], label, changed, filled, refresh);
+    if (!failed.length) return refresh();
+    reopenDialog(<EditLabel file={file} label={label} on={on} had={filled} />);
+    fail(failed[0].error);
   };
   return (
     <Dialog
@@ -111,7 +121,7 @@ export function EditLabel({ file, label, on }: { file: DriveFile; label: Label; 
           <button className="text-button" onClick={closeDialog}>
             {t("dialog.cancel")}
           </button>
-          <button className="pill-button primary" disabled={!changed.length || busy} onClick={() => void save()}>
+          <button className="pill-button primary" disabled={!changed.length} onClick={() => void save()}>
             {t("labels.save")}
           </button>
         </>

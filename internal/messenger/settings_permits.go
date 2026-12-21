@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -64,13 +65,11 @@ func (w *web) mayPublish(ctx context.Context, me caller) error {
 		return err
 	}
 	if set.Publish == "chosen" {
-		for _, id := range set.Publishers {
-			if id == me.user.ID {
-				return nil
-			}
-			if group, err := me.data.Usergroup(ctx, me.workspace.Org, id); err == nil && group.DisabledAt == 0 && slices.Contains(group.Users, me.user.ID) {
-				return nil
-			}
+		if slices.Contains(set.Publishers, me.user.ID) {
+			return nil
+		}
+		if in, err := me.data.InAnyUsergroup(ctx, me.workspace.Org, me.user.PK, set.Publishers); err != nil || in {
+			return err
 		}
 	}
 	return slackapi.Refuse("restricted_action")
@@ -130,10 +129,29 @@ func (w *web) shareAllowed(ctx context.Context, me caller, file store.File) erro
 	if err != nil || file.User == me.user.PK {
 		return err
 	}
-	if file.Filetype == store.CanvasFiletype && set.CanvasOwnerShares || file.Filetype == store.ListFiletype && set.ListOwnerShares {
+	// Another organization's people open what is shared with them, and
+	// share it on to no one, as Slack's.
+	if me.remote != "" || file.OwnerShares || file.Filetype == store.CanvasFiletype && set.CanvasOwnerShares || file.Filetype == store.ListFiletype && set.ListOwnerShares {
 		return slackapi.Refuse("restricted_action")
 	}
 	return nil
+}
+
+// givesAtTop says whether one who puts a canvas or a list at the top of a
+// conversation — a tab, a line of a folder — gives it to the conversation's
+// people, as sharing it with the conversation does: one who edits it and may
+// share it does. One who only reads it, or whom its owner or the workspace
+// keeps from sharing it (shareAllowed), puts it there for whoever may open
+// it already, as Slack's others ask its owner for access then.
+func (w *web) givesAtTop(ctx context.Context, me caller, file store.File, access string) (bool, error) {
+	if access != "write" && access != "owner" {
+		return false, nil
+	}
+	err := w.shareAllowed(ctx, me, file)
+	if refusal := (&slackapi.Error{}); errors.As(err, &refusal) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // listsAllowed refuses making and changing lists where the workspace's

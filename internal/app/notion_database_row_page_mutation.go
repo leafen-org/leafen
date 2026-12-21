@@ -95,7 +95,7 @@ func serveNotionDatabaseRowPageCreate(
 		return notionPageValidationError(event, err.Error())
 	}
 	rowID := newPageID()
-	err = createNotionDatabaseRowPage(event.Request.Context(), ygo, notionDatabaseRowPageCreation{
+	made, err := createNotionDatabaseRowPage(event.Request.Context(), ygo, notionDatabaseRowPageCreation{
 		Parent: parent, RowID: rowID, MutationID: "notion-public-row-create:" + newDiagnosticReference(),
 		Template: template, Content: contentPlan, Presentation: presentation, InTrash: inTrash,
 		Properties: func(txApp core.App, current notionDatabaseRowPageAuthorization) (notionRequestProperties, error) {
@@ -105,29 +105,30 @@ func serveNotionDatabaseRowPageCreate(
 			return notionRowRequestValues(txApp, current, input.Properties)
 		},
 	})
-	if err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
 	// A body that makes sub-pages or databases, checked as the page was made
 	// (checkDeferred), is written once it is there, as its Markdown update writes it.
-	if contentPlan.DeferredMarkdown != "" {
-		if err := writeNotionCreatedPageMarkdown(
-			event, ygo, workspace.Identity, rowID, contentPlan.DeferredMarkdown, input.MarkdownVersion,
-		); err != nil {
-			return notionPageCreateContentError(event, err)
-		}
+	refused := notionDatabaseRowPageMutationError
+	if err == nil && contentPlan.DeferredMarkdown != "" {
+		refused = notionPageCreateContentError
+		err = writeNotionCreatedPageMarkdown(event, ygo, workspace.Identity, rowID, contentPlan.DeferredMarkdown, input.MarkdownVersion)
 	}
-	if err := recordConnectionStoredMark(event.App, parent.Identity, connectionAuthoredRow, rowID, true, ""); err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	response, err := loadNotionDatabaseRowPageResponse(
-		event, parent.Identity, rowID, permissionWorkspaceRead,
-	)
 	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
+		if made {
+			takeBackNotionCreatedPage(event, ygo, parent.Identity, rowID)
+		}
+		return refused(event, err)
 	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	followNotionWrite(event, "authorship", func() error {
+		return recordConnectionStoredMark(event.App, parent.Identity, connectionAuthoredRow, rowID, true, "")
+	})
+	written := notionWrittenPageFacts{Made: true, Sent: input.Properties, Icon: input.Icon, Cover: input.Cover, InTrash: inTrash}
+	if titles {
+		written.Title = titleLine
+	}
+	return answerNotionDatabaseRowPage(event, notionDatabaseRowPageAuthorization{
+		Identity: parent.Identity, Container: parent.Container,
+		Authority: databaseRowPageAuthority{RowID: rowID, WorkspaceID: parent.Container.WorkspaceID},
+	}, written)
 }
 
 func serveNotionDatabaseRowPageUpdate(
@@ -215,7 +216,7 @@ func serveNotionDatabaseRowPageUpdate(
 	if err != nil {
 		return notionDatabaseRowPageTrashError(event, err)
 	}
-	return answerNotionDatabaseRowPage(event, admission)
+	return answerNotionDatabaseRowPage(event, admission, notionWrittenPageFacts{Sent: input.Properties, InTrash: trash})
 }
 
 // updateNotionDatabaseRowPageRest writes a row page update's template,
@@ -242,7 +243,10 @@ func updateNotionDatabaseRowPageRest(
 		input.Properties = notionRequestProperties{}
 	}
 	mark := func() error {
-		return recordConnectionStoredMark(event.App, admission.Identity, connectionAuthoredRow, admission.Authority.RowID, false, notionBlockEditMark(admission.Authority.UpdatedAt))
+		followNotionWrite(event, "authorship", func() error {
+			return recordConnectionStoredMark(event.App, admission.Identity, connectionAuthoredRow, admission.Authority.RowID, false, notionBlockEditMark(admission.Authority.UpdatedAt))
+		})
+		return nil
 	}
 	if input.Properties.count() == 0 && input.Icon == nil && input.Cover == nil && input.IsArchived == nil && input.IsLocked == nil {
 		return mark()
@@ -411,17 +415,8 @@ func serveNotionDatabaseRowPageMove(
 		}
 		return notionDatabaseRowPageMutationError(event, err)
 	}
-	if err := recordConnectionStoredMark(event.App, admission.Identity, connectionAuthoredRow, admission.Authority.RowID, false, notionBlockEditMark(admission.Authority.UpdatedAt)); err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	response, err := loadNotionDatabaseRowPageResponse(
-		event, admission.Identity, admission.Authority.RowID, permissionWorkspaceRead,
-	)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	admission.Container = target.Container
+	return answerNotionEditedRowPage(event, admission, notionWrittenPageFacts{})
 }
 
 func notionDatabaseRowPageMutationError(event *core.RequestEvent, err error) error {

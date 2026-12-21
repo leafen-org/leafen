@@ -6,6 +6,7 @@
 // asks (a dialog) stays.
 
 import { pressEnter } from "./cell-editing.js";
+import { hasKeys } from "./frame-keys.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -42,5 +43,5 @@ export async function closeOpeningMessage(control, canvas) {
 
 /** The canvas given the keys, which the engine hands on to its own hidden box: where they are nowhere and the frame has them. */
 function keysToSheet(canvas) {
-  if (document.hasFocus() && (!document.activeElement || document.activeElement === document.body)) canvas.focus({ preventScroll: true });
+  if (hasKeys() && (!document.activeElement || document.activeElement === document.body)) canvas.focus({ preventScroll: true });
 }

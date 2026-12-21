@@ -1,12 +1,13 @@
 import { flushSync } from "react-dom";
 import { graphTextBlockTypes, type ContentGraph } from "@/contentGraph";
-import { blockTextUndoManager } from "@/lib/blockTextEditing";
+import { blockTextUndoManager, goOnWithTextRun } from "@/lib/blockTextEditing";
 import {
   createEditorHistory, fillEditorHistory, recordEditorHistory, remoteGraphRebase,
   undoEditorHistory, redoEditorHistory,
 } from "./editorHistoryModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { blocksById } from "./blockOccurrences";
+import { forgetOldestSteps, typedOn, type NativeInputCapture } from "./undoSteps";
 import { unwrittenFirstLine } from "./unwrittenFirstLine";
 import { chosenNow, noteChoiceStepped } from "@/lib/steppedChoiceShift";
 import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, nativeEditorScopeKey, recordInNativeEditorScope, type CommandHanded,
@@ -30,7 +31,6 @@ type Snapshot<Selection> = {
   redo: Action<Selection>[];
   textActions: WeakMap<TextStackItem, Action<Selection>>;
 };
-export type NativeInputCapture = { key: string; from: number; to: number; time: number };
 // A transient view remount must not discard the native half of an existing
 // Y.Text history. The actual document and principal own this lifetime.
 const documentHistory = new WeakMap<object, { scope: string; snapshot: unknown; detach(): void }>();
@@ -110,7 +110,7 @@ export function createNativeEditorUndoOwner<Selection>(
     letWaitingGo();
   }
   let stopGraph = () => {}, stopFills = () => {}, disposed = false, attached = true;
-  let inputCapture: { action: Action<Selection>; capture: NativeInputCapture } | null = null;
+  let inputCapture: { action: Action<Selection>; capture: NativeInputCapture; since: number } | null = null, composing: unknown; // a syllable being put together is one change
 
   function canWrite() {
     const adapter = getAdapter();
@@ -138,7 +138,7 @@ export function createNativeEditorUndoOwner<Selection>(
       action.metadataStep = prior ? (forward) => { prior(forward); step(forward); } : step;
     }
     if (undo.at(-1) !== action) { firstLine.followed(action); undo.push(action); }
-    if (undo.length > 200) undo.shift();
+    forgetOldestSteps(undo);
     redo.length = 0;
     pressed.length = 0; letWaitingGo();
   }
@@ -185,23 +185,24 @@ export function createNativeEditorUndoOwner<Selection>(
   observeAdapter();
 
   /** Runs a change as one action of the history; the action, when the change made one. */
-  function run(change: () => void, structural = false, before?: Selection, after?: () => Selection | undefined, capture?: NativeInputCapture) {
+  function run(change: () => void, structural = false, before?: Selection, after?: () => Selection | undefined, capture?: NativeInputCapture, composition?: unknown) {
     if (!canWrite()) return null;
     activate();
     if (active) { change(); return active; }
     if (structural) textUndo.stopCapturing();
     const prior = inputCapture;
+    const composed = composition !== undefined && composition === composing;
+    composing = composition;
+    if (composed) goOnWithTextRun(document);
     // Only adjacent field typing shares the existing text capture interval.
     // Structure, paste, menu actions and IO acknowledgements never use it.
-    const combine = !!capture && !!prior && undo.at(-1) === prior.action && !redo.length
-      && capture.key === prior.capture.key && capture.from === prior.capture.to
-      && capture.time - prior.capture.time < textUndo.captureTimeout;
+    const combine = !!capture && !!prior && undo.at(-1) === prior.action && !redo.length && typedOn(prior, capture, composed);
     const action: Action<Selection> = combine ? prior!.action : { graph: false, texts: [], before };
     active = action;
     try {
       change();
       action.after = after?.();
-      inputCapture = capture && action.graph && !action.texts.length ? { action, capture } : null;
+      inputCapture = capture && action.graph && !action.texts.length ? { action, capture, since: combine ? prior!.since : capture.time } : null;
       // Text-only typing can extend an existing Yjs capture group. Its action
       // identity is the stack item, rather than a clock window around graph IO.
       if (!action.graph && !action.texts.length) {
@@ -255,7 +256,7 @@ export function createNativeEditorUndoOwner<Selection>(
     remember({ ...history, present: getAdapter().graph });
     const action: Action<Selection> = { graph: false, texts: [], commandId: key, commandStep, before: selectionNow?.(), shown };
     if (handed === "undone") redo.push(action);
-    else if (handed === "done") { undo.push(action); if (undo.length > 200) undo.shift(); }
+    else if (handed === "done") { undo.push(action); forgetOldestSteps(undo); }
     else push(action);
     return true;
   }

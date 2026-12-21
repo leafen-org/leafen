@@ -6,14 +6,14 @@
 // page; and while the page holds something leaving it would lose
 // (holding.ts), the app's window stays and the place opens in the browser, as
 // a new window does, so nothing is cut off and nothing is asked.
-import { inAppWindow } from "@leafen/shared-web/appWindow";
+import { windowGoesItself } from "@leafen/shared-web/appWindow";
 import { leaveForOwnPlace, openOwnPlace, openOwnPlaceLater } from "@leafen/shared-web/ownPlaces";
 import { go } from "../router";
 import { holdsAny } from "./holding";
 
 /** Opens a place of Leafen's own, by its path. */
 export function openPlace(path: string): void {
-  if (inAppWindow() && path.startsWith("/drive/")) go(path);
+  if (windowGoesItself() && path.startsWith("/drive/")) go(path);
   else openOwnPlace(path, holdsAny);
 }
 

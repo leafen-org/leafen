@@ -19,6 +19,8 @@ export function sidebarOf(from: {
   current: Conversation | null;
   // The conversations with a draft left in them.
   drafted: Set<string>;
+  // The open one a message was marked unread in: waiting though it is open.
+  marked?: string;
   // The workspaces the reader shows (of everyPlace they are in) and the one
   // their sidebar keeps to ("" for all of them — Slack's Grid).
   places?: Place[];
@@ -41,10 +43,10 @@ export function sidebarOf(from: {
     archived: channel.is_archived,
     unread: unread[channel.id] ?? 0,
     mentions: mentioned[channel.id] ?? 0,
-    draft: from.drafted.has(channel.id),
+    draft: from.drafted.has(channel.id), marked: from.marked === channel.id,
     starred: channel.is_starred,
     temporary: channel.temporary_until,
-    latest: Number(channel.latest?.ts ?? 0),
+    latest: Number(channel.latest_ts ?? 0),
     places: placesOf(channel),
     agent: channel.record_channel?.record_type === "agent_channel",
     shared: channel.is_ext_shared,
@@ -58,6 +60,7 @@ export function sidebarOf(from: {
   // is in of every workspace shown, whichever one the sidebar keeps to.
   const picks = tellApart(kept.filter((channel) => channel.is_member && !channel.is_archived).map(row).sort(byName), from.places ?? []);
   picked = picks;
+  putAway = from.channels.filter((channel) => channel.is_archived && channel.name && !channel.is_im && !channel.is_mpim).map(row).sort(byName);
   const dmOf: Record<string, string> = {};
   const latestOf: Record<string, number> = {};
   // Whose direct message the reader starred, and hid: closed, nothing said
@@ -68,7 +71,7 @@ export function sidebarOf(from: {
   for (const channel of channels) {
     if (channel.is_im && channel.user) dmOf[channel.user] = channel.id;
     if ((channel.is_im || channel.is_mpim) && channel.is_open === false && !unread[channel.id] && channel.id !== from.current?.id) hidden.add(channel.id);
-    latestOf[channel.id] = Number(channel.latest?.ts ?? 0);
+    latestOf[channel.id] = Number(channel.latest_ts ?? 0);
     if (channel.is_im && channel.user && channel.is_starred) starredWith.add(channel.user);
   }
   const people: Person[] = inNameOrder(names, language)
@@ -80,7 +83,7 @@ export function sidebarOf(from: {
       name,
       bot: from.gone.get(id) === "bot" || undefined,
       unread: dmOf[id] ? (unread[dmOf[id]] ?? 0) : 0,
-      draft: Boolean(dmOf[id] && from.drafted.has(dmOf[id])),
+      draft: Boolean(dmOf[id] && from.drafted.has(dmOf[id])), marked: Boolean(from.marked) && from.marked === dmOf[id],
       starred: starredWith.has(id),
       conversation: dmOf[id],
       latest: dmOf[id] ? latestOf[dmOf[id]] : 0,
@@ -100,9 +103,9 @@ export function sidebarOf(from: {
         .map((id) => ({ id, name: names[id] || id }))
         .sort((a, b) => order(a.name, b.name)),
       unread: unread[channel.id] ?? 0,
-      draft: from.drafted.has(channel.id),
+      draft: from.drafted.has(channel.id), marked: from.marked === channel.id,
       starred: channel.is_starred,
-      latest: Number(channel.latest?.ts ?? 0),
+      latest: Number(channel.latest_ts ?? 0),
       hidden: hidden.has(channel.id) || undefined,
     }));
   return { channels: shownChannels, people, groups, picks };
@@ -111,6 +114,9 @@ export function sidebarOf(from: {
 // The channels a picker offers, as the screen last read them: the box's "#" lists them.
 let picked: Channel[] = [];
 export const channelPicks = () => picked;
+// The archived ones the reader can see, which that list has after them.
+let putAway: Channel[] = [];
+export const archivedPicks = () => putAway;
 
 /** Two channels of one name (each of its own workspace) told apart by their
  * workspace's name after it, as Slack's Grid does in its sidebar and its
@@ -140,6 +146,14 @@ export function placesOf(channel: Partial<Pick<RawChannel, "internal_team_ids" |
 export function inPlace(channel: Partial<Pick<RawChannel, "internal_team_ids" | "context_team_id" | "is_org_shared">>, place: string): boolean {
   if (channel.is_org_shared && !channel.internal_team_ids?.length) return true;
   return placesOf(channel).includes(place);
+}
+
+/** Those of a picker's channels that are in one workspace, whichever one the
+ * sidebar keeps to: what an invitation into that workspace may add to. */
+export function picksIn<One extends { id: string }>(picks: One[], channels: RawChannel[], place: string): One[] {
+  if (!place) return picks;
+  const there = new Set(channels.filter((channel) => inPlace(channel, place)).map((channel) => channel.id));
+  return picks.filter((one) => there.has(one.id));
 }
 
 /** The conversation before (by -1) or after (by 1) the open one in the

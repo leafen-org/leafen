@@ -1,6 +1,7 @@
 // A day and a clock to pick, as Slack's fields: the day as a button that
 // says today, tomorrow or the date and opens a month (« a year back, ‹ a
-// month back, › and » ahead; days before the first allowed are dim) — or,
+// month back, › and » ahead; days outside those allowed are dim, today
+// ringed) — or,
 // where Slack lets one type it (a status's start and end), a field that
 // shows the whole date to type over while the month is open beside it —,
 // the clock as a list of half hours.
@@ -9,6 +10,7 @@ import { useState, type FocusEvent } from "react";
 import * as I from "./icons";
 import type { Words } from "./words";
 import { clockShape } from "./myPrefs";
+import { SelectField } from "./SelectField";
 
 const DAY = 86_400_000;
 
@@ -72,16 +74,29 @@ export function readDay(text: string, language: string, today = new Date()): Dat
   return at.getMonth() === month && at.getDate() === day ? at : null;
 }
 
-export function DateField(props: { t: Words; language: string; label: string; value: Date; min?: Date; typed?: boolean; onPick: (day: Date) => void }) {
+// whole: the day as a date even today and tomorrow, as Slack's pause window says it.
+// A value of null is none picked yet: "날짜 선택" stands in it (or what the
+// field asks for, empty), its month today's.
+export function DateField(props: {
+  t: Words;
+  language: string;
+  label: string;
+  value: Date | null;
+  min?: Date;
+  typed?: boolean;
+  whole?: boolean;
+  empty?: string;
+  onPick: (day: Date) => void;
+}) {
   const { t, language } = props;
   const [open, setOpen] = useState(false);
   // What is typed while the field is in use; null shows the day.
   const [typing, setTyping] = useState<string | null>(null);
-  const value = startOfDay(props.value);
+  const value = startOfDay(props.value ?? new Date());
   const today = startOfDay(new Date());
   const days = Math.round((value.getTime() - today.getTime()) / DAY);
   const whole = new Intl.DateTimeFormat(language, { dateStyle: "long" });
-  const words = days === 0 ? t("today") : days === 1 ? t("tomorrow") : whole.format(value);
+  const words = !props.value ? (props.empty ?? t("pickDate")) : props.whole ? whole.format(value) : days === 0 ? t("today") : days === 1 ? t("tomorrow") : whole.format(value);
   // A day typed is taken at Enter and on leaving, kept to the first allowed;
   // one that can't be read leaves the day as it was.
   const take = (text: string) => {
@@ -156,27 +171,50 @@ export function DateField(props: { t: Words; language: string; label: string; va
   );
 }
 
-export function MonthPicker(props: { t: Words; language: string; value: Date; min?: Date; onPick: (day: Date) => void }) {
+// value: the day picked, or those picked (a span's two ends); month: the
+// month shown, where its window keeps it (onMonth told of each turn); max:
+// the last day that can be picked; turns: the arrows of its head — all four,
+// or only those back or ahead where two months stand side by side. Today is
+// ringed, as Slack's.
+export function MonthPicker(props: {
+  t: Words;
+  language: string;
+  value: Date | Date[];
+  min?: Date;
+  max?: Date;
+  month?: Date;
+  turns?: "both" | "back" | "ahead";
+  onMonth?: (month: Date) => void;
+  onPick: (day: Date) => void;
+}) {
   const { t, language } = props;
-  const [month, setMonth] = useState(() => new Date(props.value.getFullYear(), props.value.getMonth(), 1));
+  const picks = (Array.isArray(props.value) ? props.value : [props.value]).map((day) => startOfDay(day).getTime());
+  const [own, setOwn] = useState(() => new Date(...firstOfMonth(Array.isArray(props.value) ? (props.value[0] ?? new Date()) : props.value)));
+  const month = props.month ?? own;
   const first = props.min ? startOfDay(props.min).getTime() : -Infinity;
-  const move = (months: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + months, 1));
+  const last = props.max ? startOfDay(props.max).getTime() : Infinity;
+  const today = startOfDay(new Date()).getTime();
+  const move = (months: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + months, 1);
+    if (!props.month) setOwn(next);
+    props.onMonth?.(next);
+  };
   // Sunday first, as Slack's.
   const lead = month.getDay();
   const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const weekday = new Intl.DateTimeFormat(language, { weekday: "short" });
   const full = new Intl.DateTimeFormat(language, { dateStyle: "full" });
-  const turn = (label: string, words: string, months: number) => (
-    <button type="button" className="m-icon-button" aria-label={label} onClick={() => move(months)}>{words}</button>
-  );
+  const turns = props.turns ?? "both";
+  const turn = (label: string, words: string, months: number, shown: boolean) =>
+    shown ? <button type="button" className="m-icon-button" aria-label={label} onClick={() => move(months)}>{words}</button> : <span className="m-month-turn-room" />;
   return (
     <div className="m-menu m-month" role="dialog" aria-label={t("date")}>
       <div className="m-month-head">
-        {turn(t("yearBefore"), "«", -12)}
-        {turn(t("monthBefore"), "‹", -1)}
+        {turns === "both" && turn(t("yearBefore"), "«", -12, true)}
+        {turn(t("monthBefore"), "‹", -1, turns !== "ahead")}
         <strong>{new Intl.DateTimeFormat(language, { year: "numeric", month: "long" }).format(month)}</strong>
-        {turn(t("monthAfter"), "›", 1)}
-        {turn(t("yearAfter"), "»", 12)}
+        {turn(t("monthAfter"), "›", 1, turns !== "back")}
+        {turns === "both" && turn(t("yearAfter"), "»", 12, true)}
       </div>
       <div className="m-month-grid">
         {Array.from({ length: 7 }, (_, i) => (
@@ -185,15 +223,17 @@ export function MonthPicker(props: { t: Words; language: string; value: Date; mi
         {Array.from({ length: lead }, (_, i) => <span key={`lead${i}`} />)}
         {Array.from({ length: count }, (_, i) => {
           const day = new Date(month.getFullYear(), month.getMonth(), i + 1);
-          const picked = day.getTime() === startOfDay(props.value).getTime();
+          const at = day.getTime();
+          const picked = picks.includes(at);
           return (
             <button
               key={i}
               type="button"
-              className={`m-month-day${picked ? " m-picked" : ""}`}
+              className={`m-month-day${picked ? " m-picked" : ""}${at === today ? " m-today" : ""}`}
               aria-label={full.format(day)}
               aria-pressed={picked}
-              disabled={day.getTime() < first}
+              aria-current={at === today ? "date" : undefined}
+              disabled={at < first || at > last}
               onClick={() => props.onPick(day)}
             >
               {i + 1}
@@ -205,6 +245,8 @@ export function MonthPicker(props: { t: Words; language: string; value: Date; mi
   );
 }
 
+const firstOfMonth = (day: Date): [number, number, number] => [day.getFullYear(), day.getMonth(), 1];
+
 /** A clock: the half hours of its day still allowed, and its own time when it is none of them. */
 export function TimeField(props: { t: Words; language: string; label: string; value: Date; min?: Date; onPick: (at: Date) => void }) {
   const day = startOfDay(props.value);
@@ -215,9 +257,9 @@ export function TimeField(props: { t: Words; language: string; label: string; va
   return (
     <span className="m-pick-field m-time-field">
       <I.Clock size={16} />
-      <select aria-label={props.label} value={props.value.getTime()} onChange={(event) => props.onPick(new Date(Number(event.target.value)))}>
-        {listed.map((at) => <option key={at.getTime()} value={at.getTime()}>{clock.format(at)}</option>)}
-      </select>
+      {/* As Slack's: a list of the half hours, found as a time is typed. */}
+      <SelectField label={props.label} search value={String(props.value.getTime())} onChange={(value) => props.onPick(new Date(Number(value)))}
+        options={listed.map((at) => ({ value: String(at.getTime()), label: clock.format(at) }))} />
     </span>
   );
 }

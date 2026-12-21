@@ -6,7 +6,7 @@
 // from the desktop, the summary after two weeks away, and emails (the
 // account's, in Leafen's settings); sound and appearance — a message's words
 // in its notice, no sound for messages or huddles, and the huddles' sound.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { openOwnPlace } from "@leafen/shared-web/ownPlaces";
 import { useMessengerPush } from "./DesktopPushBand";
@@ -15,30 +15,34 @@ import { clockShape, setMyPref, useMyPref } from "./myPrefs";
 import { PrefPick, PrefTick } from "./prefParts";
 import { HUDDLE_SOUNDS, playHuddleSound } from "./ringSounds";
 import { SelectField } from "./SelectField";
-import type { Words } from "./words";
+import type { Word, Words } from "./words";
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 // How long phones wait for one to be away, in Slack's order.
 const WAITS = ["now", "", "1", "2", "5", "10", "15", "20", "30"];
 
 /** 데스크톱 알림: the reader's choice for every computer of theirs — turned
- * on, this browser's notices are asked for too, where they aren't yet. */
+ * on, this browser's notices are asked for too, where they aren't yet. The
+ * tick is the choice, so what this browser does is said under it where the
+ * two differ: refused, failed, or the ask closed without an answer, as the
+ * band says it (DesktopPushBand). */
 function DesktopTick({ t }: { t: Words }) {
   const on = useMyPref("notify_desktop") !== "false";
   const push = useMessengerPush();
+  const [asked, setAsked] = useState(false);
+  const note: Word | "" = push.state === "documents" ? "desktopNoticesByDocuments" : push.state === "denied" ? "desktopNoticesDenied"
+    : push.state === "failed" ? "pushBandFailed" : asked && push.state === "off" ? "pushBandHowTo" : "";
   return (
     <>
       <label className="m-preferences-choice">
         <input type="checkbox" checked={on} onChange={() => {
           void setMyPref("notify_desktop", on ? "false" : "");
-          if (!on && push.state === "off") push.turn(true);
+          if (!on && push.state === "off") (setAsked(true), push.turn(true));
         }} />
         <span>{t("notifyDesktopTick")}</span>
       </label>
-      {on && (push.state === "documents" || push.state === "denied" || push.state === "failed") && (
-        <p className="m-preferences-note m-preferences-under" role={push.state === "failed" ? "alert" : undefined}>
-          {t(push.state === "documents" ? "desktopNoticesByDocuments" : push.state === "denied" ? "desktopNoticesDenied" : "pushBandFailed")}
-        </p>
+      {on && note && (
+        <p className="m-preferences-note m-preferences-under" role={push.state === "failed" ? "alert" : asked ? "status" : undefined}>{t(note)}</p>
       )}
     </>
   );
@@ -58,7 +62,7 @@ export function NotifyPreferences({ t, language, keywords }: { t: Words; languag
   ];
   const waitWord = (one: string) => one === "now" ? t("phoneWaitNow") : one === "" ? t("phoneWaitAway") : one === "1" ? t("phoneWaitMinute") : t("phoneWaitMinutes", { count: Number(one) });
   return (
-    <section>
+    <section className="m-pref-small">
       <h3 className="m-pref-title">{t("notifyMessagingDefaults")}</h3>
       <p className="m-pref-about">{t("notifyDefaultsHint")}</p>
       <h4>{t("notifyHow")}</h4>
@@ -100,12 +104,12 @@ export function NotifyPreferences({ t, language, keywords }: { t: Words; languag
       <hr className="m-preferences-line" />
       <h3 className="m-pref-title">{t("remindersTitle")}</h3>
       <p className="m-pref-label">{t("reminderTimeLabel")}</p>
-      <label className="m-preferences-clock">
+      {/* As Slack's: a time typed or picked, a clock before it. */}
+      <div className="m-preferences-clock">
         <I.Clock size={16} />
-        <select value={reminder} aria-label={t("reminderTimeLabel")} onChange={(event) => void setMyPref("reminder_time", event.target.value === "09:00" ? "" : event.target.value)}>
-          {HALF_HOURS.map((one) => <option key={one} value={one}>{clock(one)}</option>)}
-        </select>
-      </label>
+        <SelectField search label={t("reminderTimeLabel")} value={reminder} options={HALF_HOURS.map((one) => ({ value: one, label: clock(one) }))}
+          onChange={(value) => void setMyPref("reminder_time", value === "09:00" ? "" : value)} />
+      </div>
       <p className="m-preferences-note m-pref-gap">{t("reminderTimeHint")}</p>
       <h4>{t("inactiveTitle")}</h4>
       <p className="m-pref-about">{sendTo(t)}</p>

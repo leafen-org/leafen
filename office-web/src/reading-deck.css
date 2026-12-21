@@ -6,6 +6,9 @@
 .office-stage > main.light.deck-read, .office-stage:has(> .deck-strip) > main.light { grid-column: 2; grid-row: 1; }
 /* One slide in view at a time, centered: each as far from the next as the view is taller than a slide. */
 .office-stage > main.light.deck-read { position: relative; padding: 0 16px; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+/* A deck its editor reads in Commenting or Viewing (deckModes.tsx) is the one its first look placed under the editor (first-look.css):
+   read, it is laid out as above, not where the editor's slide stood. */
+.office-stage > main.light.deck-read[data-fit] { padding: 0 16px; }
 .office-stage > main.light.deck-read > div { margin-inline: auto; padding-block: calc(var(--deck-gap, 16px) / 2); }
 .office-stage > main.light.deck-read [data-slide-index] { margin-block-end: var(--deck-gap, 16px) !important; scroll-snap-align: center; }
 .office-stage > main.light.deck-read [data-slide-index]:last-child { margin-block-end: 0 !important; }

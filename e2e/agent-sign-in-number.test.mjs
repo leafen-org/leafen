@@ -118,7 +118,7 @@ describe('a login approved by an agent finishes only with its number on the scre
     await screen.locator('#auth-agent-sign-in-number').fill(number)
     await screen.keyboard.press('Enter')
     // Logged in, the server's root shows its service chooser; its Pages card opens the workspace.
-    await openPagesFromChooser(screen, ownerName)
+    screen = await openPagesFromChooser(screen, ownerName)
     assert.match(await screen.locator('[data-sidebar-workspace-button]').innerText(), new RegExp(ownerName, 'u'))
   })
 

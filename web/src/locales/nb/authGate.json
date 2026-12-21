@@ -160,6 +160,7 @@
     "access": "I de valgte arbeidsområdene kan den gjøre alt du kan, på dine vegne: lese, redigere og, hvis du er administrator, administrere. Arbeidsområder du ikke velger, forblir skjulte.",
     "agentAccess": "Den fungerer som deg, med alt du kan gjøre i Leafen, i alle arbeidsområdene dine – lese, redigere og, hvis du er administrator, administrere – og navnet ditt står på det den endrer. Du kan når som helst koble den fra i Leafens innstillinger.",
     "agentAccessGuest": "Det virker som deg, en gjest her: bare på sidene som er delt med deg, og leser og redigerer så langt du har lov, med navnet ditt på det det endrer. Du kan koble det fra når som helst i Leafens innstillinger.",
+    "agentAccessNoWorkspace": "Den virker som deg, med det du kan gjøre i Leafen. Du er ikke i noe arbeidsområde ennå, så den når ingen side: i fillageret og meldingstjenesten leser og redigerer den bare det du kan se, med navnet ditt på det den endrer. Du kan koble den fra når som helst i Leafens innstillinger.",
     "agentMessenger": "I Messenger skriver agenten i ditt navn, også i kanaler med gjester eller som er koblet til Slack.",
     "agentRefusedGuest": "Du er gjest her, og organisasjonen som har delt sider med deg, har slått av agenter for gjester, så en av agentene dine ikke kan koble til. En administrator der kan slå dem på igjen.",
     "workspacesLegend": "Arbeidsområder å koble til",
@@ -175,7 +176,7 @@
     "waitingFull": "For mange godkjente tilkoblinger venter fortsatt på agentene sine. Prøv på nytt om noen minutter.",
     "appTitle": "Godkjenn app",
     "appAccess": {
-      "read": "Den kan lese sider, databaser og kommentarer i de valgte arbeidsområdene, på dine vegne.",
+      "read": "Den kan lese sider, databaser, kommentarer og filer i de valgte arbeidsområdene på dine vegne.",
       "content": "Den kan lese og redigere sider, blokker, kommentarer, filer og databaserader i de valgte arbeidsområdene, på dine vegne.",
       "structure": "Den kan også endre databaser, visninger, automatiseringer, sidestolpen og deling i de valgte arbeidsområdene, på dine vegne.",
       "admin": "Den kan også administrere medlemmer og innstillinger i de valgte arbeidsområdene, på dine vegne."
@@ -307,6 +308,8 @@
   "invitationWorking": "Blir med …",
   "invitationHaveAccount": "Jeg har allerede en konto her",
   "invitationSignIn": "E-postadressen i denne invitasjonen har allerede en konto her. Logg inn, så er invitasjonen din.",
+  "invitationAddressUsed": "En konto her bruker allerede denne e-postadressen. Hvis det er din konto, logg inn.",
+  "invitationJoinAsNew": "Ikke min konto – bli med som ny",
   "deviceOwnerButton": "Logg inn som denne enhetens eier",
   "deviceOwnerHelp": "Touch ID, Face ID eller enhetens passord viser at du eier denne enheten.",
   "deviceOwnerHelpWindows": "Windows Hello eller Windows-passordet ditt viser at du eier denne enheten.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Denne lenken logger inn en enhet",
     "deviceBody": "Det er en engangslink som logger én enhet inn på en konto. Denne nettleseren er allerede logget inn som {{account}}, så den ble ikke brukt her. Åpne den på enheten som skal logge inn, eller i en annen nettleser eller et privat vindu.",
     "deviceBodyApp": "Det er en engangslink som logger én enhet inn på en konto. Denne appen er allerede logget inn som {{account}}, så den ble ikke brukt her. Åpne den på enheten som skal logge inn, eller i et privat vindu i en nettleser.",
+    "addressUsedTitle": "En annen konto bruker invitasjonens e-post",
+    "addressUsedBody": "Hvis den kontoen er din, logg inn på den for å godta invitasjonen. Hvis ikke, kan du godta den som {{account}}, som er logget inn her nå.",
+    "takeHere": "Godta med denne kontoen",
     "copy": "Kopier lenke",
     "close": "Lukk",
     "copied": "Lenke kopiert"

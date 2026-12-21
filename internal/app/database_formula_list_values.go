@@ -101,7 +101,7 @@ func (environment *databaseFormulaEnvironment) listFunction(name string, values 
 			spliced = append(spliced, values[3:]...)
 		}
 		spliced = append(spliced, list[start+removed:]...)
-		return spliced, true, databaseFormulaBudget(spliced)
+		return spliced, true, environment.budget(spliced)
 	case "sort":
 		// The evaluator orders a sort() by its expression (database_formula_each_item.go).
 		return environment.sortedList(list, list), true, nil

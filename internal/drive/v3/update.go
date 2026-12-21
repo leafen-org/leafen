@@ -182,6 +182,9 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 		if err != nil {
 			return err
 		}
+		if err := api.mayName(ctx, q, person, kept, changes); err != nil {
+			return err
+		}
 		set(column, merged)
 	}
 	limits, limited, err := limitColumns(item, role, wanted)
@@ -193,6 +196,12 @@ func (api *API) writeUpdate(ctx context.Context, q querier, person member, item 
 	}
 	// What limits who may take an item or share it is a change of it, as a share is (sharingModified).
 	changed = changed || limited
+	if limited && item.Owner.String == person.UserID {
+		// Nor does it go back where others would open it by a folder (trash_back.go).
+		if err := forgetPlace(ctx, q, item.ID); err != nil {
+			return err
+		}
+	}
 	now := Now()
 	modified := now
 	if wanted.ModifiedTime != nil {

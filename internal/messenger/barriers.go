@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"leafen.org/leafen/internal/messenger/ids"
@@ -25,22 +26,19 @@ func (w *web) registerBarriers(api *slackapi.API) {
 var barrierSubjects = []string{"im", "mpim", "call"}
 
 func (w *web) barrierObject(ctx context.Context, me caller, one store.Barrier) (map[string]any, error) {
-	groups, err := me.data.Usergroups(ctx, me.workspace.Org, true)
-	if err != nil {
-		return nil, err
-	}
-	named := func(id string) map[string]any {
-		at := slices.IndexFunc(groups, func(group store.Usergroup) bool { return group.ID == id })
-		if at < 0 {
-			return map[string]any{"id": id}
+	objects := []map[string]any{}
+	for _, id := range append([]string{one.Primary}, one.Others...) {
+		object := map[string]any{"id": id}
+		group, err := me.data.Usergroup(ctx, me.workspace.Org, id)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return nil, err
 		}
-		return map[string]any{"id": id, "name": groups[at].Name, "handle": groups[at].Handle}
+		if err == nil {
+			object["name"], object["handle"] = group.Name, group.Handle
+		}
+		objects = append(objects, object)
 	}
-	others := []map[string]any{}
-	for _, id := range one.Others {
-		others = append(others, named(id))
-	}
-	return map[string]any{"id": one.ID, "enterprise_id": one.Org, "primary_usergroup": named(one.Primary), "barriered_from_usergroups": others, "restricted_subjects": one.Subjects, "date_update": one.UpdatedAt}, nil
+	return map[string]any{"id": one.ID, "enterprise_id": one.Org, "primary_usergroup": objects[0], "barriered_from_usergroups": objects[1:], "restricted_subjects": one.Subjects, "date_update": one.UpdatedAt}, nil
 }
 
 func (w *web) barriersList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -76,13 +74,9 @@ func (w *web) barriersKeep(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if slices.ContainsFunc(one.Subjects, func(subject string) bool { return !slices.Contains(barrierSubjects, subject) }) || len(one.Others) == 0 || slices.Contains(one.Others, one.Primary) {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	groups, err := me.data.Usergroups(ctx, me.workspace.Org, true)
-	if err != nil {
-		return nil, err
-	}
 	for _, id := range append([]string{one.Primary}, one.Others...) {
-		if !slices.ContainsFunc(groups, func(group store.Usergroup) bool { return group.ID == id }) {
-			return nil, slackapi.Refuse("usergroup_not_found")
+		if _, err := w.administeredGroup(ctx, me, id); err != nil {
+			return nil, found(err, "usergroup_not_found")
 		}
 	}
 	kept, err := me.data.Barriers(ctx, me.workspace.Org)

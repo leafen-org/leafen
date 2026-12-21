@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-overview",
+  "methods": [
+    { "goName": "overviewGet", "tsName": "get", "name": "overview.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/overview" }, "answer": "Overview" }
+  ],
+  "records": [
+    {
+      "goName": "overviewWire",
+      "tsName": "Overview",
+      "about": "Leafen's beside Google's, whose API counts none: how many people and groups the\norganization has, and how many people each unit holds itself — what the admin\nconsole's first page and its units say. One count is kept until the\norganization or its accounts change.",
+      "fields": [
+        { "goName": "Users", "jsonName": "users", "goType": "int", "tsType": "number" },
+        { "goName": "Suspended", "jsonName": "suspendedUsers", "goType": "int", "tsType": "number" },
+        { "goName": "Groups", "jsonName": "groups", "goType": "int", "tsType": "number" },
+        { "goName": "Units", "jsonName": "usersByOrgUnit", "goType": "map[string]int", "tsType": "Record<string, number>", "about": "The people in each unit, not those in the units below it, by the unit's ID." }
+      ]
+    }
+  ]
+}

@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} jest już dostępny. Leafen uruchomiony z obrazu dysku lub z miejsca pobrania nie może się zaktualizować: przenieś go do folderu Aplikacje i otwórz ponownie.",
     "insideZip": "Dostępna jest wersja Leafen {{version}}. Leafen uruchomiony bezpośrednio z archiwum zip nie może się samodzielnie zaktualizować: rozpakuj archiwum zip, a następnie otwórz Leafen z rozpakowanego folderu.",
     "folderLocked": "Leafen {{version}} jest już dostępny. Ten użytkownik nie może zmienić folderu, w którym znajduje się Leafen, więc pobierz nową wersję i zastąp nią obecną.",
+    "byHand": "Dostępna jest wersja {{version}} aplikacji Leafen. Pobierz ją ze strony pobierania i zainstaluj.",
+    "byHandSecurity": "Dostępna jest aktualizacja zabezpieczeń aplikacji Leafen w wersji {{version}}. Pobierz ją ze strony pobierania i zainstaluj.",
     "update": "Aktualizuj",
     "serverNewer": "Ten serwer działa na Leafen w wersji {{version}}. Zaktualizuj aplikację, aby korzystać z nowych funkcji i linków serwera.",
     "serverNewerHere": "Ten serwer działa na Leafen w wersji {{version}}, nowszej niż wersja tej aplikacji. Aktualizacja aplikacji może otworzyć ten adres.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} to inny serwer Leafen. Wpisz nowy adres tego serwera.",
         "unproven": "{{host}} nie potwierdził, że to ten serwer, więc ta karta nic tam nie wysłała. Sprawdź adres u administratora.",
         "locked": "Zmiany zablokowane na tym urządzeniu Twoim hasłem nie mogą przejść do {{host}}. Najpierw je odblokuj, aby je zabrać, albo naciśnij ponownie, aby kontynuować bez nich.",
-        "services": "Pliki zmienione offline w tej przeglądarce nie są jeszcze na serwerze. Zostaną pod tym adresem i nie mogą przejść do {{host}}. Naciśnij ponownie, aby kontynuować bez nich.",
+        "services": "Coś, co zostało w Messengerze, Drive lub Office w tej przeglądarce, nie jest jeszcze na serwerze. Pozostaje pod tym adresem i nie może przenieść się do {{host}}. Naciśnij ponownie, aby kontynuować bez tego.",
+        "servicesUnknown": "Pamięć tej przeglądarki nie odpowiedziała, więc nie można było sprawdzić, czy coś pozostawionego tutaj w komunikatorze, na dysku lub w Office nie jest jeszcze na serwerze. Takie rzeczy zostaną pod tym adresem i nie mogą przenieść się na {{host}}. Naciśnij ponownie, aby kontynuować bez nich.",
         "unsent": "Część zmian z tej karty nie dotarła jeszcze do {{host}}. Spróbuj ponownie; do tego czasu pozostaną w tej karcie.",
         "failed": "Nie udało się otworzyć tej strony pod adresem {{host}}. Spróbuj ponownie."
       }

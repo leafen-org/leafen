@@ -16,17 +16,22 @@ import (
 // days: each item goes back where it was, out of the trash, with its
 // permissions, versions, comments and all else that was its own
 // (purged.go); one whose folder is gone goes to the top of My
-// Drive or of its shared drive.
+// Drive or of its shared drive. The routes and what they carry are
+// contracts/drive-restore-wire.json's.
 
 func (api *API) restoreRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("POST "+"/drive/admin/leafen/v1/users/{userKey}", api.admin(api.restoreUserData))
-	handle("POST "+adminDrivesPath+"/{driveId}/{action}", api.admin(api.restoreDriveData))
+	// A custom method's segment is matched whole: …/{userKey}:restoreData is
+	// …/{userKey}, and …/{driveId}/data:restore is …/{driveId}/{action}.
+	handle(usersRestoreDataHTTPMethod+" "+strings.TrimSuffix(usersRestoreDataPath, ":restoreData"), api.admin(api.restoreUserData))
+	handle(sharedDrivesRestoreDataHTTPMethod+" "+strings.TrimSuffix(sharedDrivesRestoreDataPath, "data:restore")+"{action}", api.admin(api.restoreDriveData))
 }
 
-type restoreSpan struct {
-	From string `json:"from"`
-	To   string `json:"to"`
-}
+// Where a person's and a shared drive's data are brought back, as the
+// agent's tools ask for it.
+const (
+	UserDataRestorePath  = usersRestoreDataPath
+	DriveDataRestorePath = sharedDrivesRestoreDataPath
+)
 
 // span is the times the restore covers, within the last 25 days.
 func (span restoreSpan) bounds() (string, string, error) {
@@ -119,12 +124,16 @@ func (api *API) restoreWhere(response http.ResponseWriter, request *http.Request
 	}
 	restored, err := restoreInTurns(request.Context(), api.store.DB(), &api.requests, `SELECT id, COALESCE(parent_id, '') FROM purged_files WHERE `+condition+`
 		AND purged_time >= ? AND purged_time <= ? ORDER BY purged_time, purge_root, purge_depth`, arg, from, to)
+	if err == nil {
+		// What others own that was in a folder of these goes back in it.
+		err = api.putBackRestored(request.Context())
+	}
 	if err != nil {
 		writeBackendError(response)
 		return
 	}
 	api.tellLog(request.Context(), "DRIVE_DATA_RESTORE", append([]string{"BEGIN_DATE_TIME", from, "END_DATE_TIME", to}, about...)...)
-	writeJSON(response, http.StatusOK, map[string]any{"restored": restored})
+	writeJSON(response, http.StatusOK, restoredWire{Restored: restored})
 }
 
 // restoreTurn and restoreMost are how many items one write of a restore

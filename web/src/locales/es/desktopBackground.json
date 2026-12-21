@@ -24,6 +24,7 @@
   "shortcutModifierMac": "El atajo debe incluir Option, Control o Command",
   "shortcutModifierWindows": "El atajo debe incluir Control o Alt",
   "shortcutTaken": "{{shortcut}} ya está en uso",
+  "shortcutRefusedLinux": "No se puede usar {{shortcut}}: otra aplicación ya lo usa o este escritorio no se lo ha asignado a Leafen. Elige otro atajo o abre la búsqueda desde el ícono de Leafen en la bandeja del sistema.",
   "failed": "No se pudo cambiar la configuración. Inténtalo de nuevo.",
   "finishSkipped": "Completar lo omitido durante la instalación",
   "finishSkippedSection": "Instalar",

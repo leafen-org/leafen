@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fayl",
+      "newTab": "Yeni tab",
+      "reopenTab": "Bağlanmış tabı yenidən aç",
+      "closeTab": "Tabı bağla",
       "closeWindow": "Pəncərəni bağla",
       "switchService": "Xidməti dəyiş",
       "openOnWeb": "Vebdə aç",
@@ -53,6 +56,8 @@
       "title": "Pəncərə",
       "minimize": "Kiçilt",
       "zoom": "Ölçünü dəyiş",
+      "nextTab": "Növbəti tab",
+      "previousTab": "Əvvəlki tab",
       "bringAllToFront": "Hamısını önə gətir"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Nasazlıqların həlli",
       "showLogsInFinder": "Jurnalları Finder-də göstər",
       "showLogsInExplorer": "Jurnalları Explorer-də göstər",
+      "showLogsInFiles": "Jurnalları fayl menecerində göstərin",
       "openConsole": "Konsolu aç",
       "documentation": "Kömək və sənədləri aç",
       "whatsNewMac": "macOS üçün Leafen yeniliklərini aç"
@@ -73,7 +79,9 @@
     "moveToApplications": "Disk obrazından və ya yüklədiyi yerdən açılan Leafen özünü yeniləyə bilməz. Onu Proqramlar qovluğuna köçürün və yenidən açın.",
     "insideZip": "Zip faylının içindən açılan Leafen özünü yeniləyə bilmir. Zip faylını çıxarın, sonra Leafen-i çıxarılmış qovluqdan açın.",
     "folderLocked": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, ona görə tətbiq özünü yeniləyə bilmir. Yeni versiyanı endirin və Proqramlar qovluğundakı Leafen-i onunla əvəz edin.",
-    "folderLockedWindows": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, buna görə tətbiq özünü yeniləyə bilmir. Yeni zip faylını endirin və onun qovluğunu Leafen-in qovluğunun yerinə qoyun."
+    "folderLockedWindows": "Bu istifadəçi Leafen-in yerləşdiyi qovluğu dəyişə bilmir, buna görə tətbiq özünü yeniləyə bilmir. Yeni zip faylını endirin və onun qovluğunu Leafen-in qovluğunun yerinə qoyun.",
+    "byHand": "Leafen-in daha yeni versiyası çıxıb. Onu yükləmə səhifəsindən alıb quraşdırın.",
+    "openDownload": "Yükləmə səhifəsini açın"
   },
   "tray": {
     "serving": "Bu iş sahəsi təqdim edilir",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Bu səhifədən çıxmaq istədiyinizə əminsiniz?",
     "leave": "Səhifədən çıx",
-    "stay": "Səhifədə qal"
+    "stay": "Səhifədə qal",
+    "useCamera": "{{site}} kameranızı istifadə etsin?",
+    "useMicrophone": "{{site}} mikrofonunuzu istifadə etsin?",
+    "useCameraAndMicrophone": "{{site}} kameranızı və mikrofonunuzu istifadə etsin?",
+    "shareScreen": "{{site}} ekranınızı paylaşsın?",
+    "allow": "İcazə ver",
+    "dontAllow": "İcazə vermə"
   },
   "fatal": {
     "windowFailed": "Leafen pəncərəsini aça bilmədi: {{error}}",
-    "webviewMissing": "Leafen pəncərəsini açmaq üçün Microsoft Edge WebView2 Runtime tələb olunur. Onu təklif edən səhifəni açmaq üçün OK düyməsini seçin, onu quraşdırın və Leafen-i yenidən açın."
+    "webviewMissing": "Leafen pəncərəsini açmaq üçün Microsoft Edge WebView2 Runtime tələb olunur. Onu təklif edən səhifəni açmaq üçün OK düyməsini seçin, onu quraşdırın və Leafen-i yenidən açın.",
+    "sandboxTitle": "Leafen burada pəncərəsini aça bilmir",
+    "sandboxWhy": "Leafen pəncərəsi veb səhifələr göstərir — məsələn, yerləşdirdiyiniz saytlar və başqalarının yaratdığı proqramlar. Leafen onları fayllarınızdan uzaqda, sandbox-da saxlayır. Bu kompüter Leafen-ə həmin sandbox-u yaratmağa imkan vermir, ona görə də Leafen açılmadı.",
+    "sandboxDeb": "Əvəzində yükləmə səhifəsindən .deb faylını quraşdırın. O, sandbox-u qurur. Leafen məlumatlarınız olduğu kimi qalır.",
+    "sandboxGuide": "Quraşdırma təlimatında bu sistemdə nə etmək lazım olduğu yazılıb.",
+    "sandboxMissing": "Leafen pəncərəsi veb səhifələr göstərir — məsələn, yerləşdirdiyiniz saytlar və başqalarının yaratdığı proqramlar. Leafen onları fayllarınızdan uzaqda, sandbox-da saxlayır. Sandbox üçün {{programs}} lazımdır, bu kompüterdə isə onlar yoxdur, ona görə də Leafen açılmadı.",
+    "sandboxInstall": "{{programs}} bu sistemin paket meneceri ilə quraşdırın, sonra Leafen-i yenidən açın.",
+    "openInstallGuide": "Quraşdırma təlimatını açın"
   },
   "systemAsk": {
     "location": "Leafen məkanınızdan yalnız bir yer üçün “Cari məkan” seçdiyiniz zaman istifadə edir.",

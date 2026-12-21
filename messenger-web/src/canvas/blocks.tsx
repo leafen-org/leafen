@@ -7,10 +7,12 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 import { callMethod } from "../api";
 import { EmojiFace, EmojiWords } from "../EmojiFace";
+import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { broadcast } from "../liveBus";
 import { useCardFile } from "../cardFile";
-import { kindWords, markOf } from "../useAttachments";
+import { Picture } from "../OutsidePicture";
+import { kindOf, kindWords, markOf } from "../fileKinds";
 import { Avatar } from "../ui";
 import { unseenName, useUnseen } from "../UserMention";
 import type { Words } from "../words";
@@ -34,7 +36,7 @@ export function ImageBlock({ node, selected }: NodeViewProps) {
   return (
     <NodeViewWrapper className={`m-canvas-image${selected ? " m-chosen" : ""}`} data-drag-handle="">
       {address ? (
-        <img src={address} alt={(node.attrs.alt as string | null) ?? file?.title ?? ""} style={node.attrs.width ? { width: Number(node.attrs.width) } : undefined} draggable={false} />
+        <Picture address={address} alt={(node.attrs.alt as string | null) ?? file?.title ?? ""} style={node.attrs.width ? { width: Number(node.attrs.width) } : undefined} draggable={false} roomy />
       ) : (
         <span className="m-canvas-missing">{file === null ? t("fileGone") : "…"}</span>
       )}
@@ -48,7 +50,7 @@ export function FileCard({ node, selected }: NodeViewProps) {
   const who = file ? (names[file.user] ?? "") : "";
   return (
     <NodeViewWrapper className={`m-canvas-card${selected ? " m-chosen" : ""}`} data-drag-handle="">
-      <span className="m-file-mark">{file?.canvas ? <I.Canvas size={18} /> : markOf(file?.name ?? "")}</span>
+      <span className="m-file-mark" data-kind={file && !file.canvas ? kindOf(file) : undefined}>{file?.canvas ? <I.Canvas size={18} /> : markOf(file?.name ?? "")}</span>
       <span className="m-attached-words">
         <strong>{file ? <EmojiWords text={file.title || t("untitled")} /> : file === null ? t("fileGone") : "…"}</strong>
         {file && <small>{[file.canvas ? t("canvas") : kindWords(t, file.name, file.mimetype), who].filter(Boolean).join(" · ")}</small>}
@@ -82,25 +84,32 @@ export function MessageCard({ node, selected }: NodeViewProps) {
   const channel = String(node.attrs.channel ?? "");
   const ts = String(node.attrs.ts ?? "");
   const [message, setMessage] = useState<{ user: string; text: string } | null | undefined>(undefined);
+  // Why it couldn't be read ("" for read): never as if it were gone.
+  const [why, setWhy] = useState("");
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     let alive = true;
     void callMethod("conversations.history", { channel, latest: ts, inclusive: "true", limit: "1" }).then((answer) => {
       if (!alive) return;
+      // A conversation the reader can't see is no message of theirs to see.
+      if (!answer.ok && answer.error !== "channel_not_found" && answer.error !== "not_in_channel") return setWhy(answer.error);
+      setWhy("");
       const found = answer.ok ? (answer.messages as { ts?: string; user?: string; text?: string }[])[0] : undefined;
       setMessage(found?.ts === ts ? { user: found.user ?? "", text: found.text ?? "" } : null);
     });
     return () => {
       alive = false;
     };
-  }, [channel, ts]);
+  }, [channel, ts, again]);
   return (
     <NodeViewWrapper className={`m-canvas-card${selected ? " m-chosen" : ""}`} data-drag-handle="">
       <span className="m-file-mark"><I.Thread size={18} /></span>
       <span className="m-attached-words">
-        <strong>{message ? (names[message.user] ?? message.user) : message === null ? t("messageNotShown") : "…"}</strong>
-        {message && <small>{message.text.slice(0, 200)}</small>}
+        <strong>{why ? t("readFailed") : message ? (names[message.user] ?? message.user) : message === null ? t("messageNotShown") : "…"}</strong>
+        {why ? <small>{whyWords(t, why)}</small> : message && <small>{message.text.slice(0, 200)}</small>}
       </span>
-      {message && <button type="button" className="m-outline m-small" onClick={() => openChannel(channel, ts)}>{`# ${channelName(channel) ?? ""}`}</button>}
+      {why && <button type="button" className="m-outline m-small" onClick={() => setAgain((now) => now + 1)}>{t("tryAgain")}</button>}
+      {!why && message && <button type="button" className="m-outline m-small" onClick={() => openChannel(channel, ts)}>{`# ${channelName(channel) ?? ""}`}</button>}
     </NodeViewWrapper>
   );
 }

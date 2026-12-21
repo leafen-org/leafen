@@ -88,80 +88,6 @@ func number(call *slackapi.Call, name string, none int) (int, error) {
 	}
 }
 
-// itemsList answers a page of a list's items in their order, or — given a
-// view_id — those that view shows, in its order. bare answers each item's
-// cells alone, as our own screens read a whole list.
-func (w *web) itemsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	open, err := w.list(ctx, call, "list_id", "read")
-	if err != nil {
-		return nil, err
-	}
-	limit, err := number(call, "limit", listdoc.MostRows)
-	if err != nil || limit < 1 {
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	limit = min(limit, listdoc.MostRows)
-	start, err := number(call, "cursor", 0)
-	if err != nil || start < 0 {
-		return nil, slackapi.Refuse("invalid_cursor")
-	}
-	viewID, archived := arg(call, "view_id"), flag(call, "archived")
-	var items []listdoc.Item
-	next := ""
-	if viewID == "" {
-		// The next page starts after the last item's place in the list.
-		page, err := open.me.data.ListItems(ctx, open.file.PK, archived, int64(start), limit+1)
-		if err != nil {
-			return nil, err
-		}
-		if len(page) > limit {
-			page = page[:limit]
-			next = strconv.FormatInt(page[limit-1].Position, 10)
-		}
-		if items, err = w.asDoc(ctx, open.me, page); err != nil {
-			return nil, err
-		}
-	} else {
-		at := slices.IndexFunc(open.list.Views, func(view listdoc.View) bool { return view.ID == viewID })
-		if at < 0 || archived {
-			return nil, slackapi.Refuse("invalid_arguments")
-		}
-		all, err := open.me.data.ListItems(ctx, open.file.PK, false, 0, 0)
-		if err != nil {
-			return nil, err
-		}
-		docs, err := w.asDoc(ctx, open.me, all)
-		if err != nil {
-			return nil, err
-		}
-		names, err := w.listNames(ctx, open.me, open.list.Columns, docs)
-		if err != nil {
-			return nil, err
-		}
-		shown := open.list.Views[at].Shown(docs, open.list.Columns, names)
-		items = shown[min(start, len(shown)):min(start+limit, len(shown))]
-		if start+limit < len(shown) {
-			next = strconv.Itoa(start + limit)
-		}
-	}
-	answer := slackapi.Result{"response_metadata": map[string]any{"next_cursor": next}}
-	if flag(call, "bare") {
-		answer["items"] = items
-	} else {
-		answer["items"] = itemObjects(open.file.ID, open.list.Columns, items)
-	}
-	if flag(call, "include_list") {
-		people, err := open.me.data.PeopleByPK(ctx, open.me.workspace, []int64{open.file.User, open.list.EditedBy})
-		if err != nil {
-			return nil, err
-		}
-		if answer["list"], err = w.listObject(ctx, open, people); err != nil {
-			return nil, err
-		}
-	}
-	return answer, nil
-}
-
 // listNames are what the people, channels and files in items' cells are
 // called, as the caller may know them.
 func (w *web) listNames(ctx context.Context, me caller, columns []listdoc.Column, items []listdoc.Item) (listdoc.Names, error) {
@@ -173,6 +99,12 @@ func (w *web) listNames(ctx context.Context, me caller, columns []listdoc.Column
 	for _, person := range everyone {
 		names.Users[person.ID] = person.Name()
 	}
+	w.addListNames(ctx, me, columns, items, names)
+	return names, nil
+}
+
+// addListNames adds what the channels and files in items' cells are called.
+func (w *web) addListNames(ctx context.Context, me caller, columns []listdoc.Column, items []listdoc.Item, names listdoc.Names) {
 	for _, column := range columns {
 		kind := column.Holds()
 		if kind != "channel" && kind != "attachment" && kind != "canvas" {
@@ -196,7 +128,6 @@ func (w *web) listNames(ctx context.Context, me caller, columns []listdoc.Column
 			}
 		}
 	}
-	return names, nil
 }
 
 func (w *web) itemsInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -276,33 +207,6 @@ func (w *web) itemsAssigned(ctx context.Context, call *slackapi.Call) (slackapi.
 		objects = append(objects, itemObject(one.ListID, list.list.Columns, docs[i]))
 	}
 	return slackapi.Result{"items": objects, "lists": lists, "response_metadata": map[string]any{"next_cursor": next}}, nil
-}
-
-// keepItem keeps an item a call made or changed, and tells those it newly
-// names.
-func (w *web) keepItem(writer *store.Writer, open openList, item store.ListItem, before []string) (store.ListItem, error) {
-	now := w.now()
-	item.Done, item.UpdatedBy, item.UpdatedAt = done(open.list, item), open.me.user.PK, now.Unix()
-	var err error
-	if item.PK == 0 {
-		item, err = writer.AddListItem(item)
-	} else {
-		err = writer.SaveListItem(item)
-	}
-	if err != nil {
-		return item, err
-	}
-	if err := w.holdPeopleAndFiles(writer, open.list, item); err != nil {
-		return item, err
-	}
-	for _, id := range named(open.list.Columns, item) {
-		if id != open.me.user.ID && !slices.Contains(before, id) {
-			if err := writer.NoteAssigned(id, open.me.user.PK, open.file.ID, item.ID, now); err != nil {
-				return item, err
-			}
-		}
-	}
-	return item, writer.ListEdited(open.file.PK, open.me.user.PK, now)
 }
 
 // itemsChanged tells whoever has a list open which of its items changed and

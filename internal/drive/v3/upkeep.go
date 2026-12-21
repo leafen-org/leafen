@@ -153,6 +153,7 @@ func (api *API) forget(ctx context.Context, query string, of string, now time.Ti
 			`DELETE FROM purged_permissions WHERE file_id IN (SELECT value FROM json_each(?))`,
 			`DELETE FROM purged_rows WHERE file_id IN (SELECT value FROM json_each(?))`,
 			`DELETE FROM purged_texts WHERE file_id IN (SELECT value FROM json_each(?))`,
+			`DELETE FROM left_places WHERE folder_id IN (SELECT value FROM json_each(?))`,
 			`DELETE FROM purged_comment_replies WHERE comment_id IN (SELECT id FROM purged_comments WHERE file_id IN (SELECT value FROM json_each(?)))`,
 			`DELETE FROM purged_comments WHERE file_id IN (SELECT value FROM json_each(?))`,
 			`DELETE FROM purged_files WHERE id IN (SELECT value FROM json_each(?))`)

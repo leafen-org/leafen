@@ -672,6 +672,8 @@
     "currentPasswordNext": "Jika anda terlupa kata laluan, log keluar dan tetapkan semula daripada halaman log masuk.",
     "code": "Kod tidak betul atau telah digunakan.",
     "codeNext": "Masukkan kod yang dipaparkan oleh aplikasi pengesah anda sekarang.",
+    "twoStepUnreadable": "Pelayan ini tidak dapat menyemak kod 2 langkah sekarang: kunci tetapannya tiada atau bukan kunci yang digunakan untuk menyimpan kod tersebut.",
+    "twoStepUnreadableNext": "Log masuk dengan kod pemulihan, atau beritahu pentadbir pelayan — leafen lost-settings-key pada pelayan menerangkan apa yang perlu dibuat.",
     "recoveryCode": "Kod pemulihan tidak betul atau telah digunakan.",
     "recoveryCodeNext": "Masukkan kod pemulihan yang belum anda gunakan.",
     "accountDeactivated": "Akaun ini telah dilumpuhkan oleh pentadbir pelayan.",
@@ -966,6 +968,8 @@
     "useAnotherOptionName": "Gunakan nama lain, atau pilih pilihan yang sedia ada.",
     "optionsInUseLeftOut": "Perubahan ini mengecualikan pilihan yang digunakan oleh halaman.",
     "keepOptionsOrDeleteOneByOne": "Kekalkan pilihan itu, atau padamkannya satu demi satu daripada menu setiap pilihan.",
-    "optionsRefusedUntilKeptOrDeleted": "Cuba lagi tanpa perubahan akan ditolak atas sebab yang sama."
+    "optionsRefusedUntilKeptOrDeleted": "Cuba lagi tanpa perubahan akan ditolak atas sebab yang sama.",
+    "providerEmailUnverified": "Pembekal log masuk tidak menyatakan bahawa alamat e-mel ini telah disahkan.",
+    "providerEmailUnverifiedNext": "Minta pentadbir anda supaya pembekal menghantarnya sebagai disahkan, atau menambah anda melalui direktori syarikat."
   }
 }

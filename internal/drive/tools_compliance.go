@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strings"
 
 	"leafen.org/leafen/internal/agenttools"
 	v3 "leafen.org/leafen/internal/drive/v3"
@@ -23,21 +22,36 @@ func complianceTools() []agenttools.Tool {
 	return slices.Concat(protectionTools(), trustTools(), vaultTools())
 }
 
-// sentAs is a request that puts a tool's arguments in the body as they are:
-// to where they make something, or, with id, over the one it names.
-func sentAs(ctx context.Context, at string, arguments json.RawMessage, leftOut ...string) (*http.Request, error) {
-	body := map[string]any{}
-	if err := decode(arguments, &body); err != nil {
+// sentAs is a request that puts a tool's arguments in the body as the
+// contract's record T takes them (asGiven): to where they make something
+// (made, a contract's route), or, with id, over the one it names (each, the
+// route with its id last); with no such route, nothing is named by an id.
+func sentAs[T any](ctx context.Context, made, each string, arguments json.RawMessage, leftOut ...string) (*http.Request, error) {
+	given := map[string]json.RawMessage{}
+	if err := decode(arguments, &given); err != nil {
 		return nil, err
 	}
-	id, _ := body["id"].(string)
+	var id string
+	_ = json.Unmarshal(given["id"], &id)
 	for _, name := range append(leftOut, "id") {
-		delete(body, name)
+		delete(given, name)
 	}
-	if id == "" {
-		return toolRequest(ctx, http.MethodPost, at, url.Values{}, body, "")
+	rest, err := json.Marshal(given)
+	if err != nil {
+		return nil, err
 	}
-	return toolRequest(ctx, http.MethodPut, at+"/"+url.PathEscape(id), url.Values{}, body, "")
+	var record T
+	if err := decodeRecord(rest, &record); err != nil {
+		return nil, err
+	}
+	body := asGiven{record, rest}
+	switch {
+	case id == "":
+		return toolRequest(ctx, http.MethodPost, made, url.Values{}, body, "")
+	case each == "":
+		return nil, errors.New("give no id: this makes a new one")
+	}
+	return toolRequest(ctx, http.MethodPut, routed(each, id), url.Values{}, body, "")
 }
 
 func object(about string, properties map[string]any) map[string]any {
@@ -53,14 +67,13 @@ func oneOf(about string, words ...string) map[string]any {
 }
 
 func protectionTools() []agenttools.Tool {
-	rules, detectors := v3.ProtectionRoot+"rules", v3.ProtectionRoot+"detectors"
 	return []agenttools.Tool{
 		{
 			Name: "drive-list-protection-rules", Title: "List the data protection rules", Reads: true,
 			Description: "Lists the data protection rules of Leafen Drive's admin console, each with its scope, its condition, what it does to the files it finds and how " +
 				"many it finds something in now, with the names of the data types a condition can look for. For the server's administrators.",
 			Request: func(ctx context.Context, _ json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, rules, url.Values{}, nil, "")
+				return toolRequest(ctx, protectionRulesListHTTPMethod, protectionRulesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -86,7 +99,7 @@ func protectionTools() []agenttools.Tool {
 				"alerts": object("Who hears of it.", map[string]any{"alertCenter": boolean("Lists it in the alert center."), "everyAdministrator": boolean("Tells every administrator."),
 					"userIds": texts("Others to tell.")})}, "displayName", "scope", "action"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return sentAs(ctx, rules, arguments)
+				return sentAs[protectionRuleWire](ctx, protectionRulesCreatePath, protectionRulesUpdatePath, arguments)
 			},
 		},
 		{
@@ -94,14 +107,14 @@ func protectionTools() []agenttools.Tool {
 			Description: "Deletes a data protection rule: what it kept from being shared or downloaded no longer is, and the labels it put on go. For the server's administrators.",
 			Input:       schema(map[string]any{"id": text("The rule's id.")}, "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return deleteFrom(ctx, rules, arguments)
+				return deleteFrom(ctx, protectionRulesDeletePath, arguments)
 			},
 		},
 		{
 			Name: "drive-list-detectors", Title: "List the organization's detectors", Reads: true,
 			Description: "Lists the regular expressions and word lists of the organization's own that data protection rules look for. For the server's administrators.",
 			Request: func(ctx context.Context, _ json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, detectors, url.Values{}, nil, "")
+				return toolRequest(ctx, protectionDetectorsListHTTPMethod, protectionDetectorsListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -111,7 +124,7 @@ func protectionTools() []agenttools.Tool {
 			Input: schema(map[string]any{"id": text("The detector to change; leave out to make one."), "displayName": text("Its name."), "description": text("What it is for."),
 				"regularExpression": text("A regular expression."), "words": texts("Or the words to look for, each of two characters or more.")}, "displayName"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return sentAs(ctx, detectors, arguments)
+				return sentAs[protectionDetector](ctx, protectionDetectorsCreatePath, protectionDetectorsUpdatePath, arguments)
 			},
 		},
 		{
@@ -119,7 +132,7 @@ func protectionTools() []agenttools.Tool {
 			Description: "Deletes a detector no data protection rule uses. For the server's administrators.",
 			Input:       schema(map[string]any{"id": text("The detector's id.")}, "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return deleteFrom(ctx, detectors, arguments)
+				return deleteFrom(ctx, protectionDetectorsDeletePath, arguments)
 			},
 		},
 		{
@@ -135,7 +148,7 @@ func protectionTools() []agenttools.Tool {
 				query := url.Values{}
 				set(query, "status", in.Status)
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.ProtectionRoot+"alerts", query, nil, "")
+				return toolRequest(ctx, alertsListHTTPMethod, alertsListPath, query, nil, "")
 			},
 		},
 		{
@@ -156,16 +169,15 @@ func protectionTools() []agenttools.Tool {
 				for name, value := range map[string]string{"eventName": in.EventName, "startTime": in.StartTime, "endTime": in.EndTime, "pageToken": in.PageToken} {
 					set(query, name, value)
 				}
-				return toolRequest(ctx, http.MethodGet, strings.Replace(v3.RulesLogPath, "{userKey}", "all", 1), query, nil, "")
+				return toolRequest(ctx, activitiesListHTTPMethod, routed(v3.RulesLogPath, "all"), query, nil, "")
 			},
 		},
 	}
 }
 
 func vaultTools() []agenttools.Tool {
-	matters := v3.VaultRoot + "matters"
-	// ofMatter is where something of a matter is, the matter's id taken out of the arguments.
-	ofMatter := func(arguments json.RawMessage, what string) (at string, rest json.RawMessage, err error) {
+	// ofMatter is the matter's id, taken out of the arguments.
+	ofMatter := func(arguments json.RawMessage) (matter string, rest json.RawMessage, err error) {
 		in := map[string]any{}
 		if err := decode(arguments, &in); err != nil {
 			return "", nil, err
@@ -176,7 +188,7 @@ func vaultTools() []agenttools.Tool {
 		}
 		delete(in, "matterId")
 		rest, err = json.Marshal(in)
-		return matters + "/" + url.PathEscape(id) + what, rest, err
+		return id, rest, err
 	}
 	matterID := map[string]any{"matterId": text("The matter's id (drive-list-matters).")}
 	with := func(more map[string]any) map[string]any {
@@ -197,7 +209,7 @@ func vaultTools() []agenttools.Tool {
 			Description: "Lists the retention rules of Leafen Drive's admin console: whose files each keeps from going for good, for how many days from when, and what then. " +
 				"For the server's administrators.",
 			Request: func(ctx context.Context, _ json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, v3.RetentionRoot+"rules", url.Values{}, nil, "")
+				return toolRequest(ctx, retentionRulesListHTTPMethod, retentionRulesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -210,7 +222,7 @@ func vaultTools() []agenttools.Tool {
 				"startOfPeriod": oneOf("From when.", "MODIFIED", "CREATED", "TRASHED", "LABEL"), "labelDateField": text("For LABEL, the date, as LABEL_ID/FIELD_ID."),
 				"purgeAll": boolean("Whether files are deleted once the days are over though no one deleted them.")}, "scope"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return sentAs(ctx, v3.RetentionRoot+"rules", arguments)
+				return sentAs[retentionRuleWire](ctx, retentionRulesCreatePath, retentionRulesUpdatePath, arguments)
 			},
 		},
 		{
@@ -218,7 +230,7 @@ func vaultTools() []agenttools.Tool {
 			Description: "Deletes a retention rule: what nothing else keeps may be gone for good at once. For the server's administrators.",
 			Input:       schema(map[string]any{"id": text("The rule's id.")}, "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return deleteFrom(ctx, v3.RetentionRoot+"rules", arguments)
+				return deleteFrom(ctx, retentionRulesDeletePath, arguments)
 			},
 		},
 		{
@@ -234,13 +246,16 @@ func vaultTools() []agenttools.Tool {
 				query := url.Values{}
 				if in.MatterID == "" {
 					set(query, "state", in.State)
-					return toolRequest(ctx, http.MethodGet, matters, query, nil, "")
+					return toolRequest(ctx, mattersListHTTPMethod, mattersListPath, query, nil, "")
 				}
-				at := matters + "/" + url.PathEscape(in.MatterID)
-				if in.What != "" {
-					at += "/" + url.PathEscape(in.What)
+				if in.What == "" {
+					return toolRequest(ctx, mattersGetHTTPMethod, routed(mattersGetPath, in.MatterID), query, nil, "")
 				}
-				return toolRequest(ctx, http.MethodGet, at, query, nil, "")
+				listed, ok := map[string]string{"holds": holdsListPath, "savedQueries": savedQueriesListPath, "exports": exportsListPath}[in.What]
+				if !ok {
+					return nil, errors.New("give what as holds, savedQueries or exports")
+				}
+				return toolRequest(ctx, http.MethodGet, routed(listed, in.MatterID), query, nil, "")
 			},
 		},
 		{
@@ -248,7 +263,7 @@ func vaultTools() []agenttools.Tool {
 			Description: "Makes a legal matter, or, with id, writes its name and description. For the server's administrators.",
 			Input:       schema(map[string]any{"id": text("The matter to change; leave out to make one."), "name": text("Its name."), "description": text("What it is about.")}, "name"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return sentAs(ctx, matters, arguments)
+				return sentAs[matterChangeWire](ctx, mattersCreatePath, mattersUpdatePath, arguments)
 			},
 		},
 		{
@@ -261,11 +276,15 @@ func vaultTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				at := matters + "/" + url.PathEscape(in.MatterID)
 				if in.To == "delete" {
-					return toolRequest(ctx, http.MethodDelete, at, url.Values{}, nil, "")
+					return toolRequest(ctx, mattersDeleteHTTPMethod, routed(mattersDeletePath, in.MatterID), url.Values{}, nil, "")
 				}
-				return toolRequest(ctx, http.MethodPost, at+":"+url.PathEscape(in.To), url.Values{}, map[string]any{}, "")
+				turned, ok := map[string]string{"close": mattersClosePath, "reopen": mattersReopenPath, "undelete": mattersUndeletePath}[in.To]
+				if !ok {
+					return nil, errors.New("give to as close, reopen, delete or undelete")
+				}
+				// Turning a matter takes nothing, as an empty object.
+				return toolRequest(ctx, http.MethodPost, routed(turned, in.MatterID), url.Values{}, struct{}{}, "")
 			},
 		},
 		{
@@ -278,11 +297,11 @@ func vaultTools() []agenttools.Tool {
 				"query":    object("", map[string]any{"driveQuery": object("", map[string]any{"includeSharedDriveFiles": boolean("The files of the shared drives they are members of, too.")})})}),
 				"matterId", "name"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				at, rest, err := ofMatter(arguments, "/holds")
+				matter, rest, err := ofMatter(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return sentAs(ctx, at, rest)
+				return sentAs[holdOut](ctx, routed(holdsCreatePath, matter), routed(holdsUpdatePath, matter), rest)
 			},
 		},
 		{
@@ -290,11 +309,11 @@ func vaultTools() []agenttools.Tool {
 			Description: "Takes a hold of a legal matter off: what nothing else keeps may be gone for good. For the server's administrators.",
 			Input:       schema(with(map[string]any{"id": text("The hold's id.")}), "matterId", "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				at, rest, err := ofMatter(arguments, "/holds")
+				matter, rest, err := ofMatter(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return deleteFrom(ctx, at, rest)
+				return deleteFrom(ctx, routed(holdsDeletePath, matter), rest)
 			},
 		},
 		{
@@ -303,11 +322,11 @@ func vaultTools() []agenttools.Tool {
 				"The search stands in the administrators' log. For the server's administrators.",
 			Input: schema(with(map[string]any{"query": search, "pageToken": text("The nextPageToken of the page before.")}), "matterId", "query"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				at, rest, err := ofMatter(arguments, "/search")
+				matter, rest, err := ofMatter(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return sentAs(ctx, at, rest)
+				return sentAs[matterSearchWire](ctx, routed(mattersSearchPath, matter), "", rest)
 			},
 		},
 		{
@@ -316,11 +335,11 @@ func vaultTools() []agenttools.Tool {
 				"downloaded from the matter's page in the admin console. For the server's administrators.",
 			Input: schema(with(map[string]any{"name": text("The export's name."), "query": search}), "matterId", "name", "query"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				at, rest, err := ofMatter(arguments, "/exports")
+				matter, rest, err := ofMatter(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return sentAs(ctx, at, rest)
+				return sentAs[namedQueryWire](ctx, routed(exportsCreatePath, matter), "", rest)
 			},
 		},
 	}

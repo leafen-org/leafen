@@ -37,10 +37,12 @@ func serverWith(t *testing.T) (http.Handler, *Service) {
 func serverChecked(t *testing.T, change func(*account.Checks)) (http.Handler, *Service) {
 	t.Helper()
 	service := New()
+	service.UseSecrets(sealedForTests)
 	if err := service.DataFile().Open(context.Background(), filepath.Join(t.TempDir(), "messenger.db")); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = service.Data().Close() })
+	// Closed as the server closes it: its loops over first, then the file.
+	t.Cleanup(func() { _ = service.DataFile().Close(context.Background()) })
 	checks := account.Checks{
 		MayAct:        func(context.Context, string) (bool, error) { return true, nil },
 		Administrator: func(_ context.Context, id string) (bool, error) { return id == "admin00000000001", nil },

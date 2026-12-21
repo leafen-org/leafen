@@ -672,6 +672,8 @@
     "currentPasswordNext": "Ha elfelejtetted, jelentkezz ki, és állítsd vissza a jelszavadat a bejelentkezési oldalon.",
     "code": "A kód hibás, vagy már felhasználták.",
     "codeNext": "Add meg a hitelesítő alkalmazásban most megjelenő kódot.",
+    "twoStepUnreadable": "A szerver most nem tudja ellenőrizni a kétlépcsős kódokat: a beállítások kulcsa hiányzik, vagy nem az a kulcs, amellyel a kódokat mentették.",
+    "twoStepUnreadableNext": "Jelentkezz be helyreállítási kóddal, vagy szólj a szerver rendszergazdájának – a szerveren a leafen lost-settings-key megmondja, mit kell tenned.",
     "recoveryCode": "A helyreállítási kód hibás, vagy már felhasználták.",
     "recoveryCodeNext": "Adj meg egy még nem használt helyreállítási kódot.",
     "accountDeactivated": "Ezt a fiókot a szerver rendszergazdája letiltotta.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Használj más nevet, vagy válaszd a már meglévő opciót.",
     "optionsInUseLeftOut": "Ez a módosítás kizárja az oldalak által használt opciókat.",
     "keepOptionsOrDeleteOneByOne": "Tartsd meg ezeket az opciókat, vagy töröld őket egyenként az egyes opciók menüjéből.",
-    "optionsRefusedUntilKeptOrDeleted": "Ha változtatás nélkül próbálja újra, a rendszer ugyanezen ok miatt elutasítja."
+    "optionsRefusedUntilKeptOrDeleted": "Ha változtatás nélkül próbálja újra, a rendszer ugyanezen ok miatt elutasítja.",
+    "providerEmailUnverified": "A bejelentkezési szolgáltató nem jelzi, hogy ez az e-mail-cím ellenőrzött.",
+    "providerEmailUnverifiedNext": "Kérd meg a rendszergazdát, hogy a szolgáltató ellenőrzöttként küldje el az e-mail-címedet, vagy a vállalati címtáron keresztül vegyen fel."
   }
 }

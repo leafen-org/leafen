@@ -27,39 +27,12 @@ type metadata struct {
 	// (ignoreDefaultVisibility).
 	keepForever, quiet bool
 
-	ID              *string            `json:"id"`
-	Name            *string            `json:"name"`
-	MimeType        *string            `json:"mimeType"`
-	Description     *string            `json:"description"`
-	Parents         []string           `json:"parents"`
-	Starred         *bool              `json:"starred"`
-	RemovedByMe     *bool              `json:"removedByMe"`
-	SpamByMe        *bool              `json:"spamByMe"`
-	FolderColorRgb  *string            `json:"folderColorRgb"`
-	CreatedTime     *string            `json:"createdTime"` // a new item's alone
-	ModifiedTime    *string            `json:"modifiedTime"`
-	ViewedByMeTime  *string            `json:"viewedByMeTime"`
-	Properties      map[string]*string `json:"properties"`
-	AppProperties   map[string]*string `json:"appProperties"`
-	ShortcutDetails *struct {
-		TargetID string `json:"targetId"`
-	} `json:"shortcutDetails"`
-	OriginalFilename             *string             `json:"originalFilename"`
-	Trashed                      *bool               `json:"trashed"`
-	WritersCanShare              *bool               `json:"writersCanShare"`
-	CopyRequiresWriterPermission *bool               `json:"copyRequiresWriterPermission"`
-	DownloadRestrictions         *downloadInput      `json:"downloadRestrictions"`
-	InheritedPermissionsDisabled *bool               `json:"inheritedPermissionsDisabled"`
-	ContentRestrictions          *[]restrictionInput `json:"contentRestrictions"`
-	ContentHints                 *contentHints       `json:"contentHints"`
+	// fileChangeWire is what the client wrote (contracts/drive-files-wire.json).
+	fileChangeWire
 
-	// LeafenDescription is the description with its formatting; describe makes
-	// Description of it, and formatted what is kept of it.
-	LeafenDescription *[]descriptionLineWire `json:"leafenDescription"`
-	formatted         sql.NullString
-
-	// LeafenUnsuggested says the person wants the item suggested to them no more, or again.
-	LeafenUnsuggested *bool `json:"leafenUnsuggested"`
+	// formatted is what is kept of LeafenDescription; describe makes
+	// Description of it.
+	formatted sql.NullString
 
 	// thumbnail is where the picture of contentHints was put (takeThumbnail).
 	thumbnail string
@@ -69,15 +42,6 @@ type metadata struct {
 func (wanted *metadata) ask(values url.Values) {
 	wanted.keepForever = values.Get("keepRevisionForever") == "true"
 	wanted.quiet = values.Get("ignoreDefaultVisibility") == "true"
-}
-
-// downloadInput is downloadRestrictions as a write gives it: the item's own
-// restriction for readers and for writers.
-type downloadInput struct {
-	ItemDownloadRestriction *struct {
-		RestrictedForReaders *bool `json:"restrictedForReaders"`
-		RestrictedForWriters *bool `json:"restrictedForWriters"`
-	} `json:"itemDownloadRestriction"`
 }
 
 // apiError is a refusal a write answers with.
@@ -113,16 +77,28 @@ func notFound(id string) error {
 	return &apiError{status: http.StatusNotFound, reason: "notFound", message: "File not found: " + id + "."}
 }
 
+func errorBody(status int, reason, message string) any {
+	return ErrorAnswer(status, "global", reason, message)
+}
+
+// ErrorAnswer is a refusal as the drive's API answers one
+// (contracts/drive-errors-wire.json): the status and message, and the domain
+// and reason of the one error it is.
+func ErrorAnswer(status int, domain, reason, message string) any {
+	return written(errorResponseWire{Error: errorBodyWire{Code: status, Message: message,
+		Errors: []errorItemWire{{Domain: domain, Reason: reason, Message: message}}}})
+}
+
 // writeFailure answers a write's error.
 func writeFailure(response http.ResponseWriter, err error) {
 	var refusal *apiError
 	if errors.As(err, &refusal) && len(refusal.about) > 0 {
-		list := []any{}
+		list := []errorItemWire{}
 		for _, about := range refusal.about {
-			list = append(list, map[string]any{"domain": "global", "reason": refusal.reason, "message": refusal.message,
-				"locationType": "parameter", "location": about})
+			list = append(list, errorItemWire{Domain: "global", Reason: refusal.reason, Message: refusal.message,
+				LocationType: "parameter", Location: about})
 		}
-		writeJSON(response, refusal.status, map[string]any{"error": map[string]any{"code": refusal.status, "message": refusal.message, "errors": list}})
+		writeJSON(response, refusal.status, written(errorResponseWire{Error: errorBodyWire{Code: refusal.status, Message: refusal.message, Errors: list}}))
 		return
 	}
 	if errors.As(err, &refusal) {

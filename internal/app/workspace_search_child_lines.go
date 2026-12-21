@@ -52,7 +52,7 @@ func searchPageChildLines(app core.App, pageID string) ([]string, map[string]sea
 		childIDs = append(childIDs, child.ChildID)
 	}
 	// dropped read: search words only; unread, the child lines go without their mentions' words
-	if spelled, err := pagesNamedWith(app, childIDs, searchNameSpansSQL); err == nil && len(spelled) > 0 {
+	if spelled, err := pagesFoundByOtherWords(app, childIDs); err == nil && len(spelled) > 0 {
 		words := map[string]bool{}
 		for _, id := range spelled {
 			words[id] = true

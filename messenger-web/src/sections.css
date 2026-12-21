@@ -52,6 +52,10 @@
   width: 300px;
   box-sizing: border-box;
 }
+/* Opened in a section's head, not as tall as its words. */
+.m-section .m-menu {
+  line-height: 22.5px;
+}
 .m-menu.m-section-menu button {
   justify-content: flex-start;
   gap: 8px;
@@ -79,7 +83,7 @@
 }
 .m-section-dialog {
   position: relative;
-  width: 520px;
+  width: min(464px, calc(100% - 96px));
 }
 .m-section-name {
   display: flex;
@@ -163,17 +167,24 @@
 .m-section-notice button {
   white-space: nowrap;
 }
+.m-section-notice-title {
+  display: block;
+  font-weight: 700;
+}
 /* The sidebar's "대화 찾기..." field, and what it says when nothing is found. */
+/* "대화 찾기...", as Slack's: a box of the sidebar's own ground, ringed as
+   the card at its foot is, its words and its placeholder in the sidebar's. */
 .m-sidebar-find {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 4px 8px 8px;
-  padding: 0 8px;
+  margin: 8px 8px 4px;
+  padding: 0 4px;
   height: 28px;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
-  color: var(--m-text-dim);
+  border: 1px solid var(--m-setup-line);
+  border-radius: 8px;
+  background: var(--m-sidebar);
+  color: var(--m-text-bright);
+  box-sizing: border-box;
 }
 .m-sidebar-find:focus-within {
   border-color: var(--m-link);
@@ -181,11 +192,16 @@
 .m-sidebar-find input {
   flex: 1;
   min-width: 0;
+  padding: 0 4px;
   border: 0;
   outline: none;
   background: none;
   color: var(--m-text-bright);
-  font: 14px var(--m-font);
+  font: 13px var(--m-font);
+}
+.m-sidebar-find input::placeholder {
+  color: var(--m-sidebar-text);
+  opacity: 1;
 }
 .m-sidebar-find button {
   display: grid;
@@ -239,4 +255,12 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* An app's, as Slack's: in the theme's color, as the rail's counts. */
+.m-badge.m-badge-app {
+  min-width: 24px;
+  padding: 0 9px;
+  background: var(--m-rail-badge);
+  color: var(--m-rail-badge-text);
 }

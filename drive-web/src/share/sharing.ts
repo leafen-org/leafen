@@ -71,8 +71,13 @@ export function saveChanges(files: DriveFile[], holders: Holder[], changes: Map<
   return eachItem(edits, async ({ file, perm, change }) => {
     if (change.gone) return isOwn(perm) ? api.unshare(file.id, perm.id) : undefined;
     // One only a folder above gives is raised by one of the item's own.
-    if (!isOwn(perm)) return void (await api.share(file.id, { type: perm.type, role: change.role as Permission["role"], ...addressed(perm) }, { sendNotificationEmail: false }));
-    await api.changePermission(file.id, perm.id, { role: change.role, expirationTime: change.expires || undefined }, { removeExpiration: change.expires === "" || undefined });
+    if (!isOwn(perm)) {
+      const raised = { type: perm.type, role: change.role as Permission["role"], ...(change.expires ? { expirationTime: change.expires } : {}), ...addressed(perm) };
+      return void (await api.share(file.id, raised, { sendNotificationEmail: false }));
+    }
+    // On a folder only a viewer's access ends: another role there has none, whatever the other items' do.
+    const endless = change.expires === "" || (isFolder(file) && !change.expires && change.role !== undefined && change.role !== "reader");
+    await api.changePermission(file.id, perm.id, { role: change.role, expirationTime: change.expires || undefined }, { removeExpiration: endless || undefined });
   });
 }
 

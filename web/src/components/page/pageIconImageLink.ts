@@ -1,3 +1,4 @@
+import { pictureShownAt } from "@/lib/outsidePictures";
 import { safeExternalPresentationImage } from "./pagePresentation";
 
 /**
@@ -9,9 +10,11 @@ import { safeExternalPresentationImage } from "./pagePresentation";
  * unread, such a link drew a broken preview and saved an icon no one could
  * see. An abort ends the reading with no answer.
  */
-export function readImageLink(text: string, signal: AbortSignal): Promise<string | null> {
+export async function readImageLink(text: string, signal: AbortSignal): Promise<string | null> {
   const link = safeExternalPresentationImage(text.trim());
-  if (!link || signal.aborted) return Promise.resolve(null);
+  if (!link || signal.aborted) return null;
+  const shown = await pictureShownAt(link, signal);
+  if (!shown || signal.aborted) return null;
   return new Promise((resolve) => {
     const image = new Image();
     const settle = (read: boolean) => {
@@ -26,6 +29,6 @@ export function readImageLink(text: string, signal: AbortSignal): Promise<string
     image.onload = () => settle(true);
     image.onerror = () => settle(false);
     signal.addEventListener("abort", stop, { once: true });
-    image.src = link;
+    image.src = shown;
   });
 }

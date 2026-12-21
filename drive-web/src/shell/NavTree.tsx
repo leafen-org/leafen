@@ -1,12 +1,15 @@
 // The left side's folders, as the original's: My Drive and Shared drives
 // open with their arrows to the folders in them, and each folder to its own,
 // read as it opens.
-import { useState, type DragEvent } from "react";
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
+import { useEffect, useState, type DragEvent } from "react";
 import { api, FOLDER, quoted } from "../api";
+import { knowDrives, shownDrives } from "../drives/drivesShown";
 import { useActions } from "../files/actions";
 import { droppedFiles } from "../files/dropped";
 import { DRAG_TYPE } from "../files/FileTable";
 import { ListEnd, usePages } from "../files/pages";
+import { listedItems } from "../files/shown";
 import { t } from "../i18n";
 import { Icon, KindIcon, type IconName } from "../icons";
 import { folderPath, go } from "../router";
@@ -29,7 +32,7 @@ export function NavBranch({ branch, depth = 0, current }: { branch: Branch; dept
   return (
     <li role="none">
       <div className={`nav-item nav-branch${current ? " current" : ""}${drop.over ? " drop-target" : ""}`} style={{ ["--depth" as string]: depth }} {...drop.on}>
-        <button className={`nav-arrow${open ? " open" : ""}`} title={t(open ? "nav.collapse" : "nav.expand", { name: branch.name })} aria-hidden tabIndex={-1} onClick={() => toggle()}>
+        <button className={`nav-arrow${open ? " open" : ""}`} title={t(open ? "nav.collapse" : "nav.expand", { name: fileNameInLine(branch.name) })} aria-hidden tabIndex={-1} onClick={() => toggle()}>
           <Icon name="right" size={12} />
         </button>
         <button
@@ -80,7 +83,9 @@ function useDropInto(branch: Branch) {
         event.preventDefault();
         const ids = event.dataTransfer.getData(DRAG_TYPE);
         if (!ids) return void droppedFiles(event.dataTransfer).then((sent) => uploadFiles(sent, branch.id), fail);
-        Promise.all((JSON.parse(ids) as string[]).filter((id) => id !== branch.id).map((id) => api.get(id)))
+        // As the list they are dragged from shows them, so they leave it at once.
+        const dragged = (JSON.parse(ids) as string[]).filter((id) => id !== branch.id), listed = listedItems(dragged);
+        Promise.all(dragged.map((id) => listed.get(id) ?? api.get(id)))
           .then((files) => (files.length ? actions.moveTo(files, { id: branch.id, name: branch.name, mimeType: FOLDER }) : undefined))
           .catch(fail);
       },
@@ -89,24 +94,40 @@ function useDropInto(branch: Branch) {
 }
 
 function Inside({ branch, depth }: { branch: Branch; depth: number }) {
+  return branch.inside === "drives" ? <DrivesInside depth={depth} /> : <FoldersInside branch={branch} depth={depth} />;
+}
+
+const shownDrivesWith = { keep: shownDrives.kept, edits: shownDrives.edits };
+const NOT_HIDDEN = "hidden = false";
+const readDrives = (token?: string) => api.drives(NOT_HIDDEN, token).then((answer) => ({ items: answer.drives, next: answer.nextPageToken }));
+function DrivesInside({ depth }: { depth: number }) {
   const { tick, aside, fail, about } = useDrive();
-  const here = window.location.pathname;
+  const { items, more } = usePages(readDrives, NOT_HIDDEN, `${tick} ${aside}`, fail, shownDrivesWith);
+  useEffect(() => void (items && knowDrives(items)), [items]);
+  // One hidden leaves the tree at once, as the original's.
+  const branches = items?.filter((drive) => !drive.hidden).map((drive): Branch =>
+    ({ id: drive.id, name: drive.name, path: folderPath(drive.id, about.rootFolderId), icon: { name: "sharedDrive" }, inside: "folders" }));
+  return <Branches depth={depth} more={more} items={branches} />;
+}
+
+function FoldersInside({ branch, depth }: { branch: Branch; depth: number }) {
+  const { tick, aside, fail, about } = useDrive();
   const { items, more } = usePages<Branch>(
     (token) =>
-      branch.inside === "drives"
-        ? api.drives("", token).then((answer) => ({
-            items: answer.drives.map((drive) => ({ id: drive.id, name: drive.name, path: folderPath(drive.id, about.rootFolderId), icon: { name: "sharedDrive" as const }, inside: "folders" as const })),
-            next: answer.nextPageToken,
-          }))
-        : api.list(`${quoted(branch.id)} in parents and mimeType = ${quoted(FOLDER)} and trashed = false`, "name", token).then((answer) => ({
-            items: answer.files.map((folder) => ({
-              id: folder.id, name: folder.name, path: folderPath(folder.id, about.rootFolderId),
-              icon: { color: folder.folderColorRgb, shared: folder.shared }, inside: "folders" as const,
-            })),
-            next: answer.nextPageToken,
-          })),
+      api.list(`${quoted(branch.id)} in parents and mimeType = ${quoted(FOLDER)} and trashed = false`, "name", token).then((answer) => ({
+        items: answer.files.map((folder) => ({
+          id: folder.id, name: folder.name, path: folderPath(folder.id, about.rootFolderId),
+          icon: { color: folder.folderColorRgb, shared: folder.shared }, inside: "folders" as const,
+        })),
+        next: answer.nextPageToken,
+      })),
     branch.id, `${tick} ${aside}`, fail,
   );
+  return <Branches depth={depth} more={more} items={items} />;
+}
+
+function Branches({ items, more, depth }: { items: Branch[] | null | undefined; more?: () => void; depth: number }) {
+  const here = window.location.pathname;
   if (!items?.length) return null;
   return (
     <ul className="nav-list nav-inside" role="group">

@@ -1,0 +1,20 @@
+/* A conversation's pinned messages: a card each, under their heading, as
+   Slack's — 16 in from the sides, the picture 12 into the card. */
+.m-pins {
+  padding: 20px 16px 16px;
+}
+.m-pins > h3 {
+  margin: 0 0 6px 4px;
+  color: var(--m-icon);
+  font: 700 13px/18px var(--m-font);
+}
+.m-pins .m-message {
+  margin-block: 4px;
+  padding: 7px 12px 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.m-pins .m-message .m-avatar {
+  margin-top: 4px;
+}

@@ -5,7 +5,7 @@ import {
   COMMAND_SEARCH_KEY_TAKEN, commandSearchShortcutText, desktopBackground, desktopBackgroundAvailable,
   type DesktopBackgroundSettings, type DesktopBackgroundState,
 } from "@/lib/desktopBackground";
-import { hasDesktopMenuBar, packagedWindows } from "@/lib/desktopMenuCommands";
+import { hasDesktopMenuBar, packagedWithoutMenuBar } from "@/lib/desktopMenuCommands";
 import { CommandSearchShortcutField } from "./CommandSearchShortcutField";
 import { userErrorText } from "@/lib/settingsErrors";
 import { useShownChanges } from "@/lib/shownChanges";
@@ -29,7 +29,8 @@ import { errorField } from "@/lib/errorField";
 // other (an app holding ⇧⌘K too took it) without telling
 // Leafen, and watching presses would need the input monitoring permission —
 // so on a Mac the key's row always says that a clash goes to the other app.
-// Windows refuses the later app, and that refusal is said instead.
+// Windows refuses the later app, and that refusal is said instead; on Linux a
+// desktop may also give an app no key at all, and it is said so.
 
 type Switch = Exclude<keyof DesktopBackgroundSettings, "commandSearchShortcut">;
 const SWITCHES: Array<{ key: Switch; field: string; help: string }> = [
@@ -54,7 +55,7 @@ export function DesktopBackground({ initial, first }: { initial?: DesktopBackgro
   const [error, setError] = useState("");
   const [refusedKey, setRefusedKey] = useState("");
   const mac = hasDesktopMenuBar();
-  const commandSearchHere = mac || packagedWindows();
+  const commandSearchHere = mac || packagedWithoutMenuBar();
 
   useEffect(() => {
     if (!shown || initial !== undefined) return;

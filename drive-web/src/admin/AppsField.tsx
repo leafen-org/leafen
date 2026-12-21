@@ -10,14 +10,13 @@ import { Icon } from "../icons";
 import { call } from "./adminApi";
 import type { Values } from "./schema";
 import { failed, type Notify } from "./useAdmin";
-
-type App = { id: string; name: string; may: "read" | "change" | ""; opensFiles: boolean; iconUrl?: string };
+import type { ServerApp as App, ServerAppList } from "../appsWire.generated";
 type Standing = "TRUSTED" | "LIMITED" | "BLOCKED";
 
 let asked: Promise<App[]> | null = null;
 let known: App[] = [];
 const appsInstalled = () =>
-  (asked ??= call<{ apps: App[] }>("/drive/admin/leafen/v1/apps").then((answer) => (known = answer.apps)));
+  (asked ??= call<ServerAppList>("/drive/admin/leafen/v1/apps").then((answer) => (known = answer.apps)));
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : []);
 

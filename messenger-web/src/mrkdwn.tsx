@@ -3,12 +3,14 @@
 // The composer writes it; a message shows it.
 import type { ReactNode } from "react";
 
+import { ChannelMention } from "./ChannelMention";
+import { channelWords, useChannelNames } from "./channelNames";
 import { emojiChar, ownEmojiPicture } from "./emoji";
 import { EmojiFace } from "./EmojiFace";
 import { prefNow } from "./myPrefs";
 import { GroupMention } from "./GroupMention";
 import { useMentionNames } from "./quick";
-import { handleOf, inGroup } from "./usergroups";
+import { handleOf, inGroup, useUsergroups } from "./usergroups";
 import { unseenName, UserMention } from "./UserMention";
 
 /** The words a person typed, escaped as Slack's text is, with the @names they
@@ -81,11 +83,7 @@ export function SlackText({ text, names: authors, me }: { text: string; names: R
         </span>,
       );
     } else if (sigil === "#") {
-      parts.push(
-        <span key={key++} className="m-mention">
-          #{label ?? target}
-        </span>,
-      );
+      parts.push(<ChannelMention key={key++} id={target} kept={label || undefined} />);
     } else if (linkTarget(target)) {
       parts.push(
         <a key={key++} href={target} target="_blank" rel="noreferrer noopener">
@@ -108,19 +106,33 @@ export function linkTarget(url: string): string | null {
   return /^(https?|mailto):/i.test(url.trim()) ? url.trim() : null;
 }
 
-/** A message's text as it reads, in one line of plain words: links and
- * people by their names — one whose name isn't known as Slack's private
- * user, never by their ID —, without the format's marks. */
+/** Where a file's own address may lead: one of the messenger's own (a path
+ * here), or by the same rule as a link's. */
+export function fileTarget(url: string): string | null {
+  return /^\/(?![/\\])/.test(url.trim()) ? url.trim() : linkTarget(url);
+}
+
+/** A message's text as it reads, in one line of plain words: links, people
+ * and channels by their names — one whose name isn't known as Slack's
+ * private user or private channel, never by their ID —, without the
+ * format's marks. What draws such lines draws them again as the names come
+ * (useNamesInLines). */
 export function plainText(text: string, names: Record<string, string>): string {
-  return text
-    .split("\n")[0]
+  return plainLine(text.split("\n")[0]!, names);
+}
+
+/** The same of all of its lines. */
+export const plainLines = (text: string, names: Record<string, string>): string => text.split("\n").map((line) => plainLine(line, names)).join("\n");
+
+function plainLine(line: string, names: Record<string, string>): string {
+  return line
     .replace(/<([@#!]?)([^>|]+)(?:\|([^>]*))?>/g, (_whole, sigil: string, target: string, label?: string) =>
       sigil === "@"
         ? `@${names[target] ?? unseenName()}`
         : sigil === "!" && target.startsWith("subteam^")
           ? `@${handleOf(target.slice("subteam^".length), label)}`
           : sigil === "!"
-            ? `@${label ?? target}` : sigil === "#" ? `#${label ?? target}` : (label ?? target),
+            ? `@${label ?? target}` : sigil === "#" ? channelWords(target, label || undefined) : (label ?? target),
     )
     .replace(/(^|\s)[*_~`]+|[*_~`]+(?=\s|$)/g, "$1")
     .replace(/&lt;/g, "<")
@@ -131,3 +143,10 @@ export function plainText(text: string, names: Record<string, string>): string {
 /** The same for a list's row, its emoji as they are drawn: Faces draws the
  * workspace's own. */
 export const lineText = (text: string, names: Record<string, string>): string => withEmoji(plainText(text, names));
+
+/** Has what draws lines of plain words (plainText, lineText) draw them again
+ * as the groups and the channels they name are known. */
+export function useNamesInLines() {
+  useUsergroups();
+  useChannelNames();
+}

@@ -335,6 +335,12 @@ func (check *checker) element(pointer string, element Block, where int) {
 		if address := word(element, "url"); address != "" && !check.opens(address) {
 			check.fail(pointer+"/url", "must be a valid URL")
 		}
+		if kind == "workflow_button" {
+			workflow, _ := element["workflow"].(map[string]any)
+			if trigger, _ := workflow["trigger"].(map[string]any); word(trigger, "url") == "" {
+				check.fail(pointer+"/workflow/trigger/url", "missing required field: url")
+			}
+		}
 	case kind == "overflow":
 		check.options(pointer, element, 5, true)
 	case kind == "checkboxes" || kind == "radio_buttons":

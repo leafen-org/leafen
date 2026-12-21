@@ -247,7 +247,7 @@ func applyPageMetadataTransactionWithLock(
 	// The parent the request asks for; a restore that finds its parent gone
 	// puts the page at the top, a place its trash chose, not a move.
 	parentRequested, moveAsked := input.ParentID != page.GetString("parent_id"), pageMetadataMoves(page, actorID, input)
-	input, err = placePageMetadataInputAgainstTrash(app, page, input)
+	input, err = placePageMetadataInputAgainstTrash(app, actorID, page, input)
 	if err != nil {
 		return pageMetadataResponse{}, pageMetadataApplied, err
 	}

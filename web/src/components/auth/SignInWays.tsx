@@ -1,6 +1,6 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api } from "@/api";
+import { administratorCodeAnswered, askAdministratorCode } from "@/lib/administratorCodeAsk";
 import { loadSession } from "@/lib/authSessionStore";
 import { invitationLinkCut } from "@/lib/signupInvitation";
 import { isPhoneApp } from "@/lib/packagedOrigins";
@@ -17,7 +17,8 @@ import { AdministratorWayBack } from "./AdministratorWayBack";
  * (2026-11-23 "빼고 올려"); right under it the gray
  * "AI로 로그인" with its one line, for whom an agent is connected to Leafen;
  * after them, while the server has an away administrator's one-time code,
- * the way back for whom has neither (AdministratorWayBack); then email and passkey, and the server's sign-in providers and company
+ * the way back for whom has neither (AdministratorWayBack), under every way
+ * where the server said so only after they were drawn; then email and passkey, and the server's sign-in providers and company
  * sign-in beside them. No way is folded away. On the app's own server, its
  * owner check comes first. Coming back from a way ("뒤로"), the control that
  * opened it takes the focus again (lib/viewEntryFocus.ts). The phone app
@@ -26,23 +27,21 @@ import { AdministratorWayBack } from "./AdministratorWayBack";
  * be used.
  */
 
-// Whether a server install has a one-time code for its away administrator,
-// asked once a page load (administrator_sign_in_code.go): never for a page
-// opened from outside the server's network.
-let serverLogCode: Promise<boolean> | null = null;
-
 /**
  * The page landed signed out, not for an account added beside one or an
  * auth link's step: the app's own window signs the person who set its
  * server up back in (useDeviceOwnerSignIn), and a server install says how
  * its administrator gets a one-time code when it has one for them (a first
- * administrator made with a name alone is never kept out).
+ * administrator made with a name alone is never kept out). The screen's start
+ * has asked for that already, so it stands in its place as the ways are
+ * drawn; an answer later than that comes "last", under every way, so none
+ * moves as it is pressed.
  */
-function useWayBackIn(props: AuthGateScreenProps): boolean {
+function useWayBackIn(props: AuthGateScreenProps): "" | "inPlace" | "last" {
   const landed = !props.inWindow && !props.signedIn && !loadSession();
   const local = props.deviceOwner.local;
   const { signInBack } = props.deviceOwner;
-  const [logCode, setLogCode] = useState(false);
+  const [logCode, setLogCode] = useState<"" | "inPlace" | "last">(() => (landed && !local && administratorCodeAnswered() ? "inPlace" : ""));
   useEffect(() => {
     if (!landed) return undefined;
     if (local) {
@@ -50,8 +49,7 @@ function useWayBackIn(props: AuthGateScreenProps): boolean {
       return undefined;
     }
     let current = true;
-    serverLogCode ??= api.askAdministratorSignInCode().then((answer) => answer.shown === true, () => false);
-    void serverLogCode.then((shown) => { if (current) setLogCode(shown); });
+    void askAdministratorCode().then((shown) => { if (current) setLogCode((place) => (shown ? place || "last" : "")); });
     return () => { current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the ways show
   }, []);
@@ -120,7 +118,7 @@ export function SignInWays(props: AuthGateScreenProps) {
         line={t("authGate:agentSignInHelp")} lineData="data-auth-agent-sign-in-help">
         {t("authGate:agentSignIn")}
       </Way>
-      {logCode && !phoneApp ? <AdministratorWayBack /> : null}
+      {logCode === "inPlace" && !phoneApp ? <AdministratorWayBack /> : null}
       <Way onClick={() => props.switchStep("email")} disabled={busy} data-auth-sign-in-email>
         {t("authGate:signInWithEmail")}
       </Way>
@@ -151,6 +149,7 @@ export function SignInWays(props: AuthGateScreenProps) {
       <button className={styles.linkButton} type="button" onClick={() => props.switchStep("signup")} disabled={busy}>
         {t("authGate:createAccount")}
       </button>
+      {logCode === "last" && !phoneApp ? <AdministratorWayBack /> : null}
     </div>
   );
 }

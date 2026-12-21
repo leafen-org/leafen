@@ -21,8 +21,7 @@
     "tunnel": "Pag-access mula sa labas",
     "general": "Pangkalahatan",
     "standby": "Standby na server",
-    "restore": "I-restore at ilipat",
-    "services": "Mga serbisyo"
+    "restore": "I-restore at ilipat"
   },
   "page": {
     "title": "Admin ng server",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Ilagay ang client ID mula sa iyong provider",
     "oidcSecretRequired": "Ilagay ang client secret mula sa iyong provider",
     "oidcScopesRequired": "Isama ang openid sa mga scope, na pinaghihiwalay ng mga space",
-    "issuerRequired": "Ilagay ang address ng iyong provider, tulad ng https://login.example.com."
+    "issuerRequired": "Ilagay ang address ng iyong provider, tulad ng https://login.example.com.",
+    "connections": "Login ng kumpanya",
+    "connectionsRow": "OIDC at SAML login",
+    "connectionsHelp": "Ang pag-login gamit ang sariling identity provider ng kumpanya ay naka-set up sa isang SSO connection.",
+    "connectionsOpen": "Buksan ang mga SSO connection"
   },
   "users": {
     "title": "Mga user ng server",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Awtomatikong i-update ang Leafen app",
     "appAutoUpdateHelp": "Nagda-download ito ng bagong bersyon sa background, tinitingnan kung sino ang gumawa nito, at nagpapalit kapag nag-restart ang app. May nakatagong kopya ng data, at ang bersyong hindi mag-start ay bumabalik sa dating bersyon.",
     "appAutoUpdateManaged": "Itinakda ng iyong organisasyon na naka-off ang pag-update para sa app na ito (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Ipaalam sa akin ang mga bagong bersyon",
+    "appUpdateNoticeHelp": "Sasabihin nito kapag may mas bagong bersyon na lumabas. Ikaw mismo ang mag-i-install.",
     "meta": "Ang bersyon ng server na ito, at ang pagsusuri para sa mga bagong bersyon.",
     "currentTitle": "Kasalukuyang bersyon",
     "securityBand": "Lumabas na ang update sa seguridad na {{version}}. I-update ang server na ito.",
@@ -624,6 +629,7 @@
     "title": "Data ng service",
     "meta": "Bawat service ay may sariling file para sa data nito. Maaaring ibalik sa backup ang data ng isang service lang, habang nananatili kung ano ang iba pang bahagi ng server.",
     "open": "Normal na nabuksan nang magsimula ang server.",
+    "damaged": "Nabuksan, pero natuklasan ng check pagkatapos magsimula ang server na sira ito. Hindi mabubuksan o mase-save ang laman ng sirang bahagi nito. Ibalik ito mula sa backup na ginawa bago ito nasira.",
     "maintenance": "Nasa maintenance ito; gumagana gaya ng dati ang iba pang bahagi ng server. {{reason}}",
     "reason": {
       "no-room": "Kulang ang espasyo sa disk ng server para ma-update ang data nito sa bersyong ito.",
@@ -645,20 +651,29 @@
       "app": "{{app}} app"
     }
   },
+  "damage": {
+    "title": "Mga sirang data file",
+    "notice": "May sirang file sa data ng server: {{files}}. Hindi mabubuksan o mase-save ang laman ng sirang bahagi nito.",
+    "open": "Ibalik at ilipat",
+    "documents": "Ang file na may mga account, setting at page ng server. Hindi mabubuksan o mase-save ang laman ng sirang bahagi nito; gumagana pa rin ang iba tulad ng dati. Ibalik ang server mula sa backup na ginawa bago ito nasira.",
+    "service": "Ang file na may data ng {{service}}. Hindi mabubuksan o mase-save ang laman ng sirang bahagi nito; gumagana pa rin ang iba tulad ng dati. Ang data lang ng service na ito ang maibabalik sa backup na ginawa bago ito nasira (Data ng service).",
+    "log": "Ang file na may request log ng server. Hindi ito naglalaman ng anumang page o data ng mga service, at hindi ito isinasama sa mga backup. Kapag naka-stop ang server at inilipat ito palabas ng data folder, gagawa ang server ng bago sa susunod na pag-start.",
+    "found": "Natagpuan ng check ng SQLite: {{found}}"
+  },
   "apps": {
     "title": "Mga app",
-    "meta": "Mag-browse at mag-install ng mga app mula sa Leafen at sa mga catalog na pinagkakatiwalaan ng server na ito, at pamahalaan sa isang lugar ang mga app na naka-install sa server na ito. Naaabot lamang ng isang app ang data ng mga tao at ang mga external address sa loob ng mga pahintulot na inaprobahan mo.",
     "installFile": "I-install mula sa file",
-    "empty": "Walang naka-install na app",
     "loading": "Naglo-load ng mga app…",
     "more": "Ipakita pa",
     "readFailed": "Hindi mabasa ang mga app",
+    "readFailed_plugin": "Hindi mabasa ang mga plugin",
     "uploadFailed": "Hindi mabasa ang file ng app.",
     "unsignedRefused": "Mga naka-sign na app lang ang ini-install ng server na ito, kaya hindi nito tinanggap ang file na ito. Para i-install ito, i-on ang “Payagan ang mga app file na walang pirma” sa mga patakaran ng app sa ibaba.",
     "packageTooLarge": "Ang file ng app na ito ay mas malaki kaysa sa pinakamalaking file ng app na tinatanggap ng server na ito.",
-    "workerModuleTooLarge": "Ang isa sa mga module ng worker ng app na ito ay mas malaki kaysa sa {{limit}}, ang pinakamalaki na pinapatakbo ng Leafen. Kailangang liitan ito ng gumawa ng app bago ito ma-install.",
+    "workerModuleTooLarge": "Isa sa mga worker module ng plugin na ito ay mas malaki kaysa sa {{limit}}, ang pinakamalaking kayang patakbuhin ng Leafen. Kailangang liitan ito ng gumawa ng plugin bago ito ma-install.",
     "uploadRefused": "Tinanggihan ng Leafen ang file ng app: may hindi wasto sa loob nito. Patakbuhin ang leafen app validate sa folder nito para makita kung ano.",
     "changeFailed": "Hindi mabago ang app",
+    "changeFailed_plugin": "Hindi mabago ang plugin",
     "saved": "Nai-save.",
     "version": "Bersyon {{version}}",
     "by": "Ni {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "mga workspace sa labas ng isang organisasyon",
     "remove": "Alisin",
     "removeConfirmTitle": "Alisin ang {{name}}?",
+    "removeConfirmTitle_plugin": "Tanggalin ang {{name}}?",
     "removeConfirmBody": "Hihinto ito sa server na ito at aalisin sa listahan.",
     "review": {
       "title": "I-install ang {{name}}",
@@ -854,7 +870,7 @@
       "fullscreen": "buong screen"
     },
     "removal": {
-      "intro": "Ang data ng app:",
+      "intro": "Ang data ng plugin:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} pahina",
       "pagesCount_other": "{{count}} pahina",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} tao",
       "held": "may legal hold",
       "legalHold": "Pinipigilan ng legal hold ang data na ito, kaya hindi ito maililipat sa Basurahan; mananatili ito bilang mga ordinaryong workspace.",
-      "trash_one": "Ilipat ang app at ang data nito sa Basurahan (permanenteng mabubura pagkatapos ng {{count}} araw)",
-      "trash_other": "Ilipat ang app at ang data nito sa Basurahan (permanenteng mabubura pagkatapos ng {{count}} araw)",
+      "trash_one": "Ilipat ang plugin at ang data nito sa Trash (tuluyang mabubura pagkatapos ng {{count}} araw)",
+      "trash_other": "Ilipat ang plugin at ang data nito sa Trash (tuluyang mabubura pagkatapos ng {{count}} araw)",
       "keep": "Panatilihin ang data bilang mga ordinaryong workspace",
       "exportButton": "I-export"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Hindi mabuksan ng server na ito ang naka-save na halaga (naka-encrypt ito gamit ang ibang key, gaya ng pagkatapos ng restore sa ibang lugar). Ilagay ito muli.",
       "open": "Mga secret",
       "meta": "Kapag kumonekta ang app sa mga address sa ibaba, ang server na ito ang naglalagay ng halaga. Hindi ito nakikita ng app, at ang huling apat na karakter lang nito ang makikita rito.",
+      "meta_plugin": "Kapag kumonekta ang plugin sa mga address sa ibaba, ang server na ito ang maglalagay ng value. Hindi ito makikita ng plugin, at ang huling apat na character lang ang ipinapakita dito.",
       "set": "Naka-set · nagtatapos sa {{last4}}",
       "empty": "Hindi naka-set",
       "usedBy": "para sa {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Wala pang secret: gumawa ng isa para makatanggap ng mga tawag",
       "waiting_one": "{{count}} tawag na naghihintay",
       "waiting_other": "{{count}} tawag na naghihintay",
+      "waitingStopped_one": "{{count}} call na naghihintay na bubuksan muli ang app",
+      "waitingStopped_other": "{{count}} call na naghihintay na bubuksan muli ang app",
+      "failed_one": "{{count}} call ang nabigo sa nakalipas na 7 araw: {{reason}}",
+      "failed_other": "{{count}} call ang nabigo sa nakalipas na 7 araw. Ang huling isa: {{reason}}",
       "last": "huling {{date}}",
       "make": "Gumawa ng secret",
       "remake": "Palitan ang secret",
@@ -939,7 +960,7 @@
       "events": "Tumatakbo sa pagbabago",
       "whereEmpty": "Walang laman ang {{property}}",
       "whereNotEmpty": "May laman ang {{property}}",
-      "none": "Walang iskedyul o trigger ng pagbabago ang app na ito",
+      "none": "Walang schedule o change trigger ang plugin na ito",
       "runs": "Mga kamakailang run",
       "noRuns": "Wala pang run.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "tapos",
         "failed": "nabigo",
         "running": "tumatakbo",
-        "halted": "natapos nang ihinto ang app"
+        "halted": "Natapos nang itinigil ang plugin"
       },
       "failure": {
         "serverRestarted": "Natapos nang nag-restart ang server",
         "pastLimit": "Lumampas sa {{limit}} na limitasyon sa oras",
         "busy": "Masyadong abala ang app para patakbuhin ito",
+        "busy_plugin": "Masyadong busy ang plugin para patakbuhin ito",
         "outputTooLarge_one": "Lumampas ang output sa {{bytes}} byte",
         "outputTooLarge_other": "Lumampas ang output sa {{bytes}} byte",
         "workerStopped": "Huminto ang runner ng app bago ito matapos",
+        "workerStopped_plugin": "Huminto ang runner ng plugin bago ito matapos",
         "moduleTooLarge": "Ang module ng worker ng app ay mas malaki kaysa sa {{limit}}, ang pinakamalaki na pinapatakbo ng Leafen",
+        "moduleTooLarge_plugin": "Ang worker module ng plugin ay mas malaki kaysa sa {{limit}}, ang pinakamalaking kayang patakbuhin ng Leafen",
         "moduleNotLoaded": "Hindi mabuksan ng Leafen ang module ng worker ng app",
-        "other": "Hindi natapos ng app ito"
+        "moduleNotLoaded_plugin": "Hindi mabuksan ng Leafen ang worker module ng plugin",
+        "other": "Hindi natapos ng app ito",
+        "other_plugin": "Hindi ito natapos ng plugin"
       },
       "longRuns": "Mga pangmatagalang worker",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} pagkabigo nang sunod-sunod",
       "restarts_other": "{{count}} sunod-sunod na pagkabigo",
       "approvals": "Mga pag-apruba",
-      "screen": "screen ng app",
+      "screen": "screen ng plugin",
       "forHour": "isang oras",
       "allowance": "Pinayagan ni {{person}} ang {{action}} sa {{way}} hanggang {{date}}",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} ang nag-off",
       "zone": {
         "label": "Sona ng oras",
-        "default": "Default ng app ({{zone}})",
+        "default": "Default ng plugin ({{zone}})",
         "server": "Oras ng server ({{offset}})",
         "eachPerson": "sariling sona ng oras ng bawat tao"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Mga bisita",
       "title": "Mga bisita ng {{name}}",
-      "body_one": "Ang mga taong gumagamit ng app ay makakagawa ng link na nagpapapasok kahit kanino nang walang pag-log in. Hanggang {{count}} bisita ang bawat kuwarto. Ginagamit lang ng mga bisita ang kuwartong iyon at ang pansamantalang imbakan ng app, at hindi nila nakikita ang anumang data.",
-      "body_other": "Ang mga taong gumagamit ng app ay makakagawa ng link na nagpapapasok kahit kanino nang walang pag-log in. Hanggang {{count}} bisita ang bawat kuwarto. Ginagamit lang ng mga bisita ang kuwartong iyon at ang pansamantalang imbakan ng app, at hindi nila nakikita ang anumang data.",
+      "body_one": "Ang mga taong gumagamit ng plugin ay makagagawa ng link na nagpapapasok sa sinuman nang hindi nagla-log in. Hanggang {{count}} guest ang kasya sa bawat room. Ginagamit lang ng mga guest ang room na iyon at ang temporary storage ng plugin, at hindi sila nakakakita ng anumang data.",
+      "body_other": "Ang mga taong gumagamit ng plugin ay makagagawa ng link na nagpapapasok sa sinuman nang hindi nagla-log in. Hanggang {{count}} guest ang kasya sa bawat room. Ginagamit lang ng mga guest ang room na iyon at ang temporary storage ng plugin, at hindi sila nakakakita ng anumang data.",
       "enabled": "Payagan ang mga tao na gumawa ng mga link ng bisita",
       "enabledBody": "Naka-off bilang default. Kapag in-off ito, agad na magwawakas ang sesyon ng lahat ng bisita.",
       "links": "Mga bukas na link",
@@ -1060,7 +1086,7 @@
         "installed": "Naka-install",
         "needsLeafen": "Kailangan ng Leafen {{version}}"
       },
-      "fetchFailed": "Hindi makuha ang app mula sa catalog nito"
+      "fetchFailed": "Hindi makuha ang plugin mula sa catalog nito"
     },
     "catalogs": {
       "title": "Mga catalog ng app",
@@ -1097,18 +1123,18 @@
       "invalid": "Hindi mabasa ang catalog na iyon o hindi ito tumutugma sa key. Tingnan ang key at ang address.",
       "refreshFailed": "Hindi na-refresh ang catalog"
     },
-    "pausedBudget": "Inihinto dahil sa masyadong madalas at matagal na pagtawag sa Leafen. I-on muli ito kapag naayos na ang app.",
+    "pausedBudget": "Itinigil dahil masyadong madalas tumawag sa Leafen nang masyadong matagal. I-on muli ito kapag naayos na ang plugin.",
     "usage": {
       "open": "Paggamit",
       "title": "Paggamit ng {{name}}",
-      "body": "Ang huling 24 na oras. Ang mga tawag sa Leafen ay nagmumula sa screen ng app, sa mga worker nito, at sa mga agent na gumagamit ng mga tool nito.",
+      "body": "Ang nakalipas na 24 oras. Ang mga tawag sa Leafen ay mula sa screen ng plugin, sa mga worker nito, at sa mga agent na gumagamit ng mga tool nito.",
       "calls": "Mga tawag sa Leafen",
       "reads": "Pagbasa",
       "writes": "Pagsulat",
       "delayed": "Na-throttle",
       "refused": "Tinanggihan dahil lumampas sa limit",
       "limit": "Limit",
-      "limitValue": "{{callsText}} at {{writesText}} kada minuto para sa bawat tao, at ganoon din para sa app mismo",
+      "limitValue": "{{callsText}} at {{writesText}} bawat minuto para sa bawat tao, at kasing dami para sa plugin mismo",
       "callsCount_one": "{{count}} tawag",
       "callsCount_other": "{{count}} tawag",
       "writesCount_one": "{{count}} pagsulat",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Mga request kada minuto, bawat tao",
       "endpointConcurrent": "Mga request nang sabay",
       "endpointPersonStorage": "Imbakan para sa bawat tao (MiB, 0 kung walang sariling limitasyon)",
-      "endpointLimitsNote": "Bilang default, {{perMinute}} kada minuto at {{concurrent}} nang sabay, at walang sariling limitasyon sa imbakan ang app; palaging nalalapat ang limitasyon sa imbakan ng organisasyon.",
+      "endpointLimitsNote": "Bilang default, {{perMinute}} bawat minuto at {{concurrent}} nang sabay-sabay, na walang sariling limit sa storage ang plugin; palaging nalalapat ang limit sa storage ng organisasyon.",
       "endpointLimitsSave": "I-save ang limitasyon",
       "endpointLimitsSaved": "Nai-save.",
       "endpointLimitsFailed": "Hindi ma-save ang mga limitasyon",
       "endpointPublic": "Bukas nang hindi nag-log in",
-      "endpointPublicNote": "Idinideklara ng app na pampubliko ang endpoint na ito. Kapag binuksan, maaaring maabot ng kahit sino ang app sa address na ito nang hindi nag-log in; isasara itong muli ng update na magbabago sa mga pahintulot ng app.",
+      "endpointPublicNote": "Idineklara ng plugin na pampubliko ang endpoint na ito. Kapag binuksan ito, maaabot ng kahit sino ang plugin sa address na ito nang hindi nagla-log in; isasara itong muli ng isang update na magbabago sa mga pahintulot ng plugin.",
       "endpointPublicFailed": "Hindi mabago ang endpoint"
     },
     "revokedNote": "Binawi ng catalog nito: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Mga setting",
       "title": "Mga setting ng {{name}}",
       "meta": "Nakakonekta lang ang app sa mga address na ito, at pagkatapos mo lang i-set ang mga ito. Maglagay ng port pagkatapos ng tutuldok kung hindi karaniwan.",
+      "meta_plugin": "Sa mga address na ito lang kumokonekta ang plugin, at pagkatapos mo lang itong itakda. Magdagdag ng port pagkatapos ng colon kung hindi ito ang karaniwang port.",
       "set": "Naka-set",
       "empty": "Hindi pa naka-set — hindi pa makakonekta ang app",
+      "empty_plugin": "Hindi pa nakatakda — hindi pa makakonekta ang plugin",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Maglagay ng host name o IP address, at port pagkatapos ng tutuldok kung kailangan."
     },
     "credentials": {
       "title": "Mga kredensyal ng tao",
-      "enabled": "Payagan ang mga tao na ibigay ang kanilang mga kredensyal sa plugin na ito",
-      "meta": "Ang bawat tao ay naglalagay ng sarili niyang kredensyal sa isang window ng Leafen; hindi kailanman nakikita ng plugin ito. Maaaring alisin ng mga tao ang sa kanila anumang oras.",
+      "enabled": "Hayaang ibigay ng mga tao ang kanilang mga kredensyal sa app na ito",
+      "enabled_plugin": "Hayaang ibigay ng mga tao ang kanilang mga kredensyal sa plugin na ito",
+      "meta": "Inilalagay ng bawat tao ang sarili nilang kredensyal sa isang window ng Leafen; hindi ito nakikita ng app. Maaaring tanggalin ng mga tao ang kanila anumang oras.",
+      "meta_plugin": "Inilalagay ng bawat tao ang sarili nilang kredensyal sa isang window ng Leafen; hindi ito nakikita ng plugin. Maaaring tanggalin ng mga tao ang kanila anumang oras.",
       "people_one": "{{count}} tao ang naglagay ng sarili niyang credential",
       "people_other": "{{count}} tao ang naglagay ng sarili nilang credential",
       "revoke": "Burahin lahat",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Kailangan nilang ilagay muli ang mga ito"
     },
     "data": {
-      "title": "Ang binabago ng update sa data ng app",
+      "title": "Mga babaguhin ng update sa data ng plugin",
       "add": "Dagdag: {{name}}",
       "remove": "Ililipat sa Basurahan: {{name}}",
       "kept": "{{name}}: hindi ilalapat ang mga binagong setting — maaaring binago na ng mga tao ang mga ito",
       "columnsAdded": "idinadagdag: {{names}}",
       "columnsConverted": "kino-convert: {{names}}",
       "columnsRemoved": "ililipat sa Basurahan: {{names}}",
-      "accept": "Ang mapupunta sa Basurahan ay aalis sa data ng app sa bawat organisasyon; maaaring ibalik ito ng mga tao mula sa Basurahan. Naiintindihan ko.",
+      "accept": "Ang anumang mapupunta sa Trash ay aalisin sa data ng plugin sa bawat organisasyon; maaaring ibalik ito ng mga tao mula sa Trash. Naiintindihan ko.",
       "left": "{{name}}: hindi ginalaw — hindi na ito ginagamit ng bagong bersyon",
-      "leftRows": "Ang mga row na inilagay ng app sa {{name}}: hindi ginalaw",
+      "leftRows": "Ang mga row na inilagay ng plugin sa {{name}}: pinabayaan lang",
       "behind": "{{line}} — kung saan hindi natapos ang isang naunang update"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: paglalarawan",
         "input": "{{name}}: input"
       },
-      "summary": "Buod ng app",
+      "summary": "Buod ng plugin",
       "instructions": "Mga tagubilin para sa mga agent",
       "resource": {
         "add": "Bagong resource: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Pinakamalaking file ng app"
     },
-    "dataFailure": "Hindi natapos ang paggawa ng data ng app na ito. Itutuloy ito sa susunod na may magbukas ng app. Dahilan: {{reason}}",
-    "dataUpdateFailure": "Hindi natapos ang pag-update ng data ng app na ito sa bagong bersyon. Magpapatuloy ito sa susunod na bubuksan ng isang tao ang app. Dahilan: {{reason}}",
-    "personDataFailure_one": "Hindi natapos ang paggawa ng sariling data ng isang tao para sa app na ito. Magpapatuloy ito sa susunod na gamitin niya ang app. Dahilan: {{reason}}",
-    "personDataFailure_other": "Hindi natapos ang paggawa ng sariling data ng {{count}} tao para sa app na ito. Magpapatuloy ito sa susunod na gamitin ng bawat isa sa kanila ang app. Dahilan: {{reason}}",
+    "dataFailure": "Hindi natapos ang pagbuo ng data ng plugin na ito. Magpapatuloy ito sa susunod na buksan ng sinuman ang plugin. Dahilan: {{reason}}",
+    "dataUpdateFailure": "Hindi natapos ang pag-update ng data ng plugin na ito sa bagong bersyon. Magpapatuloy ito sa susunod na buksan ng sinuman ang plugin. Dahilan: {{reason}}",
+    "personDataFailure_one": "Hindi natapos ang pagbuo ng sariling data ng isang tao para sa plugin na ito. Magpapatuloy ito sa susunod na gamitin niya ang plugin. Dahilan: {{reason}}",
+    "personDataFailure_other": "Hindi natapos ang pagbuo ng sariling data ng {{count}} tao para sa plugin na ito. Magpapatuloy ito sa susunod na gamitin ng bawat isa sa kanila ang plugin. Dahilan: {{reason}}",
     "policiesTitle": "Mga patakaran ng app",
     "nobodyYet": "Wala pang nakakagamit nito.",
     "statusHint": {
       "active": "Magagamit na ng mga tao ang app.",
-      "stopped": "Matatapos muna ang kasalukuyang gawain, saka hihinto ang app.",
-      "emergency": "Pupuputulin agad ang kasalukuyang gawain at hihinto ang app."
+      "active_plugin": "Magagamit ng mga tao ang plugin.",
+      "stopped": "Tatapusin ang tumatakbong gawain, saka hihinto ang plugin.",
+      "emergency": "Puputulin ang tumatakbong gawain at agad na hihinto ang plugin."
     },
     "rowMenu": "Higit pa para sa {{name}}",
     "installedToast": "Na-install ang {{name}}",
+    "installedToast_plugin": "Na-install ang {{name}}",
     "updatedToast": "Na-update ang {{name}} sa bersyon {{version}}",
+    "updatedToast_plugin": "Na-update ang {{name}} sa bersyon {{version}}",
     "reinstalledToast": "Na-install muli ang {{name}}",
+    "reinstalledToast_plugin": "Na-reinstall ang {{name}}",
     "downgradedToast": "Ibinalik ang {{name}} sa bersyon {{version}}",
+    "downgradedToast_plugin": "Ibinalik ang {{name}} sa bersyon {{version}}",
     "removedToast": "Tinanggal ang {{name}}.",
+    "removedToast_plugin": "Inalis ang {{name}}.",
     "trashedToast": "Inilipat ang {{name}} sa Basurahan",
     "restoredToast": "Naibalik ang {{name}}. I-on ito para magamit muli.",
     "updateTo": "Mag-update sa {{version}}",
-    "removeConfirmTrash_one": "Hihinto ang app at ililipat ito sa Basurahan. Maaari mo itong ibalik sa loob ng {{count}} araw.",
-    "removeConfirmTrash_other": "Hihinto ang app at ililipat ito sa Basurahan. Maaari mo itong ibalik sa loob ng {{count}} araw.",
+    "removeConfirmTrash_one": "Hihinto ang plugin at ililipat sa Trash. Maaari mo itong ibalik sa loob ng {{count}} araw.",
+    "removeConfirmTrash_other": "Hihinto ang plugin at ililipat sa Trash. Maaari mo itong ibalik sa loob ng {{count}} araw.",
     "reachOpen": "Mga miyembro ng bawat organisasyon (hindi mga guest). Maaaring i-off ito ng may-ari o IT admin ng bawat organisasyon sa Mga Setting → Organisasyon → Mga page plugin.",
-    "reachChosen": "Tanging ang mga organisasyong nag-on nito: na-install ito bago bumukas ang mga bagong app sa bawat organisasyon. Ini-on ito ng may-ari o IT admin ng organisasyon sa Mga Setting → Organisasyon → Mga page plugin.",
+    "reachChosen": "Tanging mga organisasyong nagbukas nito: na-install ito bago buksan ang mga bagong plugin sa lahat ng organisasyon. Binubuksan ito ng may-ari o IT admin ng organisasyon sa Mga Setting → Organisasyon → Mga plugin ng page.",
     "kind": {
       "service-app": "App",
       "page-plugin": "Plugin ng pahina"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Naka-pause: wala itong pinapatakbo, at nakikita ng mga gumagamit nito na naka-pause ito. Nananatili ang data nito at kung sino ang puwedeng gumamit.",
       "pausedForRefusals": "Inihinto ng server: tinanggihan ito ng higit sa 100 beses kada minuto sa loob ng sampung minutong tuloy-tuloy. Nananatili ang data nito at kung sino ang puwedeng gumamit.",
       "pausedRevoked": "Inihinto: binawi ng isang katalogo na pinagkakatiwalaan ng server na ito ang signing key o package ng app na ito. {{reason}}",
+      "pausedSinceRevoked": "Huminto: binawi na ito dati ng isang catalog na pinagkakatiwalaan ng server na ito. Hindi binawi ang bersyong ito, kaya mabubuksan mo ulit ito.",
       "unavailable": "Hindi puwedeng gamitin ngayon ang data ng app na ito, kaya hindi tumatakbo ang app.",
       "failedRun": "Nabigo ang pagtakbo sa takdang oras: {{name}} · {{date}}",
       "trouble": "{{name}} sa nakaraang araw: {{skipped}} ang nilaktawan, {{failed}} ang nabigo",
@@ -1322,9 +1359,7 @@
       "callBy": "Sino",
       "callWhat": "Kahilingan",
       "callAnswer": "Sagot",
-      "removeAsk": "Aalis ang app, pati ang mga pinahintulutan ng tao para dito. Mananatili ang data nito hanggang burahin mo, at makukuha ito kapag i-install ulit ang parehong app.",
       "removedNote": "Tinanggal {{date}} · {{size}} ng data ang naiwan",
-      "empty": "Burahin ang data",
       "emptyTitle": "Burahin ang data na iniwan ng {{name}}?",
       "emptyAsk": "Buburahin ang lahat ng itinago ng app na ito, at hindi na ito maibabalik.",
       "audienceLabel": "Sino ang makakagamit ng {{name}}",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Maaaring humingi ang screen nito sa browser ng: {{names}}",
       "reviewWebRTC": "May mga peer connection (WebRTC) ang screen nito na lumalampas sa server na ito",
       "reviewGuests_one": "Pinapapasok ang mga taong walang account sa mga room nito sa pamamagitan ng link, hanggang {{count}} tao bawat room, kapag pinayagan mo itong tumanggap ng mga bisita.",
-      "reviewGuests_other": "Pinapapasok ang mga taong walang account sa mga room nito sa pamamagitan ng link, hanggang {{count}} tao bawat room, kapag pinayagan mo itong tumanggap ng mga bisita."
+      "reviewGuests_other": "Pinapapasok ang mga taong walang account sa mga room nito sa pamamagitan ng link, hanggang {{count}} tao bawat room, kapag pinayagan mo itong tumanggap ng mga bisita.",
+      "gone": "Hindi naka-install ang app na ito sa server na ito."
     },
     "market": {
       "title": "Magdagdag ng app",
@@ -1471,7 +1507,7 @@
         "mayRead": "Pagbasa",
         "mayChange": "Pagbasa · pagbabago",
         "pluginUses": "Sa loob ng mga pahina, ayon sa mga pahintulot na sinuri nang i-install ito.",
-        "license": "Lisensyang open-source: {{license}}",
+        "license": "Lisensya: {{license}}",
         "desktopOnly": "Desktop lang",
         "reviewed": "Sinuri ng Leafen",
         "shot_one": "Screen {{count}} ng {{name}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Sinubukan muli, ngunit hindi pa rin mabasa."
       },
       "sample": "Halimbawa",
+      "englishApps": "Ipakita rin ang mga app sa Ingles",
+      "inEnglish": "Sa Ingles",
       "publish": {
         "title": "I-publish ito para sa iba pang server ng Leafen",
         "lead": "Ginawa ang app na ito para sa server na ito at naka-install dito. Kapag nasa listahan na ito ng mga app ng Leafen, mahahanap ito ng mga administrator ng iba pang server ng Leafen sa Magdagdag ng app at ma-i-install din nila.",
-        "openSource": "Tumatanggap ang listahan ng mga open source na app na mababasa ng mga tao ang code.",
+        "openSource": "Tumatanggap ang listahan ng mga app na mababasa ng mga tao ang source code, sa anumang lisensya: open source, o sarili mong lisensya, kahit komersyal.",
         "english": "Nasa Ingles din ang pangalan at paglalarawan ng app, kasama ang dalawa o higit pang screenshot para sa bawat device.",
-        "reviewed": "Sinusuri ng Leafen ang bawat bersyon bago ito lumitaw sa listahan.",
+        "reviewed": "Sinusuri ng agent ng Leafen ang bawat bersyon mula sa source nito bago ito lumitaw sa listahan, kaya kailangang pampubliko ang source.",
+        "copies": "Kapag humingi ka ng puwesto sa listahan, pinapayagan mong i-build ng Leafen ang app para suriin ito, magtabi ng mga kopya ng package at screenshot nito, at ihatid ang mga ito sa iba pang server ng Leafen.",
+        "versions": "Bawat bersyon ay dumarating sa listahan bilang pull request: ang una ay nagdadagdag ng linya ng app, at ang bawat susunod ay binabago lamang ang release tag ng linyang iyon. Ang paggawa lang ng release, o pagbubukas ng issue, ay hindi naglalagay nito sa listahan.",
         "copy": "Ihanda ito sa isang agent",
         "copyHint": "Kinokopya ang mga salitang ipapaste sa chat ng AI agent na gumawa ng app",
         "guide": "Paano mapapasama ang app sa listahan (gabay ng developer)"
       }
-    }
+    },
+    "pluginsHeading": "Mga plugin ng page",
+    "pluginsMeta": "Mga plugin na gumagana sa loob ng page. Naa-access lamang nila ang data at pampublikong address ng mga tao sa loob ng mga pahintulot na inaprubahan mo.",
+    "pluginsEmpty": "Walang naka-install na plugin ng page"
   },
   "placeSearch": {
     "title": "Paghahanap ng lugar",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Ilagay ang API key ID mula sa iyong provider."
   },
   "tunnel": {
+    "plainAddress": "Ang address {{address}} ng server na ito ay plain http, kaya hindi ito kumokonekta sa mga server ng ibang organisasyon: maaaring mabasa sa daan ang ipinapadala ng mga server sa isa’t isa. I-on ang sariling https address ng Leafen sa ibaba (mabilis na tunnel o Tailscale) at makokonekta ito.",
     "configuredUnreached": "Hindi na naaabot ng {{address}} ang server na ito, kaya walang patutunguhan ang mga link, imbitasyon at QR code na ginawa gamit ito. Palitan ang LEAFEN_PUBLIC_URL ng address na binubuksan mo ngayon kung saan ini-start ang server (sa Railway, ang Variables ng service) at i-deploy itong muli.",
     "title": "Pag-access mula sa labas",
     "meta": "Payagan ang mga tao at agent sa labas ng iyong network (tulad ng ChatGPT o Claude sa web) na maabot ang server na ito nang walang domain, port forwarding o certificate. Mga administrator lang ang makakapag-on nito.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Hindi mabasa ang listahan ng mga binawing lisensya dito: naka-off ang mga panlabas na koneksyon, o walang address para dito ang bersyong ito. May bisa ang lisensya batay sa lagda nito."
   },
   "services": {
-    "meta": "Ang mga serbisyong pinapatakbo ng server na ito, isa-isa sa bawat linya. Ang messenger, drive, at office ay naka-on o naka-off para sa lahat ng tao sa server. Ang nilalaman ng isang serbisyo ay pinamamahalaan ng sariling mga administrator ng serbisyong iyon, sa loob ng serbisyo.",
-    "state": {
-      "running": "Tumatakbo",
-      "other": "Hindi tumatakbo",
-      "off": "Naka-off"
-    },
     "people_one": "{{count}} tao",
     "people_other": "{{count}} tao",
     "storage": "{{size}} naka-store",
-    "open": "Buksan",
-    "openNamed": "Buksan ang {{name}}",
     "readFailed": "Hindi ma-load ang mga serbisyo.",
-    "platform": "Pamahalaan ang mga app",
     "switch": {
-      "named": "Status ng serbisyong {{name}}",
       "locked": "Ang setting na LEAFEN_SERVICES ng server, na ibinigay sa pagsisimula, ang tumutukoy sa kung aling mga serbisyo ang naka-on. Para baguhin ang mga ito, baguhin ang setting na iyan at i-restart ang server.",
-      "needs": "Magagamit lamang habang naka-on ang {{needs}}.",
       "offTitle": "I-off ang {{name}} para sa lahat?",
-      "offBody": "Mawawala ang {{name}} para sa lahat sa server: aalis ito sa start screen at desktop app, at ang mga page, API, WebDAV, at mga tool ng agent at MCP nito ay tutugon na parang wala ito. Mananatili ang data nito gaya ng dati at babalik ito kapag i-on mo muli.",
-      "officeFiles": "Ang mga file na Word, Excel, at PowerPoint na naka-attach sa mga page ay bubukas sa preview, at ang mga Hangul file ay dina-download.",
-      "driveOffice": "Mai-off din ang office kasama nito.",
       "onTitle": "I-on ang {{name}} para sa lahat?",
-      "onBody": "Babalik ang {{name}} para sa lahat sa server, kasama ang data na itinago nito habang naka-off ito.",
-      "restartManual": "Magbabago ito kapag ni-restart ng Leafen ang server nito. Pagkatapos, pindutin ang I-restart ngayon, o isara ang app at buksan itong muli.",
       "waiting": "Magkakabisa ang bagong status ng serbisyo sa susunod na pag-start ng server o app.",
-      "turnOff": "I-off",
-      "turnOn": "I-on",
       "failed": "Hindi mabago ang status ng serbisyo."
     }
   },

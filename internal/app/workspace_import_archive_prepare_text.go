@@ -2,19 +2,27 @@ package app
 
 import (
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 
 	"github.com/reearth/ygo/crdt"
 )
+
+// workspaceImportArchiveTextTurnBlocks is how many of a page's blocks have
+// their texts taken out in a turn. Each turn makes the page's text document
+// again from its state, so a turn takes many: fifty a turn made a page of
+// 10,000 blocks, its state 12 MB, two hundred times over, tens of GB
+// allocated in two minutes, and ended a 512 MiB container.
+const workspaceImportArchiveTextTurnBlocks = 5000
 
 func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 	job storedJob,
 	payload workspaceImportJobPayload,
 	db *sql.DB,
 	state workspaceImportArchivePreparationState,
+	source storedWorkspaceImportSource,
 ) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -69,24 +77,28 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 		}
 		return workspaceImportAt(workspaceImportInvalid("pageId names no page of the bundle"), place)
 	}
-	document := crdt.New()
-	if value.StateHex != "" {
-		stateBytes, decodeErr := hex.DecodeString(value.StateHex)
-		if decodeErr != nil || crdt.ApplyUpdateV1(document, stateBytes, nil) != nil {
-			return workspaceImportAt(workspaceImportInvalid("stateHex isn't a text document update in hexadecimal"), place)
-		}
+	// The structure first, let go before the text document is made: a long
+	// page's state is read from the bundle where its line left it
+	// (workspace_import_archive_entity_lines.go).
+	archivePath := filepath.Join(r.app.DataDir(), workspaceImportDirectory, source.ArchiveStorageKey)
+	if structural, found, err := workspaceImportArchiveYgoState(
+		archivePath, value.StructuralStateHex, value.StructuralStateAt,
+	); err != nil {
+		return workspaceImportAt(err, place)
+	} else if found && crdt.ApplyUpdateV1(crdt.New(), structural, nil) != nil {
+		return workspaceImportAt(workspaceImportInvalid("structuralStateHex isn't a text document update in hexadecimal"), place)
 	}
-	if value.StructuralStateHex != "" {
-		structural, decodeErr := hex.DecodeString(value.StructuralStateHex)
-		if decodeErr != nil || crdt.ApplyUpdateV1(crdt.New(), structural, nil) != nil {
-			return workspaceImportAt(workspaceImportInvalid("structuralStateHex isn't a text document update in hexadecimal"), place)
-		}
+	document := crdt.New()
+	if stateBytes, found, err := workspaceImportArchiveYgoState(archivePath, value.StateHex, value.StateAt); err != nil {
+		return workspaceImportAt(err, place)
+	} else if found && crdt.ApplyUpdateV1(document, stateBytes, nil) != nil {
+		return workspaceImportAt(workspaceImportInvalid("stateHex isn't a text document update in hexadecimal"), place)
 	}
 	rows, err := tx.Query(`
 		SELECT sequence, source_id FROM entities
 		WHERE kind = ? AND page_id = ? AND sequence > ?
 		ORDER BY sequence LIMIT ?
-	`, workspaceExportItemBlock, value.PageID, state.TextBlockSequence, workspaceImportMutationTurnItems)
+	`, workspaceExportItemBlock, value.PageID, state.TextBlockSequence, workspaceImportArchiveTextTurnBlocks)
 	if err != nil {
 		return workspaceImportStorageErrorAt(err, "archive-text-block-read")
 	}
@@ -110,7 +122,7 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 		return workspaceImportStorageErrorAt(err, "archive-text-block-close")
 	}
 	state.TextBlockSequence = lastSequence
-	if count < workspaceImportMutationTurnItems {
+	if count < workspaceImportArchiveTextTurnBlocks {
 		state.TextYgoSequence = ygoSequence
 		state.TextBlockSequence = -1
 	}

@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Pikanäppäimessä on oltava Option, Control tai Command",
   "shortcutModifierWindows": "Pikanäppäimessä on oltava Control tai Alt",
   "shortcutTaken": "{{shortcut}} on jo käytössä",
+  "shortcutRefusedLinux": "{{shortcut}} ei ole käytettävissä: toinen sovellus käyttää sitä tai tämä työpöytä ei ole antanut sitä Leafenille. Valitse toinen pikanäppäin tai avaa haku Leafenin kuvakkeesta ilmaisinalueelta.",
   "failed": "Asetuksen muuttaminen epäonnistui. Yritä uudelleen.",
   "finishSkipped": "Viimeistele asennuksessa ohitetut",
   "finishSkippedSection": "Asenna",

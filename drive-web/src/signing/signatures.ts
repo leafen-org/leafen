@@ -3,39 +3,21 @@
 // gives.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { answer } from "../refusals";
+import type {
+  Signature, SignatureAsk, SignatureField, SignatureGiven, SignatureLogEntry, SignatureMark, SignaturePlaces, SignatureRect, SignatureSigned, SignatureSigner,
+} from "../signaturesWire.generated";
 
-export type FieldType = "signature" | "initials" | "name" | "text" | "date";
+export type FieldType = SignatureField["type"];
 /** In parts of a page as it is shown, from its top left. */
-export type Rect = { x: number; y: number; w: number; h: number };
-export type SignField = { id: string; signer: number; type: FieldType; page: number; rect: Rect; label?: string; fontSize?: number };
-export type Places = { signers: string[]; fields: SignField[] };
+export type Rect = SignatureRect;
+export type SignField = SignatureField;
+export type Places = SignaturePlaces;
 /** A signature: words, or a drawing's lines in parts of its width and height. */
-export type Mark = { text?: string; strokes?: [number, number][][]; aspect?: number };
-export type Signed = { signature?: Mark; initials?: Mark; texts?: Record<string, string>; date?: string };
-type Who = { displayName: string; emailAddress: string; me: boolean; permissionId: string };
-export type Signer = {
-  label: string;
-  status: "PENDING" | "SIGNED" | "DECLINED";
-  me: boolean;
-  pendingInvite: boolean;
-  user: Who;
-  /** Their share of the file, by which whoever asked copies their link. */
-  leafenPermissionId?: string;
-  name?: string;
-  signedTime?: string;
-  signed?: Signed;
-};
-export type LogKind = "REQUESTED" | "SIGNED" | "DECLINED" | "CANCELED" | "COMPLETED" | "REMINDED";
-export type Signature = {
-  fileId: string;
-  status: "NONE" | "PENDING" | "SIGNED" | "COMPLETED" | "DECLINED" | "CANCELED";
-  places: Places;
-  requester?: Who;
-  message?: string;
-  signers?: Signer[];
-  log?: { time: string; kind: LogKind; user?: Who }[];
-  capabilities: { allowed?: boolean; canRequest: boolean; canSavePlaces: boolean; canSign?: boolean; canDecline?: boolean; canCancel?: boolean };
-};
+export type Mark = SignatureMark;
+export type Signed = SignatureSigned;
+export type Signer = SignatureSigner;
+export type LogKind = SignatureLogEntry["kind"];
+export type { Signature };
 
 export const SIGNERS_MOST = 10;
 export const FIELDS_MOST = 200;
@@ -47,9 +29,8 @@ async function call<T>(id: string, method: string, does = "", body?: unknown): P
   return answer<T>(response);
 }
 
-export type Asked = Places & {
-  title: string; signerEmails: string[]; message: string; language: string; remind: boolean; leafenWarnOutside: boolean; sourceId?: string; sourceRevisionId?: string;
-};
+/** A request as the screen asks it: its title's picture and the computer's zone are put in as it goes. */
+export type Asked = Omit<SignatureAsk, "zoneMinutes" | "titlePicture">;
 
 /** What a PDF's address asks its window to begin with: asking for signatures, or how those asked stand. */
 export const ASK_SIGNATURES = "requestEsignature";
@@ -57,16 +38,17 @@ export const VIEW_SIGNATURES = "viewEsignature";
 
 export const signaturesApi = {
   get: (id: string) => call<Signature>(id, "GET"),
-  savePlaces: (id: string, places: Places) => call<Signature>(id, "PUT", "", places),
-  request: (id: string, asked: Asked) => call<Signature>(id, "POST", ":request", { ...asked, zoneMinutes: zone(), titlePicture: pictureOf(asked.title) }),
-  sign: (id: string, given: { name: string; signature?: Mark; initials?: Mark; texts: Record<string, string> }) => {
+  savePlaces: (id: string, places: Places) => call<Signature>(id, "PUT", "", places satisfies SignaturePlaces),
+  request: (id: string, asked: Asked) =>
+    call<Signature>(id, "POST", ":request", { ...asked, zoneMinutes: zone(), titlePicture: pictureOf(asked.title) } satisfies SignatureAsk),
+  sign: (id: string, given: Omit<SignatureGiven, "pictures" | "zoneMinutes">) => {
     const pictures: Record<string, string> = {};
     for (const text of [given.name, given.signature?.text, given.initials?.text, ...Object.values(given.texts)]) {
       const words = text?.trim().replace(/\s+/gu, " ");
       const picture = words && pictureOf(words);
       if (words && picture) pictures[words] = picture;
     }
-    return call<Signature>(id, "POST", ":sign", { ...given, pictures, zoneMinutes: zone() });
+    return call<Signature>(id, "POST", ":sign", { ...given, pictures, zoneMinutes: zone() } satisfies SignatureGiven);
   },
   decline: (id: string) => call<Signature>(id, "POST", ":decline", {}),
   cancel: (id: string) => call<Signature>(id, "POST", ":cancel", {}),

@@ -2,9 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
-	"fmt"
-	"hash/fnv"
+	"errors"
 )
 
 // MembersByAccount says of accounts whether each is a workspace's member
@@ -36,23 +36,45 @@ func (store *Store) MembersByAccount(ctx context.Context, accounts []string) (ma
 }
 
 // MembersVersion changes whenever an answer of MembersByAccount may have:
-// it is made of every member's account, place and whether they are here.
+// a number every write that changes who is a member of a workspace, their
+// role or whether they are here counts up as it is made (stepMembersVersion),
+// beside when the file was opened, so a file put in its place says so too.
+// It reads one row however many people there are.
 func (store *Store) MembersVersion(ctx context.Context) (string, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT m.workspace, u.account_id, m.role, m.left_at IS NULL AND u.deactivated_at IS NULL AND w.deleted_at IS NULL
-		FROM workspace_members m JOIN users u ON u.pk = m.user JOIN workspaces w ON w.id = m.workspace
-		WHERE u.account_id IS NOT NULL ORDER BY m.workspace, m.user`)
-	if err != nil {
-		return "", err
+	var counted string
+	err := store.db.QueryRowContext(ctx, `SELECT value FROM messenger_meta WHERE key = '`+membersVersionKey+`'`).Scan(&counted)
+	if errors.Is(err, sql.ErrNoRows) {
+		counted, err = "", nil
 	}
-	defer rows.Close()
-	sum := fnv.New64a()
-	for rows.Next() {
-		var workspace, account, role string
-		var here bool
-		if err := rows.Scan(&workspace, &account, &role, &here); err != nil {
-			return "", err
-		}
-		fmt.Fprintln(sum, workspace, account, role, here)
-	}
-	return fmt.Sprintf("%016x", sum.Sum64()), rows.Err()
+	return store.opened + "." + counted, err
 }
+
+// membersVersionKey is where the file counts its changes of members.
+const membersVersionKey = "members_version"
+
+// stepMembersVersion has the file count its changes of who is a member of
+// each workspace, as the writes are made: someone joining, leaving, coming
+// back or taken out, a role changed, an account deactivated or given back,
+// a workspace deleted or brought back.
+const stepMembersVersion = `
+INSERT INTO messenger_meta (key, value) VALUES ('` + membersVersionKey + `', '0') ON CONFLICT DO NOTHING;
+CREATE TRIGGER members_version_joined AFTER INSERT ON workspace_members
+BEGIN ` + membersCounted + ` END;
+CREATE TRIGGER members_version_changed AFTER UPDATE OF workspace, user, role, left_at ON workspace_members
+	WHEN old.workspace IS NOT new.workspace OR old.user IS NOT new.user OR old.role IS NOT new.role OR old.left_at IS NOT new.left_at
+BEGIN ` + membersCounted + ` END;
+CREATE TRIGGER members_version_gone AFTER DELETE ON workspace_members
+BEGIN ` + membersCounted + ` END;
+CREATE TRIGGER members_version_users AFTER UPDATE OF account_id, deactivated_at ON users
+	WHEN (old.account_id IS NOT new.account_id OR old.deactivated_at IS NOT new.deactivated_at)
+		AND EXISTS (SELECT 1 FROM workspace_members WHERE user = new.pk)
+BEGIN ` + membersCounted + ` END;
+CREATE TRIGGER members_version_workspaces AFTER UPDATE OF deleted_at ON workspaces
+	WHEN old.deleted_at IS NOT new.deleted_at
+BEGIN ` + membersCounted + ` END;
+CREATE TRIGGER members_version_workspaces_gone AFTER DELETE ON workspaces
+BEGIN ` + membersCounted + ` END;
+`
+
+// membersCounted counts one more change of members.
+const membersCounted = `UPDATE messenger_meta SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) WHERE key = '` + membersVersionKey + `';`

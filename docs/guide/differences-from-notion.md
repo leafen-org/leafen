@@ -21,16 +21,16 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 ## Where Leafen runs
 
 - **Your own server.** Leafen runs on your computer or your server, and the
-  desktop app is itself the server. It shows the pages in its one window,
-  which has no tabs: **Open on the web** takes a page to your browser, whose
-  tabs you use instead. Nothing opens to the internet until an
+  desktop app is itself the server. Its one window has tabs, the pages beside
+  the messenger, the drive, the office and the installed apps. Nothing opens to the internet until an
   administrator chooses how
   ([Outside address](outside-address.md)). Its administrators can open what
   is on it.
 - **The server's address opens a start screen** of what the server runs:
   **Pages**, **Messenger**, **Drive** and **Office** (the last three in early
   access), with the server's settings for its administrators. **Pages** opens your start page, at the
-  server's address followed by `/pages`; Notion opens its start page at once.
+  server's address followed by `/pages`, in a new tab of a computer's browser. Each person puts the icons in an order of their own and hides those they don't use; Notion opens its start
+  page at once.
   Links to pages and Home open directly as before
   ([Getting started](getting-started.md)).
 - **The first run asks for an internet address for the server** and offers
@@ -43,17 +43,17 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 - **The server has its own admin page**, **Server admin** (`/server`), for
   the server's administrators: its accounts, sign-in, mail, outside address,
   backups and updates, and an account's suspension, restoring and deletion,
-  which are one per server for every app; its **Services**, one line each
-  with whether it runs, how many people use it and what it stores; and its
-  **Apps**, the server's one list of the apps installed on it, apps on the
-  app platform and page plugins together, with **Add app** opening the app
-  market of the catalogs it trusts and **Add plugin** the same catalogs' page
-  plugins, which each organization's Settings → **Organization** → **Page
+  which are one per server for every app; and its
+  **Apps** (the start screen's **Manage apps**), one line for each service —
+  the pages, the messenger, the drive and the office, with how many people use
+  it and what it stores — and each app installed on it, with **Browse** for
+  the app market of the catalogs it trusts and, under the apps, the page
+  plugins with **Add plugin** for the same catalogs', which each organization's Settings → **Organization** → **Page
   plugins** also browses. What a workspace
   holds stays with its owners and its organization's admins. The settings
   window keeps a **Server admin** line that leads to it. Enterprise controls
   and the organization are among the **Admin** items.
-- **Single sign-on is the server's.** SAML, verified domains, SCIM and company
+- **Single sign-on is the server's.** SAML, OpenID Connect, verified domains, SCIM and company
   groups are kept on **Server admin** → **SSO connections**, one connection
   for each company; **Identity** keeps their places, leading there or saying
   what the server's sign-in is.
@@ -61,7 +61,8 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 ## What Leafen leaves out
 
 - **No built-in AI.** The editor and the app have no AI of their own. Connect
-  an agent you already use, such as Claude Code or Codex, and it works in
+  an agent you already use — Claude, ChatGPT and Codex, open ones such as
+  Hermes Agent, or one running DeepSeek or a local model — and it works in
   Leafen as you ([Agents](agents.md)).
 - **No Notion Calendar, Notion Mail or meeting notes service.**
 - **No skills, no template gallery and no marketplace.** The add window offers

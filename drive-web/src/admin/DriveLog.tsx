@@ -1,6 +1,7 @@
 // The console's log of what was done with files, as the original's Drive
 // log events: who viewed, took, made, changed, shared or deleted which file,
 // when and through what.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { NO_SIGN_IN } from "../driveTypes";
 import { kindName, kindOf } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -50,13 +51,13 @@ function told(act: AdminAct, of: (name: string) => string): string {
     case "label_field_value_changed":
       return [of("label_title"), of("rule_name") && t("admin.driveLog.byRule", { rule: of("rule_name") })].filter(Boolean).join(" · ");
     case "rename":
-      return `${before} → ${after}`;
+      return `${fileNameInLine(before)} → ${fileNameInLine(after)}`;
     case "move":
       return `${folder(before)} → ${folder(after)}`;
     case "copy":
-      return t("admin.driveLog.copiedFrom", { name: before });
+      return t("admin.driveLog.copiedFrom", { name: fileNameInLine(before) });
     case "source_copy":
-      return t("admin.driveLog.copiedTo", { name: after });
+      return t("admin.driveLog.copiedTo", { name: fileNameInLine(after) });
     case "search":
       return of("search_query");
     case "takeout":

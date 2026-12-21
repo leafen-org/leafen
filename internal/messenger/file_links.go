@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/messenger/guard"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/servedfiles"
@@ -47,16 +48,21 @@ func (w *web) signedOK(ctx context.Context, what string, query url.Values) bool 
 // fileLink is a file's signed address, for downloading when download is
 // set.
 func (w *web) fileLink(ctx context.Context, file store.File, download bool) string {
-	until := w.now().Add(linkLife).Truncate(time.Hour).Add(time.Hour).Unix()
-	sig, err := w.sign(ctx, "file:"+file.ID, until)
-	if err != nil {
-		return ""
-	}
-	link := fmt.Sprintf("%sfiles/%s/%s?exp=%d&sig=%s", Prefix, file.ID, url.PathEscape(file.Name), until, sig)
-	if download {
+	link := w.signedLink(ctx, "file:", file, linkLife)
+	if download && link != "" {
 		link += "&download=1"
 	}
 	return link
+}
+
+// signedLink is a file's address signed for a while as of a kind.
+func (w *web) signedLink(ctx context.Context, kind string, file store.File, life time.Duration) string {
+	until := w.now().Add(life).Truncate(time.Hour).Add(time.Hour).Unix()
+	sig, err := w.sign(ctx, kind+file.ID, until)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%sfiles/%s/%s?exp=%d&sig=%s", Prefix, file.ID, url.PathEscape(file.Name), until, sig)
 }
 
 // serveFile answers a file's bytes at its signed address.
@@ -76,12 +82,29 @@ func (w *web) serveFile(response http.ResponseWriter, request *http.Request) {
 	what := "file:" + id
 	if still {
 		what = "thumb:" + id
+	} else if request.URL.Query().Has("canvas") {
+		// A canvas as an export downloads it (export_canvases.go).
+		what = canvasExportKind + id
+	} else if looksAtHidden(request) {
+		what = "look:" + id
 	}
 	if !w.signedOK(ctx, what, request.URL.Query()) {
 		http.Error(response, "invalid_signature", http.StatusForbidden)
 		return
 	}
 	file, err := data.FileByID(ctx, id)
+	if err == nil && file.Hidden && !looksAtHidden(request) {
+		http.NotFound(response, request)
+		return
+	}
+	if what == canvasExportKind+id {
+		if err != nil {
+			http.NotFound(response, request)
+			return
+		}
+		w.serveCanvasHTML(response, request, data, file)
+		return
+	}
 	// A PDF's page, drawn (file_pdf.go).
 	if request.URL.Query().Has("page") && !still {
 		if err != nil || file.Deleted {
@@ -114,7 +137,7 @@ func (w *web) serveFile(response http.ResponseWriter, request *http.Request) {
 	}
 	defer bytes.Close()
 	response.Header().Set("Cache-Control", "private, max-age=3600")
-	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: file.Name, Type: file.Mimetype, Modified: bytes.ModTime()},
+	if err := servedfiles.ServeByAddress(response, request, servedfiles.File{Name: filenames.Kept(file.Name), Type: file.Mimetype, Modified: bytes.ModTime()},
 		request.URL.Query().Get("download") != "", bytes); err != nil {
 		guard.Failed("file answered", err)
 		http.Error(response, "file_unreadable", http.StatusInternalServerError)

@@ -28,6 +28,7 @@ import { languageChosenAhead } from "@/lib/firstRunLanguage";
 import { suggestedNameIn } from "@/lib/suggestedNames";
 import { NAME_FIELD } from "@/lib/nameField";
 import { invitationLead, type InvitationDetails } from "./invitationLead";
+import { SignInStandsNotice } from "./SignInStandsNotice";
 import { SignInLanguage } from "./SignInLanguage";
 import { LegalNotice } from "../LegalNotice";
 import { AuthBrand } from "./AuthBrand";
@@ -109,6 +110,8 @@ export type AuthGateScreenProps = {
   /** Who invited, to what, and their note, as the invitation's mail would say. */
   invitationDetails: InvitationDetails;
   submitInvitationJoin: FormEventHandler<HTMLFormElement>;
+  /** In by the invitation with a new account, for someone whose account the one using its address isn't (useInvitationJoin.ts). */
+  joinInvitationAsNew?: () => void;
   /** "이 기기로 들어가기" on the app's own server (desktop/device_owner.go). */
   deviceOwner: DeviceOwnerSignInState;
   submitPassword: FormEventHandler<HTMLFormElement>;
@@ -460,9 +463,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
           <>
             <form className={styles.form} noValidate onSubmit={props.submitPassword}>
               {/* Sign-up says here why it is closed, and whom to ask. */}
-              {(step === "email" || step === "signup") && notice ? (
-                <div className={styles.notice} role="status" aria-live="polite"><p>{notice}</p></div>
-              ) : null}
+              <SignInStandsNotice notice={step === "email" || step === "signup" ? notice : ""} busy={busy} joinAsNew={step === "email" ? props.joinInvitationAsNew : undefined} />
               {step === "signup" ? (
                 <>
                   <label className={styles.label} htmlFor="auth-display-name">{t("authGate:name")}</label>

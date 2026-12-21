@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
@@ -109,7 +110,7 @@ function RowTitle({ row, titleId, workspaceId, untitled }: {
   workspaceId?: string;
   untitled: string;
 }) {
-  const text = String(row.values[titleId]?.value ?? "").trim();
+  const text = titleWithClosedMentions(String(row.values[titleId]?.value ?? "")).trim();
   const page = {
     icon: row.icon ?? "", iconType: (row.iconType || "none") as Page["iconType"], workspaceId, hasContent: row.hasContent === true,
   };

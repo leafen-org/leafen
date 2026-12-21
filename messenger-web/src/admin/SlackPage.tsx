@@ -3,7 +3,7 @@
 // same in both.
 import { useCallback, useEffect, useState } from "react";
 
-import { callMethod, cursorOf } from "../api";
+import { callMethod, cursorOf } from "./adminCalls";
 import { Confirm } from "../Confirm";
 import { ReadFailed, whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -31,6 +31,7 @@ const WHYS: Record<string, Word> = {
   slack_account_inactive: "slackWhyGone",
   slack_not_authed: "slackWhyGone",
   slack_channel_not_found: "slackWhyInvite",
+  slack_secret_unreadable: "slackWhySealed",
 };
 
 const words = (t: Words, why: string) => (WHYS[why] ? t(WHYS[why]) : whyWords(t, why));

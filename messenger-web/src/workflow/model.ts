@@ -41,6 +41,8 @@ export type Workflow = {
   // Whether how it starts is fixed, as it was published once.
   trigger_fixed?: boolean;
   can_manage: boolean;
+  // The app that brought it: changed, copied and looked over by it alone.
+  app_id?: string;
   created: number;
   updated: number;
   published?: number;
@@ -52,8 +54,12 @@ export type Workflow = {
   managers?: string[];
   chosen?: string[];
   usable?: "everyone" | "managers" | "chosen";
+  // Whether connected organizations find and run it too.
+  outside?: boolean;
   copyable?: "everyone" | "managers";
   webhook?: string;
+  // Its web request address no key opens, to be made anew.
+  webhook_unread?: boolean;
   problem?: Problem | null;
 };
 export type Problem = { step: string; code: string; detail: string };
@@ -76,7 +82,9 @@ export type Run = {
   how?: string;
   log?: { step: string; at: number }[];
   waiting_for?: { id: string; type: string };
-  form?: { step: string; title: string; questions: Question[] };
+  // An app's form says more of itself: its words, its button's, and what its
+  // fields begin with.
+  form?: { step: string; title: string; questions: Question[]; description?: string; submit_label?: string; answers?: Record<string, unknown> };
 };
 
 // What a step's input is, for the field its window shows: words (a line or
@@ -87,7 +95,7 @@ export type Field = {
   word: Word;
   kind:
     | "line" | "text" | "message" | "people" | "person" | "channel" | "emoji" | "list" | "canvas" | "group" | "item" | "cells" | "column" | "from"
-    | "switch" | "choice" | "questions" | "buttons" | "values" | "wait" | "times";
+    | "switch" | "choice" | "questions" | "buttons" | "values" | "wait" | "times" | "sheetFile" | "sheetTab" | "sheetCells";
   must?: boolean;
   // The kinds of value "from" takes; what an empty field shows.
   of?: string[];
@@ -184,6 +192,16 @@ export const CATEGORIES: Category[] = [
       { type: "canvas_reply", word: "wfCanvasReply", fields: [canvas, to] },
     ],
   },
+  {
+    // A row added to an office sheet of the drive, where Slack's step adds one to a Google sheet.
+    key: "sheets", word: "wfSheets", kinds: [
+      {
+        type: "sheet_add_row", word: "wfSheetAddRow", about: "wfSheetAddRowAbout",
+        fields: [{ name: "file", word: "wfPickSheet", kind: "sheetFile", must: true }, { name: "sheet", word: "wfSheetTab", kind: "sheetTab", must: true },
+          { name: "cells", word: "wfSheetCells", kind: "sheetCells", must: true }],
+      },
+    ],
+  },
 ];
 export const KINDS = new Map(CATEGORIES.flatMap((category) => category.kinds.map((kind) => [kind.type, { ...kind, category: category.key }] as const)));
 
@@ -223,7 +241,8 @@ export function started(t: Words, trigger: Trigger, columns: Columns): Value[] {
       // As Slack's, in its order: where and when it was started, the workspace and the canvas it was started in, and by whom.
       return [give("channel", "wfWhereUsed", "channel"), time, give("workspace", "wfStartedWorkspace", "text"), give("canvas", "wfRanCanvas", "canvas"), give("user", "wfWhoUsed", "user")];
     case "webhook":
-      return [...(trigger.variables ?? []).map((one) => ({ name: `trigger.${one.key}`, label: one.key, type: one.type, from: "trigger" })), time];
+      // A person's email that comes in stands for the person it is.
+      return [...(trigger.variables ?? []).map((one) => ({ name: `trigger.${one.key}`, label: one.key, type: one.type === "email" ? "user" : one.type, from: "trigger" })), time];
     case "reaction":
       return [give("user", "wfWhoReacted", "user"), give("message", "wfMessageReacted", "message"), give("text", "wfMessageText", "text"), give("author", "wfMessageAuthor", "user"), give("channel", "wfChannel", "channel"), give("emoji", "emoji", "text"), time];
     case "keyword":

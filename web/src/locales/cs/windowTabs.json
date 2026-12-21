@@ -1,0 +1,49 @@
+{
+  "tabs": "Karty",
+  "home": "Domů",
+  "newTab": "Nová karta",
+  "allTabs": "Všechny karty",
+  "find": "Najít kartu",
+  "noneFound": "Žádná karta neodpovídá",
+  "pin": "Připnout",
+  "unpin": "Odepnout",
+  "duplicate": "Duplikovat",
+  "openOnWeb": "Otevřít na webu",
+  "close": "Zavřít",
+  "closeOthers": "Zavřít všechny ostatní karty",
+  "reopen": "Znovu otevřít zavřenou kartu",
+  "closeName": "Zavřít {{name}}",
+  "menuOf": "Nabídka karty {{name}}",
+  "pinnedName": "{{name}}, připnuto",
+  "saving": "Ukládá se",
+  "unread_one": "{{count}} nepřečtená",
+  "unread_few": "{{count}} nepřečtené",
+  "unread_many": "{{count}} nepřečtené",
+  "unread_other": "{{count}} nepřečtených",
+  "offline": "Offline · Co jste napsali, je v tomto počítači.",
+  "failed": "Nelze se připojit k serveru",
+  "again": "Zkusit znovu",
+  "asks": {
+    "keep": "Nechat otevřeno",
+    "call": {
+      "title": "Jste v hovoru",
+      "detail": "Zavřením karty hovor skončí.",
+      "close": "Ukončit a zavřít"
+    },
+    "upload": {
+      "title": "Soubory se stále nahrávají",
+      "detail": "Zbytek se nenahraje.",
+      "close": "Zastavit a zavřít"
+    },
+    "unsaved": {
+      "title": "Něco zde není uloženo",
+      "detail": "Zavřením karty se ztratí.",
+      "close": "Zahodit a zavřít"
+    },
+    "ending": {
+      "title": "Něco zde není uloženo",
+      "detail": "Ukončením aplikace se ztratí.",
+      "close": "Zahodit a ukončit"
+    }
+  }
+}

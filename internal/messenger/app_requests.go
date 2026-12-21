@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/netproxy"
 )
@@ -34,7 +35,17 @@ var errNotPublic = errors.New("messenger: the address isn't on the internet")
 // newAppClient makes the client apps are asked with; mayReach says which
 // addresses it connects to.
 func newAppClient(mayReach func(netip.Addr) bool) *http.Client {
-	dialer := &net.Dialer{Timeout: appWait, Control: func(_, address string, _ syscall.RawConn) error {
+	return &http.Client{
+		Transport:     reachingTransport(mayReach, appWait),
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+// reachingTransport connects only to the addresses mayReach says, by the
+// address it connects to and not only by the name, waiting wait for each
+// connection.
+func reachingTransport(mayReach func(netip.Addr) bool, wait time.Duration) *http.Transport {
+	dialer := &net.Dialer{Timeout: wait, Control: func(_, address string, _ syscall.RawConn) error {
 		if netproxy.IsProxy(address) {
 			return nil
 		}
@@ -59,11 +70,8 @@ func newAppClient(mayReach func(netip.Addr) bool) *http.Client {
 		}
 		return proxy, nil
 	}
-	return &http.Client{
-		// outward: proxied goes by netproxy.ForRequest, after looking at what the name is.
-		Transport:     &http.Transport{Proxy: proxied, DialContext: dialer.DialContext, TLSHandshakeTimeout: appWait, MaxIdleConnsPerHost: 2, IdleConnTimeout: time.Minute, ForceAttemptHTTP2: true},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	// outward: proxied goes by netproxy.ForRequest, after looking at what the name is.
+	return &http.Transport{Proxy: proxied, DialContext: dialer.DialContext, TLSHandshakeTimeout: wait, MaxIdleConnsPerHost: 2, IdleConnTimeout: time.Minute, ForceAttemptHTTP2: true}
 }
 
 // mostAnswer is the most an app's answer carries.
@@ -79,6 +87,10 @@ type asked struct {
 // request posts a body to one of an app's addresses, signed as Slack signs
 // its requests.
 func (w *web) request(ctx context.Context, app store.App, address, contentType string, body []byte, more http.Header) (asked, error) {
+	secret, err := w.opened(app.SigningSecret)
+	if err != nil {
+		return asked{}, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, appWait)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(body))
@@ -92,7 +104,7 @@ func (w *web) request(ctx context.Context, app store.App, address, contentType s
 	request.Header.Set("Content-Type", contentType)
 	request.Header.Set("User-Agent", "Leafenbot 1.0 (+https://leafen.org)")
 	request.Header.Set("X-Slack-Request-Timestamp", stamp)
-	request.Header.Set("X-Slack-Signature", sign(app.SigningSecret, stamp, body))
+	request.Header.Set("X-Slack-Signature", sign(secret, stamp, body))
 	response, err := w.appClient.Do(request)
 	if err != nil {
 		return asked{}, err
@@ -108,4 +120,17 @@ func sign(secret, stamp string, body []byte) string {
 	mac.Write([]byte("v0:" + stamp + ":"))
 	mac.Write(body)
 	return "v0=" + hex.EncodeToString(mac.Sum(nil))
+}
+
+// appRefusal is why an app gave nothing back, as whoever asked it is told.
+func appRefusal(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, errNoSocket), errors.Is(err, errNotPublic):
+		return slackapi.Refuse("app_not_listening")
+	case errors.Is(err, store.ErrSealed):
+		return err
+	}
+	return slackapi.Refuse("app_did_not_answer")
 }

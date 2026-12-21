@@ -271,6 +271,15 @@ func (p *people) member(ctx context.Context, call *slackapi.Call) (caller, error
 	if err == nil && call.Token == nil && found.account.UserID != "" {
 		err = p.letIn(ctx, found)
 	}
+	// A person's call about one of their workspaces (team_id) is made in it,
+	// as a Grid's sign-in, the organization's, names the workspace a call is
+	// about: their role there, its rules, what it holds. One they aren't in
+	// is the method's to answer.
+	if team := arg(call, "team_id"); err == nil && team != "" && team != found.workspace.ID {
+		if place, in := found.in(team); in {
+			found.workspace = place
+		}
+	}
 	return found, err
 }
 
@@ -287,12 +296,23 @@ func (p *people) letIn(ctx context.Context, me caller) error {
 // secondFactorKept refuses a person of a workspace that asks a second
 // factor of everyone while their sign-ins went through none, as Slack keeps
 // out who hasn't set up two-factor authentication where it is required: they
-// set it up on their account and come back. A token's app is no person
-// signing in, and isn't asked.
+// set it up on their account and come back. Every workspace they are in
+// asks, not the one a call is made in alone: what they read is their
+// organization's, whichever of its workspaces the call names (team_id). A
+// token's app is no person signing in, and isn't asked.
 func (p *people) secondFactorKept(ctx context.Context, me caller) error {
-	set, err := rulesOf(ctx, me.data, me.workspace.ID)
-	if err != nil || !set.SecondFactor {
-		return err
+	asked := false
+	for _, place := range me.places() {
+		set, err := rulesOf(ctx, me.data, place.ID)
+		if err != nil {
+			return err
+		}
+		if asked = set.SecondFactor; asked {
+			break
+		}
+	}
+	if !asked {
+		return nil
 	}
 	has, err := p.hasSecondFactor(ctx, me.account.UserID)
 	if err == nil && !has {
@@ -324,9 +344,13 @@ func (p *people) hasSecondFactor(ctx context.Context, userID string) (bool, erro
 	return true, nil
 }
 
-// userObject is a person as users.list and users.info show them.
+// userObject is a person as users.list and users.info show them: an app's
+// bot by its username (handleOf), its display name its real name, as Slack's.
 func userObject(workspace store.Workspace, person store.Person) map[string]any {
 	name := person.Name()
+	if person.Kind == "bot" && person.App != "" {
+		name = handleOf(person)
+	}
 	zone, label, offset := zoneOf(person.Profile.TZ, time.Now())
 	object := map[string]any{
 		"id":                  person.ID,
@@ -345,9 +369,6 @@ func userObject(workspace store.Workspace, person store.Person) map[string]any {
 		"tz_label":            label,
 		"tz_offset":           offset,
 		"profile":             profileObject(workspace, person),
-	}
-	if person.App != "" {
-		object["profile"].(map[string]any)["api_app_id"] = person.App
 	}
 	// Someone of another server's organization, met in a shared channel.
 	if person.Kind == "remote" {
@@ -380,7 +401,7 @@ func (w *web) teamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	place := me.workspace
 	if id := arg(call, "team"); id != "" && id != place.ID {
 		if place, _ = me.in(id); place.ID == "" {
-			return nil, slackapi.Refuse("team_not_found")
+			return w.externalTeamInfo(ctx, me, id)
 		}
 	}
 	org, err := w.orgName(ctx, me.data, place.Org, w.readerLanguage(ctx, me))
@@ -401,66 +422,10 @@ func (w *web) teamInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"team": map[string]any{
-		"id": place.ID, "name": place.Name, "domain": place.Domain, "email_domain": set.emailDomain(), "enterprise_id": place.Org,
-		"enterprise_name": org, "icon": teamIcon(place), "newcomer_channels": newcomers, "invites_need_approval": kept.Invites == "admins",
-	}}, nil
-}
-
-func (w *web) usersList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	seen, err := sightOf(ctx, me)
-	if err != nil {
-		return nil, err
-	}
-	everyone, err := w.everyoneOf(ctx, me, arg(call, "team_id"))
-	if err == nil {
-		everyone, err = seen.keep(ctx, everyone)
-	}
-	if err != nil {
-		return nil, err
-	}
-	fields := w.searchedFields(ctx, me)
-	if flag(call, "brief") {
-		members := []map[string]any{}
-		for _, person := range everyone {
-			if saysOf(person, arg(call, "query"), searchedWords(fields[person.PK])...) {
-				members = append(members, briefPerson(person))
-			}
-		}
-		return slackapi.Result{"members": members}, nil
-	}
-	teams, err := outsideTeams(ctx, me.data)
-	if err != nil {
-		return nil, err
-	}
-	members := make([]map[string]any, 0, len(everyone))
-	for _, person := range everyone {
-		members = append(members, ofTeam(withSearched(userObject(me.workspace, person), fields[person.PK]), teams[person.ID]))
-	}
-	// The workflows' and apps' bots write in its conversations, so their names come too.
-	bots, err := me.data.Bots(ctx, me.workspace)
-	if err != nil {
-		return nil, err
-	}
-	brought, err := me.data.BroughtOver(ctx, me.workspace)
-	if err != nil {
-		return nil, err
-	}
-	others, err := seen.keep(ctx, append(bots, brought...))
-	if err != nil {
-		return nil, err
-	}
-	for _, other := range others {
-		if outsider(other) && !flag(call, "include_external") {
-			continue
-		}
-		members = append(members, ofTeam(userObject(me.workspace, other), teams[other.ID]))
-	}
-	return slackapi.Result{"members": members, "response_metadata": map[string]any{"next_cursor": ""}}, nil
+	return slackapi.Answer(teamInfoAnswer{Team: teamInfoWire{
+		ID: place.ID, Name: place.Name, Domain: place.Domain, EmailDomain: set.emailDomain(), EnterpriseID: place.Org,
+		EnterpriseName: org, Icon: teamIcon(place), NewcomerChannels: newcomers, InvitesNeedApproval: kept.Invites == "admins",
+	}}), nil
 }
 
 func (w *web) usersInfo(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -494,6 +459,9 @@ func (w *web) usersInfo(ctx context.Context, call *slackapi.Call) (slackapi.Resu
 		if teams, err := outsideTeams(ctx, me.data); err == nil {
 			ofTeam(object, teams[person.ID])
 		}
+	}
+	if err := w.putLocales(ctx, me, call, []store.Person{person}, []map[string]any{object}); err != nil {
+		return nil, err
 	}
 	return slackapi.Result{"user": object}, nil
 }

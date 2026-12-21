@@ -214,7 +214,7 @@ func rotateMCPOAuthAccessToken(
 		if err != nil {
 			return err
 		}
-		if len(workspaceIDs) == 0 {
+		if len(workspaceIDs) == 0 && !agentReachesWithoutWorkspace(txApp, oauthAgentConnection(connection.OAuthClientID, connection.OAuthResource), connection.OwnerID) {
 			invalid = true
 			now := time.Now().UnixMilli()
 			_, err := txApp.DB().NewQuery(`
@@ -230,7 +230,7 @@ func rotateMCPOAuthAccessToken(
 			}
 			return err
 		}
-		if err := authorizeConnectionWorkspaces(txApp, connection.OwnerID, workspaceIDs); err != nil {
+		if err := authorizeAgentWorkspaces(txApp, connection.OwnerID, workspaceIDs); err != nil {
 			if !isPermissionDenied(err) {
 				return err
 			}

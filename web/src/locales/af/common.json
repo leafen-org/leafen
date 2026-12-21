@@ -134,7 +134,7 @@
       "trashedManager": "Hierdie inprop is in die asblik (word op {{date}} vir goed uitgevee). Jy kan dit in Bedieneradministrasie → Toepassings → Geïnstalleer herstel.",
       "revoked": "'n Toepassingskatalogus het hierdie weergawe herroep, so die inprop het gestop. Vra 'n administrateur om dit na 'n ander weergawe op te dateer.",
       "platformRevoked": "’n Appkatalogus het hierdie weergawe teruggetrek, daarom het die app gestop. Vra ’n administrateur om dit na ’n ander weergawe op te dateer.",
-      "revokedManager": "'n Toepassingskatalogus het hierdie weergawe herroep, so die inprop het gestop. Dateer dit op na 'n ander weergawe in Bedieneradministrasie → Toepassings → Geïnstalleer om dit weer te gebruik.",
+      "revokedManager": "’n App-katalogus het hierdie weergawe herroep, so die inprop het gestop. Dateer dit op na ’n ander weergawe in Bedieneradministrasie → Apps → Geïnstalleer, en skakel dit dan aan om dit weer te gebruik.",
       "notGranted": "Jy is nie een van die mense wat hierdie inprop mag gebruik nie. Vra 'n administrateur.",
       "platformNotGranted": "Jy is nie een van die mense wat hierdie app mag gebruik nie. Vra ’n administrateur.",
       "notGrantedManager": "Jy is nog nie een van die mense wat hierdie inprop mag gebruik nie. 'n Organisasie se eienaar of IT-administrateur skakel dit aan in Instellings → Organisasie → Bladsy-inproppe; vir werkruimtes buite 'n organisasie is dit in Bedieneradministrasie → Toepassings → Geïnstalleer.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Hierdie app is afgeskakel in hierdie organisasie se bladsye. Die organisasie se eienaar of 'n IT-admin kan dit weer aanskakel in Instellings → Organisasie → Bladsinproppe.",
       "openOrganizationApps": "Open organisasie se bladsy-invoegtoepassings",
       "platformStoppedManager": "Hierdie toepassing is gestop. Jy kan dit weer aanskakel in Bedieneradmin → Toepassings → Geïnstalleer.",
-      "platformRevokedManager": "’n Appkatalogus het hierdie weergawe herroep, daarom het die app gestop. Installeer ’n ander weergawe in Server-admin → Apps om dit weer te gebruik.",
+      "platformRevokedManager": "’n App-katalogus het hierdie weergawe herroep, so die app het gestop. Installeer ’n ander weergawe in Bedieneradministrasie → Apps en skakel dit dan aan om dit weer te gebruik.",
       "platformNotGrantedManager": "Jy is nog nie een van die mense wat hierdie app mag gebruik nie. Wie dit mag gebruik, word in Server-admin → Apps → Geïnstalleer gestel."
     },
     "unreachableTitle": "Kon nie die inprop oopmaak nie",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Terug na {{name}}",
     "loading": "Maak die inprop oop…",
     "serviceLoading": "Die redigeerder open…",
     "consent": "Stem eers in tot wat hierdie inprop mag doen, op sy eie skerm.",

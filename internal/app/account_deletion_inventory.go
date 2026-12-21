@@ -102,6 +102,8 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_comment_reactions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_comment_thread_states", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_company_group_members", Key: "user_id", Disposition: accountDeletionCleared},
+	// The record of who came and went, as the server's audit log keeps its lines.
+	{Table: companyGroupChangesTable, Key: "user_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_database_visits", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_form_visits", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_graph_changes", Key: "owner", Disposition: accountDeletionKeptRecord},

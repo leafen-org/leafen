@@ -29,6 +29,7 @@
     "appOpen": "Отворено у апликацији",
     "appList": "Приказано на листи у апликацији",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Агент",
     "mcpClient": "Агент · {{client}}",
     "share": "Линк за дељење",

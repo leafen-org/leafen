@@ -22,6 +22,13 @@ capability.
 - Local transport: `leafen mcp`, a newline-JSON stdio bridge to the endpoint in
   its connection URI. The bridge never opens the database.
 
+**Which agents.** Any agent that speaks MCP connects — Claude, ChatGPT and
+Codex, open ones such as Hermes Agent, or one running DeepSeek or a local
+model. Where this reference names Claude Code or Codex, it is for the
+settings Leafen writes for those two itself; another agent that runs
+commands gets the same steps to carry out itself (`other.txt`, below), and a
+chat app connects with its connector ([Connection lifecycle](#connection-lifecycle)).
+
 **What a connected agent reaches.** An agent connected the usual way — `leafen
 connect`, or the text the settings' Agents copy — works as the person who
 connected it: it reaches what they reach, in all their workspaces, with
@@ -44,7 +51,11 @@ agents off (Settings › Features › Agents, the organization key policy's
 **Guests' agents**). Every way to connect (the consent screen, a code,
 `leafen connect`) asks a person who is only a guest where it would reach with
 that reach — the pages shared with them, as far as they may there — not with
-all their workspaces, and, guests' agents turned off, says why.
+all their workspaces, and, guests' agents turned off, says why. A person in
+no workspace yet — one who uses the drive or the messenger alone — connects
+one too: it reaches no page, and the drive and the messenger answer it as
+its person, with what that person may see there and nothing more; once they
+are in a workspace, it reaches that too.
 
 ## Calling it by hand
 
@@ -66,8 +77,12 @@ curl -s http://127.0.0.1:8090/api/leafen/mcp \
 `"method":"tools/list"` lists the tools and their arguments. An agent that
 connected Claude Code by its connection text and can't see Leafen's tools in
 the conversation yet calls them so, with the header Claude Code keeps sent on
-curl's standard input, so the key is in no command or output:
-`"${CLAUDE_CODE_EXECPATH:-claude}" mcp get leafen | sed -n 's/^ *\(Authorization: .*\)$/\1/p' | curl -sS <address> -H @- -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '…'`.
+curl's standard input, so the key is in no command or output: the line
+Leafen's answer gives reads the header from `claude mcp get <entry>` and,
+where that hides it (`Authorization: [REDACTED]`, as the Claude app's own
+Claude Code prints it), from Claude Code's settings file (`.claude.json` in
+`CLAUDE_CONFIG_DIR`, else the home folder), then hands it to
+`curl -sS <address> -H @- -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '…'`.
 
 ## Connection lifecycle
 
@@ -178,7 +193,11 @@ the same in every folder and on every computer, so two servers of one name
 differ; when the agent's settings hold that name already (another person's
 connection on the same computer account, or an earlier one), it goes in
 beside it as `leafen-<server>-<code>-<person>`, the first word of the
-person's name in plain letters, else of their email. Each name keeps
+person's name in plain letters, else of their email. An entry kept to one
+folder (Claude Code's local settings, which it reads first there) whose
+names are both held in its other settings goes in the folder's own under
+`leafen-<server>-<code>-<person>`: the entry of that name stays as it was,
+and every other folder goes on using it. Each name keeps
 Claude's tool names (`mcp__<entry>__<tool>`) within 64 characters, cutting
 the server's name alone, and none is numbered or random; nothing Leafen gives
 an agent to run renames, removes or overwrites an entry unasked. Before it takes a key, each command looks at
@@ -203,7 +222,8 @@ answer has the agent ask for it followed by a word (“continue”) and go on in
 the same conversation when that comes; Claude Code without a terminal (the
 Claude app) shows the tools from the next conversation, and until then
 `leafen mcp call [<tool> [<arguments as JSON>]]` calls them from the command
-line with the key `claude mcp get leafen` gives (in Windows PowerShell, which
+line with the key Claude Code keeps for Leafen's entry — the one
+`claude mcp get` shows, or its settings file's where that hides it — (in Windows PowerShell, which
 hands a program its argument without the JSON's double quotes, the JSON goes
 on standard input as UTF-8:
 `$OutputEncoding = [Text.UTF8Encoding]::new($false); '<arguments as JSON>' | leafen mcp call <tool> -`,
@@ -242,7 +262,9 @@ sent beside the code: that folder alone),
 under the first name the agent's settings don't hold yet — `leafen-<server>-<code>`,
 else `leafen-<server>-<code>-<person>` beside the entry there — so no
 entry is removed or overwritten and no code is spent on one Claude Code
-refuses; with every name taken nothing is traded, and a refused trade keeps
+refuses; with every name taken in the settings it goes in nothing is
+traded (kept to one folder, as above, a name held only beyond the folder's
+own settings goes in them), and a refused trade keeps
 the code. Before that, the script keeps an entry at this Leafen's address,
 whatever its name, that already works here — a key Leafen still takes for
 all the person's workspaces, as that person — and trades nothing. An entry
@@ -608,13 +630,20 @@ file goes there (POST, `multipart/form-data`, the `file` field) with a curl
 line. A request to the URL by another method, or whose body isn't one file in
 that field, is refused with the same way (`LEAFEN_MCP_FILE_UPLOAD_METHOD`,
 405, or `LEAFEN_FILE_UPLOAD_INVALID`, 400); a file part sent with no file
-name (curl's `-F 'file=<path'`) is taken as the file. A file is never refused
+name (curl's `-F 'file=<path'`) is taken as the file, and a part's name is read
+as a browser writes it (`%22` a quote, `%0A` a line break), names the file
+after its last `/` or `\`, and never refuses the body for a control character
+in it. A file is never refused
 over its name: it is kept under the `filename` the upload was made with, read
 as UTF-8 — or, when its bytes aren't UTF-8, as the Windows Korean code page
-(CP949) — and composed (NFC); a name that reads as neither is kept as `file`
-with its extension (or under the file part's own name, if that one reads with
-the same extension), and the answer's `filename_note` says which name it was
-kept under. A failure that is no refusal says the step that failed, and to
+(CP949) — and composed (NFC), keeping what shows of it in any script: a tab or
+a line break becomes a space, and controls, direction marks and overrides and
+the other characters that show nothing are left out, so no name reads turned
+around (the same rule keeps the names of Drive and Messenger files); a name
+that reads as neither, or shows nothing, is kept as `file` with its extension
+(or under the file part's own name, if that one reads with the same
+extension), and the answer's `filename_note` says which name it was kept
+under. A failure that is no refusal says the step that failed, and to
 send the same file again. The URL needs no key or header,
 so an agent never reads its connection's credentials to send a file; the
 native upload operations (`POST /files`, `POST /files/uploads`) say so beside
@@ -796,7 +825,8 @@ formatting, matching the documented Notion SQL limitation; use rows mode or
 pages' addresses as `notion-fetch` gives them (`…/pages/ID`); a page named in the
 query or `params` by another address of it — `…/p/ID`, its ID with dashes or after
 its title, another of the server's addresses — is read as that one, and the
-answer's `warnings` say so. A text or URL property is asked for as it is written.
+`warnings` of the answer's first window say so, the first five one by one and
+the rest by how many they are. A text or URL property is asked for as it is written.
 As Notion's SQL, a query may
 start with WITH (inline rows as `WITH "ids"("x") AS (SELECT 'a' UNION ALL
 SELECT 'b')`) and use a SELECT in parentheses in FROM, as a value, or in
@@ -921,7 +951,9 @@ made; one whose only problems are its values' types is kept as written, as the
 screen's editor keeps it. `ALTER COLUMN SET` changes a property's
 type the same way the public API does: existing cells convert in the
 background by one shared value rule, cells the new type cannot read become
-empty, and the original cells stay restorable for 30 days. The property takes
+empty, and the original cells stay restorable for 30 days. A relation made any type but text
+leaves its cells empty: the answer's `warnings` say how many lost their links
+and the call that gives them back, with the address its tool is at. The property takes
 the settings the statement names, not those the editor's type menu carries
 over or those of a type it had before: a select gets just the options listed,
 and a column made a status is a new status, the options listed or, with none,
@@ -1147,7 +1179,12 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
 - A key opens a page's collaboration socket
   (`/api/leafen/v1/collaboration/{pageId}?token=lmc_…`) within its workspaces,
   read-only below `content`; its edits name its connection in the version
-  history.
+  history. A socket the server won't let in opens and closes at once with
+  why: `1008 logged out` (the key or sign-in no longer holds), `4403 room
+  refused` (the page isn't the key's to read, or a change under way holds
+  it), `4429` (too many live page connections of the person's), `4503 room
+  unavailable` (the page's text couldn't be read; ask again later) or
+  `1013 try again` (asked again shortly).
 - A call the person can't simply take back — permanent deletion (only the
   workspace owner brings a page back, within 30 days), sharing and permission
   changes, member and owner changes, restores — waits for the token's
@@ -1202,10 +1239,10 @@ value from the connection URI as `Authorization: Bearer lmc_…` to
   (`/organizations/{id}/apps/{installId}/grant`); an organization's login policy, guests'
   2-step verification, account history, key policy (`user-key-policy`), the
   agents' programs it allows (`mcp-governance`), sharing and security
-  policy, managed users' policies, SAML, SCIM, data loss prevention, audit
+  policy, managed users' policies, SAML, OIDC, SCIM, data loss prevention, audit
   log retention and releasing a legal hold; and the server's sign-up policy,
-  adding workspace members, sign-up's email verification and its login
-  providers (`PATCH /api/leafen/v1/admin/settings` — a change to only its
+  adding workspace members, sign-up's email verification and Google
+  login (`PATCH /api/leafen/v1/admin/settings` — a change to only its
   other settings, its mail, map, updates or name, goes ahead as before). A
   question lists only the settings a request changes, each as what it holds
   now → what it will hold, and counts those it sends as they already are; it
@@ -2218,8 +2255,12 @@ tailnet's name before Funnel publishes it). Its redirect is
 the person making a client. It answers with `authorizeUrl`, the service's own
 login page, with PKCE (S256) and the service as the `resource`. The person
 approves there; the page they come back to completes the login once, tells
-the Leafen window that opened it (`leafen:mcp-service`) and closes. A service
-that takes no PKCE is connected with a token instead.
+the Leafen window that opened it (`leafen:mcp-service`) and closes. In a
+browser the login wasn't started in — an agent's, or the system browser for
+the desktop app — that page first asks whether to connect the account to the
+Leafen of the person it names, and **Connect** completes it: so no one can
+connect another person's account to their own Leafen by sending them the
+address. A service that takes no PKCE is connected with a token instead.
 
 Tokens, headers and the client's secret are sealed with the settings key and
 never leave the server: no agent and no screen sees them, and a service that

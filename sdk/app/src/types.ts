@@ -195,10 +195,9 @@ export interface ConnectedAccount {
 }
 
 export type KVCommand =
-  | "GET" | "SET" | "INCR" | "DEL" | "EXPIRE" | "TTL"
-  | "HGET" | "HGETALL" | "HSET" | "HDEL"
-  | "LPUSH" | "RPUSH" | "LPOP" | "RPOP" | "LRANGE"
-  | "ZADD" | "ZSCORE" | "ZREM" | "ZRANGE";
+  | "GET" | "SET" | "INCR" | "DEL" | "EXISTS" | "EXPIRE" | "TTL" | "HGET"
+  | "HGETALL" | "HSET" | "HDEL" | "LPUSH" | "RPUSH" | "LPOP" | "RPOP" | "LRANGE"
+  | "LLEN" | "ZADD" | "ZSCORE" | "ZREM" | "ZRANGE";
 
 export interface KVRequest {
   command: KVCommand;

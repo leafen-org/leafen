@@ -1,5 +1,7 @@
 // pdf.js, as the server carries it for every service (the documents' file
 // preview): loaded from its address with the first PDF shown.
+import type { SeenCut, SeenSheet } from "../previewWire.generated";
+
 export type PdfViewport = { width: number; height: number; scale: number; convertToViewportRectangle: (rect: number[]) => number[] };
 export type PdfPage = {
   getViewport: (options: { scale: number }) => PdfViewport;
@@ -11,16 +13,17 @@ export type PdfPage = {
 };
 /**
  * A workbook's sheet among the pages the server draws: its name, the page it starts at (from 1), how many are its,
- * the one it opened at, and where its pages show only the first part of it how many rows and columns it has (cut).
+ * the one it opened at, how much of them its columns' letters and its rows' numbers take, in pixels at 100%, and where
+ * its pages show only the first part of it how many rows and columns it has (cut).
  */
-export type SeenSheet = { name: string; firstPage: number; pages: number; active?: boolean; cut?: { rows: number; columns: number } };
+export type { SeenSheet };
 
 export type PdfDocument = {
   numPages: number;
   /** A workbook's sheets, where the server draws its pages (seen.ts): shown as tabs, not pages. */
   sheets?: SeenSheet[];
   /** How many pages the document has, or sheets the workbook has, where the pages drawn of it stop short of it. */
-  cut?: { pages?: number; sheets?: number };
+  cut?: SeenCut;
   getPage: (number: number) => Promise<PdfPage>;
   getDestination: (name: string) => Promise<unknown[] | null>;
   getPageIndex: (ref: unknown) => Promise<number>;

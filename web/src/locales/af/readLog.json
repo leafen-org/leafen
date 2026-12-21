@@ -28,6 +28,7 @@
     "appOpen": "In die app oopgemaak",
     "appList": "In 'n lys in die app gewys",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Deelskakel",

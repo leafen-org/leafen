@@ -269,8 +269,9 @@ type workspaceMovedPage struct {
 }
 
 // readWorkspaceMovedSummary reads it from the people the move kept and the
-// last move's finished job; nil when the workspace didn't move here.
-func readWorkspaceMovedSummary(app core.App, workspaceID string) *workspaceMovedSummary {
+// last move's finished job, its pages named as its reader reads them; nil
+// when the workspace didn't move here.
+func readWorkspaceMovedSummary(app core.App, readerID, workspaceID string) *workspaceMovedSummary {
 	summary := workspaceMovedSummary{People: []workspaceMovedPerson{}, Links: []workspaceMovedPage{}, Sites: []workspaceMovedPage{}}
 	// dropped read: what a moved workspace's screen shows only; unread, it
 	// lists none of the people left to invite. Each one's account is found by
@@ -328,6 +329,13 @@ func readWorkspaceMovedSummary(app core.App, workspaceID string) *workspaceMoved
 	if len(summary.People)+len(summary.Links)+len(summary.Sites) == 0 {
 		return nil
 	}
+	names := newListedNames()
+	for _, moved := range [][]workspaceMovedPage{summary.Links, summary.Sites} {
+		for index := range moved {
+			names.page(moved[index].PageID, &moved[index].Title)
+		}
+	}
+	names.asRead(app, readerID)
 	return &summary
 }
 

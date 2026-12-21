@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Pintasan harus menyertakan Option, Control, atau Command",
   "shortcutModifierWindows": "Pintasan harus menyertakan Control atau Alt",
   "shortcutTaken": "{{shortcut}} sudah digunakan",
+  "shortcutRefusedLinux": "{{shortcut}} tidak dapat digunakan: aplikasi lain sudah memakainya, atau desktop ini tidak memberikannya kepada Leafen. Pilih pintasan lain, atau buka pencarian dari ikon Leafen di baki sistem.",
   "failed": "Tidak dapat mengubah pengaturan. Coba lagi.",
   "finishSkipped": "Selesaikan yang dilewati saat penginstalan",
   "finishSkippedSection": "Instal",

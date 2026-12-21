@@ -1,0 +1,66 @@
+diff --git a/crates/xlsx/src/rich_strings.rs b/crates/xlsx/src/rich_strings.rs
+index b550cce..35ca2dd 100644
+--- a/crates/xlsx/src/rich_strings.rs
++++ b/crates/xlsx/src/rich_strings.rs
+@@ -8,7 +8,7 @@ use std::fmt::Write as _;
+ use std::sync::Arc;
+ 
+ use gridcraft_core::Value;
+-use gridcraft_model::{PhoneticString, RichRun};
++use gridcraft_model::{PhoneticProps, PhoneticRun, PhoneticString, RichRun};
+ 
+ use crate::read::Ctx;
+ use crate::xml::{El, decode_xstring, si_body as plain_si_body, t_el};
+@@ -29,7 +29,7 @@ pub(crate) fn read_runs(e: &El, palette: &[u32]) -> Option<Vec<RichRun>> {
+ }
+ 
+ /// A cell's inline string (`<is>`): its text, a string of its own, with its runs kept when they
+-/// have fonts of their own.
++/// have fonts of their own, and its phonetic data.
+ pub(crate) fn inline(cx: &mut Ctx<'_>, s: &craft_xlsx::StringItem) -> Value {
+     let string: Arc<str> = Arc::from(s.text.as_ref());
+     if s.runs.iter().any(|r| r.font.is_some()) {
+@@ -41,6 +41,14 @@ pub(crate) fn inline(cx: &mut Ctx<'_>, s: &craft_xlsx::StringItem) -> Value {
+             cx.rich.push((string.clone(), runs));
+         }
+     }
++    if !s.phonetic_runs.is_empty() || s.phonetic.is_some() {
++        let runs = s.phonetic_runs.iter().map(|r| PhoneticRun { start: r.start, end: r.end, text: r.text.clone() }).collect();
++        let props = s.phonetic.as_ref().map(|p| PhoneticProps { font_id: p.font_id, kind: p.kind.clone(), alignment: p.alignment.clone() });
++        cx.phonetics.push(PhoneticString { text: string.clone(), runs, props });
++    }
++    if s.dropped_phonetic_runs > 0 {
++        cx.warn("some phonetic runs of inline strings were dropped (bad sb/eb or no reading)");
++    }
+     Value::Text(string)
+ }
+ 
+diff --git a/crates/xlsx/src/tests/phonetic_tests.rs b/crates/xlsx/src/tests/phonetic_tests.rs
+index fe6acb8..eb0d5b9 100644
+--- a/crates/xlsx/src/tests/phonetic_tests.rs
++++ b/crates/xlsx/src/tests/phonetic_tests.rs
+@@ -164,7 +164,7 @@ fn phonetic_data_never_used_by_a_cell_is_not_written() {
+ }
+ 
+ #[test]
+-fn comments_and_inline_strings_still_ignore_phonetic_runs() {
++fn comments_ignore_phonetic_runs_and_inline_strings_keep_them() {
+     let body = r#"<sheetData><row r="1"><c r="A1" t="inlineStr"><is><r><t>inline</t></r><rPh sb="0" eb="6"><t>インライン</t></rPh><phoneticPr fontId="1"/></is></c></row></sheetData>"#;
+     let sheet_rels = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="../comments1.xml"/></Relationships>"#;
+     let comments = r#"<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><authors><author>Ann</author></authors><commentList><comment ref="A1" authorId="0"><text><r><rPr><b/></rPr><t>Ann:</t></r><r><t>メモ</t></r><rPh sb="0" eb="2"><t>メモ</t></rPh><phoneticPr fontId="1"/></text></comment></commentList></comments>"#;
+@@ -173,8 +173,13 @@ fn comments_and_inline_strings_still_ignore_phonetic_runs() {
+     let sheet = wb.sheet(0).unwrap();
+     assert_eq!(sheet.value(at("A1")), Value::text("inline"));
+     assert_eq!(sheet.comments.get(&at("A1")).map(|c| c.text.as_str()), Some("メモ"));
+-    // Neither path has a shared string table entry to key phonetic data by.
+-    assert!(wb.phonetics.is_empty());
++    // A note has no cell text to keep a reading with; the inline string's goes into the shared
++    // string its cell is saved as, and a plain cell of the same text gets none of it.
++    let mut wb = wb;
++    text_cell(wb.sheet_mut(0).unwrap(), "A2", "inline");
++    let sst = part(&write_xlsx(&wb).unwrap(), "xl/sharedStrings.xml");
++    let read = r#"<si><t>inline</t><rPh sb="0" eb="6"><t>インライン</t></rPh><phoneticPr fontId="1"/></si>"#;
++    assert!(sst.ends_with(&format!("{read}<si><t>inline</t></si></sst>")), "{sst}");
+ }
+ 
+ #[test]

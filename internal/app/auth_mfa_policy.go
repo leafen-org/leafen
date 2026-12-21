@@ -44,6 +44,7 @@ type storedAuthMFAChallenge struct {
 	OwnerID           string `db:"owner_id"`
 	ReplaceOldest     bool   `db:"replace_oldest"`
 	SignInMethod      string `db:"sign_in_method"`
+	Provider          string `db:"provider"` // the sign-in provider it goes on from, "" for a password
 	AttemptsRemaining int    `db:"attempts_remaining"`
 	ExpiresAt         int64  `db:"expires_at"`
 	ConsumedAt        int64  `db:"consumed_at"`
@@ -187,7 +188,7 @@ func confirmTOTPEnrollment(app core.App, ownerID string, factorID string, code s
 		if err != nil {
 			return refusedUnlessStorage(errMFAFactorNotFound, err)
 		}
-		secret, err := decryptAdministratorSetting(txApp, factor.SecretCipher)
+		secret, err := openTOTPSecret(txApp, factor.SecretCipher)
 		if err != nil {
 			return err
 		}
@@ -221,7 +222,7 @@ func beginMFAChallengeInTransaction(
 	replaceOldest bool,
 	replay authSessionReplayIdentity,
 ) (sessionResponse, authMFAChallengeResponse, bool, error) {
-	return beginMFAChallengeForSignInInTransaction(app, user, metadata, replaceOldest, replay, samlAuthenticationMethodPassword, "")
+	return beginMFAChallengeForSignInInTransaction(app, user, metadata, replaceOldest, replay, samlAuthenticationMethodPassword, "", "")
 }
 
 // beginMFAChallengeForSignInInTransaction opens the session a one-factor
@@ -234,10 +235,9 @@ func beginMFAChallengeForSignInInTransaction(
 	metadata browserSessionMetadata,
 	replaceOldest bool,
 	replay authSessionReplayIdentity,
-	method string,
-	providerSecondFactor string,
+	method, provider, providerSecondFactor string,
 ) (sessionResponse, authMFAChallengeResponse, bool, error) {
-	if err := authorizeSignInBeforeChallenge(app, user.Id, method); err != nil {
+	if err := authorizeSignInBeforeChallenge(app, user.Id, method, provider); err != nil {
 		return sessionResponse{}, authMFAChallengeResponse{}, false, err
 	}
 	if _, enabled, err := verifiedTOTPMFAFactor(app, user.Id); err != nil || !enabled {
@@ -245,7 +245,7 @@ func beginMFAChallengeForSignInInTransaction(
 			return sessionResponse{}, authMFAChallengeResponse{}, false, err
 		}
 		response, err := issueAuthenticatedBrowserSessionWithReplayInTransaction(
-			app, user, metadata, replaceOldest, method, "", providerSecondFactor, replay,
+			app, user, metadata, replaceOldest, method, provider, providerSecondFactor, replay,
 		)
 		return response, authMFAChallengeResponse{}, false, err
 	}
@@ -261,7 +261,7 @@ func beginMFAChallengeForSignInInTransaction(
 	}
 	if _, err := app.DB().Insert(authMFAChallengesTable, dbx.Params{
 		"ticket_hash": hashAuthMFAValue(ticket), "owner_id": user.Id,
-		"replace_oldest": replaceOldest, "sign_in_method": method, "attempts_remaining": authMFAChallengeAttemptLimit,
+		"replace_oldest": replaceOldest, "sign_in_method": method, "provider": provider, "attempts_remaining": authMFAChallengeAttemptLimit,
 		"expires_at": expiresAt.UnixMilli(), "consumed_at": 0, "created_at": now.UnixMilli(),
 	}).Execute(); err != nil {
 		return sessionResponse{}, authMFAChallengeResponse{}, false, err
@@ -275,7 +275,7 @@ func beginMFAChallengeForSignInInTransaction(
 func loadMFAChallenge(app core.App, ticket string, now int64) (storedAuthMFAChallenge, error) {
 	var challenge storedAuthMFAChallenge
 	err := app.DB().NewQuery(`
-		SELECT [[ticket_hash]], [[owner_id]], [[replace_oldest]], [[sign_in_method]], [[attempts_remaining]],
+		SELECT [[ticket_hash]], [[owner_id]], [[replace_oldest]], [[sign_in_method]], [[provider]], [[attempts_remaining]],
 			[[expires_at]], [[consumed_at]] FROM {{leafen_auth_mfa_challenges}}
 		WHERE [[ticket_hash]] = {:ticketHash}
 	`).Bind(dbx.Params{"ticketHash": hashAuthMFAValue(strings.TrimSpace(ticket))}).One(&challenge)
@@ -344,7 +344,7 @@ func completeMFAChallenge(app core.App, ticket string, proof string, recovery bo
 			}
 			outcome = errMFARecoveryCodeInvalid
 		} else {
-			secret, err := decryptAdministratorSetting(txApp, factor.SecretCipher)
+			secret, err := openTOTPSecret(txApp, factor.SecretCipher)
 			if err != nil {
 				return err
 			}
@@ -398,7 +398,7 @@ func completeMFAChallenge(app core.App, ticket string, proof string, recovery bo
 		// The session went through the 2-step code, or a recovery code.
 		result.Session, err = issueAuthenticatedBrowserSessionInTransaction(
 			txApp, user, metadata, challenge.ReplaceOldest,
-			challenge.SignInMethod, "", "totp",
+			challenge.SignInMethod, challenge.Provider, "totp",
 		)
 		if err != nil {
 			return err
@@ -454,7 +454,7 @@ func consumeTOTPCode(app core.App, ownerID string, code string) error {
 	if !enabled || strings.TrimSpace(code) == "" {
 		return errMFACodeInvalid
 	}
-	secret, err := decryptAdministratorSetting(app, factor.SecretCipher)
+	secret, err := openTOTPSecret(app, factor.SecretCipher)
 	if err != nil {
 		return err
 	}

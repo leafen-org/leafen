@@ -10,6 +10,17 @@
 .drive-face.round { border-radius: 50%; }
 /* A tile's picture fills its body, as the original's theme under a drive's name. */
 .drive-face.fill { width: 100%; height: 100%; border-radius: 0; }
+/* A gallery theme's colour, after the face's own (the first theme's, under a picture): the drive's
+   theme wherever its face is — its row and tile in the list, its head, its place in a file's row —
+   as the original shows the theme it was given there. */
+.theme-sky { background-color: var(--theme-sky); }
+.theme-meadow { background-color: var(--theme-meadow); }
+.theme-dune { background-color: var(--theme-dune); }
+.theme-rose { background-color: var(--theme-rose); }
+.theme-slate { background-color: var(--theme-slate); }
+.theme-violet { background-color: var(--theme-violet); }
+.theme-teal { background-color: var(--theme-teal); }
+.theme-sunset { background-color: var(--theme-sunset); }
 /* The drives' tiles right under the name box, as the original's: no room over them as over a folder's. */
 .file-grid.drives-grid { padding-top: 1px; }
 .drive-titles { display: grid; justify-items: start; min-width: 0; margin-top: -2px; }
@@ -102,3 +113,14 @@
 .picture-empty h3 { margin: 16px 0 0; font-size: 22px; line-height: 28px; font-weight: 400; }
 .picture-empty p { margin: 0; color: var(--muted); font-size: 16px; }
 .picture-panel > .theme-picked { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); }
+
+/* A shared drive's new name, asked in the original's older window: 470 across and rounded 8, a × 18 in from its corner, the name
+   in a field 42 high and 14 a letter 17 under the title, and Cancel and Rename 32 high, 24 under it and 10 in from the edge. */
+.dialog.dialog-driveName { position: relative; width: min(470px, calc(100vw - 32px)); padding: 25px 24px; border-radius: 8px; gap: 0; }
+.dialog-driveName .dialog-title { padding-inline: 1px 40px; }
+.dialog-driveName .dialog-body { margin-block-start: 17px; overflow: visible; }
+.dialog-driveName .drive-name-field { width: calc(100% - 2px); height: 42px; margin-inline: 1px; padding: 1px 8px; border-radius: 4px; font-size: 14px; line-height: 20px; }
+.dialog-driveName .drive-name-close { position: absolute; inset-block-start: 18px; inset-inline-end: 18px; width: 37px; height: 37px; color: var(--text); }
+.dialog-driveName .dialog-actions { margin-block-start: 24px; margin-inline-end: 10px; gap: 16px; }
+.dialog-driveName .dialog-actions .text-button { height: 32px; padding: 0 16px; }
+.dialog-driveName .dialog-actions .text-button.primary { height: 32px; padding: 0 16px; }

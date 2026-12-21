@@ -21,7 +21,7 @@ import { ShareRowTip, useShareRoleTip } from "./ShareRowTip";
 import { SharePersonMark } from "./SharePersonMark";
 import { SharePhoneInvite, SharePhonePerson, SharePhonePersonText, SharePhoneSearch, sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
 import { PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
-import { shareIsYou, shareParentHref, shareParentTitle, sharePrincipalNote, shareUnlinkDefaultsHref, type SelectedPrincipal } from "./topBarShareModel";
+import { shareIsYou, shareParentHref, shareParentTitle, namedShare, sharePrincipalNote, shareUnlinkDefaultsHref, type SelectedPrincipal } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
 import { serverUrl } from "@/lib/serverOrigin";
 import { inviteMail, inviteMailTime } from "@/lib/inviteMail";
@@ -149,7 +149,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   // (2026-12-02: a new owner read "full access" and "can edit" for themselves), and with no one holding the page by
   // their role — a teamspace's page its workspace's owner can't open — there is no such row (publicMutationFullAccessHolder).
   const holderShown = Boolean(state && !ownLineOnly && owner?.principalId);
-  const people = (state?.permissions ?? []).filter(item => !holderShown
+  const people = (state?.permissions ?? []).map(item => namedShare(item, t)).filter(item => !holderShown
     || (item.principalUserId || (item.principalType === "user" ? item.principalId : "")) !== owner?.principalId);
   // Their own line first.
   const ownFirst = { mine: people.filter(item => shareIsYou(item, currentUser)), others: people.filter(item => !shareIsYou(item, currentUser)) };

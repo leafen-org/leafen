@@ -181,6 +181,10 @@ func (w *web) conversationsOpen(ctx context.Context, call *slackapi.Call) (slack
 			return w.openRemoteDM(ctx, me, pk, server, theirs, call)
 		}
 	}
+	// Some of them of other servers: a group shared with theirs.
+	if named := strings.Split(arg(call, "users"), ","); len(named) > 1 && remoteInGroup(ctx, me.data, named) {
+		return w.openRemoteGroup(ctx, me, named, call)
+	}
 	others := []int64{}
 	for _, id := range strings.Split(arg(call, "users"), ",") {
 		if id = strings.TrimSpace(id); id == "" {

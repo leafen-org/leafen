@@ -360,7 +360,7 @@
   font-size: 13px;
 }
 
-.secretName > span {
+.secretName > :where(span) { /* weighs less than a line's own class: what went wrong stays red */
   color: var(--text-tertiary);
   font-size: 12px;
   overflow-wrap: anywhere;

@@ -32,11 +32,7 @@ func (api *API) updatePermission(response http.ResponseWriter, request *http.Req
 		writeBackendError(response)
 		return
 	}
-	fields := request.URL.Query().Get("fields")
-	if fields == "" {
-		fields = "kind,id,type,role"
-	}
-	writeFields(response, fields, perm.resource(person))
+	api.answerPermission(response, request, person, perm)
 }
 
 // changeOn changes a permission of the item id names, as the person sees it.
@@ -101,7 +97,7 @@ func (api *API) change(ctx context.Context, q querier, person member, item *file
 		expiration = nil
 	} else if wanted.ExpirationTime != nil {
 		var err error
-		if expiration, err = expirationFor(item, permissionInput{Role: next, ExpirationTime: wanted.ExpirationTime}); err != nil {
+		if expiration, err = expirationFor(item, permissionInput{permissionChangeWire: permissionChangeWire{Role: next, ExpirationTime: wanted.ExpirationTime}}); err != nil {
 			return permission{}, err
 		}
 	}
@@ -270,15 +266,18 @@ func (api *API) transfer(ctx context.Context, q querier, person member, item *fi
 	if err := sharingModified(ctx, q, person, item); err != nil {
 		return permission{}, err
 	}
+	if item.Parent.Valid && parent != item.Parent {
+		if err := recordMoved(ctx, q, item, item.Parent.String, parent.String); err != nil {
+			return permission{}, err
+		}
+	}
 	if err := noteChange(ctx, q, item.ID); err != nil {
 		return permission{}, err
 	}
 	if place == whereTheyFindIt && item.Parent.Valid && !item.isShortcut() {
 		kind := ShortcutType
-		left := metadata{Name: &item.Name, MimeType: &kind, Parents: []string{item.Parent.String}, unseen: true, quiet: true}
-		left.ShortcutDetails = &struct {
-			TargetID string `json:"targetId"`
-		}{TargetID: item.ID}
+		left := metadata{fileChangeWire: fileChangeWire{Name: &item.Name, MimeType: &kind, Parents: []string{item.Parent.String}}, unseen: true, quiet: true}
+		left.ShortcutDetails = &fileShortcutChangeWire{TargetID: item.ID}
 		// Where they may add nothing to the folder, the item just goes.
 		var refusal *apiError
 		if _, err := api.insertFile(ctx, q, person, left, nil); err != nil && !errors.As(err, &refusal) {
@@ -425,10 +424,11 @@ func (api *API) giveWaiting(ctx context.Context, q querier, which, value, userID
 	return nil
 }
 
-// people answers the people a person may share with, by the beginning of a
-// word of their name or of an address: Leafen's resource beside Google's,
-// for the share dialog's suggestions — those of the organization the person
-// finds (directory.Visible), whether or not they have opened the drive.
+// people answers people.list (contracts/drive-people-wire.json): the people
+// a person may share with, by the beginning of a word of their name or of an
+// address: Leafen's resource beside Google's, for the share dialog's
+// suggestions — those of the organization the person finds
+// (directory.Visible), whether or not they have opened the drive.
 func (api *API) people(response http.ResponseWriter, request *http.Request, person member) {
 	ctx := request.Context()
 	sight, err := api.directory.Visible(ctx, person.UserID)
@@ -444,7 +444,7 @@ func (api *API) people(response http.ResponseWriter, request *http.Request, pers
 			return
 		}
 		if !suggests {
-			writeFields(response, "*", map[string]any{"kind": "drive#personList", "people": []any{}})
+			writeFields(response, "*", personListWire{Kind: "drive#personList", People: []personWire{}})
 			return
 		}
 	}
@@ -454,21 +454,17 @@ func (api *API) people(response http.ResponseWriter, request *http.Request, pers
 		writeBackendError(response)
 		return
 	}
-	list := []any{}
+	list := []personWire{}
 	for _, each := range found {
 		// Someone with no address is picked by their account, as anyone is.
 		if each.ID == person.UserID || len(list) == 8 {
 			continue
 		}
-		one := map[string]any{"kind": "drive#person", "permissionId": each.ID, "displayName": each.Name, "emailAddress": each.Email}
-		if each.Photo != "" {
-			one["photoLink"] = each.Photo
-		}
-		list = append(list, one)
+		list = append(list, personWire{Kind: "drive#person", PermissionID: each.ID, DisplayName: each.Name, EmailAddress: each.Email, PhotoLink: each.Photo})
 	}
 	// The company's groups come beside them, by name, once something is
 	// typed: a share with one names it by its ID.
-	named := []any{}
+	named := []groupWire{}
 	if text := request.URL.Query().Get("query"); strings.TrimSpace(text) != "" {
 		groups, err := sight.Groups(ctx, text, 5)
 		if err != nil {
@@ -476,8 +472,8 @@ func (api *API) people(response http.ResponseWriter, request *http.Request, pers
 			return
 		}
 		for _, group := range groups {
-			named = append(named, map[string]any{"kind": "drive#group", "groupId": group.ID, "displayName": group.Name, "memberCount": group.Members})
+			named = append(named, groupWire{Kind: "drive#group", GroupID: group.ID, DisplayName: group.Name, MemberCount: group.Members})
 		}
 	}
-	writeFields(response, "*", map[string]any{"kind": "drive#personList", "people": list, "groups": named})
+	writeFields(response, "*", personListWire{Kind: "drive#personList", People: list, Groups: named})
 }

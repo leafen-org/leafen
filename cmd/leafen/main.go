@@ -45,13 +45,15 @@ func run() int {
 	defer finish()
 	// The app platform's commands first: a new app is one of its apps, and
 	// the page plugins' own commands take the rest of leafen app. What they
-	// print to run next names the program as the server's commands do.
+	// print to run next names the program as the server's commands do. Both
+	// read the line without the program's own flags (commandline.Words).
+	words := commandline.Words(args)
 	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord}
-	if code, ran := platformmount.RunCommand(program, args, os.Stdout, os.Stderr); ran {
+	if code, ran := platformmount.RunCommand(program, words, os.Stdout, os.Stderr); ran {
 		return code
 	}
-	if len(args) > 0 && args[0] == "app" {
-		return app.RunAppCommand("leafen", args[1:])
+	if len(words) > 0 && words[0] == "app" {
+		return app.RunAppCommand("leafen", words[1:])
 	}
 	// The services beside the pages — the messenger, the drive and its
 	// office, the platform's installed apps — as the desktop app mounts them

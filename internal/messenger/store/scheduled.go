@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 )
 
@@ -87,11 +88,18 @@ func (store *Store) ScheduledBy(ctx context.Context, user, conversation int64) (
 	return scanScheduled(rows)
 }
 
-// Due are the scheduled messages whose time has come.
-func (store *Store) Due(ctx context.Context, now time.Time) ([]Scheduled, error) {
+// Due are the scheduled messages whose time has come, but for those not to
+// be tried now (later): on their way, or waiting to be tried again — so
+// those that can't go keep none behind them waiting.
+func (store *Store) Due(ctx context.Context, now time.Time, later []string) ([]Scheduled, error) {
+	skipped, err := json.Marshal(append([]string{}, later...))
+	if err != nil {
+		return nil, err
+	}
 	rows, err := store.db.QueryContext(ctx, `SELECT `+scheduledColumns+`
 		FROM scheduled_messages AS s JOIN conversations AS c ON c.pk = s.conversation
-		WHERE s.post_at <= ? AND s.sent_ts IS NULL AND s.deleted_at IS NULL ORDER BY s.post_at, s.id LIMIT 200`, now.Unix())
+		WHERE s.post_at <= ? AND s.sent_ts IS NULL AND s.deleted_at IS NULL AND s.id NOT IN (SELECT value FROM json_each(?))
+		ORDER BY s.post_at, s.id LIMIT 200`, now.Unix(), string(skipped))
 	if err != nil {
 		return nil, err
 	}

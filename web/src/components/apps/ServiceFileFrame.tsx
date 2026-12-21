@@ -12,13 +12,18 @@ import { AppFrameStopped } from "./AppFrameStopped";
 import styles from "./AppPlaceFrame.module.css";
 import { serviceFileCalls } from "./serviceFileCalls";
 import { useAppFrameReveal } from "./useAppFrameReveal";
+import { readEngineFile } from "../../../../shared-web/src/engineFiles";
+import { handFiles } from "../../../../shared-web/src/frameFiles";
 
 // A service's screen opened on a page's file — the office's editors — in
 // the file's window, in a frame with no origin of its own as an app's is: it
 // loads its own files from the service and reaches nothing of the person's
 // but the file it opened, whose calls the window answers (serviceFileCalls).
 // It holds no session or token of its own: a service is no app, installed
-// for no one, so nothing is opened for it on the server.
+// for no one, so nothing is opened for it on the server. The large files it
+// opens with, an editor's engine and its fonts, this page reads for it and
+// hands over (shared-web frameFiles.ts): the browser keeps nothing such a
+// frame reads past the one opening.
 
 export function ServiceFileFrame({ session, service, screen, slug, title, style, fileId, context, extra, port, fileSave, onShown }: {
   session: Session;
@@ -66,12 +71,25 @@ export function ServiceFileFrame({ session, service, screen, slug, title, style,
     });
     return bridgeAppFrame({
       frame: frameRef, nonce, port, answer, onReady: onChannelReady, onHello: onChannelOpened, onFlood: () => setFlooded(true),
-      context: () => ({ locale: i18n.language, theme: appFrameTheme(), path: "", app: { slug, version: "" }, place: "fileOpener",
+      context: () => ({ locale: i18n.language, theme: appFrameTheme(), path: "", app: { slug, version: "" }, place: "fileOpener", handsFiles: true,
         ...appScreenContext({ slug, builtin: true }), ...latest.current.context() }),
     });
     // The channel lives as long as this frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce]);
+  useEffect(() => {
+    const given = (event: MessageEvent) => {
+      const asked = event.data as { type?: unknown; nonce?: unknown; under?: unknown } | null;
+      if (event.source !== frameRef.current?.contentWindow || asked?.type !== "leafen:files" || asked.nonce !== nonce || !event.ports[0]) return;
+      // The screen's own folder, or one in it, for a frame the screen has in turn.
+      const own = new URL(".", new URL(serverPath(screen), window.location.href)).href;
+      const folder = new URL(typeof asked.under === "string" ? asked.under : "", own).href;
+      if (!folder.startsWith(own) || !folder.endsWith("/")) return;
+      handFiles(event.ports[0], folder, (address, again) => readEngineFile(address, again ? { cache: "reload" } : {}));
+    };
+    window.addEventListener("message", given);
+    return () => window.removeEventListener("message", given);
+  }, [nonce, screen]);
   if (flooded) {
     return (
       <div className={styles.stoppedBox} style={style}>

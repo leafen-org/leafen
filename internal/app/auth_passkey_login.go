@@ -202,7 +202,7 @@ func finishPasskeyLogin(event *core.RequestEvent) error {
 			failure.Status, failure.Code, failure.Message = http.StatusBadRequest, errorCodePasskeyInvalid, "Start passkey login again."
 		}
 		if errors.Is(err, errSAMLRequired) {
-			failure.Status, failure.Code, failure.Message = http.StatusForbidden, errorCodeSAMLRequired, "This organization requires SAML login."
+			failure.Status, failure.Code, failure.Message = http.StatusForbidden, errorCodeSAMLRequired, "This organization requires its single sign-on."
 		}
 		if errors.Is(err, errLoginVerificationRequired) {
 			failure.Status, failure.Code, failure.Message = http.StatusForbidden, errorCodeEmailVerificationRequired, "Email verification required."

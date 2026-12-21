@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { CheckIcon, DatabaseCylinderIcon, LockIcon, Plus, TableIcon } from "@/icons/leafen";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { usePageVisits } from "@/components/library/useLibraryData";
@@ -52,7 +53,7 @@ const GROUP_LIMIT = 5;
  * field and its list.
  */
 export function importDatabaseLabel(title: string, ofSeveral = false) {
-  return ofSeveral ? dataSourceDisplayTitle(title, 2) : title.trim() || untitledPageDisplayTitle("database");
+  return ofSeveral ? dataSourceDisplayTitle(title, 2) : titleWithClosedMentions(title).trim() || untitledPageDisplayTitle("database");
 }
 
 /** The key of the row that makes a new teamspace. */
@@ -252,7 +253,7 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
           // the database itself, whose name its place would only repeat.
           const holder = pagesById[source.pageId];
           const location = holder ? (holder.kind === "database" ? pagePlace(holder, pagesById) : placeUnder(holder.id, pagesById))
-            : source.pageTitle && source.pageTitle !== source.title ? [source.pageTitle] : [];
+            : source.pageTitle && source.pageTitle !== source.title ? [titleWithClosedMentions(source.pageTitle)] : [];
           const label = importDatabaseLabel(source.title);
           return (
             <NativePickerOption key={source.dataSourceId} state={picker.state} itemKey={`database:${source.dataSourceId}`} className={styles.popoverItem}
@@ -329,7 +330,7 @@ export function CsvDatabasePicker({ sources, chosen, ofSeveral = false, query, f
             <DatabaseCylinderIcon size="regular" aria-hidden="true" />
             <span>
               <span {...labelProps}>{importDatabaseLabel(source.title, ofSeveral)}</span>
-              {source.pageTitle && source.pageTitle !== source.title ? <small {...descriptionProps}>{source.pageTitle}</small> : null}
+              {source.pageTitle && source.pageTitle !== source.title ? <small {...descriptionProps}>{titleWithClosedMentions(source.pageTitle)}</small> : null}
             </span>
             {source.dataSourceId === chosen ? <CheckIcon size="small" aria-hidden="true" className={styles.chosen} /> : null}
             </>}

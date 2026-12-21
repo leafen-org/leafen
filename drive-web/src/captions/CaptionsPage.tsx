@@ -4,6 +4,7 @@
 // and when, and a menu to change, download or delete it; and the way to add
 // one from a file in the drive or on the computer. The original's "Generate
 // automatic captions" is made by AI and left out.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useMemo, useState } from "react";
 import { api, type CaptionTrack, type DriveFile } from "../api";
 import type { Session } from "@leafen/shared-web/authWire.generated";
@@ -48,7 +49,7 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [menu, setMenu] = useState<{ track: CaptionTrack; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ track: CaptionTrack; end: number; y: number } | null>(null);
   const [asking, setAsking] = useState<CaptionTrack | null>(null);
   useEffect(() => void api.get(id).then(setFilm, fail), [id, fail]);
   useEffect(() => void api.captions(id).then(setTracks, fail), [id, stamp, fail]);
@@ -69,7 +70,7 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
     try {
       if (draft.track) await api.changeCaption(id, draft.track.id, { language: draft.language, name: draft.name, enabled: draft.enabled });
       else await api.addCaption(id, { language: draft.language, name: draft.name, ...file });
-      notify(draft.track ? t("captions.changed") : t("captions.uploaded", { name: draft.file?.name ?? "" }));
+      notify(draft.track ? t("captions.changed") : t("captions.uploaded", { name: fileNameInLine(draft.file?.name ?? "") }));
       setDraft(null);
       setStamp((was) => was + 1);
     } catch (error) {
@@ -175,7 +176,7 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
               </div>
               <button className="icon-button" aria-label={t("row.more")} aria-haspopup="menu" onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
-                setMenu({ track, x: box.right - 140, y: box.bottom });
+                setMenu({ track, end: box.right, y: box.bottom });
               }}>
                 <Icon name="more" size={20} />
               </button>
@@ -185,7 +186,7 @@ export function CaptionsPage({ id, session }: { id: string; session: Session }) 
       </aside>
       {/* The track's menu is light on the dark page, as the original's. */}
       {menu && (
-        <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} label={t("row.more")} className="captions-menu"
+        <Menu end={menu.end} y={menu.y} onClose={() => setMenu(null)} label={t("row.more")} className="captions-menu"
           items={[
             { label: t("comment.edit"), onSelect: () => setDraft({ track: menu.track, language: menu.track.language, name: menu.track.name, enabled: menu.track.enabled }) },
             { label: t("menu.download"), onSelect: () => void download(menu.track) },

@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Tiedosto",
+      "newTab": "Uusi välilehti",
+      "reopenTab": "Avaa suljettu välilehti uudelleen",
+      "closeTab": "Sulje välilehti",
       "closeWindow": "Sulje ikkuna",
       "switchService": "Vaihda palvelua",
       "openOnWeb": "Avaa verkossa",
@@ -53,6 +56,8 @@
       "title": "Ikkuna",
       "minimize": "Pienennä",
       "zoom": "Zoomaa",
+      "nextTab": "Seuraava välilehti",
+      "previousTab": "Edellinen välilehti",
       "bringAllToFront": "Tuo kaikki eteen"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Vianmääritys",
       "showLogsInFinder": "Näytä lokit Finderissa",
       "showLogsInExplorer": "Näytä lokit Resurssienhallinnassa",
+      "showLogsInFiles": "Näytä lokit tiedostonhallinnassa",
       "openConsole": "Avaa konsoli",
       "documentation": "Avaa ohje ja dokumentaatio",
       "whatsNewMac": "Avaa Leafenin uudet ominaisuudet macOS:lle"
@@ -73,7 +79,9 @@
     "moveToApplications": "Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään. Siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
     "insideZip": "Zip-tiedoston sisältä avattu Leafen ei voi päivittää itseään. Pura zip-tiedosto ja avaa Leafen puretusta kansiosta.",
     "folderLocked": "Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi versio ja korvaa sillä Ohjelmat-kansiossa oleva Leafen.",
-    "folderLockedWindows": "Tämä käyttäjä ei voi muuttaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi zip-tiedosto ja sijoita sen kansio Leafenin kansion tilalle."
+    "folderLockedWindows": "Tämä käyttäjä ei voi muuttaa kansiota, jossa Leafen on, joten sovellus ei voi päivittää itseään. Lataa uusi zip-tiedosto ja sijoita sen kansio Leafenin kansion tilalle.",
+    "byHand": "Uudempi Leafen-versio on julkaistu. Hae se lataussivulta ja asenna se.",
+    "openDownload": "Avaa lataussivu"
   },
   "tray": {
     "serving": "Palvellaan tätä työtilaa",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Haluatko varmasti poistua tältä sivulta?",
     "leave": "Poistu sivulta",
-    "stay": "Pysy sivulla"
+    "stay": "Pysy sivulla",
+    "useCamera": "Sallitaanko sivuston {{site}} käyttää kameraasi?",
+    "useMicrophone": "Sallitaanko sivuston {{site}} käyttää mikrofoniasi?",
+    "useCameraAndMicrophone": "Sallitaanko sivuston {{site}} käyttää kameraasi ja mikrofoniasi?",
+    "shareScreen": "Sallitaanko sivuston {{site}} jakaa näyttöäsi?",
+    "allow": "Salli",
+    "dontAllow": "Älä salli"
   },
   "fatal": {
     "windowFailed": "Leafen-ikkunan avaaminen epäonnistui: {{error}}",
-    "webviewMissing": "Leafen tarvitsee Microsoft Edge WebView2 -ajonaikaisen ympäristön ikkunansa avaamiseen. Valitse OK, niin avaat sivun, jolla se on tarjolla. Asenna se ja avaa Leafen uudelleen."
+    "webviewMissing": "Leafen tarvitsee Microsoft Edge WebView2 -ajonaikaisen ympäristön ikkunansa avaamiseen. Valitse OK, niin avaat sivun, jolla se on tarjolla. Asenna se ja avaa Leafen uudelleen.",
+    "sandboxTitle": "Leafen ei voi avata ikkunaansa tällä tietokoneella",
+    "sandboxWhy": "Leafenin ikkuna näyttää verkkosivuja, kuten upottamiasi sivustoja ja muiden tekemiä sovelluksia. Se pitää ne hiekkalaatikossa erillään tiedostoistasi. Tämä tietokone ei anna Leafenin luoda tuota hiekkalaatikkoa, joten Leafen ei avautunut.",
+    "sandboxDeb": "Asenna sen sijaan .deb-paketti lataussivulta. Se valmistelee hiekkalaatikon. Leafen-tietosi säilyvät ennallaan.",
+    "sandboxGuide": "Asennusoppaassa kerrotaan, mitä tällä järjestelmällä pitää tehdä.",
+    "sandboxMissing": "Leafenin ikkuna näyttää verkkosivuja, kuten upottamiasi sivustoja ja muiden tekemiä sovelluksia. Se pitää ne hiekkalaatikossa erillään tiedostoistasi. Hiekkalaatikko tarvitsee ohjelmat {{programs}}, joita tässä tietokoneessa ei ole, joten Leafen ei avautunut.",
+    "sandboxInstall": "Asenna {{programs}} tämän järjestelmän paketinhallinnalla ja avaa sitten Leafen uudelleen.",
+    "openInstallGuide": "Avaa asennusopas"
   },
   "systemAsk": {
     "location": "Leafen käyttää sijaintiasi vain, kun valitset paikalle Nykyinen sijainti.",

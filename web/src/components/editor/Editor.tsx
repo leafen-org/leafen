@@ -40,7 +40,7 @@ import { useSuggestedRemovalKeys } from "./useSuggestedRemovalKeys";
 import { usePublicRichtextLinks } from "./publicRichtext";
 import { richtextLinkHref } from "./richtextPageLinks";
 import { textLinkHref } from "./richtextUrlPolicy";
-import { recordCommittedNativeEditorCommand } from "./nativeEditorUndoOwner";
+import { recordCommittedNativeEditorCommand, recordShownNativeEditorCommand } from "./nativeEditorUndoOwner";
 import { nativeEditorScope, nativeEditorScopeKey, nativeEditorScopeUndoable, nativeEditorStepsBegun } from "./nativeEditorUndoScopes";
 import { listenForPageChoose, listenForPageGraphChange, listenForPageHistoryStep, listenForPageUndo } from "./pageUndo";
 import { holdReaderPageHistory, stepReaderPageHistory } from "./readerPageHistory";
@@ -344,9 +344,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       const inside = rootBlockId === null ? null : editorDescendantIds(latest.current.graph, [rootBlockId]);
       if (!inside || ids.every((id) => id !== rootBlockId && inside.has(id))) setSelection(new Set(ids));
     });
-    const stopHistorySteps = !nested ? listenForPageHistoryStep(adapter.pageId, (key, step) => {
+    const stopHistorySteps = !nested ? listenForPageHistoryStep(adapter.pageId, (key, step, shown) => {
       const { session, workspaceId, pageId } = latest.current, scope = `${workspaceId}/${pageId}/${session?.user.id}`;
-      return session && recordCommittedNativeEditorCommand(scope, key, step) ? scope : undefined;
+      return session && (shown ? recordShownNativeEditorCommand : recordCommittedNativeEditorCommand)(scope, key, step) ? scope : undefined;
     }) : undefined;
     return () => {
       document.removeEventListener("pointerdown", pointed, true);

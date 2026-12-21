@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePreviewDialog } from "@/components/ImagePreviewDialog";
@@ -33,11 +34,12 @@ export function BlockImagePreview({ adapter, block, opener, url, onClose }: {
   const own = useMediaBlockUrl(shown);
   const src = own.url || (shown.id === block.id ? url : "");
   const fileActions = useBlockFileActions(shown, adapter.session);
-  const name = String(shown.content.name ?? shown.content.fileName ?? "image");
+  const name = shownFileName(String(shown.content.name ?? shown.content.fileName ?? "")) || "image";
   const alt = String(shown.content.altText ?? shown.content.alt ?? "");
   return <>
     <ImagePreviewDialog
       src={src}
+      credit={own.address}
       alt={alt || name}
       label={t("blockItem:image.preview")}
       closeLabel={t("blockItem:image.closePreview")}

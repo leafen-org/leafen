@@ -1,28 +1,45 @@
 // The activity dashboard's charts, as the original's: a week's numbers as
-// bars over a scale of whole numbers with a line at each, the days under them;
-// and over the viewers' bars a thin line of the same week whose two handles
-// narrow the days the bars show, a day at a time.
+// bars over a scale of whole numbers with a line at each mark, the days under
+// them; and over the viewers' bars a thin line of the same week whose two
+// handles narrow the days the bars show, a day at a time.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { language, t, type MessageKey } from "../i18n";
 
 export type Day = { date: Date; values: number[] };
 
-/** The scale's top: three at least, else the largest day, as the original's. */
-export const topOf = (days: Day[]) => Math.max(3, ...days.map(({ values }) => values.reduce((sum, value) => sum + value, 0)));
+/** The most steps the scale takes, so its numbers, 11 high, stand apart on the chart's 180. */
+const STEPS = 8;
+
+/**
+ * The scale: a mark at each whole number up to the largest day, three at least, as the original's — and past
+ * eight, a mark at each 2, 5, 10, 20, 50… so that no more than eight steps reach over it, however many there were.
+ */
+export function scaleOf(days: Day[]): { top: number; step: number } {
+  const most = Math.max(3, ...days.map(({ values }) => values.reduce((sum, value) => sum + value, 0)));
+  let [at, step] = [0, 1];
+  while (Math.ceil(most / step) > STEPS) step = [1, 2, 5][++at % 3] * 10 ** Math.floor(at / 3);
+  return { top: Math.ceil(most / step) * step, step };
+}
+
+/** The scale's top, which the bars and the thin line reach. */
+export const topOf = (days: Day[]) => scaleOf(days).top;
 
 const short = (date: Date) => date.toLocaleDateString(language(), { month: "short", day: "numeric" });
 
 /** Numbers by the day, a bar each over lines at whole numbers, the scale at the start. */
 export function Bars({ title, days, parts, children }: { title: string; days: Day[]; parts: MessageKey[]; children?: ReactNode }) {
-  const top = topOf(days);
-  const marks = Array.from({ length: top + 1 }, (_, at) => top - at);
+  const { top, step } = scaleOf(days);
+  const marks = Array.from({ length: top / step + 1 }, (_, at) => top - at * step);
+  // The numbers' column as wide as the longest of them needs, 21 for a short one.
+  const said = (mark: number) => mark.toLocaleString(language());
+  const scaleWide = Math.max(21, 7 + said(top).length * 6);
   return (
     <>
       <p className="dashboard-chart-title">{title}</p>
       {parts.length > 1 && <p className="dashboard-legend">{parts.map((name, at) => <span key={name} className={`dashboard-part-${at}`}>{t(name)}</span>)}</p>}
       <div className="dashboard-chart" role="img" aria-label={`${title}: ${days.map(({ date, values }) => `${short(date)} ${values.join("+")}`).join(", ")}`}>
-        <span className="dashboard-scale" aria-hidden>
-          {marks.map((mark) => <span key={mark} style={{ insetBlockStart: `${((top - mark) / top) * 100}%` }}>{mark}</span>)}
+        <span className="dashboard-scale" style={{ inlineSize: scaleWide }} aria-hidden>
+          {marks.map((mark) => <span key={mark} style={{ insetBlockStart: `${((top - mark) / top) * 100}%` }}>{said(mark)}</span>)}
         </span>
         <span className="dashboard-plot">
           {marks.map((mark) => <span key={mark} className="dashboard-rule" style={{ insetBlockStart: `${((top - mark) / top) * 100}%` }} />)}
@@ -33,7 +50,7 @@ export function Bars({ title, days, parts, children }: { title: string; days: Da
           ))}
         </span>
       </div>
-      <p className="dashboard-days" aria-hidden>{days.map(({ date }) => <span key={date.getTime()}>{short(date)}</span>)}</p>
+      <p className="dashboard-days" style={{ marginInlineStart: scaleWide }} aria-hidden>{days.map(({ date }) => <span key={date.getTime()}>{short(date)}</span>)}</p>
       {children}
     </>
   );

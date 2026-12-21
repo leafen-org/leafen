@@ -189,6 +189,6 @@ function PostImage({ fileId, url }: { fileId: string; url: string }) {
   const file = useWorkspaceFile(address || undefined, ["data:image/"], { width: filePreviewWidth(600) });
   const src = file.url;
   const failure = useImageLoadFailure(src, file.failedStatus);
-  if (failure.failed) return <ImageLoadFailure url={src} refused={file.failedStatus} />;
+  if (failure.failed) return <ImageLoadFailure url={fileId ? src : url} refused={file.failedStatus} />;
   return src ? <CreditedPicture cover={url}><img className={feedStyles.image} src={src} alt="" loading="lazy" onError={failure.fail} /></CreditedPicture> : null;
 }

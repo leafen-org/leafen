@@ -136,7 +136,7 @@
       "trashedManager": "Ovaj je dodatak u smeću (trajno će biti izbrisan {{date}}). Možete ga vratiti u odjeljku Administracija poslužitelja → Aplikacije → Instalirano.",
       "revoked": "Katalog aplikacija opozvao je ovu verziju pa je dodatak zaustavljen. Zamolite administratora da ga ažurira na drugu verziju.",
       "platformRevoked": "Katalog aplikacija povukao je ovu verziju pa je aplikacija zaustavljena. Zatražite od administratora da ju ažurira na drugu verziju.",
-      "revokedManager": "Katalog aplikacija opozvao je ovu verziju pa je dodatak zaustavljen. Ažurirajte ga na drugu verziju u odjeljku Administracija poslužitelja → Aplikacije → Instalirano da biste ga ponovno koristili.",
+      "revokedManager": "Katalog aplikacija povukao je ovu verziju pa je dodatak prestao s radom. Ažuriraj ga na drugu verziju u Administracija poslužitelja → Aplikacije → Instalirano, a zatim ga uključi da bi ga ponovno mogao koristiti.",
       "notGranted": "Niste među osobama koje smiju koristiti ovaj dodatak. Pitajte administratora.",
       "platformNotGranted": "Niste među osobama koje smiju koristiti ovu aplikaciju. Obratite se administratoru.",
       "notGrantedManager": "Još niste među osobama koje smiju koristiti ovaj dodatak. Vlasnik organizacije ili IT administrator uključuje ga u odjeljku Postavke → Organizacija → Dodaci za stranice; za radne prostore izvan organizacije nalazi se u odjeljku Administracija poslužitelja → Aplikacije → Instalirano.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Ova aplikacija je isključena na stranicama ove organizacije. Vlasnik organizacije ili IT administrator može je ponovno uključiti u Postavke → Organizacija → Dodaci za stranice.",
       "openOrganizationApps": "Otvorite dodatke za stranice organizacije",
       "platformStoppedManager": "Ova aplikacija je zaustavljena. Možete je ponovno uključiti u odjeljku Administracija poslužitelja → Aplikacije → Instalirano.",
-      "platformRevokedManager": "Katalog aplikacija opozvao je ovu verziju pa je aplikacija zaustavljena. Instalirajte drugu verziju u odjeljku Administracija poslužitelja → Aplikacije da biste je ponovno koristili.",
+      "platformRevokedManager": "Katalog aplikacija povukao je ovu verziju pa je aplikacija prestala s radom. Instaliraj drugu verziju u Administracija poslužitelja → Aplikacije, zatim je uključi da bi je ponovno mogao koristiti.",
       "platformNotGrantedManager": "Još niste među osobama koje smiju koristiti ovu aplikaciju. Tko je smije koristiti postavlja se u odjeljku Administracija poslužitelja → Aplikacije → Instalirano."
     },
     "unreachableTitle": "Nije moguće otvoriti dodatak",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Natrag na {{name}}",
     "loading": "Otvaranje dodatka…",
     "serviceLoading": "Otvaranje uređivača…",
     "consent": "Najprije na vlastitom zaslonu dodatka prihvatite što smije raditi.",

@@ -1,5 +1,6 @@
 import { desktopFirstRun } from "./desktopFirstRun";
-import { serversKeptAtStart } from "./keptProfileList";
+import { serversKeptAtStart, serversUnknownAtStart } from "./keptProfileList";
+import { packagedCredentials } from "./packagedCredentials";
 import { listProfiles } from "./profileRegistry";
 import { openProfile } from "./profileSwitch";
 
@@ -22,12 +23,7 @@ const KEPT_WAIT_MS = 3_000;
  * opened one.
  */
 export async function openKeptAccountsOnFirstStart(): Promise<boolean> {
-  let waited = 0;
-  const kept = await Promise.race([
-    serversKeptAtStart(),
-    new Promise<string[]>((resolve) => { waited = window.setTimeout(() => resolve([]), KEPT_WAIT_MS); }),
-  ]);
-  window.clearTimeout(waited);
+  const kept = await readInTime(serversKeptAtStart());
   const opening = listProfiles().filter((profile) => kept.includes(profile.id)).at(-1);
   if (!opening) return false;
   const state = await desktopFirstRun.state().catch(() => null);
@@ -35,4 +31,43 @@ export async function openKeptAccountsOnFirstStart(): Promise<boolean> {
   await desktopFirstRun.connectedToServer().catch(() => undefined);
   openProfile(opening.id);
   return true;
+}
+
+/**
+ * A computer's app past its first screens, a server's terminal, that starts
+ * at them all the same: its window's storage lost what it wrote last. The
+ * engine writes it to the disk a while after (WebView2 tens of seconds), and
+ * the app ended at once — all of it, as the task manager ends a program —
+ * loses what it wrote since, a sign-in just made with it. The app's secret
+ * storage keeps that sign-in and its server at once: the window opens on the
+ * server its storage knew nothing of whose sign-in is kept there, the one
+ * added last, as if it had stayed. A person who left their servers for this
+ * computer's first screen keeps no sign-in there, and is asked as before;
+ * so is one whose computer's organization names the server. Says whether it
+ * opened one.
+ */
+export async function openSignInKeptBeyondWindow(): Promise<boolean> {
+  const unknown = await readInTime(serversUnknownAtStart());
+  if (!unknown.length) return false;
+  const state = await desktopFirstRun.state().catch(() => null);
+  if (!state || state.pending || state.ownServer || state.managed?.serverUrl || state.request) return false;
+  const credentials = await packagedCredentials();
+  if (!credentials) return false;
+  for (const profile of listProfiles().filter((known) => unknown.includes(known.id)).reverse()) {
+    if (!await credentials.load(profile.id).catch(() => "")) continue;
+    openProfile(profile.id);
+    return true;
+  }
+  return false;
+}
+
+// What the secret storage answers, or nothing once it took longer than a start waits.
+async function readInTime(read: Promise<string[]>): Promise<string[]> {
+  let waited = 0;
+  const servers = await Promise.race([
+    read,
+    new Promise<string[]>((resolve) => { waited = window.setTimeout(() => resolve([]), KEPT_WAIT_MS); }),
+  ]);
+  window.clearTimeout(waited);
+  return servers;
 }

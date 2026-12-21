@@ -61,6 +61,8 @@ var (
 	webModule []byte
 	//go:embed quickjs/url.js
 	urlModule []byte
+	//go:embed quickjs/console.js
+	consoleModule []byte
 )
 
 // own begins the names of the engine's own modules, which a job's may not take.

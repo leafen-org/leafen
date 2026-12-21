@@ -131,9 +131,14 @@ type Opening struct {
 	AllowFileDiscovery bool `json:"allowFileDiscovery,omitempty"`
 }
 
+// GroupMost is how many tools a group holds at most, as many as a group of
+// leafen_operations' own holds operations: a group's answer is read whole
+// when an agent opens it.
+const GroupMost = 40
+
 // Group is a group of a service's tools on the server's map of what it does
 // (leafen_operations), which an agent reads to choose from: a service gives
-// as many as its tools need, each holding forty at most.
+// as many as its tools need, each holding GroupMost at most.
 type Group struct {
 	// Name names the group on the map: the service's name ("drive"), or it,
 	// a dash and lowercase words joined by dashes ("drive-sharing"); each
@@ -142,7 +147,7 @@ type Group struct {
 	// About is the line it is listed with, in English: what a person sets
 	// out to do with its tools, 240 characters at most.
 	About string
-	// Tools are its tools, forty at most.
+	// Tools are its tools, GroupMost at most.
 	Tools []Tool
 	// Offers, when set, are what its tools work in for a connection's
 	// person (their account's id) now: the apps installed for them, say. A

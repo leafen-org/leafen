@@ -4,9 +4,10 @@
 // (docs/release-lists.md "The desktop update list"): the macOS app bundle
 // zipped, or the Windows program folder zipped — both `app-zip`, which the
 // desktop update list names and the apps fetch to update themselves (the
-// Microsoft Store's app is the store's to update). Linux
-// has no desktop app: Leafen runs there as the server alone, in Docker
-// (scripts/publish-image.sh). `--store` builds the edition for an app
+// Microsoft Store's app is the store's to update) — or the Linux app's `.deb`
+// and AppImage (scripts/package-desktop-linux.mjs), which the list doesn't
+// name: the Linux app only says a newer version is out. On a computer that
+// isn't Linux those are built in Docker. `--store` builds the edition for an app
 // store's sandbox, which carries no app platform on its own server
 // (desktop/store_appstore.go, leafen_noapps).
 // It needs the web builds first: the documents' (npm --prefix web run build)
@@ -65,6 +66,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeDiskImage } from './dmg-layout.mjs'
 import { macInfoPlist } from './mac-info-plist.mjs'
+import { linuxBuildEnvironment, linuxPackages, linuxPackagesInDocker } from './package-desktop-linux.mjs'
 import { writeSystemAskStrings } from './system-ask-words.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -86,10 +88,12 @@ const check = args.includes('--check')
 const releaseCommit = option('--commit', '')
 const appId = 'org.leafen.app'
 
-if (goos === 'linux') fail('Linux has no desktop app: Leafen runs there as the server alone, in Docker (scripts/publish-image.sh)')
-if (!['darwin', 'windows'].includes(goos) || !['arm64', 'amd64'].includes(goarch)) fail(`unknown target ${target}`)
+if (!['darwin', 'windows', 'linux'].includes(goos) || !['arm64', 'amd64'].includes(goarch)) fail(`unknown target ${target}`)
 if (goos === 'darwin' && process.platform !== 'darwin' && !check) fail('a macOS build needs macOS (with Xcode 26 or later, whose actool makes the icon)')
-if (!check && !existsSync(join(product, 'web', 'dist', 'index.html'))) fail('build the web first: npm --prefix web run build')
+// The window's row of tabs is a page of its own (window-tabs.html), a second
+// bundle that `npm run build` makes and a bare `vite build` doesn't: without
+// it the row would draw the start screen and open nothing.
+if (!check && !['index.html', 'window-tabs.html'].every((page) => existsSync(join(product, 'web', 'dist', page)))) fail('build the web first: npm --prefix web run build')
 // The app's own server serves every service's screens too, each its own web
 // build, which the program embeds: one missing would say so in its place. A
 // release refuses to go without them; a development package only says so.
@@ -99,6 +103,7 @@ for (const screens of ['messenger-web', 'drive-web', 'office-web', 'platform-web
   if (development) console.error(`package-desktop: ${missing} (this development package's ${screens.replace(/-web$/u, '')} pages say their build isn't there)`)
   else fail(missing)
 }
+if (goos === 'linux' && store) fail('--store builds for an app store: the Mac or the Windows app')
 if (msix && (goos !== 'windows' || store)) fail('--msix packages the Windows app: --target windows-amd64 or windows-arm64, without --store')
 if (development && !/-.*dev/iu.test(version)) fail(`a development package's version names "dev" (${baseVersion}-dev.1), not ${version}: it would refuse to start`)
 
@@ -139,6 +144,15 @@ function run(command, commandArgs, options = {}) {
   return result
 }
 
+// attempt runs a part of another script and says what it couldn't do.
+function attempt(does) {
+  try {
+    return does()
+  } catch (error) {
+    return fail(error.message)
+  }
+}
+
 function sizeOf(path) {
   const info = statSync(path)
   if (!info.isDirectory()) return info.size
@@ -146,7 +160,10 @@ function sizeOf(path) {
 }
 
 // Checked before anything is built or written; a check names no commit.
-const stampArguments = check ? [] : stampedCommit()
+const stampArguments = check || args.includes('--stamped') ? [] : stampedCommit()
+// On another computer the Linux packages are built in Docker, from this
+// checkout, stamped here where its Git history is (--stamped).
+const inDocker = goos === 'linux' && process.platform !== 'linux' && !check
 const megabytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`
 const work = join(tmpdir(), `leafen-desktop-${process.pid}`)
 rmSync(work, { recursive: true, force: true })
@@ -171,7 +188,12 @@ const macTarget = goos === 'darwin' ? {
   CGO_LDFLAGS: `${process.env.CGO_LDFLAGS ?? ''} -mmacosx-version-min=${macMinimum}`.trim(),
 } : {}
 // The server inside says what build it is and what changed since the one before (internal/app/server_build.go).
-if (!check) run(process.execPath, [join(product, 'scripts', 'stamp-build.mjs'), ...stampArguments])
+if (!check && !args.includes('--stamped')) run(process.execPath, [join(product, 'scripts', 'stamp-build.mjs'), ...stampArguments])
+if (inDocker) {
+  rmSync(work, { recursive: true, force: true })
+  attempt(() => linuxPackagesInDocker(product, goarch, out, ['--target', target, '--version', version, ...(development ? ['--development'] : [])]))
+  process.exit(0)
+}
 // A Windows program says its version in its version resource — its file's
 // properties, the task manager — so the release's version goes into the
 // resource Go links (desktop/rsrc_windows_*.syso, made by go-winres from
@@ -191,7 +213,7 @@ try {
   } else {
     run('go', ['build', '-trimpath', '-buildvcs=false', ...(tags.length ? ['-tags', tags.join(',')] : []), '-ldflags', ldflags.join(' '), '-o', program, '.'], {
       cwd: join(product, 'desktop'),
-      env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: goos === 'windows' ? '0' : '1', ...macTarget },
+      env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: goos === 'windows' ? '0' : '1', ...macTarget, ...(goos === 'linux' ? attempt(() => linuxBuildEnvironment(goarch)) : {}) },
     })
   }
 } finally {
@@ -220,7 +242,7 @@ let artifact = ''
 let kind = ''
 // Files beside the update list's one, as [kind, file]: the macOS disk image,
 // the Microsoft Store's package.
-const extra = []
+let extra = []
 if (goos === 'darwin') {
   const app = join(work, 'Leafen.app')
   mkdirSync(join(app, 'Contents', 'MacOS'), { recursive: true })
@@ -260,6 +282,8 @@ if (goos === 'darwin') {
       extra.push(['dmg', image])
     }
   }
+} else if (goos === 'linux') {
+  [[kind, artifact], ...extra] = attempt(() => linuxPackages({ product, program, notices, version, goarch, name, work, out, check }))
 } else {
   const folder = join(work, 'Leafen')
   mkdirSync(folder, { recursive: true })

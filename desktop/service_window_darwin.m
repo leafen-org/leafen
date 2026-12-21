@@ -17,7 +17,7 @@
 // never take the keys from the page: a press leaves the caret where it was.
 
 extern void leafenServiceBarPressed(int button);
-extern WKWebView *leafenFindWebView(NSView *view);
+extern WKWebView *leafenShownPageOf(NSWindow *window);
 
 // WebKit's own calls for text being composed (NSTextInputClient's, which the
 // web view answers).
@@ -25,14 +25,6 @@ extern WKWebView *leafenFindWebView(NSView *view);
 - (BOOL)hasMarkedText;
 - (void)unmarkText;
 @end
-
-static WKWebView *leafenBarPageOf(NSWindow *window) {
-	if ([window respondsToSelector:NSSelectorFromString(@"webView")]) {
-		id view = [window valueForKey:@"webView"];
-		if ([view isKindOfClass:[WKWebView class]]) return view;
-	}
-	return leafenFindWebView(window.contentView);
-}
 
 @interface LeafenServiceBar : NSObject
 @property(nonatomic, weak) NSWindow *window;
@@ -107,7 +99,7 @@ static NSImage *leafenSwitchServiceImage(void) {
 - (void)pressed:(NSButton *)button {
 	// Text still being composed (Korean, say) is the page's before it goes
 	// anywhere: the input method lets it go as it stands.
-	WKWebView *page = leafenBarPageOf(self.window);
+	WKWebView *page = leafenShownPageOf(self.window);
 	if ([page respondsToSelector:@selector(hasMarkedText)] && [page hasMarkedText]) {
 		[page unmarkText];
 		[page.inputContext discardMarkedText];
@@ -260,12 +252,17 @@ void leafenWindowTheme(void *native, bool dark) {
 
 // ---- The page's zoom ----
 
+double leafenPageZoomOf(void *native) { return leafenShownPageOf((__bridge NSWindow *)native).pageZoom; }
+
 void leafenPageZoom(void *native, double zoom) {
-	WKWebView *page = leafenBarPageOf((__bridge NSWindow *)native);
+	WKWebView *page = leafenShownPageOf((__bridge NSWindow *)native);
 	if (!page) return;
 	if (page.magnification != 1) page.magnification = 1;
 	page.pageZoom = zoom;
 }
+
+// leafenReloadPast loads the shown page again past what is kept.
+void leafenReloadPast(void *native) { [leafenShownPageOf((__bridge NSWindow *)native) reloadFromOrigin]; }
 
 // ---- An editing command for a window's page ----
 
@@ -273,7 +270,7 @@ void leafenPageZoom(void *native, double zoom) {
 // window, to what has the focus in the app (app_menu_page_darwin.go).
 void leafenEditInFront(void *native, const char *command) {
 	SEL action = NSSelectorFromString([NSString stringWithUTF8String:command]);
-	id page = native ? leafenBarPageOf((__bridge NSWindow *)native) : nil;
+	id page = native ? leafenShownPageOf((__bridge NSWindow *)native) : nil;
 	if (native && ![page respondsToSelector:action]) return;
 	[NSApp sendAction:action to:page from:nil];
 }

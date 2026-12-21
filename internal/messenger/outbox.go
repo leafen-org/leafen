@@ -46,6 +46,23 @@ func (box *outbox) put(target string, job any) {
 	box.keep(context.Background())
 }
 
+// putSealed is put for what carries a secret, which waits sealed.
+func (box *outbox) putSealed(data *store.Store, target string, job any) {
+	raw, err := json.Marshal(job)
+	if err != nil {
+		return
+	}
+	sealed, err := data.Seal(string(raw))
+	if err != nil {
+		guard.Failed("outbox", err)
+		return
+	}
+	box.mu.Lock()
+	box.waiting = append(box.waiting, store.Outgoing{Target: target, Sealed: sealed})
+	box.mu.Unlock()
+	box.keep(context.Background())
+}
+
 // left is how many wait in memory, not yet written down.
 func (box *outbox) left() int {
 	box.mu.Lock()

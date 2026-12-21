@@ -20,6 +20,8 @@
     "moveToApplications": "Leafen {{version}} on julkaistu. Levykuvasta tai latauspaikastaan avattu Leafen ei voi päivittää itseään: siirrä se Ohjelmat-kansioon ja avaa se uudelleen.",
     "insideZip": "Leafen {{version}} on julkaistu. Zip-tiedoston sisältä avattu Leafen ei voi päivittää itseään: pura zip-tiedosto ja avaa Leafen sitten puretusta kansiosta.",
     "folderLocked": "Leafen {{version}} on julkaistu. Tämä käyttäjä ei voi vaihtaa kansiota, jossa Leafen on, joten lataa uusi versio ja korvaa sillä nykyinen Leafen.",
+    "byHand": "Leafen {{version}} on julkaistu. Hae se lataussivulta ja asenna se.",
+    "byHandSecurity": "Tietoturvapäivitys Leafen {{version}} on julkaistu. Hae se lataussivulta ja asenna se.",
     "update": "Päivitä",
     "serverNewer": "Tämä palvelin käyttää Leafen-versiota {{version}}. Päivitä sovellus, niin saat sen uudet ominaisuudet ja linkit käyttöösi.",
     "serverNewerHere": "Tämä palvelin käyttää Leafen-versiota {{version}}, joka on tätä sovellusta uudempi. Sovelluksen päivittäminen saattaa avata tämän osoitteen.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} on toinen Leafen-palvelin. Syötä tämän palvelimen uusi osoite.",
         "unproven": "{{host}} ei osoittanut olevansa tämä palvelin, joten tämä välilehti ei lähettänyt sinne mitään. Tarkista osoite ylläpitäjän kanssa.",
         "locked": "Tällä laitteella tunnuslauseellasi lukitut muutokset eivät voi siirtyä kohteeseen {{host}}. Avaa ne ensin, jos haluat ne mukaan, tai paina uudelleen ja jatka ilman niitä.",
-        "services": "Tässä selaimessa offline-tilassa muokatut tiedostot eivät ole vielä palvelimella. Ne jäävät tähän osoitteeseen eivätkä voi siirtyä kohteeseen {{host}}. Paina uudelleen ja jatka ilman niitä.",
+        "services": "Jotain, mitä tässä selaimessa on jäänyt Messengeriin, Driveen tai Officeen, ei ole vielä palvelimella. Se jää tähän osoitteeseen eikä pääse mukaan kohteeseen {{host}}. Jatka ilman sitä painamalla uudelleen.",
+        "servicesUnknown": "Tämän selaimen tallennustila ei vastannut, joten ei voitu tarkistaa, onko viestisovellukseen, Driveen tai Officeen tänne jäänyttä sisältöä, jota ei vielä ole palvelimella. Sellainen jää tähän osoitteeseen eikä voi tulla mukaan kohteeseen {{host}}. Paina uudelleen, niin jatkat ilman sitä.",
         "unsent": "Osa tämän välilehden muutoksista ei ole vielä saavuttanut kohdetta {{host}}. Yritä uudelleen; siihen asti ne pysyvät tässä välilehdessä.",
         "failed": "Tämän sivun avaaminen kohteessa {{host}} epäonnistui. Yritä uudelleen."
       }

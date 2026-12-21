@@ -24,6 +24,7 @@
   "shortcutModifierMac": "단축키에는 Option, Control, Command 중 하나가 들어가야 합니다.",
   "shortcutModifierWindows": "단축키에는 Control이나 Alt가 들어가야 합니다.",
   "shortcutTaken": "{{shortcut}} 단축키는 이미 쓰이고 있습니다.",
+  "shortcutRefusedLinux": "{{shortcut}} 단축키를 쓸 수 없습니다. 다른 앱이 쓰고 있거나 이 데스크톱이 앱에 내주지 않은 단축키입니다. 다른 단축키를 정하거나, 트레이의 리펜 아이콘으로 검색을 여세요.",
   "failed": "설정을 바꾸지 못했습니다. 다시 해 보세요.",
   "finishSkipped": "설치 때 건너뛴 것 마저 하기",
   "finishSkippedSection": "설치",

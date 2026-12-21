@@ -6,8 +6,9 @@ import (
 )
 
 // TestComments says things of a list's item in a thread: whoever opens the
-// list reads and answers them, its owner and those named hear of it, and
-// each changes and deletes their own.
+// list reads and answers them, those who wrote in it and those named hear of
+// it (the list's owner too only once they write in it, as an item's "알림
+// 받기" begins at none), and each changes and deletes their own.
 func TestComments(t *testing.T) {
 	routes, _, ids := listServer(t)
 	const admin, member, third = "admin00000000001", "member0000000002", "third00000000003"
@@ -24,9 +25,8 @@ func TestComments(t *testing.T) {
 	activity := func(who string) []any {
 		return ok(t, call(t, routes, who, "activity.feed", nil), "activity")["items"].([]any)
 	}
-	heard := activity(admin)
-	if len(heard) == 0 || heard[0].(map[string]any)["item"].(map[string]any)["file_comment"].(map[string]any)["text"] != "Is this ours?" {
-		t.Fatalf("the owner's activity: %v", heard)
+	if heard := activity(admin); len(heard) != 0 {
+		t.Fatalf("the owner, who never wrote on the item: %v", heard)
 	}
 	reply := ok(t, add(admin, map[string]string{"text": "Yes <@" + ids[third] + ">", "thread": first["id"].(string)}), "reply")["comment"].(map[string]any)
 	if reply["anchor"] != "Rec1" || reply["thread"] != first["id"] {

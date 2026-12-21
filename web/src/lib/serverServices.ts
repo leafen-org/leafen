@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { fetchRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigService";
+import { fetchRuntimeConfig, keptRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigService";
+import { serverOrigin } from "./serverOrigin";
 
 // The services beside the documents that answer on this server now, as its
 // runtime settings name them ("drive", "office", "messenger"): what leads to
@@ -50,17 +51,29 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+// What the active server last said here of its services, which the start screen's first picture is drawn with: its
+// places stand where they will be rather than come one after another. Nothing else goes by it.
+let lastSaid: { from: string; services: readonly string[] | null; off: readonly string[] } | null = null;
+function lastHere() {
+  const from = serverOrigin();
+  if (lastSaid?.from !== from) {
+    const kept = keptRuntimeConfig();
+    lastSaid = { from, services: kept?.services ?? null, off: kept?.servicesOff ?? [] };
+  }
+  return lastSaid;
+}
+
 /** Whether the service of this name answers on the server now. */
 export function useServiceAnswers(name: string): boolean {
   return useSyncExternalStore(subscribe, () => current().includes(name), () => false);
 }
 
-/** Whether the server's administrators turned the service of this name off for everyone. */
+/** Whether the server's administrators turned the service of this name off for everyone, as the start screen draws it (useKnownServices). */
 export function useServiceTurnedOff(name: string): boolean {
   return useSyncExternalStore(subscribe, () => {
     // Read with the list, from settings already answered too (current).
     current();
-    return turnedOff.includes(name);
+    return (known ? turnedOff : lastHere().off).includes(name);
   }, () => false);
 }
 
@@ -76,10 +89,14 @@ export function useAnsweringServices(): readonly string[] {
   return useSyncExternalStore(subscribe, current, () => none);
 }
 
-/** The same, or null while the server's list hasn't been read yet — for what would say something wrong meanwhile. */
+/**
+ * The same for the start screen's places: till the server's list has been
+ * read, those it last said here, and null where nothing is known of it, which
+ * would have the screen say something wrong meanwhile.
+ */
 export function useKnownServices(): readonly string[] | null {
   return useSyncExternalStore(subscribe, () => {
     const services = current();
-    return known ? services : null;
+    return known ? services : lastHere().services;
   }, () => null);
 }

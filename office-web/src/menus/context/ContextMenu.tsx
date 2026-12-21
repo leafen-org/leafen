@@ -89,7 +89,7 @@ export function useContextMenu({ control, kind, here, page, onDo, again }: {
   }, [open]);
   if (!open) return null;
   return (
-    <div ref={box} className="context-menu" onContextMenu={(event) => event.preventDefault()}>
+    <div ref={box} className={`context-menu ${kind ?? ""}`} onContextMenu={(event) => event.preventDefault()}>
       <Lines key={`${open.x},${open.y}`} lines={open.lines} here={here} page={page} at={{ left: open.x, top: open.y }} label={t("context.menu")} pictures={open.tab ? undefined : pictures} quiet
         onClose={() => setOpen(null)} onDo={(act) => (setOpen(null), onDo(act))} />
     </div>

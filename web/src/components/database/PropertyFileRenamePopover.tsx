@@ -1,3 +1,4 @@
+import { fileNameInLine } from "../../../../shared-web/src/fileNames";
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -32,18 +33,18 @@ export function PropertyFileRenamePopover({ file, anchor, draft, onDraft, onComm
   // A touch screen's strip takes the keys at once, its keyboard rising under it.
   useLayoutEffect(() => { if (touch) field.current?.focus({ preventScroll: true }); }, [touch]);
   const input = (
-    <input ref={field} className={styles.renameField} aria-label={t("propertyCell:renameFile", { name: file.name })} value={draft}
+    <input ref={field} className={styles.renameField} aria-label={t("propertyCell:renameFile", { name: fileNameInLine(file.name) })} value={draft}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => onDraft(event.target.value)}
       onKeyDown={(event) => { if (!imeComposing(event) && fieldEnter(event)) onCommit(); }} />
   );
   if (touch) return (
-    <PhoneSheetMenu label={t("propertyCell:renameFile", { name: file.name })} onClose={onCommit}>
+    <PhoneSheetMenu label={t("propertyCell:renameFile", { name: fileNameInLine(file.name) })} onClose={onCommit}>
       <div className={styles.renameStripField}>{input}</div>
     </PhoneSheetMenu>
   );
   return createPortal(
-    <div ref={ref} className={styles.rename} style={placed} role="dialog" aria-label={t("propertyCell:renameFile", { name: file.name })}>
+    <div ref={ref} className={styles.rename} style={placed} role="dialog" aria-label={t("propertyCell:renameFile", { name: fileNameInLine(file.name) })}>
       {input}
     </div>,
     document.body,

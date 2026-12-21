@@ -107,7 +107,7 @@ func registerMCPWorkspaceMoveTool(server *mcp.Server, app core.App) {
 		in.mu.Lock()
 		slot := in.current(workspace.WorkspaceID)
 		in.mu.Unlock()
-		output.Receiving = in.project(app, workspace.WorkspaceID, slot)
+		output.Receiving = in.project(app, workspace.PrincipalID, workspace.WorkspaceID, slot)
 		output.Receiving.Code = ""
 		if listing.List != "" {
 			output.Instructions = window.said() + " " + output.Instructions

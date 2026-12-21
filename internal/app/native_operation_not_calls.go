@@ -57,15 +57,15 @@ func init() {
 		"GET /notion-migration-formats/reading":    formats,
 		"GET /notion-migration-formats/progress":   formats,
 		"GET POST /notification-email/unsubscribe": unsubscribe,
-		"GET /mcp-services/oauth/callback": "where an external service's login sends the person's browser back; " +
+		"GET POST /mcp-services/oauth/callback": "where an external service's login sends the person's browser back; " +
 			"POST /mcp-services/{serviceId}/sign-in starts one and answers the authorizeUrl they open",
-		"GET /apps/oauth/callback": "where an app's login provider sends the person's browser back; the app starts one " +
+		"GET POST /apps/oauth/callback": "where an app's login provider sends the person's browser back; the app starts one " +
 			"with its own token",
-		"GET /auth/providers/{provider}/start":    personSignIn,
-		"GET /auth/providers/{provider}/callback": personSignIn,
-		"GET /auth/saml/{providerId}/start":       personSignIn,
-		"POST /auth/saml/acs":                     personSignIn,
-		"GET /provider-frame":                     "the page Leafen's Mac and iPhone apps frame a video player in",
+		"GET /auth/providers/{provider}/start":         personSignIn,
+		"GET POST /auth/providers/{provider}/callback": personSignIn,
+		"GET /auth/saml/{providerId}/start":            personSignIn,
+		"POST /auth/saml/acs":                          personSignIn,
+		"GET /provider-frame":                          "the page Leafen's Mac and iPhone apps frame a video player in",
 		// What another program sends with a credential of its own.
 		"GET /workspace-move/in/{id}/accounts":             workspaceMove,
 		"GET /workspace-move/in/{id}/status":               workspaceMove,

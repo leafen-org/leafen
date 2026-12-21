@@ -672,6 +672,8 @@
     "currentPasswordNext": "Ak ste ho zabudli, odhláste sa a obnovte ho na prihlasovacej stránke.",
     "code": "Kód je nesprávny alebo už bol použitý.",
     "codeNext": "Zadajte kód, ktorý teraz zobrazuje vaša overovacia aplikácia.",
+    "twoStepUnreadable": "Tento server teraz nemôže overiť kódy dvojstupňového overenia: jeho kľúč nastavení chýba alebo nie je ten, ktorým boli uložené.",
+    "twoStepUnreadableNext": "Prihláste sa pomocou obnovovacieho kódu alebo informujte správcu servera — príkaz leafen lost-settings-key na serveri povie, čo treba robiť.",
     "recoveryCode": "Obnovovací kód je nesprávny alebo už bol použitý.",
     "recoveryCodeNext": "Zadajte obnovovací kód, ktorý ste ešte nepoužili.",
     "accountDeactivated": "Tento účet deaktivoval správca servera.",
@@ -975,6 +977,8 @@
     "useAnotherOptionName": "Použite iný názov alebo vyberte už existujúcu možnosť.",
     "optionsInUseLeftOut": "Táto zmena vynecháva možnosti, ktoré stránky používajú.",
     "keepOptionsOrDeleteOneByOne": "Ponechajte tieto možnosti alebo ich odstraňujte po jednej z ponuky každej možnosti.",
-    "optionsRefusedUntilKeptOrDeleted": "Opätovný pokus bez zmeny je odmietnutý z rovnakého dôvodu."
+    "optionsRefusedUntilKeptOrDeleted": "Opätovný pokus bez zmeny je odmietnutý z rovnakého dôvodu.",
+    "providerEmailUnverified": "Poskytovateľ prihlásenia neuvádza, že táto e-mailová adresa je overená.",
+    "providerEmailUnverifiedNext": "Požiadajte správcu, aby poskytovateľ posielal túto adresu ako overenú alebo aby vás pridal cez firemný adresár."
   }
 }

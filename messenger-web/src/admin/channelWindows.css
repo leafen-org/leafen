@@ -1,0 +1,100 @@
+/* The admin pages' channel list as Slack's: a channel's name opens it, each
+   field keeps to one line, the table scrolled sideways; and the windows of
+   a channel's ⋯. Colors only by the palette's names (palettes.css). */
+.m-admin-channel-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-admin-channel-name:hover {
+  text-decoration: underline;
+}
+.m-admin-table:has(.m-admin-channel-name) td {
+  white-space: nowrap;
+}
+.m-admin-window-help {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+/* A window of people to tick: wider, its table in a scrolling box. */
+.m-modal.m-admin-people-window {
+  width: min(794px, calc(100% - 96px));
+}
+.m-admin-people {
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  margin-inline: -28px;
+}
+.m-admin-people-band {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 28px;
+  background: var(--m-hover-faint);
+}
+.m-admin-people-band > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+.m-admin-people-band > input {
+  width: 200px;
+  height: 28px;
+  margin-inline-start: auto;
+  padding: 0 8px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 6px;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+}
+.m-admin-people-ticked {
+  padding: 2px 8px 2px 2px;
+  border-radius: 6px;
+  background: var(--m-link-soft);
+}
+.m-admin-people table {
+  width: calc(100% - 56px);
+  margin-inline: 28px;
+  border-collapse: collapse;
+}
+.m-admin-people :is(th, td) {
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--m-line);
+  text-align: start;
+}
+.m-admin-people :is(th, td):first-child {
+  width: 24px;
+}
+.m-admin-people th {
+  font-size: 13px;
+}
+.m-admin-people .m-admin-gone > td {
+  color: var(--m-text-dim);
+}
+/* A channel's new name: "#", the field, what is left of 80. */
+.m-admin-rename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+}
+.m-admin-rename:focus-within {
+  border-color: var(--m-link);
+}
+.m-admin-rename > input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: inherit;
+}

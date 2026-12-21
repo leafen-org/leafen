@@ -118,8 +118,7 @@ func checkLastDefaultTeamspaceGoes(app core.App, authority teamspaceAuthority, t
 					WHERE [[member]].[[teamspace_id]]=[[other]].[[id]] AND [[member]].[[deleted_at]]=0
 						AND ([[member]].[[principal_type]]='user' AND [[member]].[[principal_id]]={:actorId}
 							OR [[member]].[[principal_type]]='group' AND [[member]].[[principal_id]] IN (
-								SELECT [[group_id]] FROM {{leafen_workspace_permission_group_members}}
-								WHERE [[user_id]]={:actorId})))) AS [[others]]
+								` + workspaceGroupsOfSQL("{:workspaceId}", "{:actorId}") + `)))) AS [[others]]
 	`).Bind(dbx.Params{
 		"workspaceId": authority.Workspace.WorkspaceID, "teamspaceId": teamspaceID,
 		"actorId": authority.Workspace.PrincipalID,

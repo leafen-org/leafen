@@ -62,7 +62,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
   // Begun inside a place or a folder, the search looks there until told to look everywhere.
   const [scope, setScope] = useState<Scope | null>(null);
   const [everywhere, setEverywhere] = useState(false);
-  const [scopeMenu, setScopeMenu] = useState<{ x: number; y: number } | null>(null);
+  const [scopeMenu, setScopeMenu] = useState<{ end: number; y: number } | null>(null);
   const [words, setWords] = useState("");
   const linked = searching ? /\/folders\/([\w-]+)/.exec(words)?.[1] : undefined;
   const [linkedFolder, setLinkedFolder] = useState<DriveFile | null>(null);
@@ -75,7 +75,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
       live = false;
     };
   }, [linked]);
-  // My Drive is among the suggestions, where its own last change puts it.
+  // My Drive comes first among the suggestions, as the original's, unless the items are there already.
   const [root, setRoot] = useState<DriveFile | null>(null);
   useEffect(() => {
     let live = true;
@@ -85,12 +85,13 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
     };
   }, [about.rootFolderId]);
 
-  // The shared drives are among them too, as the original's: each its top folder, where that top's last change puts it.
+  // The shared drives are among them too, as the original's: each its top folder, where that top's last change puts it —
+  // those of the drives' first page, so that opening the dialog reads as much in an organization of a thousand drives as of a few.
   const [driveTops, setDriveTops] = useState<DriveFile[]>([]);
   useEffect(() => {
     let live = true;
-    api.allDrives()
-      .then((all) => Promise.all(all.map((drive) => api.oneOf(drive.id).catch(() => null))))
+    api.drives()
+      .then((page) => Promise.all(page.drives.map((drive) => api.oneOf(drive.id).catch(() => null))))
       .then((tops) => live && setDriveTops(tops.filter((top): top is DriveFile => top !== null).map((top) => ({ ...top, driveId: top.id }))), () => undefined);
     return () => {
       live = false;
@@ -131,12 +132,13 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
   const listed = searching && linked ? (linkedFolder ? [linkedFolder] : []) : atComputers ? [] : within?.drives && items ? items.filter((item) => item.driveId) : items;
   const withRoot = (all: DriveFile[]) => {
     if (!suggesting) return all;
-    const tops = [...(root ? [root] : []), ...driveTops].filter((top) => !exclude.includes(top.id) && top.id !== current?.id && !hidden.includes(top.id));
-    return tops.reduce((list, top) => {
+    const offered = (top: DriveFile) => !exclude.includes(top.id) && top.id !== current?.id && !hidden.includes(top.id);
+    const rest = driveTops.filter(offered).reduce((list, top) => {
       const when = top.modifiedByMeTime ?? top.modifiedTime ?? "";
       const at = list.findIndex((folder) => (folder.modifiedByMeTime ?? "") < when);
       return at < 0 ? [...list, top] : [...list.slice(0, at), top, ...list.slice(at)];
     }, all);
+    return root && offered(root) ? [root, ...rest] : rest;
   };
   // In a folder walked into, the items moved and the files stay in the list but can't be picked.
   const folders = listed ? withRoot(listed.filter((folder) => (columns || !exclude.includes(folder.id)) && !(suggesting && (hidden.includes(folder.id) || folder.id === current?.id)))) : null;
@@ -192,7 +194,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
       setSearching(true);
       setPicked(null);
     }}>
-      <Icon name="search" size={20} />
+      <Icon name="search" size={24} />
     </button>
   );
   const cancel = () => (closeDialog(), cancelled && notify(cancelled));
@@ -230,7 +232,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
             // My Drive picked keeps the hint, and a shared drive's top says nothing.
             <span className="picker-path">
               {!picked || isRoot(picked) ? (
-                <><img src={serviceIconUrl("drive", 16)} srcSet={serviceIconSrcSet("drive", 16)} alt="" width={16} height={16} />{t("dialog.pickHint")}</>
+                <><img src={serviceIconUrl("drive", 16)} srcSet={serviceIconSrcSet("drive", 16)} alt="" />{t("dialog.pickHint")}</>
               ) : picked.id !== picked.driveId && way?.id === picked.id && way.steps.map((step, index) => (
                 <Fragment key={index}>
                   {index > 0 && <Icon name="right" size={28} />}
@@ -252,7 +254,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
         <div className="picker-current">
           {t("dialog.currentLocation")}
           <span className="chip-static picker-here">
-            {current.id === about.rootFolderId ? <Icon name="drive" size={16} /> : current.drive ? <Icon name="sharedDrive" size={16} /> : <KindIcon kind="folder" size={16} />}
+            {current.id === about.rootFolderId ? <Icon name="drive" size={18} /> : current.drive ? <Icon name="sharedDrive" size={18} /> : <KindIcon kind="folder" size={18} />}
             {current.id === about.rootFolderId ? t("nav.myDrive") : current.name}
           </span>
         </div>
@@ -270,7 +272,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
                 onClick={(event) => {
                   event.preventDefault();
                   const box = event.currentTarget.getBoundingClientRect();
-                  setScopeMenu({ x: box.right - 200, y: box.bottom + 4 });
+                  setScopeMenu({ end: box.right, y: box.bottom + 4 });
                 }}>
                 {everywhere ? t("place.everywhere") : t("dialog.searchScope", { where: scope.name })}
                 <span aria-hidden>▾</span>
@@ -400,7 +402,7 @@ export function FolderPicker({ title, current, action, exclude, onPick, ask, can
       </div>
       {scopeMenu && scope && (
         <Menu
-          x={scopeMenu.x} y={scopeMenu.y} onClose={() => setScopeMenu(null)} label={t("dialog.searchScopeMenu")}
+          end={scopeMenu.end} y={scopeMenu.y} onClose={() => setScopeMenu(null)} label={t("dialog.searchScopeMenu")}
           items={[
             { label: t("place.everywhere"), icon: <img src={serviceIconUrl("drive", 16)} srcSet={serviceIconSrcSet("drive", 16)} alt="" width={18} height={18} />, checked: everywhere, onSelect: () => setEverywhere(true) },
             { label: t("dialog.searchScope", { where: scope.name }), checked: !everywhere, onSelect: () => setEverywhere(false) },

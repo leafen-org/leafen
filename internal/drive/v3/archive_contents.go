@@ -24,7 +24,9 @@ import (
 // names, sizes and times of a ZIP's entries, read from its directory alone —
 // a ZIP of any size is not read through — or of a tar's, plain or gzipped,
 // which has no directory and is read from its start, so far. Nothing in it
-// is unpacked, kept or given out.
+// is unpacked, kept or given out; what the list holds is its entries' names,
+// at most as much of them as a ZIP's directory read for it is, whatever
+// the server's memory.
 
 const (
 	// archiveReadMost is how much of a ZIP is read to list it: its directory,
@@ -34,9 +36,15 @@ const (
 	// says it is incomplete.
 	archiveEntriesMost = 20_000
 	// tarReadMost and tarTimeMost are how far into a tar, unpacked, the list
-	// goes, and how long it takes over it.
+	// goes, and how long it takes over it: read through as it comes, none of
+	// it held but its entries' names.
 	tarReadMost = 512 << 20
 	tarTimeMost = 5 * time.Second
+	// tarNamesMost is how much of its entries' names a tar's list holds, as
+	// much as a ZIP's directory read; a list with more says it is
+	// incomplete. (A tar's name may be a megabyte long, and one of a few
+	// hundred of them, gzipped to a megabyte, held half a gigabyte.)
+	tarNamesMost = archiveReadMost
 )
 
 var errNotArchive = errors.New("not an archive the drive lists")
@@ -87,28 +95,28 @@ func (api *API) listArchive(response http.ResponseWriter, request *http.Request,
 		writeError(response, http.StatusServiceUnavailable, "backendError", "Backend Error")
 		return
 	}
-	list := make([]any, 0, len(entries))
+	list := make([]archiveEntryWire, 0, len(entries))
 	for _, entry := range entries {
-		written := map[string]any{"path": entry.path, "folder": entry.folder}
+		one := archiveEntryWire{Path: entry.path, Folder: entry.folder}
 		if !entry.folder && entry.size >= 0 {
-			written["size"] = strconv.FormatInt(entry.size, 10)
+			one.Size = strconv.FormatInt(entry.size, 10)
 		}
 		if !entry.modified.IsZero() && entry.modified.Year() > 1980 {
 			// A ZIP's plain time is its maker's clock, in no zone said: it is
 			// written without one, to be read as the reader's own clock.
 			if entry.zoned {
-				written["modifiedTime"] = entry.modified.UTC().Format(timeLayout)
+				one.ModifiedTime = entry.modified.UTC().Format(timeLayout)
 			} else {
-				written["modifiedTime"] = entry.modified.Format("2006-01-02T15:04:05")
+				one.ModifiedTime = entry.modified.Format("2006-01-02T15:04:05")
 			}
 		}
-		list = append(list, written)
+		list = append(list, one)
 	}
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
 		fields = "*"
 	}
-	writeFields(response, fields, map[string]any{"kind": "drive#archive", "entries": list, "incomplete": incomplete})
+	writeFields(response, fields, archiveContentsWire{Kind: "drive#archive", Entries: list, Incomplete: incomplete})
 }
 
 // readArchive lists an archive by what its bytes are, whatever its name says.
@@ -205,8 +213,9 @@ func readTar(ctx context.Context, source io.Reader) ([]archiveEntry, bool, error
 	limited := &io.LimitedReader{R: source, N: tarReadMost}
 	read := tar.NewReader(limited)
 	var entries []archiveEntry
+	names := 0
 	for {
-		if len(entries) == archiveEntriesMost || limited.N <= 0 || time.Now().After(until) || ctx.Err() != nil {
+		if len(entries) == archiveEntriesMost || limited.N <= 0 || names > tarNamesMost || time.Now().After(until) || ctx.Err() != nil {
 			return entries, true, ctx.Err()
 		}
 		entry, err := read.Next()
@@ -218,6 +227,9 @@ func readTar(ctx context.Context, source io.Reader) ([]archiveEntry, bool, error
 				return nil, false, errNotArchive
 			}
 			return entries, true, nil
+		}
+		if names += len(entry.Name); names > tarNamesMost {
+			continue
 		}
 		name, ok := archivePath(entry.Name, false)
 		if !ok {

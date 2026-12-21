@@ -23,11 +23,9 @@ type blockMoveDocument struct {
 	doc      *crdt.Doc
 	orders   *structuralOrderView
 	metadata *structuralMetadataView
-	// reachesPastPage tells the window took out, put in or placed again a
-	// block holding a database or another page's synced copies
-	// (graphBlockReachesPastPage): its change of the page says nothing of
-	// what it changed (block_move_graph_change.go).
-	reachesPastPage bool
+	// blocks are those the window took out, put in or placed again, which its
+	// change of the page names (block_move_graph_change.go).
+	blocks serverBlocksNoted
 }
 
 func newBlockMoveDocument(doc *crdt.Doc) *blockMoveDocument {
@@ -42,8 +40,12 @@ func (document *blockMoveDocument) detach(blockID, parentID string) error {
 	if err != nil {
 		return err
 	}
-	if err := document.noteReach(blockID); err != nil {
+	entry, exists, err := document.metadata.get(blockID)
+	if err != nil {
 		return err
+	}
+	if exists {
+		document.note(blockID, entry.Type)
 	}
 	if index < 0 {
 		return fmt.Errorf("block %s absent from parent %s order: %w", blockID, parentID, errBlockMoveConflict)
@@ -79,15 +81,22 @@ func (document *blockMoveDocument) attach(
 	})
 	entry.ParentID = parentID
 	document.metadata.set(blockID, entry)
-	document.reachesPastPage = document.reachesPastPage || graphBlockReachesPastPage(entry.Type)
+	document.note(blockID, entry.Type)
 	return nil
 }
 
-// noteReach notes a block the window takes out by its metadata, which its
-// callers read just before (cached).
-func (document *blockMoveDocument) noteReach(blockID string) error {
-	entry, exists, err := document.metadata.get(blockID)
-	document.reachesPastPage = document.reachesPastPage || exists && graphBlockReachesPastPage(entry.Type)
+// note notes a block the window takes out, puts in or places again.
+func (document *blockMoveDocument) note(blockID, blockType string) {
+	document.blocks.add(blockID)
+	document.blocks.reachesPastPage = document.blocks.reachesPastPage || graphBlockReachesPastPage(blockType)
+}
+
+// publishOrder gives a parent's blocks their stored places, noting those
+// that took new ones.
+func (document *blockMoveDocument) publishOrder(app core.App, ownerID, pageID, parentID string) error {
+	placed := &structuralPlacesNoted{}
+	err := publishStructuralOrderProjectionNoting(app, document.doc, ownerID, pageID, parentID, []*structuralPlacesNoted{placed})
+	document.blocks.add(placed.ids...)
 	return err
 }
 
@@ -137,7 +146,7 @@ func adoptBlockMoveChildren(
 			return errBlockMoveConflict
 		}
 		ids[index], entries[index] = child.BlockID, entry
-		destination.reachesPastPage = destination.reachesPastPage || graphBlockReachesPastPage(entry.Type)
+		destination.note(child.BlockID, entry.Type)
 		if leaving[entry.ParentID] == nil {
 			leaving[entry.ParentID] = map[string]struct{}{}
 		}

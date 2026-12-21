@@ -11,6 +11,7 @@
   "unreachableSave": "Não foi possível salvar a alteração: não é possível acessar o servidor.",
   "backend": {
     "groupNameTaken": "Já existe um grupo com este nome.",
+    "groupCompanyKept": "Este é um grupo da empresa, mantido pelo diretório da empresa ou por um administrador do servidor. Ele não pode ser alterado em um espaço de trabalho.",
     "workspaceAdminRequired": "É necessário ter acesso de administrador do espaço de trabalho.",
     "workspaceOwnerRequired": "É necessário ter acesso de proprietário do espaço de trabalho.",
     "onlyOwnersAssignAdmin": "Somente os proprietários do espaço de trabalho podem atribuir a função de administrador.",

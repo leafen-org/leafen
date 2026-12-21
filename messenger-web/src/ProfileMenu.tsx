@@ -46,7 +46,7 @@ function nextWeekAtNine(now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9);
 }
 
-export function ProfileMenu(props: { t: Words; language: string; me: { id: string; name: string } }) {
+export function ProfileMenu(props: { t: Words; language: string; me: { id: string; name: string }; size?: number }) {
   const { t } = props;
   const dnd = useMyDnd(props.me.id);
   const presence = usePresence(props.me.id);
@@ -66,6 +66,7 @@ export function ProfileMenu(props: { t: Words; language: string; me: { id: strin
   };
   useLive((event) => {
     if (event.type === "open_preferences") openPreferences(event.section as PreferencesSection | undefined);
+    if (event.type === "pause_notifications") setCustom(true);
   });
   // Signing out: what is written goes to the server first; what can't asks,
   // and goes from this device too once let go.
@@ -88,7 +89,7 @@ export function ProfileMenu(props: { t: Words; language: string; me: { id: strin
     <span className="m-menu-holder m-profile">
       <button type="button" className="m-profile-button" aria-label={name} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         {status && <span className="m-profile-status" aria-hidden="true"><EmojiFace name={status.emoji} /></span>}
-        <Face t={t} name={name} id={props.me.id} size={36} />
+        <Face t={t} name={name} id={props.me.id} size={props.size ?? 36} />
       </button>
       {open && (
         <>

@@ -141,7 +141,7 @@ export function Lines({ lines, here, page, at, label, pictures, quiet, endChecks
               </span>
               {(line.keys || line.hint) && <span className="menu-keys">{line.keys ? shownKeys(line.keys) : line.hint}</span>}
               {line.sub && <span className="menu-under" aria-hidden>▸</span>}
-              {line.mark && on && endChecks && <span className="menu-end-check" aria-hidden><CheckIcon size={18} /></span>}
+              {line.mark && on && (endChecks || line.endCheck) && <span className="menu-end-check" aria-hidden><CheckIcon size={18} /></span>}
             </button>
           );
         })}

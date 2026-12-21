@@ -21,8 +21,7 @@
     "tunnel": "Dışarıdan erişim",
     "general": "Genel",
     "standby": "Bekleme sunucusu",
-    "restore": "Geri yükle ve taşı",
-    "services": "Hizmetler"
+    "restore": "Geri yükle ve taşı"
   },
   "page": {
     "title": "Sunucu yönetimi",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Sağlayıcınızdan istemci kimliğini girin",
     "oidcSecretRequired": "Sağlayıcınızdan istemci gizli anahtarını girin",
     "oidcScopesRequired": "Kapsamlara openid ekleyin, boşlukla ayırın",
-    "issuerRequired": "Sağlayıcınızın adresini girin, örneğin https://login.example.com."
+    "issuerRequired": "Sağlayıcınızın adresini girin, örneğin https://login.example.com.",
+    "connections": "Şirket girişi",
+    "connectionsRow": "OIDC ve SAML girişi",
+    "connectionsHelp": "Şirketin kendi kimlik sağlayıcısıyla giriş, bir SSO bağlantısında ayarlanır.",
+    "connectionsOpen": "SSO bağlantılarını aç"
   },
   "users": {
     "title": "Sunucu kullanıcıları",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Leafen uygulamasını otomatik güncelle",
     "appAutoUpdateHelp": "Yeni bir sürümü arka planda indirir, kim tarafından yapıldığını doğrular ve uygulama yeniden başlatıldığında yeni sürüme geçer. Verilerin bir kopyası saklanır ve başlatılamayan bir sürüm önceki sürüme geri alınır.",
     "appAutoUpdateManaged": "Kuruluşunuz bu uygulama için güncellemeyi kapattı (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Yeni sürümleri bildir",
+    "appUpdateNoticeHelp": "Daha yeni bir sürüm çıktığında bildirir. Kurulumu siz yaparsınız.",
     "meta": "Bu sunucunun sürümü ve yeni sürümlerin kontrolü.",
     "currentTitle": "Mevcut sürüm",
     "securityBand": "Güvenlik güncellemesi {{version}} yayımlandı. Bu sunucuyu güncelleyin.",
@@ -624,6 +629,7 @@
     "title": "Hizmet verileri",
     "meta": "Her hizmet, verilerini kendi dosyasında tutar. Bir hizmetin verileri tek başına bir yedekten geri yüklenebilir; sunucunun geri kalanı olduğu gibi kalır.",
     "open": "Sunucu başlarken normal şekilde açıldı.",
+    "damaged": "Açıldı, ancak sunucu başladıktan sonraki denetimde hasar gördüğü görüldü. Hasarlı bölümündekiler açılamaz veya kaydedilemez. Hasar öncesinde alınmış bir yedekten geri yükleyin.",
     "maintenance": "Bakımda; sunucunun geri kalanı her zamanki gibi çalışır. {{reason}}",
     "reason": {
       "no-room": "Sunucunun diskinde verilerini bu sürüme yükseltmek için yeterli alan yoktu.",
@@ -645,20 +651,29 @@
       "app": "{{app}} uygulaması"
     }
   },
+  "damage": {
+    "title": "Hasarlı veri dosyaları",
+    "notice": "Sunucu verilerinden bir dosya hasarlı: {{files}}. Hasarlı bölümündekiler açılamaz veya kaydedilemez.",
+    "open": "Geri yükle ve taşı",
+    "documents": "Sunucunun hesaplarını, ayarlarını ve sayfalarını içeren dosya. Hasarlı bölümündekiler açılamaz veya kaydedilemez; geri kalanı eskisi gibi çalışır. Sunucuyu hasar öncesinde alınmış bir yedekten geri yükleyin.",
+    "service": "{{service}} verilerini içeren dosya. Hasarlı bölümündekiler açılamaz veya kaydedilemez; geri kalanı eskisi gibi çalışır. Yalnızca bu hizmetin verileri hasar öncesinde alınmış bir yedeğe geri döndürülebilir (Hizmet verileri).",
+    "log": "Sunucunun istek günlüğünü içeren dosya. Sayfaların veya hizmetlerin verilerinden hiçbirini içermez ve yedeklere dahil edilmez. Sunucu durdurulmuşken bu dosyayı veri klasörünün dışına taşırsanız, sunucu bir sonraki başlatmada yeni bir dosya oluşturur.",
+    "found": "SQLite denetiminin bulduğu: {{found}}"
+  },
   "apps": {
     "title": "Uygulamalar",
-    "meta": "Leafen ve bu sunucunun güvendiği kataloglardaki uygulamalara göz atın ve yükleyin; bu sunucuya yüklenen uygulamaları tek yerden yönetin. Bir uygulama, kişilerin verilerine ve dış adreslere yalnızca onayladığınız izinler dahilinde erişir.",
     "installFile": "Dosyadan yükle",
-    "empty": "Yüklü uygulama yok",
     "loading": "Uygulamalar yükleniyor…",
     "more": "Daha fazla göster",
     "readFailed": "Uygulamalar okunamadı",
+    "readFailed_plugin": "Eklentiler okunamadı",
     "uploadFailed": "Uygulama dosyası okunamadı.",
     "unsignedRefused": "Bu sunucu yalnızca imzalı uygulamaları yükler, bu nedenle bu dosyayı kabul etmedi. Yüklemek için aşağıdaki uygulama ilkelerinde “İmzasız uygulama dosyalarına izin ver” seçeneğini açın.",
     "packageTooLarge": "Bu uygulama dosyası, bu sunucunun kabul ettiği en büyük uygulama dosyasından daha büyük.",
-    "workerModuleTooLarge": "Bu uygulamanın worker modüllerinden biri, Leafen'in çalıştırdığı en büyük boyut olan {{limit}} değerinden büyük. Uygulamayı geliştiren kişi veya kuruluş, yüklenebilmesi için modülü küçültmelidir.",
+    "workerModuleTooLarge": "Bu eklentinin worker modüllerinden biri, Leafen’in çalıştırdığı en büyük boyut olan {{limit}} değerinden büyük. Eklentiyi oluşturan kişinin, eklenti yüklenebilmesi için modülü küçültmesi gerekir.",
     "uploadRefused": "Leafen uygulama dosyasını reddetti: içindeki bir şey geçerli değil. Ne olduğunu görmek için uygulamanın klasöründe leafen app validate komutunu çalıştırın.",
     "changeFailed": "Uygulama değiştirilemedi",
+    "changeFailed_plugin": "Eklenti değiştirilemedi",
     "saved": "Kaydedildi.",
     "version": "Sürüm {{version}}",
     "by": "{{developer}} tarafından",
@@ -685,6 +700,7 @@
     "serverTenancy": "kuruluş dışındaki çalışma alanları",
     "remove": "Kaldır",
     "removeConfirmTitle": "{{name}} kaldırılsın mı?",
+    "removeConfirmTitle_plugin": "{{name}} kaldırılsın mı?",
     "removeConfirmBody": "Bu sunucuda durur ve listeden kaldırılır.",
     "review": {
       "title": "{{name}} yükle",
@@ -854,7 +870,7 @@
       "fullscreen": "tam ekran"
     },
     "removal": {
-      "intro": "Uygulamanın verileri:",
+      "intro": "Eklentinin verileri:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} sayfa",
       "pagesCount_other": "{{count}} sayfa",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} kişi",
       "held": "yasal saklama altında",
       "legalHold": "Yasal saklama bu verileri korur, bu nedenle Çöp Kutusu'na taşınamaz; veriler normal çalışma alanları olarak tutulur.",
-      "trash_one": "Uygulamayı ve verilerini Çöp Kutusu'na taşı ({{count}} gün sonra kalıcı olarak silinir)",
-      "trash_other": "Uygulamayı ve verilerini Çöp Kutusu'na taşı ({{count}} gün sonra kalıcı olarak silinir)",
+      "trash_one": "Eklentiyi ve verilerini Çöp Kutusu’na taşı ({{count}} gün sonra kalıcı olarak silinir)",
+      "trash_other": "Eklentiyi ve verilerini Çöp Kutusu’na taşı ({{count}} gün sonra kalıcı olarak silinir)",
       "keep": "Verileri normal çalışma alanları olarak tut",
       "exportButton": "Dışa aktar"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Bu sunucu kaydedilen değeri açamıyor (başka bir yerde geri yükleme sonrasındaki gibi farklı bir anahtarla şifrelenmiş). Değeri yeniden girin.",
       "open": "Gizli değerler",
       "meta": "Uygulama aşağıdaki adreslere bağlandığında bu sunucu değeri yerine koyar. Uygulama değeri göremez ve burada yalnızca son dört karakteri görünür.",
+      "meta_plugin": "Eklenti aşağıdaki adreslere bağlandığında bu sunucu değeri doldurur. Eklenti bu değeri göremez ve burada yalnızca son dört karakteri görünür.",
       "set": "Ayarlı · sonu {{last4}}",
       "empty": "Ayarlanmadı",
       "usedBy": "{{hosts}} için",
@@ -909,6 +926,10 @@
       "empty": "Henüz gizli değer yok: çağrı almak için bir tane oluşturun",
       "waiting_one": "{{count}} çağrı bekliyor",
       "waiting_other": "{{count}} çağrı bekliyor",
+      "waitingStopped_one": "{{count}} çağrı, uygulamanın yeniden açılmasını bekliyor",
+      "waitingStopped_other": "{{count}} çağrı, uygulamanın yeniden açılmasını bekliyor",
+      "failed_one": "Son 7 günde {{count}} çağrı başarısız oldu: {{reason}}",
+      "failed_other": "Son 7 günde {{count}} çağrı başarısız oldu. Sonuncusu: {{reason}}",
       "last": "son {{date}}",
       "make": "Gizli değer oluştur",
       "remake": "Gizli değeri değiştir",
@@ -939,7 +960,7 @@
       "events": "Değişiklik tetikleyicileri",
       "whereEmpty": "{{property}} boş",
       "whereNotEmpty": "{{property}} boş değil",
-      "none": "Bu uygulamanın zamanlaması veya değişiklik tetikleyicisi yok",
+      "none": "Bu eklentinin zamanlaması veya değişiklik tetikleyicisi yok",
       "runs": "Son çalıştırmalar",
       "noRuns": "Henüz çalıştırma yok.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "tamamlandı",
         "failed": "başarısız",
         "running": "çalışıyor",
-        "halted": "uygulama durdurulduğu için sona erdi"
+        "halted": "eklenti durdurulduğunda sona erdi"
       },
       "failure": {
         "serverRestarted": "Sunucu yeniden başlatıldığı için sona erdi",
         "pastLimit": "{{limit}} süre sınırı aşıldı",
         "busy": "Uygulama meşgul olduğu için bu çalıştırılamadı",
+        "busy_plugin": "Eklenti bunu çalıştıramayacak kadar meşguldü",
         "outputTooLarge_one": "Çıktı {{bytes}} bayt sınırını aştı.",
         "outputTooLarge_other": "Çıktı {{bytes}} bayt sınırını aştı.",
         "workerStopped": "Uygulamanın çalıştırıcısı bitmeden durdu",
+        "workerStopped_plugin": "Eklentinin çalıştırıcısı işi bitmeden durdu",
         "moduleTooLarge": "Uygulamanın worker modülü, Leafen'in çalıştırdığı en büyük boyut olan {{limit}} değerinden büyük",
+        "moduleTooLarge_plugin": "Eklentinin worker modülü, Leafen’in çalıştırdığı en büyük boyut olan {{limit}} değerinden büyük",
         "moduleNotLoaded": "Leafen, uygulamanın worker modülünü açamadı",
-        "other": "Uygulama bunu tamamlayamadı"
+        "moduleNotLoaded_plugin": "Leafen eklentinin worker modülünü açamadı",
+        "other": "Uygulama bunu tamamlayamadı",
+        "other_plugin": "Eklenti bunu tamamlayamadı"
       },
       "longRuns": "Uzun süreli çalışanlar",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "üst üste {{count}} hata",
       "restarts_other": "üst üste {{count}} hata",
       "approvals": "Onaylar",
-      "screen": "uygulama ekranı",
+      "screen": "eklenti ekranı",
       "forHour": "1 saat",
       "allowance": "{{person}}, {{date}} tarihine kadar {{way}} üzerinde {{action}} için izinli",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} kişi kapattı",
       "zone": {
         "label": "Saat dilimi",
-        "default": "Uygulama varsayılanı ({{zone}})",
+        "default": "Eklenti varsayılanı ({{zone}})",
         "server": "Sunucu saati ({{offset}})",
         "eachPerson": "her kişinin kendi saat dilimi"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Misafirler",
       "title": "{{name}} misafirleri",
-      "body_one": "Uygulamayı kullanan kişiler, herkesin giriş yapmadan içeri girmesini sağlayan bir bağlantı oluşturabilir. Her oda en fazla {{count}} misafir alır. Misafirler yalnızca o odayı ve uygulamanın geçici depolamasını kullanır, hiçbir veriyi görmez.",
-      "body_other": "Uygulamayı kullanan kişiler, herkesin giriş yapmadan içeri girmesini sağlayan bir bağlantı oluşturabilir. Her oda en fazla {{count}} misafir alır. Misafirler yalnızca o odayı ve uygulamanın geçici depolamasını kullanır, hiçbir veriyi görmez.",
+      "body_one": "Eklentiyi kullanan kişiler, herkesin oturum açmadan girebileceği bir bağlantı oluşturabilir. Her oda en fazla {{count}} misafir alabilir. Misafirler yalnızca o odayı ve eklentinin geçici depolama alanını kullanır ve hiçbir veriyi görmez.",
+      "body_other": "Eklentiyi kullanan kişiler, herkesin oturum açmadan girebileceği bir bağlantı oluşturabilir. Her oda en fazla {{count}} misafir alabilir. Misafirler yalnızca o odayı ve eklentinin geçici depolama alanını kullanır ve hiçbir veriyi görmez.",
       "enabled": "Kişilerin misafir bağlantısı oluşturmasına izin ver",
       "enabledBody": "Varsayılan olarak kapalıdır. Kapatıldığında tüm misafirlerin oturumu hemen sona erer.",
       "links": "Açık bağlantılar",
@@ -1060,7 +1086,7 @@
         "installed": "Yüklü",
         "needsLeafen": "Leafen {{version}} gerekli"
       },
-      "fetchFailed": "Uygulama kataloğundan getirilemedi."
+      "fetchFailed": "Eklenti kataloğundan getirilemedi"
     },
     "catalogs": {
       "title": "Uygulama katalogları",
@@ -1097,18 +1123,18 @@
       "invalid": "Bu katalog okunamıyor veya anahtarla eşleşmiyor. Anahtarı ve adresi kontrol edin.",
       "refreshFailed": "Katalog yenilenemedi"
     },
-    "pausedBudget": "Leafen'i uzun süre boyunca çok sık çağırdığı için durduruldu. Uygulama düzeltildikten sonra yeniden açın.",
+    "pausedBudget": "Leafen’i çok sık ve uzun süre çağırdığı için durduruldu. Eklenti düzeltildikten sonra yeniden açın.",
     "usage": {
       "open": "Kullanım",
       "title": "{{name}} kullanımı",
-      "body": "Son 24 saat. Leafen'e yapılan çağrılar uygulamanın ekranından, çalışanlarından ve araçlarını kullanan ajanlarından gelir.",
+      "body": "Son 24 saat. Leafen’e yapılan çağrılar eklentinin ekranından, worker’larından ve araçlarını kullanan ajanlardan gelir.",
       "calls": "Leafen çağrıları",
       "reads": "Okuma",
       "writes": "Yazma",
       "delayed": "Kısıtlandı",
       "refused": "Limit aşımı nedeniyle reddedildi",
       "limit": "Limit",
-      "limitValue": "Her kişi için dakikada {{callsText}} ve {{writesText}}, uygulamanın kendisi için de aynı sayıda",
+      "limitValue": "Kişi başına dakikada {{callsText}} ve {{writesText}}; eklentinin kendisi için de aynı sayıda",
       "callsCount_one": "{{count}} çağrı",
       "callsCount_other": "{{count}} çağrı",
       "writesCount_one": "{{count}} yazma",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Kişi başına dakikada istek",
       "endpointConcurrent": "Eşzamanlı istekler",
       "endpointPersonStorage": "Kişi başına depolama (MiB, uygulamanın kendi sınırı yoksa 0)",
-      "endpointLimitsNote": "Varsayılan olarak dakikada {{perMinute}} ve aynı anda {{concurrent}} istek; uygulamanın kendi depolama sınırı yoktur, kuruluşun depolama sınırı her zaman geçerlidir.",
+      "endpointLimitsNote": "Varsayılan olarak dakikada {{perMinute}} ve aynı anda {{concurrent}}; eklentinin kendine ait bir depolama sınırı yoktur, kuruluşun depolama sınırı her zaman geçerlidir.",
       "endpointLimitsSave": "Sınırları kaydet",
       "endpointLimitsSaved": "Kaydedildi.",
       "endpointLimitsFailed": "Sınırlar kaydedilemedi",
       "endpointPublic": "Giriş yapmadan açık",
-      "endpointPublicNote": "Uygulama bu uç noktanın herkese açık olduğunu bildiriyor. Açıldığında herkes bu adresten uygulamaya giriş yapmadan erişebilir; uygulamanın izinlerini değiştiren bir güncelleme onu yeniden kapatır.",
+      "endpointPublicNote": "Eklenti bu uç noktayı herkese açık olarak bildirir. Açıldığında herkes oturum açmadan bu adresten eklentiye ulaşabilir; eklentinin izinlerini değiştiren bir güncelleme onu yeniden kapatır.",
       "endpointPublicFailed": "Uç nokta değiştirilemedi"
     },
     "revokedNote": "Kataloğu tarafından iptal edildi: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Ayarlar",
       "title": "{{name}} ayarları",
       "meta": "Uygulama yalnızca bu adreslere, ancak siz ayarladıktan sonra bağlanır. Olağan port değilse iki noktadan sonra portu yazın.",
+      "meta_plugin": "Eklenti yalnızca bu adreslere ve yalnızca bunları ayarladıktan sonra bağlanır. Normal port değilse iki nokta üst üste işaretinden sonra portu ekleyin.",
       "set": "Ayarlı",
       "empty": "Ayarlanmadı — uygulama henüz bağlanamıyor",
+      "empty_plugin": "Ayarlanmadı — eklenti henüz bağlanamıyor",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Bir ana bilgisayar adı veya IP adresi girin; gerekirse iki noktadan sonra port belirtin."
     },
     "credentials": {
       "title": "Kişilerin kimlik bilgileri",
-      "enabled": "Kişilerin bu eklentiye kimlik bilgilerini vermesine izin verin",
-      "meta": "Herkes kendi bilgilerini bir Leafen penceresinde girer; eklenti bunları hiçbir zaman görmez. Kişiler kendi bilgilerini istedikleri zaman kaldırabilir.",
+      "enabled": "Kişilerin bu uygulamaya kendi kimlik bilgilerini vermesine izin ver",
+      "enabled_plugin": "Kişilerin bu eklentiye kendi kimlik bilgilerini vermesine izin ver",
+      "meta": "Herkes kendi bilgilerini bir Leafen penceresinde girer; uygulama bunları hiçbir zaman görmez. Kişiler kendi bilgilerini istedikleri zaman kaldırabilir.",
+      "meta_plugin": "Herkes kendi bilgilerini bir Leafen penceresinde girer; eklenti bunları hiçbir zaman görmez. Kişiler kendi bilgilerini istedikleri zaman kaldırabilir.",
       "people_one": "{{count}} kişi kendi bilgilerini girdi",
       "people_other": "{{count}} kişi kendi bilgilerini girdi",
       "revoke": "Tümünü sil",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Kişilerin bunları yeniden girmesi gerekir"
     },
     "data": {
-      "title": "Güncellemenin uygulama verilerinde değiştirdikleri",
+      "title": "Güncellemenin eklenti verilerinde değiştirdikleri",
       "add": "{{name}} ekler",
       "remove": "{{name}} öğesini Çöp Kutusu'na taşır",
       "kept": "{{name}}: değişen ayarlar uygulanmadı — kişiler bunları değiştirmiş olabilir",
       "columnsAdded": "{{names}} ekler",
       "columnsConverted": "{{names}} türünü değiştirir",
       "columnsRemoved": "{{names}} öğelerini Çöp Kutusu'na taşır",
-      "accept": "Çöp Kutusu'na gidenler her kuruluştaki uygulama verilerinden çıkar; kişiler bunları Çöp Kutusu'ndan geri yükleyebilir. Anladım.",
+      "accept": "Çöp Kutusu’na gidenler her kuruluştaki eklenti verilerinden çıkar; kişiler bunları Çöp Kutusu’ndan geri yükleyebilir. Anladım.",
       "left": "{{name}}: olduğu gibi bırakıldı — yeni sürüm artık bunu kullanmıyor",
-      "leftRows": "Uygulamanın {{name}} içine koyduğu satırlar: olduğu gibi bırakıldı",
+      "leftRows": "Eklentinin {{name}} içine koyduğu satırlar: olduğu gibi bırakıldı",
       "behind": "{{line}} — önceki bir güncellemenin tamamlanamadığı yer"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: açıklama",
         "input": "{{name}}: girdi"
       },
-      "summary": "Uygulamanın özeti",
+      "summary": "Eklentinin özeti",
       "instructions": "Ajanlar için yönergeler",
       "resource": {
         "add": "Yeni kaynak: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "En büyük uygulama dosyası"
     },
-    "dataFailure": "Bu uygulamanın verileri oluşturulamadı. Biri uygulamayı açtığında kaldığı yerden devam eder. Neden: {{reason}}",
-    "dataUpdateFailure": "Bu uygulamanın verilerini yeni sürüme taşıma tamamlanamadı. Birisi uygulamayı bir dahaki açtığında işlem devam eder. Neden: {{reason}}",
-    "personDataFailure_one": "Bu uygulama için bir kişinin kendi verileri tamamlanamadı. Kişi uygulamayı bir sonraki kullanışında kaldığı yerden devam eder. Neden: {{reason}}",
-    "personDataFailure_other": "Bu uygulama için {{count}} kişinin kendi verileri tamamlanamadı. Her biri uygulamayı bir sonraki kullanışında kaldığı yerden devam eder. Neden: {{reason}}",
+    "dataFailure": "Bu eklentinin verilerinin oluşturulması tamamlanamadı. İşlem, biri eklentiyi bir sonraki kez açtığında kaldığı yerden devam eder. Neden: {{reason}}",
+    "dataUpdateFailure": "Bu eklentinin verilerinin yeni sürüme getirilmesi tamamlanamadı. İşlem, biri eklentiyi bir sonraki kez açtığında kaldığı yerden devam eder. Neden: {{reason}}",
+    "personDataFailure_one": "Bu eklenti için bir kişinin kendi verilerinin oluşturulması tamamlanamadı. İşlem, kişi eklentiyi bir sonraki kez kullandığında kaldığı yerden devam eder. Neden: {{reason}}",
+    "personDataFailure_other": "Bu eklenti için {{count}} kişinin kendi verilerinin oluşturulması tamamlanamadı. İşlem, her biri eklentiyi bir sonraki kez kullandığında kaldığı yerden devam eder. Neden: {{reason}}",
     "policiesTitle": "Uygulama ilkeleri",
     "nobodyYet": "Henüz kimse kullanamıyor.",
     "statusHint": {
       "active": "Kişiler uygulamayı kullanabilir.",
-      "stopped": "Çalışan işler biter, sonra uygulama durur.",
-      "emergency": "Çalışan işler kesilir ve uygulama hemen durur."
+      "active_plugin": "Kişiler eklentiyi kullanabilir.",
+      "stopped": "Süren işler biter, ardından eklenti durur.",
+      "emergency": "Süren işler kesilir ve eklenti hemen durur."
     },
     "rowMenu": "{{name}} için daha fazla",
     "installedToast": "{{name}} yüklendi",
+    "installedToast_plugin": "{{name}} yüklendi",
     "updatedToast": "{{name}}, {{version}} sürümüne güncellendi",
+    "updatedToast_plugin": "{{name}} {{version}} sürümüne güncellendi",
     "reinstalledToast": "{{name}} yeniden yüklendi",
+    "reinstalledToast_plugin": "{{name}} yeniden yüklendi",
     "downgradedToast": "{{name}}, {{version}} sürümüne geri döndürüldü",
+    "downgradedToast_plugin": "{{name}} {{version}} sürümüne geri alındı",
     "removedToast": "{{name}} kaldırıldı.",
+    "removedToast_plugin": "{{name}} kaldırıldı.",
     "trashedToast": "{{name}} Çöp Kutusu'na taşındı",
     "restoredToast": "{{name}} geri yüklendi. Yeniden kullanmak için açın.",
     "updateTo": "{{version}} sürümüne güncelle",
-    "removeConfirmTrash_one": "Uygulama durur ve Çöp Kutusu'na taşınır. {{count}} gün içinde geri yükleyebilirsiniz.",
-    "removeConfirmTrash_other": "Uygulama durur ve Çöp Kutusu'na taşınır. {{count}} gün içinde geri yükleyebilirsiniz.",
+    "removeConfirmTrash_one": "Eklenti durur ve Çöp Kutusu’na taşınır. {{count}} gün içinde geri yükleyebilirsiniz.",
+    "removeConfirmTrash_other": "Eklenti durur ve Çöp Kutusu’na taşınır. {{count}} gün içinde geri yükleyebilirsiniz.",
     "reachOpen": "Her organizasyonun üyeleri (konuklar hariç). Her organizasyonun sahibi veya BT yöneticisi, Ayarlar → Organizasyon → Sayfa eklentileri bölümünden kapatabilir.",
-    "reachChosen": "Yalnızca bunu açan organizasyonlar: yeni uygulamalar her organizasyona açılmadan önce yüklendi. Bir organizasyonun sahibi veya BT yöneticisi bunu Ayarlar → Organizasyon → Sayfa eklentileri bölümünden açar.",
+    "reachChosen": "Yalnızca bunu açan kuruluşlar: yeni eklentiler her kuruluşa açılmadan önce yüklenmişti. Bir kuruluşun sahibi veya BT yöneticisi bunu Ayarlar → Kuruluş → Sayfa eklentileri bölümünden açar.",
     "kind": {
       "service-app": "Uygulama",
       "page-plugin": "Sayfa eklentisi"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Duraklatıldı: hiçbir şey çalıştırmaz ve kullananlar duraklatıldığını görür. Verileri ve kimlerin kullanabileceği aynı kalır.",
       "pausedForRefusals": "Sunucu tarafından durduruldu: üst üste on dakika boyunca dakikada 100'den fazla kez reddedildi. Verileri ve kimlerin kullanabileceği aynı kalır.",
       "pausedRevoked": "Durduruldu: bu sunucunun güvendiği bir katalog bu uygulamanın imzalama anahtarını veya paketini geri çekti. {{reason}}",
+      "pausedSinceRevoked": "Durduruldu: Bu sunucunun güvendiği bir katalog onu daha önce iptal etti. Bu sürüm iptal edilmemiş, bu yüzden yeniden açabilirsiniz.",
       "unavailable": "Bu uygulamanın verileri şu anda kullanılamıyor, bu yüzden uygulama çalışmıyor.",
       "failedRun": "Zamanlanmış bir çalışma başarısız oldu: {{name}} · {{date}}",
       "trouble": "Son bir günde {{name}}: {{skipped}} atlandı, {{failed}} başarısız oldu",
@@ -1322,9 +1359,7 @@
       "callBy": "Kim",
       "callWhat": "İstek",
       "callAnswer": "Yanıt",
-      "removeAsk": "Uygulama, insanların ona verdiği izinlerle birlikte gider. Verileri siz silene kadar kalır; aynı uygulamayı yeniden yüklerseniz bu verileri devralır.",
       "removedNote": "{{date}} tarihinde kaldırıldı · {{size}} veri saklandı",
-      "empty": "Verileri sil",
       "emptyTitle": "{{name}} verileri silinsin mi?",
       "emptyAsk": "Bu uygulamanın sakladığı her şey silinir ve geri alınamaz.",
       "audienceLabel": "{{name}} uygulamasını kimler kullanabilir",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Ekranı tarayıcıdan şunları isteyebilir: {{names}}",
       "reviewWebRTC": "Ekranı, bu sunucunun ötesine ulaşan eş bağlantılar (WebRTC) kullanır",
       "reviewGuests_one": "Konuk kabul etmesine izin verdiğinizde, hesabı olmayan kişilerin bir bağlantıyla odalarına girmesine izin verir; oda başına en fazla {{count}} kişi.",
-      "reviewGuests_other": "Konuk kabul etmesine izin verdiğinizde, hesabı olmayan kişilerin bir bağlantıyla odalarına girmesine izin verir; oda başına en fazla {{count}} kişi."
+      "reviewGuests_other": "Konuk kabul etmesine izin verdiğinizde, hesabı olmayan kişilerin bir bağlantıyla odalarına girmesine izin verir; oda başına en fazla {{count}} kişi.",
+      "gone": "Bu uygulama bu sunucuda yüklü değil."
     },
     "market": {
       "title": "Uygulama ekle",
@@ -1471,7 +1507,7 @@
         "mayRead": "Okuma",
         "mayChange": "Okuma · değiştirme",
         "pluginUses": "Sayfaların içinde, yüklendiğinde incelenen izinler dahilinde çalışır.",
-        "license": "Açık kaynak lisansı: {{license}}",
+        "license": "Lisans: {{license}}",
         "desktopOnly": "Sadece masaüstü",
         "reviewed": "Leafen inceledi",
         "shot_one": "{{name}} ekranı {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Yeniden denendi ama yine de okunamadı."
       },
       "sample": "Örnek",
+      "englishApps": "İngilizce uygulamaları da göster",
+      "inEnglish": "İngilizce",
       "publish": {
         "title": "Diğer Leafen sunucuları için yayımlama",
         "lead": "Bu uygulama bu sunucu için oluşturuldu ve buraya yüklendi. Leafen'in uygulama listesine eklendiğinde diğer Leafen sunucularının yöneticileri de onu Uygulama ekle bölümünde bulup yükleyebilir.",
-        "openSource": "Liste, kodları insanlar tarafından okunabilen açık kaynak uygulamaları kabul eder.",
+        "openSource": "Liste, kodları insanlar tarafından okunabilen uygulamaları kabul eder; lisans açık kaynak ya da ticari de dahil kendi lisansınız olabilir.",
         "english": "Uygulamanın adı ve açıklaması da İngilizce olmalı; her cihaz için iki veya daha fazla ekran görüntüsü bulunmalı.",
-        "reviewed": "Leafen, her sürümü listede görünmeden önce inceler.",
+        "reviewed": "Leafen, her sürümü listede görünmeden önce kaynağından bir ajanla inceler; bu yüzden kaynağın herkese açık olması gerekir.",
+        "copies": "Listede yer talep etmek, Leafen’in uygulamayı incelemek için derlemesine, paketinin ve ekran görüntülerinin kopyalarını saklamasına ve bunları diğer Leafen sunucularına sunmasına olanak tanır.",
+        "versions": "Her sürüm listeye bir pull request olarak gelir: ilki uygulamanın satırını ekler, sonrakiler ise yalnızca o satırın sürüm etiketini değiştirir. Tek başına sürüm oluşturmak ya da bir issue açmak uygulamayı listeye almaz.",
         "copy": "Ajana hazırlat",
         "copyHint": "Bu uygulamayı oluşturan yapay zeka ajanının sohbetine yapıştıracağınız metni kopyalar.",
         "guide": "Bir uygulama listeye nasıl eklenir (geliştirici kılavuzu)"
       }
-    }
+    },
+    "pluginsHeading": "Sayfa eklentileri",
+    "pluginsMeta": "Sayfaların içinde çalışan eklentiler. Kişilerin verilerine ve herkese açık adreslere yalnızca onayladığınız izinler dahilinde erişirler.",
+    "pluginsEmpty": "Yüklü sayfa eklentisi yok"
   },
   "placeSearch": {
     "title": "Yer arama",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Sağlayıcınızdan aldığınız API anahtarı kimliğini girin."
   },
   "tunnel": {
+    "plainAddress": "Bu sunucunun adresi {{address}} düz http olduğu için bu sunucu diğer kuruluşların sunucularıyla bağlantı kurmaz: sunucuların birbirine gönderdikleri şeyler yolda okunabilir. Aşağıdan Leafen’in kendi https adresini (hızlı bir tünel veya Tailscale) açın; o zaman bağlanır.",
     "configuredUnreached": "{{address}} artık bu sunucuya ulaşmıyor; bu adresle oluşturulan bağlantılar, davetler ve QR kodları hiçbir yere gitmiyor. Sunucunun başlatıldığı yerde (Railway'de hizmetin Variables bölümü) LEAFEN_PUBLIC_URL değerini şu anda açtığınız adresle değiştirin ve yeniden dağıtın.",
     "title": "Dışarıdan erişim",
     "meta": "Ağınızın dışındaki kişilerin ve aracıların (web'deki ChatGPT veya Claude gibi) alan adı, port yönlendirme veya sertifika olmadan bu sunucuya erişmesini sağlayın. Yalnızca yöneticiler açabilir.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "İptal edilen lisanslar listesi burada okunamıyor: dış bağlantılar kapalı ya da bu sürümde liste için bir adres yok. Lisans imzasıyla geçerlidir."
   },
   "services": {
-    "meta": "Bu sunucunun çalıştırdığı hizmetler, her biri tek satırda. Mesajlaşma, Drive ve Office, sunucudaki herkes için açılır veya kapatılır. Bir hizmetin içeriği, o hizmetin kendi yöneticileri tarafından hizmetin içinde yönetilir.",
-    "state": {
-      "running": "Çalışıyor",
-      "other": "Çalışmıyor",
-      "off": "Kapalı"
-    },
     "people_one": "{{count}} kişi",
     "people_other": "{{count}} kişi",
     "storage": "{{size}} depolanmış",
-    "open": "Aç",
-    "openNamed": "{{name}} öğesini aç",
     "readFailed": "Hizmetler yüklenemedi.",
-    "platform": "Uygulamaları yönet",
     "switch": {
-      "named": "{{name}} hizmeti durumu",
       "locked": "Sunucunun başlangıçta verilen LEAFEN_SERVICES ayarı, hangi hizmetlerin açık olduğunu belirler. Bunları değiştirmek için bu ayarı değiştirip sunucuyu yeniden başlatın.",
-      "needs": "Yalnızca {{needs}} açıkken kullanılabilir.",
       "offTitle": "{{name}} herkes için kapatılsın mı?",
-      "offBody": "{{name}}, sunucudaki herkes için ortadan kalkar: başlangıç ekranından ve masaüstü uygulamasından çıkar; sayfaları, API'si, WebDAV'ı, ajan ve MCP araçları sanki hiç yokmuş gibi yanıt verir. Verileri olduğu gibi kalır ve yeniden açtığınızda geri gelir.",
-      "officeFiles": "Sayfalara eklenen Word, Excel ve PowerPoint dosyaları önizlemede açılır, Hangul dosyaları ise indirilir.",
-      "driveOffice": "Office de onunla birlikte kapanır.",
       "onTitle": "{{name}} herkes için açılsın mı?",
-      "onBody": "{{name}}, kapalıyken koruduğu verilerle birlikte sunucudaki herkes için geri gelir.",
-      "restartManual": "Leafen sunucusunu yeniden başlattığında değişir. Ardından “Şimdi yeniden başlat” düğmesine basın veya uygulamayı kapatıp yeniden açın.",
       "waiting": "Yeni hizmet durumu, sunucu veya uygulama bir sonraki kez başladığında geçerli olur.",
-      "turnOff": "Kapat",
-      "turnOn": "Aç",
       "failed": "Hizmet durumu değiştirilemedi."
     }
   },

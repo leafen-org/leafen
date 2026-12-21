@@ -1,0 +1,46 @@
+{
+  "tabs": "Tab",
+  "home": "Beranda",
+  "newTab": "Tab baru",
+  "allTabs": "Semua tab",
+  "find": "Cari tab",
+  "noneFound": "Tidak ada yang cocok",
+  "pin": "Sematkan",
+  "unpin": "Batal sematkan",
+  "duplicate": "Duplikatkan",
+  "openOnWeb": "Buka di web",
+  "close": "Tutup",
+  "closeOthers": "Tutup semua tab lain",
+  "reopen": "Buka kembali tab",
+  "closeName": "Tutup {{name}}",
+  "menuOf": "Menu tab {{name}}",
+  "pinnedName": "{{name}}, disematkan",
+  "saving": "Menyimpan",
+  "unread_other": "{{count}} belum dibaca",
+  "offline": "Offline · Yang Anda tulis ada di komputer ini",
+  "failed": "Tidak dapat terhubung ke server",
+  "again": "Coba lagi",
+  "asks": {
+    "keep": "Biarkan terbuka",
+    "call": {
+      "title": "Anda sedang dalam panggilan",
+      "detail": "Menutup tab ini akan mengakhirinya.",
+      "close": "Akhiri dan tutup"
+    },
+    "upload": {
+      "title": "File masih diunggah",
+      "detail": "Sisanya tidak akan diunggah.",
+      "close": "Hentikan dan tutup"
+    },
+    "unsaved": {
+      "title": "Ada yang belum tersimpan di sini",
+      "detail": "Akan hilang jika Anda menutup tab ini.",
+      "close": "Buang dan tutup"
+    },
+    "ending": {
+      "title": "Ada yang belum tersimpan di sini",
+      "detail": "Akan hilang jika Anda keluar dari aplikasi.",
+      "close": "Buang dan keluar"
+    }
+  }
+}

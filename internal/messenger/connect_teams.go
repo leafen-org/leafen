@@ -58,12 +58,21 @@ func (w *web) externalTeamsList(ctx context.Context, call *slackapi.Call) (slack
 		if status != "" && status != state {
 			continue
 		}
-		organizations = append(organizations, map[string]any{"team_id": team.ID, "team_name": team.Name, "team_domain": "",
+		organization := map[string]any{"team_id": team.ID, "team_name": team.Name, "team_domain": "",
 			"public_channel_count": counts["public"], "private_channel_count": counts["private"], "im_channel_count": 0, "mpim_channel_count": 0,
 			"connected_workspaces": []map[string]any{{"workspace_id": me.workspace.ID, "workspace_name": me.workspace.Name}}, "slack_connect_prefs": map[string]any{},
-			"connection_status": state, "last_active_timestamp": team.ConnectedAt, "is_sponsored": false})
+			"connection_status": state, "last_active_timestamp": team.ConnectedAt, "is_sponsored": false}
+		// Leafen's own: why a connection goes nowhere now (federation_plain.go).
+		if stopped := w.stoppedWith(ctx, me.data, team.Server); stopped != "" && state != "DISCONNECTED" {
+			organization["stopped"] = stopped
+		}
+		organizations = append(organizations, organization)
 	}
-	return slackapi.Result{"organizations": organizations, "total_count": len(organizations), "response_metadata": map[string]any{"next_cursor": ""}}, nil
+	answer := slackapi.Result{"organizations": organizations, "total_count": len(organizations), "response_metadata": map[string]any{"next_cursor": ""}}
+	if stopped := w.plainWith(""); stopped != "" {
+		answer["stopped"] = stopped
+	}
+	return answer, nil
 }
 
 // unshare cuts a server from a channel kept here: its invitations end, its
@@ -99,20 +108,28 @@ func (w *web) letGo(ctx context.Context, me caller, channel store.Channel, serve
 		}
 		return w.archiveBy(ctx, me, channel, true, by, false)
 	}
-	theirs, err := me.data.TheirIDs(ctx, server)
+	theirs, err := me.data.OwnIDs(ctx, server)
 	if err != nil {
 		return err
 	}
+	// The servers still sharing it hear each of them leave, as a copy keeps
+	// its members by its host's word; the one let go hears of it whole.
+	w.federation.forget()
 	for here := range theirs {
 		if pk, _, err := me.data.UserPK(ctx, here); err == nil {
+			left := false
 			_ = me.data.Write(ctx, func(writer *store.Writer) error {
-				_, err := writer.Leave(channel.PK, pk)
-				return err
+				var failed error
+				left, failed = writer.Leave(channel.PK, pk)
+				return failed
 			})
 			w.canvases.recheckPerson(pk)
+			if left {
+				w.federation.hear(realtime.Event{"type": "member_left_channel", "user": here, "channel": channel.ID,
+					"channel_type": memberChannelType(channel.Kind), "team": me.workspace.ID})
+			}
 		}
 	}
-	w.federation.forget()
 	still, _ := me.data.SharedServers(ctx, channel.PK)
 	w.tellChannel(ctx, me, channel, realtime.Event{"type": "channel_unshared", "previously_connected_team_id": team, "channel": channel.ID, "is_ext_shared": len(still) > 0})
 	return nil

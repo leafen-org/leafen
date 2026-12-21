@@ -6,17 +6,17 @@ import { useRef, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
-import { act, acted } from "../act";
+import { act, acted, sayCant } from "../act";
 import { Over } from "../Confirm";
 import * as I from "../icons";
 import { PeoplePicker } from "../PeoplePicker";
+import { PHOTO_MOST_MB, tooHeavy } from "../photoMost";
+import { useNameRules } from "../quick";
 import { useKnown } from "./context";
 import { PickOne } from "./fields";
 import type { Workflow } from "./model";
 import { ShareDialog } from "./ShareDialog";
 import { WorkflowMark } from "./WorkflowMark";
-
-const MOST_PICTURE = 8 << 20;
 
 export function PublishDialog(props: { workflow: Workflow; say: (text: string) => void; onClose: () => void; onPublished: () => void }) {
   const { t } = useKnown();
@@ -31,7 +31,7 @@ export function PublishDialog(props: { workflow: Workflow; say: (text: string) =
   const picture = useRef<HTMLInputElement>(null);
   const put = async (file: File | undefined) => {
     if (!file) return;
-    if (file.size > MOST_PICTURE) return props.say(t("photoTooLarge"));
+    if (tooHeavy(file)) return sayCant(t("photoTooLarge", { size: PHOTO_MOST_MB }));
     const form = new FormData();
     form.set("workflow_id", workflow.id);
     form.set("image", file);
@@ -110,7 +110,7 @@ export function DetailsDialog(props: { workflow: Workflow; say: (text: string) =
   const picture = useRef<HTMLInputElement>(null);
   const put = async (file: File | undefined) => {
     if (!file) return;
-    if (file.size > MOST_PICTURE) return props.say(t("photoTooLarge"));
+    if (tooHeavy(file)) return sayCant(t("photoTooLarge", { size: PHOTO_MOST_MB }));
     const form = new FormData();
     form.set("workflow_id", workflow.id);
     form.set("image", file);
@@ -165,12 +165,17 @@ function Published(props: { workflow: Workflow; link: string; webhook: string; s
   const known = useKnown();
   const { t } = known;
   const [channel, setChannel] = useState("");
+  // Featured there too, its button in the channel's message box.
+  const [feature, setFeature] = useState(false);
   const [sharing, setSharing] = useState(false);
   if (sharing) return <ShareDialog workflow={props.workflow} link={props.link} say={props.say} onClose={props.onClose} />;
   const address = `${linkOrigin()}${props.link || props.webhook}`;
   const title = t("wfPublished", { name: props.workflow.title });
+  // Bookmarked in the channel's Workflows tab, and featured when asked, as Slack's "채널에 추가".
   const finish = async () => {
-    if (channel && props.link && !(await act("workflows.featured.add", { channel_id: channel, trigger_ids: props.link.split("/").at(-1)! }))) return;
+    const trigger = props.link.split("/").at(-1)!;
+    if (channel && props.link && !(await act("workflows.bookmarks.add", { channel_id: channel, trigger_ids: trigger }))) return;
+    if (channel && props.link && feature && !(await act("workflows.featured.add", { channel_id: channel, trigger_ids: trigger }))) return;
     props.onClose();
   };
   return (
@@ -196,6 +201,10 @@ function Published(props: { workflow: Workflow; link: string; webhook: string; s
               <span>{t("wfAddToChannel")}</span>
               <PickOne label={t("wfAddToChannel")} placeholder={t("wfPickChannel")} choices={known.channels} value={channel} onPick={setChannel} />
             </div>
+            <label className="m-wf-check">
+              <input type="checkbox" checked={feature} onChange={(event) => setFeature(event.target.checked)} />
+              <span>{t("wfFeatureInChannel")}<small>{t("wfFeatureInChannelHelp")}</small></span>
+            </label>
             <Card workflow={props.workflow} />
           </>
         ) : <p>{t("wfStartsItself")}</p>}
@@ -217,8 +226,12 @@ export function PermissionsDialog(props: { workflow: Workflow; onClose: () => vo
   const [chosen, setChosen] = useState(workflow.chosen ?? []);
   const [usable, setUsable] = useState(workflow.usable ?? "everyone");
   const [copyable, setCopyable] = useState(workflow.copyable ?? "everyone");
+  // Whether connected organizations find and run it too, where the workspace lets them.
+  const [outside, setOutside] = useState(workflow.outside ?? false);
+  const offered = useNameRules().workflowsOutside && usable !== "managers";
   const save = async () => {
-    const went = await act("workflows.update", { workflow_id: workflow.id, managers: managers.join(","), chosen: JSON.stringify(usable === "chosen" ? chosen : []), usable, copyable });
+    const went = await act("workflows.update", { workflow_id: workflow.id, managers: managers.join(","), chosen: JSON.stringify(usable === "chosen" ? chosen : []), usable, copyable,
+      ...(offered ? { outside: String(outside) } : {}) });
     if (went) props.onSaved();
   };
   return (
@@ -235,6 +248,12 @@ export function PermissionsDialog(props: { workflow: Workflow; onClose: () => vo
         </div>
         <WhoField value={usable} onChange={setUsable} />
         {usable === "chosen" && <PeoplePicker t={t} label={t("wfChosenPeople")} placeholder={t("wfPickPeople")} choices={known.people} picked={chosen} onPick={setChosen} />}
+        {offered && (
+          <label className="m-wf-check">
+            <input type="checkbox" checked={outside} onChange={(event) => setOutside(event.target.checked)} />
+            <span>{t("wfOutsideToo")}</span>
+          </label>
+        )}
         <label className="m-wf-field">
           <span>{t("wfWhoMayCopy")}</span>
           <select value={copyable} onChange={(event) => setCopyable(event.target.value as "everyone")}>

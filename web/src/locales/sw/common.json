@@ -134,7 +134,7 @@
       "trashedManager": "Plugini hii iko kwenye tupio (itafutwa kabisa tarehe {{date}}). Unaweza kuirejesha katika Msimamizi wa seva → Programu → Zilizosakinishwa.",
       "revoked": "Katalogi ya programu imebatilisha toleo hili, kwa hivyo plugini imesimamishwa. Muombe msimamizi aisasishe hadi toleo lingine.",
       "platformRevoked": "Katalogi ya programu ilibatilisha toleo hili, kwa hivyo programu ilisimama. Mwombe msimamizi aisasishe hadi toleo lingine.",
-      "revokedManager": "Katalogi ya programu imebatilisha toleo hili, kwa hivyo plugini imesimamishwa. Sasisha hadi toleo lingine katika Msimamizi wa seva → Programu → Zilizosakinishwa ili uitumie tena.",
+      "revokedManager": "Orodha ya programu ilibatilisha toleo hili, kwa hiyo programu-jalizi ilisimama. Isasishie toleo lingine katika Msimamizi wa seva → Programu → Zilizosakinishwa, kisha iwashe ili kuitumia tena.",
       "notGranted": "Hujaruhusiwa kutumia plugini hii. Muulize msimamizi.",
       "platformNotGranted": "Wewe si miongoni mwa watu wanaoweza kutumia programu hii. Mwombe msimamizi.",
       "notGrantedManager": "Bado hujaruhusiwa kutumia plugini hii. Mmiliki wa shirika au msimamizi wa IT huianzisha katika Mipangilio → Shirika → Plugini za ukurasa; kwa nafasi za kazi zilizo nje ya shirika, hupatikana katika Msimamizi wa seva → Programu → Zilizosakinishwa.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Programu hii imezimwa katika kurasa za shirika hili. Mmiliki wa shirika au msimamizi wa IT anaweza kuiwasha tena katika Mipangilio → Shirika → Programu-jalizi za kurasa.",
       "openOrganizationApps": "Fungua programu-jalizi za ukurasa za shirika",
       "platformStoppedManager": "Programu hii imesimamishwa. Unaweza kuiwasha tena katika Utawala wa seva → Programu → Zilizosakinishwa.",
-      "platformRevokedManager": "Orodha ya programu imebatilisha toleo hili, kwa hivyo programu imesimama. Sakinisha toleo lingine katika Utawala wa seva → Programu ili kuitumia tena.",
+      "platformRevokedManager": "Orodha ya programu ilibatilisha toleo hili, kwa hiyo programu ilisimama. Sakinisha toleo lingine katika Msimamizi wa seva → Programu, kisha iwashe ili kuitumia tena.",
       "platformNotGrantedManager": "Bado hujajumuishwa miongoni mwa watu wanaoweza kutumia programu hii. Wanaoweza kuitumia huwekwa katika Utawala wa seva → Programu → Zilizosakinishwa."
     },
     "unreachableTitle": "Imeshindwa kufungua plugini",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Rudi kwenye {{name}}",
     "loading": "Inafungua plugini…",
     "serviceLoading": "Inafungua kihariri…",
     "consent": "Kwanza kubali kile plugini hii inaweza kufanya, kwenye skrini yake.",

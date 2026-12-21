@@ -45,7 +45,9 @@ export function DriveSettings({ drive, onBack, onChange }: { drive: SharedDrive;
         <h3>{t("drives.copyWho")}</h3>
         <Check
           checked={!writers} disabled={locked} held={busy} label={t("drives.copyContributors")}
-          onChange={(on) => set({ downloadRestriction: { restrictedForWriters: !on } }, t(on ? "drives.copyWritersOn" : "drives.copyWritersOff"))}
+          // Taken from its contributors, it is taken from its viewers too: the original names all four when they could.
+          onChange={(on) =>
+            set({ downloadRestriction: { restrictedForWriters: !on } }, t(on ? "drives.copyWritersOn" : r.copyRequiresWriterPermission ? "drives.copyWritersOff" : "drives.copyAllOff"))}
         />
         <Check
           checked={!writers && !r.copyRequiresWriterPermission} disabled={locked || writers} held={busy} label={t("drives.copyViewers")}

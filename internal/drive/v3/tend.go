@@ -144,7 +144,7 @@ func (api *API) Tend(ctx context.Context, now time.Time) error {
 	// that fails leaves the rest to go on, and itself to the next hour.
 	var failed []error
 	for _, part := range []func(context.Context, time.Time) error{api.purgeDrives, api.forgetPurged, api.pruneRevisions, api.forgetContents,
-		api.forgetThumbnails, api.forgetImports, api.dropOldUploads, api.purgeSpam, api.forgetLog, api.forgetAlerts, api.tendSignatures,
+		api.forgetThumbnails, api.forgetCopies, api.forgetImports, api.dropOldUploads, api.purgeSpam, api.forgetLog, api.forgetAlerts, api.tendSignatures,
 		api.expireKept, api.forgetVersions, api.forgetExports, api.forgetMatters, api.forgetChannels, api.forgetMedia, api.queueDigests} {
 		if err := part(ctx, now); err != nil {
 			failed = append(failed, err)

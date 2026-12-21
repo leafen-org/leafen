@@ -76,12 +76,14 @@ const addressBrokenIn = (status: TunnelStatus | null) =>
  * set one. A company's server (server_tunnel_company.go) opens on its own address the same way, with Tailscale and
  * its own settings under "다른 방법" — also when another way is asked for over the start settings' address.
  */
-export function RemoteAddressChoice({ session, workspaceId, screen = false, onClose }: {
+export function RemoteAddressChoice({ session, workspaceId, startAddress = "", screen = false, onClose }: {
   session: Session;
   /** A first run's step: the sign-in screen's panel over the whole window, without a close (FirstRunScreen). */
   screen?: boolean;
   /** The workspace an agent's connection code is for, when the screen hands the address to an agent. */
   workspaceId?: string;
+  /** The address the start settings give, known to be the server's before its state is read (a first run's step). */
+  startAddress?: string;
   /** Closes the screen, with the outside address when one came up. */
   onClose: (address?: string) => void;
 }) {
@@ -90,12 +92,12 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<Step>("checking");
+  const [step, setStep] = useState<Step>(startAddress ? "configured" : "checking");
   // The network's measure: undefined until it ends, null where it failed or was cut.
   const [reach, setReach] = useState<ServerReach | null | undefined>(undefined);
   // The check ran out of time: the choices come, and the step says so.
   const [checkCut, setCheckCut] = useState(false);
-  const [status, setStatus] = useState<TunnelStatus | null>(null);
+  const [status, setStatus] = useState<TunnelStatus | null>(startAddress ? { mode: "off", configured: startAddress, configuredInUse: true } as TunnelStatus : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // A domain of the administrator's own, and the step "뒤로" goes back to
@@ -143,6 +145,8 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
         setStep("configured");
         return true;
       }
+      // Opened as the start settings' while another way was chosen since: as with none said.
+      if (next) setStep((now) => (now === "configured" ? "checking" : now));
       if (next?.mode === "tailscale") setStep(next.state === "on" && next.url ? "done" : "tailscale");
       else return true;
       return false;

@@ -132,8 +132,15 @@ func readContentGraphFileBlocks(event *core.RequestEvent) error {
 		last := rows[len(rows)-1]
 		response.NextCursor = base64.RawURLEncoding.EncodeToString([]byte(last.ParentID + "\x00" + last.Position + "\x00" + last.ID))
 	}
+	// Each block as the page's graph gives it to the reader (graphBlockAsRead).
+	closer := readerCloser(event.App, user.Id)
+	asRead := func(stored storedContentGraphFileBlock) contentGraphFileBlock {
+		block := stored.wire()
+		block.Content, _, _ = rawBlockContentAsRead(event.App, block.Type, block.Content, closer)
+		return block
+	}
 	for _, row := range rows {
-		response.Blocks = append(response.Blocks, row.wire())
+		response.Blocks = append(response.Blocks, asRead(row))
 	}
 	if after.ID == "" {
 		last := storedContentGraphFileBlock{}
@@ -144,7 +151,7 @@ func readContentGraphFileBlocks(event *core.RequestEvent) error {
 			ORDER BY [[position]] DESC, [[id]] DESC LIMIT 1
 		`).Bind(params).One(&last)
 		if err == nil {
-			wire := last.wire()
+			wire := asRead(last)
 			response.Last = &wire
 		} else if storageFailure(err) {
 			return err

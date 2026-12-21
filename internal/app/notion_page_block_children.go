@@ -58,7 +58,7 @@ func serveNotionChildPageBlockRetrieve(event *core.RequestEvent, publicPageID st
 			return err
 		}
 		response, err = notionChildPageBlockObject(
-			txApp, current.Page, parent, hasChildren[current.Page.Id],
+			txApp, authorization.Identity, current.Page, parent, hasChildren[current.Page.Id],
 		)
 		if err != nil {
 			return err
@@ -239,7 +239,7 @@ func loadNotionPageBlockChildrenSnapshot(
 				page.GetString("parent_id") != current.Page.Id && page.GetString("data_source_id") == "" {
 				return refusedUnlessStorage(errNotionPageMarkdownChanged, err)
 			}
-			value, err := notionChildPageBlockObject(txApp, page, pageItemParent, pageHasChildren[page.Id])
+			value, err := notionChildPageBlockObject(txApp, authorization.Identity, page, pageItemParent, pageHasChildren[page.Id])
 			if err != nil {
 				return err
 			}
@@ -393,6 +393,7 @@ func loadNotionPageHasChildren(app core.App, pageIDs []string) (map[string]bool,
 
 func notionChildPageBlockObject(
 	app core.App,
+	identity notionOAuthBearerIdentity,
 	page *core.Record,
 	parent map[string]any,
 	hasChildren bool,
@@ -414,6 +415,10 @@ func notionChildPageBlockObject(
 		return nil, err
 	}
 	trashed := page.GetBool("in_trash")
+	// Its title as the connection reads the page's (notionPageTitleAsRead).
+	asRead := func(title string) string {
+		return mcpRowTitleAsRead(app, notionIdentityCloses(app, identity), page.Id, title)
+	}
 	// A full-page database or a wiki is a child database, named by its
 	// database's ID and title, at its database's times (notionPageDatabaseBlock).
 	if database, found, err := notionPageDatabaseBlock(app, page, hasChildren); err != nil {
@@ -433,7 +438,7 @@ func notionChildPageBlockObject(
 			"last_edited_time": lastEditedTime,
 			"last_edited_by":   map[string]any{"object": "user", "id": lastEditedBy},
 			"has_children":     database.HasChildren, "in_trash": trashed,
-			"type": "child_database", "child_database": map[string]any{"title": database.Title},
+			"type": "child_database", "child_database": map[string]any{"title": asRead(database.Title)},
 		}, nil
 	}
 	return map[string]any{
@@ -446,7 +451,7 @@ func notionChildPageBlockObject(
 		"has_children":     hasChildren,
 		"in_trash":         trashed,
 		"type":             "child_page",
-		"child_page":       map[string]any{"title": page.GetString("title")},
+		"child_page":       map[string]any{"title": asRead(page.GetString("title"))},
 	}, nil
 }
 

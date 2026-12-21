@@ -29,12 +29,26 @@ func registerHealthRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/health", handleHealthReadiness)
 }
 
+// isHealthCheck says whether a request is the health check's.
+func isHealthCheck(request *http.Request) bool {
+	return (request.Method == http.MethodGet || request.Method == http.MethodHead) && request.URL.Path == apiRoot+"/health"
+}
+
 // handleHealthReadiness answers whether the server can write its data. A
 // store only busy — another program, a backup or a long write holding the
 // write lock past the probe's wait — can, and is said as a wait by the busy
 // store's rule (runner_turn_wait.go): answered as not ready, a device asking
 // took the server for away while a backup ran. A store that refuses writes
 // — read-only, full, not there — is not ready.
+//
+// The desktop app also opens this answer in a page never shown, for a page of
+// the server's address with nothing of its own in it, where a script of the
+// app's ends a sign-in (desktop/window_tab_signs_out.go): a sandboxing
+// Content-Security-Policy or a Content-Disposition here would stop that.
+//
+// In a container it says how the memory stands too (memoryState): near its
+// limit the server is up and answers so, while people's requests wait a
+// moment (memory_pressure.go).
 func handleHealthReadiness(event *core.RequestEvent) error {
 	if err := runHealthDatabaseProbe(event.Request.Context(), event.App); err != nil &&
 		!logRunnerTurnWait(event.App, healthDatabaseProbeOperation, err) {
@@ -49,7 +63,7 @@ func handleHealthReadiness(event *core.RequestEvent) error {
 			err,
 		)
 	}
-	return event.JSON(http.StatusOK, map[string]any{
+	body := map[string]any{
 		"status":        "ok",
 		"generation":    2,
 		"database":      "data.db",
@@ -57,7 +71,11 @@ func handleHealthReadiness(event *core.RequestEvent) error {
 		// Which history the data is in, so a device can tell a restored
 		// server from the one it knew (data_epoch.go).
 		"dataEpoch": currentDataEpoch(event.App),
-	})
+	}
+	if memory := memoryState(); memory != "" {
+		body["memory"] = memory
+	}
+	return event.JSON(http.StatusOK, body)
 }
 
 func runHealthDatabaseProbe(ctx context.Context, app core.App) error {

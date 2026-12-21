@@ -132,7 +132,7 @@
       "trashedManager": "Plugin ini ada di Tempat Sampah (dihapus permanen pada {{date}}). Anda dapat memulihkannya di Admin server → Aplikasi → Diinstal.",
       "revoked": "Katalog aplikasi mencabut versi ini, sehingga plugin dihentikan. Minta administrator memperbaruinya ke versi lain.",
       "platformRevoked": "Katalog aplikasi mencabut versi ini, sehingga aplikasi dihentikan. Minta administrator memperbaruinya ke versi lain.",
-      "revokedManager": "Katalog aplikasi mencabut versi ini, sehingga plugin dihentikan. Perbarui ke versi lain di Admin server → Aplikasi → Diinstal agar dapat digunakan lagi.",
+      "revokedManager": "Katalog aplikasi mencabut versi ini, sehingga plugin berhenti. Perbarui ke versi lain di Admin server → Aplikasi → Terinstal, lalu aktifkan untuk menggunakannya lagi.",
       "notGranted": "Anda tidak termasuk orang yang dapat menggunakan plugin ini. Tanyakan kepada administrator.",
       "platformNotGranted": "Anda tidak termasuk orang yang dapat menggunakan aplikasi ini. Tanyakan kepada administrator.",
       "notGrantedManager": "Anda belum termasuk orang yang dapat menggunakan plugin ini. Pemilik organisasi atau admin IT mengaktifkannya di Pengaturan → Organisasi → Plugin halaman; untuk ruang kerja di luar organisasi, ada di Admin server → Aplikasi → Diinstal.",
@@ -147,7 +147,7 @@
       "turnedOffUnread": "Aplikasi ini dinonaktifkan di halaman organisasi ini. Pemilik organisasi atau admin IT dapat mengaktifkannya kembali di Pengaturan → Organisasi → Plugin halaman.",
       "openOrganizationApps": "Buka plugin halaman organisasi",
       "platformStoppedManager": "Aplikasi ini dihentikan. Anda dapat menyalakannya kembali di Admin server → Aplikasi → Terinstal.",
-      "platformRevokedManager": "Katalog aplikasi mencabut versi ini, sehingga aplikasi berhenti. Instal versi lain di Admin server → Aplikasi untuk menggunakannya lagi.",
+      "platformRevokedManager": "Katalog aplikasi mencabut versi ini, sehingga aplikasi berhenti. Instal versi lain di Admin server → Aplikasi, lalu aktifkan untuk menggunakannya lagi.",
       "platformNotGrantedManager": "Anda belum termasuk orang yang dapat menggunakan aplikasi ini. Siapa yang dapat menggunakannya diatur di Admin server → Aplikasi → Terinstal."
     },
     "unreachableTitle": "Tidak dapat membuka plugin",
@@ -320,6 +320,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Kembali ke {{name}}",
     "loading": "Membuka aplikasi...",
     "serviceLoading": "Membuka editor...",
     "consent": "Pertama, setujui apa yang boleh dilakukan aplikasi ini di layarnya sendiri.",

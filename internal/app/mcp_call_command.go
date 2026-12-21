@@ -25,8 +25,10 @@ import (
 // "move my Notion"). It takes Leafen's address and key from Claude Code's own
 // `claude mcp get <entry>`, where `leafen connect --add-to claude-code` put
 // them — the one entry Claude Code holds at a Leafen, each named after its
-// server (agent_entry_names.go), or the one --entry names —, so the key
-// passes through no conversation and no file of Leafen's,
+// server (agent_entry_names.go), or the one --entry names —, the key from
+// Claude Code's settings file where that hides it
+// (agent_connect_claude_code_key.go), so the key passes through no
+// conversation and no file of Leafen's,
 // and asks the server at that MCP address as Claude Code would. It opens no
 // data folder. Leafen's tools then show as tools from the next conversation
 // on; this is for the one where they don't yet.
@@ -171,33 +173,26 @@ func claudeCodeLeafenEntry(ctx context.Context, name string) (mcpCallEntry, erro
 	get.Dir = claudeCodeFolder()
 	commandline.NoConsoleWindow(get)
 	output, err := get.CombinedOutput()
-	entry := parseClaudeCodeMCPGet(string(output))
+	got := readClaudeCodeMCPGet(string(output))
+	entry := mcpCallEntry{URL: got.URL, Authorization: claudeCodeEntryHeader(got, name)}
+	if err == nil && entry.URL != "" && entry.key() == "" {
+		// Claude Code holds the entry, and its key is hidden and not in its settings file here.
+		return mcpCallEntry{}, fmt.Errorf("Claude Code holds %s, but its key can't be read here: `claude mcp get` doesn't show it, and "+
+			"Claude Code's settings file (%s) doesn't hold it for this folder: connect again with `%s`, which adds Leafen beside this "+
+			"entry and says the name it took — call with --entry and that name then; this entry stays, never remove it yourself",
+			name, claudeCodeSettingsFile(), leafenCommand("connect --name \"Claude Code\""))
+	}
 	if err != nil || entry.URL == "" || entry.key() == "" {
-		said := appOneLine(string(output), 300)
-		if entry.key() != "" {
-			said = strings.ReplaceAll(said, entry.key(), "<key>")
+		// The header is hidden before the words are cut short, so no part of a key shows.
+		said := string(output)
+		if got.Header != "" {
+			said = strings.ReplaceAll(said, got.Header, "<key>")
 		}
+		said = appOneLine(said, 300)
 		return mcpCallEntry{}, fmt.Errorf("Claude Code has no Leafen entry with a key here (claude mcp get %s: %s): connect with "+
 			"`%s` first", name, firstNonempty(said, "it said nothing"), leafenCommand("connect --name \"Claude Code\""))
 	}
 	return entry, nil
-}
-
-// parseClaudeCodeMCPGet reads the address and the Authorization header from
-// what `claude mcp get` prints: "URL: …" and, under "Headers:",
-// "Authorization: …".
-func parseClaudeCodeMCPGet(said string) mcpCallEntry {
-	entry := mcpCallEntry{}
-	for _, line := range strings.Split(said, "\n") {
-		line = strings.TrimSpace(line)
-		if value, found := strings.CutPrefix(line, "URL: "); found && entry.URL == "" {
-			entry.URL = strings.TrimSpace(value)
-		}
-		if value, found := strings.CutPrefix(line, "Authorization: "); found && entry.Authorization == "" {
-			entry.Authorization = strings.TrimSpace(value)
-		}
-	}
-	return entry
 }
 
 // mcpCallAsk sends one JSON-RPC request to Leafen's MCP address, which

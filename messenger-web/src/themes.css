@@ -3,13 +3,22 @@
    ground name the words, icons and lines there in their own ink, and the
    card at the sidebar's foot is a pale one; focus mode grays every theme. */
 
-/* A light sidebar (orange, green), or a light ground everywhere (yellow,
-   pink, gray): the theme's ink where the page's set is light on dark. Focus
+/* A light sidebar (orange, green and three two-color themes), or a light
+   ground everywhere (yellow, pink, gray and ten two-color themes): the theme's ink where the page's set is light on dark. Focus
    mode's gray ground keeps them light. */
 :root[data-mode="light"]:not([data-focus="on"]):is(
-    [data-palette="orange"], [data-palette="green"], [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]
-  ) :is(.m-sidebar, .m-dms),
-:root[data-mode="light"]:not([data-focus="on"]):is([data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]) :is(.m-top, .m-rail) {
+    [data-palette="orange"], [data-palette="green"], [data-palette="moss"], [data-palette="citron"], [data-palette="deep-sea"],
+    [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"],
+    [data-palette="plum"], [data-palette="wine"], [data-palette="pine"], [data-palette="jam"], [data-palette="cherry"],
+    [data-palette="celadon"], [data-palette="dusk"], [data-palette="inkwell"], [data-palette="glacier"], [data-palette="strawberry"], [data-custom-side="light"]
+  ) :is(.m-sidebar, .m-dms, .m-landing),
+:root[data-mode="light"]:not([data-focus="on"]):is(
+    [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"],
+    [data-palette="plum"], [data-palette="wine"], [data-palette="pine"], [data-palette="jam"], [data-palette="cherry"],
+    [data-palette="celadon"], [data-palette="dusk"], [data-palette="inkwell"], [data-palette="glacier"], [data-palette="strawberry"], [data-custom-top="light"]
+  ) :is(.m-top, .m-rail, .m-crumbs) {
+  /* Slack's simplified layout tints a light sidebar's rows more than a dark one's. */
+  --m-simple-row: rgb(from var(--m-sidebar-hover) r g b / 0.22);
   --m-accent-line: var(--m-accent-page);
   --m-composer-border: rgba(94, 93, 96, 0.45);
   --m-hover: var(--m-sidebar-hover);
@@ -26,10 +35,16 @@
 }
 /* ...and on a light top bar and rail, the tabs' and the search box's grounds
    in the ink too. */
-:root[data-mode="light"]:not([data-focus="on"]):is([data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]) :is(.m-top, .m-rail) {
+:root[data-mode="light"]:not([data-focus="on"]):is(
+    [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"],
+    [data-palette="plum"], [data-palette="wine"], [data-palette="pine"], [data-palette="jam"], [data-palette="cherry"],
+    [data-palette="celadon"], [data-palette="dusk"], [data-palette="inkwell"], [data-palette="glacier"], [data-palette="strawberry"], [data-custom-top="light"]
+  ) :is(.m-top, .m-rail, .m-crumbs) {
   --m-rail-icon: var(--m-ink-line);
   --m-search: var(--m-ink-line);
-  --m-search-over: transparent;
+  --m-search-text: var(--m-ink);
+  /* The two-color themes veil it in their ink (themes-paired-light.css). */
+  --m-search-over: var(--m-top-veil, transparent);
 }
 
 /* Focus mode grays the theme's color, whichever it is. */
@@ -49,7 +64,10 @@
 }
 /* A light sidebar's ground turns to the gray's veil, as a dark one has. */
 :root[data-focus="on"][data-mode="light"]:is(
-    [data-palette="orange"], [data-palette="green"], [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"]
+    [data-palette="orange"], [data-palette="green"], [data-palette="moss"], [data-palette="citron"], [data-palette="deep-sea"],
+    [data-palette="yellow"], [data-palette="pink"], [data-palette="gray"],
+    [data-palette="plum"], [data-palette="wine"], [data-palette="pine"], [data-palette="jam"], [data-palette="cherry"],
+    [data-palette="celadon"], [data-palette="dusk"], [data-palette="inkwell"], [data-palette="glacier"], [data-palette="strawberry"], [data-custom-side="light"]
   ) {
   --m-sidebar: rgba(248, 248, 248, 0.11);
   --m-sidebar-hover: rgba(248, 248, 248, 0.08);

@@ -33,6 +33,7 @@ type linkedPageName struct {
 	Made         string         `db:"made"`
 	SourceID     string         `db:"source_container_id"`
 	Source       sql.NullString `db:"source_title"`
+	SourceSpans  string         `db:"source_spans"`
 	SourceRecord string         `db:"source_data_source_id"`
 	Creator      string         `db:"created_by"`
 }
@@ -120,7 +121,8 @@ func linkedPageNames(app core.App, pageIDs []string) map[string]linkedPageName {
 	if app.DB().NewQuery(`
 		SELECT [[page]].[[id]] AS [[page_id]], [[block]].[[id]] AS [[block_id]], [[page]].[[title]], [[page]].[[created_by]],
 			COALESCE(json_extract([[block]].[[content]], '$.generatedPageTitle'), '') AS [[made]],
-			[[container]].[[source_container_id]], [[source]].[[title]] AS [[source_title]], COALESCE([[source]].[[id]], '') AS [[source_data_source_id]]
+			[[container]].[[source_container_id]], [[source]].[[title]] AS [[source_title]],
+			COALESCE([[source]].[[title_spans]], '') AS [[source_spans]], COALESCE([[source]].[[id]], '') AS [[source_data_source_id]]
 		FROM {{leafen_pages}} [[page]]
 		JOIN {{leafen_blocks}} [[block]] ON [[block]].[[id]] = (
 			SELECT [[top]].[[id]] FROM {{leafen_blocks}} [[top]] INDEXED BY [[idx_leafen_blocks_page_order]]
@@ -143,10 +145,11 @@ func linkedPageNames(app core.App, pageIDs []string) map[string]linkedPageName {
 }
 
 // madeNamesAsRead is, of the pages, each that goes by the name it was made
-// with, that name as a reader's closer reads it: its source's name now, or
-// none where the database its source is from is closed to them — gone, it
-// shows nothing the name says either.
-func madeNamesAsRead(app core.App, closer func() searchMentionCloser, pageIDs []string) map[string]string {
+// with, that name as a reader's closer reads it: its source's name now,
+// a mention in it closed to them in marks on a screen, "Untitled" to an agent
+// (linked_page_source_names.go), or none where the database its source is
+// from is closed to them — gone, it shows nothing the name says either.
+func madeNamesAsRead(app core.App, closer func() searchMentionCloser, pageIDs []string, screen bool) map[string]string {
 	names := linkedPageNames(app, pageIDs)
 	read := make(map[string]string, len(names))
 	languages := madeNameLanguages(app)
@@ -156,7 +159,7 @@ func madeNamesAsRead(app core.App, closer func() searchMentionCloser, pageIDs []
 		case !name.opensTo(closer):
 			read[id] = ""
 		default:
-			read[id] = name.madeNameNow(languages)
+			read[id] = name.asRead(closer, screen).madeNameNow(languages)
 		}
 	}
 	return read
@@ -165,7 +168,7 @@ func madeNamesAsRead(app core.App, closer func() searchMentionCloser, pageIDs []
 // pageMadeNameAsRead is a page's title, as kept (title), as a reader's
 // closer reads it while it goes by the name it was made with
 // (madeNamesAsRead), and whether it does.
-func pageMadeNameAsRead(app core.App, closer func() searchMentionCloser, pageID, title string) (string, bool) {
+func pageMadeNameAsRead(app core.App, closer func() searchMentionCloser, pageID, title string, screen bool) (string, bool) {
 	name, found := linkedPageNames(app, []string{pageID})[pageID]
 	if !found || !name.goesByMadeName() || name.Title != title {
 		return "", false
@@ -173,19 +176,20 @@ func pageMadeNameAsRead(app core.App, closer func() searchMentionCloser, pageID,
 	if !name.opensTo(closer) {
 		return "", true
 	}
-	return name.madeNameNow(madeNameLanguages(app)), true
+	return name.asRead(closer, screen).madeNameNow(madeNameLanguages(app)), true
 }
 
 // linkedPageMadeName is the name a linked database's page goes by while it
 // has none of its own, as anyone its source opens to reads it — what search
-// finds it by, a reader it is closed to finding it by nothing
+// finds it by, less the words of its source's mentions as that source is
+// found, a reader it is closed to finding it by nothing
 // (workspace_search_reader.go namedFound) — and whether it has none.
 func linkedPageMadeName(app core.App, pageID string) (string, bool) {
 	name, found := linkedPageNames(app, []string{pageID})[pageID]
 	if !found || !name.goesByMadeName() {
 		return "", false
 	}
-	return name.madeNameNow(madeNameLanguages(app)), true
+	return name.asSearched().madeNameNow(madeNameLanguages(app)), true
 }
 
 // markSearchLinkedPagesDirty queues the search entries of the linked
@@ -253,10 +257,10 @@ func linkedPagesMadeNames(app core.App, readerID string, closer func() searchMen
 		switch {
 		case !found || !name.opensTo(closer):
 		case name.goesByMadeName():
-			page.MadeName = name.madeNameNow(languages)
+			page.MadeName = name.asRead(closer, true).madeNameNow(languages)
 			page.MadeNameSource = name.SourceRecord
 		case name.Source.Valid:
-			page.MadeName = madeNameIn(languages(readerID), name.Source.String)
+			page.MadeName = madeNameIn(languages(readerID), name.asRead(closer, true).Source.String)
 		}
 	}
 }

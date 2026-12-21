@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"math"
-	"sync/atomic"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/w32"
@@ -14,66 +13,33 @@ import (
 // The title bar for UI Automation — what a screen reader such as Narrator
 // reads and presses, and what Accessibility Insights checks — as the bar is
 // drawn (service_window_windows_frame.go). The window answers for itself
-// (WM_GETOBJECT): its title bar where the bar is drawn, and in it, in the
-// bar's order, its buttons where each is drawn, named as each says — while a
-// service shows, the way back to the start screen and "웹으로 열기", then always
-// the window's own three, minimize, maximize or restore and close, named as
-// their tips are — each pressed as it is (Invoke). The page follows, its
-// web view's own. The system's title bar, which it would place by the
-// window's frame alone (the bar is in the window's client), is left out. The
-// bar's buttons take no keys: the window isn't a dialog, and the page keeps
-// Tab — the keys reach them through the window's menu
-// (service_window_windows_menu.go). In full screen there is no bar.
-// UI Automation asks on threads of its own, not the window's: the elements
-// answer from the bar as the window's thread last saw it (barSeen) and from
-// the window itself, which any thread may ask.
+// (WM_GETOBJECT): its title bar where the bar is drawn, and in it the
+// window's own three buttons, minimize, maximize or restore and close, where
+// each is drawn, named as their tips are, each pressed as it is (Invoke).
+// The row of tabs and the page follow, their web views' own. The system's
+// title bar, which it would place by the window's frame alone (the bar is in
+// the window's client), is left out. The buttons take no keys: the window
+// isn't a dialog, and the pages keep Tab — the keys reach them through the
+// window's menu. In full screen there is no bar. UI Automation asks on
+// threads of its own, not the window's: the elements answer from the window
+// itself, which any thread may ask.
 
 // The window's parts for UI Automation: the window itself, its bar, and the
 // bar's buttons in its order.
 const (
 	uiaWindow = iota
 	uiaBar
-	uiaServices
-	uiaOnWeb
 	uiaMinimize
 	uiaMaximize
 	uiaClose
 	uiaParts
 )
 
-// barAccess holds a bar's elements, made as the first reader asks, the bar
-// as the window's thread last saw it, and what its parts said when last
-// told.
+// barAccess holds a bar's elements, made as the first reader asks, and what
+// its parts said when last told.
 type barAccess struct {
 	elements [uiaParts]*uiaElement
-	seen     atomic.Pointer[barSeen]
 	said     string
-}
-
-// barSeen is the bar as the window's thread saw it: the service's words
-// (none on the start screen) and where the bar's own buttons stand, which
-// their words, measured in the bar's fonts, decide.
-type barSeen struct {
-	words  *ServiceBarWords
-	places barPlaces
-}
-
-// see keeps the bar as it is now for the readers, on the window's thread.
-func (bar *titleBar) see() {
-	seen := &barSeen{places: bar.buttonPlaces()}
-	if bar.words != nil {
-		words := *bar.words
-		seen.words = &words
-	}
-	bar.access.seen.Store(seen)
-}
-
-// seen is the bar as last seen; nothing shown before it was.
-func (bar *titleBar) seen() *barSeen {
-	if seen := bar.access.seen.Load(); seen != nil {
-		return seen
-	}
-	return &barSeen{}
 }
 
 // element is one of the bar's elements.
@@ -93,9 +59,6 @@ func (bar *titleBar) answerAutomation(wparam, lparam uintptr) (uintptr, bool) {
 		return 0, false
 	}
 	root := bar.element(uiaWindow)
-	if bar.access.seen.Load() == nil {
-		bar.see()
-	}
 	answer, _, _ := procUiaReturnRawElementProvider.Call(uintptr(bar.hwnd), wparam, lparam, uintptr(root.asSimple()))
 	return answer, true
 }
@@ -117,11 +80,6 @@ func (bar *titleBar) endAccess() {
 
 // pressablePart says whether the part is one of the bar's buttons.
 func pressablePart(part int) bool {
-	return part >= uiaServices && part <= uiaClose
-}
-
-// isCaptionPart says whether the part is one of the window's own three.
-func isCaptionPart(part int) bool {
 	return part >= uiaMinimize && part <= uiaClose
 }
 
@@ -131,11 +89,7 @@ func (bar *titleBar) shownParts() []int {
 	if !framed(bar.hwnd) {
 		return nil
 	}
-	parts := make([]int, 0, uiaParts)
-	if words := bar.seen().words; words != nil {
-		parts = append(parts, uiaServices, uiaOnWeb)
-	}
-	return append(parts, uiaMinimize, uiaMaximize, uiaClose)
+	return []int{uiaMinimize, uiaMaximize, uiaClose}
 }
 
 // partShown says whether the window shows the part now.
@@ -208,9 +162,6 @@ func (bar *titleBar) clientPlace(part int) w32.RECT {
 		if area := barRect(bar.hwnd); area != nil {
 			return *area
 		}
-	case uiaServices, uiaOnWeb:
-		places := bar.seen().places
-		return map[int]w32.RECT{uiaServices: places.services, uiaOnWeb: places.onWeb}[part]
 	case uiaMinimize, uiaMaximize, uiaClose:
 		return buttonRects(bar.hwnd)[part-uiaMinimize]
 	}
@@ -246,29 +197,18 @@ func (bar *titleBar) partAtPoint(xBits, yBits uintptr) int {
 	return uiaWindow
 }
 
+func inRect(rect w32.RECT, x, y int32) bool {
+	return x >= rect.Left && x < rect.Right && y >= rect.Top && y < rect.Bottom
+}
+
 func floatBits(bits uintptr) float64 { return math.Float64frombits(uint64(bits)) }
 
-// partName is what a part says: the bar the window's title, as it reads;
-// the way back as it reads (its words, or its tip's for its dots alone); the
-// window's buttons as their tips do.
+// partName is what a part says: the bar the app's name, the window's
+// buttons as their tips do.
 func (bar *titleBar) partName(part int) string {
-	words := bar.seen().words
-	if words == nil && part != uiaBar && !isCaptionPart(part) {
-		return ""
-	}
 	switch part {
 	case uiaBar:
-		if words != nil {
-			return words.Name
-		}
 		return plainWindowTitle
-	case uiaServices:
-		if words.Start != "" {
-			return words.Start
-		}
-		return words.Services
-	case uiaOnWeb:
-		return words.OnWeb
 	case uiaMinimize, uiaMaximize, uiaClose:
 		return captionTipText(bar.hwnd, buttonHits[part-uiaMinimize])
 	}
@@ -276,8 +216,7 @@ func (bar *titleBar) partName(part int) string {
 }
 
 // partIDs are the parts' automation ids, words no screen shows.
-var partIDs = [uiaParts]string{uiaBar: "TitleBar", uiaServices: "SwitchService", uiaOnWeb: "OpenOnWeb",
-	uiaMinimize: "Minimize", uiaMaximize: "Maximize", uiaClose: "Close"}
+var partIDs = [uiaParts]string{uiaBar: "TitleBar", uiaMinimize: "Minimize", uiaMaximize: "Maximize", uiaClose: "Close"}
 
 // partProperty answers a reader's asking a part's property; nothing for one
 // it doesn't hold, and the window's are its window's.
@@ -295,11 +234,6 @@ func (bar *titleBar) partProperty(part int, property int32, value *variant) {
 		value.setString(bar.partName(part))
 	case uiaAutomationIDProperty:
 		value.setString(partIDs[part])
-	case uiaHelpTextProperty:
-		// The way back named by its words says what it does as its tip would.
-		if words := bar.seen().words; part == uiaServices && words != nil && words.Start != "" {
-			value.setString(words.Services)
-		}
 	case uiaFocusableProperty, uiaHasFocusProperty:
 		value.setBool(false)
 	case uiaEnabledProperty:
@@ -318,27 +252,18 @@ func postPartPress(hwnd w32.HWND, part int) {
 // pressPart does what a reader's press of a part asks, as a press of the
 // button does.
 func (bar *titleBar) pressPart(part int) {
-	if !pressablePart(part) || !bar.partShown(part) {
-		return
-	}
-	switch part {
-	case uiaServices:
-		bar.press(partServices)
-	case uiaOnWeb:
-		bar.press(partOnWeb)
-	default:
+	if pressablePart(part) && bar.partShown(part) {
 		pressCaptionButton(bar.hwnd, buttonHits[part-uiaMinimize])
 	}
 }
 
-// accessChanged keeps the bar as it is now for the readers, once one has
-// asked, and tells them when its buttons changed — shown or gone, or saying
-// something else — so they read them again.
+// accessChanged tells the readers, once one has asked, when the bar's buttons
+// changed — shown or gone, or saying something else — so they read them
+// again.
 func (bar *titleBar) accessChanged() {
 	if bar.access.elements[uiaWindow] == nil {
 		return
 	}
-	bar.see()
 	said := ""
 	for _, part := range bar.shownParts() {
 		said += fmt.Sprintf("%d %s\x00", part, bar.partName(part))

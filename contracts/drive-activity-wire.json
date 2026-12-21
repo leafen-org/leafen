@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-activity",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["QueryDriveActivityRequest"], "methods": ["activity.query"] }
+  ],
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "activityQuery", "tsName": "query", "name": "activity.query", "http": { "method": "POST", "path": "/drive/activity/v2/activity:query" }, "request": "QueryDriveActivityRequest", "answer": "QueryDriveActivityResponse" }
+  ],
+  "records": [
+    {
+      "goName": "activityQueryWire",
+      "tsName": "QueryDriveActivityRequest",
+      "about": "What history is asked for, as Google's Drive Activity API asks it: of one\nitem, or of a folder and what is in it, the actions a filter keeps, a\npage at a time.",
+      "fields": [
+        { "goName": "ItemName", "jsonName": "itemName", "goType": "string", "tsType": "string", "optional": true, "about": "items/<the item's ID>." },
+        { "goName": "AncestorName", "jsonName": "ancestorName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Filter", "jsonName": "filter", "goType": "string", "tsType": "string", "optional": true, "about": "As Google's: time and detail.action_detail_case, as\ndetail.action_detail_case:PERMISSION_CHANGE." },
+        { "goName": "PageSize", "jsonName": "pageSize", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "PageToken", "jsonName": "pageToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Everywhere", "jsonName": "leafenEverywhere", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Leafen's: everything the person may see — their My Drive, the shared\ndrives they are in and what others share with them — where Google's\nquery asks one item or one folder at a time." }
+      ]
+    },
+    {
+      "goName": "activityResponseWire",
+      "tsName": "QueryDriveActivityResponse",
+      "about": "The actions the person sees of the history, the newest first.",
+      "fields": [
+        { "goName": "Activities", "jsonName": "activities", "goType": "[]driveActivityWire", "tsType": "DriveActivity[]" },
+        { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "driveActivityWire",
+      "tsName": "DriveActivity",
+      "about": "An action in an item's history, as Google's DriveActivity: what was done,\nby whom, to what and when. What was done is the Activity API's\nActionDetail by its kind (create, edit, move, rename, delete, restore,\npermissionChange, comment, dlpChange, reference, settingsChange,\nappliedLabelChange), as the drive kept it when it was done and as the\nperson may see it now.",
+      "fields": [
+        { "goName": "PrimaryActionDetail", "jsonName": "primaryActionDetail", "goType": "map[string]any", "tsType": "Record<string, Record<string, unknown>>" },
+        { "goName": "Actors", "jsonName": "actors", "goType": "[]activityActorWire", "tsType": "ActivityActor[]" },
+        { "goName": "Actions", "jsonName": "actions", "goType": "[]activityActionWire", "tsType": "ActivityAction[]" },
+        { "goName": "Targets", "jsonName": "targets", "goType": "[]activityTargetWire", "tsType": "ActivityTarget[]" },
+        { "goName": "Timestamp", "jsonName": "timestamp", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "activityActorWire",
+      "tsName": "ActivityActor",
+      "about": "Who did it: a person known to the drive, or the drive itself (system).",
+      "fields": [
+        { "goName": "User", "jsonName": "user", "goType": "*activityUserWire", "tsType": "ActivityUser", "optional": true },
+        { "goName": "System", "jsonName": "system", "goType": "map[string]any", "tsType": "Record<string, never>", "optional": true, "keepsEmpty": true }
+      ]
+    },
+    {
+      "goName": "activityUserWire",
+      "tsName": "ActivityUser",
+      "fields": [
+        { "goName": "KnownUser", "jsonName": "knownUser", "goType": "activityKnownUserWire", "tsType": "ActivityKnownUser" }
+      ]
+    },
+    {
+      "goName": "activityKnownUserWire",
+      "tsName": "ActivityKnownUser",
+      "about": "A person, as Google's KnownUser — people/<their ID> —, with their name\nand address beside, Leafen's, so a history reads without asking for\neach. Someone outside the organization who only reads the item has its\npeople by name alone.",
+      "fields": [
+        { "goName": "PersonName", "jsonName": "personName", "goType": "string", "tsType": "string" },
+        { "goName": "IsCurrentUser", "jsonName": "isCurrentUser", "goType": "bool", "tsType": "boolean" },
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "*string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "activityActionWire",
+      "tsName": "ActivityAction",
+      "fields": [
+        { "goName": "Detail", "jsonName": "detail", "goType": "map[string]any", "tsType": "Record<string, Record<string, unknown>>" }
+      ]
+    },
+    {
+      "goName": "activityTargetWire",
+      "tsName": "ActivityTarget",
+      "about": "What it was done to: an item, or a comment on one.",
+      "fields": [
+        { "goName": "DriveItem", "jsonName": "driveItem", "goType": "*activityItemWire", "tsType": "ActivityItem", "optional": true },
+        { "goName": "FileComment", "jsonName": "fileComment", "goType": "map[string]any", "tsType": "ActivityFileComment", "optional": true, "about": "As the drive kept it, with the item it is on as its parent." }
+      ]
+    },
+    {
+      "goName": "activityFileCommentWire",
+      "tsName": "ActivityFileComment",
+      "about": "A comment an action was on, as Google's FileComment.",
+      "fields": [
+        { "goName": "LegacyCommentID", "jsonName": "legacyCommentId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LegacyDiscussionID", "jsonName": "legacyDiscussionId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Parent", "jsonName": "parent", "goType": "activityItemWire", "tsType": "ActivityItem" }
+      ]
+    },
+    {
+      "goName": "activityItemWire",
+      "tsName": "ActivityItem",
+      "about": "An item as a history names it, as Google's DriveItem — items/<its ID> —,\nwith the folder it was in where the person may see it (leafenParent,\nLeafen's). Its fields in the order their names sort, as the answer\nwrites them.",
+      "fields": [
+        { "goName": "DriveFolder", "jsonName": "driveFolder", "goType": "*activityDriveFolderWire", "tsType": "ActivityDriveFolder", "optional": true },
+        { "goName": "LeafenParent", "jsonName": "leafenParent", "goType": "*activityItemWire", "tsType": "ActivityItem", "optional": true },
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "activityDriveFolderWire",
+      "tsName": "ActivityDriveFolder",
+      "about": "What kind of folder an item is: a shared drive's top folder\n(SHARED_DRIVE_ROOT), as Google's DriveFolder type.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

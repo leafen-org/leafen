@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { MrkdwnText } from "./MessageText";
 import { linkTarget } from "./mrkdwn";
-import { linkTyped } from "./richtext";
+import { linkTyped } from "./typedLinks";
 
 type Element = { type?: string; text?: { text?: string } | string; value?: string; url?: string; style?: string; verbatim?: boolean };
 type Block = { type?: string; elements?: Element[] };

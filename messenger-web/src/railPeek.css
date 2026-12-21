@@ -1,0 +1,115 @@
+/* A rail tab's preview (RailPeek.tsx), as Slack's: 360 wide and 65% of the
+   window high, 12 round, over the screen beside its tab; a head 44 high over
+   the tab's newest, a line between one and the next. */
+.m-peek {
+  position: fixed;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 360px;
+  height: 65vh;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--m-raised);
+  color: var(--m-text);
+  box-shadow: 0 0 0 1px var(--m-line), 0 18px 48px 0 var(--m-shadow);
+}
+.m-peek-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 44px;
+  padding-inline: 16px 8px;
+  border-block-end: 1px solid var(--m-line);
+  color: var(--m-text-bright);
+  font: 900 15px/22.5px var(--m-font);
+}
+.m-peek-head > small {
+  color: var(--m-text-dim);
+  font: 400 13px/16.25px var(--m-font);
+}
+.m-peek-head > .m-switch {
+  margin-inline-start: auto;
+  color: var(--m-text-dim);
+  font: 700 12px/15px var(--m-font);
+}
+.m-peek-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.m-peek-list .m-dms-row {
+  border-block: 0 1px solid var(--m-line);
+}
+.m-peek-list .m-dms-missing {
+  padding: 16px;
+}
+/* A file, a to-do or a workflow: its mark, its name, and a line about it. */
+.m-peek-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 61px;
+  padding: 12px;
+  border-block-end: 1px solid var(--m-line);
+  color: inherit;
+  text-align: start;
+}
+.m-peek-row:hover {
+  background: var(--m-hover-faint);
+}
+.m-peek-row > .m-file-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.m-peek-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font: 15px/22.5px var(--m-font);
+}
+.m-peek-words > strong {
+  overflow: hidden;
+  color: var(--m-text-bright);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-peek-words > span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--m-text-dim);
+  white-space: pre-line;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.m-peek-words > small {
+  color: var(--m-text-dim);
+  font: 13px/16.25px var(--m-font);
+}
+.m-peek-facts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 0;
+  color: var(--m-text-dim);
+  font: 13px/16.25px var(--m-font);
+}
+.m-peek-facts + .m-peek-row {
+  padding-block-start: 8px;
+}
+.m-peek-list .m-empty {
+  margin: 0;
+  padding: 16px;
+}
+/* Starred files that couldn't be read: the try again whole. */
+.m-peek-list .m-read-failed button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { AdministratorSettings, AdministratorSettingsInput } from "../../administratorWire.generated";
 import { AppSelect } from "@/components/AppSelect";
 import type { Session } from "../../types";
+import { AdministratorEarlierOIDC } from "./AdministratorEarlierOIDC";
 import { AdministratorProviderRedirect } from "./AdministratorProviderRedirect";
 import { SettingField, SettingRow, SettingSwitch } from "./AdministratorSettingRows";
 import styles from "./AdministratorSettingsPage.module.css";
@@ -9,14 +10,16 @@ import styles from "./AdministratorSettingsPage.module.css";
 export type ProviderField = "googleClientId" | "googleSecret" | "oidcName" | "oidcClientId" | "oidcSecret" | "oidcScopes";
 
 type Providers = AdministratorSettingsInput["providers"];
+export type EarlierOIDC = NonNullable<Providers["oidc"]>;
 
 /**
  * 설정 › 가입 및 로그인: who may make an account and add members, then each way
  * to sign in — off, one switch; on, what it needs, with the address to give
- * the provider. A secret that stays behind a switched-off provider can be let go.
+ * the provider. A company's own provider, SAML or OpenID Connect, is an SSO
+ * connection's, which the last row leads to. A secret that stays behind a switched-off provider can be let go.
  */
 export function AdministratorSignInSettings({
-  session, settings, draft, busy, providerError, issuerError, onDraft, onGoogle, onOIDC, onProviderReturn,
+  session, settings, draft, busy, providerError, issuerError, onDraft, onGoogle, onOIDC, onProviderReturn, onOpenConnections,
 }: {
   session: Session;
   settings: AdministratorSettings;
@@ -26,8 +29,10 @@ export function AdministratorSignInSettings({
   issuerError: string;
   onDraft(change: Partial<AdministratorSettingsInput>): void;
   onGoogle(change: Partial<Providers["google"]>): void;
-  onOIDC(change: Partial<Providers["oidc"]>): void;
+  onOIDC(change: Partial<EarlierOIDC>): void;
   onProviderReturn(settings: AdministratorSettings): void;
+  /** Opens the server's SSO connections, which hold the logins through a company's own provider. */
+  onOpenConnections?: () => void;
 }) {
   const { t } = useTranslation("serverConsole");
   const errorOf = (field: ProviderField) => providerError?.field === field ? providerError.message : "";
@@ -75,36 +80,21 @@ export function AdministratorSignInSettings({
           ) : null}
         </div>
       </section>
-      <section className={styles.section} aria-labelledby="administrator-oidc-title" data-administrator-provider="oidc">
-        <div id="administrator-oidc-title" className={styles.sectionTitle}>{t("providers.genericOidc")}</div>
-        <div className={styles.settingRows}>
-          <SettingSwitch title={t("providers.useOidc")} on={oidc.enabled} disabled={busy} onChange={(enabled) => onOIDC({ enabled })} />
-          {oidc.enabled ? (
-            <>
-              <AdministratorProviderRedirect uri={settings.providers.oidc.redirectUri} earlier={settings.providers.oidc.registeredRedirectUri}
-                added={settings.providers.oidc.redirectAdded} provider="oidc" session={session} onSettings={onProviderReturn} />
-              <SettingField title={t("providers.displayName")} error={errorOf("oidcName")}>
-                <input value={oidc.name} onChange={(event) => onOIDC({ name: event.target.value })} disabled={busy} />
-              </SettingField>
-              <SettingField title={t("providers.issuer")} error={issuerError}>
-                <input type="url" value={oidc.issuer} placeholder="https://login.example.com" onChange={(event) => onOIDC({ issuer: event.target.value })} disabled={busy} />
-              </SettingField>
-              <SettingField title={t("providers.clientId")} error={errorOf("oidcClientId")}>
-                <input value={oidc.clientId} onChange={(event) => onOIDC({ clientId: event.target.value })} disabled={busy} />
-              </SettingField>
-              <SettingField title={t("providers.clientSecret")} error={errorOf("oidcSecret")}>
-                <input type="password" autoComplete="new-password" value={oidc.clientSecret ?? ""} placeholder={settings.providers.oidc.secretConfigured ? t("providers.secretSet") : ""}
-                  onChange={(event) => onOIDC({ clientSecret: event.target.value, clearSecret: false })} disabled={busy} />
-              </SettingField>
-              <SettingField title={t("providers.scopes")} error={errorOf("oidcScopes")}>
-                <input value={oidc.scopes.join(" ")} onChange={(event) => onOIDC({ scopes: event.target.value.split(/[\s,]+/u).filter(Boolean) })} disabled={busy} />
-              </SettingField>
-            </>
-          ) : settings.providers.oidc.secretConfigured ? (
-            <SettingSwitch title={t("providers.clearSecret")} on={oidc.clearSecret} disabled={busy} onChange={(clearSecret) => onOIDC({ clearSecret, clientSecret: null })} />
-          ) : null}
-        </div>
-      </section>
+      {oidc && settings.providers.oidc.connectionId === undefined ? (
+        <AdministratorEarlierOIDC session={session} settings={settings} oidc={oidc} busy={busy} errorOf={errorOf} issuerError={issuerError}
+          onOIDC={onOIDC} onProviderReturn={onProviderReturn} />
+      ) : onOpenConnections ? (
+        <section className={styles.section} aria-label={t("providers.connections")} data-administrator-provider="connections">
+          <div className={styles.sectionTitle}>{t("providers.connections")}</div>
+          <div className={styles.settingRows}>
+            <SettingRow title={t("providers.connectionsRow")} description={t("providers.connectionsHelp")}>
+              <button type="button" className={styles.secondaryButton} onClick={onOpenConnections} data-administrator-open-connections="">
+                {t("providers.connectionsOpen")}
+              </button>
+            </SettingRow>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

@@ -1,6 +1,7 @@
 // The one way a service in early access — the messenger, the drive, the
-// office — says so: on the start screen, a small grey "Early access" mark
-// beside each such service's name; and the first time a person opens the
+// office — says so: on the start screen, a small orange dot before each such
+// service's name, which says "Early access" in words where it is pointed at,
+// in its menu and to the screen's readers; and the first time a person opens the
 // service on a day of theirs, a small card in a corner of the window saying
 // what early access means there. Inside the service its name stands alone:
 // the card says it, and the mark isn't repeated by the name on every screen.
@@ -14,7 +15,7 @@
 //
 // A service puts <EarlyAccess service="…" /> in its name's place, which
 // draws nothing there and, the first time, the card; the start screen draws
-// the mark (<EarlyAccessMark />). The words are this folder's own
+// the dot and says the mark's words (earlyAccessMark). The words are this folder's own
 // (locales/<language>/earlyAccess.json), English the source every other
 // language follows; a language without its bundle reads English.
 //
@@ -28,6 +29,7 @@
 // too, and sent again where the account didn't take it.
 import { useEffect } from "react";
 import { loadSession } from "./authSessionStore";
+import { closeMark } from "./closeMark";
 import { fetchSignedIn } from "./signedInRequests";
 import { languageRead, wordsFrom } from "./sharedWords";
 import "./earlyAccess.css";
@@ -40,9 +42,9 @@ export type FirstTimeWindow = "officeIntro";
 
 const wordsIn = wordsFrom(import.meta.glob<{ default: Partial<typeof en> }>("./locales/*/earlyAccess.json", { eager: true }), en);
 
-/** The small grey mark beside a service's name on the start screen. */
-export function EarlyAccessMark({ language, id }: { language?: string; id?: string }) {
-  return <span id={id} className="leafen-early-access-mark" data-early-access-mark>{wordsIn(languageRead(language))("mark")}</span>;
+/** What the start screen's dot before a service's name says: "Early access", in the language shown. */
+export function earlyAccessMark(language?: string): string {
+  return wordsIn(languageRead(language))("mark");
 }
 
 /**
@@ -148,15 +150,14 @@ async function closeOnAccount(name: Closed, at?: number): Promise<string[] | nul
 /**
  * Whether the person put a first-time window away, on any of their devices:
  * read from the account first, so one put away elsewhere doesn't show for a
- * moment. One put away in this browser — `closedBefore` says where the
- * service kept that before the account did — whose putting away the account
+ * moment. One this account put away in this browser whose putting away it
  * didn't take is sent again. Where the account can't be read, this browser
  * answers.
  */
-export async function firstTimeWindowClosed(name: FirstTimeWindow, closedBefore = false, signal?: AbortSignal): Promise<boolean> {
+export async function firstTimeWindowClosed(name: FirstTimeWindow, signal?: AbortSignal): Promise<boolean> {
   const userId = loadSession()?.user.id;
-  if (!userId) return closedBefore;
-  const here = closedBefore || name in closedHere(userId);
+  if (!userId) return false;
+  const here = name in closedHere(userId);
   const closed = await closedOnAccount(signal ?? new AbortController().signal);
   if (closed === null) return here;
   if (closed.includes(name)) return (keepClosedHere(userId, name, 0), true);
@@ -275,8 +276,8 @@ function sayRoom(): void {
   else document.documentElement.style.removeProperty("--leafen-early-access-room");
 }
 
-/** Has the page leave room for a card just drawn, as long as it shows. */
-function makeRoom(card: HTMLElement): void {
+/** Has the page leave room for a card just drawn, as long as it shows (the signed-in card's too, signedInByLink.ts). */
+export function makeRoom(card: HTMLElement): void {
   roomTaken.set(card, card.offsetHeight);
   sizes?.observe(card);
   sayRoom();
@@ -320,22 +321,4 @@ function drawCard(service: EarlyAccessService, language: string, close: () => vo
     if (event.key === "Escape") close();
   });
   return card;
-}
-
-/** The "×": two crossing lines in the text's colour (the new-version card's too, newBuildCard.ts). */
-export function closeMark(): SVGSVGElement {
-  const space = "http://www.w3.org/2000/svg";
-  const mark = document.createElementNS(space, "svg");
-  mark.setAttribute("viewBox", "0 0 16 16");
-  mark.setAttribute("width", "16");
-  mark.setAttribute("height", "16");
-  mark.setAttribute("aria-hidden", "true");
-  const lines = document.createElementNS(space, "path");
-  lines.setAttribute("d", "M4 4l8 8M12 4l-8 8");
-  lines.setAttribute("stroke", "currentColor");
-  lines.setAttribute("stroke-width", "1.5");
-  lines.setAttribute("stroke-linecap", "round");
-  lines.setAttribute("fill", "none");
-  mark.append(lines);
-  return mark;
 }

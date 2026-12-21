@@ -19,6 +19,7 @@ export function BlockHandle(props: {
   edited: string;
   onCopyLink: (section: string) => void;
   onComment: (over: Over) => void;
+  onReact: (over: Over, at: DOMRect) => void;
 }) {
   const { t, editor, over, open, onOpen: setOpen } = props;
   const [kinds, setKinds] = useState(false);
@@ -64,6 +65,12 @@ export function BlockHandle(props: {
           <div className="m-menu" role="menu">
             {over.id && <button type="button" role="menuitem" onClick={act(() => props.onCopyLink(over.id))}><span>{t("copySectionLink")}</span></button>}
             {over.id && <button type="button" role="menuitem" onClick={act(() => props.onComment(over))}><span>{t("addComment")}</span></button>}
+            {over.id && (
+              <button type="button" role="menuitem" onClick={(event) => {
+                const at = event.currentTarget.getBoundingClientRect();
+                act(() => props.onReact(over, at))();
+              }}><span>{t("reactToSection")}</span></button>
+            )}
             {line && (
               <button type="button" role="menuitem" aria-expanded={kinds} onClick={() => setKinds(!kinds)}><span>{t("turnInto")}</span><I.CaretRight size={12} /></button>
             )}

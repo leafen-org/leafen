@@ -1,10 +1,12 @@
 // What changed in a version against the one before it, marked on the version
 // as the history draws it (read.ts): words put in over their author's
 // colour, words taken out struck through where they were, and a workbook's
-// changed cells lined, each telling what it held. The light view draws
+// changed cells filled, each telling what it held, between them the rows
+// nothing changed in folded into a line that counts them. The light view draws
 // slides and cells as they come near, so those are marked as they are drawn.
 import { cellValues } from "./cellValues";
 import { editsOf, type Edit } from "./edits";
+import { t } from "./i18n";
 import { readInLight } from "./read";
 import "./show-edits.css";
 import { entriesOf, partOf } from "./zip";
@@ -14,15 +16,21 @@ export type Shown = {
   count: number;
   /** Brings one of them into view, as the arrows beside the count do. */
   go: (at: number) => void;
+  /** A workbook's: draws the rows nothing changed in, or folds them. */
+  rows?: (all: boolean) => Promise<void>;
 };
 
 type Version = { bytes: Uint8Array; into: HTMLElement; sheets: HTMLElement };
 
-/** Marks what changed; null where the kind of file isn't compared (a Hangul file's drawing has no text to mark). */
-export async function showEdits(kind: string, base: string, name: string, language: string, now: Version, before: Uint8Array): Promise<Shown | null> {
+/**
+ * Marks what changed; null where the kind of file isn't compared (a Hangul file's drawing has no text to mark). A file's
+ * first version has none before it: a workbook's counts each sheet's cells as put in at once, and marks none.
+ */
+export async function showEdits(kind: string, base: string, name: string, language: string, now: Version, before: Uint8Array | null): Promise<Shown | null> {
+  if (kind === "xlsx") return inWorkbook(now, before);
+  if (!before) return null;
   if (kind === "docx") return inDocument(base, name, language, now, before);
   if (kind === "pptx") return inSlides(now, before);
-  if (kind === "xlsx") return inWorkbook(now, before);
   return null;
 }
 
@@ -81,23 +89,33 @@ const goTo = (places: () => (HTMLElement | null)[]) => (at: number) => {
   all[at]?.scrollIntoView({ block: "center", behavior: "smooth" });
 };
 
+/** What the light view answers of a document it drew: `whole` has its paragraphs as the file has them while something reads them, where a page ends in one. */
+type WordRead = { wordRead?: { whole: <Done>(run: () => Done) => Done } };
+const whole = <Done>(root: HTMLElement & WordRead, run: () => Done): Done => (root.wordRead ? root.wordRead.whole(run) : run());
+
 /** A Word file: both versions drawn, paragraph against paragraph. */
 async function inDocument(base: string, name: string, language: string, now: Version, before: Uint8Array): Promise<Shown> {
   const older = document.createElement("main");
   older.className = "light edit-unseen";
   now.into.after(older);
-  let old: string[];
-  let oldBoxes: string[];
+  let was: { old: string[]; oldBoxes: string[] };
   try {
     await readInLight(base, "docx", before, name, language, older, document.createElement("nav"));
-    const all = paragraphs(older);
-    old = all.map((one) => one.textContent ?? "");
-    oldBoxes = boxesOf(older, all);
+    was = whole(older, () => {
+      const all = paragraphs(older);
+      return { old: all.map((one) => one.textContent ?? ""), oldBoxes: boxesOf(older, all) };
+    });
   } finally {
     older.remove();
   }
-  const here = paragraphs(now.into);
-  const boxes = boxesOf(now.into, here);
+  const places = whole(now.into, () => markedIn(now.into, was));
+  return { count: places.length, go: goTo(() => places) };
+}
+
+/** Marks in a document drawn what it has another way than the one before it. */
+function markedIn(into: HTMLElement, { old, oldBoxes }: { old: string[]; oldBoxes: string[] }): (HTMLElement | null)[] {
+  const here = paragraphs(into);
+  const boxes = boxesOf(into, here);
   const places: (HTMLElement | null)[] = [];
   for (const edit of editsOf(old, here.map((one) => one.textContent ?? ""), { before: oldBoxes, now: boxes })) {
     const beside = here[edit.to];
@@ -115,7 +133,7 @@ async function inDocument(base: string, name: string, language: string, now: Ver
       places.push(gone);
     }
   }
-  return { count: places.length, go: goTo(() => places) };
+  return places;
 }
 
 /** A document's paragraphs with words, and a table's cell with none by its first: what was in a cell emptied is told in it. */
@@ -206,30 +224,112 @@ async function inSlides(now: Version, before: Uint8Array): Promise<Shown> {
   return { count: edits.length, go: goTo(() => edits.map(({ place }, at) => (place?.isConnected ? place : slideOf(at)))) };
 }
 
+/** What the light view answers of a workbook it drew (light-sheet.js): a cell drawn however far it is, and its sheets folded to some of their rows. */
+type SheetRead = {
+  sheetRead?: { reach?: (row: number, column: number) => HTMLElement | null; cell?: (row: number, column: number) => HTMLElement | null };
+  bookRead?: { fold?: (kept: Map<string, number[]> | null, words: (count: number) => string) => Promise<void> };
+};
+
+/** Cells changed together: from one to another, rows and columns from zero. */
+export type Block = { top: number; left: number; bottom: number; right: number };
+
+/**
+ * The cells changed as the original counts them, a block each: those side by side in a row, and with them the same
+ * columns of the rows right under it; by their first rows and columns.
+ */
+export function blocksOf(cells: Iterable<string>): Block[] {
+  const rows = new Map<number, number[]>();
+  for (const at of cells) {
+    const [row, column] = at.split(",").map(Number);
+    const columns = rows.get(row);
+    if (columns) columns.push(column);
+    else rows.set(row, [column]);
+  }
+  const blocks: Block[] = [];
+  // The blocks the row before ended with, by their columns.
+  let above = new Map<string, Block>();
+  for (const [row, columns] of [...rows].sort((one, other) => one[0] - other[0])) {
+    const here = new Map<string, Block>();
+    columns.sort((one, other) => one - other);
+    for (let from = 0, to = 0; from < columns.length; from = to) {
+      for (to = from + 1; to < columns.length && columns[to] === columns[to - 1] + 1; to++);
+      const [left, right] = [columns[from], columns[to - 1]];
+      let block = above.get(`${left}:${right}`);
+      if (block?.bottom === row - 1) block.bottom = row;
+      else blocks.push((block = { top: row, left, bottom: row, right }));
+      here.set(`${left}:${right}`, block);
+    }
+    above = here;
+  }
+  return blocks.sort((one, other) => one.top - other.top || one.left - other.left);
+}
+
 /** A workbook: cell against cell of the sheets of the same name, marked as they are drawn. */
-async function inWorkbook(now: Version, before: Uint8Array): Promise<Shown | null> {
-  const [old, next] = await Promise.all([cellValues(before), cellValues(now.bytes)]);
-  const grid = now.into.querySelector<HTMLElement>(".grid");
+async function inWorkbook(now: Version, before: Uint8Array | null): Promise<Shown | null> {
+  const hidden = new Map<string, Set<number>>();
+  const [old, next] = await Promise.all([before && cellValues(before), cellValues(now.bytes, hidden)]);
+  const root = now.into as HTMLElement & SheetRead;
+  const grid = root.querySelector<HTMLElement>(".grid");
   if (!grid) return null;
   const changed = new Map<string, Map<string, string>>();
+  const blocks: (Block & { name: string })[] = [];
+  const kept = new Map<string, number[]>();
   // A sheet hidden in the file has no tab, and isn't read here.
-  const tabs = new Set([...now.sheets.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent));
+  const tabs = new Set([...now.sheets.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent ?? ""));
   for (const [name, cells] of next) {
     if (tabs.size && !tabs.has(name)) continue;
+    if (!old) {
+      const used = { name, top: 0, left: 0, bottom: -1, right: -1 };
+      for (const at of cells.keys()) {
+        const [row, column] = at.split(",").map(Number);
+        used.bottom = Math.max(used.bottom, row);
+        used.right = Math.max(used.right, column);
+      }
+      if (used.bottom < 0) continue;
+      blocks.push(used);
+      kept.set(name, Array.from({ length: used.bottom + 1 }, (_, row) => row));
+      continue;
+    }
     const held = old.get(name) ?? new Map<string, string>();
     const of = new Map<string, string>();
     for (const [at, value] of cells) if ((held.get(at) ?? "") !== value) of.set(at, held.get(at) ?? "");
     for (const [at, value] of held) if (!cells.has(at)) of.set(at, value);
-    if (of.size) changed.set(name, of);
+    // What changed in a row hidden in the version is neither shown nor counted, as the original leaves it.
+    const unseen = hidden.get(name);
+    if (unseen?.size) for (const at of of.keys()) if (unseen.has(Number(at.split(",")[0]))) of.delete(at);
+    if (!of.size) continue;
+    changed.set(name, of);
+    const own = blocksOf(of.keys());
+    blocks.push(...own.map((block) => ({ name, ...block })));
+    kept.set(name, own.flatMap(({ top, bottom }) => Array.from({ length: bottom - top + 1 }, (_, row) => top + row)));
   }
+  root.toggleAttribute("data-first", !old);
   const shownName = () => now.sheets.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? "";
+  // A sheet nothing changed in has no row to show where those are folded: it says so in its grid's place.
+  const none = Object.assign(document.createElement("p"), { className: "edit-none", textContent: t("versions.sheetUnchanged"), hidden: true });
+  grid.after(none);
+  let folded = false;
+  // The block the arrows came to, its edge drawn round all of it, on the cells drawn by now.
+  let at: (Block & { name: string }) | null = null;
+  const edges = ["edit-here", "edit-top", "edit-bottom", "edit-start", "edit-end"];
+  const outline = () => {
+    for (const cell of grid.querySelectorAll(".edit-here")) cell.classList.remove(...edges);
+    if (!at || at.name !== shownName()) return;
+    const { top, left, bottom, right } = at;
+    const edge = (row: number, column: number, side: string) => root.sheetRead?.cell?.(row, column)?.classList.add("edit-here", side);
+    for (let column = left; column <= right; column++) (edge(top, column, "edit-top"), edge(bottom, column, "edit-bottom"));
+    for (let row = top; row <= bottom; row++) (edge(row, left, "edit-start"), edge(row, right, "edit-end"));
+  };
   const dress = () => {
     const of = changed.get(shownName());
-    for (const cell of grid.querySelectorAll<HTMLElement>("td")) {
+    none.hidden = !folded || kept.has(shownName());
+    grid.hidden = !none.hidden;
+    for (const cell of grid.querySelectorAll<HTMLElement>("td[data-r]")) {
       const was = of?.get(`${cell.dataset.r},${cell.dataset.c}`);
       cell.classList.toggle("edit-cell", was !== undefined);
       if (was !== undefined) cell.title = was;
     }
+    outline();
   };
   let planned = 0;
   new MutationObserver(() => {
@@ -237,21 +337,24 @@ async function inWorkbook(now: Version, before: Uint8Array): Promise<Shown | nul
     planned = window.requestAnimationFrame(dress);
   }).observe(grid, { childList: true, subtree: true });
   dress();
-  const places = [...changed].flatMap(([name, of]) => [...of.keys()].map((at) => ({ name, at })))
-    .sort((a, b) => (a.name === b.name ? Number(a.at.split(",")[0]) - Number(b.at.split(",")[0]) || Number(a.at.split(",")[1]) - Number(b.at.split(",")[1]) : 0));
   return {
-    count: places.length,
+    count: blocks.length,
     go(index) {
-      const { name, at } = places[index];
-      const tab = [...now.sheets.querySelectorAll<HTMLElement>('[role="tab"]')].find((one) => one.textContent === name);
-      if (shownName() !== name) tab?.click();
-      const [row, column] = at.split(",");
-      window.setTimeout(() => {
-        const cell = grid.querySelector<HTMLElement>(`td[data-r="${row}"][data-c="${column}"]`);
-        for (const other of grid.querySelectorAll(".edit-here")) other.classList.remove("edit-here");
-        cell?.classList.add("edit-here");
-        cell?.scrollIntoView({ block: "center", inline: "center" });
-      }, 60);
+      at = blocks[index];
+      const { name, top, left } = at;
+      if (shownName() !== name) [...now.sheets.querySelectorAll<HTMLElement>('[role="tab"]')].find((one) => one.textContent === name)?.click();
+      // The grid draws its rows as they come near: one further is drawn first.
+      const cell = root.sheetRead?.reach?.(top, left);
+      dress();
+      cell?.scrollIntoView({ block: "center", inline: "center" });
     },
+    // A package from before the Office Editor 1.0.88 folds none: every row is drawn, as it was.
+    ...(root.bookRead?.fold && {
+      async rows(all: boolean) {
+        folded = !all;
+        await root.bookRead!.fold!(folded ? kept : null, (count) => t("versions.rowsUnchanged", { count }));
+        dress();
+      },
+    }),
   };
 }

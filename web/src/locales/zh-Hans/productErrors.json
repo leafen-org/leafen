@@ -672,6 +672,8 @@
     "currentPasswordNext": "如果忘记了密码，请登出，然后在登录页面重置密码。",
     "code": "验证码错误或已被使用。",
     "codeNext": "请输入身份验证器应用当前显示的验证码。",
+    "twoStepUnreadable": "此服务器目前无法检查两步验证码：设置密钥缺失，或与保存这些验证码时所用的密钥不一致。",
+    "twoStepUnreadableNext": "请使用恢复代码登录，或告知服务器管理员——在服务器上运行 leafen lost-settings-key 即可了解该怎么做。",
     "recoveryCode": "恢复代码错误或已被使用。",
     "recoveryCodeNext": "请输入尚未使用的恢复代码。",
     "accountDeactivated": "此帐号已被服务器管理员禁用。",
@@ -966,6 +968,8 @@
     "useAnotherOptionName": "请使用其他名称，或选择已有的选项。",
     "optionsInUseLeftOut": "此更改会遗漏页面正在使用的选项。",
     "keepOptionsOrDeleteOneByOne": "请保留这些选项，或从各选项的菜单中逐一删除。",
-    "optionsRefusedUntilKeptOrDeleted": "按原样重试会因同样的原因被拒绝。"
+    "optionsRefusedUntilKeptOrDeleted": "按原样重试会因同样的原因被拒绝。",
+    "providerEmailUnverified": "登录提供商未说明此电子邮件地址已经过验证。",
+    "providerEmailUnverifiedNext": "请联系管理员，让提供商将其作为已验证地址发送，或通过公司目录添加你。"
   }
 }

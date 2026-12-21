@@ -3,19 +3,26 @@
 // doesn't stop the others, nor leave the list showing as it was, nor take
 // away the undo of what was done.
 import type { DriveFile, FileCapabilities } from "../api";
+import { personNow, signInChanged, signInOf, workStopped } from "../asPerson";
 import { t } from "../i18n";
 
 export type Each<T, R> = { done: { item: T; result: R }[]; failed: { item: T; error: unknown }[] };
 
 export async function eachItem<T, R>(items: T[], act: (item: T) => Promise<R>): Promise<Each<T, R>> {
   const outcome: Each<T, R> = { done: [], failed: [] };
+  const person = personNow();
   for (const item of items) {
     try {
+      // The rest isn't done as someone else who signed in meanwhile (asPerson.ts).
+      if (person) signInOf(person);
       outcome.done.push({ item, result: await act(item) });
     } catch (error) {
       outcome.failed.push({ item, error });
     }
   }
+  // Whoever is signed in by now hears how many were left as they were: the screen that began it went with the sign-in.
+  const left = outcome.failed.filter(({ error }) => signInChanged(error)).length;
+  if (left) workStopped({ items: left });
   return outcome;
 }
 

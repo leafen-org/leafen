@@ -5,7 +5,9 @@
 // to look at again, start over, pick a still of, download or put in the box.
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ClipBackdrop } from "./ClipBackdrop";
 import { Over } from "./Confirm";
+import { cameraWith, huddleBackdrop, type Backdrop } from "./huddle/background";
 import * as I from "./icons";
 import { CLIP_MOST, clockOf, Recording, Stage, stillOf, type Recorded } from "./recorder";
 import { initials } from "./ui";
@@ -46,13 +48,16 @@ export function ClipRecorder(props: { t: Words; me: { name: string; photo?: stri
   const held = useRef<(MediaStream | null)[]>([]);
   held.current = [camera, sound, screen];
   const preview = useRef<HTMLCanvasElement>(null);
+  // What stands behind the person: at first as in a huddle (환경설정 › 오디오 및 비디오), then as the ✧ says.
+  const [backdrop, setBackdrop] = useState<Backdrop>(huddleBackdrop);
+  const behind = useRef(backdrop);
 
   const listDevices = useCallback(() => void navigator.mediaDevices?.enumerateDevices().then(setDevices, () => undefined), []);
   const open = useCallback(
     async (what: "camera" | "microphone", device = kept(what === "camera" ? CAMERA_KEY : MICROPHONE_KEY)) => {
       const wanted = device ? { deviceId: { ideal: device } } : true;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia(what === "camera" ? { video: wanted } : { audio: wanted });
+        const stream = what === "camera" ? await cameraWith(wanted === true ? {} : wanted, behind.current) : await navigator.mediaDevices.getUserMedia({ audio: wanted });
         (what === "camera" ? setCamera : setSound)((before) => (stopAll(before), stream));
         listDevices();
         return true;
@@ -72,6 +77,7 @@ export function ClipRecorder(props: { t: Words; me: { name: string; photo?: stri
       recording.current?.drop();
       stage.current?.drop();
       void mixer.current?.context.close();
+      if (typeof behind.current === "object") URL.revokeObjectURL(behind.current.image);
     };
   }, [open]);
   useEffect(() => stage.current?.setCamera(camera), [camera]);
@@ -96,6 +102,11 @@ export function ClipRecorder(props: { t: Words; me: { name: string; photo?: stri
     return () => sources.forEach((source) => source.disconnect());
   }, [sound, screen, step]);
 
+  const changeBehind = (next: Backdrop) => {
+    behind.current = next;
+    setBackdrop(next);
+    if (camera) void open("camera");
+  };
   const toggle = (what: "camera" | "microphone") => {
     const [stream, set] = what === "camera" ? ([camera, setCamera] as const) : ([sound, setSound] as const);
     if (stream) {
@@ -238,6 +249,7 @@ export function ClipRecorder(props: { t: Words; me: { name: string; photo?: stri
                     <button type="button" className={sound ? "" : "m-off"} aria-pressed={Boolean(sound)} aria-label={t(sound ? "microphoneOff" : "microphoneOn")} title={t(sound ? "microphoneOff" : "microphoneOn")} onClick={() => toggle("microphone")}>
                       <I.Mic size={18} />
                     </button>
+                    <ClipBackdrop t={t} backdrop={backdrop} onBackdrop={changeBehind} />
                     <span className="m-menu-holder">
                       <button type="button" aria-label={t("settingsTab")} title={t("settingsTab")} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><I.Gear size={18} /></button>
                       {choosing && (

@@ -20,6 +20,8 @@
     "moveToApplications": "Đã có Leafen {{version}}. Leafen mở từ ảnh đĩa hoặc từ nơi tải xuống không thể tự cập nhật: hãy chuyển ứng dụng vào thư mục Applications rồi mở lại.",
     "insideZip": "Leafen {{version}} đã ra mắt. Leafen mở từ bên trong tệp zip không thể tự cập nhật: hãy giải nén tệp zip, rồi mở Leafen từ thư mục đã giải nén.",
     "folderLocked": "Đã có Leafen {{version}}. Người dùng này không thể thay đổi thư mục chứa Leafen, nên hãy tải phiên bản mới xuống và thay thế.",
+    "byHand": "Leafen {{version}} đã ra mắt. Hãy tải về từ trang tải xuống và cài đặt.",
+    "byHandSecurity": "Bản cập nhật bảo mật Leafen {{version}} đã ra mắt. Hãy tải về từ trang tải xuống và cài đặt.",
     "update": "Cập nhật",
     "serverNewer": "Máy chủ này đang chạy Leafen {{version}}. Hãy cập nhật ứng dụng để theo kịp các tính năng và liên kết mới của máy chủ.",
     "serverNewerHere": "Máy chủ này đang chạy Leafen {{version}}, mới hơn ứng dụng này. Cập nhật ứng dụng có thể sẽ mở địa chỉ này.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} là một máy chủ Leafen khác. Hãy nhập địa chỉ mới của máy chủ này.",
         "unproven": "{{host}} không chứng minh được rằng đó là máy chủ này, nên tab này không gửi gì đến đó. Hãy kiểm tra địa chỉ với quản trị viên.",
         "locked": "Các thay đổi được khóa bằng cụm mật khẩu của bạn trên thiết bị này không thể đi cùng sang {{host}}. Hãy mở khóa chúng trước để mang theo, hoặc nhấn lại để tiếp tục mà không có chúng.",
-        "services": "Các tệp đã thay đổi ngoại tuyến trong trình duyệt này chưa có trên máy chủ. Chúng sẽ ở lại địa chỉ này và không thể đi cùng sang {{host}}. Nhấn lại để tiếp tục mà không có chúng.",
+        "services": "Có thứ gì đó trong Messenger, Drive hoặc Office trên trình duyệt này vẫn chưa có trên máy chủ. Nó sẽ ở lại địa chỉ này và không thể đi cùng tới {{host}}. Nhấn lại để tiếp tục mà không mang theo nó.",
+        "servicesUnknown": "Vùng lưu trữ của trình duyệt này không phản hồi, nên không thể kiểm tra xem có nội dung nào còn ở đây trong Messenger, Drive hoặc Office mà chưa có trên máy chủ hay không. Bất cứ thứ gì như vậy sẽ ở lại địa chỉ này và không thể đi cùng sang {{host}}. Nhấn lại để tiếp tục mà không có nó.",
         "unsent": "Một số thay đổi của tab này chưa đến được {{host}}. Hãy thử lại; cho đến lúc đó chúng vẫn ở trong tab này.",
         "failed": "Không thể mở trang này tại {{host}}. Hãy thử lại."
       }

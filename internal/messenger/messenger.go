@@ -15,6 +15,7 @@ package messenger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/netip"
@@ -28,6 +29,7 @@ import (
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/outbound"
+	"leafen.org/leafen/internal/signinreturn"
 	messengerweb "leafen.org/leafen/messenger-web"
 )
 
@@ -42,6 +44,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux := http.NewServeMux()
 	api := slackapi.New(checks)
 	api.Own = Prefix
+	api.Busy = func(err error) bool { return errors.Is(err, store.ErrBusy) }
 	live := realtime.New()
 	live.MayAct = checks.MayAct
 	live.SessionAlive = checks.SessionAlive
@@ -50,6 +53,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	service.language, service.inviteAddress, service.emailNotices = checks.Language, checks.InviteAddress, checks.EmailNotices
 	service.mu.Unlock()
 	methods := &web{service: service, live: live, checks: checks, people: newPeople(service, live), now: time.Now, loops: loops{opening: service.openings.Now()}}
+	methods.openRooms()
 	methods.people.secondFactor = checks.SecondFactor
 	// The server's administrators come into its first workspace by themselves.
 	methods.people.joinsByItself = checks.Administrator
@@ -63,8 +67,10 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	// Apps are reached on plainly public addresses only, by the rule every
 	// outside call of the server goes by; servers known, on a tailnet's
 	// shared range too.
-	methods.apps, methods.appClient = newApps(methods), newAppClient(outbound.Public)
+	methods.apps, methods.appClient, methods.hostedClient = newApps(methods), newAppClient(outbound.Public), newHostedClient(outbound.Public)
+	methods.inside = mux
 	methods.tailnetClient = newAppClient(func(address netip.Addr) bool { return outbound.Public(address) || outbound.Shared(address) })
+	methods.returns = signinreturn.New(func() time.Time { return methods.now() })
 	methods.bridges = newBridges(methods)
 	live.Received = methods.heardTyping
 	// A guest hears nothing of the people they don't see (guests_hidden.go).
@@ -78,7 +84,9 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	methods.imports = &importer{web: methods}
 	methods.huddles = huddle.New()
 	methods.media = media.New()
+	methods.media.OnlyHere = checks.OnlyHere
 	methods.huddles.Fell = func(id string) { guard.Go("huddle media end", func() { methods.media.End(context.Background(), id) }) }
+	methods.huddles.Asked = live.Asked
 	methods.huddles.MayStay, methods.huddles.Left = live.MayStay, func(id, person string) {
 		guard.Go("huddle left", func() { methods.huddleLeft(id, person) })
 	}
@@ -91,16 +99,24 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	methods.register(api)
 	// What a guest may call is decided once, for every method (guests.go).
 	methods.guarded(api)
+	methods.frontlineGuarded(api)
+	methods.permitting(api)
 	methods.loops.run("messenger schedule", methods.runSchedule)
+	methods.companyGroups = &companyGroups{web: methods}
+	methods.loops.run("messenger company groups", methods.companyGroups.run)
 	methods.loops.run("messenger apps", methods.apps.run)
+	methods.looks = &fileLooks{web: methods}
+	methods.loops.run("messenger files looked over", methods.looks.run)
 	if !methods.loops.opening.Over() {
 		guard.Go("messenger imports resumed", methods.imports.resume)
 		guard.Go("messenger huddles ended", methods.endHuddles)
+		guard.Go("messenger hosted functions ended", methods.endHostedLeft)
 	}
 	methods.loops.run("messenger bridges", methods.bridges.run)
 	methods.loops.run("shared channels resumed", methods.federation.run)
 	context.AfterFunc(methods.loops.ctx(), methods.media.Stop)
 	mux.HandleFunc(Prefix+"upload/{id}", methods.serveUpload)
+	mux.HandleFunc(Prefix+"hosted-uploads/{key}", methods.serveHostedUpload)
 	mux.HandleFunc(Prefix+"files/{id}/{name}", methods.serveFile)
 	mux.HandleFunc("GET "+Prefix+"files-pub/{key}", methods.servePublicPage)
 	mux.HandleFunc("GET "+Prefix+"files-pub/{key}/{name}", methods.servePublicFile)
@@ -128,6 +144,8 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.Handle(Prefix+"huddle", methods.huddles)
 	mux.Handle(Prefix+"huddle/media/", methods.media.Handler(Prefix+"huddle/media/"))
 	mux.HandleFunc(Prefix+"services/{team}/{hook}/{secret}", methods.serveWebhook)
+	mux.HandleFunc("GET "+Prefix+"external/auth/callback", methods.serveAuthReturn)
+	mux.HandleFunc("POST "+Prefix+"external/auth/callback", methods.serveAuthReturn)
 	mux.HandleFunc(Prefix+"actions/{id}", methods.serveResponse)
 	mux.Handle("GET "+Prefix+"openid/connect/keys", methods.seen(http.HandlerFunc(methods.serveOIDCKeys)))
 	mux.Handle("GET "+Prefix+".well-known/openid-configuration", methods.seen(http.HandlerFunc(methods.serveOIDCConfig)))
@@ -140,13 +158,17 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 
 // counted counts the requests under way, but for those that become a live
 // connection (the live line, an app's, a huddle, a canvas's room), which the
-// file's closing ends (liveLine).
+// file's closing ends (liveLine). What other servers answer one of them
+// holds its room until it is answered.
 func (service *Service) counted(next http.Handler) http.Handler {
 	opening := service.openings.Now()
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if request.Header.Get("Upgrade") == "" {
 			service.inFlight.Add(1)
 			defer service.inFlight.Add(-1)
+			ctx, done := usingAnswers(request.Context())
+			defer done()
+			request = request.WithContext(ctx)
 		} else {
 			line := &liveLine{ResponseWriter: response, opening: opening}
 			defer line.left()

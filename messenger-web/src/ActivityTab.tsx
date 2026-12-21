@@ -1,9 +1,10 @@
-// The Activity tab, as Slack's: in the sidebar's place, what calls on the
+// The Activity tab, as Slack's: over the whole width, what calls on the
 // reader — mentions, replies in their threads, direct messages, reactions,
 // invitations and reminders — newest first and by day, with its tabs (전체,
 // DM, 멘션, 스레드), picking several, "읽지 않은 항목", a filter and a
-// search; an item opens its conversation at its message beside. The rail's
-// badge counts the unread ones. Its custom tabs (+), its ⋮ (what the tab
+// search; an item opens its conversation, at its message, or its thread in
+// the right half beside the list (useSplit.ts), and keys go through it all
+// (activityKeys.ts). The rail's badge counts the unread ones. Its custom tabs (+), its ⋮ (what the tab
 // shows) and the filter's apps and channel parts come later; its VIP part
 // keeps those of the reader's VIPs.
 import { useEffect, useState } from "react";
@@ -11,16 +12,23 @@ import { useEffect, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 
 import { ActivityRow, MENTION_KINDS, type FeedItem, type RowActions } from "./ActivityRow";
-import { act } from "./act";
+import { act, sayCant, sayWhy } from "./act";
 import { callMethod } from "./api";
 import { broadcast } from "./liveBus";
 import * as I from "./icons";
 import { ReadEnd } from "./ReadEnd";
+import { CustomTime } from "./CustomTime";
 import { useRead } from "./useRead";
 import { useVips } from "./vips";
+import { setMyPref, useMyPrefs } from "./myPrefs";
 import { dayLabel } from "./Message";
 import type { Words } from "./words";
 import { askTalk } from "./list/talkAsk";
+import { focusItem, useActivityKeys } from "./activityKeys";
+import type { ShownMessage } from "./Message";
+import { shownOf, type RawMessage } from "./raw";
+import type { Split } from "./useSplit";
+import { reminderWords, type useTodos } from "./useTodos";
 
 const TABS = [
   ["all", "all", []],
@@ -63,6 +71,9 @@ export function useActivityTab(o: {
   goTo: (channel: string, ts: string, thread?: string) => void;
   toast: (text: string) => void;
   mute: (channel: string) => void;
+  split: Split;
+  todos: ReturnType<typeof useTodos>;
+  forward: (message: ShownMessage, channel: string) => void;
 }) {
   const { t } = o;
   const [on, setOn] = useState(false);
@@ -78,8 +89,12 @@ export function useActivityTab(o: {
   const [compact, setCompact] = useState(false);
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [pickMenu, setPickMenu] = useState(false);
-  const [shows, setShows] = useState<Record<string, string>>({});
+  const shows = useMyPrefs();
   const [showsMenu, setShowsMenu] = useState(false);
+  // The item open beside the list, and the one whose reminder's time is asked.
+  const [chosen, setChosen] = useState("");
+  const opened = o.split.on ? chosen : "";
+  const [asking, setAsking] = useState<FeedItem | null>(null);
   const tabKinds = (TABS.find(([name]) => name === tab)?.[2] ?? []) as readonly string[];
   const types = filter ? kindsOf(filter) : [...tabKinds];
   const reading = useRead<FeedItem>(`${types.join(",")}|${unreadOnly}|${cleared}`, async (cursor) => {
@@ -93,9 +108,6 @@ export function useActivityTab(o: {
   useEffect(() => {
     if (on) load();
   }, [on]);
-  useEffect(() => {
-    void callMethod("users.prefs.get").then((answer) => answer.ok && setShows(answer.prefs as Record<string, string>));
-  }, []);
   // Esc closes the open menu, as Slack's.
   useEffect(() => {
     if (!filtering && !pickMenu) return;
@@ -109,11 +121,7 @@ export function useActivityTab(o: {
   }, [filtering, pickMenu]);
   // The live line says when the reader's activity changed.
   const onEvent = (event: { type: string; unread_count?: unknown; name?: unknown; value?: unknown }) => {
-    if (event.type === "pref_change" && SHOWS.some(([name]) => name === event.name)) {
-      setShows((now) => ({ ...now, [String(event.name)]: String(event.value ?? "") }));
-      load();
-      return;
-    }
+    if (event.type === "pref_change" && SHOWS.some(([name]) => name === event.name)) return load();
     if (event.type !== "activity_changed") return;
     setUnread(Number(event.unread_count) || 0);
     if (on) load();
@@ -125,20 +133,38 @@ export function useActivityTab(o: {
       if (!(await act("activity.mark", { keys: keys.slice(at, at + 1000).join(","), mark: how, through }))) break;
     load();
   };
+  const lead = (feed: FeedItem) => {
+    const { item } = feed;
+    if (feed.is_unread) void mark([feed.key], "read");
+    if (item.canvas_mention) return broadcast({ type: "open_canvas", file: item.canvas_mention.file, comment: item.canvas_mention.section });
+    const said = item.file_comment;
+    if (said && said.filetype === "list" && said.anchor) askTalk(said.anchor);
+    if (said) return broadcast(said.filetype === "list" ? { type: "open_list", file: said.file, item: said.anchor } : { type: "open_canvas", file: said.file, comment: said.thread ?? said.id });
+    if (item.list_record) return broadcast({ type: "open_list", file: item.list_record.list_id, item: item.list_record.id });
+    const channel = item.channel ?? item.todo?.channel_id;
+    const ts = item.message?.ts ?? item.todo?.message_ts;
+    if (!channel) return;
+    const thread = item.message?.thread_ts && item.message.thread_ts !== item.message.ts ? item.message.thread_ts : undefined;
+    o.goTo(channel, ts ?? "", thread);
+  };
+  const open = (feed: FeedItem) => {
+    setChosen(feed.key);
+    o.split.beside(() => lead(feed));
+  };
+  // Set on its message then, or at a time asked for; a reminder's own is put off.
+  const remind = async (feed: FeedItem, due?: Date) => {
+    if (!due) return setAsking(feed);
+    const { item } = feed;
+    if (item.todo) return o.todos.update(item.todo.id, { due }).then(() => load());
+    if (!item.message || !item.channel) return;
+    const set = await o.todos.add({ channel: item.channel, ts: item.message.ts }, due);
+    if (set.ok) o.toast(reminderWords(t, o.language, due));
+    else sayWhy(set.why);
+  };
   const actions: RowActions = {
-    open: (feed) => {
-      const { item } = feed;
-      if (feed.is_unread) void mark([feed.key], "read");
-      const said = item.file_comment;
-      if (said && said.filetype === "list" && said.anchor) askTalk(said.anchor);
-      if (said) return broadcast(said.filetype === "list" ? { type: "open_list", file: said.file, item: said.anchor } : { type: "open_canvas", file: said.file, comment: said.thread ?? said.id });
-      if (item.list_record) return broadcast({ type: "open_list", file: item.list_record.list_id, item: item.list_record.id });
-      const channel = item.channel ?? item.todo?.channel_id;
-      const ts = item.message?.ts ?? item.todo?.message_ts;
-      if (!channel) return;
-      const thread = item.message?.thread_ts && item.message.thread_ts !== item.message.ts ? item.message.thread_ts : undefined;
-      o.goTo(channel, ts ?? "", thread);
-    },
+    open,
+    openAtHome: (feed) => (broadcast({ type: "open_rail", tab: "home" }), lead(feed)),
+    remind: (feed, due) => void remind(feed, due),
     mark: (keys, how) => void mark(keys, how),
     clearThrough: (feed) => {
       if (window.confirm(t("clearThroughConfirm"))) void mark([], "clear", feed.key);
@@ -147,14 +173,14 @@ export function useActivityTab(o: {
       const message = feed.item.message;
       if (!message || !feed.item.channel) return;
       void callMethod("todos.create", { channel_id: feed.item.channel, message_ts: message.ts }).then((answer) =>
-        o.toast(t(answer.ok || answer.error === "already_saved" ? "todoAdded" : "todoAddFailed")),
+        answer.ok || answer.error === "already_saved" ? o.toast(t("todoAdded")) : sayCant(t("todoAddFailed")),
       );
     },
     copyLink: (feed) => {
       const message = feed.item.message;
       if (!message || !feed.item.channel) return;
       void callMethod("chat.getPermalink", { channel: feed.item.channel, message_ts: message.ts }).then(async (answer) => {
-        if (!answer.ok) return broadcast({ type: "refused", why: answer.error });
+        if (!answer.ok) return sayWhy(answer.error);
         if (await copyText(answer.permalink)) o.toast(t("linkCopied"));
       });
     },
@@ -167,7 +193,7 @@ export function useActivityTab(o: {
   const wanted = (find ?? "").trim().toLowerCase();
   const holds = ({ item }: FeedItem) => {
     if (vipOnly && !vips.includes(item.user ?? "")) return false;
-    const said = [item.message?.text, item.todo?.title, item.list_record?.text, item.file_comment?.text, o.names[item.user ?? ""]];
+    const said = [item.message?.text, item.todo?.title, item.list_record?.text, item.file_comment?.text, item.canvas_mention?.text, o.names[item.user ?? ""]];
     return !wanted || said.join(" ").toLowerCase().includes(wanted);
   };
   const shown = items.filter(holds);
@@ -211,8 +237,43 @@ export function useActivityTab(o: {
     if (days.length === 0 || days[days.length - 1]![0] !== label) days.push([label, []]);
     days[days.length - 1]![1].push(one);
   }
-  const list = on ? (
-    <div className="m-activity">
+  const pickOne = (key: string) => setPicked((now) => {
+    const next = new Set(now);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
+  const markPicked = (how: "read" | "clear") => {
+    if (!picked?.size) return;
+    void mark([...picked], how);
+    setPicked(null);
+  };
+  useActivityKeys({
+    on: on && !asking,
+    items: shown,
+    opened,
+    open,
+    close: () => (o.split.hide(), focusItem(chosen)),
+    picked: markPicked,
+    press: (feed, key) => {
+      const { item } = feed;
+      if (key === "pick") return pickOne(feed.key);
+      if (key === "read") return void mark([feed.key], feed.is_unread ? "read" : "unread");
+      if (key === "clear") {
+        // The keys go on to the item after it.
+        const next = shown[shown.indexOf(feed) + 1] ?? shown[shown.indexOf(feed) - 1];
+        void mark([feed.key], "clear");
+        return next && focusItem(next.key);
+      }
+      if (key === "snooze") return item.todo && actions.remind(feed);
+      if (!item.message || !item.channel || item.type === "reminder") return;
+      if (key === "todo") return actions.addTodo(feed);
+      if (key === "remind") return actions.remind(feed);
+      o.forward(shownOf({ ...item.message, text: item.message.text ?? "", user: item.message.user ?? item.user } as RawMessage, o.names), item.channel);
+    },
+  });
+  const head = on ? (
+    <>
       <div className="m-activity-head">
         <h1>{t("activity")}</h1>
         <span className="m-activity-views" role="group">
@@ -232,7 +293,7 @@ export function useActivityTab(o: {
                     type="button"
                     role="menuitemcheckbox"
                     aria-checked={shows[name] !== "0"}
-                    onClick={() => void act("users.prefs.set", { name, value: shows[name] === "0" ? "" : "0" })}
+                    onClick={() => void setMyPref(name, shows[name] === "0" ? "" : "0")}
                   >
                     <span className="m-menu-check">{shows[name] !== "0" && <I.Check size={14} />}</span>
                     <span>{t(word)}</span>
@@ -257,6 +318,10 @@ export function useActivityTab(o: {
           </button>
         ))}
       </div>
+    </>
+  ) : undefined;
+  const list = on ? (
+    <div className="m-activity">
       <div className="m-activity-bar">
         <span className="m-activity-pickall">
           <input
@@ -270,17 +335,17 @@ export function useActivityTab(o: {
             <>
               <div className="m-menu-catch" role="presentation" onClick={() => setPickMenu(false)} />
               <div className="m-menu m-activity-pickmenu" role="menu">
-                {([["selectAll", () => true], ["selectRead", (one: FeedItem) => !one.is_unread], ["selectUnread", (one: FeedItem) => one.is_unread]] as const).map(([word, test]) => (
+                {([["selectAll", () => true], ["selectRead", (one: FeedItem) => !one.is_unread], ["selectUnread", (one: FeedItem) => one.is_unread], ["selectCustom", () => false]] as const).map(([word, test]) => (
                   <button key={word} type="button" role="menuitem" onClick={() => (setPickMenu(false), pickWhere(test))}>{t(word)}</button>
                 ))}
               </div>
             </>
           )}
         </span>
-        {picked && picked.size > 0 ? (
+        {picked ? (
           <>
-            <button type="button" className="m-activity-chip" onClick={() => (void mark([...picked], "read"), setPicked(null))}><I.Check size={14} />{t("markPickedRead")}</button>
-            <button type="button" className="m-activity-chip" onClick={() => (void mark([...picked], "clear"), setPicked(null))}><I.Eraser size={14} />{t("clearPicked")}</button>
+            <button type="button" className="m-activity-chip" disabled={picked.size === 0} onClick={() => markPicked("read")}><I.Check size={14} />{t("markPickedRead")}</button>
+            <button type="button" className="m-activity-chip" disabled={picked.size === 0} onClick={() => markPicked("clear")}><I.Eraser size={14} />{t("clearPicked")}</button>
           </>
         ) : (
           <>
@@ -341,7 +406,7 @@ export function useActivityTab(o: {
           <input autoFocus value={find} placeholder={t("searchActivity")} onChange={(event) => setFind(event.target.value)} />
         </label>
       )}
-      {picked && picked.size > 0 && <div className="m-activity-picked">{t("pickedOnPage", { count: picked.size })}</div>}
+      {picked && <div className="m-activity-picked">{t("pickedOnPage", { count: picked.size })}</div>}
       <div className="m-activity-list" role="list">
         {days.map(([label, group]) => (
           <div key={label || "today"}>
@@ -358,18 +423,15 @@ export function useActivityTab(o: {
                 compact={compact}
                 picking={picked !== null}
                 picked={Boolean(picked?.has(one.key))}
-                onPick={() => setPicked((now) => {
-                  const next = new Set(now);
-                  if (next.has(one.key)) next.delete(one.key);
-                  else next.add(one.key);
-                  return next;
-                })}
+                onPick={() => pickOne(one.key)}
+                opened={opened === one.key}
+                first={one === shown[0] && !opened}
                 actions={actions}
               />
             ))}
           </div>
         ))}
-        <ReadEnd t={t} read={reading} />
+        <ReadEnd t={t} read={reading} words={t("activityFailed")} />
         {reading.known && !reading.left && !reading.why && shown.length === 0 && (
           <div className="m-activity-empty">
             <span className="m-activity-empty-mark">✅</span>
@@ -381,7 +443,8 @@ export function useActivityTab(o: {
           </div>
         )}
       </div>
+      {asking && <CustomTime t={t} title={t("reminderTitle")} reminder onClose={() => setAsking(null)} onPick={(due) => (setAsking(null), void remind(asking, due))} />}
     </div>
   ) : undefined;
-  return { on, show: () => setOn(true), hide: () => setOn(false), list, unread, onEvent };
+  return { on, show: () => setOn(true), hide: () => setOn(false), head, list, unread, onEvent, load, actions };
 }

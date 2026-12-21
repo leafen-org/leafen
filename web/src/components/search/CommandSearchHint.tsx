@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { commandSearchShortcutText, shortcutKeys } from "@/lib/desktopBackground";
-import { hasDesktopMenuBar, packagedWindows } from "@/lib/desktopMenuCommands";
+import { hasDesktopMenuBar, packagedWithoutMenuBar } from "@/lib/desktopMenuCommands";
 import controls from "./SearchControls.module.css";
 import styles from "./CommandSearchHint.module.css";
 import { useTipPress } from "@/lib/tipTiming";
@@ -15,7 +15,7 @@ let known: { on: boolean; shortcut: string } | undefined;
 export function useCommandSearch(): { on: boolean; shortcut: string } | null {
   const [state, setState] = useState(known ?? null);
   useEffect(() => {
-    if (!hasDesktopMenuBar() && !packagedWindows()) return;
+    if (!hasDesktopMenuBar() && !packagedWithoutMenuBar()) return;
     let current = true;
     void import("@/lib/desktopBackground").then(({ desktopBackground }) => desktopBackground.state()).then((answer) => {
       known = { on: answer.commandSearch, shortcut: commandSearchShortcutText(answer, hasDesktopMenuBar()) };

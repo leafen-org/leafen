@@ -48,6 +48,8 @@ export type WorkspacePermissionGroup = {
   /** Its emoji, "" for none (an older server sends none). */
   icon?: string;
   owners?: string[]; teamspaceCount?: number;
+  /** "company" for a company group, changed where the company keeps it, not here (an older server lists none). */
+  source?: "workspace" | "company";
   /** In the list only: whether the reader is in it, and whether it holds a restricted member (an older server sends neither). */
   readerMember?: boolean; hasRestrictedMember?: boolean;
 };

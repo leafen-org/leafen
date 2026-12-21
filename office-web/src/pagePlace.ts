@@ -27,11 +27,14 @@ export const sideOf = (shown: boolean) => (shown ? outlineWidth : foldedWidth);
 /** A page read: its zoom, where it starts in its room, and where what can be scrolled to ends. */
 export type Placed = { zoom: number; left: number; end: number };
 
-/** A page `page` wide at 100% read at a size picked or Fit, in a room `room` wide with a sidebar `side` wide down its left. */
-export function placeRead(room: number, page: number, side: number, zoom: number | "fit"): Placed {
+/**
+ * A page `page` wide at 100% read at a size picked or Fit, in a room `room` wide with a sidebar `side` wide down its left;
+ * `beside` the room the page keeps past it for comments beside it, the page then standing in the middle of the rest.
+ */
+export function placeRead(room: number, page: number, side: number, zoom: number | "fit", beside = 0): Placed {
   const clear = side + readGutter;
   const scale = zoom === "fit" ? Math.max(leastFit, (room - clear - fitEnd) / (page + 2 * apart)) : zoom / 100;
-  const left = Math.max((room - page * scale) / 2, clear + apart * scale);
+  const left = Math.max((room - page * scale - beside) / 2, clear + apart * scale);
   return { zoom: scale, left, end: left + (page + apart) * scale };
 }
 
@@ -47,4 +50,23 @@ export const engineGap = 18;
 export function placeEdited(room: number, page: number, ruler: number, side: number): number {
   const centred = (ruler + room) / 2 - page / 2;
   return Math.max(centred < ruler + engineGap ? ruler + engineGap : centred, ruler + side + apart);
+}
+
+/**
+ * How much further right that has the editor's canvas start. The engine centres the page between its ruler and the canvas's
+ * end, or puts it `engineGap` past its ruler where it is too wide to be: the canvas moved, a centred page moves half of that,
+ * the other all of it — as far as it must and no further.
+ */
+export function canvasClear(room: number, page: number, ruler: number, side: number): number {
+  const centred = (ruler + room) / 2 - page / 2;
+  const clear = ruler + side + apart;
+  return centred < clear ? Math.max(0, Math.round(Math.min(2 * (clear - centred), clear - ruler - engineGap))) : 0;
+}
+
+/** Has an editor's canvas start `by` further right than its stage, and as much narrower. */
+export function startCanvas(canvas: HTMLCanvasElement, by: number): void {
+  if (by === (Number.parseFloat(canvas.style.marginInlineStart) || 0)) return;
+  canvas.style.marginInlineStart = by ? `${by}px` : "";
+  canvas.style.width = by ? `calc(100% - ${by}px)` : "";
+  canvas.parentElement?.classList.toggle("outline-room", by > 0);
 }

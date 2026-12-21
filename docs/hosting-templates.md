@@ -34,7 +34,7 @@ steps are in [On Unraid](install.md#on-unraid).
 | Command | the image's default: `serve --http=0.0.0.0:8090 --dir=/data` |
 | Data | a persistent volume at `/data` — everything Leafen keeps is there |
 | Health check | `GET /api/leafen/v1/health` → 200 |
-| Memory | 1536 MiB or more; set `LEAFEN_MEMORY_LIMIT` to the plan's size (for example `1536m`). Railway's template sets `1536m`; on a plan with less (Railway's Trial gives 1 GB) nothing needs changing, as Leafen reads the container's own limit first and plans for that. Measured, a new server used 309 MB and one with a small team's synthetic data at most 787 MB ([Self-hosting](self-hosting.md#how-much-one-server-holds)) |
+| Memory | 2 GiB or more is recommended; 512 MiB and 1 GiB run a small server or a trial. Set `LEAFEN_MEMORY_LIMIT` to the plan's size (for example `1536m`). Railway's template sets `1536m`; on a plan with less (Railway's Trial gives 1 GB, its free plan 512 MB) nothing needs changing, as Leafen reads the container's own limit first and plans for that. Measured, a new server used 309 MB, one with a small team's synthetic data at most 787 MB, and in 512 MiB four agents at once worked with no request refused ([Self-hosting](self-hosting.md#how-much-one-server-holds)) |
 | Public address | `LEAFEN_PUBLIC_URL` = the `https://` address the platform gives |
 | Routing | WebSockets passed through (collaboration and live updates use them) |
 | First administrator | `LEAFEN_SETUP_CODE` = a random code made at install (on Railway `${{secret(24, "0123456789")}}`): the platform shows it among the service's variables. The server also prints a one-time setup link as it starts (`LEAFEN_SETUP_OPEN_MODE=print`, the image's default), and `leafen setup link` prints it again |

@@ -13,8 +13,11 @@
 // The engine has an Enter as it comes and the page's part follows a few
 // frames later, while the person types on: what the page does to a paragraph
 // goes to the engine in one frame (engineCalls.ts), and the caret is put back
-// by what is after it, which letters typed meanwhile don't change.
-import { perFrame, together, type Call, type Control } from "../engineCalls";
+// by what is after it, which letters typed meanwhile don't change. An Enter or a
+// tick and what the page does after it are one thing to undo (oneUndo.ts),
+// unless the person typed in between.
+import { END, lettersAfter, perFrame, together, type Call, type Control } from "../engineCalls";
+import { asOne } from "../pageEngine";
 
 type Pos = { story: string; path: number[]; off: number };
 type Selection = { anchor: Pos; focus: Pos };
@@ -31,8 +34,6 @@ const bytes = (text: string) => encoder.encode(text).length;
 // A box: the control's start, its mark and its end, then a space before the item's words.
 const OBJECT = "\uFFFC";
 const boxLength = bytes(`${OBJECT}☐${OBJECT} `);
-/** Past any paragraph's end: the engine puts the caret at its end. */
-const END = 1e9;
 
 async function paragraphsAt(control: Control, paths: number[][]): Promise<Paragraph[]> {
   return (await together({ execute: (command, parameters) => control.execute(command, parameters).catch(() => ({})) }, paths.map((path): Call => ["document.paragraph", { path }]))) as Paragraph[];
@@ -106,19 +107,22 @@ export async function toggleChecklist(control: Control, strike = true): Promise<
 
 /** The caret put back where it was in a paragraph since changed before it, by the letters after it. */
 function caretBack({ story, path, off }: Pos, found: Paragraph, longer: number): Call[] {
-  const after = new TextDecoder().decode(encoder.encode(found.paragraph?.text ?? "").slice(off));
-  const letters = [...new Intl.Segmenter().segment(after)].length;
+  const letters = lettersAfter(found.paragraph?.text ?? "", off);
   // So many letters after it that stepping back over them takes more than the frame: where it was when last read.
   if (letters > perFrame / 2) return [["caret.set", { pos: { story, path, off: off + longer } }]];
   return [["caret.set", { pos: { story, path, off: END } }], ...Array.from({ length: letters }, (): Call => ["caret.left"])];
 }
+
+/** The engine's steps the page finishes, by its names for them: a box ticked, and an Enter. */
+const ticked = "Toggle Check Box";
+const entered = "New Paragraph";
 
 type Block = { index: number; type: string; text?: string; objects?: NonNullable<Paragraph["paragraph"]>["objects"]; len?: number; runs?: { start: number; end: number; props?: { strike?: boolean } }[] };
 
 /** Strikes ticked items' words through, and unticked ones' back: all a document has that aren't as their boxes say. */
 async function strikeAsTicked(control: Control & { docInspect?: () => Promise<unknown> }): Promise<void> {
   const { undo = [] } = (await control.execute("edit.undoHistory")) as { undo?: string[] };
-  if (undo[0] !== "Toggle Check Box") return;
+  if (undo[0] !== ticked) return;
   const { blocks = [] } = ((await control.docInspect?.()) ?? {}) as { blocks?: Block[] };
   const wrong = blocks.flatMap((block) => {
     const first = block.objects?.[0];
@@ -131,7 +135,7 @@ async function strikeAsTicked(control: Control & { docInspect?: () => Promise<un
   });
   if (!wrong.length) return;
   const { anchor, focus } = (await control.execute("document.selection")) as Selection;
-  await inFrames(control, wrong.map(({ path, start, checked }): Call[] => [
+  await inFrames(asOne(control, ticked), wrong.map(({ path, start, checked }): Call[] => [
     ["select.range", { anchor: { story: "body", path, off: start }, focus: { story: "body", path, off: END } }],
     ["format.strikethrough", { value: checked }],
     ["select.range", { anchor, focus }],
@@ -170,12 +174,13 @@ export function keepChecklists(control: Control & { docInspect?: () => Promise<u
       const next = [first + item + 1], here = item + 1 === found.length - 1;
       const current = found[found.length - 1];
       const ends = wordsStart(found[item]) >= lengthOf(found[item]) && !(here && focus.off < lengthOf(current));
+      const one = asOne(control, entered);
       if (ends) {
         // Enter in an empty item: it goes, and the list ends with the line the Enter made, plain.
-        await together(control, [["select.range", { anchor: { story: focus.story, path: [first + item], off: 0 }, focus: { story: focus.story, path: next, off: 0 } }],
+        await together(one, [["select.range", { anchor: { story: focus.story, path: [first + item], off: 0 }, focus: { story: focus.story, path: next, off: 0 } }],
           ["text.delete"], ...caretBack({ ...focus, path: [focus.path[0] - 1] }, current, 0)]);
       } else {
-        await together(control, [...boxed(focus.story, next, boxOf(found[item])?.plain), ...caretBack(focus, current, here ? boxLength : 0)]);
+        await together(one, [...boxed(focus.story, next, boxOf(found[item])?.plain), ...caretBack(focus, current, here ? boxLength : 0)]);
       }
       left = focus.path[0] - next[0];
     }

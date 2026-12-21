@@ -261,11 +261,7 @@ func serveNotionViewCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 		notionViewLinkInput(holder, sourceID, member)); err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	publicID, err := ensureNotionObjectIdentity(event.App, notionObjectIdentityView, created.WorkspaceID, created.ID)
-	if err != nil {
-		return notionViewReadError(event, err)
-	}
-	return serveNotionViewRetrieve(event, publicID)
+	return answerNotionWrittenView(event, created)
 }
 
 // notionViewPlacement reads a new view's position, its shape already
@@ -437,7 +433,8 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 		notionViewFormAudienceSaver(workspace.Identity.PrincipalID, location, formAudience, formSettings.access)); err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	return serveNotionViewRetrieve(event, publicID)
+	location.Name = name
+	return answerNotionWrittenView(event, location)
 }
 
 // serveNotionViewDelete removes a view, keeping one view of each source and

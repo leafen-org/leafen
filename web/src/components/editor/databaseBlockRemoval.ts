@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useRef } from "react";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { i18next } from "@/i18n";
@@ -284,7 +285,7 @@ async function readDatabasePageSprints(session: Session, pageId: string) {
 
 /** Whether a task database's sprints go with it: the pages to send too; null when cancelled. */
 async function confirmDatabaseSprintsTrash(sprints: { sprintsPageId: string; boardPageId: string }, title: string): Promise<string[] | null> {
-  const name = title || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
+  const name = titleWithClosedMentions(title) || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
   const answer = await confirmActions({
     message: i18next.t("rowMenu:trashDatabase.sprintsTitle", { name }), detail: i18next.t("rowMenu:trashDatabase.sprintsDetail", { name }),
     actions: [

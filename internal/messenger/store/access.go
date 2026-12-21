@@ -6,18 +6,22 @@ import (
 	"errors"
 )
 
+// stepOwnerShares keeps which canvases and lists their owners alone share.
+const stepOwnerShares = `ALTER TABLE files ADD COLUMN owner_shares INTEGER NOT NULL DEFAULT 0;`
+
 // FileGrant is someone besides its owner who may open a canvas or a list: a
 // person or a conversation's members, and whether they may edit it ("read",
-// "write").
+// "write") — and, of a canvas they read, comment on it.
 type FileGrant struct {
 	User         int64
 	Conversation int64
 	Access       string
+	Comments     bool
 }
 
 // FileGrants are who a canvas or a list is given to.
 func (store *Store) FileGrants(ctx context.Context, file int64) ([]FileGrant, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT ifnull(user, 0), ifnull(conversation, 0), access FROM file_access WHERE file = ? ORDER BY rowid`, file)
+	rows, err := store.db.QueryContext(ctx, `SELECT ifnull(user, 0), ifnull(conversation, 0), access, comments FROM file_access WHERE file = ? ORDER BY rowid`, file)
 	if err != nil {
 		return nil, err
 	}
@@ -25,7 +29,7 @@ func (store *Store) FileGrants(ctx context.Context, file int64) ([]FileGrant, er
 	grants := []FileGrant{}
 	for rows.Next() {
 		grant := FileGrant{}
-		if err := rows.Scan(&grant.User, &grant.Conversation, &grant.Access); err != nil {
+		if err := rows.Scan(&grant.User, &grant.Conversation, &grant.Access, &grant.Comments); err != nil {
 			return nil, err
 		}
 		grants = append(grants, grant)
@@ -43,13 +47,24 @@ func (w *Writer) GrantFile(file int64, grant FileGrant) error {
 	if _, err := w.exec(`DELETE FROM file_access WHERE file = ? AND `+column+` = ?`, file, whom); err != nil || grant.Access == "" {
 		return err
 	}
-	_, err := w.exec(`INSERT INTO file_access (file, `+column+`, access) VALUES (?, ?, ?)`, file, whom, grant.Access)
-	return err
+	if _, err := w.exec(`INSERT INTO file_access (file, `+column+`, access, comments) VALUES (?, ?, ?, ?)`, file, whom, grant.Access, grant.Comments); err != nil {
+		return err
+	}
+	return w.lookAtCanvas(file)
 }
 
-// SetFileEveryone sets what everyone with its link may do.
-func (w *Writer) SetFileEveryone(file int64, access string) error {
-	_, err := w.exec(`UPDATE files SET everyone = ? WHERE pk = ?`, access, file)
+// SetFileEveryone sets what everyone with its link may do, and whether who
+// reads it so may comment on it.
+func (w *Writer) SetFileEveryone(file int64, access string, comments bool) error {
+	if _, err := w.exec(`UPDATE files SET everyone = ?, everyone_comments = ? WHERE pk = ?`, access, comments, file); err != nil || access == "" {
+		return err
+	}
+	return w.lookAtCanvas(file)
+}
+
+// SetOwnerShares sets whether a file's owner alone may share it.
+func (w *Writer) SetOwnerShares(file int64, only bool) error {
+	_, err := w.exec(`UPDATE files SET owner_shares = ? WHERE pk = ?`, only, file)
 	return err
 }
 
@@ -73,7 +88,7 @@ func (w *Writer) SetFileOwner(file, owner int64) error {
 // its owner, a grant of their own, the conversations it was shared in (their
 // members do what was given, who else reads them reads it), the channel it
 // is the own one of (its members write, as they post) and what everyone in
-// the organization may do.
+// the organization may do. One a rule hid opens for nobody.
 func (store *Store) FileAccess(ctx context.Context, viewer, file int64) (string, error) {
 	var most int
 	err := store.db.QueryRowContext(ctx, store.fileAccessQuery(), file, viewer).Scan(&most)
@@ -84,7 +99,7 @@ func (store *Store) FileAccess(ctx context.Context, viewer, file int64) (string,
 // where the file is read (readableHere). A deleted one, kept by a hold or a
 // rule, opens for nobody.
 func (store *Store) fileAccessQuery() string {
-	return `SELECT max(level) * ifnull((SELECT deleted_at IS NULL FROM files WHERE pk = ?1), 0) FROM (
+	return `SELECT max(level) * ifnull((SELECT deleted_at IS NULL AND hidden = 0 FROM files WHERE pk = ?1), 0) FROM (
 	SELECT 3 AS level FROM files AS o WHERE o.pk = ?1 AND ` + store.ownedHere("?2", "o") + `
 	UNION ALL SELECT iif(access = 'write', 2, 1) FROM file_access WHERE file = ?1 AND user = ?2
 	UNION ALL SELECT iif(a.access = 'write' AND m.user IS NOT NULL, 2, 1) FROM file_access AS a JOIN conversations AS c ON c.pk = a.conversation
@@ -108,26 +123,30 @@ const givenKinds = `('` + CanvasFiletype + `', '` + ListFiletype + `')`
 
 // fileReadable is the one rule of which files a person finds, said of a file
 // (its row at f) with the person's number at viewer: their own; one shared
-// in a conversation they read; a canvas or a list given to them or to a
+// in a conversation they read, or given them (put in a workflow's form, to
+// whoever published it); a canvas or a list given to them or to a
 // conversation they read, or the own one of such a conversation. One that
 // only its link opens is in nobody's lists for that, nor is a file that only
 // stands in a canvas. The conversations are those read from where the file
-// is read (readableHere).
+// is read (readableHere). One a rule hid is found by nobody.
 func (store *Store) fileReadable(viewer string) string {
-	return `(` + store.ownedHere(viewer, "f") + `
-		OR (f.filetype NOT IN ` + givenKinds + ` AND EXISTS (SELECT 1 FROM file_shares AS s JOIN conversations AS c ON c.pk = s.conversation
-			WHERE s.file = f.pk AND ` + store.readableHere(viewer) + `))
+	return `(f.hidden = 0 AND (` + store.ownedHere(viewer, "f") + `
+		OR (f.filetype NOT IN ` + givenKinds + ` AND (EXISTS (SELECT 1 FROM file_shares AS s JOIN conversations AS c ON c.pk = s.conversation
+			WHERE s.file = f.pk AND ` + store.readableHere(viewer) + `) OR EXISTS (SELECT 1 FROM file_access WHERE file = f.pk AND user = ` + viewer + `)))
 		OR (f.filetype IN ` + givenKinds + ` AND (
 			EXISTS (SELECT 1 FROM file_access WHERE file = f.pk AND user = ` + viewer + `)
 			OR EXISTS (SELECT 1 FROM file_access AS a JOIN conversations AS c ON c.pk = a.conversation
 				WHERE a.file = f.pk AND ` + store.readableHere(viewer) + `)
-			OR EXISTS (SELECT 1 FROM conversations AS c WHERE c.pk = f.home AND ` + store.readableHere(viewer) + `))))`
+			OR EXISTS (SELECT 1 FROM conversations AS c WHERE c.pk = f.home AND ` + store.readableHere(viewer) + `)))))`
 }
 
 // MayReadFile says whether a person reads a file: one they find
 // (fileReadable), one that stands in a canvas they may open, or a canvas
 // they open by its link.
 func (store *Store) MayReadFile(ctx context.Context, viewer int64, file File) (bool, error) {
+	if file.Hidden {
+		return false, nil
+	}
 	if file.Given() {
 		access, err := store.FileAccess(ctx, viewer, file.PK)
 		return access != "", err

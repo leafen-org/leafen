@@ -200,13 +200,11 @@ func loadPersonGroups(app core.App, workspaceID, personID string) ([]personGroup
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[name]], [[total]] FROM (
 			SELECT [[group]].[[id]], [[group]].[[name]], COUNT(*) OVER () AS [[total]],
-				(SELECT COUNT(*) FROM {{leafen_workspace_permission_group_members}} [[counted]]
-					WHERE [[counted]].[[group_id]] = [[group]].[[id]]) AS [[members]],
+				(SELECT COUNT(*) FROM (` + workspaceGroupPeopleSQL("{:workspaceId}", "[[group]].[[id]]") + `)) AS [[members]],
 				[[group]].[[normalized_name]] AS [[sort_name]]
-			FROM {{leafen_workspace_permission_group_members}} [[member]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]] = [[member]].[[group_id]]
-			WHERE [[group]].[[workspace_id]] = {:workspaceId} AND [[group]].[[deleted_at]] IS NULL
-				AND [[member]].[[user_id]] = {:personId}
+			FROM (` + workspaceGroupRowsSQL("{:workspaceId}", func(id, _ string) string {
+		return id + ` IN (` + workspaceGroupsOfSQL("{:workspaceId}", "{:personId}") + `)`
+	}) + `) [[group]]
 		) ORDER BY [[members]], [[sort_name]], [[id]]
 		LIMIT {:limit}
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "personId": personID, "limit": personCardGroups}).All(&rows); err != nil {
@@ -470,15 +468,16 @@ func readPeopleDirectoryList(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodePersonProfileNotFound, "The people cursor isn't one this server gave.")
 	}
 	people := []peopleDirectoryRow{}
-	shown := restrictedPeopleFilterSQL(authorization.Restricted) + ` AND NOT ` + integrationAccountSQL("[[user]].[[id]]")
-	if err := event.App.DB().NewQuery(peopleDirectorySQL(shown) + `
+	params := dbx.Params{"workspaceId": authorization.WorkspaceID, "ownerId": authorization.WorkspaceOwnerID,
+		"readerId": authorization.PrincipalID, "limit": workspacePeopleDirectoryLimit + 1, "afterName": after.Name, "afterId": after.ID}
+	shown, err := restrictedPeopleFilter(event.App, params, authorization.Restricted)
+	if err == nil {
+		err = event.App.DB().NewQuery(peopleDirectorySQL(shown+` AND NOT `+integrationAccountSQL("[[user]].[[id]]")) + `
 		WHERE {:afterId} = '' OR lower([[person]].[[display_name]]) > {:afterName}
 			OR (lower([[person]].[[display_name]]) = {:afterName} AND [[person]].[[user_id]] > {:afterId})
-		ORDER BY lower([[person]].[[display_name]]), [[person]].[[user_id]]
-		LIMIT {:limit}
-	`).Bind(dbx.Params{"workspaceId": authorization.WorkspaceID, "ownerId": authorization.WorkspaceOwnerID,
-		"readerId": authorization.PrincipalID, "limit": workspacePeopleDirectoryLimit + 1,
-		"afterName": after.Name, "afterId": after.ID}).All(&people); err != nil {
+		ORDER BY lower([[person]].[[display_name]]), [[person]].[[user_id]] LIMIT {:limit}`).Bind(params).All(&people)
+	}
+	if err != nil {
 		return personProfileError(event, err, "directory")
 	}
 	for index := range people {

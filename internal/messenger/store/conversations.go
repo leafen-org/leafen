@@ -117,11 +117,7 @@ func (store *Store) ConversationsIn(ctx context.Context, viewer int64, org strin
 	rows, err := store.db.QueryContext(ctx, `SELECT `+channelColumns+`
 		FROM conversations AS c
 		LEFT JOIN conversation_members AS mine ON mine.conversation = c.pk AND mine.user = ?1
-		WHERE c.org = ?2 AND (
-			(c.kind = 'public' AND (c.org_wide = 1 OR EXISTS (SELECT 1 FROM conversation_workspaces AS cw
-				WHERE cw.conversation = c.pk AND cw.workspace IN (SELECT value FROM json_each(?3)))))
-			OR mine.user IS NOT NULL)
-		AND c.pk IN (`+store.readableSetHere("?1")+`)
+		WHERE `+seenIn+` AND c.pk IN (`+store.readableSetHere("?1")+`)
 		ORDER BY c.kind, lower(ifnull(c.name, '')), c.pk`, viewer, org, string(ids))
 	if err != nil {
 		return nil, err

@@ -125,6 +125,11 @@ export function stepBackNativeEditorCommand(key: string, own: () => void) {
   for (const history of scopes.values()) if (history.holds(key)) return history.back();
 }
 
+/** A command leaves whichever open history holds it, both ways (NativeEditorHistoryScope drop). */
+export function dropNativeEditorCommandWherever(key: string) {
+  for (const history of scopes.values()) history.drop(key);
+}
+
 /** Whether an open history holds a command still as a step it can take back. */
 export function nativeEditorCommandHeld(key: string) {
   return [...scopes.values()].some((history) => history.holds(key));

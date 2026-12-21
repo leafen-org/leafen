@@ -22,7 +22,9 @@ import (
 // stops it (channels.stop) — or until the sign-in or the connection it was
 // made by ends: what is taken back tells no one more. A message says only that something changed, and
 // for a file what kind of thing: the client reads the rest through the API,
-// with its own key. Which messages go when is in channels_tell.go.
+// with its own key. Which messages go when is in channels_tell.go. What a
+// channel is, as the client writes it and the server answers it, is
+// contracts/drive-channels-wire.json's.
 
 // channelMost and channelUsual are how long a channel of each kind lasts at
 // most and when the client doesn't say, as Google's.
@@ -39,17 +41,6 @@ const (
 
 // channelName is an ID a client gives a channel: a UUID, or the like.
 var channelName = regexp.MustCompile(`^[A-Za-z0-9_+/=.~-]{1,64}$`)
-
-// channelInput is a channel as a client writes it.
-type channelInput struct {
-	ID         string            `json:"id"`
-	Type       string            `json:"type"`
-	Address    string            `json:"address"`
-	Token      string            `json:"token"`
-	Expiration json.RawMessage   `json:"expiration"`
-	ResourceID string            `json:"resourceId"`
-	Params     map[string]string `json:"params"`
-}
 
 // watchFile answers files.watch.
 func (api *API) watchFile(response http.ResponseWriter, request *http.Request, person member) {
@@ -88,7 +79,7 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 		writeError(response, http.StatusServiceUnavailable, "backendError", "This server sends no notifications.")
 		return
 	}
-	var wanted channelInput
+	var wanted channelWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -123,13 +114,20 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 			message: fmt.Sprintf("Rate Limit Exceeded: a person has at most %d notification channels open. Stop some, or let them end.", channelsMost)})
 		return
 	}
+	// The client's own word, which each message carries back to it: kept sealed
+	// with the server's key.
+	token, err := api.store.Seal(wanted.Token)
+	if err != nil {
+		writeBackendError(response)
+		return
+	}
 	made, err := api.store.DB().ExecContext(request.Context(), `INSERT INTO channels (user_id, id, resource_id, resource, resource_uri, query, address,
 		token, until, seen, held, waiting, due, created_time, sign_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (user_id, id) DO UPDATE SET resource_id = excluded.resource_id, resource = excluded.resource, resource_uri = excluded.resource_uri,
 			query = excluded.query, address = excluded.address, token = excluded.token, until = excluded.until, seen = excluded.seen, held = excluded.held,
 			number = 0, waiting = excluded.waiting, due = excluded.due, tries = 0, created_time = excluded.created_time, sign_in = excluded.sign_in
 		WHERE channels.until <= ?`,
-		person.UserID, wanted.ID, resourceID, resource, origin+uri, query, wanted.Address, wanted.Token, until.UnixMilli(), seen-1, held,
+		person.UserID, wanted.ID, resourceID, resource, origin+uri, query, wanted.Address, token, until.UnixMilli(), seen-1, held,
 		channelMessage{State: "sync"}.text(), now.UnixMilli(), Now(), signInOf(person), now.UnixMilli())
 	if err != nil {
 		writeBackendError(response)
@@ -140,11 +138,8 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 		return
 	}
 	api.tellSoon()
-	answer := map[string]any{"kind": "api#channel", "id": wanted.ID, "resourceId": resourceID, "resourceUri": origin + uri,
-		"expiration": strconv.FormatInt(until.UnixMilli(), 10)}
-	if wanted.Token != "" {
-		answer["token"] = wanted.Token
-	}
+	answer := channelWire{Expiration: json.RawMessage(strconv.Quote(strconv.FormatInt(until.UnixMilli(), 10))), ID: wanted.ID, Kind: "api#channel",
+		ResourceID: resourceID, ResourceURI: origin + uri, Token: wanted.Token}
 	fields := request.URL.Query().Get("fields")
 	if fields == "" {
 		fields = "*"
@@ -153,7 +148,7 @@ func (api *API) watch(response http.ResponseWriter, request *http.Request, perso
 }
 
 // sound refuses a channel that names no address the server may call.
-func (wanted channelInput) sound() error {
+func (wanted channelWire) sound() error {
 	switch {
 	case wanted.ID == "":
 		return &apiError{status: http.StatusBadRequest, reason: "required", message: "Required"}
@@ -176,7 +171,7 @@ func (wanted channelInput) sound() error {
 
 // until is when a channel ends: at expiration, in milliseconds, or after
 // params.ttl seconds, no later than its kind lasts.
-func (wanted channelInput) until(now time.Time, most time.Duration) (time.Time, error) {
+func (wanted channelWire) until(now time.Time, most time.Duration) (time.Time, error) {
 	last := now.Add(most)
 	if text := strings.Trim(string(wanted.Expiration), `"`); text != "" && text != "null" {
 		at, err := strconv.ParseInt(text, 10, 64)
@@ -197,7 +192,7 @@ func (wanted channelInput) until(now time.Time, most time.Duration) (time.Time, 
 
 // stopChannel answers channels.stop, for the person whose channel it is.
 func (api *API) stopChannel(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted channelInput
+	var wanted channelWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

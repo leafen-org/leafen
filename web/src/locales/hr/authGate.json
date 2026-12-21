@@ -162,6 +162,7 @@
     "access": "U odabranim radnim prostorima može raditi sve što i vi, u vaše ime: čitati, uređivati i, ako ste administrator, upravljati. Radni prostori koje ne odaberete ostaju skriveni.",
     "agentAccess": "Djeluje kao vi, sa svime što možete raditi u Leafenu, u svim vašim radnim prostorima — čita, uređuje i, ako ste administrator, upravlja — a vaše ime stoji na svemu što promijeni. Vezu s njim možete prekinuti u bilo kojem trenutku u postavkama Leafena.",
     "agentAccessGuest": "Radi kao vi, ovdje gost: samo na stranicama koje su podijeljene s vama, čita i uređuje onoliko koliko smijete, a vaše ime stoji na onome što promijeni. Možete ga odspojiti u bilo kojem trenutku u Leafenovim postavkama.",
+    "agentAccessNoWorkspace": "Radi kao ti, s onim što možeš u Leafenu. Još nisi ni u jednom radnom prostoru pa ne doseže nijednu stranicu: u pogonu i glasniku čita i uređuje samo ono što možeš vidjeti, a na onome što promijeni piše tvoje ime. Možeš ga odspojiti bilo kada u Leafenovim postavkama.",
     "agentMessenger": "U Messengeru agent piše u vaše ime, uključujući kanale s gostima ili one povezane sa Slackom.",
     "agentRefusedGuest": "Ovdje ste gost, a organizacija koja je s vama podijelila stranice isključila je agente gostiju pa se vaš agent ne može povezati. Administrator u toj organizaciji može ih ponovno uključiti.",
     "workspacesLegend": "Radni prostori za povezivanje",
@@ -178,7 +179,7 @@
     "waitingFull": "Previše odobrenih veza još čeka svoje agente. Pokušajte ponovno za nekoliko minuta.",
     "appTitle": "Odobri aplikaciju",
     "appAccess": {
-      "read": "Može čitati stranice, baze podataka i komentare u odabranim radnim prostorima, u vaše ime.",
+      "read": "Može čitati stranice, baze podataka, komentare i datoteke u odabranim radnim prostorima kao vi.",
       "content": "Može čitati i uređivati stranice, blokove, komentare, datoteke i retke baze podataka u odabranim radnim prostorima, u vaše ime.",
       "structure": "Može također mijenjati baze podataka, prikaze, automatizacije, bočnu traku i dijeljenje u odabranim radnim prostorima, u vaše ime.",
       "admin": "Može također upravljati članovima i postavkama odabranih radnih prostora, u vaše ime."
@@ -313,6 +314,8 @@
   "invitationWorking": "Pridruživanje…",
   "invitationHaveAccount": "Već imam račun ovdje",
   "invitationSignIn": "Za e-mail ove pozivnice već postoji račun ovdje. Prijavite se i pozivnica je vaša.",
+  "invitationAddressUsed": "Račun ovdje već koristi ovu e-adresu. Ako je tvoj, prijavi se.",
+  "invitationJoinAsNew": "Nije moj račun — pridruži se kao novi",
   "deviceOwnerButton": "Prijavite se kao vlasnik ovog uređaja",
   "deviceOwnerHelp": "Touch ID, Face ID ili lozinka uređaja potvrđuju da ste vlasnik ovog uređaja.",
   "deviceOwnerHelpWindows": "Windows Hello ili lozinka za Windows potvrđuju da ste vlasnik ovog uređaja.",
@@ -390,6 +393,9 @@
     "deviceTitle": "Ova poveznica prijavljuje uređaj",
     "deviceBody": "Ovo je jednokratna poveznica koja prijavljuje jedan uređaj na račun. Ovaj je preglednik već prijavljen kao {{account}}, pa ovdje nije iskorištena. Otvorite je na uređaju koji se treba prijaviti ili u drugom pregledniku, ili u privatnom prozoru.",
     "deviceBodyApp": "Ovo je jednokratna poveznica koja prijavljuje jedan uređaj na račun. Ova je aplikacija već prijavljena kao {{account}}, pa ovdje nije iskorištena. Otvorite je na uređaju koji se treba prijaviti ili u privatnom prozoru preglednika.",
+    "addressUsedTitle": "Ovu e-adresu pozivnice koristi drugi račun",
+    "addressUsedBody": "Ako je taj račun tvoj, prijavi se u njega da prihvatiš pozivnicu. Ako nije, možeš je prihvatiti kao {{account}}, račun koji je sada prijavljen ovdje.",
+    "takeHere": "Prihvati s ovim računom",
     "copy": "Kopiraj poveznicu",
     "close": "Zatvori",
     "copied": "Poveznica kopirana"

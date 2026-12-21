@@ -21,6 +21,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"leafen.org/leafen/internal/appbuild"
+	"leafen.org/leafen/internal/applisting"
 	"leafen.org/leafen/internal/appwords"
 )
 
@@ -137,6 +138,10 @@ func describeAppPackage(out io.Writer, pkg appPackage) {
 		len(pkg.Files), pkg.Size, signed, pkg.Hash)
 	if needs := appNeedsLeafen(pkg.Manifest); needs != "" {
 		fmt.Fprintf(out, "note: it needs Leafen %s or later; this Leafen is %s\n", needs, leafenReleaseVersion)
+	}
+	// A license in another form still installs, as plugins made before the rule do; Leafen's list waits for the form.
+	if problem := applisting.LicenseProblem(pkg.Manifest.License); problem != "" {
+		fmt.Fprintf(out, "warning: %s (it says %q); Leafen still installs the plugin, but its list of apps takes it only with a license in that form\n", problem, pkg.Manifest.License)
 	}
 	for _, notice := range appDeprecationNotices(pkg) {
 		fmt.Fprintln(out, "warning: "+notice)

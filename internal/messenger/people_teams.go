@@ -61,7 +61,7 @@ func outsideTeams(ctx context.Context, data *store.Store) (map[string]string, er
 	}
 	found := map[string]string{}
 	for server, team := range of {
-		theirs, err := data.TheirIDs(ctx, server)
+		theirs, err := data.OwnIDs(ctx, server)
 		if err != nil {
 			return nil, err
 		}

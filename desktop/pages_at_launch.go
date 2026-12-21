@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -97,13 +97,29 @@ const pagesAtLaunchShowWithin = 10 * time.Second
 // pagesAtLaunchAsked holds this start's ask until the window's page takes it.
 var pagesAtLaunchAsked atomic.Bool
 
+// pagesAtLaunchAsTab has the pages at launch open in a tab of the app's
+// window, where it has tabs, as everything else opens there; false has them
+// open on the web as where it has none.
+const pagesAtLaunchAsTab = windowHasTabs
+
 // pagesAtLaunchHides says whether this start opens the pages on the web and
 // starts the window hidden: the person's choice, on a start of theirs
 // (personStart: not at login, not a new version taking over, the first
-// screen behind them).
+// screen behind them). In a tab, the window shows with them.
 func pagesAtLaunchHides(personStart bool) bool {
-	return personStart && pagesOpenAtLaunch()
+	opens := personStart && pagesOpenAtLaunch()
+	if opens && pagesAtLaunchAsTab {
+		pagesAtLaunchTab.Do(func() { tabs.ask(TabOpen{Address: pagesEntrance, From: "app"}) })
+		return false
+	}
+	return opens
 }
+
+// pagesEntrance is where the pages start on a server (web/src/lib/pagesEntrance.ts).
+const pagesEntrance = "/pages"
+
+// pagesAtLaunchTab asks for the pages once a run.
+var pagesAtLaunchTab sync.Once
 
 // askPagesAtLaunch asks the hidden window's page to open the pages on the
 // web, and shows the window where the page doesn't take the ask in time.

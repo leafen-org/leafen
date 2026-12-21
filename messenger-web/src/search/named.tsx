@@ -1,5 +1,5 @@
 // What a modifier being typed may name, as Slack offers it under the search
-// box: people after from: and with:, channels and people after in:, what a
+// box: people after from:, to: and with:, channels and people after in:, what a
 // message holds after has:, how it is kept after is:, kinds of files after
 // type:, the reader's own reactions after hasmy: — those whose names hold
 // what is typed after the colon. The days (before: …) are picked on a month
@@ -45,7 +45,7 @@ export function offersOf(known: Known, modifier: Modifier, typed: string): Offer
   const holds = (offer: Offer) => offer.label.toLowerCase().includes(part) || offer.value.includes(part);
   const called = (one: Person) => calledBy(one, part);
   const listed = (all: readonly [string, Word, ReactNode][]) => all.map(([value, word, mark]) => ({ value, label: t(word), mark })).filter(holds);
-  if (modifier === "from" || modifier === "with") return known.people.filter(called).map(person).slice(0, 50);
+  if (modifier === "from" || modifier === "to" || modifier === "with") return known.people.filter(called).map(person).slice(0, 50);
   if (modifier === "in") {
     return [{ value: "activity", label: t("searchInActivity"), mark: <I.Bell size={16} /> }, ...known.channels.map(channel)].filter(holds).concat(known.people.filter(called).map(person)).slice(0, 50);
   }

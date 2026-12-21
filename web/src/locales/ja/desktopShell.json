@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "ファイル",
+      "newTab": "新規タブ",
+      "reopenTab": "閉じたタブを再度開く",
+      "closeTab": "タブを閉じる",
       "closeWindow": "ウィンドウを閉じる",
       "switchService": "サービスを切り替える",
       "openOnWeb": "Webで開く",
@@ -53,6 +56,8 @@
       "title": "ウィンドウ",
       "minimize": "最小化",
       "zoom": "拡大/縮小",
+      "nextTab": "次のタブ",
+      "previousTab": "前のタブ",
       "bringAllToFront": "すべてを手前に移動"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "トラブルシューティング",
       "showLogsInFinder": "Finderでログを表示",
       "showLogsInExplorer": "エクスプローラーでログを表示",
+      "showLogsInFiles": "ファイルマネージャーでログを表示",
       "openConsole": "コンソールを開く",
       "documentation": "ヘルプと解説を開く",
       "whatsNewMac": "macOS版Leafenの新着情報を開く"
@@ -73,7 +79,9 @@
     "moveToApplications": "ディスクイメージやダウンロードした場所から開いたLeafenは自己アップデートできません。アプリケーションフォルダに移動してから、もう一度開いてください。",
     "insideZip": "zipの中から開いたLeafenは自動更新できません。zipを解凍してから、解凍したフォルダーからLeafenを開いてください。",
     "folderLocked": "このユーザーはLeafenがあるフォルダを変更できないため、アプリは自己アップデートできません。新しいバージョンをダウンロードし、アプリケーションフォルダ内のLeafenを置き換えてください。",
-    "folderLockedWindows": "このユーザーはLeafenがあるフォルダーを変更できないため、アプリを自動更新できません。新しいzipをダウンロードし、そのフォルダーをLeafenのフォルダーと置き換えてください。"
+    "folderLockedWindows": "このユーザーはLeafenがあるフォルダーを変更できないため、アプリを自動更新できません。新しいzipをダウンロードし、そのフォルダーをLeafenのフォルダーと置き換えてください。",
+    "byHand": "新しいLeafenが公開されました。ダウンロードページから入手してインストールしてください。",
+    "openDownload": "ダウンロードページを開く"
   },
   "tray": {
     "serving": "このワークスペースを提供中",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "このページを離れてもよろしいですか？",
     "leave": "ページを離れる",
-    "stay": "ページに留まる"
+    "stay": "ページに留まる",
+    "useCamera": "{{site}}にカメラの使用を許可しますか？",
+    "useMicrophone": "{{site}}にマイクの使用を許可しますか？",
+    "useCameraAndMicrophone": "{{site}}にカメラとマイクの使用を許可しますか？",
+    "shareScreen": "{{site}}に画面の共有を許可しますか？",
+    "allow": "許可",
+    "dontAllow": "許可しない"
   },
   "fatal": {
     "windowFailed": "Leafenのウィンドウを開けませんでした: {{error}}",
-    "webviewMissing": "Leafenのウィンドウを開くには、Microsoft Edge WebView2ランタイムが必要です。「OK」を選択すると、ランタイムを入手できるページが開きます。インストールしてから、Leafenをもう一度開いてください。"
+    "webviewMissing": "Leafenのウィンドウを開くには、Microsoft Edge WebView2ランタイムが必要です。「OK」を選択すると、ランタイムを入手できるページが開きます。インストールしてから、Leafenをもう一度開いてください。",
+    "sandboxTitle": "この環境ではLeafenのウィンドウを開けません",
+    "sandboxWhy": "Leafenのウィンドウは、埋め込んだサイトや他の人が作成したアプリなどのウェブページを表示します。Leafenはそれらをサンドボックスに隔離し、ファイルから切り離します。このコンピューターではLeafenがそのサンドボックスを作成できないため、Leafenは開きませんでした。",
+    "sandboxDeb": "代わりにダウンロードページから.debをインストールしてください。サンドボックスが設定されます。Leafenのデータはそのまま残ります。",
+    "sandboxGuide": "このシステムでの手順はインストールガイドに記載されています。",
+    "sandboxMissing": "Leafenのウィンドウは、埋め込んだサイトや他の人が作成したアプリなどのウェブページを表示します。Leafenはそれらをサンドボックスに隔離し、ファイルから切り離します。サンドボックスに必要な{{programs}}がこのコンピューターにないため、Leafenは開きませんでした。",
+    "sandboxInstall": "このシステムのパッケージマネージャーで{{programs}}をインストールしてから、Leafenを再度開いてください。",
+    "openInstallGuide": "インストールガイドを開く"
   },
   "systemAsk": {
     "location": "Leafenは、場所として「現在の場所」を選択したときにのみ位置情報を使用します。",

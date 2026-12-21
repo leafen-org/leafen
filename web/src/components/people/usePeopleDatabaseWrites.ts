@@ -104,6 +104,8 @@ export function usePeopleDatabaseWrites({ input, graph, setGraph, onReread }: {
       return true;
     },
     onDateCommand: () => {},
+    // Their dates' commands make no step here, nor do dates shown ahead of them.
+    recordDatesShown: () => undefined,
     isLatestCommand: (key: string) => history.isLatest(key),
     dropCommand: (key: string, taken?: boolean) => history.drop(key, taken),
   }) as ReturnType<typeof useDatabaseDateCommandHistory>, [history]);

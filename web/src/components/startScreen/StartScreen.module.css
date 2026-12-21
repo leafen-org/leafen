@@ -1,0 +1,470 @@
+/* How large the start screen draws its places, as a desktop does: icons of
+   48px in cells of 92px, however wide the window and however many there are;
+   on a phone's width four of 62px across it. What holds the places — the
+   screen, and the hidden apps' window over it — is measured for which. */
+.scale {
+  container-type: inline-size;
+}
+
+/* The places' room, the search and the foot's line, all the screen has under
+   the app's own update. --start-search is how wide the search is, which the
+   line leaves it in its middle. */
+.room {
+  composes: scale;
+  --start-field: #fff;
+  --start-field-ink: #666d65;
+  --start-field-used: #4c8a5b;
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:global([data-theme="dark"]) .room {
+  --start-field: rgba(255, 255, 255, 0.08);
+  --start-field-ink: #b9c1ba;
+  --start-field-used: #6fbf95;
+}
+
+.room > * {
+  --start-search: clamp(180px, 30cqw, 300px);
+}
+
+/* The places' own room, the screen's whole width, over its ground
+   (StartWallpaper.tsx). What stands on that ground is drawn for it: the
+   names in the theme's ink, which every part of it reads under, the quiet
+   ones in an ink of their own, as the theme's is too faint on it. */
+.desk {
+  --start-quiet: #464d46;
+  --start-add-edge: rgba(31, 36, 32, 0.26);
+  --start-hover: rgba(255, 255, 255, 0.55);
+  --start-hover-edge: rgba(31, 36, 32, 0.1);
+  --start-picture-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 2px 5px rgba(0, 0, 0, 0.11);
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+:global([data-theme="dark"]) .desk {
+  --start-quiet: #c8cec9;
+  --start-add-edge: rgba(255, 255, 255, 0.24);
+  --start-hover: rgba(255, 255, 255, 0.12);
+  --start-hover-edge: rgba(255, 255, 255, 0.15);
+  /* A faint light line round each icon, so a dark one's edge stays on the dark ground. */
+  --start-picture-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --start-name-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* The places scroll over the ground, which stays. */
+.frame {
+  composes: scale;
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The server's start screen as a desktop (StartGrid.tsx): its places as icons
+   from the top start corner on, along the line; a wider window holds more of
+   them in a line, and moves and grows none. */
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 92px);
+  align-content: start;
+  align-items: start;
+  justify-content: start;
+  gap: 4px 0;
+  padding: 16px 14px;
+}
+
+.cell,
+.landing {
+  --start-icon: 48px;
+  --start-above: 8px;
+  --start-below: 6px;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+@container (max-width: 519px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-content: normal;
+    gap: 20px 2px;
+    /* The last places scroll clear of the search lying over them. */
+    padding: 22px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cell,
+  .landing {
+    --start-icon: 62px;
+    --start-above: 0px;
+    --start-below: 0px;
+  }
+}
+
+.press {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--start-above) 2px var(--start-below);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  /* A finger held on it opens its menu, not the browser's own for a link or for words. */
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.press:disabled {
+  cursor: default;
+}
+
+/* The whole place says the pointer is on it, as a desktop's does. */
+@media (hover: hover) {
+  .press:hover:not(:disabled) {
+    background: var(--start-hover, var(--bg-hover));
+    box-shadow: inset 0 0 0 1px var(--start-hover-edge, transparent);
+  }
+}
+
+@container (max-width: 519px) {
+  .press {
+    gap: 8px;
+    border-radius: 14px;
+  }
+}
+
+/* The keys' ring goes round the icon, not the whole place. */
+.press:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.icon {
+  position: relative;
+  display: block;
+  width: var(--start-icon);
+  height: var(--start-icon);
+}
+
+/* Every icon in the same rounded square with a thin line around it, an app's own picture too. */
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 24%;
+  box-shadow: var(--start-picture-shadow, 0 0 0 1px var(--border-default));
+}
+
+.picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Its menu open, or the keys on it, the icon is ringed. */
+.press[data-chosen] .picture {
+  box-shadow: 0 0 0 3px var(--c-green);
+}
+
+/* So is the place the search's keys lit, the keys' focus staying in the search. */
+.press:focus-visible .picture,
+.press[data-lit] .picture {
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+/* Pressed, it darkens a little, and stays so while what it opens comes. */
+.press:active:not(:disabled) .picture,
+.picture.opening {
+  filter: brightness(0.82);
+}
+
+.press[data-building] .picture {
+  opacity: 0.55;
+}
+
+.building {
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding: 0 5px;
+  border: 1px solid var(--button-outline);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* How much waits unread there, over the icon's top corner. */
+.unread {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -7px;
+  box-sizing: border-box;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 14px;
+  background: var(--unread-mark);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+}
+
+/* A newer version of the app waits, at the icon's foot. */
+.updates {
+  position: absolute;
+  inset-block-end: -3px;
+  inset-inline-end: -3px;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--start-ground);
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  text-shadow: var(--start-name-shadow, none);
+  white-space: nowrap;
+}
+
+.press[data-quiet] .name {
+  color: var(--start-quiet, var(--text-secondary));
+}
+
+@container (max-width: 519px) {
+  .unread {
+    inset-block-start: -7px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 12.5px;
+    line-height: 22px;
+  }
+
+  .updates {
+    width: 15px;
+    height: 15px;
+    border-width: 2.5px;
+  }
+
+  .name {
+    line-height: 1.3;
+  }
+}
+
+/* A service in early access: a small orange dot before its name, the same
+   light and dark. */
+.early {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: #e8913a;
+  vertical-align: 0.12em;
+}
+
+/* What a press did: over the room between the name and the icon under it, so
+   it moves no place; longer than the place is wide, it stands over both its
+   sides evenly. */
+.line {
+  position: absolute;
+  inset-block-start: calc(100% - var(--start-below));
+  inset-inline: -18px;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--start-quiet, var(--text-tertiary));
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.line:empty {
+  display: none;
+}
+
+/* Why a place didn't open is read whole. */
+.failed {
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: var(--bg-app);
+  color: var(--danger);
+  white-space: normal;
+}
+
+/* The place that adds an app: a dashed square with a "+" in it, its dashes
+   strong enough to read on the leaves' ground. */
+.add {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px dashed var(--start-add-edge, var(--button-outline));
+  border-radius: 24%;
+  color: var(--text-secondary);
+}
+
+.add > svg {
+  width: 48%;
+  height: 48%;
+}
+
+.picture:has(> .add) {
+  box-shadow: none;
+}
+
+/* The hidden apps kept together: the first four of them, small, on a grey
+   square edged as every icon is, so it stands on the leaves' ground too. */
+.folder {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: start;
+  gap: 9%;
+  width: 100%;
+  height: 100%;
+  padding: 15%;
+  background: var(--bg-active);
+}
+
+.folder > span {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 24%;
+}
+
+.folder img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Where a carried place lands: the dashed mark over the grid's own cells,
+   placed by the carry (gridCarry.ts). */
+.landing {
+  position: absolute;
+  inset-block-start: var(--start-above);
+  left: 0; /* physical: the carry places it by the cells' own left (gridCarry.ts) */
+  display: none;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.landing[data-shown] {
+  display: flex;
+}
+
+.landing::before {
+  content: "";
+  box-sizing: border-box;
+  width: var(--start-icon);
+  height: var(--start-icon);
+  border: 2.5px dashed var(--c-green);
+  border-radius: 24%;
+  background: color-mix(in srgb, var(--c-green) 13%, transparent);
+}
+
+/* While one is carried the others slide to make way, and the one carried goes
+   with the pointer over them all, tilted a little. */
+.grid[data-carrying] {
+  cursor: grabbing;
+}
+
+.grid[data-carrying] .cell {
+  transition: transform 200ms ease;
+}
+
+.grid[data-carrying] .press {
+  pointer-events: none;
+}
+
+.grid[data-carrying] .cell[data-carried] {
+  z-index: 2;
+  transition: none;
+}
+
+.cell[data-carried] .press {
+  transform: rotate(-4deg) scale(1.1);
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.3));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid[data-carrying] .cell {
+    transition: none;
+  }
+
+  .cell[data-carried] .press {
+    transform: scale(1.06);
+  }
+}
+
+/* Said to the screen's readers alone. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The server is starting again on a change made here: over the foot's lines, not on them. */
+.restarting {
+  position: fixed;
+  inset-block-end: 64px;
+  inset-inline: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0 auto;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+  font-size: 13px;
+}
+
+.restart {
+  margin-inline-start: 12px;
+  color: var(--accent-blue);
+  font-weight: 600;
+}

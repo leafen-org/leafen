@@ -117,7 +117,7 @@ func (p *pocketBaseYgoPersistence) operationStop(startedBeforeShutdown bool) con
 // whose commit began is kept, and noted kept for the request it was made
 // for, asked from its context (noteRequestWriteKept).
 func (p *pocketBaseYgoPersistence) runOperationTransaction(asked, stop context.Context, write func(core.App) error) error {
-	err := p.app.RunInTransaction(func(txApp core.App) error {
+	outcome, err := runTransactionTelling(p.app, func(txApp core.App) error {
 		defer interruptWriteStatementsOn(p.app, stop)()
 		// The pair work it records is its mutation's to wait for (database_relation_pair_settle.go).
 		defer holdDatabaseRelationPairSettlement(txApp, asked)()
@@ -125,11 +125,17 @@ func (p *pocketBaseYgoPersistence) runOperationTransaction(asked, stop context.C
 		defer holdRoomTransaction(txApp)()
 		return write(txApp)
 	})
-	if err != nil && stop != nil && stop.Err() != nil {
-		return context.Canceled
-	}
+	// Kept, it succeeded, whatever failed after it (transaction_outcome.go).
+	err = outcome.failure(p.app, err)
 	if err == nil {
 		noteRequestWriteKept(asked)
+		return nil
+	}
+	if stop != nil && stop.Err() != nil {
+		return context.Canceled
+	}
+	if unsureTransaction(err) != nil {
+		noteRequestWriteUnsure(asked, true)
 	}
 	return err
 }

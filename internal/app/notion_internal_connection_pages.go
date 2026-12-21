@@ -33,7 +33,16 @@ func listInternalConnectionPages(event *core.RequestEvent) error {
 		Bind(dbx.Params{"grantId": stored.GrantID}).All(&pages); err != nil {
 		return internalConnectionError(event, err, "pages")
 	}
-	if err := namePagesBySources(event.App, len(pages), func(index int) string { return pages[index].ID },
+	reader := ""
+	if user, ok := authenticatedUser(event); ok {
+		reader = user.Id
+	}
+	names := newListedNames()
+	for index := range pages {
+		names.page(pages[index].ID, &pages[index].Title)
+	}
+	names.asRead(event.App, reader)
+	if err := namePagesBySources(event.App, readerCloser(event.App, reader), len(pages), func(index int) string { return pages[index].ID },
 		func(index int, titles []databaseSourceTitle) { pages[index].SourceTitles = titles }); err != nil {
 		return internalConnectionError(event, err, "pages")
 	}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-custom-directories",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["CustomDirectoryChange"], "methods": ["customDirectories.list", "customDirectories.insert", "customDirectories.update", "customDirectories.delete"] }
+  ],
+  "methods": [
+    { "goName": "customDirectoriesList", "tsName": "list", "name": "customDirectories.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/customDirectories" }, "answer": "CustomDirectoryList" },
+    { "goName": "customDirectoriesInsert", "tsName": "insert", "name": "customDirectories.insert", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/customDirectories" }, "request": "CustomDirectoryChange", "answer": "CustomDirectory" },
+    { "goName": "customDirectoriesUpdate", "tsName": "update", "name": "customDirectories.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/customDirectories/{id}" }, "request": "CustomDirectoryChange", "answer": "CustomDirectory" },
+    { "goName": "customDirectoriesDelete", "tsName": "delete", "name": "customDirectories.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/customDirectories/{id}" } }
+  ],
+  "records": [
+    {
+      "goName": "customDirectoryWire",
+      "tsName": "CustomDirectory",
+      "about": "Leafen's beside Google's, whose API has none: a directory a unit's people find\nothers by, those in the company groups it names. Its fields are in the order\nthe answer writes them, by name.",
+      "fields": [
+        { "goName": "GroupIDs", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "customDirectoryListWire",
+      "tsName": "CustomDirectoryList",
+      "fields": [
+        { "goName": "CustomDirectories", "jsonName": "customDirectories", "goType": "[]customDirectoryWire", "tsType": "CustomDirectory[]" }
+      ]
+    },
+    {
+      "goName": "customDirectoryChangeWire",
+      "tsName": "CustomDirectoryChange",
+      "about": "A custom directory made, or the whole of one written: its name, no other's,\nand the IDs of the server's company groups whose people are found by it.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "GroupIDs", "jsonName": "groupIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

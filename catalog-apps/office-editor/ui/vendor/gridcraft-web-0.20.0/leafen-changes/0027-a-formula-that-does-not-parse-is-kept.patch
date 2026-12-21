@@ -1,0 +1,849 @@
+diff --git a/crates/calc/src/recalc.rs b/crates/calc/src/recalc.rs
+index 0b75382..fe534eb 100644
+--- a/crates/calc/src/recalc.rs
++++ b/crates/calc/src/recalc.rs
+@@ -404,11 +404,11 @@ impl Calc {
+                         }
+                         cleared.push((k.0, r));
+                     }
+-                    // A formula that doesn't parse evaluates to #NAME?.
++                    // A formula that doesn't parse evaluates to #NAME?, one kept as typed to #ERROR!.
+                     if let Some(cell) = wb.sheet_mut(k.0).and_then(|s| s.cells.get_mut(k.1))
+-                        && cell.formula.is_some()
++                        && let Some(f) = &cell.formula
+                     {
+-                        cell.value = Value::Error(CellError::Name);
++                        cell.value = Value::Error(if f.is_kept() { CellError::Parse } else { CellError::Name });
+                         self.spill_errors.remove(&k);
+                     }
+                 }
+diff --git a/crates/core/src/value.rs b/crates/core/src/value.rs
+index 36b69e6..3eb80e4 100644
+--- a/crates/core/src/value.rs
++++ b/crates/core/src/value.rs
+@@ -29,6 +29,8 @@ pub enum CellError {
+     Timeout,
+     /// Python can't run here: the workbook's content isn't enabled, or this build has no Python.
+     Blocked,
++    /// A formula kept as it was typed although it doesn't parse, as Google Sheets keeps one: `#ERROR!`.
++    Parse,
+ }
+ 
+ impl CellError {
+@@ -65,12 +67,13 @@ impl CellError {
+             CellError::Busy => "#BUSY!",
+             CellError::Timeout => "#TIMEOUT!",
+             CellError::Blocked => "#BLOCKED!",
++            CellError::Parse => "#ERROR!",
+         }
+     }
+     /// `ERROR.TYPE` number. Microsoft documents 1 to 8; 9 (#SPILL!), 11 (#BLOCKED!) and 14 (#CALC!)
+     /// are the numbers Excel returns. Microsoft documents no number for #PYTHON!, #BUSY! or
+     /// #TIMEOUT!: 19, 20 and 21 are GridCraft's own choice, after the numbers Excel is known to use,
+-    /// and may change if Excel's numbers become known.
++    /// and may change if Excel's numbers become known; so is 22 for #ERROR!, which Excel lacks.
+     pub fn code(&self) -> u32 {
+         match self {
+             CellError::Null => 1,
+@@ -88,6 +91,7 @@ impl CellError {
+             CellError::Python => 19,
+             CellError::Busy => 20,
+             CellError::Timeout => 21,
++            CellError::Parse => 22,
+         }
+     }
+     pub fn parse(s: &str) -> Option<CellError> {
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 09517a1..93a563b 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -46,7 +46,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Enter Cell",
+             [],
+             None,
+-            "{cell?: \"B2\", input: \"text, number or =formula\", sheet?, array?: bool, region?: \"de-DE\" — the region a person typed the text in; without it the text is canonical en-US, so `1.234` is 1.234 (a JSON number is never read again)}",
++            "{cell?: \"B2\", input: \"text, number or =formula\", sheet?, array?: bool, region?: \"de-DE\" — the region a person typed the text in; without it the text is canonical en-US, so `1.234` is 1.234 (a JSON number is never read again), invalid?: \"refuse\"|\"keep\" — a formula that doesn't parse is refused (the default) or kept as typed, showing #ERROR! (`==…` keeps the rest as typed whatever it reads as), and one with the wrong number of arguments refused or entered}",
+             has_doc,
+             cell_set
+         ),
+@@ -64,7 +64,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Fill Range With Input",
+             [],
+             Some("Ctrl+Enter"),
+-            "{range?, input, region?}: enters the same input in every selected cell (relative formulas adjust); `region` is the tag a person typed it in (default canonical en-US)",
++            "{range?, input, region?, invalid?}: enters the same input in every selected cell (relative formulas adjust); `region` is the tag a person typed it in (default canonical en-US), `invalid` as for cell.set",
+             has_doc,
+             range_fill
+         ),
+diff --git a/crates/engine/src/cmd/edit/cell.rs b/crates/engine/src/cmd/edit/cell.rs
+index 7465b66..9ee1e5b 100644
+--- a/crates/engine/src/cmd/edit/cell.rs
++++ b/crates/engine/src/cmd/edit/cell.rs
+@@ -117,6 +117,46 @@ fn input_to_cell_in(
+     Ok(Some(Cell { value: parsed.value, formula: None, style, py: None }))
+ }
+ 
++/// Whether a formula entry that doesn't parse, or calls a function with the wrong number of
++/// arguments, is kept (`invalid: "keep"`), as Google Sheets keeps it, or refused as Excel refuses
++/// it (`"refuse"`, the default).
++fn keeps_invalid(p: &Json, cmd: &str) -> Result<bool> {
++    match p.get("invalid") {
++        None | Some(Json::Null) => Ok(false),
++        Some(v) if v == "keep" => Ok(true),
++        Some(v) if v == "refuse" => Ok(false),
++        Some(_) => Err(bad(cmd, "`invalid` must be \"keep\" or \"refuse\"")),
++    }
++}
++
++/// [`input_to_cell_in`], where `keep` takes a formula entry it would refuse: one that doesn't parse
++/// is kept as typed ([`Formula::kept`], `#ERROR!`) and one that calls a function with the wrong
++/// number of arguments is entered. So is an entry whose `=` is doubled (`==SUM(1.5,2)`), however it
++/// reads: a caller keeps so a formula that didn't parse in the syntax it was typed in.
++fn entered_cell(
++    input: &str,
++    sheet: usize,
++    at: CellRef,
++    wb: &mut gridcraft_model::Workbook,
++    region: &gridcraft_core::Region,
++    keep: bool,
++) -> Result<Option<Cell>> {
++    let doubled = keep && input.starts_with("==");
++    if !doubled {
++        let entered = input_to_cell_in(input, sheet, at, wb, region);
++        if entered.is_ok() || !keep || !input.starts_with('=') || gridcraft_model::python::is_py_formula(input) {
++            return entered;
++        }
++    }
++    let body = input.strip_prefix('=').unwrap_or(input);
++    let style = wb.sheet(sheet).map(|sh| sh.style_id(at)).unwrap_or_default();
++    let (formula, value) = match parse_typed_formula(body).ok().filter(|_| !doubled) {
++        Some(expr) => (Formula::from_expr(wb.name_call_case(expr)), Value::Empty),
++        None => (Formula::kept(input), Value::Error(gridcraft_core::CellError::Parse)),
++    };
++    Ok(Some(Cell { value, formula: Some(std::sync::Arc::new(formula)), style, py: None }))
++}
++
+ /// Parses a formula as it is typed (without the `=`). Excel closes missing parentheses for you,
+ /// and refuses a formula that still doesn't parse.
+ pub(crate) fn parse_typed_formula(body: &str) -> Result<gridcraft_formula::Expr> {
+@@ -160,6 +200,7 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
+     let typed = crate::cmd::typed_region(p, "cell.set")?;
+     let region = if raw.is_some_and(Json::is_string) { typed } else { gridcraft_core::region::default_region() };
+     let array = bool_param(p, "array").unwrap_or(false);
++    let keep = keeps_invalid(p, "cell.set")?;
+     let d = s.doc()?;
+     if let Some(sh) = d.wb.sheet(sheet)
+         && sh.is_protected()
+@@ -175,7 +216,7 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
+             // the cell; a cell elsewhere (or on another sheet) gets a one-cell array.
+             let selected = cx.sel.current();
+             let range = if sheet == active_sheet && selected.contains(at) { selected } else { RangeRef::cell(at) };
+-            let mut cell = input_to_cell_in(&input, sheet, range.start, &mut cx.wb, region)?.unwrap_or_default();
++            let mut cell = entered_cell(&input, sheet, range.start, &mut cx.wb, region, keep)?.unwrap_or_default();
+             // Excel forms no array from a constant: every cell of the selection takes the value.
+             if cell.formula.is_none() && !range.is_single() {
+                 if range.count() > crate::fill::MAX_FILL_CELLS {
+@@ -187,7 +228,7 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
+                     let filled = match by_style.get(&style) {
+                         Some(filled) => filled.clone(),
+                         None => {
+-                            let filled = input_to_cell_in(&input, sheet, c, &mut cx.wb, region)?;
++                            let filled = entered_cell(&input, sheet, c, &mut cx.wb, region, keep)?;
+                             by_style.insert(style, filled.clone());
+                             filled
+                         }
+@@ -237,7 +278,7 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
+             }
+             return Ok(Json::Null);
+         }
+-        let cell = input_to_cell_in(&input, sheet, at, &mut cx.wb, region)?;
++        let cell = entered_cell(&input, sheet, at, &mut cx.wb, region, keep)?;
+         let sh = cx.sheet_mut(sheet)?;
+         match cell {
+             Some(c) => sh.set_cell(at, c),
+@@ -416,6 +457,7 @@ pub(super) fn range_fill(s: &mut Session, p: &Json) -> Result<Json> {
+     let ranges = target_ranges(s, p)?;
+     let input = str_param(p, "input").unwrap_or("").to_string();
+     let region = crate::cmd::typed_region(p, "range.fill")?;
++    let keep = keeps_invalid(p, "range.fill")?;
+     let origin = s.doc()?.selection.active;
+     edit(s, |cx| {
+         // Each cell gets what typing the input there gives: the automatic number format where
+@@ -435,7 +477,7 @@ pub(super) fn range_fill(s: &mut Session, p: &Json) -> Result<Json> {
+                 let base = match by_style.get(&style) {
+                     Some(c) => c.clone(),
+                     None => {
+-                        let c = input_to_cell_in(&input, sheet, at, &mut cx.wb, region)?;
++                        let c = entered_cell(&input, sheet, at, &mut cx.wb, region, keep)?;
+                         by_style.insert(style, c.clone());
+                         c
+                     }
+diff --git a/crates/engine/src/cmd/edit/paste_special.rs b/crates/engine/src/cmd/edit/paste_special.rs
+index 33c0a2c..230f315 100644
+--- a/crates/engine/src/cmd/edit/paste_special.rs
++++ b/crates/engine/src/cmd/edit/paste_special.rs
+@@ -211,8 +211,19 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
+                     let old_picture = cx.wb.sheet(dest_sheet).and_then(|sh| sh.cell_pictures.get(&dest)).cloned();
+                     let mut new_picture = old_picture.clone();
+                     let mut new = old.clone();
++                    // What a pasted cell holds until it is calculated: a formula kept as typed shows
++                    // #ERROR!, which nothing calculates.
++                    let pasted_value = |f: Option<&Formula>, src: &Cell| match f {
++                        Some(f) if f.is_kept() => Value::Error(gridcraft_core::CellError::Parse),
++                        Some(_) => Value::Empty,
++                        None => src.value.clone(),
++                    };
+                     let shift = |cell: &Cell| -> Option<std::sync::Arc<Formula>> {
+                         let f = cell.formula.as_ref()?;
++                        // A formula kept as typed reads no cell: it goes as it was typed.
++                        if f.is_kept() {
++                            return Some(f.clone());
++                        }
+                         let e = f.expr()?;
+                         if cut_move {
+                             // A moved formula still reads cells on its original sheet. Qualify
+@@ -283,7 +294,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
+                             What::All | What::AllExceptBorders => {
+                                 new_picture = src_picture.clone();
+                                 new.formula = shift(&sc_cell);
+-                                new.value = if new.formula.is_some() { Value::Empty } else { sc_cell.value.clone() };
++                                new.value = pasted_value(new.formula.as_deref(), &sc_cell);
+                                 new.py = moved_py(&sc_cell)?;
+                                 let st = map_style(sc_cell.style, &mut cx.wb);
+                                 new.style = if what == What::AllExceptBorders {
+@@ -296,7 +307,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
+                             What::Formulas | What::FormulasAndNumberFormats => {
+                                 new_picture = src_picture.clone();
+                                 new.formula = shift(&sc_cell);
+-                                new.value = if new.formula.is_some() { Value::Empty } else { sc_cell.value.clone() };
++                                new.value = pasted_value(new.formula.as_deref(), &sc_cell);
+                                 new.py = moved_py(&sc_cell)?;
+                                 if what == What::FormulasAndNumberFormats {
+                                     let nf = src_wb.styles.get(sc_cell.style).num_fmt.clone();
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 2427ffd..d995165 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -175,7 +175,8 @@ pub fn cell_text_in(wb: &Workbook, sheet: &Sheet, c: CellRef, region: &Region) -
+         && let Some(f) = sheet.cell(c).and_then(|x| x.formula.as_ref())
+         && !formula_hidden(wb, sheet, c)
+     {
+-        return format!("={}", f.text);
++        // A formula kept as typed has its `=` already.
++        return f.text.strip_prefix('=').map_or_else(|| format!("={}", f.text), str::to_string);
+     }
+     shown_text_in(wb, sheet, c, region)
+ }
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 4c6ebea..7111dca 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7447,6 +7447,7 @@ mod controls;
+ mod equation;
+ mod formula_bar_values;
+ mod json_golden;
++mod kept_formulas;
+ mod macros;
+ mod objects;
+ mod phonetics;
+diff --git a/crates/engine/src/tests/kept_formulas.rs b/crates/engine/src/tests/kept_formulas.rs
+new file mode 100644
+index 0000000..dba9489
+--- /dev/null
++++ b/crates/engine/src/tests/kept_formulas.rs
+@@ -0,0 +1,104 @@
++//! A formula entry that doesn't parse is kept as typed with `invalid: "keep"`, as Google Sheets
++//! keeps one: the cell shows `#ERROR!` until it is corrected, and the file holds it as Google
++//! Sheets' export does, reading back as the same entry. Without it the entry is refused as before.
++
++use gridcraft_core::{CellError, CellRef, Value};
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++fn value(s: &Session, cell: &str) -> Value {
++    s.doc().unwrap().wb.active().unwrap().value(CellRef::parse(cell).unwrap())
++}
++
++fn input(s: &Session, cell: &str) -> String {
++    s.doc().unwrap().wb.active().unwrap().input_text(CellRef::parse(cell).unwrap())
++}
++
++fn keep(s: &mut Session, cell: &str, input: &str) {
++    s.execute("cell.set", json!({"cell": cell, "input": input, "invalid": "keep"})).unwrap();
++}
++
++#[test]
++fn a_formula_that_does_not_parse_is_kept_and_shows_error() {
++    let mut s = s();
++    assert!(s.execute("cell.set", json!({"cell": "A1", "input": "=1+"})).is_err(), "refused by default");
++    keep(&mut s, "A1", "=1+");
++    assert_eq!(value(&s, "A1"), Value::Error(CellError::Parse));
++    assert_eq!(value(&s, "A1").display(), "#ERROR!");
++    // Its entry is as typed, and enters it again as it is.
++    assert_eq!(input(&s, "A1"), "=1+");
++    // A formula that didn't parse in another syntax is kept whatever it reads as here.
++    keep(&mut s, "A2", "==SUM(1.5,2)");
++    assert_eq!(value(&s, "A2"), Value::Error(CellError::Parse));
++    assert_eq!(input(&s, "A2"), "==SUM(1.5,2)");
++    let again = input(&s, "A2");
++    keep(&mut s, "A3", &again);
++    assert_eq!(input(&s, "A3"), "==SUM(1.5,2)");
++    // A function called with the wrong number of arguments is entered and calculated.
++    keep(&mut s, "A4", "=ROUND()");
++    assert_eq!(value(&s, "A4"), Value::Error(CellError::Value));
++    // What reads the cell sees the error; a valid formula keeps working as before.
++    keep(&mut s, "B1", "=A1+1");
++    keep(&mut s, "B2", "=ISERROR(A1)");
++    keep(&mut s, "B3", "=SUM(1,2");
++    assert_eq!(value(&s, "B1"), Value::Error(CellError::Parse));
++    assert_eq!(value(&s, "B2"), Value::Bool(true));
++    assert_eq!(value(&s, "B3"), Value::Number(3.0));
++    // Corrected, it is a formula again.
++    keep(&mut s, "A1", "=1+2");
++    assert_eq!(value(&s, "A1"), Value::Number(3.0));
++    assert_eq!(value(&s, "B1"), Value::Number(4.0));
++}
++
++#[test]
++fn a_kept_formula_is_saved_as_google_sheets_saves_it_and_reads_back() {
++    let mut s = s();
++    keep(&mut s, "A1", "=SUM(\"a\";1");
++    keep(&mut s, "A2", "==SUM(1.5,2)");
++    keep(&mut s, "A3", "=1+");
++    let r = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap();
++    let bytes = crate::io::base64_decode(r["base64"].as_str().unwrap()).unwrap();
++    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
++    let mut xml = String::new();
++    std::io::Read::read_to_string(&mut zip.by_name("xl/worksheets/sheet1.xml").unwrap(), &mut xml).unwrap();
++    let cell = |at: &str| xml.split("<c ").find(|c| c.starts_with(&format!("r=\"{at}\""))).unwrap_or_default().to_string();
++    // As Google Sheets' export holds one: the entry after its `=`, the text #ERROR! cached.
++    for at in ["A1", "A2", "A3"] {
++        assert!(cell(at).contains("t=\"str\"") && cell(at).contains("<v>#ERROR!</v>"), "{}", cell(at));
++    }
++    assert!(cell("A3").contains("<f>1+</f>"), "{}", cell("A3"));
++    assert!(cell("A1").contains("<f>SUM(") && !cell("A1").contains("DUMMYFUNCTION"), "{}", cell("A1"));
++    // One that parses in a file's syntax would calculate there: it goes in the wrapper Google
++    // Sheets' export puts a formula Excel can't calculate in, falling back to the same text.
++    assert!(cell("A2").contains("<f>IFERROR(__xludf.DUMMYFUNCTION(") && cell("A2").contains("SUM(1.5,2)"), "{}", cell("A2"));
++    assert!(gridcraft_formula::parse(r##"IFERROR(__xludf.DUMMYFUNCTION("SUM(1.5,2)"),"#ERROR!")"##).is_ok());
++    super::reopen(&mut s);
++    assert_eq!(input(&s, "A1"), "=SUM(\"a\";1");
++    assert_eq!(input(&s, "A2"), "==SUM(1.5,2)");
++    assert_eq!(input(&s, "A3"), "=1+");
++    for at in ["A1", "A2", "A3"] {
++        assert_eq!(value(&s, at), Value::Error(CellError::Parse), "{at}");
++    }
++}
++
++#[test]
++fn a_kept_formula_is_copied_and_moved_as_typed() {
++    let mut s = s();
++    keep(&mut s, "A1", "=1+");
++    keep(&mut s, "A2", "==SUM(1.5,2)");
++    s.execute("edit.copy", json!({"range": "A1:A2"})).unwrap();
++    s.execute("edit.paste", json!({"at": "C1"})).unwrap();
++    assert_eq!((input(&s, "C1"), input(&s, "C2")), ("=1+".to_string(), "==SUM(1.5,2)".to_string()));
++    assert_eq!(value(&s, "C1"), Value::Error(CellError::Parse));
++    // Cut and pasted, or dragged, it moves as typed and leaves nothing behind.
++    s.execute("edit.cut", json!({"range": "A1"})).unwrap();
++    s.execute("edit.paste", json!({"at": "E1"})).unwrap();
++    assert_eq!(input(&s, "E1"), "=1+");
++    assert_eq!(value(&s, "E1"), Value::Error(CellError::Parse));
++    assert_eq!(value(&s, "A1"), Value::Empty);
++    s.execute("range.move", json!({"range": "A2", "to": "F2"})).unwrap();
++    assert_eq!(input(&s, "F2"), "==SUM(1.5,2)");
++    assert_eq!(value(&s, "F2"), Value::Error(CellError::Parse));
++}
+diff --git a/crates/model/src/cell.rs b/crates/model/src/cell.rs
+index 33186bd..492e86a 100644
+--- a/crates/model/src/cell.rs
++++ b/crates/model/src/cell.rs
+@@ -40,6 +40,17 @@ impl Formula {
+     pub fn from_expr(e: Expr) -> Formula {
+         Formula { text: gridcraft_formula::print(&e), expr: Some(Arc::new(e)), array: None, dynamic: false }
+     }
++    /// A formula kept as a person typed it (`typed`, with its `=`) although it doesn't parse, as
++    /// Google Sheets keeps one to show `#ERROR!` until it is corrected. Its text is the entry after
++    /// another `=`, which nothing parses, so it is never read as a formula, even where the entry
++    /// would be one in another syntax; [`Cell::input_text`] gives the entry back.
++    pub fn kept(typed: &str) -> Formula {
++        Formula { text: format!("={typed}"), expr: None, array: None, dynamic: false }
++    }
++    /// Whether this is a formula [kept](Formula::kept) as typed.
++    pub fn is_kept(&self) -> bool {
++        self.text.starts_with("==")
++    }
+     /// The parsed expression, re-parsing when no tree is cached.
+     pub fn expr(&self) -> Option<Expr> {
+         self.expr.as_deref().cloned().or_else(|| gridcraft_formula::parse(&self.text).ok())
+@@ -131,7 +142,8 @@ impl Cell {
+             return py.code.clone();
+         }
+         if let Some(f) = &self.formula {
+-            return format!("={}", f.text);
++            // A formula kept as typed has its entry after an `=` of its own.
++            return f.text.strip_prefix('=').map_or_else(|| format!("={}", f.text), str::to_string);
+         }
+         match &self.value {
+             Value::Text(t) => {
+diff --git a/crates/ui-egui/src/app/editing.rs b/crates/ui-egui/src/app/editing.rs
+index f5690f5..af0e4e1 100644
+--- a/crates/ui-egui/src/app/editing.rs
++++ b/crates/ui-egui/src/app/editing.rs
+@@ -180,14 +180,11 @@ impl SheetApp {
+         // What was typed, and a choice from a list (whose entries are written in the workbook's region), is
+         // read in the region the edit started in.
+         let region = ed.region;
++        // A formula that doesn't parse is kept as typed and shows #ERROR!, as in Google Sheets, so the
++        // edit is never stopped; one that doesn't in the syntax it was typed in has its `=` doubled.
+         let text = match self.session.active().map(|d| formula_locale::canonical(&text, ed.locale, region, &d.wb, ed.sheet, ed.cell)) {
+             Some(Ok(text)) => text,
+-            Some(Err(error)) => {
+-                self.message = Some(("GridCraft".into(), error.to_string()));
+-                self.editor = Some(ed);
+-                self.session.mode = gridcraft_engine::Mode::Edit;
+-                return false;
+-            }
++            Some(Err(_)) => format!("={text}"),
+             None => text,
+         };
+         // Data validation.
+@@ -229,9 +226,9 @@ impl SheetApp {
+         let r = if unchanged {
+             Ok(json!({}))
+         } else if fill_selection {
+-            self.session.run("range.fill", json!({"input": text, "region": region.tag}))
++            self.session.run("range.fill", json!({"input": text, "region": region.tag, "invalid": "keep"}))
+         } else {
+-            self.session.run("cell.set", json!({"cell": ed.cell.a1(), "input": text, "array": array, "region": region.tag}))
++            self.session.run("cell.set", json!({"cell": ed.cell.a1(), "input": text, "array": array, "region": region.tag, "invalid": "keep"}))
+         };
+         match r {
+             Ok(_) => {
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index 69de9b7..0fc6bf5 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -179,12 +179,13 @@ fn editor_json(app: &SheetApp, e: &crate::editor::EditState) -> Json {
+             None => true,
+         });
+     let text = if hidden { Json::Null } else { json!(e.text) };
+-    // What committing the text would enter (`cell.set`'s `input` with this `region`): a formula in
+-    // canonical syntax, a constant as typed in the region; none for code or a formula that won't parse.
+-    let input = (!code)
+-        .then(|| app.session.documents().iter().find(|d| d.uid == e.doc))
+-        .flatten()
+-        .and_then(|d| crate::formula_locale::canonical(&e.text, e.locale, e.region, &d.wb, e.sheet_in(&d.wb).unwrap_or(e.sheet), e.cell).ok());
++    // What committing the text would enter (`cell.set`'s `input` with this `region` and `invalid:
++    // "keep"`): a formula in canonical syntax, a constant as typed in the region, a formula that won't
++    // parse in its syntax with its `=` doubled; none for code.
++    let input = (!code).then(|| app.session.documents().iter().find(|d| d.uid == e.doc)).flatten().map(|d| {
++        crate::formula_locale::canonical(&e.text, e.locale, e.region, &d.wb, e.sheet_in(&d.wb).unwrap_or(e.sheet), e.cell)
++            .unwrap_or_else(|_| format!("={}", e.text))
++    });
+     json!({
+         "cell": e.cell.a1(), "text": text, "hidden": hidden, "formulaBar": e.from_formula_bar, "point": e.can_point(), "python": e.python,
+         "input": input, "region": e.region.tag,
+diff --git a/crates/ui-egui/src/formula_locale.rs b/crates/ui-egui/src/formula_locale.rs
+index d05ca66..68c8135 100644
+--- a/crates/ui-egui/src/formula_locale.rs
++++ b/crates/ui-egui/src/formula_locale.rs
+@@ -58,6 +58,10 @@ pub(crate) fn canonical(
+ }
+ 
+ pub(crate) fn display(text: &str, locale: FormulaLocale, wb: &Workbook, sheet: usize) -> String {
++    // A formula kept as typed (its text has its own `=`) is shown as it was typed.
++    if let Some(typed) = text.strip_prefix('=').filter(|t| t.starts_with('=')) {
++        return typed.to_string();
++    }
+     let locale = in_region(locale, wb.region);
+     // English (and every language without a formula table) shows the stored text, `_xludf.`
+     // prefixes aside, and skips a parse per frame.
+diff --git a/crates/ui-egui/src/grid/cell_paint.rs b/crates/ui-egui/src/grid/cell_paint.rs
+index 1cd0161..34a5e54 100644
+--- a/crates/ui-egui/src/grid/cell_paint.rs
++++ b/crates/ui-egui/src/grid/cell_paint.rs
+@@ -109,7 +109,8 @@ pub(super) fn display_text(
+     if sh.show_formulas
+         && let Some(f) = sh.cell(c).and_then(|x| x.formula.as_ref())
+     {
+-        return (format!("={}", f.text), None, false, None);
++        // A formula kept as typed has its `=` already.
++        return (f.text.strip_prefix('=').map_or_else(|| format!("={}", f.text), str::to_string), None, false, None);
+     }
+     if !sh.show_zeros && v.as_f64() == Some(0.0) {
+         return (String::new(), None, false, None);
+diff --git a/crates/ui-egui/src/grid/menus.rs b/crates/ui-egui/src/grid/menus.rs
+index 293da95..a9b038d 100644
+--- a/crates/ui-egui/src/grid/menus.rs
++++ b/crates/ui-egui/src/grid/menus.rs
+@@ -478,15 +478,18 @@ pub(super) fn object_menu(app: &mut SheetApp, ui: &mut egui::Ui) {
+ }
+ 
+ /// The warning button beside an active cell holding a number stored as text, as in Excel: its
+-/// menu names the problem and offers Convert to Number for the selection (#1994).
++/// menu names the problem and offers Convert to Number for the selection (#1994). Beside a formula
++/// kept as typed although it doesn't parse, it says so, as Google Sheets says why a cell shows #ERROR!.
+ pub(super) fn error_check_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &Sheet) {
+     if app.editor.is_some() || app.dialog.is_some() || sh.show_formulas || app.grid.drag != Drag::None {
+         return;
+     }
+     let Some(active) = app.session.active().map(|d| d.selection.active) else { return };
+-    if sh.cell(active).and_then(gridcraft_engine::cmd::formulas::number_stored_as_text).is_none() {
++    let kept = sh.cell(active).and_then(|c| c.formula.as_ref()).is_some_and(|f| f.is_kept());
++    if !kept && sh.cell(active).and_then(gridcraft_engine::cmd::formulas::number_stored_as_text).is_none() {
+         return;
+     }
++    let problem = if kept { "Formula parse error." } else { "Number Stored as Text" };
+     let cell = geo.cell_rect(sh, active);
+     let size = vec2(18.0, 18.0);
+     // Left of the cell, or right of it when that would cover the row headings.
+@@ -496,7 +499,7 @@ pub(super) fn error_check_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo,
+         return;
+     }
+     let lang = crate::i18n::current(ui.ctx());
+-    let resp = ui.interact(tag, egui::Id::unique("gridcraft.error_check_tag"), Sense::click()).on_hover_text(lang.tr("Number Stored as Text"));
++    let resp = ui.interact(tag, egui::Id::unique("gridcraft.error_check_tag"), Sense::click()).on_hover_text(lang.tr(problem));
+     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, lang.tr("Error checking options")));
+     let t = Tokens::get(ui.ctx());
+     let p = ui.painter();
+@@ -512,7 +515,10 @@ pub(super) fn error_check_tag(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo,
+     ));
+     p.text(c, egui::Align2::CENTER_CENTER, "!", egui::FontId::proportional(10.0), t.warning_ink);
+     egui::Popup::menu(&resp).show(|ui| {
+-        ui.label(egui::RichText::new(lang.tr("Number Stored as Text")).strong());
++        ui.label(egui::RichText::new(lang.tr(problem)).strong());
++        if kept {
++            return;
++        }
+         ui.separator();
+         if ui.button(lang.tr("Convert to Number")).clicked() {
+             app.run_or_alert("formulas.convertToNumber", json!({}));
+diff --git a/crates/ui-egui/src/i18n/de.rs b/crates/ui-egui/src/i18n/de.rs
+index 92fab5c..2b75f94 100644
+--- a/crates/ui-egui/src/i18n/de.rs
++++ b/crates/ui-egui/src/i18n/de.rs
+@@ -749,6 +749,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Apply" => "Anwenden",
+         "There was a problem" => "Es ist ein Problem aufgetreten",
+         "The data you entered in cell {cell} violates the data validation rules set on this cell." => "Die Daten, die Sie in die Zelle {cell} eingegeben haben, verstoßen gegen die Daten-Validierungsregeln für diese Zelle.",
++        "Formula parse error." => "Fehler beim Parsen der Formel.",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/src/i18n/ko.rs b/crates/ui-egui/src/i18n/ko.rs
+index 0bcc12d..40feac4 100644
+--- a/crates/ui-egui/src/i18n/ko.rs
++++ b/crates/ui-egui/src/i18n/ko.rs
+@@ -738,6 +738,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
+         "Apply" => "적용",
+         "There was a problem" => "문제가 발생했습니다.",
+         "The data you entered in cell {cell} violates the data validation rules set on this cell." => "셀 {cell}에 입력한 데이터가 이 셀에 설정된 데이터 확인 규칙을 위반했습니다.",
++        "Formula parse error." => "수식 파싱 오류가 발생했습니다.",
+         _ => return None,
+     })
+ }
+diff --git a/crates/ui-egui/tests/it/formula_locale.rs b/crates/ui-egui/tests/it/formula_locale.rs
+index 4b8ce04..b452e4a 100644
+--- a/crates/ui-egui/tests/it/formula_locale.rs
++++ b/crates/ui-egui/tests/it/formula_locale.rs
+@@ -20,11 +20,15 @@ fn enter(app: &mut SheetApp, text: &str) -> bool {
+     app.begin_edit(Some(text.into()), false);
+     app.commit_edit(0, 0, false, false)
+ }
++/// Whether A1 holds a formula kept as typed because it doesn't parse (#ERROR!).
++fn kept(app: &SheetApp) -> bool {
++    app.session.active().unwrap().wb.active().unwrap().value(CellRef::new(0, 0)) == Value::Error(CellError::Parse)
++}
+ 
+ #[test]
+ fn language_controls_entry_display_persistence_and_xlsx_roundtrip() {
+     let mut app = app();
+-    assert!(!enter(&mut app, "=SUM(1;2)"));
++    assert!(enter(&mut app, "=SUM(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
+     app.run("app.language.set", json!({"language":"es"})).unwrap();
+     assert!(enter(&mut app, "=SI(VERDADERO;SUMA(1,5;2,25);0)"));
+     assert_eq!(formula(&app), "IF(TRUE,SUM(1.5,2.25),0)");
+@@ -190,7 +194,7 @@ fn portuguese_interface_retains_its_canonical_formula_fallback() {
+     assert!(enter(&mut app, "=SUM(1.5,2.25)"));
+     app.begin_edit(None, true);
+     assert_eq!(app.editor.as_ref().unwrap().text, "=SUM(1.5,2.25)");
+-    assert!(!enter(&mut app, "=SUMA(1;2)"));
++    assert!(enter(&mut app, "=SUMA(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
+     let restored: UiState = serde_json::from_str(&serde_json::to_string(&app.ui).unwrap()).unwrap();
+     assert_eq!(restored.language, Language::PtBr);
+ }
+@@ -205,7 +209,7 @@ fn czech_interface_retains_its_canonical_formula_fallback() {
+     assert!(enter(&mut app, "=SUM(1.5,2.25)"));
+     app.begin_edit(None, true);
+     assert_eq!(app.editor.as_ref().unwrap().text, "=SUM(1.5,2.25)");
+-    assert!(!enter(&mut app, "=SUMA(1;2)"));
++    assert!(enter(&mut app, "=SUMA(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
+     let restored: UiState = serde_json::from_str(&serde_json::to_string(&app.ui).unwrap()).unwrap();
+     assert_eq!(restored.language, Language::Cs);
+ }
+@@ -236,7 +240,7 @@ fn turkish_interface_retains_its_canonical_formula_fallback() {
+     assert!(enter(&mut app, "=SUM(1.5,2.25)"));
+     app.begin_edit(None, true);
+     assert_eq!(app.editor.as_ref().unwrap().text, "=SUM(1.5,2.25)");
+-    assert!(!enter(&mut app, "=TOPLA(1;2)"));
++    assert!(enter(&mut app, "=TOPLA(1;2)") && kept(&app), "a formula that doesn't parse is kept as typed");
+     let restored: UiState = serde_json::from_str(&serde_json::to_string(&app.ui).unwrap()).unwrap();
+     assert_eq!(restored.language, Language::Tr);
+ }
+diff --git a/crates/ui-egui/tests/it/kept_formulas.rs b/crates/ui-egui/tests/it/kept_formulas.rs
+new file mode 100644
+index 0000000..5e5b7c7
+--- /dev/null
++++ b/crates/ui-egui/tests/it/kept_formulas.rs
+@@ -0,0 +1,50 @@
++//! A formula that doesn't parse is entered as typed and shows #ERROR!, as Google Sheets keeps one,
++//! instead of stopping the edit with a message; the edit opens with it as it was typed, and the
++//! cell's tag says why.
++use gridcraft_engine::{
++    Session,
++    core::{CellError, CellRef, Value},
++};
++use gridcraft_ui_egui::{SheetApp, i18n::Language};
++use serde_json::json;
++
++fn app(region: &str) -> SheetApp {
++    let mut session = Session::new();
++    session.new_workbook();
++    let mut app = crate::common::app(session);
++    app.ui.language = Language::En;
++    app.run("app.region", json!({"region": region})).unwrap();
++    app
++}
++fn enter(app: &mut SheetApp, text: &str) -> bool {
++    app.begin_edit(Some(text.into()), false);
++    app.commit_edit(0, 0, false, false)
++}
++fn value(app: &SheetApp) -> Value {
++    app.session.active().unwrap().wb.active().unwrap().value(CellRef::new(0, 0))
++}
++fn editing(app: &mut SheetApp) -> String {
++    app.begin_edit(None, false);
++    let text = app.editor.as_ref().unwrap().text.clone();
++    app.cancel_edit();
++    text
++}
++
++#[test]
++fn a_formula_that_does_not_parse_is_entered_as_typed() {
++    for (region, typed) in [("en-US", "=1+"), ("en-US", "=SUM(1;2)"), ("de-DE", "=SUM(1.5,2)"), ("de-DE", "=1+")] {
++        let mut app = app(region);
++        assert!(enter(&mut app, typed), "{region} {typed}");
++        assert!(app.message.is_none(), "{region} {typed}: no message stops the edit");
++        assert_eq!(value(&app), Value::Error(CellError::Parse), "{region} {typed}");
++        assert_eq!(editing(&mut app), typed, "{region} {typed}");
++        // Committing what the edit opened with keeps it; correcting it makes it a formula again.
++        app.begin_edit(None, false);
++        assert!(app.commit_edit(0, 0, false, false));
++        assert_eq!(value(&app), Value::Error(CellError::Parse), "{region} {typed}");
++    }
++    let mut app = app("de-DE");
++    assert!(enter(&mut app, "=SUM(1.5,2)"));
++    assert!(enter(&mut app, "=SUM(1,5;2)"));
++    assert_eq!(value(&app), Value::Number(3.5));
++}
+diff --git a/crates/ui-egui/tests/it/main.rs b/crates/ui-egui/tests/it/main.rs
+index 9471c60..217c799 100644
+--- a/crates/ui-egui/tests/it/main.rs
++++ b/crates/ui-egui/tests/it/main.rs
+@@ -70,6 +70,7 @@ mod ink_render;
+ mod insert_copied_cells;
+ mod interaction;
+ mod interface_scale;
++mod kept_formulas;
+ mod keyboard_shortcuts;
+ mod keytips_generated;
+ mod legacy_keytips;
+diff --git a/crates/xlsx/src/fmla.rs b/crates/xlsx/src/fmla.rs
+index a9d2fc8..62b772b 100644
+--- a/crates/xlsx/src/fmla.rs
++++ b/crates/xlsx/src/fmla.rs
+@@ -173,6 +173,55 @@ fn strip_param_prefixes(e: Expr) -> Expr {
+ /// their functions.
+ const DUMMY_FUNCTION: &str = "__xludf.DUMMYFUNCTION";
+ 
++/// What a formula kept as typed although it doesn't parse ([`Formula::kept`]) is written as in a file.
++/// Google Sheets' export writes such an entry after its `=` as the formula, with the text `#ERROR!`
++/// cached (`<f>1+</f><v>#ERROR!</v>`), and so is one here that doesn't parse in a file's syntax either,
++/// which [`kept_cached`] reads back. One that does (`SUM(1.5,2)`, typed where the region writes
++/// `SUM(1,5;2)`) would calculate when the file is next opened, so it goes in the wrapper Google Sheets'
++/// export puts a formula Excel can't calculate in, falling back to that text
++/// (`IFERROR(__xludf.DUMMYFUNCTION("SUM(1.5,2)"),"#ERROR!")`), which Excel opens as that text and
++/// [`kept_from_file`] reads back. `None` when it would be over the formula length limit.
++pub(crate) fn kept_to_file(f: &Formula) -> Option<String> {
++    let typed = kept_entry(f);
++    let out = if gridcraft_formula::parse(typed).is_err() {
++        typed.to_string()
++    } else {
++        format!("IFERROR({DUMMY_FUNCTION}(\"{}\"),\"#ERROR!\")", typed.replace('"', "\"\""))
++    };
++    (out.chars().count() <= gridcraft_formula::MAX_FORMULA_LEN).then_some(out)
++}
++
++/// The entry a formula kept as typed holds, after its `=`: `1+` for `=1+`, whether it came as typed
++/// or with its `=` doubled to be kept whatever it reads as (`==SUM(1.5,2)`).
++pub(crate) fn kept_entry(f: &Formula) -> &str {
++    let input = f.text.strip_prefix('=').unwrap_or(&f.text);
++    let entry = if input.starts_with("==") { &input[1..] } else { input };
++    entry.strip_prefix('=').unwrap_or(entry)
++}
++
++/// The formula a file's cell holds kept as typed, as Google Sheets' export and [`kept_to_file`] write
++/// one that doesn't parse: its text (`raw`, as the file has it) with the text `#ERROR!` cached. A
++/// formula that doesn't parse with another value cached is no such entry.
++pub(crate) fn kept_cached(raw: &str, cached: &gridcraft_core::Value) -> Option<Formula> {
++    let gridcraft_core::Value::Text(text) = cached else { return None };
++    // An entry with a second `=` of its own keeps it doubled, as when it was typed.
++    let typed = if raw.starts_with('=') { format!("=={raw}") } else { format!("={raw}") };
++    (text.as_ref() == "#ERROR!" && gridcraft_formula::parse(raw).is_err()).then(|| Formula::kept(&typed))
++}
++
++/// The entry a formula of a file keeps as typed, after its `=`, as [`kept_to_file`] wraps one that
++/// parses, if `text` (the model text of the formula) is that wrapper.
++pub(crate) fn kept_from_file(text: &str) -> Option<String> {
++    if !text.ends_with("\"#ERROR!\")") || !mentions_dummy_function(text) {
++        return None;
++    }
++    let Expr::Call(name, args) = gridcraft_formula::parse(text.strip_prefix('=').unwrap_or(text)).ok()? else { return None };
++    let [Expr::Call(dummy, inner), Expr::Text(fallback)] = args.as_slice() else { return None };
++    let [Expr::Text(typed)] = inner.as_slice() else { return None };
++    let wrapper = name.eq_ignore_ascii_case("IFERROR") && dummy.eq_ignore_ascii_case(DUMMY_FUNCTION) && fallback.as_ref() == "#ERROR!";
++    wrapper.then(|| typed.to_string())
++}
++
+ /// Whether `text` may hold Google Sheets' export wrapper: a cheap test before parsing.
+ fn mentions_dummy_function(text: &str) -> bool {
+     const NEEDLE: &[u8] = b"DUMMYFUNCTION";
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index b8e0f43..1e5a035 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -815,6 +815,14 @@ fn read_craft_cell(cx: &mut Ctx<'_>, sheet: &mut Sheet, st: &mut RowState, c: &c
+     let dynamic = c.cell_metadata.is_some();
+     st.shared_copy_refused = false;
+     let formula = c.formula.as_ref().and_then(|f| read_craft_formula(cx, st, f, pos, dynamic));
++    // A formula that doesn't parse with the text #ERROR! cached is one kept as typed, as Google
++    // Sheets' export and the writer hold it.
++    let formula = match (&c.formula, formula) {
++        (Some(f), Some(read)) if matches!(f.kind, CraftFormulaKind::Normal) && read.expr_arc().is_none() && !read.is_kept() => {
++            Some(crate::fmla::kept_cached(&f.text, &value).unwrap_or(read))
++        }
++        (_, read) => read,
++    };
+     let py = match (&formula, &c.formula) {
+         (Some(fm), Some(f)) => crate::python_part::cell_code(&mut cx.python, fm, &f.text),
+         _ => crate::python_part::PyFormula::Not,
+@@ -853,6 +861,8 @@ fn read_craft_cell(cx: &mut Ctx<'_>, sheet: &mut Sheet, st: &mut RowState, c: &c
+     {
+         sheet.spill_ranges.insert(pos, *r);
+     }
++    // A formula kept as typed shows #ERROR!, which the file holds as text.
++    let value = if formula.as_ref().is_some_and(Formula::is_kept) { Value::Error(CellError::Parse) } else { value };
+     sheet.cells.set(pos, Cell { value, formula: formula.map(Arc::new), style, py });
+ }
+ 
+@@ -872,6 +882,13 @@ fn read_craft_formula_text(
+     unwrapped: &mut bool,
+ ) -> Option<Formula> {
+     let mut model = from_file(f.text.trim());
++    // A formula kept as typed although it doesn't parse where it was typed, as the writer wraps one
++    // that parses in a file's syntax: its `=` doubled keeps it whatever it reads as.
++    if matches!(f.kind, CraftFormulaKind::Normal)
++        && let Some(typed) = crate::fmla::kept_from_file(&model)
++    {
++        return Some(Formula::kept(&format!("=={typed}")));
++    }
+     if let Some(known) = cx.known_function
+         && let Some(u) = unwrap_google_sheets(&model, known)
+     {
+diff --git a/crates/xlsx/src/sheet_write.rs b/crates/xlsx/src/sheet_write.rs
+index 07720ff..49ae7ae 100644
+--- a/crates/xlsx/src/sheet_write.rs
++++ b/crates/xlsx/src/sheet_write.rs
+@@ -798,7 +798,15 @@ fn build_craft_cell(input: CellWriteInput<'_>, sid: &dyn Fn(gridcraft_model::Sty
+         Value::Array(a) => a.get(0, 0).cloned().unwrap_or(Value::Empty),
+         v => v,
+     };
++    // A formula kept as typed is written as Google Sheets' export writes it, with the text #ERROR!
++    // cached (no error Excel knows), or past the formula length limit as the text that was typed.
++    let kept = formula.filter(|f| f.is_kept()).map(|f| crate::fmla::kept_to_file(f));
++    let (formula, value) = match kept {
++        Some(None) => (None, Value::text(formula.map(|f| format!("={}", crate::fmla::kept_entry(f))).unwrap_or_default().as_str())),
++        _ => (formula, value),
++    };
+     let value = match value {
++        Value::Error(CellError::Parse) => Value::text("#ERROR!"),
+         Value::Error(CellError::Circ) => Value::Number(0.0),
+         Value::Error(CellError::Spill | CellError::Calc | CellError::Python | CellError::Busy | CellError::Timeout | CellError::Blocked) => {
+             Value::Error(CellError::Value)
+@@ -813,7 +821,7 @@ fn build_craft_cell(input: CellWriteInput<'_>, sid: &dyn Fn(gridcraft_model::Sty
+     } else {
+         None
+     };
+-    let text = formula.map(|f| crate::fmla::to_file(f)).or(py_text);
++    let text = kept.flatten().or_else(|| formula.map(|f| crate::fmla::to_file(f))).or(py_text);
+     if let Some(text) = text {
+         let (kind, range) = match (formula.and_then(|f| f.array), dynamic) {
+             (Some(r), _) => (CraftFormulaKind::Array, Some(to_craft_range(r))),
+diff --git a/crates/xlsx/src/tests.rs b/crates/xlsx/src/tests.rs
+index 7308ad5..ced38a5 100644
+--- a/crates/xlsx/src/tests.rs
++++ b/crates/xlsx/src/tests.rs
+@@ -17,6 +17,7 @@ mod equation_tests;
+ mod extlist;
+ mod fixtures;
+ mod google_sheets_dummy;
++mod google_sheets_parse_error;
+ mod ink_roundtrip;
+ mod literal_category_roundtrip;
+ mod locale_numfmt;
+diff --git a/crates/xlsx/src/tests/google_sheets_parse_error.rs b/crates/xlsx/src/tests/google_sheets_parse_error.rs
+new file mode 100644
+index 0000000..9eeceb6
+--- /dev/null
++++ b/crates/xlsx/src/tests/google_sheets_parse_error.rs
+@@ -0,0 +1,37 @@
++//! Google Sheets keeps a formula that doesn't parse as it was typed and shows #ERROR!, and its XLSX
++//! export writes the entry after its `=` as the formula with the text #ERROR! cached. GridCraft reads
++//! such a formula back as kept; one that parses, or a formula that doesn't with another value cached,
++//! reads as before.
++
++use gridcraft_core::{CellError, CellRef, Value};
++use gridcraft_model::{Cell, Workbook};
++
++use crate::read_xlsx;
++
++fn cell<'a>(wb: &'a Workbook, at: &str) -> &'a Cell {
++    wb.sheets[0].cell(CellRef::parse(at).unwrap()).unwrap()
++}
++
++#[test]
++fn a_formula_google_sheets_kept_reads_back_kept() {
++    let body = concat!(
++        "<sheetData><row r=\"1\">",
++        r#"<c r="A1" t="str"><f>1+</f><v>#ERROR!</v></c>"#,
++        r#"<c r="B1" t="str"><f>1+=ROUND(,0)</f><v>#ERROR!</v></c>"#,
++        r#"<c r="C1" t="str"><f>SUM(1.5,2)</f><v>#ERROR!</v></c>"#,
++        r#"<c r="D1"><f>1+</f><v>5</v></c>"#,
++        "</row></sheetData>"
++    );
++    let wb = read_xlsx(&super::minimal(body, &[], "", "")).unwrap().0;
++    for (at, entry) in [("A1", "=1+"), ("B1", "=1+=ROUND(,0)")] {
++        assert!(cell(&wb, at).formula.as_ref().unwrap().is_kept(), "{at}");
++        assert_eq!(cell(&wb, at).value, Value::Error(CellError::Parse), "{at}");
++        assert_eq!(cell(&wb, at).input_text(), entry);
++    }
++    // A formula that parses is the formula the file holds, as Excel reads it.
++    assert!(!cell(&wb, "C1").formula.as_ref().unwrap().is_kept());
++    assert_eq!(cell(&wb, "C1").input_text(), "=SUM(1.5,2)");
++    // A formula that doesn't parse with another value cached keeps that value.
++    assert!(!cell(&wb, "D1").formula.as_ref().unwrap().is_kept());
++    assert_eq!(cell(&wb, "D1").value, Value::Number(5.0));
++}

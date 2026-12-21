@@ -1,5 +1,6 @@
 import { compareGraphOrder, type GraphBlock } from "@/contentGraph";
 import { newBlockPlaces, siblingPlace } from "@/components/editor/editorBlockIndex";
+import { noteItemsSpliced } from "@/lib/rowsReplaced";
 
 /**
  * A page's blocks as shown with those its changes named read in and those
@@ -87,7 +88,10 @@ export function graphBlocksSplicedIn(shown: readonly GraphBlock[], read: readonl
     }
   }
   for (const [parent, blocks] of lists) if (!emitted.has(parent)) next.push(...blocks);
-  return next.length === shown.length && next.every((block, index) => block === shown[index]) ? shown as GraphBlock[] : next;
+  if (next.length === shown.length && next.every((block, index) => block === shown[index])) return shown as GraphBlock[];
+  // Said to be made from the blocks shown, the page's graph takes it without comparing every block again (keptGraph.ts).
+  noteItemsSpliced(next, shown);
+  return next;
 }
 
 /**

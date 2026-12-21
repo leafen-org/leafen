@@ -5,8 +5,10 @@
 // it is saved at once, as the messenger has no Slackbot to send it.
 import { useEffect, useMemo, useState } from "react";
 
-import { callMethod } from "../api";
+import { callMethod } from "./adminCalls";
 import { whyWords } from "../FailedLine";
+import { saveAsCsv } from "../saveAsFile";
+import { SelectField } from "../SelectField";
 import * as I from "../icons";
 import type { Word, Words } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
@@ -154,13 +156,8 @@ function AnalyticsTable(props: AdminShared & { kind: "members" | "channels" }) {
   const picked = columns.filter((one) => chosen.includes(one.id));
   const nameOf = (row: Row) => String(kind === "members" ? row.display_name || row.real_name || row.name : row.name);
   const save = () => {
-    const quote = (word: string) => `"${word.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
     const lines = [[t("anColName"), ...picked.map((one) => t(one.word))], ...rows.map((row) => [nameOf(row), ...picked.map((one) => cell(row, one))])];
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([`﻿${lines.map((line) => line.map(quote).join(",")).join("\r\n")}`], { type: "text/csv" }));
-    link.download = `${kind}-${read?.date ?? ""}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    saveAsCsv(`${kind}-${read?.date ?? ""}.csv`, lines);
   };
   const lastMonth = new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)));
   const header = (id: string, label: string, number = false) => (
@@ -180,11 +177,11 @@ function AnalyticsTable(props: AdminShared & { kind: "members" | "channels" }) {
         <button type="button" className="m-marker-link" onClick={() => setEditing(true)}>{t("anColumns")}</button>
         <span className="m-analytics-band-right">
           {kind === "channels" && <span className="m-dim" title={t("anPublicOnlyHelp")}>{t("anPublicOnly")} <I.Info size={12} /></span>}
-          <select aria-label={t("anPeriod")} value={period} onChange={(event) => setPeriod(event.target.value)}>
-            <option value="30">{t("anLast30")}</option>
-            <option value="month">{t("anLastMonth", { month: lastMonth })}</option>
-            <option value="range">{t("anRange")}</option>
-          </select>
+          <SelectField small label={t("anPeriod")} value={period} onChange={setPeriod} options={[
+            { value: "30", label: t("anLast30") },
+            { value: "month", label: t("anLastMonth", { month: lastMonth }) },
+            { value: "range", label: t("anRange") },
+          ]} />
           {period === "range" && (
             <>
               <input type="date" aria-label={t("anFrom")} value={range.from} onChange={(event) => setRange((now) => ({ ...now, from: event.target.value }))} />

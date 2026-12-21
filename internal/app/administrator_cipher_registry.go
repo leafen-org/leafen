@@ -8,6 +8,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 type administratorCipherPurpose string
@@ -18,6 +20,7 @@ const (
 	cipherMFAFactor       administratorCipherPurpose = "mfa-factor"
 	cipherProviderState   administratorCipherPurpose = "provider-state"
 	cipherSAMLProvider    administratorCipherPurpose = "saml-provider"
+	cipherOIDCProvider    administratorCipherPurpose = "oidc-provider"
 	cipherPublicShare     administratorCipherPurpose = "public-share"
 	cipherWebhook         administratorCipherPurpose = "webhook"
 	cipherScheduledBackup administratorCipherPurpose = "scheduled-backup"
@@ -49,13 +52,13 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 	cipherServerSettings: {
 		{"leafen_server_settings", "smtp_password_cipher"},
 		{"leafen_server_settings", "google_secret_cipher"},
-		{"leafen_server_settings", "oidc_secret_cipher"},
 		{"leafen_server_settings", "place_search_config_cipher"},
 	},
 	cipherAuthMessage:   {{"leafen_auth_messages", "token_cipher"}},
 	cipherMFAFactor:     {{"leafen_auth_mfa_factors", "secret_cipher"}},
 	cipherProviderState: {{"leafen_auth_provider_states", "verifier_cipher"}},
 	cipherSAMLProvider:  {{"leafen_saml_providers", "certificate_cipher"}},
+	cipherOIDCProvider:  {{oidcProvidersTable, "secret_cipher"}},
 	cipherPublicShare:   {{"leafen_public_share_links", "token_cipher"}},
 	cipherWebhook:       {{"leafen_webhook_subscriptions", "secret_cipher"}},
 	cipherScheduledBackup: {
@@ -96,8 +99,9 @@ var administratorCipherStorage = map[administratorCipherPurpose][]administratorC
 	// An anonymous answer's ticket lives on its respondent's screen alone.
 	cipherFormCopyTicket: nil,
 	// What a service seals for itself (account.Checks.Seal) lives in its own
-	// file, not here: a key made anew leaves it unread, and the service asks
-	// for it again — an app's secret, a sign-in, a credential.
+	// file, which says whether it holds any to be kept the key for
+	// (datafiles.File.Sealed); a service that doesn't say asks for it again —
+	// an app's secret, a sign-in, a credential.
 	cipherServiceSecret: nil,
 }
 
@@ -132,11 +136,13 @@ func requireNoAdministratorSecretCiphertext(app core.App) error {
 	for _, column := range present {
 		if registered[administratorCipherColumn{column.Table, column.Column}] {
 			// Separate EXISTS clauses keep each partial presence index usable.
-			clauses = append(clauses, "EXISTS(SELECT 1 FROM {{"+column.Table+"}} WHERE [["+column.Column+"]] <> '')")
+			// One let go of with a key lost for good needs none
+			// (settings_key_forget.go).
+			clauses = append(clauses, "EXISTS(SELECT 1 FROM {{"+column.Table+"}} WHERE [["+column.Column+"]] <> '' AND [["+column.Column+"]] <> '"+datafiles.Forgotten+"')")
 		}
 	}
 	if len(clauses) == 0 {
-		return nil
+		return requireNoServiceSecret(app)
 	}
 	sort.Strings(clauses)
 	var found int
@@ -146,5 +152,5 @@ func requireNoAdministratorSecretCiphertext(app core.App) error {
 	if found != 0 {
 		return errors.New(errorCodeAdministratorSecretFailed)
 	}
-	return nil
+	return requireNoServiceSecret(app)
 }

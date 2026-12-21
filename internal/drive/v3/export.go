@@ -3,6 +3,7 @@ package v3
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"mime"
@@ -32,6 +33,9 @@ const CutNote = "\n\n[Leafen: this is the first two million characters of the fi
 // says; a file past the 64 MiB the drive reads is refused as too large to
 // export, and one no reader can read — damaged, or protected with a password —
 // as one that can't be exported, which trying again doesn't change.
+//
+// Leafen's leafenRevisionId exports an earlier version's words in place of
+// the file's, for whoever may have that version's bytes: its editors.
 func (api *API) exportFile(response http.ResponseWriter, request *http.Request, person member) {
 	wanted := request.URL.Query().Get("mimeType")
 	if wanted == "" {
@@ -48,24 +52,39 @@ func (api *API) exportFile(response http.ResponseWriter, request *http.Request, 
 		writeError(response, http.StatusBadRequest, "badRequest", "The requested conversion is not supported.")
 		return
 	}
-	plain := plainText(item.MimeType)
-	switch {
-	case item.isFolder() || item.isShortcut():
+	if item.isFolder() || item.isShortcut() {
 		writeForbidden(response, "fileNotExportable", "Export only supports files with content.")
 		return
-	case !plain && (ReadsText == nil || ExtractText == nil || !ReadsText(item.MimeType, item.Name)):
+	}
+	mimeType, size, version := item.MimeType, item.Size.Int64, (*revisionRow)(nil)
+	if request.URL.Query().Get("leafenRevisionId") != "" {
+		var ok bool
+		if version, ok = api.exportedVersion(response, request, item, role); !ok {
+			return
+		}
+		mimeType, size = version.mimeType, version.size
+	}
+	switch {
+	case !plainText(mimeType) && (ReadsText == nil || ExtractText == nil || !ReadsText(mimeType, item.Name)):
 		writeError(response, http.StatusBadRequest, "badRequest", "The requested conversion is not supported.")
 		return
 	case !mayTakeContent(item, role):
 		writeForbidden(response, "cannotDownloadFile", "The user doesn't have permission to download this file.")
 		return
-	case item.Size.Valid && item.Size.Int64 > textMost:
+	case size > textMost:
 		writeForbidden(response, "exportSizeLimitExceeded", "This file is too large to be exported.")
 		return
 	}
 	text, cut := "", false
-	if item.HeadRevision.Valid {
-		text, cut, err = api.textOf(ctx, item)
+	if version != nil || item.HeadRevision.Valid {
+		if version != nil && version.id != item.HeadRevision.String {
+			// Read for who asks, and not kept: the search reads the file as it is now.
+			var read filetext.Reading
+			read, err = api.readText(ctx, version.key, mimeType, item.Name)
+			text, cut = read.Text, read.Cut
+		} else {
+			text, cut, err = api.textOf(ctx, item)
+		}
 		var bad *unreadable
 		if errors.As(err, &bad) {
 			writeForbidden(response, "fileNotExportable", "This file's text can't be read: it is damaged, protected with a password, "+
@@ -86,6 +105,30 @@ func (api *API) exportFile(response http.ResponseWriter, request *http.Request, 
 		}
 	}
 	_, _ = io.WriteString(response, text)
+}
+
+// exportedVersion is the version an export names, for one who may have its
+// bytes (mayTakeVersion); it answers for one who may not, or no such version.
+func (api *API) exportedVersion(response http.ResponseWriter, request *http.Request, item *file, role string) (*revisionRow, bool) {
+	id := request.URL.Query().Get("leafenRevisionId")
+	if !atLeast(role, "writer") {
+		writeForbidden(response, "insufficientFilePermissions", "The user does not have sufficient permissions for this file.")
+		return nil, false
+	}
+	if !mayTakeVersion(item, role, id) {
+		writeForbidden(response, "cannotDownloadFile", "The user doesn't have permission to download this file.")
+		return nil, false
+	}
+	version, err := versionOf(request.Context(), api.store.DB(), item, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(response, http.StatusNotFound, "notFound", "Revision not found: "+id+".")
+		return nil, false
+	}
+	if err != nil {
+		writeBackendError(response)
+		return nil, false
+	}
+	return version, true
 }
 
 // plainText says whether a type is text as it is: text/*, JSON, XML and the

@@ -1,15 +1,34 @@
 {
   "schemaVersion": 1,
   "name": "drive-permissions",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["PermissionChange"], "methods": ["permissions.list", "permissions.create", "permissions.update", "permissions.delete"] }
+  ],
   "screens": ["drive", "office"],
   "methods": [
     { "goName": "permissionsList", "tsName": "list", "name": "permissions.list", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/permissions" }, "answer": "PermissionList" },
     { "goName": "permissionsGet", "tsName": "get", "name": "permissions.get", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" }, "answer": "Permission" },
-    { "goName": "permissionsCreate", "tsName": "create", "name": "permissions.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/permissions" }, "answer": "Permission" },
-    { "goName": "permissionsUpdate", "tsName": "update", "name": "permissions.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" }, "answer": "Permission" },
-    { "goName": "permissionsDelete", "tsName": "delete", "name": "permissions.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" } }
+    { "goName": "permissionsCreate", "tsName": "create", "name": "permissions.create", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/permissions" }, "request": "PermissionChange", "answer": "Permission" },
+    { "goName": "permissionsUpdate", "tsName": "update", "name": "permissions.update", "http": { "method": "PATCH", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" }, "request": "PermissionChange", "answer": "Permission" },
+    { "goName": "permissionsDelete", "tsName": "delete", "name": "permissions.delete", "http": { "method": "DELETE", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}" } },
+    { "goName": "permissionsWithoutAccess", "tsName": "withoutAccess", "name": "permissions.withoutAccess", "http": { "method": "GET", "path": "/drive/v3/files/{fileId}/withoutAccess" }, "answer": "WithoutAccess" },
+    { "goName": "permissionsInvitation", "tsName": "invitation", "name": "permissions.invitation", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/permissions/{permissionId}/invitation" }, "answer": "InvitationLink" }
   ],
   "records": [
+    {
+      "goName": "permissionChangeWire",
+      "tsName": "PermissionChange",
+      "about": "A permission as a client writes it, to share an item (permissions.create) or change whom it\nholds for (permissions.update): each field where it is there. The group's ID is Leafen's.",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string", "optional": true, "about": "user, group, domain or anyone." },
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string", "optional": true, "about": "A person's or a group's address, or a group's name." },
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "AllowFileDiscovery", "jsonName": "allowFileDiscovery", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "ExpirationTime", "jsonName": "expirationTime", "goType": "*string", "tsType": "string", "optional": true, "about": "When it ends, an RFC 3339 time." },
+        { "goName": "GroupID", "jsonName": "groupId", "goType": "string", "tsType": "string", "optional": true, "about": "A group by its ID, as emailAddress names one too for a client that knows no other way." }
+      ]
+    },
     {
       "goName": "permissionWire",
       "tsName": "Permission",
@@ -50,6 +69,22 @@
         { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#permissionList\"" },
         { "goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Permissions", "jsonName": "permissions", "goType": "[]permissionWire", "tsType": "Permission[]" }
+      ]
+    },
+    {
+      "goName": "withoutAccessWire",
+      "tsName": "WithoutAccess",
+      "about": "Of some people, those who can't open an item yet, for the share dialog\nto say so before it is shared: Leafen's, beside Google's permissions.",
+      "fields": [
+        { "goName": "EmailAddresses", "jsonName": "emailAddresses", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "invitationLinkWire",
+      "tsName": "InvitationLink",
+      "about": "The link of an invitation to someone an item was shared with who has no\naccount here, to hand to them: Leafen's, beside Google's permissions.",
+      "fields": [
+        { "goName": "Link", "jsonName": "link", "goType": "string", "tsType": "string" }
       ]
     }
   ]

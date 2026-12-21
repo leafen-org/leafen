@@ -1,13 +1,14 @@
 // A conversation's header, as Slack's: its star, name and topic, who is in
 // it, the huddle, its notifications, search and menu, and its tabs under
 // them.
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { PRStatus } from "./CodeChannel";
 import { linkOrigin } from "@leafen/shared-web/serverOrigin";
 
 import { ConversationTabs } from "./ConversationTabs";
 import type { Conversation, FrameProps, Person } from "./Frame";
 import { conversationName } from "./Frame";
+import { useFrontline, useGuest } from "./guest";
 import { HidePerson } from "./hidePeople";
 import { HuddleButton } from "./huddle/HuddleBits";
 import { ChannelMenu, StarButton, type MovePlaces } from "./HeaderMenus";
@@ -15,9 +16,10 @@ import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { SlackText } from "./mrkdwn";
 import { PhoneBack } from "./PhoneBack";
-import { NotifyMenu } from "./NotifyMenu";
+import { NotifyMenu, notifyChosen } from "./NotifyMenu";
 import { Face, StatusEmoji } from "./Presence";
 import { peopleNames } from "./sidebar";
+import { openInSplit, useSplitOffered } from "./splitView";
 import { IconButton } from "./ui";
 import { setVip, useVips } from "./vips";
 import type { Words } from "./words";
@@ -58,6 +60,8 @@ export function ConversationHeader(props: {
   onCopy?: FrameProps["onCopy"];
   onLeave?: FrameProps["onLeave"];
   onNameGroup?: () => void;
+  // Its name's own menu (a right-click), the same as its sidebar row's.
+  onTitleMenu?: (event: MouseEvent<HTMLElement>) => void;
   temporary?: boolean;
   move?: MovePlaces;
   notify?: FrameProps["notify"];
@@ -67,24 +71,32 @@ export function ConversationHeader(props: {
   coded?: boolean;
   // Shared with another organization; asked before a canvas is made there.
   shared?: boolean;
+  // In the split view: no bell or search beside its ⋮, which has them, and
+  // no line opening it there again.
+  narrow?: boolean;
 }) {
   const { t, current, view, pins, onView } = props;
   const name = conversationName(current);
   const [hiding, setHiding] = useState(false);
   const vips = useVips().ids;
+  const offered = useSplitOffered();
   const outside = current.kind === "channel" && current.member === false;
   // An archived channel, as Slack's: its notices, search and menu, no members or huddle, its messages alone.
   const archived = current.kind === "channel" && Boolean(current.archived);
+  const guest = useGuest();
+  // A frontline member adds no workflow or template and leaves no channel (guest.ts).
+  const frontline = useFrontline();
   // With a bot there is no huddle, and an app has tabs of its own.
   const bot = current.kind === "dm" && Boolean(current.person.bot);
   return (
     <>
-      <div className="m-header">
+      <div className="m-header" data-view-head="">
         <PhoneBack t={t} />
         {!outside && !props.temporary && props.onStar && <StarButton t={t} starred={props.starred} onStar={props.onStar} move={props.move} />}
         <button
           type="button"
           className="m-title"
+          onContextMenu={props.onTitleMenu}
           aria-label={current.kind === "channel" ? t("channelDetails", { channel: name }) : t(current.kind === "dm" ? "dmDetailsOf" : "groupDetailsOf", { name })}
           title={current.kind === "channel" ? t("getChannelDetails") : undefined}
           onClick={current.kind === "group" ? () => props.onDetails?.("members") : !bot && !current.id.startsWith("U") ? () => props.onDetails?.("about") : undefined}
@@ -128,10 +140,10 @@ export function ConversationHeader(props: {
             </button>
           )}
           {!archived && !bot && !outside && !current.id.startsWith("U") && !(current.kind === "dm" && current.person.me) && <div className="m-huddle"><HuddleButton t={t} channel={current.id} /></div>}
-          {props.notify && !outside ? (
+          {props.notify && !outside && !props.narrow ? (
             <NotifyMenu t={t} pref={props.notify.prefs[current.id]} global={props.notify.global} onSet={(how, value, until) => props.notify?.set(current.id, how, value, until)} />
           ) : null}
-          <IconButton label={t("searchInChannel")} onClick={() => broadcast({ type: "open_search", words: searchIn(current) })}><I.Search size={18} /></IconButton>
+          {!props.narrow && <IconButton label={t("searchInChannel")} onClick={() => broadcast({ type: "open_search", words: searchIn(current) })}><I.Search size={18} /></IconButton>}
           {!outside && props.onStar ? (
             <ChannelMenu
               t={t}
@@ -139,26 +151,33 @@ export function ConversationHeader(props: {
               onStar={props.onStar}
               onDetails={() => props.onDetails?.("about")}
               onSettings={current.kind === "channel" ? () => props.onDetails?.("settings") : undefined}
+              onTemplate={current.kind === "channel" && !archived && !guest && !frontline && !props.narrow ? () => broadcast({ type: "open_channel_templates", channel: current.id }) : undefined}
+              onWorkflow={current.kind === "channel" && !archived && !guest && !frontline && !props.narrow ? () => broadcast({ type: "open_workflow_add", channel: current.id }) : undefined}
               onCopyName={() => props.onCopy?.(name, t("nameCopied"))}
               onCopyLink={() => props.onCopy?.(`${linkOrigin()}/messenger/archives/${current.id}`, t("linkCopied"))}
-              onLeave={current.kind === "channel" && !archived ? props.onLeave : undefined}
+              onLeave={current.kind === "channel" && !archived && !frontline ? props.onLeave : undefined}
               dm={current.kind !== "channel"}
               onProfile={current.kind === "dm" ? () => broadcast({ type: "open_profile", user: current.person.id }) : undefined}
               vip={current.kind === "dm" && !current.person.me
                 ? { on: vips.includes(current.person.id), set: (on) => void setVip(current.person.id, on) } : undefined}
               onHide={current.kind === "dm" && !bot && !current.person.me ? () => setHiding(true) : undefined}
               move={props.move}
+              notify={props.narrow && props.notify && current.kind !== "dm"
+                ? { chosen: notifyChosen(props.notify.prefs[current.id], props.notify.global), onSet: (how, value, until) => props.notify?.set(current.id, how, value, until) } : undefined}
+              onSearch={props.narrow ? () => broadcast({ type: "open_search", words: searchIn(current) }) : undefined}
+              onSplit={props.narrow || !offered ? undefined : () => openInSplit({ kind: "place", place: current })}
             />
           ) : (
             <IconButton label={t("channelActions")} onClick={() => props.onDetails?.("about")}><I.Kebab size={18} /></IconButton>
           )}
-          {props.onClose && <IconButton label={t("close")} onClick={props.onClose}><I.Close size={18} /></IconButton>}
+          {props.onClose && <span data-close=""><IconButton label={t("close")} onClick={props.onClose}><I.Close size={18} /></IconButton></span>}
           {hiding && current.kind === "dm" && <HidePerson t={t} id={current.person.id} name={name} onClose={() => setHiding(false)} />}
         </div>
       </div>
       {!bot && (
-        <ConversationTabs key={current.id} t={t} channel={current.id} names={props.names} archived={archived} member={!outside} view={view} pins={pins}
-          onView={onView} coded={props.coded} onEditTabs={props.onDetails && (() => props.onDetails?.("tabs"))} />
+        <ConversationTabs key={current.id} t={t} channel={current.id} where={conversationName(current)} names={props.names} archived={archived} member={!outside}
+          ruled={current.kind === "channel"} view={view} pins={pins} onView={onView} coded={props.coded} onEditTabs={props.onDetails && (() => props.onDetails?.("tabs"))}
+          splits={!props.narrow && offered} />
       )}
     </>
   );

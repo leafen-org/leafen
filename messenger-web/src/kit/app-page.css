@@ -1,6 +1,7 @@
 /* An app's own page, where whoever looks after it sets it up. */
+/* As Slack's "Create new app": 680 at most, 28 in from the page's sides. */
 .m-modal.m-app-new {
-  width: min(600px, calc(100% - 40px));
+  width: min(680px, calc(100% - 56px));
 }
 /* The page that asks for a person's yes as an app is installed, as Slack's:
    a bar with the mark over two columns, the app on the left, what it asks on
@@ -12,6 +13,11 @@
   overflow-y: auto;
   background: var(--m-view);
   color: var(--m-text);
+}
+/* A picker's list opened from the page, drawn at the end of the document,
+   shows above the page that covers the whole client. */
+body:has(.m-allow-page) .m-menu.m-picker-list.m-picker-over {
+  z-index: 61;
 }
 .m-allow-top {
   display: flex;
@@ -61,6 +67,21 @@
   gap: 16px;
   width: 410px;
   max-width: 100%;
+}
+/* Over the organization: its workspaces' installations take what is allowed now. */
+.m-allow-warn {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 13px 17px;
+  border-radius: 8px;
+  background: var(--m-mention-me-bg);
+  color: var(--m-text-bright);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.m-allow-warn > svg {
+  flex: none;
 }
 .m-allow-list {
   position: relative;
@@ -128,6 +149,7 @@
   margin: 12px 0;
 }
 .m-app-field input,
+.m-app-field select,
 .m-app-ask textarea,
 .m-app-manifest {
   box-sizing: border-box;
@@ -228,4 +250,251 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+}
+/* What the Slack CLI asks as it signs in, each line after its small square. */
+.m-cli-can {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.m-cli-can li {
+  margin-block: 6px;
+}
+/* The configuration tokens below the apps, as Slack's app settings: a card
+   with its title, a link to learn more and Generate Token, and the pairs
+   made here. */
+.m-config-tokens {
+  margin-block: 24px;
+  padding: 24px 32px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+}
+.m-config-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.m-config-head h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+.m-config-made {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block-start: 16px;
+}
+.m-config-made > strong {
+  grid-column: 1 / -1;
+}
+.m-config-token {
+  display: contents;
+}
+.m-modal.m-config-generate {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 40px));
+}
+.m-config-token code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Installing an app over the organization, and adding it to workspaces. */
+.m-org-install {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 520px;
+  max-width: calc(100vw - 32px);
+}
+.m-org-install h3 {
+  margin: 8px 0 0;
+  color: var(--m-text-bright);
+  font-size: 15px;
+}
+.m-org-install h4 {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.m-org-install p {
+  margin: 0;
+}
+.m-org-where,
+.m-org-ready {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Where an app is used, over the organization or in a workspace, as its installing page asks. */
+.m-allow-where {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m-allow-where .m-allow-place {
+  margin-inline-start: 24px;
+}
+.m-org-places {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-org-places li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+}
+.m-org-places li > span:nth-child(2) {
+  flex: 1;
+}
+/* An app's settings: the list of its pages at the left, the one chosen beside. */
+.m-app-settings {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.m-app-nav {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 16px;
+}
+.m-app-nav-group + .m-app-nav-group {
+  margin-block-start: 12px;
+}
+.m-app-nav h3 {
+  margin: 0 0 6px;
+  padding-inline: 8px;
+  color: var(--m-text-bright);
+  font-size: 18px;
+}
+.m-app-nav button {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--m-text);
+  font-size: 13px;
+  text-align: start;
+}
+.m-app-nav button:hover {
+  background: var(--m-hover);
+}
+.m-app-nav [aria-current="page"] {
+  background: var(--m-link-soft);
+  color: var(--m-text-bright);
+  font-weight: 700;
+}
+.m-app-page {
+  min-width: 0;
+}
+.m-app-page-title {
+  margin: 16px 0 0;
+  color: var(--m-text-bright);
+  font-size: 22px;
+}
+.m-app-part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.m-app-part h3 {
+  margin: 16px 0 4px;
+  color: var(--m-text-bright);
+  font-size: 14px;
+}
+.m-app-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.m-app-row > .m-app-field,
+.m-app-row > input {
+  flex: 1;
+  margin-block: 8px;
+}
+.m-app-row > input {
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+}
+.m-app-row > button {
+  margin-block-end: 8px;
+}
+.m-app-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.m-app-table th,
+.m-app-table td {
+  padding: 8px;
+  border-block-end: 1px solid var(--m-line);
+  text-align: start;
+  vertical-align: middle;
+}
+.m-app-table th {
+  color: var(--m-text-dim);
+  font-weight: 600;
+}
+.m-app-word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-app-word-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-block-end: 1px solid var(--m-line);
+}
+.m-app-manifest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  .m-app-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .m-app-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-block: 8px;
+    border-block-end: 1px solid var(--m-line);
+  }
+  .m-app-nav-group {
+    display: contents;
+  }
+  .m-app-nav h3 {
+    display: none;
+  }
+  .m-app-nav button {
+    width: auto;
+  }
 }

@@ -94,80 +94,6 @@ func (s *Server) storePersistenceBatch(
 	return nil
 }
 
-// strandedEnter registers a committing goroutine as a potential stranded
-// writer. It MUST be called before the observer inspects r.persistRetire: the
-// whole point is to be visible to Shutdown from before the decision to write is
-// taken, not from after it (#229). Cheap enough to sit on every commit — one
-// atomic add.
-func (s *Server) strandedEnter() { s.strandedInFlight.Add(1) }
-
-// strandedLeave balances strandedEnter and releases any waiting Shutdown when
-// this was the last committer in flight.
-func (s *Server) strandedLeave() {
-	if s.strandedInFlight.Add(-1) == 0 {
-		s.strandedBroadcast()
-	}
-}
-
-// strandedBroadcast publishes a 1→0 transition by closing the current latch and
-// installing a fresh one. A close, not a token: Shutdown may be called
-// concurrently (shutdownOnce implies the API tolerates it), and a single wake
-// token would be consumed by whichever caller got there first, leaving the
-// others parked until their contexts expired. Closing wakes all of them.
-//
-// The mutex is taken only on this transition, never on the per-commit
-// increment/decrement, so the hot path stays lock-free.
-func (s *Server) strandedBroadcast() {
-	s.strandedZeroMu.Lock()
-	ch := s.strandedZero
-	if ch == nil { // zero-value Server; nothing waits on it
-		s.strandedZeroMu.Unlock()
-		return
-	}
-	s.strandedZero = make(chan struct{})
-	s.strandedZeroMu.Unlock()
-	close(ch)
-}
-
-// waitStranded blocks until no committing goroutine is inside the persistence
-// observer, or ctx expires. Called by Shutdown after the persistence workers
-// have been joined — a stranded writer is by construction waiting on a worker
-// that has already exited, so this is the only remaining hop between a
-// committed transaction and the adapter.
-//
-// Latch-then-check is the order that makes this free of lost wakeups: the latch
-// is read BEFORE the counter, so any 1→0 transition that happens after the read
-// necessarily closes the very channel this goroutine is about to wait on, and
-// any transition before it is caught by the counter read. Safe for concurrent
-// waiters, since a close releases all of them.
-//
-// This is a bound, not a guarantee of losslessness. It cannot cover a
-// transaction that begins committing AFTER the counter is observed at zero: the
-// producers are peer read loops and any holder of a *crdt.Doc, none of which
-// the server can join. Nor does it cover a room Shutdown never enumerated —
-// one created, or finishing its load, after Shutdown snapshotted s.rooms; see
-// Shutdown's own comment. Conversely, because the counter covers every commit
-// rather than only the stranded ones, a sustained writer can hold this here
-// until ctx expires with nothing actually stuck.
-func (s *Server) waitStranded(ctx context.Context) {
-	for {
-		s.strandedZeroMu.Lock()
-		ch := s.strandedZero
-		s.strandedZeroMu.Unlock()
-		if ch == nil { // zero-value Server; no producer can have registered
-			return
-		}
-		if s.strandedInFlight.Load() == 0 {
-			return
-		}
-		select {
-		case <-ch:
-		case <-ctx.Done():
-			return
-		}
-	}
-}
-
 // persistStranded is the durable destination for updates a room's persistence
 // worker can no longer take (#229). It is called from the doc.OnUpdate observer
 // registered in loadRoom, on the two paths where the worker has begun retiring:
@@ -582,11 +508,33 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 			maybeCompact()
 		}
 
+		// full reports a batch at its count or byte bound. One is stored as it
+		// fills, not when the window ends: held till then, a room whose peers
+		// wrote faster than a batch a window filled persistCh, and the commits
+		// waiting on it kept their edits from the other peers. (Leafen fork, as
+		// the bounds are.)
+		full := func() bool { return len(batch) >= maxUpdates || batchBytes >= maxBytes }
+		// flushScheduled stores the batch at a timer or at its bound. A batch
+		// the flush did not fully persist is kept: a flush can race with
+		// shutdown cancelling ctx, and dropping it would lose it. It is tried
+		// again when the timers armed here end, or at the exit below with a
+		// background context.
+		flushScheduled := func() {
+			stored, ok := flush(ctx, batch)
+			dropStored(stored)
+			clearTimers()
+			if !ok && len(batch) > 0 {
+				windowT = clock.newTimer(window)
+				maxT = clock.newTimer(maxWait)
+			}
+			onFlushed(stored > 0)
+		}
+
 		for {
 			var windowC, maxC <-chan time.Time
 			persistC := (<-chan PersistenceUpdate)(r.persistCh)
-			if len(batch) >= maxUpdates || batchBytes >= maxBytes {
-				persistC = nil
+			if full() {
+				persistC = nil // a flush failed: no more is taken until the next try
 			}
 			if windowT != nil {
 				windowC = windowT.ch()
@@ -597,6 +545,10 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 			select {
 			case update := <-persistC:
 				appendBatch(update)
+				if full() {
+					flushScheduled()
+					continue
+				}
 				if windowT == nil {
 					// First update of a new batch: arm both timers.
 					windowT = clock.newTimer(window)
@@ -609,30 +561,9 @@ func (s *Server) startPersistenceWorker(r *room, name string) {
 					windowT = clock.newTimer(window)
 				}
 			case <-windowC:
-				// Retain the batch if the flush did not fully persist: a timer
-				// flush can race with shutdown cancelling ctx, and niling an
-				// unpersisted batch would lose it. Timers are cleared regardless;
-				// a retained batch re-flushes on the next update or at exit.
-				// A batch retained here has no self-driven retry timer in steady
-				// state; it is re-flushed at the stop/shutdown exit case below
-				// with a background context.
-				stored, ok := flush(ctx, batch)
-				dropStored(stored)
-				clearTimers()
-				if !ok && len(batch) > 0 {
-					windowT = clock.newTimer(window)
-					maxT = clock.newTimer(maxWait)
-				}
-				onFlushed(stored > 0)
+				flushScheduled()
 			case <-maxC:
-				stored, ok := flush(ctx, batch)
-				dropStored(stored)
-				clearTimers()
-				if !ok && len(batch) > 0 {
-					windowT = clock.newTimer(window)
-					maxT = clock.newTimer(maxWait)
-				}
-				onFlushed(stored > 0)
+				flushScheduled()
 			case ack := <-r.flushReq:
 				// The just-arrived edit may still be in persistCh, not yet in
 				// batch — drain first so an on-demand flush never misses it.

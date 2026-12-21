@@ -3,7 +3,6 @@ package messenger
 import (
 	"context"
 	"crypto/ed25519"
-	"errors"
 	"strings"
 
 	"leafen.org/leafen/internal/messenger/store"
@@ -38,7 +37,7 @@ func (w *web) tellAddress(ctx context.Context) {
 	if err != nil || told == address {
 		return
 	}
-	if _, _, err := data.ServerIdentity(ctx); errors.Is(err, store.ErrNotFound) {
+	if made, err := data.HasIdentity(ctx); err != nil || !made {
 		return
 	}
 	servers, err := data.TrustedServers(ctx)

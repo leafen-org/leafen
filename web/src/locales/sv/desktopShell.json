@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fil",
+      "newTab": "Ny flik",
+      "reopenTab": "Öppna stängd flik igen",
+      "closeTab": "Stäng flik",
       "closeWindow": "Stäng fönster",
       "switchService": "Växla tjänst",
       "openOnWeb": "Öppna på webben",
@@ -53,6 +56,8 @@
       "title": "Fönster",
       "minimize": "Minimera",
       "zoom": "Zooma",
+      "nextTab": "Nästa flik",
+      "previousTab": "Föregående flik",
       "bringAllToFront": "Lägg alla fönster överst"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Felsökning",
       "showLogsInFinder": "Visa loggar i Finder",
       "showLogsInExplorer": "Visa loggar i Utforskaren",
+      "showLogsInFiles": "Visa loggar i filhanteraren",
       "openConsole": "Öppna Konsol",
       "documentation": "Öppna hjälp och dokumentation",
       "whatsNewMac": "Öppna nyheter i Leafen för macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen som öppnats från sin skivavbild eller från platsen där den laddades ner kan inte uppdatera sig själv. Flytta den till mappen Program och öppna den igen.",
     "insideZip": "Leafen som öppnats inifrån sin zip-fil kan inte uppdatera sig själv. Extrahera zip-filen och öppna sedan Leafen från den extraherade mappen.",
     "folderLocked": "Den här användaren kan inte ändra mappen som Leafen ligger i, så appen kan inte uppdatera sig själv. Ladda ner den nya versionen och ersätt Leafen i Program med den.",
-    "folderLockedWindows": "Den här användaren kan inte ändra mappen som Leafen ligger i, så appen kan inte uppdatera sig själv. Ladda ner den nya zip-filen och sätt dess mapp i stället för Leafens."
+    "folderLockedWindows": "Den här användaren kan inte ändra mappen som Leafen ligger i, så appen kan inte uppdatera sig själv. Ladda ner den nya zip-filen och sätt dess mapp i stället för Leafens.",
+    "byHand": "En nyare version av Leafen har kommit ut. Hämta den från nedladdningssidan och installera den.",
+    "openDownload": "Öppna nedladdningssidan"
   },
   "tray": {
     "serving": "Visar den här arbetsytan",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Är du säker på att du vill lämna den här sidan?",
     "leave": "Lämna sidan",
-    "stay": "Stanna kvar på sidan"
+    "stay": "Stanna kvar på sidan",
+    "useCamera": "Tillåter du att {{site}} använder din kamera?",
+    "useMicrophone": "Tillåter du att {{site}} använder din mikrofon?",
+    "useCameraAndMicrophone": "Tillåter du att {{site}} använder din kamera och mikrofon?",
+    "shareScreen": "Tillåter du att {{site}} delar din skärm?",
+    "allow": "Tillåt",
+    "dontAllow": "Tillåt inte"
   },
   "fatal": {
     "windowFailed": "Det gick inte att öppna Leafens fönster: {{error}}",
-    "webviewMissing": "Leafen behöver Microsoft Edge WebView2 Runtime för att öppna sitt fönster. Välj OK för att öppna sidan där du kan hämta det, installera det och öppna Leafen igen."
+    "webviewMissing": "Leafen behöver Microsoft Edge WebView2 Runtime för att öppna sitt fönster. Välj OK för att öppna sidan där du kan hämta det, installera det och öppna Leafen igen.",
+    "sandboxTitle": "Leafen kan inte öppna sitt fönster här",
+    "sandboxWhy": "Leafens fönster visar webbsidor, till exempel webbplatser du bäddar in och appar som andra har gjort. Det håller dem i en sandlåda, åtskilda från dina filer. Den här datorn tillåter inte Leafen att skapa den sandlådan, så Leafen öppnades inte.",
+    "sandboxDeb": "Installera .deb-filen från nedladdningssidan i stället. Den konfigurerar sandlådan. Dina Leafen-data förblir som de är.",
+    "sandboxGuide": "Installationsguiden beskriver vad du ska göra på det här systemet.",
+    "sandboxMissing": "Leafens fönster visar webbsidor, till exempel webbplatser du bäddar in och appar som andra har gjort. Det håller dem i en sandlåda, åtskilda från dina filer. Sandlådan behöver {{programs}}, som saknas på den här datorn, så Leafen öppnades inte.",
+    "sandboxInstall": "Installera {{programs}} med systemets pakethanterare och öppna sedan Leafen igen.",
+    "openInstallGuide": "Öppna installationsguiden"
   },
   "systemAsk": {
     "location": "Leafen använder bara din plats när du väljer Aktuell plats för en plats.",

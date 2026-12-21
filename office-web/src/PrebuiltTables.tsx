@@ -16,12 +16,19 @@ const icons: Record<Prebuilt["icon"], ReactNode> = {
   money: <MoneyMark />, trend: <TrendIcon size={20} />,
 };
 
-export function PrebuiltTables({ engine, ran, onClose }: { engine: Engine; ran: () => void; onClose: () => void }) {
+export function PrebuiltTables({ one, ran, onRefused, onClose }: {
+  /** The engine for one table put in, undone at once (oneUndo.ts). */
+  one: () => Engine;
+  ran: () => void;
+  /** Says why the engine wouldn't do what was pressed for. */
+  onRefused: (error: unknown) => void;
+  onClose: () => void;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const put = async (what: () => Promise<unknown>) => {
     setBusy(true);
-    await what().catch(() => undefined);
+    await what().catch(onRefused);
     setBusy(false);
     ran();
   };
@@ -39,13 +46,13 @@ export function PrebuiltTables({ engine, ran, onClose }: { engine: Engine; ran: 
         <button className="round small" aria-label={t("theme.closeSheet")} title={t("theme.closeSheet")} onClick={onClose}><CloseIcon /></button>
       </div>
       <div className="prebuilt-list">
-        {row("empty", <ListTableIcon size={20} />, t("prebuilt.empty"), () => engine("insert.table", {}))}
+        {row("empty", <ListTableIcon size={20} />, t("prebuilt.empty"), () => one()("insert.table", {}))}
         {categories.map((category) => (
           <section key={category.label} className="prebuilt-category">
             <button type="button" className="prebuilt-head" aria-expanded={open === category.label} onClick={() => setOpen(open === category.label ? null : category.label)}>
               {open === category.label ? <CaretDownIcon size={18} /> : <CaretRightIcon size={18} />}<span>{t(category.label)}</span>
             </button>
-            {open === category.label && category.tables.map((table) => row(table.name, icons[table.icon], say(table.name), () => insertPrebuilt(engine, table, category)))}
+            {open === category.label && category.tables.map((table) => row(table.name, icons[table.icon], say(table.name), () => insertPrebuilt(one(), table, category)))}
           </section>
         ))}
       </div>

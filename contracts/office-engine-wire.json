@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "office-engine",
+  "screens": ["office", "drive", "drive-shared"],
+  "methods": [
+    { "goName": "engineInfo", "tsName": "info", "name": "engine.info", "http": { "method": "GET", "path": "/office/engine/info" }, "answer": "EngineInfo" },
+    { "goName": "engineFileList", "tsName": "files", "name": "engine.files", "http": { "method": "GET", "path": "/office/engine/files" }, "answer": "EngineFileList" },
+    { "goName": "engineFileSizes", "tsName": "fileSizes", "name": "engine.fileSizes", "http": { "method": "GET", "path": "/office/engine/{hash}/{address}/app-files.json" }, "answer": "EngineFileSizes" }
+  ],
+  "records": [
+    {
+      "goName": "engineInfoWire",
+      "tsName": "EngineInfo",
+      "about": "Whether the person has an editors' package — the Office Editor's, with the Word, Excel and PowerPoint\nengines, or another named by \"for\" (hwp, the Hangul Documents app's) — and, where they have, the address\nits files are under for them and its version. With no sign-in, as a file named by \"file\" or one\npublished to the web named by \"published\" is read.",
+      "fields": [
+        { "goName": "Available", "jsonName": "available", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Base", "jsonName": "base", "goType": "string", "tsType": "string", "optional": true, "about": "/office/engine/<the package's hash>/<the person, signed>/, the package's files named after it." },
+        { "goName": "Version", "jsonName": "version", "goType": "*string", "tsType": "string", "optional": true, "about": "The package's version, written where it is available." }
+      ]
+    },
+    {
+      "goName": "engineFileListWire",
+      "tsName": "EngineFileList",
+      "about": "The files of a package and their sizes, which a device where the person turned offline on keeps to\nopen and edit files without the server.",
+      "fields": [
+        { "goName": "Files", "jsonName": "files", "goType": "[]engineFileWire", "tsType": "EngineFile[]" },
+        { "goName": "Hash", "jsonName": "hash", "goType": "string", "tsType": "string", "about": "What names the package as it is, in the address of its files." }
+      ]
+    },
+    {
+      "goName": "engineFileWire",
+      "tsName": "EngineFile",
+      "about": "One of a package's files: its name under the package's address, and its size whole — one the package\nkeeps compressed at the size it has unpacked.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Size", "jsonName": "size", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "engineFileSizesWire",
+      "tsName": "EngineFileSizes",
+      "about": "The sizes a package's files have whole, by their paths under its address, those the server reads from\ntheir makers among them, as an app's build lists its own files beside its page.",
+      "fields": [
+        { "goName": "Sizes", "jsonName": "sizes", "goType": "map[string]int64", "tsType": "Record<string, number>" }
+      ]
+    }
+  ]
+}

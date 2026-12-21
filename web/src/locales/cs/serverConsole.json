@@ -21,8 +21,7 @@
     "tunnel": "Přístup zvenčí",
     "general": "Obecné",
     "standby": "Pohotovostní server",
-    "restore": "Obnovení a přesun",
-    "services": "Služby"
+    "restore": "Obnovení a přesun"
   },
   "page": {
     "title": "Správa serveru",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Zadejte ID klienta od svého poskytovatele.",
     "oidcSecretRequired": "Zadejte tajný klíč klienta od svého poskytovatele.",
     "oidcScopesRequired": "Zahrňte do rozsahů openid; jednotlivé rozsahy oddělte mezerami.",
-    "issuerRequired": "Zadejte adresu svého poskytovatele, například https://login.example.com."
+    "issuerRequired": "Zadejte adresu svého poskytovatele, například https://login.example.com.",
+    "connections": "Firemní přihlášení",
+    "connectionsRow": "Přihlášení OIDC a SAML",
+    "connectionsHelp": "Přihlášení přes vlastního poskytovatele identity společnosti se nastavuje v připojení SSO.",
+    "connectionsOpen": "Otevřít připojení SSO"
   },
   "users": {
     "title": "Uživatelé serveru",
@@ -319,6 +322,8 @@
     "appAutoUpdate": "Automaticky aktualizovat aplikaci Leafen",
     "appAutoUpdateHelp": "Stáhne novější verzi na pozadí, ověří, kdo ji vytvořil, a přepne na ni při restartu aplikace. Kopie dat se zachová a verze, která se nepodaří spustit, se vrátí k předchozí.",
     "appAutoUpdateManaged": "Vaše organizace pro tuto aplikaci vypnula aktualizace (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Upozorňovat na nové verze",
+    "appUpdateNoticeHelp": "Oznámí, když vyjde novější verze. Instalaci provedete sami.",
     "meta": "Verze tohoto serveru a kontrola novějších verzí.",
     "currentTitle": "Aktuální verze",
     "securityBand": "Vyšla bezpečnostní aktualizace {{version}}. Aktualizujte tento server.",
@@ -660,6 +665,7 @@
     "title": "Data služeb",
     "meta": "Každá služba má svá data ve vlastním souboru. Data jedné služby lze ze zálohy obnovit samostatně, zbytek serveru zůstane beze změny.",
     "open": "Otevřeno normálně při spuštění serveru.",
+    "damaged": "Otevřeno, ale kontrola po spuštění serveru zjistila poškození. Co je v jeho poškozené části, nelze otevřít ani uložit. Obnovte data ze zálohy vytvořené před poškozením.",
     "maintenance": "Probíhá údržba; zbytek serveru funguje jako obvykle. {{reason}}",
     "reason": {
       "no-room": "Na disku serveru nebylo dost místa na převedení dat na tuto verzi.",
@@ -681,20 +687,29 @@
       "app": "Aplikace {{app}}"
     }
   },
+  "damage": {
+    "title": "Poškozené datové soubory",
+    "notice": "Soubor dat serveru je poškozený: {{files}}. Co je v jeho poškozené části, nelze otevřít ani uložit.",
+    "open": "Obnovit a přesunout",
+    "documents": "Soubor s účty, nastavením a stránkami serveru. Co je v jeho poškozené části, nelze otevřít ani uložit; zbytek funguje jako dřív. Obnovte server ze zálohy vytvořené před poškozením.",
+    "service": "Soubor s daty služby {{service}}. Co je v jeho poškozené části, nelze otevřít ani uložit; zbytek funguje jako dřív. Data této služby lze samostatně vrátit ze zálohy vytvořené před poškozením (Data služby).",
+    "log": "Soubor s logem požadavků serveru. Neobsahuje žádná data stránek ani služeb a zálohy ho vynechávají. Když server zastavíte a soubor přesunete z datové složky, příští spuštění vytvoří nový.",
+    "found": "Kontrola SQLite našla: {{found}}"
+  },
   "apps": {
     "title": "Aplikace",
-    "meta": "Procházejte a instalujte aplikace od Leafenu i z katalogů, kterým tento server důvěřuje, a na jednom místě spravujte aplikace nainstalované na tomto serveru. Aplikace přistupuje k datům lidí a externím adresám jen v rámci oprávnění, která schválíte.",
     "installFile": "Nainstalovat ze souboru",
-    "empty": "Žádné nainstalované aplikace",
     "loading": "Načítání aplikací…",
     "more": "Zobrazit více",
     "readFailed": "Nepodařilo se načíst aplikace",
+    "readFailed_plugin": "Nepodařilo se načíst pluginy",
     "uploadFailed": "Nepodařilo se načíst soubor aplikace.",
     "unsignedRefused": "Tento server instaluje pouze podepsané aplikace, a proto tento soubor nepřijal. Chcete-li jej nainstalovat, zapněte níže v zásadách aplikací volbu „Povolit nepodepsané soubory aplikací“.",
     "packageTooLarge": "Tento soubor aplikace je větší než největší soubor aplikace, který tento server přijímá.",
-    "workerModuleTooLarge": "Jeden z worker modulů této aplikace je větší než {{limit}}, což je maximum, které Leafen spustí. Tvůrce aplikace ho musí zmenšit, než ji bude možné nainstalovat.",
+    "workerModuleTooLarge": "Jeden z worker modulů tohoto pluginu je větší než {{limit}}, což je maximum, které Leafen spustí. Kdo plugin vytvořil, musí ho zmenšit, aby ho šlo nainstalovat.",
     "uploadRefused": "Leafen soubor aplikace odmítl: něco v něm není v pořádku. Spusťte v jeho složce příkaz leafen app validate, abyste zjistili, co je špatně.",
     "changeFailed": "Nepodařilo se změnit aplikaci",
+    "changeFailed_plugin": "Nepodařilo se změnit plugin",
     "saved": "Uloženo.",
     "version": "Verze {{version}}",
     "by": "Autor: {{developer}}",
@@ -721,6 +736,7 @@
     "serverTenancy": "pracovní prostory mimo organizaci",
     "remove": "Odebrat",
     "removeConfirmTitle": "Odebrat {{name}}?",
+    "removeConfirmTitle_plugin": "Odstranit {{name}}?",
     "removeConfirmBody": "Zastaví se na tomto serveru a odebere se ze seznamu.",
     "review": {
       "title": "Instalace {{name}}",
@@ -902,7 +918,7 @@
       "fullscreen": "celá obrazovka"
     },
     "removal": {
-      "intro": "Data aplikace:",
+      "intro": "Data pluginu:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} stránka",
       "pagesCount_few": "{{count}} stránky",
@@ -918,10 +934,10 @@
       "peopleCount_other": "{{count}} osob",
       "held": "pod právní blokací",
       "legalHold": "Právní blokace tato data uchovává, takže je nelze přesunout do koše; zůstanou jako běžné pracovní prostory.",
-      "trash_one": "Přesunout aplikaci a její data do koše (trvale smazáno za {{count}} den)",
-      "trash_few": "Přesunout aplikaci a její data do koše (trvale smazáno za {{count}} dny)",
-      "trash_many": "Přesunout aplikaci a její data do koše (trvale smazáno za {{count}} dne)",
-      "trash_other": "Přesunout aplikaci a její data do koše (trvale smazáno za {{count}} dní)",
+      "trash_one": "Přesunout plugin a jeho data do koše (trvalé smazání za {{count}} den)",
+      "trash_few": "Přesunout plugin a jeho data do koše (trvalé smazání za {{count}} dny)",
+      "trash_many": "Přesunout plugin a jeho data do koše (trvalé smazání za {{count}} dne)",
+      "trash_other": "Přesunout plugin a jeho data do koše (trvalé smazání za {{count}} dní)",
       "keep": "Ponechat data jako běžné pracovní prostory",
       "exportButton": "Exportovat"
     },
@@ -944,6 +960,7 @@
       "needsEntry": "Tento server nemůže otevřít uloženou hodnotu (byla zašifrována jiným klíčem, například po obnovení jinde). Zadejte ji znovu.",
       "open": "Tajné hodnoty",
       "meta": "Když se aplikace připojí k níže uvedeným adresám, tento server hodnotu doplní. Aplikace ji nevidí a zde se zobrazují pouze její poslední čtyři znaky.",
+      "meta_plugin": "Když se plugin připojí na níže uvedené adresy, tento server hodnotu doplní. Plugin ji nevidí a zobrazují se zde jen její poslední čtyři znaky.",
       "set": "Nastaveno · končí na {{last4}}",
       "empty": "Nenastaveno",
       "usedBy": "pro {{hosts}}",
@@ -967,6 +984,14 @@
       "waiting_few": "{{count}} čekající volání",
       "waiting_many": "{{count}} čekajícího volání",
       "waiting_other": "{{count}} čekajících volání",
+      "waitingStopped_one": "{{count}} volání čeká na opětovné zapnutí aplikace",
+      "waitingStopped_few": "{{count}} volání čekají na opětovné zapnutí aplikace",
+      "waitingStopped_many": "{{count}} volání čeká na opětovné zapnutí aplikace",
+      "waitingStopped_other": "{{count}} volání čeká na opětovné zapnutí aplikace",
+      "failed_one": "{{count}} volání selhalo za posledních 7 dní: {{reason}}",
+      "failed_few": "{{count}} volání selhala za posledních 7 dní. Poslední: {{reason}}",
+      "failed_many": "{{count}} volání selhalo za posledních 7 dní. Poslední: {{reason}}",
+      "failed_other": "{{count}} volání selhalo za posledních 7 dní. Poslední: {{reason}}",
       "last": "naposledy {{date}}",
       "make": "Vytvořit tajný klíč",
       "remake": "Nahradit tajný klíč",
@@ -997,7 +1022,7 @@
       "events": "Spouštěno změnami",
       "whereEmpty": "{{property}} nemá hodnotu",
       "whereNotEmpty": "{{property}} má hodnotu",
-      "none": "Tato aplikace nemá žádné plánované úlohy ani spouštěče změn",
+      "none": "Tento plugin nemá žádné naplánované úlohy ani spouštěče změn.",
       "runs": "Nedávná spuštění",
       "noRuns": "Zatím žádná spuštění.",
       "duration": "{{ms}} ms",
@@ -1018,20 +1043,25 @@
         "ok": "hotovo",
         "failed": "selhalo",
         "running": "probíhá",
-        "halted": "skončilo při zastavení aplikace"
+        "halted": "ukončeno při zastavení pluginu"
       },
       "failure": {
         "serverRestarted": "Skončilo při restartu serveru",
         "pastLimit": "Běželo déle než časový limit {{limit}}",
         "busy": "Aplikace byla příliš vytížená, takže to nemohla spustit",
+        "busy_plugin": "Plugin byl příliš vytížený, než aby to mohl spustit",
         "outputTooLarge_one": "Výstup překročil {{bytes}} bajt",
         "outputTooLarge_few": "Výstup překročil {{bytes}} bajty",
         "outputTooLarge_many": "Výstup překročil {{bytes}} bajtu",
         "outputTooLarge_other": "Výstup překročil {{bytes}} bajtů",
         "workerStopped": "Spuštění aplikace se zastavilo před dokončením",
+        "workerStopped_plugin": "Spouštěč pluginu se zastavil před dokončením",
         "moduleTooLarge": "Worker modul aplikace je větší než {{limit}}, což je maximum, které Leafen spustí",
+        "moduleTooLarge_plugin": "Worker modul pluginu je větší než {{limit}}, což je maximum, které Leafen spustí",
         "moduleNotLoaded": "Leafen nemohl otevřít worker modul aplikace",
-        "other": "Aplikace to nemohla dokončit"
+        "moduleNotLoaded_plugin": "Leafen nemohl otevřít worker modul pluginu",
+        "other": "Aplikace to nemohla dokončit",
+        "other_plugin": "Pluginu se nepodařilo tuto úlohu dokončit"
       },
       "longRuns": "Dlouho běžící workery",
       "longStatus": {
@@ -1046,7 +1076,7 @@
       "restarts_many": "{{count}} selhání v řadě",
       "restarts_other": "{{count}} selhání v řadě",
       "approvals": "Schválení",
-      "screen": "obrazovka aplikace",
+      "screen": "obrazovka pluginu",
       "forHour": "na hodinu",
       "allowance": "{{person}} má povoleno {{action}} ({{way}}) do {{date}}",
       "approval": {
@@ -1063,7 +1093,7 @@
       "optedOut_other": "{{count}} lidí to vypnulo",
       "zone": {
         "label": "Časové pásmo",
-        "default": "Výchozí v aplikaci ({{zone}})",
+        "default": "Výchozí hodnota pluginu ({{zone}})",
         "server": "Čas serveru ({{offset}})",
         "eachPerson": "vlastní časové pásmo každého"
       },
@@ -1074,10 +1104,10 @@
     "guests": {
       "open": "Hosté",
       "title": "{{name}} – hosté",
-      "body_one": "Lidé, kteří aplikaci používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hosta. Hosté používají pouze tuto místnost a dočasné úložiště aplikace a nevidí žádná data.",
-      "body_few": "Lidé, kteří aplikaci používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hosty. Hosté používají pouze tuto místnost a dočasné úložiště aplikace a nevidí žádná data.",
-      "body_many": "Lidé, kteří aplikaci používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hosta. Hosté používají pouze tuto místnost a dočasné úložiště aplikace a nevidí žádná data.",
-      "body_other": "Lidé, kteří aplikaci používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hostů. Hosté používají pouze tuto místnost a dočasné úložiště aplikace a nevidí žádná data.",
+      "body_one": "Lidé, kteří plugin používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hosta. Hosté používají jen tuto místnost a dočasné úložiště pluginu a nevidí žádná data.",
+      "body_few": "Lidé, kteří plugin používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hosty. Hosté používají jen tuto místnost a dočasné úložiště pluginu a nevidí žádná data.",
+      "body_many": "Lidé, kteří plugin používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hosta. Hosté používají jen tuto místnost a dočasné úložiště pluginu a nevidí žádná data.",
+      "body_other": "Lidé, kteří plugin používají, mohou vytvořit odkaz, přes který se kdokoli dostane dovnitř bez přihlášení. Každá místnost pojme až {{count}} hostů. Hosté používají jen tuto místnost a dočasné úložiště pluginu a nevidí žádná data.",
       "enabled": "Povolit vytváření odkazů pro hosty",
       "enabledBody": "Ve výchozím nastavení vypnuto. Vypnutím se okamžitě ukončí všechny relace hostů.",
       "links": "Otevřené odkazy",
@@ -1126,7 +1156,7 @@
         "installed": "Nainstalováno",
         "needsLeafen": "Vyžaduje Leafen {{version}}"
       },
-      "fetchFailed": "Aplikaci se nepodařilo stáhnout z katalogu"
+      "fetchFailed": "Nepodařilo se stáhnout plugin z katalogu"
     },
     "catalogs": {
       "title": "Katalogy aplikací",
@@ -1165,18 +1195,18 @@
       "invalid": "Tento katalog nelze načíst nebo neodpovídá klíči. Zkontrolujte klíč a adresu.",
       "refreshFailed": "Katalog se nepodařilo aktualizovat"
     },
-    "pausedBudget": "Zastaveno, protože aplikace příliš dlouho a příliš často volala Leafen. Až aplikaci opravíte, znovu ji zapněte.",
+    "pausedBudget": "Zastaveno, protože plugin volal Leafen příliš často a příliš dlouho. Po opravě pluginu ho znovu zapněte.",
     "usage": {
       "open": "Využití",
       "title": "Využití: {{name}}",
-      "body": "Posledních 24 hodin. Volání na Leafen přicházejí z obrazovky aplikace, z jejích workerů a agentů používajících její nástroje.",
+      "body": "Posledních 24 hodin. Volání Leafenu přicházejí z obrazovky pluginu, z jeho workerů a od agentů, kteří používají jeho nástroje.",
       "calls": "Volání na Leafen",
       "reads": "Čtení",
       "writes": "Zápisy",
       "delayed": "Omezeno",
       "refused": "Odmítnuto nad limit",
       "limit": "Limit",
-      "limitValue": "{{callsText}} a {{writesText}} za minutu na osobu a stejně tolik pro samotnou aplikaci",
+      "limitValue": "{{callsText}} a {{writesText}} za minutu na osobu a stejně tolik pro samotný plugin",
       "callsCount_one": "{{count}} volání",
       "callsCount_few": "{{count}} volání",
       "callsCount_many": "{{count}} volání",
@@ -1218,12 +1248,12 @@
       "endpointPerMinute": "Požadavky za minutu na osobu",
       "endpointConcurrent": "Současné požadavky",
       "endpointPersonStorage": "Úložiště pro každou osobu (MiB, 0 = žádné vlastní)",
-      "endpointLimitsNote": "Ve výchozím nastavení {{perMinute}} za minutu a {{concurrent}} najednou; aplikace nemá vlastní limit úložiště a limit úložiště organizace platí vždy.",
+      "endpointLimitsNote": "Ve výchozím nastavení {{perMinute}} za minutu a {{concurrent}} současně, bez vlastního limitu úložiště pluginu; limit úložiště organizace platí vždy.",
       "endpointLimitsSave": "Uložit limity",
       "endpointLimitsSaved": "Uloženo.",
       "endpointLimitsFailed": "Limity se nepodařilo uložit",
       "endpointPublic": "Otevřeno bez přihlášení",
-      "endpointPublicNote": "Aplikace tento koncový bod označuje jako veřejný. Po otevření se na tuto adresu může kdokoli dostat bez přihlášení; aktualizace, která změní oprávnění aplikace, jej znovu zavře.",
+      "endpointPublicNote": "Plugin označuje tento koncový bod jako veřejný. Po jeho otevření se k pluginu na této adrese může kdokoli připojit bez přihlášení; aktualizace, která změní oprávnění pluginu, ho znovu uzavře.",
       "endpointPublicFailed": "Koncový bod se nepodařilo změnit"
     },
     "revokedNote": "Odvoláno jeho katalogem: {{reason}}",
@@ -1231,15 +1261,19 @@
       "open": "Nastavení",
       "title": "Nastavení {{name}}",
       "meta": "Aplikace se připojuje pouze k těmto adresám, a to až po jejich nastavení. Pokud port není obvyklý, přidejte ho za dvojtečku.",
+      "meta_plugin": "Plugin se připojuje pouze na tyto adresy, a to až poté, co je nastavíte. Pokud port není obvyklý, uveďte ho za dvojtečkou.",
       "set": "Nastaveno",
       "empty": "Nenastaveno – aplikace se zatím nemůže připojit",
+      "empty_plugin": "Nenastaveno – plugin se zatím nemůže připojit",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Zadejte název hostitele nebo IP adresu, případně port za dvojtečkou."
     },
     "credentials": {
       "title": "Přihlašovací údaje lidí",
-      "enabled": "Umožnit lidem předat tomuto pluginu své přihlašovací údaje",
-      "meta": "Každý si je zadá v okně Leafen; plugin je nikdy nevidí. Každý je může kdykoli odebrat.",
+      "enabled": "Povolit lidem poskytnout této aplikaci přihlašovací údaje",
+      "enabled_plugin": "Povolit lidem poskytnout tomuto pluginu přihlašovací údaje",
+      "meta": "Každý si je zadá v okně Leafenu; aplikace je nikdy nevidí. Lidé je mohou kdykoli odebrat.",
+      "meta_plugin": "Každý si je zadá v okně Leafenu; plugin je nikdy nevidí. Lidé je mohou kdykoli odebrat.",
       "people_one": "{{count}} osoba zadala své údaje",
       "people_few": "{{count}} osoby zadaly své údaje",
       "people_many": "{{count}} osoby zadalo své údaje",
@@ -1249,16 +1283,16 @@
       "revokeConfirmDetail": "Budou je muset zadat znovu"
     },
     "data": {
-      "title": "Co aktualizace změní v datech aplikace",
+      "title": "Co aktualizace změní v datech pluginu",
       "add": "Přidá {{name}}",
       "remove": "Přesune {{name}} do koše",
       "kept": "{{name}}: změněná nastavení se neaplikují – lidé je mohli změnit",
       "columnsAdded": "přidá {{names}}",
       "columnsConverted": "změní typ {{names}}",
       "columnsRemoved": "přesune {{names}} do koše",
-      "accept": "Co se přesune do koše, zmizí z dat aplikace ve všech organizacích; lidé to mohou obnovit z koše. Rozumím.",
+      "accept": "To, co skončí v Koši, zmizí z dat pluginu ve všech organizacích; lidé to mohou z Koše obnovit. Rozumím.",
       "left": "{{name}}: ponecháno beze změny – nová verze už tuto položku nepoužívá",
-      "leftRows": "Řádky, které aplikace vložila do {{name}}: ponechány beze změny",
+      "leftRows": "Řádky, které plugin vložil do {{name}}: ponechány beze změny",
       "behind": "{{line}} — kde se předchozí aktualizace nedokončila"
     },
     "agentWords": {
@@ -1270,7 +1304,7 @@
         "description": "{{name}}: popis",
         "input": "{{name}}: vstup"
       },
-      "summary": "Shrnutí aplikace",
+      "summary": "Shrnutí pluginu",
       "instructions": "Pokyny pro agenty",
       "resource": {
         "add": "Nový zdroj: {{name}}",
@@ -1336,34 +1370,40 @@
     "packageLimit": {
       "title": "Největší soubor aplikace"
     },
-    "dataFailure": "Nepodařilo se dokončit vytváření dat této aplikace. Bude pokračovat, až někdo aplikaci příště otevře. Důvod: {{reason}}",
-    "dataUpdateFailure": "Nepodařilo se dokončit převod dat této aplikace na novou verzi. V převodu se bude pokračovat, až někdo aplikaci příště otevře. Důvod: {{reason}}",
-    "personDataFailure_one": "Nepodařilo se dokončit vytváření vlastních dat jedné osoby pro tuto aplikaci. Bude pokračovat, až daná osoba aplikaci příště použije. Důvod: {{reason}}",
-    "personDataFailure_few": "Nepodařilo se dokončit vytváření vlastních dat {{count}} osob pro tuto aplikaci. Bude pokračovat, až aplikaci příště použije každá z nich. Důvod: {{reason}}",
-    "personDataFailure_many": "Nepodařilo se dokončit vytváření vlastních dat {{count}} osob pro tuto aplikaci. Bude pokračovat, až aplikaci příště použije každá z nich. Důvod: {{reason}}",
-    "personDataFailure_other": "Nepodařilo se dokončit vytváření vlastních dat {{count}} osob pro tuto aplikaci. Bude pokračovat, až aplikaci příště použije každá z nich. Důvod: {{reason}}",
+    "dataFailure": "Nepodařilo se dokončit vytváření dat tohoto pluginu. Bude pokračovat, až někdo plugin příště otevře. Důvod: {{reason}}",
+    "dataUpdateFailure": "Nepodařilo se dokončit převedení dat tohoto pluginu na novou verzi. Bude pokračovat, až někdo plugin příště otevře. Důvod: {{reason}}",
+    "personDataFailure_one": "Nepodařilo se dokončit vytváření vlastních dat jednoho člověka pro tento plugin. Bude pokračovat, až ho tento člověk příště použije. Důvod: {{reason}}",
+    "personDataFailure_few": "Nepodařilo se dokončit vytváření vlastních dat {{count}} lidí pro tento plugin. Bude pokračovat, až ho každý z nich příště použije. Důvod: {{reason}}",
+    "personDataFailure_many": "Nepodařilo se dokončit vytváření vlastních dat {{count}} lidí pro tento plugin. Bude pokračovat, až ho každý z nich příště použije. Důvod: {{reason}}",
+    "personDataFailure_other": "Nepodařilo se dokončit vytváření vlastních dat {{count}} lidí pro tento plugin. Bude pokračovat, až ho každý z nich příště použije. Důvod: {{reason}}",
     "policiesTitle": "Zásady aplikací",
     "nobodyYet": "Zatím jej nikdo nemůže používat.",
     "statusHint": {
       "active": "Lidé mohou aplikaci používat.",
-      "stopped": "Probíhající práce se dokončí a aplikace se zastaví.",
-      "emergency": "Probíhající práce se přeruší a aplikace se okamžitě zastaví."
+      "active_plugin": "Lidé mohou plugin používat.",
+      "stopped": "Běžící úlohy se dokončí, pak se plugin zastaví.",
+      "emergency": "Běžící úlohy se přeruší a plugin se hned zastaví."
     },
     "rowMenu": "Další možnosti pro {{name}}",
     "installedToast": "Aplikace {{name}} byla nainstalována.",
+    "installedToast_plugin": "Plugin {{name}} nainstalován",
     "updatedToast": "Aplikace {{name}} byla aktualizována na verzi {{version}}.",
+    "updatedToast_plugin": "Plugin {{name}} aktualizován na verzi {{version}}",
     "reinstalledToast": "Aplikace {{name}} byla přeinstalována.",
+    "reinstalledToast_plugin": "Plugin {{name}} přeinstalován",
     "downgradedToast": "Aplikace {{name}} byla vrácena na verzi {{version}}.",
+    "downgradedToast_plugin": "Plugin {{name}} vrácen na verzi {{version}}",
     "removedToast": "Aplikace {{name}} byla odebrána.",
+    "removedToast_plugin": "Plugin {{name}} odebrán.",
     "trashedToast": "Aplikace {{name}} byla přesunuta do koše",
     "restoredToast": "Aplikace {{name}} byla obnovena. Zapněte ji, abyste ji mohli znovu používat.",
     "updateTo": "Aktualizovat na verzi {{version}}",
-    "removeConfirmTrash_one": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dne.",
-    "removeConfirmTrash_few": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dnů.",
-    "removeConfirmTrash_many": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dne.",
-    "removeConfirmTrash_other": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dnů.",
+    "removeConfirmTrash_one": "Plugin se zastaví a přesune se do Koše. Můžete ho obnovit do {{count}} dne.",
+    "removeConfirmTrash_few": "Plugin se zastaví a přesune se do Koše. Můžete ho obnovit do {{count}} dnů.",
+    "removeConfirmTrash_many": "Plugin se zastaví a přesune se do Koše. Můžete ho obnovit do {{count}} dne.",
+    "removeConfirmTrash_other": "Plugin se zastaví a přesune se do Koše. Můžete ho obnovit do {{count}} dnů.",
     "reachOpen": "Členové každé organizace (ne hosté). Vlastník nebo správce IT každé organizace ji může vypnout v Nastavení → Organizace → Doplňky stránek.",
-    "reachChosen": "Pouze organizace, které ji zapnuly: aplikace byla nainstalována předtím, než se nové aplikace otevřely všem organizacím. Vlastník nebo správce IT organizace ji zapne v Nastavení → Organizace → Doplňky stránek.",
+    "reachChosen": "Pouze organizace, které ho zapnuly: plugin byl nainstalován předtím, než se nové pluginy otevřely všem organizacím. Vlastník organizace nebo správce IT ho zapne v Nastavení → Organizace → Pluginy stránek.",
     "kind": {
       "service-app": "Aplikace",
       "page-plugin": "Plugin stránky"
@@ -1402,6 +1442,7 @@
       "pausedByYou": "Pozastaveno: nic nespouští a lidé, kteří ji používají, vidí, že je pozastavená. Její data i to, kdo ji smí používat, zůstávají.",
       "pausedForRefusals": "Zastaveno serverem: aplikace dostávala deset minut v řadě více než 100 odmítnutí za minutu. Její data i to, kdo ji smí používat, zůstávají.",
       "pausedRevoked": "Zastaveno: katalog, kterému tento server důvěřuje, zneplatnil podpisový klíč nebo balíček této aplikace. {{reason}}",
+      "pausedSinceRevoked": "Zastaveno: katalog, kterému tento server důvěřuje, ho už dříve odvolal. Tato verze odvolaná není, takže ho můžete znovu zapnout.",
       "unavailable": "Data této aplikace teď nelze použít, takže aplikace neběží.",
       "failedRun": "Spuštění v určeném čase selhalo: {{name}} · {{date}}",
       "trouble": "{{name}} za poslední den: přeskočeno {{skipped}}, selhalo {{failed}}",
@@ -1416,9 +1457,7 @@
       "callBy": "Kdo",
       "callWhat": "Požadavek",
       "callAnswer": "Odpověď",
-      "removeAsk": "Aplikace zmizí i s tím, co jí lidé povolili. Data zůstanou, dokud je nesmažete; nová instalace téže aplikace na ně naváže.",
       "removedNote": "Odstraněno {{date}} · ponecháno {{size}} dat",
-      "empty": "Smazat data",
       "emptyTitle": "Smazat data, která po {{name}} zůstala?",
       "emptyAsk": "Vše, co tato aplikace uchovala, se smaže a nelze to obnovit.",
       "audienceLabel": "Kdo může používat {{name}}",
@@ -1540,7 +1579,8 @@
       "reviewGuests_one": "Umožňuje lidem bez účtu vstoupit do jeho místností přes odkaz, až {{count}} osoba na místnost, jakmile povolíte, aby přijímal hosty.",
       "reviewGuests_few": "Umožňuje lidem bez účtu vstoupit do jeho místností přes odkaz, až {{count}} osoby na místnost, jakmile povolíte, aby přijímal hosty.",
       "reviewGuests_many": "Umožňuje lidem bez účtu vstoupit do jeho místností přes odkaz, až {{count}} osoby na místnost, jakmile povolíte, aby přijímal hosty.",
-      "reviewGuests_other": "Umožňuje lidem bez účtu vstoupit do jeho místností přes odkaz, až {{count}} osob na místnost, jakmile povolíte, aby přijímal hosty."
+      "reviewGuests_other": "Umožňuje lidem bez účtu vstoupit do jeho místností přes odkaz, až {{count}} osob na místnost, jakmile povolíte, aby přijímal hosty.",
+      "gone": "Tato aplikace není na tomto serveru nainstalovaná."
     },
     "market": {
       "title": "Přidat aplikaci",
@@ -1583,7 +1623,7 @@
         "mayRead": "Čtení",
         "mayChange": "Čtení · změny",
         "pluginUses": "Uvnitř stránek, v rámci oprávnění zkontrolovaných při instalaci.",
-        "license": "Licence open source: {{license}}",
+        "license": "Licence: {{license}}",
         "desktopOnly": "Jen počítače",
         "reviewed": "Zkontrolováno Leafen",
         "shot_one": "{{name}} – obrazovka {{count}}",
@@ -1655,17 +1695,24 @@
         "stillUnread": "Zkusili jsme to znovu, ale stále se jej nepodařilo načíst."
       },
       "sample": "Ukázka",
+      "englishApps": "Zobrazit i anglické aplikace",
+      "inEnglish": "V angličtině",
       "publish": {
         "title": "Zveřejnění aplikace pro další servery Leafenu",
         "lead": "Tato aplikace byla vytvořena pro tento server a nainstalována zde. Jakmile se objeví v seznamu aplikací Leafenu, správci dalších serverů Leafenu ji najdou v nabídce Přidat aplikaci a také si ji nainstalují.",
-        "openSource": "Do seznamu se přijímají open source aplikace, jejichž kód si lidé mohou přečíst.",
+        "openSource": "Do seznamu se přijímají aplikace, jejichž kód si lidé mohou přečíst, a to pod jakoukoli licencí: open source, nebo vlastní, i komerční.",
         "english": "Název a popis aplikace jsou také v angličtině, s alespoň dvěma snímky obrazovky pro každé zařízení.",
-        "reviewed": "Leafen každou verzi zkontroluje, než se objeví v seznamu.",
+        "reviewed": "Leafen každou verzi zkontroluje agentem z jejího zdroje, než se objeví v seznamu, a proto musí být zdroj veřejný.",
+        "copies": "Žádost o místo v seznamu umožní Leafenu sestavit aplikaci, aby ji zkontroloval, uchovávat kopie jejího balíčku a snímků obrazovky a poskytovat je dalším serverům Leafen.",
+        "versions": "Každá verze se do seznamu dostane jako pull request: první přidá řádek aplikace a každá další změní jen release tag tohoto řádku. Pouhé vytvoření vydání nebo otevření issue aplikaci do seznamu nezařadí.",
         "copy": "Nechat agenta připravit aplikaci",
         "copyHint": "Zkopíruje text pro vložení do chatu s AI agentem, který aplikaci vytvořil",
         "guide": "Jak se aplikace dostane do seznamu (vývojářská příručka)"
       }
-    }
+    },
+    "pluginsHeading": "Pluginy stránek",
+    "pluginsMeta": "Pluginy, které fungují uvnitř stránek. K datům lidí a veřejným adresám se dostanou jen v rámci oprávnění, která schválíte.",
+    "pluginsEmpty": "Nejsou nainstalovány žádné pluginy stránek"
   },
   "placeSearch": {
     "title": "Vyhledávání míst",
@@ -1687,6 +1734,7 @@
     "apiKeyIdRequired": "Zadejte ID klíče API od svého poskytovatele."
   },
   "tunnel": {
+    "plainAddress": "Adresa tohoto serveru {{address}} je nešifrované http, takže se nepřipojí k serverům jiných organizací: co si servery mezi sebou posílají, by se dalo po cestě přečíst. Zapněte níže vlastní https adresu Leafenu (rychlý tunel nebo Tailscale) a připojí se.",
     "configuredUnreached": "{{address}} už na tento server nevede, takže odkazy, pozvánky a QR kódy vytvořené s touto adresou nikam nevedou. Změňte LEAFEN_PUBLIC_URL na adresu, kterou nyní otevíráte tam, kde se server spouští (na Railwayi v proměnných služby), a znovu jej nasaďte.",
     "title": "Přístup zvenčí",
     "meta": "Umožněte lidem a agentům mimo vaši síť (například ChatGPT nebo Claude na webu), aby se k tomuto serveru připojili bez domény, přesměrování portů nebo certifikátu. Zapnout tuto možnost mohou pouze správci.",
@@ -2318,35 +2366,17 @@
     "unreachableOff": "Seznam odvolaných licencí zde nelze načíst: externí připojení jsou vypnutá nebo tato verze neuvádí jeho adresu. Licence platí na základě podpisu."
   },
   "services": {
-    "meta": "Služby, které tento server provozuje, každá na jednom řádku. Messenger, disk a Office se zapínají nebo vypínají pro všechny na serveru. Obsah uvnitř služby spravují její vlastní správci přímo ve službě.",
-    "state": {
-      "running": "Běží",
-      "other": "Neběží",
-      "off": "Vypnuto"
-    },
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osoby",
     "people_many": "{{count}} osoby",
     "people_other": "{{count}} osob",
     "storage": "{{size}} uloženo",
-    "open": "Otevřít",
-    "openNamed": "Otevřít {{name}}",
     "readFailed": "Nepodařilo se načíst služby.",
-    "platform": "Správa aplikací",
     "switch": {
-      "named": "Stav služby {{name}}",
       "locked": "Nastavení serveru LEAFEN_SERVICES, zadané při spuštění, určuje, které služby jsou zapnuté. Chcete-li je změnit, změňte toto nastavení a restartujte server.",
-      "needs": "Dostupné jen při zapnuté službě {{needs}}.",
       "offTitle": "Vypnout {{name}} pro všechny?",
-      "offBody": "Služba {{name}} zmizí pro všechny na serveru: zmizí z úvodní obrazovky a desktopové aplikace a její stránky, API, WebDAV a nástroje agenta a MCP odpovídají, jako by tam nebyla. Její data zůstanou beze změny a vrátí se, až ji znovu zapnete.",
-      "officeFiles": "Soubory Word, Excel a PowerPoint připojené ke stránkám se otevřou v náhledu a soubory Hangul se stáhnou.",
-      "driveOffice": "Office se vypne spolu s ním.",
       "onTitle": "Zapnout {{name}} pro všechny?",
-      "onBody": "Služba {{name}} se vrátí všem na serveru i s daty, která si ponechala, když byla vypnutá.",
-      "restartManual": "Změna se projeví, až Leafen restartuje svůj server. Poté stiskněte tlačítko Restartovat nyní, nebo aplikaci zavřete a znovu otevřete.",
       "waiting": "Nový stav služby se projeví při příštím spuštění serveru nebo aplikace.",
-      "turnOff": "Vypnout",
-      "turnOn": "Zapnout",
       "failed": "Nepodařilo se změnit stav služby."
     }
   },

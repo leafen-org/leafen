@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Denne typen kan ikke endres trygt",
   "unsupportedMessage": "Leafen kan ikke trygt konvertere denne egenskapen til {{typeLabel}} uten en verdimigrering på serveren. Opprett en {{typeLabel}}-egenskap og flytt verdiene fra «{{propName}}» i stedet.",
+  "linksGo": "Hver rad mister sidene som er koblet i denne egenskapen",
+  "linksComeBack": "Endre den tilbake til en relasjon til samme database innen 30 dager, og koblingene kommer tilbake.",
   "twoWayEnds": "Den relaterte databasen slutter også å synkronisere begge veier",
   "twoWayContinue": "Fortsett",
   "changedToast": "Egenskapstypen er endret",

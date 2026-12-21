@@ -4,6 +4,7 @@
 // is drawn in its sealed frame, told it is a guest's; it reaches the link's
 // room alone — no Leafen data, actions or outside addresses.
 import { element } from "./parts";
+import { refusal } from "./refusals";
 import { readScreenWords } from "./screenWords";
 import { wordsIn, readWords } from "./words";
 
@@ -27,7 +28,8 @@ export async function openAsGuest(slug: string): Promise<void> {
   try {
     const response = await fetch(`/a/${slug}/_/guest/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
     if (!response.ok) {
-      say(text.gone);
+      // Too many opened from here this minute, or the server full: the link itself still stands.
+      say(response.status === 429 || response.status === 503 ? text.busy : text.gone);
       return;
     }
     opened = (await response.json()) as Opened;
@@ -58,8 +60,9 @@ export async function openAsGuest(slug: string): Promise<void> {
     if (message.leafen === "room" && message.room === opened.room) {
       void fetch(`/a/${slug}/_/guest/room`, { method: "POST", headers: { "X-Leafen-Guest": opened.session } })
         .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
-        .then(({ response, body }) => tell(response.ok ? { leafen: "result", id, ok: true, room: body }
-          : { leafen: "result", id, ok: false, error: body.error, message: body.message }), () => tell({ leafen: "result", id, ok: false, error: "room_failed" }));
+        .then(({ response, body }) => tell(response.ok ? { leafen: "result", id, ok: true, room: body, unjoined: refusal(language, "room_failed") }
+          : { leafen: "result", id, ok: false, ...refusal(language, body.error, body.message, { otherwise: "room_failed" }) }),
+        () => tell({ leafen: "result", id, ok: false, ...refusal(language, "room_failed") }));
       return;
     }
     // The screen's words, in the guest's browser's language or the one it names (screenWords.ts).
@@ -70,7 +73,7 @@ export async function openAsGuest(slug: string): Promise<void> {
       return;
     }
     // Anything else is a person's, never a guest's.
-    tell({ leafen: "result", id, ok: false, error: "guest_refused", message: "A guest reaches the link's room alone." });
+    tell({ leafen: "result", id, ok: false, ...refusal(language, "guest_refused") });
   });
   document.body.replaceChildren(frame);
 }

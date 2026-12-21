@@ -21,8 +21,7 @@
     "tunnel": "Toegang van buitenaf",
     "general": "Algemeen",
     "standby": "Standby-server",
-    "restore": "Herstellen en verplaatsen",
-    "services": "Diensten"
+    "restore": "Herstellen en verplaatsen"
   },
   "page": {
     "title": "Serverbeheer",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Voer de client-ID van je provider in",
     "oidcSecretRequired": "Voer het clientgeheim van je provider in",
     "oidcScopesRequired": "Neem openid op in de scopes, gescheiden door spaties",
-    "issuerRequired": "Voer het adres van je provider in, zoals https://login.example.com."
+    "issuerRequired": "Voer het adres van je provider in, zoals https://login.example.com.",
+    "connections": "Bedrijfslogin",
+    "connectionsRow": "Inloggen met OIDC en SAML",
+    "connectionsHelp": "Inloggen via de eigen Identity Provider van een bedrijf stel je in bij een SSO-koppeling.",
+    "connectionsOpen": "SSO-koppelingen openen"
   },
   "users": {
     "title": "Servergebruikers",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "De Leafen-app automatisch bijwerken",
     "appAutoUpdateHelp": "Downloadt op de achtergrond een nieuwere versie, controleert wie deze heeft gemaakt en schakelt over wanneer de app opnieuw wordt gestart. Er wordt een kopie van de gegevens bewaard en een versie die niet start, wordt teruggezet naar de vorige versie.",
     "appAutoUpdateManaged": "Je organisatie heeft het bijwerken van deze app uitgeschakeld (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Melden wanneer er nieuwe versies zijn",
+    "appUpdateNoticeHelp": "Meldt wanneer er een nieuwere versie uit is. Je installeert deze zelf.",
     "meta": "De versie van deze server en het controleren op nieuwe versies.",
     "currentTitle": "Huidige versie",
     "securityBand": "Beveiligingsupdate {{version}} is beschikbaar. Werk deze server bij.",
@@ -624,6 +629,7 @@
     "title": "Servicegegevens",
     "meta": "Elke service bewaart zijn gegevens in een eigen bestand. De gegevens van één service kunnen alleen naar een back-up terug, de rest van de server blijft zoals die is.",
     "open": "Bij het starten van de server normaal geopend.",
+    "damaged": "Geopend, maar bij de controle na het starten van de server bleek het beschadigd. Wat in het beschadigde deel staat, kan niet worden geopend of opgeslagen. Herstel het uit een back-up van vóór de schade.",
     "maintenance": "In onderhoud; de rest van de server werkt zoals gewoonlijk. {{reason}}",
     "reason": {
       "no-room": "Er was niet genoeg ruimte op de schijf van de server om de gegevens naar deze versie bij te werken.",
@@ -645,20 +651,29 @@
       "app": "{{app}}-app"
     }
   },
+  "damage": {
+    "title": "Beschadigde gegevensbestanden",
+    "notice": "Een bestand met gegevens van de server is beschadigd: {{files}}. Wat in het beschadigde deel staat, kan niet worden geopend of opgeslagen.",
+    "open": "Herstellen en verplaatsen",
+    "documents": "Het bestand met de accounts, instellingen en pagina's van de server. Wat in het beschadigde deel staat, kan niet worden geopend of opgeslagen; de rest werkt zoals voorheen. Herstel de server uit een back-up van vóór de schade.",
+    "service": "Het bestand met de gegevens van {{service}}. Wat in het beschadigde deel staat, kan niet worden geopend of opgeslagen; de rest werkt zoals voorheen. Alleen de gegevens van deze service kunnen terug naar een back-up van vóór de schade (Servicegegevens).",
+    "log": "Het logbestand met de verzoeken aan de server. Het bevat geen pagina's en geen gegevens van de services, en het wordt niet meegenomen in back-ups. Verplaats je het, terwijl de server is gestopt, uit de gegevensmap, dan maakt de server bij de volgende start een nieuw bestand aan.",
+    "found": "SQLite-controle vond: {{found}}"
+  },
   "apps": {
     "title": "Apps",
-    "meta": "Blader door apps van Leafen en uit de catalogi die deze server vertrouwt, installeer ze en beheer de apps die op deze server zijn geïnstalleerd op één plek. Een app heeft alleen toegang tot gegevens van mensen en externe adressen binnen de machtigingen die je goedkeurt.",
     "installFile": "Uit bestand installeren",
-    "empty": "Geen apps geïnstalleerd",
     "loading": "Apps laden…",
     "more": "Meer weergeven",
     "readFailed": "Kan de apps niet lezen",
+    "readFailed_plugin": "Kan de plug-ins niet lezen.",
     "uploadFailed": "Kan het app-bestand niet lezen.",
     "unsignedRefused": "Deze server installeert alleen ondertekende apps en heeft dit bestand daarom niet geaccepteerd. Zet “Niet-ondertekende app-bestanden toestaan” aan in het app-beleid hieronder om het te installeren.",
     "packageTooLarge": "Dit app-bestand is groter dan het grootste app-bestand dat deze server accepteert.",
-    "workerModuleTooLarge": "Een van de worker-modules van deze app is groter dan {{limit}}, de maximale grootte die Leafen uitvoert. Wie de app heeft gemaakt, moet deze kleiner maken voordat de app kan worden geïnstalleerd.",
+    "workerModuleTooLarge": "Een van de workermodules van deze plug-in is groter dan {{limit}}, het maximum dat Leafen uitvoert. Wie de plug-in heeft gemaakt, moet de module kleiner maken voordat deze kan worden geïnstalleerd.",
     "uploadRefused": "Leafen heeft het app-bestand geweigerd: er klopt iets niet in. Voer leafen app validate uit in de map om te zien wat.",
     "changeFailed": "Kan de app niet wijzigen",
+    "changeFailed_plugin": "Kan de plug-in niet wijzigen.",
     "saved": "Opgeslagen",
     "version": "Versie {{version}}",
     "by": "Door {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "workspaces buiten een organisatie",
     "remove": "Verwijderen",
     "removeConfirmTitle": "{{name}} verwijderen?",
+    "removeConfirmTitle_plugin": "{{name}} verwijderen?",
     "removeConfirmBody": "De app stopt op deze server en verdwijnt uit de lijst.",
     "review": {
       "title": "{{name}} installeren",
@@ -854,7 +870,7 @@
       "fullscreen": "Volledig scherm"
     },
     "removal": {
-      "intro": "De gegevens van de app:",
+      "intro": "De gegevens van de plug-in:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "{{count}} pagina",
       "pagesCount_other": "{{count}} pagina's",
@@ -864,8 +880,8 @@
       "peopleCount_other": "{{count}} personen",
       "held": "onder wettelijke bewaarplicht",
       "legalHold": "Door een wettelijke bewaarplicht kunnen deze gegevens niet naar de prullenbak worden verplaatst; ze blijven bewaard als gewone workspaces.",
-      "trash_one": "De app en de bijbehorende gegevens naar de prullenbak verplaatsen (na {{count}} dag definitief verwijderd)",
-      "trash_other": "De app en de bijbehorende gegevens naar de prullenbak verplaatsen (na {{count}} dagen definitief verwijderd)",
+      "trash_one": "De plug-in en de bijbehorende gegevens verplaatsen naar prullenbak (na {{count}} dag definitief verwijderd)",
+      "trash_other": "De plug-in en de bijbehorende gegevens verplaatsen naar prullenbak (na {{count}} dagen definitief verwijderd)",
       "keep": "De gegevens behouden als gewone workspaces",
       "exportButton": "Exporteren"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Deze server kan de opgeslagen waarde niet openen (deze is versleuteld met een andere sleutel, zoals na een herstel elders). Voer deze opnieuw in.",
       "open": "Geheimen",
       "meta": "Als de app verbinding maakt met de onderstaande adressen, vult deze server de waarde in. De app kan deze niet zien; hier zijn alleen de laatste vier tekens zichtbaar.",
+      "meta_plugin": "Als de plug-in verbinding maakt met de onderstaande adressen, vult deze server de waarde in. De plug-in kan de waarde niet zien en hier worden alleen de laatste vier tekens getoond.",
       "set": "Ingesteld · eindigt op {{last4}}",
       "empty": "Niet ingesteld",
       "usedBy": "voor {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Nog geen geheim: maak er een om oproepen te accepteren",
       "waiting_one": "{{count}} wachtende aanroep",
       "waiting_other": "{{count}} wachtende aanroepen",
+      "waitingStopped_one": "{{count}} aanroep wacht tot de app weer wordt aangezet",
+      "waitingStopped_other": "{{count}} aanroepen wachten tot de app weer wordt aangezet",
+      "failed_one": "{{count}} aanroep mislukt in de laatste 7 dagen: {{reason}}",
+      "failed_other": "{{count}} aanroepen mislukt in de laatste 7 dagen. De laatste: {{reason}}",
       "last": "laatst {{date}}",
       "make": "Geheim maken",
       "remake": "Geheim vervangen",
@@ -939,7 +960,7 @@
       "events": "Bij wijzigingen",
       "whereEmpty": "{{property}} is leeg",
       "whereNotEmpty": "{{property}} is niet leeg",
-      "none": "Deze app heeft geen schema's of triggers voor wijzigingen.",
+      "none": "Deze plug-in heeft geen planningen of triggers voor wijzigingen",
       "runs": "Recente uitvoeringen",
       "noRuns": "Nog geen uitvoeringen.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "Gereed",
         "failed": "Mislukt",
         "running": "Actief",
-        "halted": "Beëindigd doordat de app is gestopt"
+        "halted": "beëindigd toen de plug-in werd gestopt"
       },
       "failure": {
         "serverRestarted": "Beëindigd doordat de server opnieuw is gestart",
         "pastLimit": "De tijdslimiet van {{limit}} overschreden",
         "busy": "De app was te bezet om dit uit te voeren.",
+        "busy_plugin": "De plug-in was te bezet om dit uit te voeren",
         "outputTooLarge_one": "De uitvoer is groter dan {{bytes}} byte",
         "outputTooLarge_other": "De uitvoer is groter dan {{bytes}} bytes",
         "workerStopped": "De runner van de app is gestopt voordat deze was voltooid.",
+        "workerStopped_plugin": "De runner van de plug-in is gestopt voordat deze klaar was",
         "moduleTooLarge": "De worker-module van de app is groter dan {{limit}}, de maximale grootte die Leafen uitvoert",
+        "moduleTooLarge_plugin": "De workermodule van de plug-in is groter dan {{limit}}, het maximum dat Leafen uitvoert",
         "moduleNotLoaded": "Leafen kon de worker-module van de app niet openen",
-        "other": "De app kon dit niet voltooien."
+        "moduleNotLoaded_plugin": "Kan de workermodule van de plug-in niet openen",
+        "other": "De app kon dit niet voltooien.",
+        "other_plugin": "De plug-in kon dit niet voltooien"
       },
       "longRuns": "Langlopende workers",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "{{count}} fout op rij",
       "restarts_other": "{{count}} fouten op rij",
       "approvals": "Goedkeuringen",
-      "screen": "app-scherm",
+      "screen": "plug-inscherm",
       "forHour": "een uur",
       "allowance": "{{person}} heeft {{action}} toegestaan via {{way}} tot {{date}}",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} hebben het uitgeschakeld",
       "zone": {
         "label": "Tijdzone",
-        "default": "App-standaard ({{zone}})",
+        "default": "Standaard van plug-in ({{zone}})",
         "server": "Servertijd ({{offset}})",
         "eachPerson": "eigen tijdzone per persoon"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Gasten",
       "title": "{{name}}-gasten",
-      "body_one": "Mensen die de app gebruiken, kunnen een link maken waarmee iedereen zonder inloggen toegang krijgt. Elke ruimte biedt plaats aan maximaal {{count}} gast. Gasten gebruiken alleen die ruimte en de tijdelijke opslag van de app, en zien geen gegevens.",
-      "body_other": "Mensen die de app gebruiken, kunnen een link maken waarmee iedereen zonder inloggen toegang krijgt. Elke ruimte biedt plaats aan maximaal {{count}} gasten. Gasten gebruiken alleen die ruimte en de tijdelijke opslag van de app, en zien geen gegevens.",
+      "body_one": "Mensen die de plug-in gebruiken, kunnen een link maken waarmee iedereen zonder in te loggen binnenkomt. Elke ruimte biedt plaats aan maximaal {{count}} gast. Gasten gebruiken alleen die ruimte en de tijdelijke opslag van de plug-in en zien geen gegevens.",
+      "body_other": "Mensen die de plug-in gebruiken, kunnen een link maken waarmee iedereen zonder in te loggen binnenkomt. Elke ruimte biedt plaats aan maximaal {{count}} gasten. Gasten gebruiken alleen die ruimte en de tijdelijke opslag van de plug-in en zien geen gegevens.",
       "enabled": "Mensen toestaan om gastlinks te maken",
       "enabledBody": "Standaard uit. Als je dit uitschakelt, worden de sessies van alle gasten meteen beëindigd.",
       "links": "Geopende links",
@@ -1060,7 +1086,7 @@
         "installed": "Geïnstalleerd",
         "needsLeafen": "Leafen {{version}} vereist"
       },
-      "fetchFailed": "Kon de app niet uit de catalogus ophalen"
+      "fetchFailed": "Kan de plug-in niet ophalen uit de catalogus."
     },
     "catalogs": {
       "title": "App-catalogi",
@@ -1097,18 +1123,18 @@
       "invalid": "Die catalogus kan niet worden gelezen of komt niet overeen met de sleutel. Controleer de sleutel en het adres.",
       "refreshFailed": "Kan de catalogus niet vernieuwen"
     },
-    "pausedBudget": "Gestopt omdat Leafen te vaak en te lang is aangeroepen. Schakel de app weer in zodra die is hersteld.",
+    "pausedBudget": "Gestopt omdat Leafen te vaak en te lang is aangeroepen. Zet de plug-in weer aan zodra deze is gerepareerd.",
     "usage": {
       "open": "Gebruik",
       "title": "Gebruik van {{name}}",
-      "body": "De afgelopen 24 uur. Aanroepen naar Leafen komen van het scherm van de app, van de workers en van agents die de tools van de app gebruiken.",
+      "body": "De laatste 24 uur. Aanroepen naar Leafen komen van het scherm van de plug-in, de workers en de agents die de tools ervan gebruiken.",
       "calls": "Aanroepen naar Leafen",
       "reads": "Lezen",
       "writes": "Schrijven",
       "delayed": "Vertraagd",
       "refused": "Geweigerd wegens limiet",
       "limit": "Limiet",
-      "limitValue": "{{callsText}} en {{writesText}} per minuut per persoon, en evenveel voor de app zelf",
+      "limitValue": "{{callsText}} en {{writesText}} per minuut per persoon, en evenveel voor de plug-in zelf",
       "callsCount_one": "{{count}} aanroep",
       "callsCount_other": "{{count}} aanroepen",
       "writesCount_one": "{{count}} schrijfactie",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Verzoeken per minuut, per persoon",
       "endpointConcurrent": "Gelijktijdige verzoeken",
       "endpointPersonStorage": "Opslag per persoon (MiB, 0 voor geen eigen opslag)",
-      "endpointLimitsNote": "Standaard {{perMinute}} per minuut en {{concurrent}} tegelijk, zonder eigen opslaglimiet van de app; de opslaglimiet van de organisatie geldt altijd.",
+      "endpointLimitsNote": "Standaard {{perMinute}} per minuut en {{concurrent}} tegelijk, zonder eigen opslaglimiet voor de plug-in; de opslaglimiet van de organisatie geldt altijd.",
       "endpointLimitsSave": "Limieten opslaan",
       "endpointLimitsSaved": "Opgeslagen",
       "endpointLimitsFailed": "Kan de limieten niet opslaan.",
       "endpointPublic": "Openen zonder inloggen",
-      "endpointPublicNote": "De app verklaart dit eindpunt openbaar. Zodra het is geopend, kan iedereen de app op dit adres bereiken zonder in te loggen; een update die de machtigingen van de app wijzigt, sluit het weer.",
+      "endpointPublicNote": "De plug-in geeft dit eindpunt als openbaar op. Zodra het is geopend, kan iedereen de plug-in op dit adres bereiken zonder in te loggen; een update die de machtigingen van de plug-in wijzigt, sluit het weer.",
       "endpointPublicFailed": "Kon het eindpunt niet wijzigen."
     },
     "revokedNote": "Ingetrokken door de catalogus: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Instellingen",
       "title": "{{name}} instellingen",
       "meta": "De app verbindt alleen met deze adressen, en pas als je ze instelt. Zet een poort na een dubbele punt als het niet de gebruikelijke poort is.",
+      "meta_plugin": "De plug-in maakt alleen verbinding met deze adressen, en pas nadat je ze hebt ingesteld. Voeg een poort toe achter een dubbele punt als het niet de gebruikelijke poort is.",
       "set": "Ingesteld",
       "empty": "Niet ingesteld — de app kan nog geen verbinding maken",
+      "empty_plugin": "Niet ingesteld — de plug-in kan nog geen verbinding maken",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Voer een hostnaam of IP-adres in, met indien nodig een poort na een dubbele punt."
     },
     "credentials": {
       "title": "Inloggegevens per persoon",
-      "enabled": "Mensen hun inloggegevens aan deze plugin laten geven",
-      "meta": "Elke persoon voert de eigen inloggegevens in een Leafen-venster in; de plugin ziet ze nooit. Iedereen kan de eigen inloggegevens altijd verwijderen.",
+      "enabled": "Personen toestaan hun inloggegevens aan deze app te geven",
+      "enabled_plugin": "Personen toestaan hun inloggegevens aan deze plug-in te geven",
+      "meta": "Elke persoon voert de eigen inloggegevens in een Leafen-venster in; de app krijgt ze nooit te zien. Personen kunnen ze altijd verwijderen.",
+      "meta_plugin": "Elke persoon voert de eigen inloggegevens in een Leafen-venster in; de plug-in krijgt ze nooit te zien. Personen kunnen ze altijd verwijderen.",
       "people_one": "{{count}} persoon heeft ze ingevoerd",
       "people_other": "{{count}} personen hebben ze ingevoerd",
       "revoke": "Alles verwijderen",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Ze moeten ze dan opnieuw invoeren"
     },
     "data": {
-      "title": "Wat de update wijzigt in de gegevens van de app",
+      "title": "Wat de update wijzigt in de gegevens van de plug-in",
       "add": "Voegt {{name}} toe",
       "remove": "Verplaatst {{name}} naar de prullenbak",
       "kept": "{{name}}: gewijzigde instellingen worden niet toegepast — mogelijk hebben mensen ze aangepast",
       "columnsAdded": "voegt {{names}} toe",
       "columnsConverted": "zet {{names}} om",
       "columnsRemoved": "verplaatst {{names}} naar de prullenbak",
-      "accept": "Wat naar de prullenbak gaat, verdwijnt uit de gegevens van de app in elke organisatie; mensen kunnen het vanuit de prullenbak herstellen. Ik begrijp het.",
+      "accept": "Wat naar de prullenbak gaat, verdwijnt uit de gegevens van de plug-in in elke organisatie; personen kunnen het vanuit de prullenbak herstellen. Ik begrijp het.",
       "left": "{{name}}: ongewijzigd gelaten — de nieuwe versie gebruikt het niet meer",
-      "leftRows": "De rijen die de app in {{name}} heeft gezet: ongewijzigd gelaten",
+      "leftRows": "De rijen die de plug-in in {{name}} heeft gezet: blijven zoals ze zijn",
       "behind": "{{line}} — waar een eerdere update niet is afgerond"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: beschrijving",
         "input": "{{name}}: invoer"
       },
-      "summary": "App-samenvatting",
+      "summary": "Samenvatting van de plug-in",
       "instructions": "Instructies voor agents",
       "resource": {
         "add": "Nieuwe resource: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Grootste app-bestand"
     },
-    "dataFailure": "Kon de gegevens van deze app niet afmaken. Wanneer iemand de app de volgende keer opent, gaat het verder. Reden: {{reason}}",
-    "dataUpdateFailure": "Kan de gegevens van deze app niet helemaal naar de nieuwe versie bijwerken. Het gaat verder zodra iemand de app opent. Reden: {{reason}}",
-    "personDataFailure_one": "Kan de eigen gegevens van één persoon voor deze app niet volledig aanmaken. Het wordt hervat zodra die persoon de app opnieuw gebruikt. Reden: {{reason}}",
-    "personDataFailure_other": "Kan de eigen gegevens van {{count}} personen voor deze app niet volledig aanmaken. Het wordt hervat zodra ieder van hen de app opnieuw gebruikt. Reden: {{reason}}",
+    "dataFailure": "Kon de gegevens van deze plug-in niet afmaken. Het werk gaat verder zodra iemand de plug-in opent. Reden: {{reason}}",
+    "dataUpdateFailure": "Kon de gegevens van deze plug-in niet bijwerken naar de nieuwe versie. Het werk gaat verder zodra iemand de plug-in opent. Reden: {{reason}}",
+    "personDataFailure_one": "Kon de eigen gegevens van één persoon voor deze plug-in niet afmaken. Het werk gaat verder zodra die persoon de plug-in gebruikt. Reden: {{reason}}",
+    "personDataFailure_other": "Kon de eigen gegevens van {{count}} personen voor deze plug-in niet afmaken. Het werk gaat verder zodra elk van hen de plug-in gebruikt. Reden: {{reason}}",
     "policiesTitle": "App-beleid",
     "nobodyYet": "Niemand kan het nog gebruiken.",
     "statusHint": {
       "active": "Personen kunnen de app gebruiken.",
-      "stopped": "Lopend werk wordt afgerond en dan stopt de app.",
-      "emergency": "Lopend werk wordt afgebroken en de app stopt meteen."
+      "active_plugin": "Personen kunnen de plug-in gebruiken.",
+      "stopped": "Lopend werk wordt afgerond en dan stopt de plug-in.",
+      "emergency": "Lopend werk wordt afgebroken en de plug-in stopt direct."
     },
     "rowMenu": "Meer voor {{name}}",
     "installedToast": "{{name}} geïnstalleerd",
+    "installedToast_plugin": "{{name}} geïnstalleerd",
     "updatedToast": "{{name}} bijgewerkt naar versie {{version}}",
+    "updatedToast_plugin": "{{name}} bijgewerkt naar versie {{version}}",
     "reinstalledToast": "{{name}} opnieuw geïnstalleerd",
+    "reinstalledToast_plugin": "{{name}} opnieuw geïnstalleerd",
     "downgradedToast": "{{name}} teruggezet naar versie {{version}}",
+    "downgradedToast_plugin": "{{name}} teruggezet naar versie {{version}}",
     "removedToast": "{{name}} verwijderd",
+    "removedToast_plugin": "{{name}} verwijderd.",
     "trashedToast": "{{name}} is verplaatst naar prullenbak",
     "restoredToast": "{{name}} hersteld. Schakel de app in om hem weer te gebruiken.",
     "updateTo": "Bijwerken naar {{version}}",
-    "removeConfirmTrash_one": "De app stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dag herstellen.",
-    "removeConfirmTrash_other": "De app stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dagen herstellen.",
+    "removeConfirmTrash_one": "De plug-in stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dag herstellen.",
+    "removeConfirmTrash_other": "De plug-in stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dagen herstellen.",
     "reachOpen": "De leden van elke organisatie (geen gasten). De eigenaar of IT-beheerder van elke organisatie kan de app uitschakelen in Instellingen → Organisatie → Pagina-plug-ins.",
-    "reachChosen": "Alleen de organisaties die de app hebben ingeschakeld: de app is geïnstalleerd voordat nieuwe apps voor elke organisatie werden opengesteld. De eigenaar of IT-beheerder van een organisatie schakelt de app in via Instellingen → Organisatie → Pagina-plug-ins.",
+    "reachChosen": "Alleen organisaties die het hebben ingeschakeld: de plug-in is geïnstalleerd voordat nieuwe plug-ins voor elke organisatie openstonden. De eigenaar of IT-beheerder van een organisatie schakelt het in via Instellingen → Organisatie → Paginaplug-ins.",
     "kind": {
       "service-app": "App",
       "page-plugin": "Paginaplug-in"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Gepauzeerd: het voert niets uit en de mensen die het gebruiken, zien dat het is gepauzeerd. De gegevens en wie het mogen gebruiken, blijven ongewijzigd.",
       "pausedForRefusals": "Gestopt door de server: het werd tien minuten achter elkaar meer dan 100 keer per minuut geweigerd. De gegevens en wie het mogen gebruiken, blijven ongewijzigd.",
       "pausedRevoked": "Gestopt: een catalogus die deze server vertrouwt, heeft de ondertekeningssleutel of het pakket van deze app ingetrokken. {{reason}}",
+      "pausedSinceRevoked": "Gestopt: een catalogus die deze server vertrouwt, heeft de app eerder ingetrokken. Deze versie is niet ingetrokken, dus je kunt de app weer inschakelen.",
       "unavailable": "De gegevens van deze app kunnen nu niet worden gebruikt, dus de app draait niet.",
       "failedRun": "Een uitvoering op een vast tijdstip is mislukt: {{name}} · {{date}}",
       "trouble": "{{name}} in de afgelopen dag: {{skipped}} overgeslagen, {{failed}} mislukt",
@@ -1322,9 +1359,7 @@
       "callBy": "Als",
       "callWhat": "Aanvraag",
       "callAnswer": "Antwoord",
-      "removeAsk": "De app verdwijnt, samen met de machtigingen die mensen gaven. De gegevens blijven tot je ze verwijdert; dezelfde app opnieuw installeren pakt ze weer op.",
       "removedNote": "Verwijderd op {{date}} · {{size}} aan gegevens bewaard",
-      "empty": "Gegevens verwijderen",
       "emptyTitle": "De gegevens die {{name}} achterliet verwijderen?",
       "emptyAsk": "Alles wat deze app bewaarde, wordt verwijderd en kan niet worden hersteld.",
       "audienceLabel": "Wie kan {{name}} gebruiken",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Het scherm kan bij de browser vragen om: {{names}}",
       "reviewWebRTC": "Het scherm onderhoudt peerverbindingen (WebRTC) die buiten deze server omgaan.",
       "reviewGuests_one": "Laat mensen zonder account via een link toe in de ruimtes, tot {{count}} persoon per ruimte, zodra je toestaat dat het gasten aanneemt",
-      "reviewGuests_other": "Laat mensen zonder account via een link toe in de ruimtes, tot {{count}} personen per ruimte, zodra je toestaat dat het gasten aanneemt"
+      "reviewGuests_other": "Laat mensen zonder account via een link toe in de ruimtes, tot {{count}} personen per ruimte, zodra je toestaat dat het gasten aanneemt",
+      "gone": "Deze app is niet op deze server geïnstalleerd."
     },
     "market": {
       "title": "App toevoegen",
@@ -1471,7 +1507,7 @@
         "mayRead": "Lezen",
         "mayChange": "Lezen · wijzigen",
         "pluginUses": "Binnen pagina's, binnen de machtigingen die bij installatie zijn beoordeeld.",
-        "license": "Open-sourcelicentie: {{license}}",
+        "license": "Licentie: {{license}}",
         "desktopOnly": "Alleen desktop",
         "reviewed": "Beoordeeld door Leafen",
         "shot_one": "{{name}} scherm {{count}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Opnieuw geprobeerd, maar kon het nog steeds niet lezen."
       },
       "sample": "Voorbeeld",
+      "englishApps": "Ook Engelse apps tonen",
+      "inEnglish": "In het Engels",
       "publish": {
         "title": "Publiceren voor andere Leafen-servers",
         "lead": "Deze app is voor deze server gemaakt en hier geïnstalleerd. Zodra hij in de lijst met apps van Leafen staat, vinden beheerders van andere Leafen-servers hem in App toevoegen en installeren ze hem ook.",
-        "openSource": "De lijst neemt opensource-apps op waarvan de code voor iedereen leesbaar is.",
+        "openSource": "De lijst neemt apps op waarvan de broncode voor iedereen leesbaar is, onder welke licentie dan ook: opensource, of een eigen licentie, ook commercieel.",
         "english": "De naam en beschrijving van de app zijn ook in het Engels, met twee of meer schermafbeeldingen per apparaat.",
-        "reviewed": "Leafen beoordeelt elke versie voordat deze in de lijst verschijnt.",
+        "reviewed": "Leafen laat een agent elke versie aan de hand van de bron beoordelen voordat deze in de lijst verschijnt. Daarom moet de bron openbaar zijn.",
+        "copies": "Als je een plek op de lijst aanvraagt, mag Leafen de app bouwen om deze te beoordelen, kopieën van het pakket en de schermafbeeldingen bewaren en deze aan andere Leafen-servers aanbieden.",
+        "versions": "Elke versie komt als pull request naar de lijst: de eerste voegt de regel van de app toe en elke latere wijzigt alleen de release-tag van die regel. Alleen een release maken of een issue openen zet de app niet op de lijst.",
         "copy": "Laat een agent het voorbereiden",
         "copyHint": "Kopieert tekst om te plakken in de chat van de AI-agent die de app heeft gemaakt",
         "guide": "Hoe een app in de lijst komt (ontwikkelaarsgids)"
       }
-    }
+    },
+    "pluginsHeading": "Pagina-plug-ins",
+    "pluginsMeta": "Plug-ins die in pagina's werken. Ze benaderen gegevens en openbare adressen van mensen alleen binnen de machtigingen die je goedkeurt.",
+    "pluginsEmpty": "Geen pagina-plug-ins geïnstalleerd"
   },
   "placeSearch": {
     "title": "Plaatsen zoeken",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Voer de API-sleutel-ID van je aanbieder in."
   },
   "tunnel": {
+    "plainAddress": "Het adres van deze server, {{address}}, is gewone http, dus er wordt geen verbinding gemaakt met servers van andere organisaties: wat servers elkaar sturen, kan onderweg worden gelezen. Schakel hieronder het eigen https-adres van Leafen in (een snelle tunnel of Tailscale) en de verbinding wordt wel gemaakt.",
     "configuredUnreached": "{{address}} bereikt deze server niet meer, dus links, uitnodigingen en QR-codes die ermee zijn gemaakt, leiden nergens heen. Wijzig LEAFEN_PUBLIC_URL in het adres dat je nu opent waar de server wordt gestart (op Railway: de Variables van de service) en deploy opnieuw.",
     "title": "Toegang van buitenaf",
     "meta": "Laat mensen en agents buiten je netwerk (zoals ChatGPT of Claude op het web) deze server bereiken zonder domein, port forwarding of certificaat. Alleen beheerders kunnen dit inschakelen.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "De lijst met ingetrokken licenties kan hier niet worden gelezen: externe verbindingen staan uit, of deze versie noemt er geen adres voor. De licentie geldt op basis van de ondertekening."
   },
   "services": {
-    "meta": "De services die deze server draait, één per regel. Messenger, Drive en Office staan voor iedereen op de server aan of uit. Wat er in een service zit, beheren de eigen beheerders van die service, in de service zelf.",
-    "state": {
-      "running": "Actief",
-      "other": "Niet actief",
-      "off": "Uit"
-    },
     "people_one": "{{count}} persoon",
     "people_other": "{{count}} personen",
     "storage": "{{size}} opgeslagen",
-    "open": "Openen",
-    "openNamed": "{{name}} openen",
     "readFailed": "Kon de diensten niet laden.",
-    "platform": "Apps beheren",
     "switch": {
-      "named": "Servicestatus van {{name}}",
       "locked": "De instelling LEAFEN_SERVICES van de server, die bij het opstarten wordt meegegeven, bepaalt welke services aan staan. Om ze te wijzigen, wijzig je die instelling en start je de server opnieuw.",
-      "needs": "Alleen beschikbaar als {{needs}} aan staat.",
       "offTitle": "{{name}} voor iedereen uitschakelen?",
-      "offBody": "{{name}} verdwijnt voor iedereen op de server: de service staat niet meer op het startscherm en in de desktop-app, en de pagina's, API, WebDAV en agent- en MCP-tools reageren alsof de service er niet is. De gegevens blijven bewaard en komen terug zodra je de service weer aanzet.",
-      "officeFiles": "Word-, Excel- en PowerPoint-bestanden die aan pagina's zijn bijgevoegd, worden in de voorvertoning geopend en Hangul-bestanden worden gedownload.",
-      "driveOffice": "Office wordt dan ook uitgeschakeld.",
       "onTitle": "{{name}} voor iedereen inschakelen?",
-      "onBody": "{{name}} komt terug voor iedereen op de server, met de gegevens die bewaard bleven terwijl de service uit stond.",
-      "restartManual": "De wijziging gaat in wanneer Leafen de server opnieuw start. Druk daarna op Nu opnieuw starten, of sluit de app en open hem opnieuw.",
       "waiting": "De nieuwe servicestatus wordt toegepast wanneer de server of de app de volgende keer start.",
-      "turnOff": "Uitschakelen",
-      "turnOn": "Inschakelen",
       "failed": "Kan de servicestatus niet wijzigen."
     }
   },

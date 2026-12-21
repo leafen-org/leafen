@@ -23,7 +23,7 @@ func leafenMCPNotionImportIssues(
 	// An ended run's items came with their pages; a run still going reads them.
 	if job.Status == durableJobStatusQueued || job.Status == notionImportStatusRunning {
 		// dropped read: a status's items only; unread, they are told as more to come
-		if err := notionImportNotWholeWithPages(app, job.ID, migration.ID, tally); err != nil {
+		if err := notionImportNotWholeWithPages(app, authority.owner(), job.ID, migration.ID, tally); err != nil {
 			return nil, true
 		}
 	}

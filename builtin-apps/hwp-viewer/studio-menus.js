@@ -15,9 +15,13 @@
 //   (ext:leafen-…), for what the studio's toolbox does without a command — a
 //   font, a size, a colour or a highlight for the text; a paragraph's spacing
 //   and keeping; the text taken back to its style's look, or a style made to
-//   look as it; a table of a size picked; the pages turned —, each by the
-//   studio's own way of doing it, so that it is undone as the studio undoes
-//   the rest.
+//   look as it; a table of a size picked; the pages turned; the case of the
+//   letters chosen; a line across the page —, each by the studio's own way of
+//   doing it, so that it is undone as the studio undoes the rest.
+// - What a screen reader is told of where the person is, while the app has
+//   that on ({ leafenStudio: "reads", on }): the paragraph the caret is in,
+//   where in it, and what is chosen ({ leafenStudio: "read" }), as it changes
+//   and never while a letter is being put together.
 // - The clipboard: a press in the app's menu doesn't open it to this frame, so
 //   the app reads and writes it, and the studio copies, cuts and pastes as it
 //   does for its keys, on a clipboard event made here ({ leafenStudio: "copy",
@@ -52,11 +56,103 @@
       style = input?.getCurrentStyleId() ?? -1;
     } catch { /* no document yet */ }
     const ruler = !document.documentElement.classList.contains("leafen-no-ruler");
-    return { char, para, style, styles, enabled, on, ruler, zoom, showControlCodes, showParagraphMarks, inTable, hasSelection, picture };
+    // In a header, a footer or a note, or over several cells chosen whole: no letters are told apart there.
+    const apart = Boolean(input?.isInSeparateCaretSpace?.() || input?.cursor?.isInCellSelectionMode?.());
+    // There, in a table's cell and in a text box, the studio puts no line.
+    const boxed = apart || input?.getCursorPosition()?.parentParaIndex !== undefined;
+    return { char, para, style, styles, enabled, on, ruler, zoom, showControlCodes, showParagraphMarks, inTable, hasSelection, picture, boxed, apart };
+  };
+  // A paragraph of the body, of a cell or of a text box, by a place in it: its length, its words, and a letter put in or taken out.
+  const paragraphAt = (wasm, at, index) => {
+    const { sectionIndex: section, parentParaIndex: parent } = at;
+    if (parent === undefined) {
+      return {
+        length: () => wasm.getParagraphLength(section, index), text: (from, count) => wasm.getTextRange(section, index, from, count),
+        insert: (to, words) => wasm.insertText(section, index, to, words), remove: (from, count) => wasm.deleteText(section, index, from, count),
+      };
+    }
+    const path = at.cellPath?.length ? at.cellPath : [{ controlIndex: at.controlIndex, cellIndex: at.cellIndex ?? 0, cellParaIndex: at.cellParaIndex ?? 0 }];
+    const named = JSON.stringify(path.map(({ controlIndex, cellIndex, cellParaIndex }, n) => ({ controlIndex, cellIndex, cellParaIndex: n === path.length - 1 ? index : cellParaIndex })));
+    return {
+      length: () => wasm.getCellParagraphLengthByPath(section, parent, named), text: (from, count) => wasm.getTextInCellByPath(section, parent, named, from, count),
+      insert: (to, words) => wasm.insertTextInCellByPath(section, parent, named, to, words), remove: (from, count) => wasm.deleteTextInCellByPath(section, parent, named, from, count),
+    };
+  };
+  const indexOf = (at) => (at.parentParaIndex === undefined ? at.paragraphIndex : at.cellPath?.length ? at.cellPath[at.cellPath.length - 1].cellParaIndex : at.cellParaIndex ?? 0);
+  const holderOf = (at) => JSON.stringify([at.sectionIndex, at.parentParaIndex ?? null, at.controlIndex ?? null, at.cellIndex ?? null, at.cellPath?.slice(0, -1) ?? null]);
+  // The paragraphs chosen, each with where what is chosen in it starts and ends; none where it is in more than one cell, or in a header or a note.
+  const chosenIn = (wasm, input) => {
+    const chosen = input?.isInSeparateCaretSpace?.() ? null : input?.getSelection();
+    if (!chosen || holderOf(chosen.start) !== holderOf(chosen.end)) return [];
+    const [first, last] = [indexOf(chosen.start), indexOf(chosen.end)];
+    return Array.from({ length: last - first + 1 }, (_, n) => {
+      const paragraph = paragraphAt(wasm, chosen.start, first + n);
+      const length = paragraph.length();
+      return { paragraph, at: chosen.start, index: first + n,
+        from: n === 0 ? Math.min(chosen.start.charOffset, length) : 0, to: first + n === last ? Math.min(chosen.end.charOffset, length) : length };
+    });
+  };
+  // What stands between the letters of a paragraph of the body, where a letter put in may land on the wrong side of it: a control (a
+  // note's mark, an object), a field's ends — a link keeps out what is put in at its ends, a memo or a click-here field takes it in —,
+  // and a change of looks, where what is put in takes the look before it. Null in a cell or a text box, whose controls the studio
+  // doesn't tell: there each letter is put in after the one it stands for, which then goes, as at a control or a change of looks.
+  const marksIn = (wasm, { at, index, paragraph }, fields) => {
+    if (at.parentParaIndex !== undefined) return null;
+    const section = at.sectionIndex, length = paragraph.length(), controls = wasm.getControlTextPositions(section, index);
+    const looks = wasm.getCharShapeRuns(section, index, 0, length).map(({ startOffset }) => startOffset).filter((start) => start > 0);
+    const own = fields.filter(({ cellField, location }) => !cellField && location?.sectionIndex === section && location?.paraIndex === index)
+      .map(({ fieldType, startCharIdx: start, endCharIdx: end }) => ({ link: fieldType === "hyperlink", inside: fieldType === "memo" || fieldType === "clickhere", start, end }));
+    const cuts = new Set([0, length, ...controls, ...looks, ...own.flatMap(({ start, end }) => [start, end])]);
+    return {
+      cut: (place) => cuts.has(place),
+      // A letter put in here stands right after the one before it, in what that is in.
+      after: (place) => own.every(({ link, inside, start, end }) => (start !== place || link) && (end !== place || start === place || link === false && inside)),
+      // A letter put in here stands right before the one after it.
+      before: (place) => !looks.includes(place) && controls.filter((one) => one === place).length === own.filter(({ start }) => start === place).length
+        && own.every(({ link, inside, start, end }) => (start !== place || (end > place && inside)) && (end !== place || start === place || link)),
+    };
+  };
+  // A letter with no side to be put in beside — a link of one letter, or one between a link's end and a memo's or a note's mark —
+  // is changed with the links at it taken off and put back as they were: their places in letters (not the paragraph's, which
+  // a link's own marks take room in) hold, and the letter, and what it is in, is then put in beside it as anywhere else.
+  const relinked = (wasm, line, first, put) => {
+    const target = { section: line.at.sectionIndex, para: line.index, cellPath: [] };
+    const letter = wasm.logicalToTextOffset(target.section, target.para, first);
+    const links = wasm.getHyperlinkContext(target).links.filter(({ start, end }) => start <= letter + 1 && end >= letter);
+    if (!links.length) return;
+    links.forEach(({ fieldId }) => wasm.removeHyperlink(target, fieldId, false));
+    const at = wasm.textToLogicalOffset(target.section, target.para, letter);
+    const marks = marksIn(wasm, line, wasm.getFieldList());
+    if (!marks.cut(at + 1) || marks.after(at + 1)) {
+      line.paragraph.insert(at + 1, put);
+      line.paragraph.remove(at, 1);
+    } else if (!marks.cut(at) || marks.before(at)) {
+      line.paragraph.insert(at, put);
+      line.paragraph.remove(at + 1, 1);
+    }
+    links.forEach(({ start, end, uri }) => wasm.insertHyperlink(target, start, end, uri));
+  };
+  // At most this much of a paragraph or of what is chosen is told a screen reader, which is said no more at once.
+  const readMost = 2_000;
+  let reads = false, read = "", composing = false;
+  const reading = () => {
+    const input = services?.getInputHandler();
+    const at = input?.isInSeparateCaretSpace?.() ? null : input?.getCursorPosition();
+    if (!at) return null;
+    const paragraph = paragraphAt(services.wasm, at, indexOf(at));
+    const selected = input.getSelection() ? chosenIn(services.wasm, input).map(({ paragraph: one, from, to }) => one.text(from, to - from)).join("\n") : "";
+    return { at: `${holderOf(at)} ${indexOf(at)}`, text: paragraph.text(0, Math.min(readMost, paragraph.length())), caret: at.charOffset, selected: selected.slice(0, readMost) };
+  };
+  const tellRead = () => {
+    if (!reads || composing) return;
+    let now = null;
+    try { now = JSON.stringify(reading()); } catch { /* not a place with words */ }
+    if (now && now !== read) hand({ leafenStudio: "read", read: JSON.parse((read = now)) });
   };
   const tell = () => {
     const now = JSON.stringify(here());
     if (now !== told) hand({ leafenStudio: "here", here: JSON.parse((told = now)) });
+    tellRead();
   };
   // Told once a burst of changes — typing, a caret moving — is over.
   const soon = () => {
@@ -114,6 +210,98 @@
           if (!made.ok) return at;
           const cell = { controlIndex: made.controlIdx, cellIndex: 0, cellParaIndex: 0 };
           return { sectionIndex: at.sectionIndex, paragraphIndex: 0, charOffset: 0, parentParaIndex: made.paraIdx, ...cell, cellPath: [cell] };
+        },
+      });
+    });
+    // The case of the letters chosen, or with none of the word the caret is in or after, which it is then at the end of. Letters are
+    // put in beside those they stand for, which then go, so that a note's mark, a link's or a memo's ends and where the looks change
+    // stay where they are (marksIn), which a word replaced whole carries along with it; many at once where nothing stands between them,
+    // a long paragraph taking minutes letter by letter, the studio laying the paragraph out again for each.
+    own(automation, "ext:leafen-case", (given, { mode } = {}) => {
+      const input = given.getInputHandler();
+      if (!input || input.isInSeparateCaretSpace?.() || input.cursor?.isInCellSelectionMode?.()) return;
+      const at = input.getCursorPosition();
+      const inWord = (letter) => /[\p{L}\p{N}'’]/u.test(letter ?? "");
+      const wordAt = () => {
+        const paragraph = paragraphAt(given.wasm, at, indexOf(at));
+        const words = paragraph.text(0, paragraph.length());
+        let [from, to] = [at.charOffset, at.charOffset];
+        while (from > 0 && inWord(words[from - 1])) from--;
+        while (to < words.length && inWord(words[to])) to++;
+        return from < to ? [{ paragraph, at, index: indexOf(at), from, to }] : [];
+      };
+      const chosen = Boolean(input.getSelection());
+      const lines = chosen ? chosenIn(given.wasm, input) : wordAt();
+      if (!lines.length) return;
+      const cased = (words, n, before) => {
+        const now = mode === "upper" || (mode === "title" && !inWord(words[n - 1] ?? before)) ? words[n].toUpperCase() : words[n].toLowerCase();
+        return now.length === words[n].length ? now : words[n];
+      };
+      input.executeOperation({
+        kind: "snapshot",
+        operationType: "changeCase",
+        operation: (wasm) => {
+          const fields = lines.some((line) => line.at.parentParaIndex === undefined) ? wasm.getFieldList() : [];
+          const change = () => lines.forEach((line) => {
+            const { paragraph, from, to } = line;
+            const words = paragraph.text(from, to - from);
+            const before = from > 0 ? paragraph.text(from - 1, 1) : "";
+            const now = Array.from({ length: words.length }, (_, n) => cased(words, n, before)).join("");
+            const marks = marksIn(wasm, line, fields);
+            // From the end, each stretch of letters with nothing between them, from the first changed to the last: what it becomes
+            // put in where it lands beside them, then they go. Two or more go in between their first and second, where nothing stands.
+            for (let last = to; last > from;) {
+              if (now[last - 1 - from] === words[last - 1 - from]) {
+                last--;
+                continue;
+              }
+              let first = last - 1;
+              while (marks && first > from && !marks.cut(first)) first--;
+              while (now[first - from] === words[first - from]) first++;
+              const put = now.slice(first - from, last - from);
+              if (put.length > 1) {
+                paragraph.insert(first + 1, put);
+                paragraph.remove(first, 1);
+                paragraph.remove(first + put.length, put.length - 1);
+              } else if (!marks || !marks.cut(last) || marks.after(last)) {
+                paragraph.insert(last, put);
+                paragraph.remove(first, 1);
+              } else if (!marks.cut(first) || marks.before(first)) {
+                paragraph.insert(first, put);
+                paragraph.remove(first + 1, 1);
+              } else relinked(wasm, line, first, put);
+              last = first;
+            }
+          });
+          // Laid out once, at the end, as the studio does a change of many steps.
+          if (wasm.runInBatch) wasm.runInBatch(change);
+          else change();
+          return chosen ? input.getCursorPosition() : { ...at, charOffset: lines[0].to };
+        },
+      });
+    });
+    // A line across the page where the caret is, in a paragraph of its own, what was after the caret in the next with the caret before it.
+    own(automation, "ext:leafen-line", (given) => {
+      const input = given.getInputHandler();
+      const at = input?.isInSeparateCaretSpace?.() ? null : input?.getCursorPosition();
+      if (!at || at.parentParaIndex !== undefined) return;
+      input.executeOperation({
+        kind: "snapshot",
+        operationType: "insertLine",
+        operation: (wasm) => {
+          const { sectionIndex: section, charOffset } = at;
+          const page = wasm.getPageDef(section);
+          const { columnCount = 1, spacing = 0 } = wasm.getColumnDef?.(section) ?? {};
+          const room = (page.landscape ? page.height : page.width) - page.marginLeft - page.marginRight - (page.marginGutter ?? 0);
+          let line = at.paragraphIndex;
+          if (charOffset > 0) wasm.splitParagraph(section, line++, charOffset);
+          wasm.splitParagraph(section, line, 0);
+          const width = Math.floor((room - spacing * (columnCount - 1)) / Math.max(1, columnCount));
+          const made = wasm.createShapeControl({ sectionIdx: section, paraIdx: line, charOffset: 0, width, height: 0, horzOffset: 0, vertOffset: 0, shapeType: "line", treatAsChar: true });
+          if (!made?.ok) throw new Error("the line was not made");
+          // As the original's line: grey (#888888, the studio's colours blue-green-red), a pixel at 100% (75 of 7200 to the inch).
+          wasm.setShapeProperties(section, made.paraIdx ?? line, made.controlIdx ?? 0, { borderColor: 0x888888, borderWidth: 75 });
+          return { sectionIndex: section, paragraphIndex: line + 1, charOffset: 0 };
         },
       });
     });
@@ -193,7 +381,11 @@
     event.stopImmediatePropagation();
     hand({ leafenStudio: "key", keys: wanted });
   }, true);
-  const asked = ["menus", "copy", "cut", "paste", "picture", "ruler"];
+  for (const kind of ["compositionstart", "compositionend"]) window.addEventListener(kind, () => {
+    composing = kind === "compositionstart";
+    if (reads && !composing) soon();
+  }, true);
+  const asked = ["menus", "copy", "cut", "paste", "picture", "ruler", "reads"];
   window.addEventListener("message", (event) => {
     const data = event.data ?? {};
     if (event.source !== window.parent || !asked.includes(data.leafenStudio)) return;
@@ -210,10 +402,13 @@
       picture = null;
     }
     else if (data.leafenStudio === "ruler") rulers(Boolean(data.shown));
+    else if (data.leafenStudio === "reads") (reads = Boolean(data.on)), (read = "");
     else if (data.leafenStudio === "paste") {
       const put = new DataTransfer();
       if (data.html) put.setData("text/html", String(data.html));
       put.setData("text/plain", String(data.text ?? ""));
+      // A picture the app read, which the studio puts in at the caret as its keys' paste does.
+      for (const file of Array.isArray(data.files) ? data.files : []) if (file instanceof File) put.items.add(file);
       clipboard("paste", put);
     } else {
       const got = clipboard(data.leafenStudio);

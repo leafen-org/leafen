@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-errors",
+  "screens": ["drive", "office"],
+  "readers": [
+    { "goDir": "internal/directory/v1", "goPackage": "v1", "records": ["ErrorResponse"], "answers": true }
+  ],
+  "records": [
+    {
+      "goName": "errorResponseWire",
+      "tsName": "ErrorResponse",
+      "about": "A refusal, as Google's APIs answer one: a status of 400 or more, with the\nerror in it — the drive's, and the directory's it mounts. Each record's fields\nare in the order the answer writes them.",
+      "fields": [
+        { "goName": "Error", "jsonName": "error", "goType": "errorBodyWire", "tsType": "ErrorBody" }
+      ]
+    },
+    {
+      "goName": "errorBodyWire",
+      "tsName": "ErrorBody",
+      "fields": [
+        { "goName": "Code", "jsonName": "code", "goType": "int", "tsType": "number", "about": "The answer's HTTP status." },
+        { "goName": "Errors", "jsonName": "errors", "goType": "[]errorItemWire", "tsType": "ErrorItem[]" },
+        { "goName": "LeafenDeletedForever", "jsonName": "leafenDeletedForever", "goType": "bool", "tsType": "true", "optional": true, "about": "Leafen's: the item isn't found because it was deleted forever." },
+        { "goName": "LeafenReauthAction", "jsonName": "leafenReauthAction", "goType": "string", "tsType": "string", "optional": true, "about": "Leafen's: what the admin console was asked to do that can't be undone, which\nthe person's proof that it is them is to be made for, each time." },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "string", "optional": true, "about": "The status in the words of Google's newer APIs (INVALID_ARGUMENT), where those\nare the ones answered: a data migration's." }
+      ]
+    },
+    {
+      "goName": "errorItemWire",
+      "tsName": "ErrorItem",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string", "about": "global, or usageLimits for a request past the rate." },
+        { "goName": "Location", "jsonName": "location", "goType": "string", "tsType": "string", "optional": true, "about": "Whom the error is about (a person's address), where a client goes on from\nit: one error for each." },
+        { "goName": "LocationType", "jsonName": "locationType", "goType": "string", "tsType": "\"parameter\"", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string" },
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

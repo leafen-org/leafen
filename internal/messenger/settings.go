@@ -110,6 +110,10 @@ type settings struct {
 	Answers         bool     `json:"workflows_export_csv_enabled"`
 	WorkflowEdits   string   `json:"workflow_messages_edit"`
 	WorkflowDeletes string   `json:"workflow_messages_delete"`
+	// InviteChannel is the channel members' requests to invite someone are
+	// told in, "" for each administrator's direct messages
+	// (invite_request_cards.go).
+	InviteChannel string `json:"invite_requests_channel"`
 	// ConnectApproval has an administrator approve each channel shared with
 	// another organization before it is (Slack Connect's approvals).
 	ConnectApproval bool `json:"slack_connect_approval_required"`
@@ -118,15 +122,17 @@ type settings struct {
 	ConnectRequests bool `json:"slack_connect_invite_requests"`
 	// Slack Connect's canvases, lists, file uploads, direct messages with
 	// organizations not yet connected (and who may send and take their
-	// invitations: "" every member but guests, "admins", "owners"), and
+	// invitations: "" every member but guests, "admins", "admins_and" — them
+	// and the people and user groups of ConnectDMsChosen —, "owners"), and
 	// whether people elsewhere find members by email: off, that much stays
 	// inside the workspace (connect_settings.go).
-	ConnectCanvases bool   `json:"slack_connect_canvases"`
-	ConnectLists    bool   `json:"slack_connect_lists"`
-	ConnectFiles    bool   `json:"slack_connect_file_upload"`
-	ConnectDMs      bool   `json:"slack_connect_dms"`
-	ConnectDMsWho   string `json:"slack_connect_dms_who"`
-	ConnectFindable bool   `json:"slack_connect_discoverable"`
+	ConnectCanvases  bool     `json:"slack_connect_canvases"`
+	ConnectLists     bool     `json:"slack_connect_lists"`
+	ConnectFiles     bool     `json:"slack_connect_file_upload"`
+	ConnectDMs       bool     `json:"slack_connect_dms"`
+	ConnectDMsWho    string   `json:"slack_connect_dms_who"`
+	ConnectDMsChosen []string `json:"slack_connect_dms_chosen"`
+	ConnectFindable  bool     `json:"slack_connect_discoverable"`
 	// ConnectProfile is what other organizations see of members: "" their
 	// name and photo, "standard" the work details too (connect_profiles.go).
 	ConnectProfile string `json:"slack_connect_profile"`
@@ -135,9 +141,22 @@ type settings struct {
 	// is made private when ConnectAutoPrivate, public otherwise.
 	ConnectAutoAccept  bool `json:"slack_connect_auto_accept"`
 	ConnectAutoPrivate bool `json:"slack_connect_auto_accept_private"`
+	// ConnectGroupPrivate says whether a group direct message with people of
+	// other organizations may be made a private channel: "on", "off", or ""
+	// where no administrator approves channels shared with them.
+	ConnectGroupPrivate string `json:"slack_connect_mpim_to_private"`
 	// ConnectOn lets the workspace share channels and direct messages with
 	// other servers at all; off, none starts or is taken.
 	ConnectOn bool `json:"slack_connect_enabled"`
+	// Slack Connect's workflow usage (connect_workflows.go): people of other
+	// organizations run the workspace's workflows — those with steps of apps
+	// made elsewhere too, when OutsideConnectors —, and its members run those
+	// of other organizations — those with such steps too, when
+	// TheirsConnectors.
+	OutsideRuns       bool `json:"slack_connect_workflows_external"`
+	OutsideConnectors bool `json:"slack_connect_workflows_external_connectors"`
+	TheirsRun         bool `json:"slack_connect_workflows_members"`
+	TheirsConnectors  bool `json:"slack_connect_workflows_members_connectors"`
 	// Starters are the channels its sign-up made besides the general one —
 	// "first", the one its maker started in, and "social" — whose
 	// beginnings say what they are for, as Slack's.
@@ -163,6 +182,8 @@ func firstSettings() settings {
 		Domains: []string{}, BlockedPreviews: []string{}, AltReminder: "user", RetentionOverride: "none", ProfileHidden: []string{},
 		Webhooks: true, Answers: true, WorkflowEdits: "managers", WorkflowDeletes: "managers",
 		ConnectCanvases: true, ConnectLists: true, ConnectFiles: true, ConnectDMs: true, ConnectFindable: true, ConnectOn: true, GuestPrivate: true,
+		OutsideRuns: true, TheirsRun: true,
+		ConnectDMsChosen: []string{},
 	}
 }
 
@@ -209,7 +230,12 @@ func (set settings) shownToMembers() map[string]any {
 		"canvas_history_enabled": set.CanvasVersions, "canvas_printing_enabled": set.CanvasPrinting, "canvas_restricted_sharing": set.CanvasOwnerShares,
 		"lists_enabled": set.ListsMade, "list_restricted_sharing": set.ListOwnerShares, "start_channel": set.StartChannel,
 		"alt_text_reminder": set.AltReminder, "theme": set.Theme, "guests_create_private_channels": set.GuestPrivate, "profile_hidden": set.ProfileHidden,
-		"starter_channels": set.Starters}
+		"starter_channels": set.Starters,
+		// Whether a group with people of other organizations may be made a
+		// private channel (mayMakeGroupPrivate), for its screen to offer it.
+		"external_group_to_private": set.ConnectGroupPrivate == "on" || set.ConnectGroupPrivate == "" && !set.ConnectApproval,
+		// Whether a workflow's builder may let other organizations run it.
+		"workflows_outside": set.ConnectOn && set.OutsideRuns}
 }
 
 func (w *web) registerSettings(api *slackapi.API) {
@@ -224,10 +250,19 @@ func (w *web) settingsGet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		return nil, err
 	}
 	set, err := settingsOf(ctx, me.data, me.workspace.ID)
-	if err == nil && set.Locale == "" {
+	if err != nil {
+		return nil, err
+	}
+	return w.settingsSaid(ctx, me, set), nil
+}
+
+// settingsSaid is the settings as both methods answer them: the workspace's
+// language as it is in effect, its primary owner's where none was chosen.
+func (w *web) settingsSaid(ctx context.Context, me caller, set settings) slackapi.Result {
+	if set.Locale == "" {
 		set.Locale = w.service.workspaceLocale(ctx, me.data, me.workspace)
 	}
-	return slackapi.Result{"settings": set}, err
+	return slackapi.Result{"settings": set}
 }
 
 // settle refuses values a setting may not have, of those changed: one kept
@@ -241,7 +276,9 @@ func (set *settings) settle(was settings) error {
 	if !one(set.Emails, was.Emails, "none", "members", "everyone") || !one(set.ProfileFields, was.ProfileFields, "admins", "owners") ||
 		!one(set.Publish, was.Publish, "all", "admins", "chosen") || !one(set.WorkflowEdits, was.WorkflowEdits, "managers", "nobody") ||
 		!one(set.WorkflowDeletes, was.WorkflowDeletes, "managers", "nobody") || !one(set.RetentionOverride, was.RetentionOverride, "none", "member", "admin") ||
-		!one(set.ConnectDMsWho, was.ConnectDMsWho, "", "admins", "owners") || !one(set.ConnectProfile, was.ConnectProfile, "", "standard") ||
+		!one(set.ConnectDMsWho, was.ConnectDMsWho, "", "admins", "admins_and", "owners") ||
+		len(set.ConnectDMsChosen) > 100 && len(set.ConnectDMsChosen) > len(was.ConnectDMsChosen) || !one(set.ConnectProfile, was.ConnectProfile, "", "standard") ||
+		!one(set.ConnectGroupPrivate, was.ConnectGroupPrivate, "", "on", "off") ||
 		!one(set.AltReminder, was.AltReminder, "always", "user") || !days(set.CanvasDays, was.CanvasDays) ||
 		set.NameGuidelines != was.NameGuidelines && len([]rune(set.NameGuidelines)) > 500 ||
 		set.DndStart != was.DndStart && !halfHour(set.DndStart) || set.DndEnd != was.DndEnd && !halfHour(set.DndEnd) ||
@@ -255,6 +292,9 @@ func (set *settings) settle(was settings) error {
 	}
 	if set.Publish != "chosen" || set.Publishers == nil {
 		set.Publishers = []string{}
+	}
+	if set.ConnectDMsWho != "admins_and" || set.ConnectDMsChosen == nil {
+		set.ConnectDMsChosen = []string{}
 	}
 	var err error
 	if !slices.Equal(set.Domains, was.Domains) {
@@ -314,6 +354,17 @@ func (w *web) settingsSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 			return nil, slackapi.Refuse("restricted_action")
 		}
 	}
+	if set.InviteChannel != "" && set.InviteChannel != was.InviteChannel {
+		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, set.InviteChannel)
+		if err != nil {
+			return nil, found(err, "channel_not_found")
+		}
+		if told, err := w.tellsRequests(ctx, me, channel); err != nil {
+			return nil, err
+		} else if !told {
+			return nil, slackapi.Refuse("channel_not_found")
+		}
+	}
 	if set.StartChannel != "" && set.StartChannel != was.StartChannel {
 		channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, set.StartChannel)
 		if err != nil || channel.Kind != "public" || channel.Archived {
@@ -370,7 +421,7 @@ func (w *web) settingsSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if domain := set.emailDomain(); domain != was.emailDomain() {
 		w.sendToWorkspace(ctx, me, realtime.Event{"type": "email_domain_changed", "email_domain": domain, "event_ts": store.TS(w.now().UnixMicro()), placesKey: []string{me.workspace.ID}})
 	}
-	return slackapi.Result{"settings": set}, nil
+	return w.settingsSaid(ctx, me, set), nil
 }
 
 // halfHour says whether a clock is "HH:MM" on the hour or the half hour, as

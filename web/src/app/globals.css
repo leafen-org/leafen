@@ -664,14 +664,24 @@ body {
     box-shadow: none;
   }
 }
+/* Less motion asked for: what moves is at its end at once. Its transition still runs, in a moment too short to see, for
+   what waits on its end (useInboxRowGestures.ts). Given that length alone, a box that names no transition would change
+   every property by one, and a colour handed down then went a level of the page a frame: a page of words many boxes deep
+   followed its light or dark look seconds late. So a box that names no transition has none, and any rule that names one
+   is over this one, which weighs next to nothing. */
 @media (prefers-reduced-motion: reduce) {
+  :where(*),
+  ::before,
+  ::after {
+    transition-property: none;
+  }
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.001ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 /* An error line reads in the error colour wherever it sits (2026-10-25: dialogs' errors took the description's gray;

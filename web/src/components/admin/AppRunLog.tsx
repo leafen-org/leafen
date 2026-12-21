@@ -27,7 +27,7 @@ export function AppRunLog({ session, installId, runId }: { session: Session; ins
     try {
       setLog(await readAppRunLog(session, installId, runId));
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.readFailed")));
+      setError(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" })));
     }
   }
   return (

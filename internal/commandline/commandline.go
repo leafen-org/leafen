@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -43,7 +44,7 @@ func (code Exited) Error() string { return fmt.Sprintf("exit status %d", int(cod
 // JSON-RPC, in UTF-8 whatever the terminal (MCP.md). The app worker, the
 // other one, is started by the app platform and runs before Prepare.
 func speaksProtocol(args []string) bool {
-	return commandOf(args) == "mcp"
+	return Command(args) == "mcp"
 }
 
 // rootValueFlags are the program's own flags that take a value as the next
@@ -51,9 +52,15 @@ func speaksProtocol(args []string) bool {
 // value isn't read as the command's name.
 var rootValueFlags = []string{"--dir", "--encryptionEnv", "--queryTimeout", "--setup-open"}
 
-// commandOf is the command a command line names: its first argument that is
-// neither a flag nor a flag's value; "" where it names none.
-func commandOf(args []string) string {
+// rootSwitch is the program's own flag that takes no value as the next
+// argument (PocketBase's).
+const rootSwitch = "--dev"
+
+// Command is the command a command line names: its first argument that is
+// neither a flag nor a flag's value; "" where it names none. The program's
+// own flags may stand before it (`leafen --dir=… serve`), so a command is
+// read by this, not as the line's first argument.
+func Command(args []string) string {
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
 		if arg == "--" {
@@ -62,12 +69,35 @@ func commandOf(args []string) string {
 		if !strings.HasPrefix(arg, "-") {
 			return arg
 		}
-		for _, flag := range rootValueFlags {
-			if arg == flag {
-				index++
-				break
-			}
+		if slices.Contains(rootValueFlags, arg) {
+			index++
 		}
 	}
 	return ""
+}
+
+// Words are a command line without the program's own flags, wherever they
+// stand in it, which the `app` commands are read from: they work on an
+// app's folder and open no server's data, so `leafen --dir ./data app init
+// notes` is `leafen app init notes` (read with the flag before it, the line
+// was none of the app platform's, and wrote a page plugin, unasked,
+// instead). A flag left without its value stays, for the command to refuse.
+func Words(args []string) []string {
+	words := []string{}
+	for index := 0; index < len(args); index++ {
+		arg := args[index]
+		if arg == "--" {
+			return append(words, args[index:]...)
+		}
+		name, _, valued := strings.Cut(arg, "=")
+		if name == rootSwitch || valued && slices.Contains(rootValueFlags, name) {
+			continue
+		}
+		if slices.Contains(rootValueFlags, arg) && index+1 < len(args) {
+			index++
+			continue
+		}
+		words = append(words, arg)
+	}
+	return words
 }

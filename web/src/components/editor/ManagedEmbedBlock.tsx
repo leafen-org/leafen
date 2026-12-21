@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useRef, useState } from "react";
 import { DocumentPreviewFrame } from "@/components/apps/DocumentPreview";
 import { DocumentSheetTabs, useDocumentSheets } from "@/components/apps/DocumentSheetTabs";
@@ -58,7 +59,7 @@ const documentKind = (kind: ManagedEmbedKind | null): kind is DocumentKind =>
 
 export function ManagedEmbedBlock({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
   const fileId = String(block.content.fileId ?? "");
-  const name = String(block.content.name ?? blockTypeLabel("embed"));
+  const name = shownFileName(String(block.content.name ?? "")) || blockTypeLabel("embed");
   const contentType = String(block.content.contentType ?? "").split(";")[0].trim().toLowerCase();
   // A Word, Excel or PowerPoint file shows in the page through Leafen's
   // document preview, a CSV file as a sheet; one stored without its type

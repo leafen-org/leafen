@@ -2,6 +2,7 @@
 // people and groups by name. It holds at once, whatever is published.
 import { useEffect, useState } from "react";
 import { Dialog } from "../../dialogs/Dialog";
+import { eachItem } from "../../files/each";
 import { initials } from "../../format";
 import { t, type MessageKey } from "../../i18n";
 import { Icon } from "../../icons";
@@ -16,6 +17,9 @@ type Given = { key: string; name: string; note: string; group?: string; email?: 
 type Found = { key: string; name: string; note: string; group?: string; email?: string };
 
 const keyOf = (one: { group?: string; email?: string }) => one.group ?? one.email ?? "";
+
+type Saved = { all: Role | ""; ones: Given[] };
+type Step = { act: () => Promise<unknown>; after: (now: Saved) => Saved };
 
 /** The permissions of a label as they are read, and read again after a change. */
 export function usePermissions(id: string): [LabelPermission[] | null, () => void] {
@@ -41,9 +45,11 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
       ),
   );
   const [given, setGiven] = useState(first);
+  // What the server holds by now: as read, and then as saved.
+  const [saved, setSaved] = useState<Saved>(() => ({ all: everyones(permissions) ?? "", ones: first }));
   const [text, setText] = useState("");
   const [people, setPeople] = useState<AdminUser[]>([]);
-  const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ items: MenuItem[]; end: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const asked = text.trim();
   useEffect(() => {
@@ -69,26 +75,32 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
       "separator",
       ...last,
     ];
-    setMenu({ items, x: at.right - 340, y: at.bottom + 2 });
+    setMenu({ items, end: at.right, y: at.bottom + 2 });
   };
+  // Each change is tried (eachItem): one refused doesn't stop the rest, and what was saved leaves what waits, so saving again saves the rest only.
   const save = async () => {
     setBusy(true);
-    try {
-      const before = everyones(permissions) ?? "";
-      if (all !== before) await (all ? labelAdminApi.permit(label.id, { audience: "audiences/default" }, all) : labelAdminApi.forbid(label.id, permissions.find((one) => one.audience)!));
-      for (const one of given) {
-        if (first.find((each) => each.key === one.key)?.role !== one.role) await labelAdminApi.permit(label.id, one.group ? { group: one.group } : { email: one.email ?? "" }, one.role);
-      }
-      for (const one of first) {
-        if (!given.some((each) => each.key === one.key)) await labelAdminApi.forbid(label.id, permissions.find((each) => !each.audience && keyOf(each) === one.key)!);
-      }
-      closeDialog();
-      notify(t("admin.labels.permissionsSaved"));
-    } catch (error) {
-      fail(error);
-      setBusy(false);
+    const steps: Step[] = [];
+    if (all !== saved.all) {
+      const act = () => (all ? labelAdminApi.permit(label.id, { audience: "audiences/default" }, all) : labelAdminApi.forbid(label.id, permissions.find((one) => one.audience)!));
+      steps.push({ act, after: (now) => ({ ...now, all }) });
     }
+    for (const one of given) {
+      if (saved.ones.find((each) => each.key === one.key)?.role === one.role) continue;
+      const act = () => labelAdminApi.permit(label.id, one.group ? { group: one.group } : { email: one.email ?? "" }, one.role);
+      steps.push({ act, after: (now) => ({ ...now, ones: [...now.ones.filter((each) => each.key !== one.key), one] }) });
+    }
+    for (const one of saved.ones) {
+      if (given.some((each) => each.key === one.key)) continue;
+      const act = () => labelAdminApi.forbid(label.id, permissions.find((each) => !each.audience && keyOf(each) === one.key)!);
+      steps.push({ act, after: (now) => ({ ...now, ones: now.ones.filter((each) => each.key !== one.key) }) });
+    }
+    const { done, failed } = await eachItem(steps, (step) => step.act());
     onSaved();
+    if (!failed.length) return void (closeDialog(), notify(t("admin.labels.permissionsSaved")));
+    setSaved(done.reduce((now, { item }) => item.after(now), saved));
+    fail(failed[0].error);
+    setBusy(false);
   };
   return (
     <Dialog
@@ -168,7 +180,7 @@ export function LabelPermissions({ label, permissions, data, onSaved }: { label:
         ))}
       </div>
       <p className="label-note">{t("admin.labels.permissionsNow")}</p>
-      {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
+      {menu && <Menu items={menu.items} end={menu.end} y={menu.y} onClose={() => setMenu(null)} />}
     </Dialog>
   );
 }

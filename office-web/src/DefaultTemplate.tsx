@@ -12,9 +12,8 @@ import { entriesOf, partOf } from "./zip";
 import "./default-template.css";
 import { engineBase, readInLight, type EngineControl } from "./engine";
 import { t, type MessageKey } from "./i18n";
+import type { MyDefaultTemplate, MyDefaultTemplates } from "./defaultTemplatesWire.generated";
 import { refusalOf } from "./refusals";
-
-type Mine = { fileId: string; name: string; version: string; organizationName: string };
 
 /** How long after it was made a presentation is a new one. */
 const newFor = 2 * 60_000;
@@ -23,14 +22,14 @@ const newFor = 2 * 60_000;
 export function useDefaultTemplate({ control, presentation, createdTime, language }: {
   control: EngineControl | null; presentation: boolean; createdTime?: string; language: string;
 }): { open: (() => void) | null; panel: ReactNode } {
-  const [mine, setMine] = useState<Mine | null>(null);
+  const [mine, setMine] = useState<MyDefaultTemplate | null>(null);
   const [shown, setShown] = useState(false);
   const beside = presentation && control !== null;
   useEffect(() => {
     if (!beside) return;
     let live = true;
     void (async () => {
-      const { presentation: found } = await answer<{ presentation?: Mine }>(await fetchSignedIn("/drive/v3/defaultTemplates/mine"));
+      const { presentation: found } = await answer<MyDefaultTemplates>(await fetchSignedIn("/drive/v3/defaultTemplates/mine"));
       if (live && found) setMine(found);
       if (!found || Date.now() - Date.parse(createdTime ?? "") > newFor) return;
       const { slides } = (await control.execute("document.inspect")) as { slides: unknown[] };
@@ -60,7 +59,7 @@ async function picturesOf(bytes: Uint8Array): Promise<string[]> {
   return Promise.all(pictures.map(async ({ entry, type }) => URL.createObjectURL(new Blob([(await partOf(bytes, entry)) as BlobPart], { type }))));
 }
 
-function DefaultTemplate({ mine, control, language, onClose }: { mine: Mine; control: EngineControl; language: string; onClose: () => void }) {
+function DefaultTemplate({ mine, control, language, onClose }: { mine: MyDefaultTemplate; control: EngineControl; language: string; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("slides");
   const [pictures, setPictures] = useState<string[]>([]);
   const [told, setTold] = useState<MessageKey | null>("app.loading");

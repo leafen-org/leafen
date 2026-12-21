@@ -1,0 +1,244 @@
+/* The start screen's foot (StartBar.tsx): the server at its start, the
+   search's room in its middle, the links at its end. */
+.bar {
+  --start-bar-ink: #4f564f;
+  --start-bar-strong: #23281f;
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--start-search) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  box-sizing: border-box;
+  height: calc(46px + env(safe-area-inset-bottom, 0px));
+  padding-inline: 16px;
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  background: #f7f8f5;
+  color: var(--start-bar-ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+:global([data-theme="dark"]) .bar {
+  --start-bar-ink: #b5bcb6;
+  --start-bar-strong: #eef1ed;
+  background: #121714;
+}
+
+.server {
+  min-width: 0;
+}
+
+.name,
+.link,
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.name {
+  max-width: calc(100% + 8px);
+  gap: 7px;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+}
+
+.name[aria-busy="true"],
+.link:disabled {
+  opacity: 0.6;
+}
+
+.name:hover,
+.name[aria-expanded="true"],
+.more:hover,
+.more[aria-expanded="true"] {
+  background: var(--bg-hover);
+  color: var(--start-bar-strong);
+}
+
+.link:hover:not(:disabled) {
+  color: var(--start-bar-strong);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-green);
+}
+
+.dot[data-away] {
+  background: var(--text-disabled);
+}
+
+.serverName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The links stand at the line's end. One that doesn't fit stays drawn for its
+   width, out of sight and of the keys' way (startLinks.ts). */
+.links {
+  grid-column: 3;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  min-width: 0;
+}
+
+.link {
+  flex: none;
+  gap: 6px;
+  padding: 0;
+}
+
+.more {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+}
+
+.more > svg {
+  fill: currentColor;
+}
+
+.link[data-folded],
+.more[data-folded] {
+  position: absolute;
+  inset-inline-end: 0;
+  visibility: hidden;
+}
+
+.count {
+  opacity: 0.75;
+}
+
+.count[data-waits] {
+  color: var(--accent-blue);
+  font-weight: 600;
+  opacity: 1;
+}
+
+/* Something newer waits: the dot the server management page's Updates section shows. */
+.waits {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+.more > .waits {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 2px;
+}
+
+/* What went wrong, over the line and never on it. */
+.notes {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  inset-inline: 16px;
+  z-index: 2;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.note {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+  color: var(--text-default);
+  font-size: 13px;
+}
+
+.note[data-failed] {
+  color: var(--danger);
+}
+
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A phone's foot lies on the screen's own ground: the search's round field in
+   its middle (StartSearch.module.css) and "⋯" at its end. */
+@container (max-width: 519px) {
+  .bar,
+  :global([data-theme="dark"]) .bar {
+    position: absolute;
+    inset-block-end: env(safe-area-inset-bottom, 0px);
+    inset-inline: 0;
+    display: block;
+    height: 60px;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .server {
+    display: none;
+  }
+
+  .links {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 12px;
+    width: 44px;
+    pointer-events: auto;
+  }
+
+  .more {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--start-field);
+    box-shadow: inset 0 0 0 1px var(--button-outline);
+    color: var(--start-bar-strong);
+  }
+
+  .more > .waits {
+    inset-block-start: 10px;
+    inset-inline-end: 9px;
+  }
+
+  .notes {
+    inset-inline: 12px;
+  }
+}
+
+/* The cards along the window's foot (shared-web earlyAccess.css) and the
+   notices there (SyncStatusBadge, ToastStack) stand over the line. */
+:global(:root[data-start-foot]) {
+  --foot-bar-room: 46px;
+  --leafen-early-access-offset: 46px;
+}
+
+@media (max-width: 519px) {
+  :global(:root[data-start-foot]) {
+    --foot-bar-room: 60px;
+    --leafen-early-access-offset: 60px;
+  }
+}

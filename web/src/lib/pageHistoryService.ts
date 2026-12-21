@@ -339,17 +339,18 @@ export function createPageHistoryService(sessionOf: Session | (() => Session), p
     return promise;
   }
 
-  // A version's first blocks read apart from the preview, each reader
-  // keeping its own one request: the entry a preview is compared with, and
-  // the current version whose databases a restore keeps.
+  // A version's blocks read apart from the preview, its first or on from a
+  // cursor, each reader keeping its own one request: the entry a preview is
+  // compared with, and the current version whose databases a restore keeps.
   function apartReader() {
     let held: AbortController | null = null;
-    const read = (versionId: string) => {
+    const read = (versionId: string, cursor?: string) => {
       const ownerGeneration = sessionGeneration;
       held?.abort();
       const controller = new AbortController();
       held = controller;
       const query = new URLSearchParams({ limit: String(pageHistoryBounds.blockPageSize) });
+      if (cursor) query.set("cursor", cursor);
       return request<PageHistorySnapshotResponse>(
         `${pageHistoryPath(pageHistoryOperations.snapshot.path, pageId, versionId)}?${query}`,
         { method: pageHistoryOperations.snapshot.method, signal: controller.signal },
@@ -449,7 +450,7 @@ export function createPageHistoryService(sessionOf: Session | (() => Session), p
   return Object.freeze({
     listPageHistoryVersions: list,
     readPageHistorySnapshot: snapshot,
-    /** A version's first blocks, to compare a preview with; it leaves the preview's read alone. */
+    /** A version's first blocks, or those after a cursor, to compare a preview with; it leaves the preview's read alone. */
     readComparedSnapshot: compared.read,
     /** The current version's first blocks, whose databases a restore keeps as they are; it leaves the other reads alone. */
     readCurrentSnapshot: current.read,

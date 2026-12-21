@@ -1,9 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { AppEvent, AppJobs, AppRun } from "@/appPlatformWire.generated";
-import { formatFileSize } from "@/components/database/files";
 import { countText } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -12,6 +10,7 @@ import { appText, listAppApprovals, listAppJobs, listAppRuns, setAppSchedule } f
 import { AppRunLog } from "./AppRunLog";
 import { AppScheduleRow } from "./AppScheduleRow";
 import { appEventLabel } from "./appPermissionWords";
+import { runDuration, runFailure } from "./appRunWords";
 import styles from "./AdministratorApps.module.css";
 import { displayDateTime } from "@/lib/displayDate";
 import { ReadFailed } from "../ReadFailed";
@@ -24,44 +23,6 @@ import { ReadFailed } from "../ReadFailed";
  * the approvals go on to the oldest with "더 보기"; a run that wrote to its
  * log opens its lines under it (AppRunLog).
  */
-
-// What Leafen itself records of a failed run reads in the person's language;
-// anything else is the app's or the runtime's own words, kept as they came.
-/** How long a run took, in the seconds people read past the first one. */
-function runDuration(ms: number, t: TFunction) {
-  return ms < 1000 ? t("apps.jobs.duration", { ms }) : t("apps.jobs.durationSeconds", { seconds: (ms / 1000).toFixed(1) });
-}
-
-// A failed run's record keeps a code (appRunFailure on the server); a
-// refusal keeps the app's own reason. Records kept before the codes hold the
-// worker's words, put the same way where known. No worker's text shows.
-function runFailure(error: string, t: TFunction) {
-  const at = error.indexOf(":");
-  const code = at < 0 ? error : error.slice(0, at);
-  const detail = at < 0 ? "" : error.slice(at + 1);
-  const limit = (text: string) => {
-    const seconds = /^(\d+)s$/u.exec(text);
-    return t("apps.jobs.failure.pastLimit", { limit: seconds ? t("apps.jobs.durationSeconds", { seconds: seconds[1] }) : text });
-  };
-  switch (code) {
-    case "refused": return detail;
-    case "past_limit": return limit(detail);
-    case "busy": return t("apps.jobs.failure.busy");
-    case "server_restarted": return t("apps.jobs.failure.serverRestarted");
-    case "output_too_large": return t("apps.jobs.failure.outputTooLarge", { count: Number(detail), bytes: detail });
-    case "worker_stopped": return t("apps.jobs.failure.workerStopped");
-    case "module_too_large": return t("apps.jobs.failure.moduleTooLarge", { limit: formatFileSize(Number(detail)) });
-    case "module_not_loaded": return t("apps.jobs.failure.moduleNotLoaded");
-  }
-  const past = /^the call ran past (.+)$/u.exec(error);
-  if (past) return limit(past[1]);
-  if (error === "the app's workers are busy") return t("apps.jobs.failure.busy");
-  if (error === "the server restarted") return t("apps.jobs.failure.serverRestarted");
-  const output = /^the output is larger than (\d+) bytes$/u.exec(error);
-  if (output) return t("apps.jobs.failure.outputTooLarge", { count: Number(output[1]), bytes: output[1] });
-  if (error.startsWith("the worker stopped")) return t("apps.jobs.failure.workerStopped");
-  return t("apps.jobs.failure.other");
-}
 
 /**
  * A word a data trigger waits on — a property, an option — as the app's data
@@ -109,7 +70,7 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
     let live = true;
     listAppJobs(session, installId).then(
       (listed) => { if (live) setJobs(listed); },
-      (failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed"))); },
+      (failure) => { if (live) setReadFailed(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" }))); },
     );
     return () => { live = false; };
   }, [readTurn, installId, session, t]);
@@ -122,7 +83,7 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
     try {
       setJobs(await setAppSchedule(session, installId, schedule, change));
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -143,7 +104,7 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
         });
       }
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.readFailed")));
+      setError(settingsErrorMessage(failure, t("apps.readFailed", { context: "plugin" })));
     } finally {
       setBusy(false);
     }
@@ -218,7 +179,7 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
                     <span>{[when(run.created), trigger(run.trigger), runName(run),
                       t(`apps.jobs.status.${run.status}`, { defaultValue: run.status }),
                       runDuration(run.durationMs, t)].join(" · ")}</span>
-                    {run.error && run.status !== "halted" ? <span className={styles.runError}>{runFailure(run.error, t)}</span> : null}
+                    {run.error && run.status !== "halted" ? <span className={styles.runError}>{runFailure(run.error, t, "plugin")}</span> : null}
                     {run.hasLog ? <AppRunLog session={session} installId={installId} runId={run.id} /> : null}
                   </li>
                 ))}

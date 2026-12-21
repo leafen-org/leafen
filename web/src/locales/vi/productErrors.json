@@ -672,6 +672,8 @@
     "currentPasswordNext": "Nếu bạn quên mật khẩu, hãy đăng xuất và đặt lại từ trang đăng nhập.",
     "code": "Mã không đúng hoặc đã được sử dụng.",
     "codeNext": "Nhập mã mà ứng dụng xác thực của bạn đang hiển thị.",
+    "twoStepUnreadable": "Máy chủ này không thể kiểm tra mã xác minh 2 bước ngay bây giờ: khóa cài đặt của máy chủ bị thiếu hoặc không phải khóa đã lưu các mã này.",
+    "twoStepUnreadableNext": "Đăng nhập bằng mã khôi phục, hoặc báo cho quản trị viên máy chủ — chạy leafen lost-settings-key trên máy chủ sẽ cho biết cần làm gì.",
     "recoveryCode": "Mã khôi phục không đúng hoặc đã được sử dụng.",
     "recoveryCodeNext": "Nhập mã khôi phục mà bạn chưa sử dụng.",
     "accountDeactivated": "Tài khoản này đã bị quản trị viên máy chủ vô hiệu hóa.",
@@ -966,6 +968,8 @@
     "useAnotherOptionName": "Hãy dùng tên khác hoặc chọn tùy chọn đã có sẵn.",
     "optionsInUseLeftOut": "Thay đổi này bỏ qua các tùy chọn mà các trang đang sử dụng.",
     "keepOptionsOrDeleteOneByOne": "Hãy giữ các tùy chọn đó hoặc xóa từng tùy chọn một trong menu của tùy chọn đó.",
-    "optionsRefusedUntilKeptOrDeleted": "Nếu thử lại y nguyên, yêu cầu vẫn bị từ chối vì cùng một lý do."
+    "optionsRefusedUntilKeptOrDeleted": "Nếu thử lại y nguyên, yêu cầu vẫn bị từ chối vì cùng một lý do.",
+    "providerEmailUnverified": "Nhà cung cấp đăng nhập không cho biết địa chỉ email này đã được xác minh.",
+    "providerEmailUnverifiedNext": "Hãy yêu cầu quản trị viên bảo nhà cung cấp gửi địa chỉ này ở trạng thái đã xác minh, hoặc thêm bạn qua danh bạ công ty."
   }
 }

@@ -17,13 +17,12 @@ import (
 // the server management page for a person with no workspace. It carries what
 // a service tells the person's screens that hear of it, that something of
 // theirs there changed (person_open_tell.go); the server pings it to keep it
-// through proxies, and closes it once its sign-in ends, or at once where it
-// ended before (socket_sign_in.go). Like the
+// through proxies, and closes it as its sign-in ends (sign_ins_ended_tell.go),
+// or at once where it ended before (socket_sign_in.go). Like the
 // other sockets it carries its token in a subprotocol (socket_sign_in.go),
 // opens only from the app's own pages, and counts toward the person's live
-// sockets (collaborationSocketsPerPerson).
-
-const personOpenSocketPath = "/account/open-socket"
+// sockets (collaborationSocketsPerPerson). Its address and what it carries
+// are its contract's (contracts/open-screen-wire.json).
 
 // personOpenSocketBeat is how often the socket is pinged and its sign-in
 // read again: well inside a proxy's idle minute, and how long a sign-in that
@@ -65,7 +64,7 @@ func servePersonOpenSocket(event *core.RequestEvent) error {
 	screen := openScreenOf(signIn.user.Id)
 	defer screen.leave()
 	// The screen says only which services' changes it hears of; reading hears it close too.
-	conn.SetReadLimit(512)
+	conn.SetReadLimit(openScreenSaidBytes)
 	go func() {
 		// A defect in reading ends this socket alone (panic_guard.go).
 		defer cancel()
@@ -91,6 +90,7 @@ func servePersonOpenSocket(event *core.RequestEvent) error {
 				return nil
 			}
 			continue
+		case <-screen.asked:
 		case <-beat.C:
 		}
 		if rooms.socketSignInEnded(signIn) {

@@ -3,7 +3,7 @@
 // beside them those its limit keeps out, to let one in again. Someone invited
 // at an address whom no mail reached has their invitation's link on their
 // row, to hand on (serverReach.tsx).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
 import { api, type DriveFile, type DriveUser, type Permission } from "../api";
 import { eachItem, told } from "../files/each";
@@ -29,6 +29,8 @@ export function PeopleAccess({ files, holders, keptOut, changes, onChanges, onAs
   const [tab, setTab] = useState<"in" | "out">("in");
   const single = files.length === 1 ? files[0] : null;
   const mail = useInvitationMail();
+  // Each row's pencil by whose row it is: the role menu opens its calendar from there.
+  const pencils = useRef(new Map<string, HTMLButtonElement>());
   const inDrive = files.every((file) => file.driveId);
   const others = (holders ?? []).filter((holder) => [...holder.perms.values()].every((perm) => perm.role !== "owner"));
   const change = (key: string, next: Change | null, from: { role?: string; expires?: string } = {}) => {
@@ -52,32 +54,41 @@ export function PeopleAccess({ files, holders, keptOut, changes, onChanges, onAs
     const role = waiting?.role ?? held;
     const mine = perm.id === me.permissionId;
     const owner = perms.some((each) => each.role === "owner");
-    const expires = waiting?.expires ?? (single ? perm.expirationTime : undefined) ?? "";
+    // Taken off and not yet saved, as the original's: no role is theirs, and the end of their access is gone with it, so giving a role back gives none.
+    const gone = waiting?.gone === true;
+    // Over several items, the end they have on every one of them.
+    const ends = files.every((file) => holder.perms.get(file.id)?.expirationTime === perm.expirationTime) ? perm.expirationTime : undefined;
+    const expires = gone ? "" : (waiting?.expires ?? ends ?? "");
     const least = Math.max(...perms.map(leastRole));
-    const before = { role: held ?? undefined, expires: single ? (perm.expirationTime ?? "") : "" };
-    // As the original's: a folder's end only for a viewer; on an item, one whose role comes from above is given the next role up with it.
+    const before = { role: held ?? undefined, expires: ends ?? "" };
+    // As the original's: a folder's end only for a viewer, whom adding one makes of an editor; on an item, one whose role comes from above is given the next role up with it.
     const above = !perms.some(isOwn);
     const upTo = roles.find((name) => roleRank(name) > least);
-    const mayExpire = Boolean(single) && (isFolder(single!) ? !above && role === "reader" : !above || upTo !== undefined);
-    const expiryHint = single && isFolder(single) ? t("share.expiryViewers") : above ? t("share.expiryHigher") : undefined;
+    const folders = files.some(isFolder);
+    const expiryHint = folders ? t("share.expiryViewers") : above ? t("share.expiryHigher") : undefined;
+    // On a folder an end goes with the viewer's role alone, as the original's: given another role, or a role back once taken off, they have none.
+    const without = (name: string) => (gone || (folders && name !== "reader") ? { expires: single || ends ? "" : undefined } : {});
     const picks: Pick[] = [
-      ...(role === null ? ([{ label: t("share.mixedRoles"), choice: true, checked: true, disabled: true }] as Pick[]) : []),
+      ...(role === null && !gone ? ([{ label: t("share.mixedRoles"), choice: true, checked: true, disabled: true }] as Pick[]) : []),
       ...roles.map((name): Pick => ({
-        label: roleName(name, inDrive), hint: name === "writer" && files.some(isFolder) ? t("share.role.writerFolder") : undefined, choice: true, checked: role === name,
-        disabled: roleRank(name) < least, onPick: () => change(holder.key, { ...waiting, gone: undefined, role: name }, before),
+        label: roleName(name, inDrive), hint: name === "writer" && files.some(isFolder) ? t("share.role.writerFolder") : undefined, choice: true, checked: !gone && role === name,
+        disabled: roleRank(name) < least, onPick: () => change(holder.key, { ...waiting, gone: undefined, role: name, ...without(name) }, before),
       })),
       "separator",
     ];
     // One whose access from above is already the highest has none here to end, nor one on a folder in it, as the original leaves the line out.
-    if (single && !expires && (!above || (!isFolder(single) && upTo !== undefined))) {
+    if (!expires && (single ? !above || (!isFolder(single) && upTo !== undefined) : perms.every(isOwn))) {
       picks.push({
-        label: t("share.addExpiration"), hint: expiryHint, disabled: !mayExpire,
-        onPick: () => change(holder.key, { ...waiting, gone: undefined, ...(above && upTo ? { role: upTo } : {}), expires: inThirtyDays() }, before),
+        label: t("share.addExpiration"), hint: expiryHint,
+        onPick: () => change(holder.key, { ...waiting, gone: undefined, ...(folders ? { role: "reader" } : above && upTo ? { role: upTo } : {}), expires: inThirtyDays() }, before),
       });
     }
+    // Where access already ends, the line is to change when, as the original's: the calendar the row's pencil opens.
+    if (expires) picks.push({ label: t("share.editExpiration"), hint: folders ? expiryHint : undefined, onPick: () => pencils.current.get(holder.key)?.click() });
     if (files.every((file) => file.ownedByMe && holder.perms.has(file.id)) && perm.type === "user" && !perm.pendingInvite) {
       picks.push({
-        label: t("share.transfer"),
+        // Not while a change of theirs waits to be saved.
+        label: t("share.transfer"), disabled: waiting !== undefined,
         onPick: () => onAsk?.({ title: t("share.transferTitle"), body: t("share.transferBody"), yes: t("share.yes"), run: async () => {
           const { done, failed } = await eachItem(files, (file) => api.changePermission(file.id, perm.id, { role: "owner" }, { transferOwnership: true, leafenLeaveShortcut: true }));
           if (!done.length) throw failed[0].error;
@@ -93,7 +104,8 @@ export function PeopleAccess({ files, holders, keptOut, changes, onChanges, onAs
     }
     // Access that comes from a folder above ends from one item at a time, as the original's, which asks with the folder named.
     picks.push({
-      label: t("share.remove"), disabled: !perms.some(isOwn) && (!single || perms.some((one) => one.leafenOwnsFolder)),
+      // A folder the person doesn't see isn't named, nor theirs to end it on.
+      label: t("share.remove"), disabled: !perms.some(isOwn) && (!single || !fromAbove(perm) || perms.some((one) => one.leafenOwnsFolder)),
       onPick: () => {
         if (perms.some(isOwn)) return change(holder.key, { gone: true });
         const folder = fromAbove(perm);
@@ -108,26 +120,27 @@ export function PeopleAccess({ files, holders, keptOut, changes, onChanges, onAs
       },
     });
     return (
-      <div key={holder.key} className={`share-row${waiting?.gone ? " gone" : ""}`}>
+      <div key={holder.key} className={`share-row${gone ? " gone" : ""}`}>
         <Face name={holder.name} group={holder.type === "group"} unknown={perm.pendingInvite} />
         <span className="share-names">
           <span className="share-name">{mine ? t("share.you", { name: holder.name }) : holder.name}</span>
           {perm.pendingInvite && single && !shown && mail && mail !== "sent" ? <UnmailedInvitation itemId={single.id} permissionId={perm.id} mail={mail} /> : (
             <span className="share-under">{perm.pendingInvite ? t("share.waitsFor", { address: holder.under }) : holder.under}</span>
           )}
-          {expires && !waiting?.gone && !shown && (
+          {expires && !shown && (
             <span className="share-expires">
               {t("share.expires", { date: writtenEnd(expires) })}
-              <ExpiryButton value={expires} onPick={(when) => change(holder.key, { ...waiting, expires: when }, before)} />
+              <ExpiryButton
+                value={expires} onPick={(when) => change(holder.key, { ...waiting, expires: when }, before)}
+                held={(button) => void (button ? pencils.current.set(holder.key, button) : pencils.current.delete(holder.key))}
+              />
             </span>
           )}
         </span>
         {owner || shown ? (
           <span className="share-owner">{owner ? t("share.owner") : roleName(held ?? "reader", inDrive)}</span>
-        ) : waiting?.gone ? (
-          <PickButton label={t("share.removed")} picks={[{ label: t("share.putBack"), onPick: () => change(holder.key, null) }]} name={t("share.roleOf", { name: holder.name })} />
         ) : (
-          <PickButton label={role === null ? t("share.mixedRoles") : roleName(role, inDrive)} picks={picks} name={t("share.roleOf", { name: holder.name })} />
+          <PickButton label={gone ? t("share.removed") : role === null ? t("share.mixedRoles") : roleName(role, inDrive)} picks={picks} name={t("share.roleOf", { name: holder.name })} />
         )}
       </div>
     );

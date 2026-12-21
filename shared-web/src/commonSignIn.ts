@@ -42,7 +42,8 @@
  *   there.
  */
 
-import { serverPath } from "./serverOrigin";
+import { loadSession } from "./authSessionStore";
+import { serverChosenForPage, serverPath } from "./serverOrigin";
 
 /** The sign-in screen's own address. */
 export const SIGN_IN_PATH = "/login";
@@ -58,6 +59,12 @@ export const ACCOUNT_PAGE_PATH = "/account";
 
 /** The query name the sign-in side's addresses carry the place to come back to by. */
 export const NEXT_PARAM = "next";
+
+/** The query name the sign-out's address carries the place to go back to by where the account is kept after all: the tab of the app's window it was asked in (desktop/window_tab_signs_out.go). */
+export const STAYS_PARAM = "stays";
+
+/** The query name it carries that tab itself by, as the same place may be open in two. */
+export const STAYS_TAB_PARAM = "tab";
 
 const trimmed = (pathname: string) => pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
@@ -90,14 +97,32 @@ export function signInAddress(place?: string): string {
   return withNext(SIGN_IN_PATH, place);
 }
 
+// The sign-in this page left for the sign-in screen with, "" for nobody's.
+let leftAs: string | null = null;
+if (typeof window !== "undefined") window.addEventListener("pageshow", ({ persisted }) => { if (persisted) leftAs = null; });
+
+/**
+ * Whether the page has gone to sign in anew, its sign-in ended, and nobody has
+ * since: nothing it holds goes to the server any more, so what this device
+ * keeps of it needs no question before it goes.
+ */
+export function signInEnded(): boolean {
+  const now = loadSession()?.token ?? "";
+  return leftAs !== null && (now === "" || now === leftAs);
+}
+
 /**
  * Takes an app's page to the sign-in screen, which comes back to the place the
  * page shows, in place of the page: nobody is signed in here, or the server no
  * longer takes the sign-in, or not before its first steps
  * (signInAnewOnceEnded), so Back goes to what was before it rather than to
- * the page that would only leave again.
+ * the page that would only leave again. However many requests are refused for
+ * one sign-in, the page goes once: it may ask first, over what only it holds,
+ * and a person who stays isn't asked again till they press for it (`pressed`).
  */
-export function leaveForSignIn(): void {
+export function leaveForSignIn(pressed = false): void {
+  if (!pressed && signInEnded()) return;
+  leftAs = loadSession()?.token ?? "";
   const { pathname, search, hash } = window.location;
   window.location.replace(serverPath(signInAddress(`${pathname}${search}${hash}`)));
 }
@@ -126,16 +151,29 @@ export function signOutAddress(place?: string): string {
  * sent yet, an account with no way back in — and then the sign-in that comes
  * back to `place`. Called from the press alone, never as a screen opens or
  * for a link's address; an app holding something unsent of its own asks about
- * that before it.
+ * that before it. The Leafen app's own page, which works with a server it
+ * isn't served by, signs out at its own address: its account is the one it
+ * keeps itself, and the server's address would take the press out of the
+ * page — in a window of tabs, into a tab of its own that knew nothing of it.
  */
 export function openSignOut(place?: string): void {
+  const address = signOutAddress(place);
+  window.location.assign(signOutPressedHere(serverChosenForPage() ? address : serverPath(address)));
+}
+
+/**
+ * The sign-out's address as a press of "Log out" in this tab opens it, its
+ * word kept here: openSignOut's, or, in the Leafen app's window, that of a
+ * press the app saw in one of its tabs (desktop/window_tab_signs_out.go).
+ */
+export function signOutPressedHere(address: string): string {
   const word = Array.from(crypto.getRandomValues(new Uint8Array(18)), (byte) => byte.toString(16).padStart(2, "0")).join("");
   try {
     window.sessionStorage.setItem(PRESSED_KEY, word);
   } catch {
     // Without storage the address asks first.
   }
-  window.location.assign(`${serverPath(signOutAddress(place))}#${PRESSED_PARAM}=${word}`);
+  return `${address}#${PRESSED_PARAM}=${word}`;
 }
 
 /**

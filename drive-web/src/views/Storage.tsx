@@ -13,6 +13,7 @@ import { ChipBar } from "../files/SearchChips";
 import type { Search } from "../files/searchQuery";
 import { ListEnd, usePages } from "../files/pages";
 import { usePicking } from "../files/picking";
+import { fileEdits, keptFiles, ruleFor } from "../files/shown";
 import { formatSize } from "../format";
 import { t } from "../i18n";
 import { Icon } from "../icons";
@@ -32,9 +33,12 @@ export function Storage() {
   const area = useRef<HTMLDivElement>(null);
   const query = ["'me' in owners", "trashed = false", `mimeType != ${quoted(FOLDER)}`, ...chipTerms(chips)].join(" and ");
   const order = largest ? "quotaBytesUsed desc" : "quotaBytesUsed";
+  const key = `${query}\n${order}`;
+  // One put in the trash or given to another leaves it at once.
+  ruleFor(key, { belongs: (file) => (file.trashed || file.ownedByMe === false ? false : undefined) });
   const { items: files, more, all } = usePages(
     (token) => api.list(query, order, token).then((answer) => ({ items: answer.files, next: answer.nextPageToken })),
-    `${query}\n${order}`, tick, fail,
+    key, tick, fail, { keep: keptFiles, edits: fileEdits },
   );
   const { selected, setSelected, clear, picked, select, anchor, setAnchor, cursor, setCursor } = usePicking(files);
   const openMenu = (file: DriveFile, x: number, y: number) =>

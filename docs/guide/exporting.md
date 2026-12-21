@@ -160,8 +160,8 @@ organization or this page's teamspace.** Ask a workspace administrator.
 
 An agent or script reads every page and database through the API and MCP, as
 [Building on Leafen](../developers.md) shows; `leafen_fetch` and
-`notion-fetch` read a page's content, and `leafen_get_file` gives a file's
-download address. A workspace archive's format is in
+`notion-fetch` read a page's content, as `GET /pages/{pageId}/markdown` does
+for a script, and `leafen_get_file` gives a file's download address. A workspace archive's format is in
 [Leafen workspace bundles](../bundle.md).
 
 ## Differences from Notion

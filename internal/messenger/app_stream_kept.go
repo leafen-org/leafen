@@ -16,7 +16,11 @@ import (
 // streamKept is a message being written as it was written down, with the
 // pieces kept since: what a server started anew goes on from.
 func (w *web) streamKept(ctx context.Context, data *store.Store, channel store.Channel, message store.Stored) (*streamed, error) {
-	one := &streamed{channel: channel, thread: message.ThreadTS, kept: w.now(), size: utf8.RuneCountInString(message.Text)}
+	one := &streamed{channel: channel, thread: message.ThreadTS, kept: w.now(), size: utf8.RuneCountInString(message.Text), turn: &streamTurn{}}
+	var err error
+	if one.told, err = data.DLPRulesOn(ctx, channel.PK, message.TS); err != nil {
+		return nil, err
+	}
 	var blocks []map[string]any
 	_ = json.Unmarshal([]byte(message.Blocks), &blocks)
 	for _, block := range blocks {
@@ -104,6 +108,6 @@ func (w *web) closeStale(ctx context.Context) {
 			})
 			continue
 		}
-		_ = w.keepStreamed(ctx, me, one, message, text, string(drawn), streaming(message.Metadata, "completed"), true)
+		_ = w.keepStreamed(ctx, me, one, message, text, string(drawn), streaming(message.Metadata, "completed"), caught{}, true)
 	}
 }

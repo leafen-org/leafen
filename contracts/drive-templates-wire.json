@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-templates",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["TemplateChange", "TemplateCategoryName"], "methods": ["templates.list", "templates.submit", "templates.update", "templates.remove", "templateCategories.create", "templateCategories.rename", "templateCategories.delete"] }
+  ],
+  "screens": ["drive", "office"],
+  "methods": [
+    { "goName": "templatesList", "tsName": "list", "name": "templates.list", "http": { "method": "GET", "path": "/drive/v3/templates" }, "answer": "TemplateList" },
+    { "goName": "templatesSubmit", "tsName": "submit", "name": "templates.submit", "http": { "method": "POST", "path": "/drive/v3/templates" }, "request": "TemplateChange", "answer": "Template" },
+    { "goName": "templatesUpdate", "tsName": "update", "name": "templates.update", "http": { "method": "PATCH", "path": "/drive/v3/templates/{fileId}" }, "request": "TemplateChange", "answer": "Template" },
+    { "goName": "templatesRemove", "tsName": "remove", "name": "templates.remove", "http": { "method": "DELETE", "path": "/drive/v3/templates/{fileId}" } },
+    { "goName": "templateCategoriesCreate", "tsName": "createCategory", "name": "templateCategories.create", "http": { "method": "POST", "path": "/drive/v3/templateCategories" }, "request": "TemplateCategoryName", "answer": "TemplateCategory" },
+    { "goName": "templateCategoriesRename", "tsName": "renameCategory", "name": "templateCategories.rename", "http": { "method": "PATCH", "path": "/drive/v3/templateCategories/{categoryId}" }, "request": "TemplateCategoryName", "answer": "TemplateCategory" },
+    { "goName": "templateCategoriesDelete", "tsName": "deleteCategory", "name": "templateCategories.delete", "http": { "method": "DELETE", "path": "/drive/v3/templateCategories/{categoryId}" } }
+  ],
+  "records": [
+    {
+      "goName": "templateListWire",
+      "tsName": "TemplateList",
+      "about": "The organization's template gallery, Leafen's resource beside Google's\n(Google's editors have it, its API doesn't): what the person's unit lets\nthem do with it, its categories and its templates of the types asked\nfor — an administrator's and the submitter's own with those waiting or\nturned down. None is there for a guest.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#templateList\"" },
+        { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Submission", "jsonName": "submission", "goType": "string", "tsType": "\"OPEN\" | \"MODERATED\" | \"RESTRICTED\"", "about": "Who may submit: anyone, anyone with an administrator looking first, or\nadministrators alone." },
+        { "goName": "OrganizationName", "jsonName": "organizationName", "goType": "string", "tsType": "string" },
+        { "goName": "CanSubmit", "jsonName": "canSubmit", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanManage", "jsonName": "canManage", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Categories", "jsonName": "categories", "goType": "[]templateCategoryWire", "tsType": "TemplateCategory[]" },
+        { "goName": "Templates", "jsonName": "templates", "goType": "[]templateWire", "tsType": "Template[]" }
+      ]
+    },
+    {
+      "goName": "templateWire",
+      "tsName": "Template",
+      "about": "A file in the gallery, which people start new ones from by copying it.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#template\"" },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "File", "jsonName": "file", "goType": "*fileWire", "tsType": "FileResource" },
+        { "goName": "CategoryID", "jsonName": "categoryId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"PENDING\" | \"APPROVED\" | \"DECLINED\"" },
+        { "goName": "SubmittedTime", "jsonName": "submittedTime", "goType": "string", "tsType": "string" },
+        { "goName": "Submitter", "jsonName": "submitter", "goType": "templateSubmitterWire", "tsType": "TemplateSubmitter" },
+        { "goName": "Capabilities", "jsonName": "capabilities", "goType": "templateCapabilitiesWire", "tsType": "TemplateCapabilities" }
+      ]
+    },
+    {
+      "goName": "templateSubmitterWire",
+      "tsName": "TemplateSubmitter",
+      "about": "Who put a template in the gallery.",
+      "fields": [
+        { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string" },
+        { "goName": "Me", "jsonName": "me", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "templateCapabilitiesWire",
+      "tsName": "TemplateCapabilities",
+      "about": "What the person may do with a template: its submitter, one who may edit\nits file and an administrator may.",
+      "fields": [
+        { "goName": "CanChangeCategory", "jsonName": "canChangeCategory", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanRemove", "jsonName": "canRemove", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "templateCategoryWire",
+      "tsName": "TemplateCategory",
+      "about": "A category of the gallery, an administrator's to keep. One the\norganization began with is built in: a screen says it in its own\nlanguage, while it keeps the name it came with.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "BuiltIn", "jsonName": "builtIn", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "templateChangeWire",
+      "tsName": "TemplateChange",
+      "about": "A file put in the gallery — or, as asked, a copy of it kept in the\nperson's My Drive — and a template's category or, an administrator's\nto say, whether it is approved.",
+      "fields": [
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CategoryID", "jsonName": "categoryId", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Copy", "jsonName": "copy", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"APPROVED\" | \"DECLINED\"", "optional": true }
+      ]
+    },
+    {
+      "goName": "templateCategoryNameWire",
+      "tsName": "TemplateCategoryName",
+      "about": "A category's name, of up to 100 characters.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

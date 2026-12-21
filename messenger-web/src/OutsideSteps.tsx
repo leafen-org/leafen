@@ -8,6 +8,7 @@
 import { type ReactNode } from "react";
 
 import { Over } from "./Confirm";
+import { GuideLink } from "./guide";
 import { ShareWhy } from "./ShareWhy";
 import * as I from "./icons";
 import type { Words } from "./words";
@@ -83,6 +84,7 @@ export function OutsideSteps(props: {
           {props.why && <ShareWhy t={t} why={props.why} />}
         </div>
         <div className="m-modal-buttons m-steps-foot">
+          {step === 2 && <GuideLink to="what-people-of-another-organization-may-do" marked>{t("connectPermLearn")}</GuideLink>}
           <button type="button" className="m-plain" onClick={() => props.onStep(step === 1 ? 0 : step === 2 ? 1 : 2)}>{t("stepBack")}</button>
           <button type="button" className="m-green" disabled={props.going} onClick={next}>
             {step === 3 ? t(many ? "connectSendMany" : "connectSendOne") : t("next")}

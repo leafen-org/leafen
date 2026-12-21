@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Das Tastaturkürzel muss Option, Control oder Command enthalten",
   "shortcutModifierWindows": "Das Tastaturkürzel muss Control oder Alt enthalten",
   "shortcutTaken": "{{shortcut}} wird bereits verwendet.",
+  "shortcutRefusedLinux": "{{shortcut}} kann nicht verwendet werden: Eine andere App belegt es, oder dieser Desktop hat es Leafen nicht zugewiesen. Wähle ein anderes Tastaturkürzel oder öffne die Suche über das Leafen-Symbol im Tray.",
   "failed": "Die Einstellung konnte nicht geändert werden. Versuche es erneut.",
   "finishSkipped": "Übersprungene Installationsschritte abschließen",
   "finishSkippedSection": "Installieren",

@@ -6,14 +6,15 @@ import type { Session } from "@leafen/shared-web/authWire.generated";
 import { ask as askOffline, isAsked, readOffline, useOffline } from "@leafen/shared-web/offlineMarks";
 import { madeNew } from "@leafen/shared-web/madeNew";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { inAppWindow } from "@leafen/shared-web/appWindow";
+import { windowGoesItself } from "@leafen/shared-web/appWindow";
 import { AccessRequest } from "./AccessRequest";
 import { blankFile, newFrom, trash } from "./api";
 import { CompareDocuments } from "./CompareDocuments";
 import { CopyVersion } from "./CopyVersion";
 import { Details } from "./Details";
 import { DriveDialog, type DriveDialogKind } from "./DriveDialog";
-import { TRASH_GUIDE, trashedHere } from "./fileFate";
+import { trashedHere } from "./fileFate";
+import { TRASH_GUIDE } from "./trashGuide";
 import type { DrivePaneKind } from "./DrivePane";
 import { signaturesAllowed } from "./signing";
 import { t } from "./i18n";
@@ -33,7 +34,10 @@ import { OpenFile } from "./OpenFile";
 import { allVersions, nameVersion } from "./versions";
 import type { DriveFacts } from "./wopi";
 import { refusalOf, Said, saidOf } from "./refusals";
+import { downloadedAs } from "./download";
 
+/** The keys on a link as its window opens: React puts them only on a button or a field itself. */
+const atOnce = (link: HTMLAnchorElement | null) => link?.focus();
 type Over = DriveDialogKind | "details" | "copy" | "open" | "name" | "keys" | "trashed" | "compare" | "notices" | "rules" | "fonts" | "publish" | "access";
 
 export function useFilePage({
@@ -104,21 +108,29 @@ export function useFilePage({
         if (!home) return;
         const { blankExt, blankType, untitled } = kindInfo[home];
         const tab = openOwnPlaceLater();
-        if (inAppWindow()) startGoing();
+        if (windowGoesItself()) startGoing();
         newFrom(blankFile(blankExt), blankExt, blankType, t(untitled))
-          .then((made) => tab.to(madeNew(`${editorAddress(home, made.id)}${then ? `?then=${then}` : ""}`)), (error: unknown) => (tab.no(), stopGoing(), failed(error)));
+          .then((made) => tab.to(madeNew(`${editorAddress(home, made.id)}${then ? `?then=${then}` : ""}`, made.version)), (error: unknown) => (tab.no(), stopGoing(), failed(error)));
       },
       gallery: () => home && openOwnPlace(`${homeAddress(home)}?ftv=1`),
       open: () => setOver("open"),
       copy: () => setOver("copy"),
       copySlides: home === "presentation" ? (make) => setSlidesMade(() => make) : null,
       share: () => setOver("share"),
-      download: () => {
+      download: (as) => {
         void (async () => {
           if (!(await settle())) throw new Said(t("versions.unsaved"));
           const response = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`);
           if (!response.ok) throw await refusalOf(response);
-          download(new Uint8Array(await response.arrayBuffer()), name);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (as !== "ods") return download(bytes, name);
+          // Made here, of the file the drive has, as the workbook as it is would be kept (ods/odsOf.ts).
+          const [{ odsOf }, { leftSaid }] = await Promise.all([import("./ods/odsOf"), import("./ods/odsSaid")]);
+          const made = await odsOf(bytes);
+          if (!made) throw new Said(t("ods.notMade"));
+          download(made.bytes, downloadedAs(name, "ods"));
+          const left = leftSaid(made.left);
+          if (left) setTold(left);
         })().catch(failed);
       },
       rename: may?.canRename ? onRename : null,
@@ -185,24 +197,20 @@ export function useFilePage({
             roles={facts?.capabilities?.canComment ? ["writer"] : ["commenter", "writer"]} onClose={close} onSent={(message) => (close(), setTold(message))} />
         )}
         {over === "fonts" && <FontsWindow onClose={close} />}
-        {over === "publish" && <PublishWindow fileId={fileId} onClose={close} />}
+        {over === "publish" && <PublishWindow fileId={fileId} name={name} mimeType={facts?.mimeType} kind={home} onClose={close} />}
         {over === "notices" && <NotificationSettings fileId={fileId} edits={home === "document" || home === "hwp"} onClose={close}
           onFailed={(said) => setTold(t("home.failed", { message: said }))} />}
         {over === "rules" && <EditRules fileId={fileId} email={session.user.email ?? ""} onClose={close} onFailed={(said) => setTold(t("home.failed", { message: said }))} />}
         {over === "compare" && <CompareDocuments fileId={fileId} name={name} person={session.user.id} author={session.user.name} language={language} settle={settle} onClose={close} />}
         {over === "name" && (
-          <AskWindow onClose={close} ask={{
-            title: "menu.nameVersion", fields: [{ name: "name", label: "versions.name", longest: 200 }], press: "ask.done",
+          <AskWindow onClose={close} onFailed={(error) => setTold(t("home.failed", { message: saidOf(error) }))} ask={{
+            title: "menu.nameVersion", fields: [{ name: "name", label: "versions.nameSaid", value: t("versions.untitled"), chosen: true, longest: 200 }], press: "versions.nameSave",
             then: async ({ name: given }) => {
-              try {
-                if (!(await settle())) throw new Said(t("versions.unsaved"));
-                const newest = (await allVersions(fileId)).at(-1);
-                if (!newest) return;
-                await nameVersion(fileId, newest.id, given);
-                setTold(t("menu.versionNamed", { name: given }));
-              } catch (error) {
-                setTold(t("home.failed", { message: saidOf(error) }));
-              }
+              if (!(await settle())) throw new Said(t("versions.unsaved"));
+              const newest = (await allVersions(fileId)).at(-1);
+              if (!newest) return;
+              await nameVersion(fileId, newest.id, given);
+              setTold(t("menu.versionNamed", { name: given }));
             },
           }} />
         )}
@@ -211,10 +219,13 @@ export function useFilePage({
             <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="trashed-title">
               <h2 id="trashed-title">{t("menu.trashedTitle")}</h2>
               {/* As the original's: when it goes for good, what sharing it means meanwhile, and how to have it back. */}
-              <p>{t("menu.trashed", { name })} {t("fate.takeOutToOpen")} <a href={TRASH_GUIDE} target="_blank" rel="noreferrer noopener">{t("fate.learnMore")}</a></p>
+              <div className="fate-words">
+                <p>{t("fate.inTrashSaid", { name })}</p>
+                <p>{t("fate.takeOutToOpen")} <a href={TRASH_GUIDE} target="_blank" rel="noreferrer noopener">{t("fate.learnMore")}</a></p>
+              </div>
               <div className="dialog-buttons">
-                <button className="pill" onClick={() => void trash(fileId, false).then(() => window.location.reload())}>{t("menu.takeOut")}</button>
-                {home && <a className="pill primary" href={homeAddress(home)}>{t("menu.toKindHome", { kind: t(kindInfo[home].title) })}</a>}
+                <button className="pill text" onClick={() => void trash(fileId, false).then(() => window.location.reload())}>{t("menu.takeOut")}</button>
+                {home && <a className="pill primary" ref={atOnce} href={homeAddress(home)}>{t("menu.toKindHome", { kind: t(kindInfo[home].title) })}</a>}
               </div>
             </div>
           </div>

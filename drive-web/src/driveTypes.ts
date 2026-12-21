@@ -1,12 +1,16 @@
 // The shapes the drive's API answers in, as the screens read them: Google
 // Drive API v3's resources and Leafen's beside them, with the fields asked
 // of a file and of a shared drive. A file, a person, a permission, a request
-// for access and a shared drive are the drive's contracts'
-// (contracts/drive-*-wire.json): the screens read the fields they ask for of
-// them.
-import type { Drive, DriveRestrictions } from "./drivesWire.generated";
-import type { DownloadRestriction, DriveUser as UserRecord, FileResource } from "./filesWire.generated";
+// for access, a shared drive, what the drive tells of the person and of
+// itself (about), the person's settings and what asks their attention
+// (inbox) are the drive's contracts' (contracts/drive-*-wire.json): the
+// screens read the fields they ask for of them.
+import type { About as AboutRecord } from "./aboutWire.generated";
+import type { Drive } from "./drivesWire.generated";
+import type { DriveUser as UserRecord, FileResource } from "./filesWire.generated";
+import type { Group as GroupRecord, Person as PersonRecord, PersonList as PersonListRecord } from "./peopleWire.generated";
 import type { Permission as PermissionRecord } from "./permissionsWire.generated";
+import type { Revision as RevisionRecord } from "./revisionsWire.generated";
 
 export type { AccessProposal } from "./accessProposalsWire.generated";
 export type { DriveCapabilities, DriveRestrictions } from "./drivesWire.generated";
@@ -33,22 +37,12 @@ export const FILE_FIELDS =
   "trashingUser(displayName,me),contentRestrictions(readOnly,reason,ownerRestricted),headRevisionId," +
   "downloadRestrictions,leafenSearchedText,leafenFromOutside,spamByMeTime,hasThumbnail,thumbnailLink,imageMediaMetadata,labelInfo,leafenPagesWanted,leafenSignature";
 
-export type Revision = {
-  id: string;
-  /** The name a person gave the version in its editor's version history. */
-  name?: string;
-  mimeType: string;
-  modifiedTime: string;
-  keepForever: boolean;
-  size: string;
-  originalFilename?: string;
-  lastModifyingUser?: DriveUser;
-};
+/** A file's version, with the fields the versions window asks for of it. */
+export type Revision = Pick<RevisionRecord, "id" | "mimeType" | "modifiedTime" | "keepForever" | "size"> & Partial<RevisionRecord>;
 
-/** An action in an item's history, as Google's Drive Activity API answers it. */
-/** An item as the history names it, with the folder it was in (Leafen's). */
-export type ActivityItem = { name: string; title: string; mimeType: string; leafenParent?: ActivityItem };
-
+/** An action in an item's history, and an item as it names it, as Google's Drive Activity API answers them. */
+export type { DriveActivity as Activity, ActivityItem } from "./activityWire.generated";
+/** A permission an action's detail names (permissionChange's addedPermissions and removedPermissions), as the Activity API's. */
 export type ActivityPermission = {
   role: string;
   anyone?: object;
@@ -56,29 +50,11 @@ export type ActivityPermission = {
   user?: { displayName?: string; emailAddress?: string };
 };
 
-export type Activity = {
-  primaryActionDetail: Record<string, Record<string, unknown>>;
-  actors: { user?: { knownUser?: { personName: string; isCurrentUser?: boolean; displayName?: string } } }[];
-  targets: { driveItem?: ActivityItem; fileComment?: { parent: ActivityItem } }[];
-  timestamp: string;
-};
 
-export type Approval = {
-  approvalId: string;
-  targetFileId: string;
-  status: "IN_PROGRESS" | "APPROVED" | "CANCELLED" | "DECLINED";
-  createTime: string;
-  completeTime?: string;
-  dueTime?: string;
-  initiator: DriveUser;
-  reviewerResponses: { reviewer: DriveUser; response: "NO_RESPONSE" | "APPROVED" | "DECLINED" }[];
-  fileContentChangeBehavior: string;
-  /** What was said and done: whom a step asked, and the due time it put on or took off. */
-  log: { time: string; kind: string; message: string; user: DriveUser; reviewers?: DriveUser[]; dueTime?: string }[];
-};
+export type { Approval, ApprovalList, ApprovalStart } from "./approvalsWire.generated";
 
 /** What a change of a shared drive's restrictions sends: those it changes, its download restriction's too. */
-export type RestrictionsChange = Partial<Omit<DriveRestrictions, "downloadRestriction">> & { downloadRestriction?: Partial<DownloadRestriction> };
+export type { DriveRestrictionsChange as RestrictionsChange } from "./drivesWire.generated";
 
 /** A shared drive, with the fields a screen asks for of it (DRIVE_FIELDS, its details' more). */
 export type SharedDrive = Pick<Drive, "id" | "name" | "createdTime" | "hidden" | "restrictions" | "capabilities"> & Partial<Drive>;
@@ -86,74 +62,26 @@ export type SharedDrive = Pick<Drive, "id" | "name" | "createdTime" | "hidden" |
 export const DRIVE_FIELDS = "id,name,themeId,colorRgb,backgroundImageLink,createdTime,hidden,restrictions,capabilities,memberCount";
 export const THEMES = ["sky", "meadow", "dune", "rose", "slate", "violet", "teal", "sunset"] as const;
 
-export type Settings = {
-  startPage: "home" | "my-drive";
-  appearance: "light" | "dark" | "system";
-  density: "comfortable" | "cozy" | "compact";
-  openPdfs: "new-tab" | "preview";
-  showWorkspaces: boolean;
-  hoverCards: boolean;
-  sounds: boolean;
-  sharingSuggestions: boolean;
-  foldersFirst: boolean;
-  notifyBrowser: boolean;
-  notifyEmail: boolean;
-  notifyDigest: boolean;
-  /** What the organization lets the person do (the admin console's settings): the screens offer nothing else. */
-  organization: {
-    name: string; createFiles: boolean; createDocuments: boolean; sharingSuggestions: boolean; highlightExternalFiles: boolean; offline: boolean; restoreVersions: boolean; viewHistory: boolean;
-  };
-  /** Whether making Hangul files is offered: null until decided (on once the screens are in Korean). */
-  hangulFiles: boolean | null;
-  /** Whether the person's views show in files' activity dashboards. */
-  viewHistory: boolean;
-  /** The installed apps the person uses by default, by ID (files/apps.ts). */
-  defaultApps: string[];
-};
+export type { Settings, SettingsChange } from "./settingsWire.generated";
 
-/** What asks the person's attention on the Activity page: Leafen's inbox resource. */
-export type InboxItem = {
-  id: string;
-  kind: "share" | "accessRequest" | "accessDenied" | "approvalRequest" | "approvalResult" | "comment" | "letter" | "templateRequest" | "templateResult" | "signatureRequest" | "signatureResult";
-  /** What a letter is about, in its writer's words. */
-  subject?: string;
-  /** The request, the approval or the comment it is of. */
-  refId?: string;
-  /** Whom a request for access asks for, when it isn't who asks. */
-  for?: string;
-  role: string;
-  message: string;
-  time: string;
-  actor: DriveUser;
-  file: DriveFile;
-};
+export type { Inbox, InboxItem } from "./inboxWire.generated";
 
 /** A change to a file's content, as the page that restores versions lists it. */
-export type Change = { time: string; revisionId: string; saveKind: string; file: Pick<DriveFile, "id" | "name" | "mimeType">; user: DriveUser };
+export type { VersionChange as Change } from "./versionsWire.generated";
 
 /** Who has an item and how, with the fields a screen asks for of it. */
 export type Permission = Pick<PermissionRecord, "id" | "type" | "role"> & Partial<PermissionRecord>;
 
-export type Person = { permissionId: string; displayName: string; emailAddress: string };
+/** Someone of the organization to share with, as people.list finds them, or as a screen names them. */
+export type Person = Pick<PersonRecord, "permissionId" | "displayName" | "emailAddress"> & Partial<Pick<PersonRecord, "photoLink">>;
 
 /** One of the server's groups, as people share with it. */
-export type Group = { groupId: string; displayName: string; memberCount?: number };
+export type Group = Pick<GroupRecord, "groupId" | "displayName"> & Partial<Pick<GroupRecord, "memberCount">>;
 
-export type Workspace = { id: string; name: string; hidden: boolean; fileCount: number; fileIds: string[]; modifiedTime: string };
+/** Whom people.list finds. */
+export type PersonList = Omit<PersonListRecord, "people" | "groups"> & { people: Person[]; groups?: Group[] };
 
-export type About = {
-  user: DriveUser;
-  rootFolderId: string;
-  storageQuota: { usage: string; limit?: string };
-  /** The colours a folder may take. */
-  folderColorPalette?: string[];
-  /**
-   * What its administrators call the drive's organization, "" until they name it, whether the person is one of them, who runs the admin
-   * console, and whether the person is outside it, a guest.
-   */
-  leafenOrganization?: { name: string; administrator?: boolean; outside?: boolean };
-  /** Whether the person may make shared drives: a guest, or whom the organization doesn't let, may not. */
-  canCreateDrives?: boolean;
-  /** Whether the person may ask for signatures on PDFs. */
-  leafenCanRequestSignatures?: boolean;
-};
+export type { Workspace, WorkspaceChange, WorkspaceList } from "./workspacesWire.generated";
+
+/** The person and their drive, with the fields the screens ask for of them (api.ts). */
+export type About = Pick<AboutRecord, "user" | "rootFolderId" | "storageQuota"> & Partial<AboutRecord>;

@@ -31,37 +31,48 @@ func segments(head []byte, visit func(marker byte, body []byte) bool) {
 	}
 }
 
-// samples is how many bytes decoding a JPEG holds for each of its pixels:
-// one for each of its samples — one for grey, 1.5 for most photos, up to four
-// — and, for one whose pixels come in passes, four more a sample while they
-// do. One whose frame isn't in its head is taken at its worst.
+// samples is how many bytes decoding a JPEG holds for each of its pixels,
+// by its frame (FrameBytes). One whose frame isn't in its head is taken at
+// its worst.
 func samples(head []byte) float64 {
 	held := 4.0 * 5
 	segments(head, func(marker byte, body []byte) bool {
-		if marker < 0xC0 || marker > 0xCF || marker == 0xC4 || marker == 0xC8 || marker == 0xCC {
-			return false
+		perPixel, frame := FrameBytes(marker, body)
+		if frame {
+			held = perPixel
 		}
-		// Precision, height, width, how many components, then each one's
-		// name, sampling across and down, and table.
-		if len(body) < 6 || body[5] == 0 || len(body) < 6+3*int(body[5]) {
-			return true
-		}
-		across, down, total := 1, 1, 0.0
-		for index := range int(body[5]) {
-			sampling := body[6+3*index+1]
-			across, down = max(across, int(sampling>>4)), max(down, int(sampling&15))
-		}
-		for index := range int(body[5]) {
-			sampling := body[6+3*index+1]
-			total += float64(int(sampling>>4)*int(sampling&15)) / float64(across*down)
-		}
-		if marker == 0xC2 || marker == 0xC6 || marker == 0xCA || marker == 0xCE {
-			total *= 5
-		}
-		held = total
-		return true
+		return frame
 	})
 	return held
+}
+
+// FrameBytes is how many bytes decoding a JPEG holds for each of its pixels,
+// by the segment of its frame: one for each of its samples — one for grey,
+// 1.5 for most photos, up to four — and, for one whose pixels come in
+// passes, four more a sample while they do. frame is false for a segment
+// that isn't a frame's; a frame that can't be read is taken at its worst.
+func FrameBytes(marker byte, body []byte) (perPixel float64, frame bool) {
+	if marker < 0xC0 || marker > 0xCF || marker == 0xC4 || marker == 0xC8 || marker == 0xCC {
+		return 0, false
+	}
+	// Precision, height, width, how many components, then each one's
+	// name, sampling across and down, and table.
+	if len(body) < 6 || body[5] == 0 || len(body) < 6+3*int(body[5]) {
+		return 4.0 * 5, true
+	}
+	across, down, total := 1, 1, 0.0
+	for index := range int(body[5]) {
+		sampling := body[6+3*index+1]
+		across, down = max(across, int(sampling>>4)), max(down, int(sampling&15))
+	}
+	for index := range int(body[5]) {
+		sampling := body[6+3*index+1]
+		total += float64(int(sampling>>4)*int(sampling&15)) / float64(across*down)
+	}
+	if marker == 0xC2 || marker == 0xC6 || marker == 0xCA || marker == 0xCE {
+		total *= 5
+	}
+	return total, true
 }
 
 // orientation is the turn a JPEG's camera wrote in its EXIF, 1 to 8: 1 as it

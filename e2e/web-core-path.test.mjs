@@ -81,8 +81,9 @@ describe('the web core path', () => {
     context.setDefaultTimeout(seen)
     // The invite link is passed on by copying it, as a person does.
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: server.origin })
+    // Named before the setup too, so a step that stops in it says what its screen shows.
     owner = await context.newPage()
-    await setUpFromFirstScreen(owner, server.origin, ownerName)
+    owner = await setUpFromFirstScreen(owner, server.origin, ownerName)
     const workspace = owner.locator('[data-sidebar-workspace-button]')
     assert.match(await workspace.innerText(), new RegExp(ownerName, 'u'), 'the workspace is the first administrator\'s')
     // Set up, the server doesn't ask again: a reload opens the workspace.

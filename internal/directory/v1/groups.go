@@ -2,10 +2,10 @@ package v1
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 
 	"leafen.org/leafen/internal/account"
@@ -27,11 +27,10 @@ func (api *API) groupsElsewhere(response http.ResponseWriter, _ *http.Request) {
 
 // groupResource is a group as Google's groups resource, with whether people
 // find it, which Google keeps in its Groups Settings API.
-func (api *API) groupResource(ctx context.Context, group account.CompanyGroup) (map[string]any, error) {
+func (api *API) groupResource(ctx context.Context, group account.CompanyGroup) (companyGroupWire, error) {
 	hidden, err := api.directory.IsGroupHidden(ctx, group.ID)
-	return map[string]any{"kind": "admin#directory#group", "id": group.ID, "etag": `"` + group.ID + `"`, "name": group.Name,
-		"description": "", "directMembersCount": strconv.Itoa(group.Members), "adminCreated": true,
-		"includeInGlobalAddressList": !hidden}, err
+	return companyGroupWire{AdminCreated: true, Description: "", DirectMembersCount: group.Members, Etag: `"` + group.ID + `"`, ID: group.ID,
+		IncludeInGlobalAddressList: !hidden, Kind: "admin#directory#group", Name: group.Name}, err
 }
 
 // orderOfGroup is where a group goes in the list: by name, then by ID.
@@ -105,7 +104,7 @@ func (api *API) listGroups(response http.ResponseWriter, request *http.Request) 
 		groups = slices.DeleteFunc(groups, func(group account.CompanyGroup) bool { return !keep(group) })
 	}
 	groups, next := turn(size, after, groups, orderOfGroup)
-	listed := []map[string]any{}
+	listed := []companyGroupWire{}
 	for _, group := range groups {
 		resource, err := api.groupResource(ctx, group)
 		if err != nil {
@@ -114,11 +113,7 @@ func (api *API) listGroups(response http.ResponseWriter, request *http.Request) 
 		}
 		listed = append(listed, resource)
 	}
-	answer := map[string]any{"kind": "admin#directory#groups", "groups": listed}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, groupsWire{Groups: listed, Kind: "admin#directory#groups", NextPageToken: next})
 }
 
 // group is the group a request's {groupKey} names.
@@ -158,16 +153,19 @@ func (api *API) patchGroup(response http.ResponseWriter, request *http.Request) 
 	if !ok {
 		return
 	}
-	var wanted map[string]any
-	if !readJSON(response, request, &wanted) {
+	// Whether people find it is read alone: a change that sends anything
+	// else, or not a true or false, is one made elsewhere.
+	var sent map[string]json.RawMessage
+	if !readJSON(response, request, &sent) {
 		return
 	}
-	found, given := wanted["includeInGlobalAddressList"].(bool)
-	if !given || len(wanted) != 1 {
+	var wanted groupChangeWire
+	found, given := sent["includeInGlobalAddressList"]
+	if !given || len(sent) != 1 || json.Unmarshal(found, &wanted.IncludeInGlobalAddressList) != nil || wanted.IncludeInGlobalAddressList == nil {
 		api.groupsElsewhere(response, request)
 		return
 	}
-	if err := api.directory.HideGroup(request.Context(), group.ID, !found); err != nil {
+	if err := api.directory.HideGroup(request.Context(), group.ID, !*wanted.IncludeInGlobalAddressList); err != nil {
 		writeRefusal(response, err)
 		return
 	}
@@ -176,13 +174,13 @@ func (api *API) patchGroup(response http.ResponseWriter, request *http.Request) 
 
 // memberResource is a person as a member of a group, with their name, which
 // Google's has not.
-func memberResource(person account.Account) map[string]any {
+func memberResource(person account.Account) memberWire {
 	status := "ACTIVE"
 	if person.Suspended {
 		status = "SUSPENDED"
 	}
-	return map[string]any{"kind": "admin#directory#member", "id": person.UserID, "email": person.Email, "name": person.Name, "role": "MEMBER",
-		"type": "USER", "status": status}
+	return memberWire{Email: person.Email, ID: person.UserID, Kind: "admin#directory#member", Name: person.Name, Role: "MEMBER", Status: status,
+		Type: "USER"}
 }
 
 // listMembers answers members.list. Every member's role is MEMBER: the
@@ -208,15 +206,11 @@ func (api *API) listMembers(response http.ResponseWriter, request *http.Request)
 			return
 		}
 	}
-	listed := []map[string]any{}
+	listed := []memberWire{}
 	for _, person := range members {
 		listed = append(listed, memberResource(person))
 	}
-	answer := map[string]any{"kind": "admin#directory#members", "members": listed}
-	if next != "" {
-		answer["nextPageToken"] = next
-	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, membersWire{Kind: "admin#directory#members", Members: listed, NextPageToken: next})
 }
 
 // memberOf is the person a request's {memberKey} names, and whether they
@@ -256,6 +250,6 @@ func (api *API) getMember(response http.ResponseWriter, request *http.Request) {
 
 func (api *API) hasMember(response http.ResponseWriter, request *http.Request) {
 	if _, member, ok := api.memberOf(response, request); ok {
-		writeJSON(response, http.StatusOK, map[string]any{"isMember": member})
+		writeJSON(response, http.StatusOK, membersHasMemberWire{IsMember: member})
 	}
 }

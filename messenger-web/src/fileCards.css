@@ -1,0 +1,268 @@
+/* A message's files as cards (MessageFiles.tsx), and what one alone shows of
+   itself. */
+.m-files-cards > .m-file-card,
+.m-file-shared {
+  box-sizing: border-box;
+  max-inline-size: none;
+  min-block-size: 67px;
+  padding: 12px;
+}
+.m-files-cards .m-attached-words strong {
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-files-cards .m-attached-words small {
+  font-size: 13px;
+  line-height: 19px;
+}
+.m-file-card .m-file-mark {
+  inline-size: 36px;
+  block-size: 36px;
+}
+.m-file-mark[data-kind="pdf"] {
+  background: var(--m-danger);
+}
+/* A PDF's mark is a page drawn, as large beside the mark as Slack's. */
+.m-file-mark > svg {
+  inline-size: 55%;
+  block-size: 55%;
+}
+.m-file-mark[data-kind="word"] {
+  background: var(--m-selected);
+}
+.m-file-mark[data-kind="sheet"] {
+  background: var(--m-send);
+}
+.m-file-mark[data-kind="deck"] {
+  background: var(--m-new-line);
+}
+/* Under the pointer its second line says what a press does. */
+.m-file-press {
+  display: none;
+}
+:is(.m-file-opens, .m-files-row):hover .m-file-press {
+  display: block;
+}
+:is(.m-file-opens, .m-files-row):hover .m-file-kind {
+  display: none;
+}
+.m-file-remove {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -8px;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: var(--m-view);
+  color: var(--m-text-bright);
+  box-shadow: 0 0 0 1px var(--m-line);
+}
+:is(.m-file-card, .m-file-picture, .m-file-words-box):is(:hover, :focus-within) > .m-file-remove {
+  display: grid;
+}
+.m-sound-file .m-clip-play {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+}
+
+/* One document alone: its card over the head of its first page. */
+.m-files-cards:has(> .m-file-paged) {
+  grid-template-columns: min(426px, 100%);
+}
+.m-file-card.m-file-paged {
+  flex-wrap: wrap;
+  row-gap: 10px;
+  overflow: visible;
+  padding-block: 9px 0;
+}
+.m-first-page {
+  flex: 0 0 calc(100% + 24px);
+  block-size: 200px;
+  margin-inline: -12px;
+  overflow: hidden;
+  border-block-start: 1px solid var(--m-line);
+  border-end-start-radius: 11px;
+  border-end-end-radius: 11px;
+  background: var(--m-paper);
+}
+.m-first-page img {
+  display: block;
+  inline-size: 100%;
+}
+.m-first-page.m-document {
+  margin-inline: -12px;
+}
+
+/* A file of words alone: its first lines, each numbered. */
+.m-files-cards:has(> .m-file-words-alone) {
+  grid-template-columns: min(600px, 100%);
+}
+.m-file-words-alone .m-files-fold {
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-file-words-box {
+  position: relative;
+  margin-block-start: 4px;
+}
+.m-file-words-box:is(:hover, :focus-within) .m-file-tools {
+  display: flex;
+}
+.m-words-preview {
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-raised);
+  font: 12px/18px Monaco, Menlo, Consolas, "Courier New", monospace;
+}
+.m-words-preview ol {
+  margin: 0;
+  padding: 8px 0;
+  counter-reset: line;
+  list-style: none;
+}
+.m-words-preview li {
+  overflow: hidden;
+  padding-inline: 44px 12px;
+  text-overflow: ellipsis;
+  white-space: pre;
+  counter-increment: line;
+}
+.m-words-preview li::before {
+  float: inline-start;
+  inline-size: 32px;
+  margin-inline-start: -44px;
+  color: var(--m-text-dim);
+  content: counter(line);
+  text-align: end;
+}
+.m-words-preview button {
+  inline-size: 100%;
+  padding: 6px 12px;
+  border-block-start: 1px solid var(--m-line);
+  color: var(--m-link);
+  font: 13px var(--m-font);
+  text-align: start;
+}
+
+.m-given-details-about .m-given-details-seen {
+  color: var(--m-icon);
+  font-weight: 400;
+}
+
+/* "파일": each message a file was shared on. */
+.m-shared-on-count {
+  margin: 0 0 12px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-shared-on {
+  display: grid;
+  gap: 6px;
+  inline-size: 100%;
+  margin-block-end: 12px;
+  padding: 12px;
+  border: 1px solid var(--m-row-line);
+  border-radius: 12px;
+  text-align: start;
+}
+.m-shared-on:hover {
+  background: var(--m-hover-faint);
+}
+.m-shared-on-where {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-shared-on-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-text-bright);
+}
+.m-file-line-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-icon);
+}
+.m-file-line-tools a {
+  color: inherit;
+}
+.m-files-section .m-menu-holder {
+  margin-inline-start: auto;
+}
+
+/* A file of words edited ("코드조각 편집"). */
+.m-words-edit {
+  inline-size: min(704px, calc(100% - 40px));
+}
+.m-words-edit-body {
+  display: grid;
+  gap: 12px;
+  padding-inline: 24px;
+}
+.m-words-edit-label {
+  font-weight: 700;
+}
+.m-words-edit-field {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  max-block-size: 45vh;
+  overflow: auto;
+  border: 1px solid var(--m-composer-border);
+  border-radius: 8px;
+  font: 13px/19.5px Monaco, Menlo, Consolas, "Courier New", monospace;
+}
+.m-words-edit-field:focus-within {
+  border-color: var(--m-link);
+}
+.m-words-edit-field ol {
+  margin: 0;
+  padding: 8px 8px 8px 0;
+  color: var(--m-text-dim);
+  list-style: none;
+  text-align: end;
+}
+.m-words-edit-field[data-wraps] ol {
+  visibility: hidden;
+}
+.m-words-edit-field textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 8px;
+  overflow-y: hidden;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--m-text-bright);
+  font: inherit;
+  resize: none;
+}
+.m-words-edit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+
+/* Files dragged over a conversation: all of it says where they go. */
+.m-drop-band {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: var(--m-backdrop);
+  color: var(--m-on-accent);
+  font-size: 22px;
+  pointer-events: none;
+}

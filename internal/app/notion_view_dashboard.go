@@ -240,11 +240,7 @@ func serveNotionViewCreateWidget(
 		nil, notionViewLinkInput(holder, source.InternalID, member)); err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	publicID, err := ensureNotionObjectIdentity(event.App, notionObjectIdentityView, created.WorkspaceID, created.ID)
-	if err != nil {
-		return notionViewReadError(event, err)
-	}
-	return serveNotionViewRetrieve(event, publicID)
+	return answerNotionWrittenView(event, created)
 }
 
 // notionWidgetDeleteOperations removes a widget and takes it out of its

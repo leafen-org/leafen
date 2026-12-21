@@ -4,12 +4,30 @@
 // from the first slide, or the one in view. The arrows, Space, Enter, Page
 // Down and a press go on; the arrows back, Page Up and Backspace go back; Home
 // and End to the first and the last; Escape, or leaving full screen, ends it
-// where the deck was.
+// where the deck was. A slide hidden in the file (skipped, as the original
+// says) is passed over.
+import { slidesShown } from "./deckSlides";
 import { vendor } from "./read";
 import "./reading-show.css";
 
-type Viewer = { goToSlide: (index: number) => Promise<void>; slideCount: number; currentSlideIndex: number; presentation?: { width: number; height: number } };
+export type Viewer = { goToSlide: (index: number) => Promise<void>; slideCount: number; currentSlideIndex: number; presentation?: { width: number; height: number } };
 type Renderer = { PptxViewer: { open: (data: Uint8Array, container: HTMLElement, options: object) => Promise<Viewer> }; RECOMMENDED_ZIP_LIMITS: unknown };
+
+/** A deck opened a slide at a time, and the places in it of the slides a show has. */
+export type Opened = { viewer: Viewer; shown: number[] };
+
+/** Opens a deck a slide at a time in `stage`, each as large as its room takes; null where `wanted` says it is no more by the time its drawer came. */
+export async function openSlides(base: string, bytes: Uint8Array, stage: HTMLElement, wanted: () => boolean): Promise<Opened | null> {
+  const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = (await import(/* @vite-ignore */ vendor(base, "pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js"))) as Renderer;
+  if (!wanted()) return null;
+  const shown = await slidesShown(bytes);
+  const viewer = await PptxViewer.open(bytes, stage, { zipLimits: RECOMMENDED_ZIP_LIMITS, renderMode: "slide", fitMode: "contain", pdfjs: false });
+  if (!wanted()) return null;
+  // The drawer fits a slide to the width it has: the width a slide of its shape fills the room's height with, or the room's.
+  const { width = 16, height = 9 } = viewer.presentation ?? {};
+  stage.style.setProperty("--slide-aspect", String(width / height));
+  return { viewer, shown };
+}
 
 /** The slide most in view of the deck read, from 0. */
 export function slideShown(): number {
@@ -22,8 +40,8 @@ export function slideShown(): number {
 }
 
 /** The keys that go on and back, as the original's slideshow takes them. */
-const onward = new Set(["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"]);
-const backward = new Set(["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"]);
+export const onward = new Set(["ArrowRight", "ArrowDown", "PageDown", " ", "Enter", "n", "N"]);
+export const backward = new Set(["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"]);
 
 /** Plays the deck in `bytes` from slide `from`; begun in the press itself, as full screen asks. */
 export function playDeck(base: string, bytes: Uint8Array, from: number): void {
@@ -35,7 +53,9 @@ export function playDeck(base: string, bytes: Uint8Array, from: number): void {
   document.body.append(show);
   const before = document.activeElement as HTMLElement | null;
   let viewer: Viewer | null = null;
-  let at = from;
+  // Where the show is among the slides it has.
+  let shown: number[] = [];
+  let at = 0;
   const end = () => {
     document.removeEventListener("fullscreenchange", left);
     show.remove();
@@ -45,8 +65,8 @@ export function playDeck(base: string, bytes: Uint8Array, from: number): void {
   const left = () => document.fullscreenElement !== show && end();
   const go = (to: number) => {
     if (!viewer) return;
-    at = Math.max(0, Math.min(viewer.slideCount - 1, to));
-    if (at !== viewer.currentSlideIndex) void viewer.goToSlide(at);
+    at = Math.max(0, Math.min(shown.length - 1, to));
+    if (shown[at] !== viewer.currentSlideIndex) void viewer.goToSlide(shown[at]);
   };
   show.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -64,14 +84,12 @@ export function playDeck(base: string, bytes: Uint8Array, from: number): void {
   show.focus({ preventScroll: true });
   void show.requestFullscreen?.().then(() => document.addEventListener("fullscreenchange", left), () => undefined);
   void (async () => {
-    const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = (await import(/* @vite-ignore */ vendor(base, "pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js"))) as Renderer;
-    if (!show.isConnected) return;
-    viewer = await PptxViewer.open(bytes, stage, { zipLimits: RECOMMENDED_ZIP_LIMITS, renderMode: "slide", fitMode: "contain", pdfjs: false });
-    if (!show.isConnected) return;
-    // The drawer fits a slide to the width it has: the width a slide of its shape fills the screen's height with, or the screen's.
-    const { width = 16, height = 9 } = viewer.presentation ?? {};
-    stage.style.setProperty("--slide-aspect", String(width / height));
-    at = -1;
-    go(from);
+    const opened = await openSlides(base, bytes, stage, () => show.isConnected);
+    if (!opened) return;
+    viewer = opened.viewer;
+    // A deck with every slide hidden is shown whole.
+    shown = opened.shown.length ? opened.shown : Array.from({ length: viewer.slideCount }, (_, each) => each);
+    const first = shown.findIndex((each) => each >= from);
+    void viewer.goToSlide(shown[(at = first < 0 ? shown.length - 1 : first)]);
   })().catch(end);
 }

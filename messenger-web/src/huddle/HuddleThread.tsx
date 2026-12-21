@@ -1,15 +1,16 @@
 // A huddle's thread inside its window, as Slack's: what its people send one
 // another — messages, files, links —, kept as the thread of the huddle's
-// message in its conversation, there after the huddle ends. Its box can
+// message in its conversation, there after the huddle ends — one begun in a
+// thread, that thread, its first message above its replies. Its box can
 // send to the channel too.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { callMethod, failure } from "../api";
 import { Composer } from "../Composer";
 import { ReadFailed } from "../FailedLine";
 import type { Conversation, Person } from "../Frame";
 import { useLive } from "../liveBus";
 import { Message, type ShownMessage } from "../Message";
+import { rowKey, useOutgoing, whyNotSent, withWaiting } from "../outgoing";
 import { shownOf, type RawMessage } from "../raw";
 import { sendFiles } from "../sendFiles";
 import type { ActionsIn } from "../UnreadMessages";
@@ -22,6 +23,7 @@ import "./thread.css";
  * named, the drafts, what a message's buttons do, and where a conversation
  * ID leads. */
 export type ThreadTools = {
+  me: Person | null;
   people: Person[];
   drafts: ReturnType<typeof useDrafts>;
   actionsIn: ActionsIn;
@@ -32,11 +34,14 @@ export function HuddleThread(props: { t: Words; language: string; names: Record<
   const { t, language, names, tools, channel, root } = props;
   const place = tools.conversationOf(channel);
   const [replies, setReplies] = useState<ShownMessage[] | null>(null);
+  // The thread's first message where it is not the huddle's own line.
+  const [parent, setParent] = useState<ShownMessage | null>(null);
   const [why, setWhy] = useState("");
+  const outgoing = useOutgoing(tools.me);
   const shown = useCallback((raw: RawMessage) => shownOf(raw, names), [names]);
   const load = useCallback(async () => {
     const read = await readThread(channel, root, shown);
-    if (read.thread) setReplies(read.thread.replies);
+    if (read.thread) (setReplies(read.thread.replies), setParent(read.thread.parent.subtype === "huddle_thread" ? null : read.thread.parent));
     setWhy(read.why ?? "");
   }, [channel, root, shown]);
   useEffect(() => void load(), [load]);
@@ -51,7 +56,8 @@ export function HuddleThread(props: { t: Words; language: string; names: Record<
     due.current = window.setTimeout(() => void load(), 250);
   });
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [replies?.length]);
+  const all = replies && withWaiting(replies, outgoing.waiting.filter((sent) => sent.channel === channel && sent.thread === root));
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [all?.length]);
   if (!place) return null;
   const change = (ts: string, how: (message: ShownMessage) => ShownMessage | null) =>
     setReplies((now) => (now ?? []).flatMap((one) => (one.ts !== ts ? [one] : [how(one)].filter((after): after is ShownMessage => Boolean(after)))));
@@ -63,14 +69,23 @@ export function HuddleThread(props: { t: Words; language: string; names: Record<
     <section className="m-huddle-thread" aria-label={t("huddleThreadIn", { place: named })}>
       <header>{t("huddleThreadIn", { place: named })}</header>
       <div className="m-huddle-thread-body">
-        {replies?.length === 0 && !why && (
+        {parent && all && (
+          <>
+            <Message t={t} language={language} message={parent} follows={false} actions={actions} names={names} />
+            <div className="m-thread-count-line">
+              <span>{all.length === 1 ? t("oneReply") : t("replies", { count: all.length })}</span>
+            </div>
+          </>
+        )}
+        {all?.length === 0 && !why && (
           <div className="m-huddle-thread-none">
             <span aria-hidden="true">💬</span>
             <strong>{t("huddleThreadNone")}</strong>
             <p>{t(place.kind === "channel" ? "huddleThreadHelp" : "huddleThreadHelpDm", { place: named })}</p>
           </div>
         )}
-        {replies?.map((reply) => <Message key={reply.ts} t={t} language={language} message={reply} follows={false} actions={actions} names={names} />)}
+        {all?.map((reply) => <Message key={rowKey(reply)} t={t} language={language} message={reply} follows={false} actions={actions} names={names}
+          alsoIn={{ channel, kind: place.kind }} />)}
         {why && <ReadFailed t={t} why={why} words={t("repliesStopped")} onRetry={() => void load()} />}
         <div ref={end} />
       </div>
@@ -86,9 +101,12 @@ export function HuddleThread(props: { t: Words; language: string; names: Record<
         names={names}
         onDraft={(text, blocks, files) => tools.drafts.save(channel, root, text, blocks, false, files)}
         onSend={async (text, also, blocks) =>
-          failure(await callMethod("chat.postMessage", { channel, text, ...(blocks ? { blocks } : {}), thread_ts: root, reply_broadcast: String(Boolean(also)), client_msg_id: crypto.randomUUID() }))
+          whyNotSent(await outgoing.send({ channel, thread: root, broadcast: Boolean(also) }, text, blocks, (answer) => {
+            const reply = shown(answer.message as RawMessage);
+            setReplies((now) => (now?.some((one) => one.ts === reply.ts) ? now : [...(now ?? []), reply]));
+          }))
         }
-        onSendFiles={(text, blocks, files) => sendFiles(channel, root, text, blocks, files)}
+        onSendFiles={(text, blocks, files, shown) => sendFiles(channel, root, text, blocks, files, shown)}
       />
     </section>
   );

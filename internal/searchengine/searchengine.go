@@ -40,6 +40,7 @@ package searchengine
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
@@ -54,9 +55,16 @@ type Index interface {
 	// Remove lets go of the entries with these IDs; an ID never written is
 	// none.
 	Remove(ctx context.Context, ids ...string) error
-	// Find lists the entries a query finds.
+	// Find lists the entries a query finds. Where it stopped before the
+	// end of the query's matches, it answers those it found with ErrCut.
 	Find(ctx context.Context, query Query) ([]Hit, error)
 }
+
+// ErrCut is what Find answers beside the entries it found where it read as
+// far as a search goes and stopped before the end of the query's matches: a
+// search that leaves some of them out reads so many at most, and says that
+// what it found of them is not all there may be.
+var ErrCut = errors.New("searchengine: the search stopped before the end of its matches")
 
 // Entry is an item of a service as its index holds it.
 type Entry struct {

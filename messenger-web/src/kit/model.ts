@@ -37,6 +37,8 @@ export type Element = {
   positive_button?: { text?: Text; value?: string };
   negative_button?: { text?: Text; value?: string };
   icon?: string;
+  // What a workflow_button starts: an app's link, and what it gives it.
+  workflow?: { trigger?: { url?: string; customizable_input_parameters?: { name: string; value: string }[] } };
   [initial: `initial_${string}`]: unknown;
 };
 export type Block = {

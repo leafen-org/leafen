@@ -68,7 +68,7 @@ func (w *web) appsIconSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 			}
 		}
 	}
-	return slackapi.Result{}, nil
+	return slackapi.Result{}, w.appsChanged(ctx, me)
 }
 
 // iconGiven is the picture a call gives: its file, or what its public

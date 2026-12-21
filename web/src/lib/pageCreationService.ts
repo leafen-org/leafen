@@ -33,6 +33,8 @@ type PageCreationTransport = (
 export type PageCreationRequest = {
   /** Last among the private pages or the teamspace's rather than at their top, as the add window asks (newPagePositionHere). */
   atEnd?: boolean;
+  /** A private page made as a draft, which no one else's list names until something is put in it (draftPageLeaving.ts). */
+  draft?: boolean;
   parentId?: string;
   signal?: AbortSignal;
   teamspaceId?: string;
@@ -170,6 +172,7 @@ export function createPageCreationService(
         title: request.title,
         workspaceId: request.workspaceId,
         ...(input.atEnd && !request.parentId ? { atEnd: true } : {}),
+        ...(input.draft && !request.parentId && !request.teamspaceId ? { draft: true } : {}),
       }, request.signal).catch((error: unknown) => {
         if (startRefused(error)) dependencies.memory.clear(identity, requestId);
         throw error;
@@ -238,7 +241,7 @@ function newPagePositionHere(siblings: readonly Page[], workspaceId: string, par
  */
 export function pageCreationHere(
   session: Session,
-  request: { siblings: readonly Page[]; parentId?: string; teamspaceId?: string; title: string; workspaceId: string; atEnd?: boolean },
+  request: { siblings: readonly Page[]; parentId?: string; teamspaceId?: string; title: string; workspaceId: string; atEnd?: boolean; draft?: boolean },
 ): NativePageCreation {
   const pageId = newId();
   const mutationId = newId();
@@ -252,7 +255,7 @@ export function pageCreationHere(
   return {
     // A sub-page takes its parent's teamspace on the server.
     input: { pageId, parentId, requestId: mutationId, title, workspaceId, ...(teamspaceId && !parentId ? { teamspaceId } : {}),
-      ...(atEnd ? { atEnd } : {}) },
+      ...(atEnd ? { atEnd } : {}), ...(request.draft && !parentId && !teamspaceId ? { draft: true } : {}) },
     mutationId,
     page: {
       id: pageId, workspaceId, teamspaceId, title, content: "", revision: 0, cursor: 0, parentId, position,

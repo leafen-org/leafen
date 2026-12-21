@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-admin-drives",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["MembershipMove"], "methods": ["adminDrives.list", "adminDrives.restore", "orgUnits.memberships.move"] }
+  ],
+  "methods": [
+    { "goName": "adminDrivesList", "tsName": "list", "name": "adminDrives.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/sharedDrives" }, "answer": "AdminSharedDriveList" },
+    { "goName": "adminDrivesRestore", "tsName": "restore", "name": "adminDrives.restore", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/sharedDrives/{driveId}:restore" }, "answer": "AdminSharedDriveRestored" },
+    { "goName": "orgUnitsMembershipsMove", "tsName": "moveMembership", "name": "orgUnits.memberships.move", "http": { "method": "POST", "path": "/drive/v1/orgUnits/{unit}/memberships/{membership}:move" }, "request": "MembershipMove", "answer": "MembershipMoveOperation" }
+  ],
+  "records": [
+    {
+      "goName": "adminSharedDriveWire",
+      "tsName": "AdminSharedDrive",
+      "about": "A shared drive as the admin console's list of them shows it, Leafen's:\nits unit, what it takes, and when it was deleted, while it can be brought\nback (25 days).",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "OrgUnitID", "jsonName": "orgUnitId", "goType": "string", "tsType": "string" },
+        { "goName": "OrgUnitPath", "jsonName": "orgUnitPath", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"ACTIVE\" | \"DELETED\"" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedBy", "jsonName": "createdBy", "goType": "string", "tsType": "string", "about": "Its maker's address." },
+        { "goName": "UsageBytes", "jsonName": "usageBytes", "goType": "int64", "tsType": "number" },
+        { "goName": "ItemCount", "jsonName": "itemCount", "goType": "int64", "tsType": "number" },
+        { "goName": "DeletedTime", "jsonName": "deletedTime", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LimitBytes", "jsonName": "limitBytes", "goType": "*int64", "tsType": "number", "optional": true, "about": "The most it may take, where its unit limits it." }
+      ]
+    },
+    {
+      "goName": "adminSharedDriveListWire",
+      "tsName": "AdminSharedDriveList",
+      "about": "The organization's shared drives by name, those deleted lately too; or those a person (userKey) is a member of.",
+      "fields": [
+        { "goName": "SharedDrives", "jsonName": "sharedDrives", "goType": "[]adminSharedDriveWire", "tsType": "AdminSharedDrive[]" }
+      ]
+    },
+    {
+      "goName": "adminSharedDriveRestoredWire",
+      "tsName": "AdminSharedDriveRestored",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "\"ACTIVE\"" }
+      ]
+    },
+    {
+      "goName": "membershipMoveWire",
+      "tsName": "MembershipMove",
+      "about": "Where a shared drive's membership of a unit goes, as Cloud Identity's\norgUnits.memberships.move takes it: orgUnits/{id}.",
+      "fields": [
+        { "goName": "Customer", "jsonName": "customer", "goType": "string", "tsType": "string", "optional": true, "about": "customers/my_customer: the organization, which the drive has one of." },
+        { "goName": "DestinationOrgUnit", "jsonName": "destinationOrgUnit", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "membershipMoveOperationWire",
+      "tsName": "MembershipMoveOperation",
+      "about": "The move, done, as Cloud Identity's operation answers it.",
+      "fields": [
+        { "goName": "Done", "jsonName": "done", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Response", "jsonName": "response", "goType": "orgMembershipWire", "tsType": "OrgMembership" }
+      ]
+    },
+    {
+      "goName": "orgMembershipWire",
+      "tsName": "OrgMembership",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "about": "orgUnits/{id}/memberships/shared_drive;{driveId}." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"SHARED_DRIVE\"" },
+        { "goName": "MemberID", "jsonName": "memberId", "goType": "string", "tsType": "string" }
+      ]
+    }
+  ]
+}

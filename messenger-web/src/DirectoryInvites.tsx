@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { callMethod } from "./api";
 import { Confirm } from "./Confirm";
 import { ReadFailed } from "./FailedLine";
+import { GuideLink } from "./guide";
 import * as I from "./icons";
 import { Pick } from "./Pick";
 import type { Word, Words } from "./words";
@@ -81,7 +82,7 @@ export function DirectoryInvites(props: { t: Words; language: string }) {
       {invites && invites.length === 0 && (
         <div className="m-dir-invites-none">
           <strong>{t("connectInvitesNoneTitle")}</strong>
-          <p>{t("connectInvitesNone")}</p>
+          <p>{t("connectInvitesNone")} <GuideLink to="channels-with-other-organizations">{t("learnMore")}</GuideLink></p>
         </div>
       )}
       {parts

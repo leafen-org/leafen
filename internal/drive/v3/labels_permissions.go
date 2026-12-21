@@ -46,21 +46,21 @@ func (api *API) labelPermissions(response http.ResponseWriter, request *http.Req
 		return
 	}
 	defer rows.Close()
-	list := []any{}
+	list := []labelPermissionWire{}
 	for rows.Next() {
 		var permission, kind, principal, email, name, role string
 		if err := rows.Scan(&permission, &kind, &principal, &email, &name, &role); err != nil {
 			writeBackendError(response)
 			return
 		}
-		one := map[string]any{"name": "labels/" + id + "/permissions/" + permission, "role": role}
+		one := labelPermissionWire{Name: "labels/" + id + "/permissions/" + permission, Role: role}
 		switch kind {
 		case "audience":
-			one["audience"] = "audiences/default"
+			one.Audience = "audiences/default"
 		case "user":
-			one["person"], one["email"], one["leafenName"] = "people/"+principal, email, name
+			one.Person, one.Email, one.LeafenName = "people/"+principal, &email, &name
 		case "group":
-			one["group"] = "groups/" + principal
+			one.Group = "groups/" + principal
 		}
 		list = append(list, one)
 	}
@@ -68,18 +68,13 @@ func (api *API) labelPermissions(response http.ResponseWriter, request *http.Req
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"labelPermissions": list})
+	writeJSON(response, http.StatusOK, written(listLabelPermissionsResponseWire{LabelPermissions: list}))
 }
 
 // setLabelPermission answers labels.permissions.create, which also changes
 // the role of who has one, as labels.updatePermissions does.
 func (api *API) setLabelPermission(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Role     string `json:"role"`
-		Audience string `json:"audience"`
-		Email    string `json:"email"`
-		Group    string `json:"group"`
-	}
+	var wanted labelPermissionInputWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

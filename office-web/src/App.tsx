@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { followSessionRenewals, followStoredSession, loadSession } from "@leafen/shared-web/authSessionStore";
 import { leaveForSignIn, signInAddress } from "@leafen/shared-web/commonSignIn";
+import { nameInstalledApp } from "@leafen/shared-web/installedApp";
 import { documentDirectionForLanguage } from "@leafen/shared-web/languages";
 import { useAccountLanguage } from "./accountLanguage";
 import { signInAnewOnceEnded } from "@leafen/shared-web/signedInRequests";
@@ -25,7 +26,9 @@ import { PresenterView } from "./PresenterView";
 import { PublishedPage } from "./PublishedPage";
 import { PrintPage } from "./PrintPage";
 import { SendPage } from "./SendPage";
+import { EarlierUnsent } from "./EarlierUnsent";
 import { ServerBand } from "./ServerBand";
+import { SignedOut } from "./SignedOut";
 import { homeKinds, type HomeKind } from "./kinds";
 import { t, useLanguage } from "./i18n";
 import { useUnsaved } from "./unsaved";
@@ -103,10 +106,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = documentDirectionForLanguage(language);
-    // The installed app's name in the screen's language: "리펜 오피스" on a Korean screen (vite.config.ts makes both).
-    const manifest = document.querySelector('link[rel="manifest"]');
-    const href = manifest?.getAttribute("href");
-    if (manifest && href) manifest.setAttribute("href", href.replace(/manifest(\.ko)?\.webmanifest/u, language.startsWith("ko") ? "manifest.ko.webmanifest" : "manifest.webmanifest"));
+    nameInstalledApp(language);
   }, [language]);
   const file = fileOf(window.location.pathname);
   // A home opened signed out goes straight to signing in and comes back to it, as the original's; a file's page says so.
@@ -130,7 +130,7 @@ export function App() {
   }
   // Someone else signing in in another tab starts the screen anew as them:
   // an editor lets the file go as the one who held it and opens it again.
-  // Signed in, the band of the server's standing is over every screen.
+  // Signed in, the band of the server's standing is over every screen, and what an earlier version left here of a file.
   const home = homeOf(window.location.pathname);
   const outside = outsideOf(window.location.pathname);
   const pictured = picturedOf(window.location.pathname);
@@ -144,6 +144,8 @@ export function App() {
   return (
     <>
       <ServerBand />
+      <EarlierUnsent key={session.user.id} user={session.user.id} />
+      {signedIn && signedIn.user.id !== session.user.id && <SignedOut email={session.user.email} now={signedIn.user.email} />}
       {home ? (
         <Home key={session.user.id} kind={home} session={session} language={language} />
       ) : outside ? (

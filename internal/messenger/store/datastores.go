@@ -79,28 +79,32 @@ func (store *Store) DatastoreItems(ctx context.Context, app, datastore string, i
 }
 
 // DatastorePage is at most most items after a key ("" from the first), in
-// their keys' order, and whether more come after.
-func (store *Store) DatastorePage(ctx context.Context, app, datastore, after string, most int) ([]DatastoreItem, bool, error) {
+// their keys' order — fewer once they come to bytes together, though always
+// one —, and whether more come after.
+func (store *Store) DatastorePage(ctx context.Context, app, datastore, after string, most, bytes int) ([]DatastoreItem, bool, error) {
 	rows, err := store.db.QueryContext(ctx, `SELECT item_id, item, updated_at FROM datastore_items WHERE app = ? AND datastore = ? AND item_id > ?
 		ORDER BY item_id LIMIT ?`, app, datastore, after, most+1)
 	if err != nil {
 		return nil, false, err
 	}
 	defer rows.Close()
-	items := []DatastoreItem{}
+	items, held := []DatastoreItem{}, 0
 	for rows.Next() {
+		if len(items) == most || held >= bytes {
+			return items, true, nil
+		}
 		one := DatastoreItem{}
 		if err := rows.Scan(&one.ID, &one.Item, &one.UpdatedAt); err != nil {
 			return nil, false, err
 		}
-		items = append(items, one)
+		items, held = append(items, one), held+len(one.Item)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, false, err
-	}
-	more := len(items) > most
-	if more {
-		items = items[:most]
-	}
-	return items, more, nil
+	return items, false, rows.Err()
+}
+
+// DatastoreSize is how many items a datastore has.
+func (store *Store) DatastoreSize(ctx context.Context, app, datastore string) (int, error) {
+	size := 0
+	err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM datastore_items WHERE app = ? AND datastore = ?`, app, datastore).Scan(&size)
+	return size, err
 }

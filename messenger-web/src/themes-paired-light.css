@@ -1,0 +1,467 @@
+/* The two-color themes' own colors in the light mode, as themes-light.css has the
+   single colors': Slack's "fun and new" and "updated classics", measured on
+   Slack, under the messenger's own names (palette.ts PAIRED). Slack draws
+   their light mode's ground three ways, as the single colors' (themes.css). */
+/* plum, light */
+:root[data-palette="plum"][data-mode="light"],
+:root[data-mode="light"] [data-theme="plum"] {
+  --m-theme-deep: rgb(255, 129, 170);
+  --m-theme-glow: rgb(244, 218, 255);
+  --m-swatch-a: rgb(244, 218, 255);
+  --m-swatch-b: rgb(255, 129, 170);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(57, 6, 58, 0.8);
+  --m-sidebar-selected: rgb(158, 11, 46);
+  --m-sidebar-picked: rgb(255, 232, 239);
+  --m-sidebar-hover: rgba(97, 31, 105, 0.06);
+  --m-rail-icon: rgba(57, 6, 58, 0.13);
+  --m-rail-badge: rgb(192, 19, 67);
+  --m-rail-badge-text: rgb(255, 232, 239);
+  --m-search: rgba(57, 6, 58, 0.13);
+  --m-search-over: rgba(57, 6, 58, 0.22);
+  --m-accent-page: rgb(97, 31, 105);
+  --m-accent-ground: rgb(227, 206, 235);
+  --m-avatar: rgb(97, 31, 105);
+  --m-setup-line: rgba(97, 31, 105, 0.13);
+  --m-setup-done-text: rgba(57, 6, 58, 0.6);
+  --m-ink: rgb(57, 6, 58);
+  --m-ink-soft: rgba(57, 6, 58, 0.8);
+  --m-ink-line: rgba(57, 6, 58, 0.13);
+  --m-top-veil: rgba(57, 6, 58, 0.22);
+}
+/* suit, light */
+:root[data-palette="suit"][data-mode="light"],
+:root[data-mode="light"] [data-theme="suit"] {
+  --m-theme-deep: rgb(30, 50, 143);
+  --m-theme-glow: rgb(51, 49, 51);
+  --m-swatch-a: rgb(94, 93, 96);
+  --m-swatch-b: rgb(30, 50, 143);
+  --m-sidebar: rgba(248, 248, 248, 0.11);
+  --m-sidebar-text: rgba(234, 234, 234, 0.9);
+  --m-sidebar-selected: rgb(240, 243, 252);
+  --m-sidebar-picked: rgb(9, 24, 97);
+  --m-sidebar-hover: rgba(248, 248, 248, 0.08);
+  --m-rail-icon: rgba(248, 248, 248, 0.25);
+  --m-rail-badge: rgb(160, 179, 243);
+  --m-rail-badge-text: rgb(9, 24, 97);
+  --m-search: rgba(248, 248, 248, 0.25);
+  --m-search-over: rgba(69, 68, 71, 0.08);
+  --m-accent-page: rgb(94, 93, 96);
+  --m-accent-ground: rgb(224, 224, 224);
+  --m-avatar: rgb(94, 93, 96);
+  --m-setup-line: rgba(248, 248, 248, 0.22);
+  --m-setup-done-text: rgba(234, 234, 234, 0.6);
+}
+/* wine, light */
+:root[data-palette="wine"][data-mode="light"],
+:root[data-mode="light"] [data-theme="wine"] {
+  --m-theme-deep: rgb(236, 178, 46);
+  --m-theme-glow: rgb(246, 210, 226);
+  --m-swatch-a: rgb(246, 210, 226);
+  --m-swatch-b: rgb(236, 178, 46);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(77, 0, 37, 0.8);
+  --m-sidebar-selected: rgb(142, 91, 0);
+  --m-sidebar-picked: rgb(252, 242, 217);
+  --m-sidebar-hover: rgba(124, 40, 82, 0.06);
+  --m-rail-icon: rgba(77, 0, 37, 0.13);
+  --m-rail-badge: rgb(170, 128, 0);
+  --m-rail-badge-text: rgb(255, 250, 224);
+  --m-search: rgba(77, 0, 37, 0.13);
+  --m-search-over: rgba(77, 0, 37, 0.22);
+  --m-accent-page: rgb(124, 40, 82);
+  --m-accent-ground: rgb(233, 202, 216);
+  --m-avatar: rgb(124, 40, 82);
+  --m-setup-line: rgba(124, 40, 82, 0.13);
+  --m-setup-done-text: rgba(77, 0, 37, 0.6);
+  --m-ink: rgb(77, 0, 37);
+  --m-ink-soft: rgba(77, 0, 37, 0.8);
+  --m-ink-line: rgba(77, 0, 37, 0.13);
+  --m-top-veil: rgba(77, 0, 37, 0.22);
+}
+/* pine, light */
+:root[data-palette="pine"][data-mode="light"],
+:root[data-mode="light"] [data-theme="pine"] {
+  --m-theme-deep: rgb(125, 149, 235);
+  --m-theme-glow: rgb(192, 236, 170);
+  --m-swatch-a: rgb(192, 236, 170);
+  --m-swatch-b: rgb(125, 149, 235);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(0, 61, 0, 0.8);
+  --m-sidebar-selected: rgb(30, 50, 143);
+  --m-sidebar-picked: rgb(240, 243, 252);
+  --m-sidebar-hover: rgba(11, 100, 0, 0.06);
+  --m-rail-icon: rgba(0, 61, 0, 0.13);
+  --m-rail-badge: rgb(120, 76, 31);
+  --m-rail-badge-text: rgb(244, 237, 228);
+  --m-search: rgba(0, 61, 0, 0.13);
+  --m-search-over: rgba(0, 61, 0, 0.22);
+  --m-accent-page: rgb(11, 100, 0);
+  --m-accent-ground: rgb(195, 225, 183);
+  --m-avatar: rgb(11, 100, 0);
+  --m-setup-line: rgba(11, 100, 0, 0.13);
+  --m-setup-done-text: rgba(0, 61, 0, 0.6);
+  --m-ink: rgb(0, 61, 0);
+  --m-ink-soft: rgba(0, 61, 0, 0.8);
+  --m-ink-line: rgba(0, 61, 0, 0.13);
+  --m-top-veil: rgba(0, 61, 0, 0.22);
+}
+/* jam, light */
+:root[data-palette="jam"][data-mode="light"],
+:root[data-mode="light"] [data-theme="jam"] {
+  --m-theme-deep: rgb(226, 150, 185);
+  --m-theme-glow: rgb(227, 206, 181);
+  --m-swatch-a: rgb(227, 206, 181);
+  --m-swatch-b: rgb(226, 150, 185);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(66, 40, 13, 0.8);
+  --m-sidebar-selected: rgb(124, 40, 82);
+  --m-sidebar-picked: rgb(255, 240, 246);
+  --m-sidebar-hover: rgba(102, 63, 24, 0.06);
+  --m-rail-icon: rgba(66, 40, 13, 0.13);
+  --m-rail-badge: rgb(192, 19, 67);
+  --m-rail-badge-text: rgb(255, 232, 239);
+  --m-search: rgba(66, 40, 13, 0.13);
+  --m-search-over: rgba(66, 40, 13, 0.22);
+  --m-accent-page: rgb(102, 63, 24);
+  --m-accent-ground: rgb(219, 203, 185);
+  --m-avatar: rgb(102, 63, 24);
+  --m-setup-line: rgba(102, 63, 24, 0.13);
+  --m-setup-done-text: rgba(66, 40, 13, 0.6);
+  --m-ink: rgb(66, 40, 13);
+  --m-ink-soft: rgba(66, 40, 13, 0.8);
+  --m-ink-line: rgba(66, 40, 13, 0.13);
+  --m-top-veil: rgba(66, 40, 13, 0.22);
+}
+/* kelp, light */
+:root[data-palette="kelp"][data-mode="light"],
+:root[data-mode="light"] [data-theme="kelp"] {
+  --m-theme-deep: rgb(8, 88, 103);
+  --m-theme-glow: rgb(14, 103, 77);
+  --m-swatch-a: rgb(23, 143, 101);
+  --m-swatch-b: rgb(8, 88, 103);
+  --m-sidebar: rgba(227, 255, 243, 0.11);
+  --m-sidebar-text: rgba(195, 246, 224, 0.9);
+  --m-sidebar-selected: rgb(227, 255, 255);
+  --m-sidebar-picked: rgb(3, 54, 64);
+  --m-sidebar-hover: rgba(227, 255, 243, 0.08);
+  --m-rail-icon: rgba(227, 255, 243, 0.25);
+  --m-rail-badge: rgb(120, 215, 221);
+  --m-rail-badge-text: rgb(3, 54, 64);
+  --m-search: rgba(227, 255, 243, 0.25);
+  --m-search-over: rgba(0, 122, 90, 0.08);
+  --m-accent-page: rgb(23, 143, 101);
+  --m-accent-ground: rgb(176, 228, 206);
+  --m-avatar: rgb(23, 143, 101);
+  --m-setup-line: rgba(227, 255, 243, 0.22);
+  --m-setup-done-text: rgba(195, 246, 224, 0.6);
+}
+/* moss, light */
+:root[data-palette="moss"][data-mode="light"],
+:root[data-mode="light"] [data-theme="moss"] {
+  --m-theme-deep: rgb(102, 63, 24);
+  --m-theme-glow: rgb(96, 136, 19);
+  --m-swatch-a: rgb(96, 136, 19);
+  --m-swatch-b: rgb(102, 63, 24);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(36, 56, 6, 0.8);
+  --m-sidebar-selected: rgb(102, 63, 24);
+  --m-sidebar-picked: rgb(244, 237, 228);
+  --m-sidebar-hover: rgba(80, 116, 14, 0.06);
+  --m-rail-icon: rgba(244, 255, 219, 0.25);
+  --m-rail-badge: rgb(255, 215, 56);
+  --m-rail-badge-text: rgb(77, 57, 0);
+  --m-search: rgba(244, 255, 219, 0.25);
+  --m-search-over: rgba(80, 116, 14, 0.08);
+  --m-accent-page: rgb(64, 96, 10);
+  --m-accent-ground: rgb(209, 226, 166);
+  --m-avatar: rgb(64, 96, 10);
+  --m-setup-line: rgba(64, 96, 10, 0.13);
+  --m-setup-done-text: rgba(36, 56, 6, 0.6);
+  --m-ink: rgb(36, 56, 6);
+  --m-ink-soft: rgba(36, 56, 6, 0.8);
+  --m-ink-line: rgba(36, 56, 6, 0.13);
+}
+/* cherry, light */
+:root[data-palette="cherry"][data-mode="light"],
+:root[data-mode="light"] [data-theme="cherry"] {
+  --m-theme-deep: rgb(54, 197, 240);
+  --m-theme-glow: rgb(255, 196, 217);
+  --m-swatch-a: rgb(255, 196, 217);
+  --m-swatch-b: rgb(54, 197, 240);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(89, 0, 15, 0.8);
+  --m-sidebar-selected: rgb(11, 82, 123);
+  --m-sidebar-picked: rgb(227, 248, 255);
+  --m-sidebar-hover: rgba(158, 11, 46, 0.06);
+  --m-rail-icon: rgba(89, 0, 15, 0.13);
+  --m-rail-badge: rgb(192, 19, 67);
+  --m-rail-badge-text: rgb(255, 232, 239);
+  --m-search: rgba(89, 0, 15, 0.13);
+  --m-search-over: rgba(89, 0, 15, 0.22);
+  --m-accent-page: rgb(158, 11, 46);
+  --m-accent-ground: rgb(238, 193, 207);
+  --m-avatar: rgb(158, 11, 46);
+  --m-setup-line: rgba(158, 11, 46, 0.13);
+  --m-setup-done-text: rgba(89, 0, 15, 0.6);
+  --m-ink: rgb(89, 0, 15);
+  --m-ink-soft: rgba(89, 0, 15, 0.8);
+  --m-ink-line: rgba(89, 0, 15, 0.13);
+  --m-top-veil: rgba(89, 0, 15, 0.22);
+}
+/* celadon, light */
+:root[data-palette="celadon"][data-mode="light"],
+:root[data-mode="light"] [data-theme="celadon"] {
+  --m-theme-deep: rgb(223, 159, 244);
+  --m-theme-glow: rgb(169, 237, 239);
+  --m-swatch-a: rgb(169, 237, 239);
+  --m-swatch-b: rgb(223, 159, 244);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(3, 54, 64, 0.8);
+  --m-sidebar-selected: rgb(97, 31, 105);
+  --m-sidebar-picked: rgb(249, 237, 255);
+  --m-sidebar-hover: rgba(8, 88, 103, 0.06);
+  --m-rail-icon: rgba(3, 54, 64, 0.13);
+  --m-rail-badge: rgb(131, 56, 138);
+  --m-rail-badge-text: rgb(249, 237, 255);
+  --m-search: rgba(3, 54, 64, 0.13);
+  --m-search-over: rgba(3, 54, 64, 0.22);
+  --m-accent-page: rgb(8, 88, 103);
+  --m-accent-ground: rgb(178, 227, 228);
+  --m-avatar: rgb(8, 88, 103);
+  --m-setup-line: rgba(8, 88, 103, 0.13);
+  --m-setup-done-text: rgba(3, 54, 64, 0.6);
+  --m-ink: rgb(3, 54, 64);
+  --m-ink-soft: rgba(3, 54, 64, 0.8);
+  --m-ink-line: rgba(3, 54, 64, 0.13);
+  --m-top-veil: rgba(3, 54, 64, 0.22);
+}
+/* citron, light */
+:root[data-palette="citron"][data-mode="light"],
+:root[data-mode="light"] [data-theme="citron"] {
+  --m-theme-deep: rgb(11, 100, 0);
+  --m-theme-glow: rgb(199, 150, 0);
+  --m-swatch-a: rgb(199, 150, 0);
+  --m-swatch-b: rgb(11, 100, 0);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(77, 57, 0, 0.8);
+  --m-sidebar-selected: rgb(11, 100, 0);
+  --m-sidebar-picked: rgb(240, 255, 233);
+  --m-sidebar-hover: rgba(170, 128, 0, 0.06);
+  --m-rail-icon: rgba(255, 250, 224, 0.25);
+  --m-rail-badge: rgb(148, 216, 116);
+  --m-rail-badge-text: rgb(0, 61, 0);
+  --m-search: rgba(255, 250, 224, 0.25);
+  --m-search-over: rgba(170, 128, 0, 0.08);
+  --m-accent-page: rgb(139, 104, 0);
+  --m-accent-ground: rgb(238, 225, 166);
+  --m-avatar: rgb(139, 104, 0);
+  --m-setup-line: rgba(139, 104, 0, 0.13);
+  --m-setup-done-text: rgba(77, 57, 0, 0.6);
+  --m-ink: rgb(77, 57, 0);
+  --m-ink-soft: rgba(77, 57, 0, 0.8);
+  --m-ink-line: rgba(77, 57, 0, 0.13);
+}
+/* maple, light */
+:root[data-palette="maple"][data-mode="light"],
+:root[data-mode="light"] [data-theme="maple"] {
+  --m-theme-deep: rgb(139, 104, 0);
+  --m-theme-glow: rgb(102, 63, 24);
+  --m-swatch-a: rgb(138, 91, 42);
+  --m-swatch-b: rgb(139, 104, 0);
+  --m-sidebar: rgba(244, 237, 228, 0.11);
+  --m-sidebar-text: rgba(236, 222, 204, 0.9);
+  --m-sidebar-selected: rgb(255, 250, 224);
+  --m-sidebar-picked: rgb(77, 57, 0);
+  --m-sidebar-hover: rgba(244, 237, 228, 0.08);
+  --m-rail-icon: rgba(244, 237, 228, 0.25);
+  --m-rail-badge: rgb(254, 156, 146);
+  --m-rail-badge-text: rgb(97, 19, 7);
+  --m-search: rgba(244, 237, 228, 0.25);
+  --m-search-over: rgba(120, 76, 31, 0.08);
+  --m-accent-page: rgb(138, 91, 42);
+  --m-accent-ground: rgb(219, 203, 185);
+  --m-avatar: rgb(138, 91, 42);
+  --m-setup-line: rgba(244, 237, 228, 0.22);
+  --m-setup-done-text: rgba(236, 222, 204, 0.6);
+}
+/* dusk, light */
+:root[data-palette="dusk"][data-mode="light"],
+:root[data-mode="light"] [data-theme="dusk"] {
+  --m-theme-deep: rgb(255, 163, 194);
+  --m-theme-glow: rgb(255, 227, 214);
+  --m-swatch-a: rgb(255, 227, 214);
+  --m-swatch-b: rgb(255, 163, 194);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(102, 37, 0, 0.8);
+  --m-sidebar-selected: rgb(158, 11, 46);
+  --m-sidebar-picked: rgb(255, 232, 239);
+  --m-sidebar-hover: rgba(172, 61, 0, 0.06);
+  --m-rail-icon: rgba(102, 37, 0, 0.13);
+  --m-rail-badge: rgb(168, 110, 0);
+  --m-rail-badge-text: rgb(252, 242, 217);
+  --m-search: rgba(102, 37, 0, 0.13);
+  --m-search-over: rgba(102, 37, 0, 0.22);
+  --m-accent-page: rgb(172, 61, 0);
+  --m-accent-ground: rgb(240, 208, 193);
+  --m-avatar: rgb(172, 61, 0);
+  --m-setup-line: rgba(172, 61, 0, 0.13);
+  --m-setup-done-text: rgba(102, 37, 0, 0.6);
+  --m-ink: rgb(102, 37, 0);
+  --m-ink-soft: rgba(102, 37, 0, 0.8);
+  --m-ink-line: rgba(102, 37, 0, 0.13);
+  --m-top-veil: rgba(102, 37, 0, 0.22);
+}
+/* cocoa, light */
+:root[data-palette="cocoa"][data-mode="light"],
+:root[data-mode="light"] [data-theme="cocoa"] {
+  --m-theme-deep: rgb(12, 83, 64);
+  --m-theme-glow: rgb(84, 51, 18);
+  --m-swatch-a: rgb(120, 76, 31);
+  --m-swatch-b: rgb(12, 83, 64);
+  --m-sidebar: rgba(244, 237, 228, 0.11);
+  --m-sidebar-text: rgba(236, 222, 204, 0.9);
+  --m-sidebar-selected: rgb(227, 255, 243);
+  --m-sidebar-picked: rgb(10, 64, 50);
+  --m-sidebar-hover: rgba(244, 237, 228, 0.08);
+  --m-rail-icon: rgba(244, 237, 228, 0.25);
+  --m-rail-badge: rgb(116, 219, 175);
+  --m-rail-badge-text: rgb(10, 64, 50);
+  --m-search: rgba(244, 237, 228, 0.25);
+  --m-search-over: rgba(120, 76, 31, 0.08);
+  --m-accent-page: rgb(120, 76, 31);
+  --m-accent-ground: rgb(219, 203, 185);
+  --m-avatar: rgb(120, 76, 31);
+  --m-setup-line: rgba(244, 237, 228, 0.22);
+  --m-setup-done-text: rgba(236, 222, 204, 0.6);
+}
+/* inkwell, light */
+:root[data-palette="inkwell"][data-mode="light"],
+:root[data-mode="light"] [data-theme="inkwell"] {
+  --m-theme-deep: rgb(255, 129, 170);
+  --m-theme-glow: rgb(159, 232, 253);
+  --m-swatch-a: rgb(159, 232, 253);
+  --m-swatch-b: rgb(255, 129, 170);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(13, 46, 69, 0.8);
+  --m-sidebar-selected: rgb(158, 11, 46);
+  --m-sidebar-picked: rgb(255, 232, 239);
+  --m-sidebar-hover: rgba(11, 82, 123, 0.06);
+  --m-rail-icon: rgba(13, 46, 69, 0.13);
+  --m-rail-badge: rgb(0, 113, 164);
+  --m-rail-badge-text: rgb(227, 248, 255);
+  --m-search: rgba(13, 46, 69, 0.13);
+  --m-search-over: rgba(13, 46, 69, 0.22);
+  --m-accent-page: rgb(11, 82, 123);
+  --m-accent-ground: rgb(174, 221, 236);
+  --m-avatar: rgb(11, 82, 123);
+  --m-setup-line: rgba(11, 82, 123, 0.13);
+  --m-setup-done-text: rgba(13, 46, 69, 0.6);
+  --m-ink: rgb(13, 46, 69);
+  --m-ink-soft: rgba(13, 46, 69, 0.8);
+  --m-ink-line: rgba(13, 46, 69, 0.13);
+  --m-top-veil: rgba(13, 46, 69, 0.22);
+}
+/* tweed, light */
+:root[data-palette="tweed"][data-mode="light"],
+:root[data-mode="light"] [data-theme="tweed"] {
+  --m-theme-deep: rgb(77, 57, 0);
+  --m-theme-glow: rgb(13, 46, 69);
+  --m-swatch-a: rgb(11, 82, 123);
+  --m-swatch-b: rgb(77, 57, 0);
+  --m-sidebar: rgba(227, 248, 255, 0.11);
+  --m-sidebar-text: rgba(193, 240, 254, 0.9);
+  --m-sidebar-selected: rgb(255, 250, 224);
+  --m-sidebar-picked: rgb(77, 57, 0);
+  --m-sidebar-hover: rgba(227, 248, 255, 0.08);
+  --m-rail-icon: rgba(227, 248, 255, 0.25);
+  --m-rail-badge: rgb(255, 182, 189);
+  --m-rail-badge-text: rgb(89, 0, 1);
+  --m-search: rgba(227, 248, 255, 0.25);
+  --m-search-over: rgba(0, 113, 164, 0.08);
+  --m-accent-page: rgb(11, 82, 123);
+  --m-accent-ground: rgb(174, 221, 236);
+  --m-avatar: rgb(11, 82, 123);
+  --m-setup-line: rgba(227, 248, 255, 0.22);
+  --m-setup-done-text: rgba(193, 240, 254, 0.6);
+}
+/* glacier, light */
+:root[data-palette="glacier"][data-mode="light"],
+:root[data-mode="light"] [data-theme="glacier"] {
+  --m-theme-deep: rgb(159, 232, 253);
+  --m-theme-glow: rgb(248, 248, 248);
+  --m-swatch-a: rgb(248, 248, 248);
+  --m-swatch-b: rgb(159, 232, 253);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(29, 28, 29, 0.8);
+  --m-sidebar-selected: rgb(11, 82, 123);
+  --m-sidebar-picked: rgb(227, 248, 255);
+  --m-sidebar-hover: rgba(51, 49, 51, 0.06);
+  --m-rail-icon: rgba(29, 28, 29, 0.13);
+  --m-rail-badge: rgb(187, 44, 51);
+  --m-rail-badge-text: rgb(255, 232, 234);
+  --m-search: rgba(29, 28, 29, 0.13);
+  --m-search-over: rgba(29, 28, 29, 0.22);
+  --m-accent-page: rgb(51, 49, 51);
+  --m-accent-ground: rgb(224, 224, 224);
+  --m-avatar: rgb(51, 49, 51);
+  --m-setup-line: rgba(51, 49, 51, 0.13);
+  --m-setup-done-text: rgba(29, 28, 29, 0.6);
+  --m-ink: rgb(29, 28, 29);
+  --m-ink-soft: rgba(29, 28, 29, 0.8);
+  --m-ink-line: rgba(29, 28, 29, 0.13);
+  --m-top-veil: rgba(29, 28, 29, 0.22);
+}
+/* deep-sea, light */
+:root[data-palette="deep-sea"][data-mode="light"],
+:root[data-mode="light"] [data-theme="deep-sea"] {
+  --m-theme-deep: rgb(9, 58, 115);
+  --m-theme-glow: rgb(18, 100, 163);
+  --m-swatch-a: rgb(18, 100, 163);
+  --m-swatch-b: rgb(9, 58, 115);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(18, 42, 89, 0.8);
+  --m-sidebar-selected: rgb(11, 76, 140);
+  --m-sidebar-picked: rgb(230, 245, 254);
+  --m-sidebar-hover: rgba(18, 100, 163, 0.06);
+  --m-rail-icon: rgba(230, 245, 254, 0.25);
+  --m-rail-badge: rgb(135, 220, 155);
+  --m-rail-badge-text: rgb(0, 69, 34);
+  --m-search: rgba(230, 245, 254, 0.25);
+  --m-search-over: rgba(18, 100, 163, 0.08);
+  --m-accent-page: rgb(11, 76, 140);
+  --m-accent-ground: rgb(176, 211, 237);
+  --m-avatar: rgb(11, 76, 140);
+  --m-setup-line: rgba(11, 76, 140, 0.13);
+  --m-setup-done-text: rgba(18, 42, 89, 0.6);
+  --m-ink: rgb(18, 42, 89);
+  --m-ink-soft: rgba(18, 42, 89, 0.8);
+  --m-ink-line: rgba(18, 42, 89, 0.13);
+}
+/* strawberry, light */
+:root[data-palette="strawberry"][data-mode="light"],
+:root[data-mode="light"] [data-theme="strawberry"] {
+  --m-theme-deep: rgb(254, 156, 146);
+  --m-theme-glow: rgb(255, 214, 213);
+  --m-swatch-a: rgb(255, 214, 213);
+  --m-swatch-b: rgb(254, 156, 146);
+  --m-sidebar: rgba(255, 255, 255, 0.9);
+  --m-sidebar-text: rgba(97, 19, 7, 0.8);
+  --m-sidebar-selected: rgb(146, 34, 12);
+  --m-sidebar-picked: rgb(255, 235, 235);
+  --m-sidebar-hover: rgba(146, 34, 12, 0.06);
+  --m-rail-icon: rgba(97, 19, 7, 0.13);
+  --m-rail-badge: rgb(0, 122, 90);
+  --m-rail-badge-text: rgb(227, 255, 243);
+  --m-search: rgba(97, 19, 7, 0.13);
+  --m-search-over: rgba(97, 19, 7, 0.22);
+  --m-accent-page: rgb(146, 34, 12);
+  --m-accent-ground: rgb(239, 194, 192);
+  --m-avatar: rgb(146, 34, 12);
+  --m-setup-line: rgba(146, 34, 12, 0.13);
+  --m-setup-done-text: rgba(97, 19, 7, 0.6);
+  --m-ink: rgb(97, 19, 7);
+  --m-ink-soft: rgba(97, 19, 7, 0.8);
+  --m-ink-line: rgba(97, 19, 7, 0.13);
+  --m-top-veil: rgba(97, 19, 7, 0.22);
+}

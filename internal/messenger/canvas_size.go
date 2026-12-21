@@ -25,7 +25,7 @@ const (
 )
 
 // canvasSize is how large an open canvas is at most, where it is known: no
-// less than it is, as each edit counts for all its bytes could make.
+// less than it is, as each edit counts for all the blocks it makes.
 type canvasSize struct {
 	// edit lets one edit of the canvas be looked at and taken at a time.
 	edit sync.Mutex
@@ -52,13 +52,15 @@ func (rooms *canvasRooms) keepSize(size *canvasSize, most canvasdoc.Size, known 
 }
 
 // opened measures a canvas as its room opens; one kept too deep before it
-// was looked at opens for nobody.
+// was looked at opens for nobody. What of it waits for something to stand on
+// counts as if all of it stood under the deepest, as it may come to.
 func (rooms *canvasRooms) opened(_ context.Context, id string, doc *crdt.Doc) error {
 	size := canvasdoc.Measure(doc)
 	if size.Deep > canvasdoc.Deepest {
 		return canvasdoc.ErrTooDeep
 	}
-	rooms.keepSize(rooms.sizeOf(id), size, true)
+	waiting := doc.PendingStats().Items
+	rooms.keepSize(rooms.sizeOf(id), canvasdoc.Size{Deep: size.Deep + waiting, Parts: size.Parts + waiting}, true)
 	return nil
 }
 
@@ -69,15 +71,16 @@ func (rooms *canvasRooms) shut(_ context.Context, id string) {
 }
 
 // takeEdit takes a screen's edit into its canvas unless that would make it
-// deeper or larger than a canvas may be. Most edits can't, as few as their
-// bytes are: only one that might, after those before it, is tried on a copy
-// first.
+// deeper or larger than a canvas may be. Most edits can't, as few blocks as
+// they make — words typed make none —: only one that might, after those
+// before it, is tried on a copy first, as is one whose bytes don't read.
 func (rooms *canvasRooms) takeEdit(edit ygowebsocket.PeerUpdateInfo, apply func() error) error {
 	size := rooms.sizeOf(edit.Room)
 	size.edit.Lock()
 	defer size.edit.Unlock()
+	added, err := canvasdoc.Added(edit.Update)
 	rooms.mu.Lock()
-	most, known := size.most.Grown(len(edit.Update)), size.known
+	most, known := size.most.Grown(added), size.known && err == nil
 	rooms.mu.Unlock()
 	if !known || !most.Fits() {
 		rooms.trying.Lock()

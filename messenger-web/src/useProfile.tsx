@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { EditProfile } from "./ProfileEdit";
+import { PersonMenu } from "./PersonMenu";
 import { ProfileCard, ProfilePane } from "./ProfilePane";
 import { usePhotoWindows } from "./ProfilePhoto";
 import { broadcast, useLive } from "./liveBus";
@@ -56,9 +57,11 @@ export function useProfile(o: {
   };
   const meUser = o.users[o.me];
   const photo = usePhotoWindows({ t, language: o.language, me: o.me, name: meUser ? nameOf(meUser) : "", reload: o.reload });
-  const choosePhoto = photo.add;
+  const choosePhoto = () => photo.add();
   useLive((event) => {
     if (event.type === "open_profile" && typeof event.user === "string") setOpen(event.user);
+    // A direct message with someone, as their profile's 메시지 opens it (a card of their contact asks).
+    if (event.type === "message_person" && typeof event.user === "string") o.onMessage(event.user);
     // A mention pressed: the card at it; on a narrow screen, as Slack's,
     // the profile itself.
     if (event.type === "open_card" && typeof event.user === "string" && event.anchor instanceof DOMRect) {
@@ -93,6 +96,7 @@ export function useProfile(o: {
   const layer: ReactNode = (
     <>
       {photo.layer}
+      <PersonMenu t={t} me={o.me} users={o.users} onProfile={(id) => (setCard(null), setOpen(id))} onMessage={o.onMessage} onCopy={o.onCopy} />
       {cardUser && card?.pressed && <Catch onClose={() => ((kept.current = false), setCard(null))} />}
       {cardUser && card && (
         <ProfileCard
@@ -114,9 +118,9 @@ export function useProfile(o: {
       )}
       {editing && meUser && (
         <EditProfile {...shown} workspace={o.workspace} what={editing} user={meUser} onClose={() => setEditing(null)} onSaved={o.reload}
-          onPhoto={choosePhoto} onRemovePhoto={photo.remove} />
+          onPhoto={photo.add} onRemovePhoto={photo.remove} />
       )}
     </>
   );
-  return { open: (id: string) => (setCard(null), setOpen(id)), close: () => setOpen(null), hover, pane, layer };
+  return { at: open, open: (id: string) => (setCard(null), setOpen(id)), close: () => setOpen(null), hover, pane, layer };
 }

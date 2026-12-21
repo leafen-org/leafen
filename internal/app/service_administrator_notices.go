@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -11,9 +13,10 @@ import (
 
 // A service's notice about one of its apps for the server's administrators
 // (account.Checks.TellAdministrators) — the platform's app stopped for being
-// refused too often, or one whose signing key was revoked — is Leafen's own
-// system notice, worded as the page plugins' same notices are ("app-stopped:",
-// "app-revoked:", system_notice_words.go) with the app's name in each
+// refused too often, one whose signing key was revoked, or webhook calls a
+// stopped app never ran — is Leafen's own system notice, worded as the page
+// plugins' same notices are ("app-stopped:", "app-revoked:",
+// "app-calls-lost:", system_notice_words.go) with the app's name in each
 // administrator's language. It is about the server, not a page, so it always
 // shows (agentNoticePagePrefix), and pressing it opens where the service says.
 
@@ -25,14 +28,17 @@ var serviceAppRevocations = func(core.App) (account.AppRevocations, error) { ret
 // tellServiceAdministrators puts the notice in each administrator's inbox,
 // once for its key.
 func tellServiceAdministrators(ctx context.Context, app core.App, notice account.AppAdministratorNotice) error {
-	if notice.Kind != account.AppStopped && notice.Kind != account.AppRevoked || notice.Key == "" {
+	if !slices.Contains([]string{account.AppStopped, account.AppRevoked, account.AppCallsLost}, notice.Kind) || notice.Key == "" {
 		return errors.New("a notice for the administrators names what happened and its key")
 	}
 	administrators, err := serverAdministrators(app)
 	if err != nil {
 		return err
 	}
-	now, activity := time.Now().UnixMilli(), "app-"+notice.Kind+":"+notice.Key
+	now, activity, preview := time.Now().UnixMilli(), "app-"+notice.Kind+":"+notice.Key, ""
+	if notice.Count > 0 {
+		preview = strconv.Itoa(notice.Count)
+	}
 	projections := []productNotificationProjection{}
 	for _, administrator := range administrators {
 		workspaceID, err := personNoticeWorkspace(app, administrator, "")
@@ -46,7 +52,7 @@ func tellServiceAdministrators(ctx context.Context, app core.App, notice account
 			ID: appNoticeID("service-app", activity, administrator), EventID: appNoticeID("service-app-event", activity),
 			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: activity, Kind: "system",
 			PageID: agentNoticePagePrefix + "service-app", Title: serviceAppName(notice.Names, language),
-			Target: notice.Target, OccurredAt: now,
+			Preview: preview, Target: notice.Target, OccurredAt: now,
 		})
 	}
 	if len(projections) == 0 {

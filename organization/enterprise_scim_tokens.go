@@ -103,11 +103,12 @@ func loadSCIMConfiguration(app core.App, connectionID string) (storedSCIMConfigu
 func loadSCIMConfigurationResponse(app core.App, connectionID string) (leafen.SCIMConfigurationResponse, error) {
 	configuration, err := loadSCIMConfiguration(app, connectionID)
 	if errors.Is(err, sql.ErrNoRows) {
+		check, err := leafen.SCIMCheckOf(app, connectionID)
 		return leafen.SCIMConfigurationResponse{
 			ProvisioningMode:  leafen.SCIMProvisioningModeV2,
 			DeprovisionAction: leafen.SCIMDeprovisionDeactivate,
-			Tokens:            []leafen.SCIMTokenMetadata{},
-		}, nil
+			Tokens:            []leafen.SCIMTokenMetadata{}, Check: check,
+		}, err
 	}
 	if err != nil {
 		return leafen.SCIMConfigurationResponse{}, err
@@ -128,10 +129,11 @@ func loadSCIMConfigurationResponse(app core.App, connectionID string) (leafen.SC
 			ExpiresAt: row.ExpiresAt, LastUsedAt: row.LastUsedAt,
 		})
 	}
+	check, err := leafen.SCIMCheckOf(app, connectionID)
 	return leafen.SCIMConfigurationResponse{
 		Enabled: configuration.Enabled == 1, ProvisioningMode: configuration.ProvisioningMode,
-		DeprovisionAction: configuration.Deprovision, Revision: configuration.Revision, Tokens: tokens,
-	}, nil
+		DeprovisionAction: configuration.Deprovision, Revision: configuration.Revision, Tokens: tokens, Check: check,
+	}, err
 }
 
 func createSCIMToken(

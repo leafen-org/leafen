@@ -13,16 +13,21 @@ import { connect } from "./leafen-app-sdk.js";
 import { lightWords, showLight } from "./light.js";
 import { nameScreen, shapedWords, sharedWords } from "./screen-words.js";
 import { showUnopened } from "./unopened.js";
-import { addFonts, canDraw, engines, opened, openFile, readFonts, startEngine } from "./craft-host.js";
+import { addFonts, canDraw, engines, opened, openFile, readFilesWith, readFonts, startEngine } from "./craft-host.js";
+import { readFontFilesWith } from "./light-fonts.js";
+import { filesByPage } from "./page-files.js";
 import { watchCellEditing } from "./cell-editing.js";
 import { closeOpeningMessage } from "./opening-message.js";
 import { keepInside } from "./outside.js";
 import { fitEngine, keepOneDocument, nameInAddress } from "./engine-fit.js";
+import { cutTitle, undoButtons } from "./engine-title.js";
 import { savingState } from "./saving.js";
 import { keepOriginal, keepWords } from "./keep-original.js";
 import { keepParts } from "./keep-parts.js";
 import { closeByEscape } from "./closing-key.js";
+import { hasKeys, whenGivenKeys } from "./frame-keys.js";
 import { blank, readPlace, showPlace, watchReading } from "./handover.js";
+import { keysWaitForPress, showPressed, watchPresses } from "./pressed-place.js";
 import { sheetZoom } from "./sheet-zoom.js";
 
 const state = document.getElementById("state");
@@ -63,6 +68,12 @@ const editing = () => !stage.hidden && !stage.classList.contains("behind");
 
 try {
   const leafen = await connect();
+  // The engines and the fonts come by the page around, whose browser keeps them from one opening to the next.
+  const byPage = filesByPage(leafen.context);
+  if (byPage) {
+    readFilesWith(byPage);
+    readFontFilesWith(byPage);
+  }
   const korean = String(leafen.context.locale).startsWith("ko");
   say = { ...(korean ? lightWords.ko : lightWords.en), ...(korean ? keepWords.ko : keepWords.en), ...sharedWords(leafen.context, "light"),
     ...shapedWords(leafen.context, { functions: { slide: ["at", "of"] }, lists: [], keys: {} }) };
@@ -111,7 +122,7 @@ try {
     // view, which they scroll. Only while the window has the focus, which is
     // never taken from Leafen around it.
     const focusView = () => {
-      if (!document.hasFocus()) return;
+      if (!hasKeys()) return;
       if (editing()) canvas.focus({ preventScroll: true });
       else if (page.isConnected && !page.hidden) (page.querySelector(".grid") ?? page).focus({ preventScroll: true });
     };
@@ -121,6 +132,7 @@ try {
     addEventListener("focus", (event) => {
       if (event.target === window) setTimeout(() => { if (document.activeElement === document.body) focusView(); });
     });
+    whenGivenKeys(() => { if (document.activeElement === document.body) focusView(); });
     page.tabIndex = -1;
     // The light view to read, with the editor a press away where it has one.
     const light = async (why, edit) => {
@@ -149,6 +161,7 @@ try {
       tell(say.opening);
       bar.hidden = true;
       watch = watchReading(page);
+      watchPresses(ext, page, tabs, (place) => { pressed = place; });
       // Unseen until drawn whole, so a view with nothing to show never flashes.
       page.style.visibility = "hidden";
       const drawn = await draw().then(() => page.isConnected && !blank(ext, page, tabs), () => false);
@@ -183,11 +196,15 @@ try {
         saveButton.addEventListener("pointerdown", (event) => event.preventDefault());
         saveButton.addEventListener("mousedown", (event) => event.preventDefault());
         saveButton.onclick = () => { void save().catch(() => undefined); };
+        undoButtons(control, { undo: document.querySelector("#undo"), redo: document.querySelector("#redo") }, say);
+        void cutTitle(control, canvas, ext);
       }
       status.textContent = "";
       bar.hidden = !file.canEdit;
       focusView();
     };
+    // Where the person last pressed in the light view (null where nothing tells): what they type next goes there.
+    let pressed;
     // The editor, put in the place of the light view (`shown`, once it shows the
     // file) when it has the file open; where it can't, the light view reads.
     const editor = async (shown) => {
@@ -202,7 +219,9 @@ try {
             if (watch.last() === before) break;
           }
         }
+        const there = pressed === undefined || Boolean(pressed) && await showPressed(ext, loaded.control, canvas, pressed);
         reveal(loaded);
+        if (!there) keysWaitForPress(canvas, () => tell(say.pressWhere));
         keepOneDocument(loaded.control, canvas, ext, loaded.name, () => leafen.notice(say.newElsewhere).catch(() => undefined));
         if (ext === "xlsx") await closeOpeningMessage(loaded.control, canvas).catch(() => undefined);
         // A message still shown keeps Escape, which dismisses it.

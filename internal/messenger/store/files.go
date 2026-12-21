@@ -2,13 +2,13 @@ package store
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"strconv"
 	"time"
+
+	"leafen.org/leafen/internal/filenames"
 )
 
 // File is a file someone shared: its ID (F…), who and which organization,
@@ -35,6 +35,11 @@ type File struct {
 	// Everyone what those with its link may do ("", "read", "write").
 	Home     int64
 	Everyone string
+	// OwnerShares says its owner alone may share it, a canvas or a list.
+	OwnerShares bool
+	// EveryoneComments says whether who reads a canvas by its link alone may
+	// comment on it.
+	EveryoneComments bool
 	// App is the app that keeps it elsewhere, External its ID there and URL
 	// where it is; "" for a file the messenger keeps.
 	App, External, URL string
@@ -43,6 +48,9 @@ type File struct {
 	PublicAt int64
 	// Alt is what a picture shows, in words (Slack's alt_txt), "" for none.
 	Alt string
+	// Hidden says a rule on what must not leak hid it: nobody reads it until
+	// an administrator shows it again.
+	Hidden bool
 }
 
 // stepClips keeps what a recorded clip is: how long, the shape of its sound
@@ -63,22 +71,23 @@ type Upload struct {
 }
 
 const fileColumns = `f.pk, f.id, ifnull(f.user, 0), f.org, f.name, f.title, f.mimetype, f.filetype, f.size, ifnull(f.stored_key, ''),
-	f.created_at, f.deleted_at IS NOT NULL, f.media, ifnull(f.thumb_key, ''), ifnull(f.home, 0), f.everyone,
-	ifnull(f.remote_app, ''), ifnull(f.external_id, ''), ifnull(f.external_url, ''), ifnull(f.public_at, 0), f.alt_txt`
+	f.created_at, f.deleted_at IS NOT NULL, f.media, ifnull(f.thumb_key, ''), ifnull(f.home, 0), f.everyone, f.owner_shares,
+	ifnull(f.remote_app, ''), ifnull(f.external_id, ''), ifnull(f.external_url, ''), ifnull(f.public_at, 0), f.alt_txt, f.hidden, f.everyone_comments`
 
 func scanFile(scan func(...any) error) (File, error) {
 	file := File{}
 	err := scan(&file.PK, &file.ID, &file.User, &file.Org, &file.Name, &file.Title, &file.Mimetype, &file.Filetype, &file.Size,
-		&file.StoredKey, &file.CreatedAt, &file.Deleted, &file.Media, &file.ThumbKey, &file.Home, &file.Everyone,
-		&file.App, &file.External, &file.URL, &file.PublicAt, &file.Alt)
+		&file.StoredKey, &file.CreatedAt, &file.Deleted, &file.Media, &file.ThumbKey, &file.Home, &file.Everyone, &file.OwnerShares,
+		&file.App, &file.External, &file.URL, &file.PublicAt, &file.Alt, &file.Hidden, &file.EveryoneComments)
 	return file, err
 }
 
 // StartUpload keeps an upload's address: whose, its name and how many bytes
-// it brings.
+// it brings. A file's name and title are kept as every file name is
+// (filenames.Kept), whichever road they come by.
 func (w *Writer) StartUpload(id string, user int64, filename string, length int64, at time.Time) error {
 	_, err := w.exec(`INSERT INTO file_uploads (id, user, filename, length, created_at) VALUES (?, ?, ?, ?, ?)`,
-		id, user, filename, length, at.Unix())
+		id, user, filenames.Kept(filename), length, at.Unix())
 	return err
 }
 
@@ -121,7 +130,7 @@ func (w *Writer) CompleteUpload(id string, user int64, org, title, mimetype, fil
 	if key == "" {
 		return File{}, ErrNotUploaded
 	}
-	if title == "" {
+	if title = filenames.Kept(title); title == "" {
 		title = name
 	}
 	result, err := w.exec(`INSERT INTO files (id, user, org, name, title, mimetype, filetype, size, stored_key, search_terms, created_at, updated_at, alt_txt)
@@ -173,11 +182,19 @@ var ErrNotUploaded = errors.New("messenger store: the upload's bytes haven't com
 
 // ShareFile puts a file on a message, which then has files (MarkFile).
 func (w *Writer) ShareFile(file, conversation, ts, by int64, at time.Time) error {
-	if _, err := w.exec(`INSERT INTO file_shares (file, conversation, ts, shared_by, shared_at) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT DO NOTHING`, file, conversation, ts, by, at.Unix()); err != nil {
+	shared, err := w.exec(`INSERT INTO file_shares (file, conversation, ts, shared_by, shared_at) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT DO NOTHING`, file, conversation, ts, by, at.Unix())
+	if err != nil {
 		return err
 	}
-	_, err := w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkFile, conversation, ts)
+	if fresh, err := shared.RowsAffected(); err != nil {
+		return err
+	} else if fresh > 0 {
+		if err := w.lookAtFile(file, conversation, ts, by); err != nil {
+			return err
+		}
+	}
+	_, err = w.exec(`UPDATE messages SET marks = marks | ? WHERE conversation = ? AND ts = ?`, MarkFile, conversation, ts)
 	return err
 }
 
@@ -266,8 +283,13 @@ const hasContent = `(f.stored_key IS NOT NULL OR EXISTS (SELECT 1 FROM canvases 
 // DeleteFile deletes a file, as Slack's: it is gone for everyone, from the
 // messages it was on, which are answered, and the tabs it had. What it held
 // — its bytes, or a canvas's or a list's words and versions — goes with it
-// unless a hold or a rule keeps it (keptFile), whatever kind of file it is.
+// unless a hold or a rule keeps it (keptFile), whatever kind of file it is,
+// or it may be put back yet (DeleteForNow).
 func (w *Writer) DeleteFile(file int64, at time.Time) ([]FileShare, error) {
+	return w.deleteFile(file, at, false)
+}
+
+func (w *Writer) deleteFile(file int64, at time.Time, forNow bool) ([]FileShare, error) {
 	var kept bool
 	if err := w.row(`SELECT `+keptFile+` FROM files AS f WHERE f.pk = ? AND f.deleted_at IS NULL`, file).Scan(&kept); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -279,7 +301,10 @@ func (w *Writer) DeleteFile(file int64, at time.Time) ([]FileShare, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := w.exec(`DELETE FROM conversation_tabs WHERE kind IN ('canvas', 'list') AND target = (SELECT id FROM files WHERE pk = ?)`, file); err != nil {
+	if _, err := w.exec(`DELETE FROM conversation_tabs WHERE kind IN ('canvas', 'list', 'custom') AND target = (SELECT id FROM files WHERE pk = ?)`, file); err != nil {
+		return nil, err
+	}
+	if _, err := w.exec(`DELETE FROM bookmarks WHERE type = 'file' AND entity = (SELECT id FROM files WHERE pk = ?)`, file); err != nil {
 		return nil, err
 	}
 	// A canvas or a list is kept from when it last changed, not from when it
@@ -288,7 +313,7 @@ func (w *Writer) DeleteFile(file int64, at time.Time) ([]FileShare, error) {
 		WHERE pk = ?`, at.Unix(), at.Unix(), file); err != nil {
 		return nil, err
 	}
-	if kept {
+	if kept || forNow {
 		return shares, nil
 	}
 	if err := w.dropContent(`[` + strconv.FormatInt(file, 10) + `]`); err != nil {
@@ -388,31 +413,6 @@ func (store *Store) gather(ctx context.Context, conversation int64, page []Store
 	return store.gatherFiles(ctx, conversation, page)
 }
 
-// LinkKey is the key the messenger signs its files' addresses with, made
-// the first time it is asked for and kept in the file.
-func (store *Store) LinkKey(ctx context.Context) ([]byte, error) {
-	var kept string
-	err := store.db.QueryRowContext(ctx, `SELECT value FROM messenger_meta WHERE key = 'file_link_key'`).Scan(&kept)
-	if err == nil {
-		return hex.DecodeString(kept)
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return nil, err
-	}
-	fresh := make([]byte, 32)
-	if _, err := rand.Read(fresh); err != nil {
-		return nil, err
-	}
-	if _, err := store.db.ExecContext(ctx, `INSERT INTO messenger_meta (key, value) VALUES ('file_link_key', ?) ON CONFLICT DO NOTHING`,
-		hex.EncodeToString(fresh)); err != nil {
-		return nil, err
-	}
-	if err := store.db.QueryRowContext(ctx, `SELECT value FROM messenger_meta WHERE key = 'file_link_key'`).Scan(&kept); err != nil {
-		return nil, err
-	}
-	return hex.DecodeString(kept)
-}
-
 // sharesOf are where a file is shared.
 func (w *Writer) sharesOf(file int64) ([]FileShare, error) {
 	stmt, err := w.prepare(`SELECT conversation, ts FROM file_shares WHERE file = ?`)
@@ -438,7 +438,7 @@ func (w *Writer) sharesOf(file int64) ([]FileShare, error) {
 // ReleaseHeldFiles lets go of what deleted files a hold or a rule kept, once
 // none does any more, some at once, and says how many went.
 func (w *Writer) ReleaseHeldFiles(limit int) (int64, error) {
-	return w.dropDeleted(`NOT `+keptFile, limit)
+	return w.dropDeleted(`NOT `+keptFile+` AND NOT `+restorable, limit)
 }
 
 // KeptDeleted are the files deleted from a conversation's messages between

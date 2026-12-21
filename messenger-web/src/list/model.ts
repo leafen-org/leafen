@@ -18,7 +18,7 @@ export type Options = {
 export type Column = { id: string; key: string; name: string; type: string; is_primary_column: boolean; options?: Options };
 export type Filter = { column_id: string; operator: string; values?: string[] };
 export type Sort = { column_id: string; descending?: boolean };
-export type ViewColumn = { id: string; visible: boolean; width?: number };
+export type ViewColumn = { id: string; visible: boolean; width?: number; should_wrap_text?: boolean };
 export type View = {
   id: string;
   name: string;
@@ -30,6 +30,8 @@ export type View = {
   any_filter?: boolean;
   sorts?: Sort[];
   columns?: ViewColumn[];
+  // The items' names kept in sight as the table scrolls across ("필드 고정").
+  stick_column_left?: boolean;
 };
 export type Item = {
   id: string;
@@ -54,6 +56,14 @@ export const HOLDS: Record<string, string> = {
 };
 
 export const isTask = (column: Column) => column.type.startsWith("todo_");
+/** A column's width until someone sets it, as Slack's: the primary field 384
+ * (and 32 more where the line begins with what is done), a task's assignee
+ * 230, its due date 200, the rest 180. */
+export function widthOf(column: Column, tracked = false): number {
+  if (column.is_primary_column) return 384 + (tracked ? 32 : 0);
+  return column.type === "todo_assignee" ? 230 : column.type === "todo_due_date" ? 200 : 180;
+}
+
 export const many = (column: Column) => column.type === "multi_select" || ["multi_select", "multi_entity"].includes(column.options?.format ?? "");
 export const primaryOf = (columns: Column[]) => columns.find((column) => column.is_primary_column) ?? columns[0]!;
 

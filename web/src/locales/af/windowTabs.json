@@ -1,0 +1,47 @@
+{
+  "tabs": "Oortjies",
+  "home": "Tuis",
+  "newTab": "Nuwe oortjie",
+  "allTabs": "Alle oortjies",
+  "find": "Vind ’n oortjie",
+  "noneFound": "Geen oortjie pas nie",
+  "pin": "Vaspen",
+  "unpin": "Losmaak",
+  "duplicate": "Dupliseer",
+  "openOnWeb": "Maak op die web oop",
+  "close": "Sluit",
+  "closeOthers": "Sluit alle ander oortjies",
+  "reopen": "Heropen geslote oortjie",
+  "closeName": "Sluit {{name}}",
+  "menuOf": "Kieslys van die {{name}}-oortjie",
+  "pinnedName": "{{name}}, vasgepen",
+  "saving": "Word gestoor",
+  "unread_one": "{{count}} ongelees",
+  "unread_other": "{{count}} ongelees",
+  "offline": "Vanlyn · Wat jy geskryf het, is op hierdie rekenaar",
+  "failed": "Kan nie aan die bediener koppel nie",
+  "again": "Probeer weer",
+  "asks": {
+    "keep": "Hou dit oop",
+    "call": {
+      "title": "Jy is in 'n oproep",
+      "detail": "As jy die oortjie sluit, eindig dit.",
+      "close": "Eindig en sluit"
+    },
+    "upload": {
+      "title": "Lêers laai steeds op",
+      "detail": "Die res sal nie opgelaai word nie.",
+      "close": "Stop en sluit"
+    },
+    "unsaved": {
+      "title": "Iets hier is nie gestoor nie",
+      "detail": "Dit gaan verlore as jy die oortjie sluit.",
+      "close": "Verwerp en sluit"
+    },
+    "ending": {
+      "title": "Iets hier is nie gestoor nie",
+      "detail": "Dit gaan verlore as jy die app verlaat.",
+      "close": "Verwerp en verlaat"
+    }
+  }
+}

@@ -194,7 +194,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 		}
 		cursor = &candidates[processed-1].key
 	}
-	if err := fillDatabaseContainerPickerPageKinds(event.App, response.Items); err != nil {
+	if err := fillDatabaseContainerPickerPageKinds(event.App, readerCloser(event.App, user.Id), response.Items); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
 	}
 	if err := fillDatabaseContainerPickerIcons(event.App, response.Items); err != nil {
@@ -203,7 +203,13 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	if err := fillDatabaseContainerPickerSourceTitles(event.App, readerCloser(event.App, user.Id), &response); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
 	}
-	if err := fillDatabaseContainerPickerPreviews(event.App, &response); err != nil {
+	names := newListedNames()
+	for index := range response.Items {
+		names.source(response.Items[index].DataSourceID, &response.Items[index].Title)
+		names.page(response.Items[index].PageID, &response.Items[index].PageTitle)
+	}
+	names.asRead(event.App, user.Id)
+	if err := fillDatabaseContainerPickerPreviews(event.App, readerCloser(event.App, user.Id), &response); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database preview.", err)
 	}
 	return event.JSON(http.StatusOK, response)
@@ -258,12 +264,12 @@ func databaseContainerPickerShows(
 }
 
 // fillDatabaseContainerPickerPageKinds says each found source's page's kind.
-func fillDatabaseContainerPickerPageKinds(app core.App, items []databaseContainerPickerItem) error {
+func fillDatabaseContainerPickerPageKinds(app core.App, closer func() searchMentionCloser, items []databaseContainerPickerItem) error {
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
 		ids = append(ids, item.PageID)
 	}
-	kinds, err := loadPageNameKinds(app, ids)
+	kinds, err := loadPageNameKinds(app, closer, ids)
 	if err != nil {
 		return err
 	}

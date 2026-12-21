@@ -24,6 +24,7 @@
   "shortcutModifierMac": "میان‌بر باید شامل Option، Control یا Command باشد",
   "shortcutModifierWindows": "میان‌بر باید شامل Control یا Alt باشد",
   "shortcutTaken": "{{shortcut}} قبلاً استفاده شده است",
+  "shortcutRefusedLinux": "از {{shortcut}} نمی‌توان استفاده کرد: برنامهٔ دیگری آن را در اختیار دارد، یا این میزکار آن را به Leafen نداده است. میان‌بر دیگری انتخاب کنید، یا جست‌وجو را از نماد Leafen در سینی سیستم باز کنید.",
   "failed": "تغییر تنظیم ممکن نشد. دوباره تلاش کنید.",
   "finishSkipped": "تکمیل موارد ردشده در هنگام نصب",
   "finishSkippedSection": "نصب",

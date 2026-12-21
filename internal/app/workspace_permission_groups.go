@@ -16,7 +16,9 @@ import (
 // read them, and its owner makes
 // one with an icon, a name and its first members ("새 그룹 생성"). They are the same
 // permission groups pages and teamspaces are shared with, so a new one
-// changes the organization's policy generation as the admin API's does.
+// changes the organization's policy generation as the admin API's does. The
+// company's groups the workspace's people are on are listed beside them,
+// kept where the company keeps them (workspace_groups.go).
 
 type workspacePermissionGroupItem struct {
 	ID          string `json:"id" db:"id"`
@@ -24,6 +26,9 @@ type workspacePermissionGroupItem struct {
 	Icon        string `json:"icon" db:"icon"`
 	MemberCount int    `json:"memberCount" db:"member_count"`
 	CreatedAt   int64  `json:"createdAt" db:"created_at"`
+	// Source is where the group is kept: "workspace" for one its owners
+	// made, "company" for a company group, which no one changes here.
+	Source string `json:"source" db:"source"`
 }
 
 // A group as the list shows it: with its owners, by user ID, and how many
@@ -38,6 +43,7 @@ type workspacePermissionGroupListItem struct {
 	Icon                string   `json:"icon" db:"icon"`
 	MemberCount         int      `json:"memberCount" db:"member_count"`
 	CreatedAt           int64    `json:"createdAt" db:"created_at"`
+	Source              string   `json:"source" db:"source"`
 	TeamspaceCount      int      `json:"teamspaceCount" db:"teamspace_count"`
 	ReaderMember        bool     `json:"readerMember" db:"reader_member"`
 	HasRestrictedMember bool     `json:"hasRestrictedMember" db:"has_restricted_member"`
@@ -57,6 +63,10 @@ type workspacePermissionGroupCreateInput struct {
 // errorCodeWorkspaceGroupNameTaken: another group of the workspace has the
 // name, which its making and renaming windows say in words.
 const errorCodeWorkspaceGroupNameTaken = "LEAFEN_WORKSPACE_GROUP_NAME_TAKEN"
+
+// errorCodeWorkspaceGroupCompanyKept: the group is the company's, changed by
+// its directory or a server administrator (workspace_groups.go).
+const errorCodeWorkspaceGroupCompanyKept = "LEAFEN_WORKSPACE_GROUP_COMPANY_KEPT"
 
 var (
 	errWorkspacePermissionGroupConflict = errors.New("workspace permission group name taken")
@@ -98,19 +108,19 @@ func readWorkspacePermissionGroups(event *core.RequestEvent) error {
 func loadWorkspacePermissionGroups(app core.App, access workspaceAuthorization) ([]workspacePermissionGroupListItem, error) {
 	groups := []workspacePermissionGroupListItem{}
 	err := app.DB().NewQuery(`
-		WITH [[effective_members]]([[teamspace_id]], [[user_id]]) AS (` + teamspaceEffectiveMembersSQL() + `)
-		SELECT [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]], [[group]].[[created_at]],
-			(SELECT COUNT(*) FROM {{leafen_workspace_permission_group_members}} [[member]]
-				WHERE [[member]].[[group_id]] = [[group]].[[id]]) AS [[member_count]],
+		WITH [[effective_members]]([[teamspace_id]], [[user_id]]) AS (` + teamspaceEffectiveMembersSQL() + `),
+			[[headcount]] AS MATERIALIZED (` + workspaceGroupHeadcountsSQL("{:workspaceId}") + `)
+		SELECT [[group]].[[id]], [[group]].[[name]], [[group]].[[icon]], [[group]].[[created_at]], [[group]].[[source]],
+			COALESCE([[headcount]].[[people]], 0) AS [[member_count]],
 			(SELECT COUNT(*) FROM {{leafen_teamspaces}} [[teamspace]]
 				WHERE ` + workspacePermissionGroupTeamspacesWhere("[[group]].[[id]]") + `) AS [[teamspace_count]],
-			EXISTS (SELECT 1 FROM {{leafen_workspace_permission_group_members}} [[reader_seat]]
-				WHERE [[reader_seat]].[[group_id]] = [[group]].[[id]] AND [[reader_seat]].[[user_id]] = {:readerId}) AS [[reader_member]],
-			NOT {:restricted} AND EXISTS (SELECT 1 FROM {{leafen_workspace_permission_group_members}} [[held]]
-				WHERE [[held]].[[group_id]] = [[group]].[[id]]
-					AND ` + workspaceRestrictedMemberSQL("{:workspaceId}", "[[held]].[[user_id]]") + `) AS [[has_restricted_member]]
-		FROM {{leafen_workspace_permission_groups}} [[group]]
-		WHERE [[group]].[[workspace_id]] = {:workspaceId} AND [[group]].[[deleted_at]] IS NULL
+			[[group]].[[id]] IN (` + workspaceGroupsOfSQL("{:workspaceId}", "{:readerId}") + `) AS [[reader_member]],
+			NOT {:restricted} AND [[group]].[[id]] IN (SELECT [[held]].[[group_id]] FROM (` +
+		workspaceGroupSeatsSQL("{:workspaceId}", func(_, user string) string {
+			return workspaceRestrictedMemberSQL("{:workspaceId}", user)
+		}) + `) [[held]]) AS [[has_restricted_member]]
+		FROM (` + workspaceGroupRowsSQL("{:workspaceId}", everyWorkspaceGroup) + `) [[group]]
+		LEFT JOIN [[headcount]] ON [[headcount]].[[group_id]] = [[group]].[[id]]
 		ORDER BY [[group]].[[normalized_name]], [[group]].[[id]]
 	`).Bind(workspacePermissionGroupReaderParams(access, nil)).All(&groups)
 	if err != nil || len(groups) == 0 {
@@ -207,17 +217,11 @@ func insertWorkspacePermissionGroup(
 	release := acquireProductOperationLock(notionAdminSpaceGroupMutationLockNamespace, access.WorkspaceID)
 	defer release()
 	now := time.Now().UTC().UnixMilli()
-	group := workspacePermissionGroupItem{ID: core.GenerateDefaultRandomId(), Name: name, Icon: icon, MemberCount: len(memberIDs), CreatedAt: now}
+	group := workspacePermissionGroupItem{ID: core.GenerateDefaultRandomId(), Name: name, Icon: icon, MemberCount: len(memberIDs), CreatedAt: now,
+		Source: workspaceGroupSourceWorkspace}
 	err := app.RunInTransaction(func(txApp core.App) error {
-		var duplicate int
-		if err := txApp.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[name]] = {:name} AND [[deleted_at]] IS NULL
-		`).Bind(dbx.Params{"workspaceId": access.WorkspaceID, "name": name}).Row(&duplicate); err != nil {
+		if err := refuseTakenWorkspaceGroupName(txApp, access.WorkspaceID, name, ""); err != nil {
 			return err
-		}
-		if duplicate != 0 {
-			return errWorkspacePermissionGroupConflict
 		}
 		if err := workspacePermissionGroupOutsiders(txApp, access.WorkspaceID, memberIDs); err != nil {
 			return err

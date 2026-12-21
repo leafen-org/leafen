@@ -91,9 +91,11 @@ function usePinnedToScrollerFoot(ref: RefObject<HTMLDivElement | null>, visible:
 
 /** The empty page's starting points: a database chooser, a new form (not
  * for a guest) and "⋯" (the page as a database in another view, or an
- * import); there are no AI pills or "템플릿". Writing uses the
- * editor's blank line; Escape returns to that line. With a hint it is that
- * line alone, as a database template's empty body. */
+ * import). It has no AI pills, as Leafen has no agent of its own, and no
+ * "템플릿", which would open a marketplace of templates run by a central
+ * service: Leafen has none, and the database chooser offers its templates.
+ * Writing uses the editor's blank line; Escape returns to that line. With a
+ * hint it is that line alone, as a database template's empty body. */
 export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, visible = true }: {
   actions?: EditorPageStarterActions;
   hint?: string;

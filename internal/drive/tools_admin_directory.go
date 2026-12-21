@@ -19,7 +19,7 @@ func directoryTools() []agenttools.Tool {
 	list := func(what string) map[string]any {
 		return map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": what}
 	}
-	audience := func(arguments json.RawMessage) (id string, body map[string]any, err error) {
+	audience := func(arguments json.RawMessage) (id string, body any, err error) {
 		var in struct {
 			ID, Name, Description string
 			UserKeys, GroupIDs    []string
@@ -30,9 +30,10 @@ func directoryTools() []agenttools.Tool {
 		if in.Name == "" {
 			return "", nil, errors.New("give name")
 		}
-		return in.ID, map[string]any{"name": in.Name, "description": in.Description, "userKeys": append([]string{}, in.UserKeys...), "groupIds": append([]string{}, in.GroupIDs...)}, nil
+		return in.ID, targetAudienceChangeWire{Name: in.Name, Description: in.Description, UserKeys: append([]string{}, in.UserKeys...),
+			GroupIDs: append([]string{}, in.GroupIDs...)}, nil
 	}
-	custom := func(arguments json.RawMessage) (id string, body map[string]any, err error) {
+	custom := func(arguments json.RawMessage) (id string, body any, err error) {
 		var in struct {
 			ID, Name string
 			GroupIDs []string
@@ -43,7 +44,7 @@ func directoryTools() []agenttools.Tool {
 		if in.Name == "" {
 			return "", nil, errors.New("give name")
 		}
-		return in.ID, map[string]any{"name": in.Name, "groupIds": append([]string{}, in.GroupIDs...)}, nil
+		return in.ID, customDirectoryChangeWire{Name: in.Name, GroupIDs: append([]string{}, in.GroupIDs...)}, nil
 	}
 	domains := func(arguments json.RawMessage) ([]string, error) {
 		var in struct{ Domains []string }
@@ -58,7 +59,10 @@ func directoryTools() []agenttools.Tool {
 				"is the setting settings/drive_and_docs.target_audiences (drive-admin-set-setting). For the server's administrators.",
 			Input: schema(map[string]any{"id": text("One audience's id, to see its members.")}),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, under(directoryAt.Audiences, idIn(arguments)), url.Values{}, nil, "")
+				if id := idIn(arguments); id != "" {
+					return toolRequest(ctx, targetAudiencesGetHTTPMethod, routed(targetAudiencesGetPath, id), url.Values{}, nil, "")
+				}
+				return toolRequest(ctx, targetAudiencesListHTTPMethod, targetAudiencesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -69,7 +73,7 @@ func directoryTools() []agenttools.Tool {
 			Input: schema(map[string]any{"id": text("The audience to change; leave out to make one."), "name": text("Its name."), "description": text("What it is for."),
 				"userKeys": list("Its people, by email address or id."), "groupIds": list("Its company groups' ids (drive-admin-list-groups).")}, "name"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return putTo(ctx, directoryAt.Audiences, arguments, audience)
+				return putTo(ctx, targetAudiencesInsertPath, targetAudiencesUpdatePath, arguments, audience)
 			},
 		},
 		{
@@ -78,7 +82,7 @@ func directoryTools() []agenttools.Tool {
 				"offers can't be deleted. For the server's administrators.",
 			Input: schema(map[string]any{"id": text("The audience's id.")}, "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return deleteFrom(ctx, directoryAt.Audiences, arguments)
+				return deleteFrom(ctx, targetAudiencesDeletePath, arguments)
 			},
 		},
 		{
@@ -87,7 +91,7 @@ func directoryTools() []agenttools.Tool {
 				"each the people of some company groups. A unit goes by one through the setting settings/directory.visibility " +
 				"(drive-admin-set-setting). For the server's administrators.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, directoryAt.Custom, url.Values{}, nil, "")
+				return toolRequest(ctx, customDirectoriesListHTTPMethod, customDirectoriesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -97,7 +101,7 @@ func directoryTools() []agenttools.Tool {
 			Input: schema(map[string]any{"id": text("The custom directory to change; leave out to make one."), "name": text("Its name."),
 				"groupIds": list("Its company groups' ids (drive-admin-list-groups).")}, "name"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return putTo(ctx, directoryAt.Custom, arguments, custom)
+				return putTo(ctx, customDirectoriesInsertPath, customDirectoriesUpdatePath, arguments, custom)
 			},
 		},
 		{
@@ -106,7 +110,7 @@ func directoryTools() []agenttools.Tool {
 				"administrators.",
 			Input: schema(map[string]any{"id": text("The custom directory's id.")}, "id"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return deleteFrom(ctx, directoryAt.Custom, arguments)
+				return deleteFrom(ctx, customDirectoriesDeletePath, arguments)
 			},
 		},
 		{
@@ -114,7 +118,7 @@ func directoryTools() []agenttools.Tool {
 			Description: "Lists the mail domains Leafen Drive lets files be shared with where sharing outside the organization is kept to allowlisted domains. For " +
 				"the server's administrators.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, directoryAt.Domains, url.Values{}, nil, "")
+				return toolRequest(ctx, allowlistedDomainsGetHTTPMethod, allowlistedDomainsGetPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -127,7 +131,7 @@ func directoryTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPut, directoryAt.Domains, url.Values{}, map[string]any{"domains": wanted}, "")
+				return toolRequest(ctx, allowlistedDomainsPutHTTPMethod, allowlistedDomainsPutPath, url.Values{}, inOrder{allowlistedDomainsWire{Domains: wanted}}, "")
 			},
 		},
 		{
@@ -147,22 +151,15 @@ func directoryTools() []agenttools.Tool {
 				if (in.UserKey == "") == (in.GroupID == "") || in.Shown == nil {
 					return nil, errors.New("give userKey or groupId, and shown")
 				}
-				path := directoryAt.Directory + "users/" + url.PathEscape(in.UserKey)
 				if in.GroupID != "" {
-					path = directoryAt.Directory + "groups/" + url.PathEscape(in.GroupID)
+					return toolRequest(ctx, groupsPatchHTTPMethod, routed(groupsPatchPath, in.GroupID), url.Values{},
+						inOrder{groupChangeWire{IncludeInGlobalAddressList: in.Shown}}, "")
 				}
-				return toolRequest(ctx, http.MethodPatch, path, url.Values{}, map[string]any{"includeInGlobalAddressList": *in.Shown}, "")
+				return toolRequest(ctx, usersPatchHTTPMethod, routed(usersPatchPath, in.UserKey), url.Values{},
+					inOrder{userChangeWire{IncludeInGlobalAddressList: in.Shown}}, "")
 			},
 		},
 	}
-}
-
-// under is a path, or the one of an ID under it.
-func under(path, id string) string {
-	if id == "" {
-		return path
-	}
-	return path + "/" + url.PathEscape(id)
 }
 
 // idIn is the id of a tool's arguments, "" for none.
@@ -172,26 +169,29 @@ func idIn(arguments json.RawMessage) string {
 	return in.ID
 }
 
-// asked reads the one a tool writes whole: its ID, "" to make one, and its body.
-type asked func(json.RawMessage) (id string, body map[string]any, err error)
+// asked reads the one a tool writes whole: its ID, "" to make one, and its
+// body, a contract's record.
+type asked func(json.RawMessage) (id string, body any, err error)
 
-// putTo makes one of what stands at a path, or writes the whole of it.
-func putTo(ctx context.Context, path string, arguments json.RawMessage, read asked) (*http.Request, error) {
+// putTo makes one where a contract's route makes them (made), or writes the
+// whole of the one an ID names (each, the route with its ID last).
+func putTo(ctx context.Context, made, each string, arguments json.RawMessage, read asked) (*http.Request, error) {
 	id, body, err := read(arguments)
 	if err != nil {
 		return nil, err
 	}
 	if id == "" {
-		return toolRequest(ctx, http.MethodPost, path, url.Values{}, body, "")
+		return toolRequest(ctx, http.MethodPost, made, url.Values{}, inOrder{body}, "")
 	}
-	return toolRequest(ctx, http.MethodPut, under(path, id), url.Values{}, body, "")
+	return toolRequest(ctx, http.MethodPut, routed(each, id), url.Values{}, inOrder{body}, "")
 }
 
-// deleteFrom deletes the one an ID names at a path.
-func deleteFrom(ctx context.Context, path string, arguments json.RawMessage) (*http.Request, error) {
+// deleteFrom deletes the one an ID names, at a contract's route with its ID
+// last.
+func deleteFrom(ctx context.Context, each string, arguments json.RawMessage) (*http.Request, error) {
 	id := idIn(arguments)
 	if id == "" {
 		return nil, errors.New("give id")
 	}
-	return toolRequest(ctx, http.MethodDelete, under(path, id), url.Values{}, nil, "")
+	return toolRequest(ctx, http.MethodDelete, routed(each, id), url.Values{}, nil, "")
 }

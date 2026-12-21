@@ -5,7 +5,7 @@
 // reads them by its rule); a country is all Leafen knows of an address.
 import { useEffect, useState } from "react";
 
-import { callMethod, list, nextCursor } from "../api";
+import { callMethod, list, nextCursor } from "./adminCalls";
 import { whyWords } from "../FailedLine";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";

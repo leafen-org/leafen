@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Le raccourci doit contenir Option, Control ou Command",
   "shortcutModifierWindows": "Le raccourci doit contenir Control ou Alt",
   "shortcutTaken": "{{shortcut}} existe déjà",
+  "shortcutRefusedLinux": "Impossible d’utiliser {{shortcut}} : une autre application l’utilise, ou ce bureau ne l’a pas accordé à Leafen. Choisissez un autre raccourci, ou ouvrez la recherche depuis l’icône Leafen dans la zone de notification.",
   "failed": "Impossible de modifier le paramètre. Réessayez.",
   "finishSkipped": "Terminer ce qui a été ignoré à l’installation",
   "finishSkippedSection": "Installer",

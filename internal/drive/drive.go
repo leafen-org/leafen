@@ -85,6 +85,9 @@ type Config struct {
 	// one that does or uses the drive, for its administrator
 	// (v3.InstalledApp). Nil, none is offered.
 	InstalledApps func(ctx context.Context, userID string, all bool) ([]v3.InstalledApp, error)
+	// Secrets are what the drive's secrets are sealed and opened with, the
+	// server's own key (store.Keys). None, it keeps none it has to give again.
+	Secrets store.Keys
 	// Screens are people's open screens of the server, which the drive tells
 	// that something of theirs changed (v3.Screens). None, none is told.
 	Screens v3.Screens
@@ -156,6 +159,9 @@ func (service *Service) DataFile() datafiles.File {
 		Newest:  store.Newest(),
 		Version: func(ctx context.Context, db *sql.DB) (int, error) { return store.ReadVersion(ctx, db) },
 		Open:    service.open, Close: service.close, Stored: datafiles.QueryStored(v3.StoredKeysQuery),
+		// What it keeps sealed with the server's key it lets go of, the key
+		// lost for good (store/forget.go).
+		Unopened: store.Unopened,
 		// While it can't be opened, its API answers as its other errors do.
 		Unavailable: unavailable,
 	}
@@ -181,10 +187,7 @@ func unavailable(response http.ResponseWriter, status int, message string) {
 	}
 	response.Header().Set("Content-Type", "application/json; charset=UTF-8")
 	response.WriteHeader(status)
-	_ = json.NewEncoder(response).Encode(map[string]any{"error": map[string]any{
-		"code": status, "message": message,
-		"errors": []any{map[string]any{"domain": domain, "reason": reason, "message": message}},
-	}})
+	_ = json.NewEncoder(response).Encode(v3.ErrorAnswer(status, domain, reason, message))
 }
 
 // StoreFilesIn gives the drive its area of the server's stored files, where
@@ -194,15 +197,12 @@ func unavailable(response http.ResponseWriter, status int, message string) {
 func init() {
 	// The words of office and PDF files reach the drive's search as they
 	// reach the documents', through the server's one reader.
-	v3.ExtractText = func(ctx context.Context, mimeType, name string, source io.ReaderAt, size int64) (string, bool, error) {
+	v3.ExtractText = func(ctx context.Context, mimeType, name string, source io.ReaderAt, size int64) (filetext.Reading, error) {
 		kind := filetext.KindOf(mimeType, name)
 		if kind == "" {
-			return "", false, nil
+			return filetext.Reading{}, nil
 		}
-		if size > filetext.MaxSourceBytes {
-			return "", true, nil
-		}
-		return filetext.ExtractContext(ctx, kind, source, size)
+		return filetext.ReadContext(ctx, kind, source, size)
 	}
 	v3.ReadsText = func(mimeType, name string) bool { return filetext.KindOf(mimeType, name) != "" }
 }
@@ -234,7 +234,7 @@ func (service *Service) Holds(ctx context.Context, key string) (bool, error) {
 
 // open opens the drive's file at path, bringing it to this build's version.
 func (service *Service) open(ctx context.Context, path string) error {
-	data, err := store.Open(ctx, path, service.config.Directory)
+	data, err := store.OpenWith(ctx, path, service.config.Directory, service.config.Secrets)
 	if err != nil {
 		return err
 	}
@@ -246,8 +246,8 @@ func (service *Service) open(ctx context.Context, path string) error {
 	service.data = data
 	service.openings.Begin()
 	// In the folder the server keeps its work in, which backups leave out
-	// and a start clears of what has lain a day (internal/app's data_folder_temp.go).
-	pdfpages.UseCache(filepath.Join(filepath.Dir(path), ".leafen_temp", "pdf-engine"))
+	// and a start clears of what has lain a day (datafiles.Scratch).
+	pdfpages.UseCache(datafiles.Scratch(filepath.Dir(path), "pdf-engine"))
 	// The fonts the editors' package reads from their makers, kept with the data (engine_fetched.go).
 	service.fetched.keepIn(filepath.Join(filepath.Dir(path), "office-fonts"))
 	return nil
@@ -351,10 +351,7 @@ func (service *Service) ready() bool {
 
 // directoryAt is where the family's directory answers its API: under the
 // drive's path while the admin console is in the drive's screens.
-var directoryAt = directoryv1.Roots{Directory: "/drive/admin/directory/v1/", Reports: "/drive/admin/reports/v1/activity/", Policies: "/drive/v1/policies",
-	Domains: "/drive/admin/leafen/v1/allowlistedDomains", Custom: "/drive/admin/leafen/v1/customDirectories",
-	Audiences: "/drive/admin/leafen/v1/targetAudiences",
-	Overview:  "/drive/admin/leafen/v1/overview", Priorities: "/drive/admin/leafen/v1/groupPriorities", Effective: "/drive/admin/leafen/v1/effectiveSettings"}
+var directoryAt = directoryv1.Contracted
 
 func (service *Service) serveDrive(response http.ResponseWriter, request *http.Request) {
 	if directoryAt.Hold(request.URL.Path) && !v3.IsLog(request.URL.Path) {

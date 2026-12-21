@@ -1,54 +1,94 @@
-// A picture opened large, as Slack's: over everything on dark, its sender,
-// when and its name at the top with ✕; below, turning it, zooming out and
-// in (a slider between), downloading it and opening it in a new window.
-// ←→ go between the message's pictures; Esc closes.
-import { useEffect, useState } from "react";
+// A file opened large, as Slack's (its frame, ViewerFrame.tsx): a picture —
+// turned, zoomed out and in with a slider between, put back as it was —, a
+// video that plays, or a document's pages (DocumentStage.tsx); and, between
+// them, the message's other files that open so.
+import { useState, type ReactNode } from "react";
 
+import { VideoClip } from "./ClipPlayer";
+import { OfficeStage, PdfStage } from "./DocumentStage";
+import { isPdf, openingOf } from "./fileOpening";
 import * as I from "./icons";
 import type { ShownFile } from "./MessageFiles";
-import { Avatar } from "./ui";
+import { useFresh } from "./useFresh";
+import { ViewerFrame, type ViewerSide } from "./ViewerFrame";
 import type { Words } from "./words";
-import { clockShape } from "./myPrefs";
 
-export function FileViewer(props: { t: Words; language: string; files: ShownFile[]; start: number; sender: string; at?: Date; onClose: () => void }) {
-  const { t, files } = props;
+/** Where a picture is zoomed from and to, 100 its own size in the view. */
+const LEAST = 100;
+const MOST = 400;
+
+export function FileViewer(props: {
+  t: Words;
+  language: string;
+  // The files it goes between, and the one opened.
+  files: ShownFile[];
+  start: number;
+  sender: string;
+  at?: Date;
+  where?: string;
+  // Closed; threaded, with the message's thread read here, which goes with it.
+  onClose: (threaded: boolean) => void;
+  // Has the message's thread read for the side; none without one.
+  onThread?: () => void;
+  words: (file: ShownFile) => ReactNode;
+  menu: (file: ShownFile) => ReactNode;
+  details: (file: ShownFile) => ReactNode;
+}) {
+  const { t } = props;
+  const files = useFresh(props.files);
   const [at, setAt] = useState(props.start);
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(LEAST);
   const [turn, setTurn] = useState(0);
+  const [side, setSide] = useState<ViewerSide>("");
+  const [threaded, setThreaded] = useState(false);
   const file = files[at] ?? files[0]!;
-  useEffect(() => {
-    const keys = (event: KeyboardEvent) => {
-      if (event.key === "Escape") props.onClose();
-      if (event.key === "ArrowRight" && at < files.length - 1) (setAt(at + 1), setZoom(100), setTurn(0));
-      if (event.key === "ArrowLeft" && at > 0) (setAt(at - 1), setZoom(100), setTurn(0));
-    };
-    window.addEventListener("keydown", keys);
-    return () => window.removeEventListener("keydown", keys);
-  }, [at, files.length]);
-  const when = props.at ? new Intl.DateTimeFormat(props.language, { month: "long", day: "numeric", ...clockShape() }).format(props.at) : "";
+  const opening = openingOf(file);
+  const go = (to: number) => (setAt(to), setZoom(LEAST), setTurn(0));
+  const moved = zoom !== LEAST || turn !== 0;
   return (
-    <div className="m-viewer" role="dialog" aria-label={file.name}>
-      <div className="m-viewer-head">
-        <Avatar name={props.sender} size={36} />
-        <span className="m-viewer-who">
-          <strong>{props.sender}</strong>
-          <small>{when ? `${when} – ${file.name}` : file.name}</small>
-        </span>
-        <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={props.onClose}><I.Close size={20} /></button>
-      </div>
-      <div className="m-viewer-stage" onClick={props.onClose}>
-        <img src={file.url} alt={file.title} style={{ transform: `rotate(${turn}deg) scale(${zoom / 100})` }} onClick={(event) => event.stopPropagation()} />
-      </div>
-      <div className="m-viewer-bar">
-        <button type="button" className="m-icon-button" aria-label={t("rotate")} title={t("rotate")} onClick={() => setTurn((turn + 90) % 360)}>↻</button>
-        <button type="button" className="m-icon-button" aria-label={t("zoomOut")} title={t("zoomOut")} onClick={() => setZoom(Math.max(25, zoom - 25))}>−</button>
-        <input type="range" min={25} max={400} step={5} value={zoom} aria-label={t("zoom")} onChange={(event) => setZoom(Number(event.target.value))} />
-        <button type="button" className="m-icon-button" aria-label={t("zoomIn")} title={t("zoomIn")} onClick={() => setZoom(Math.min(400, zoom + 25))}>+</button>
-        <span className="m-viewer-gap" />
-        {files.length > 1 && <span className="m-viewer-count">{at + 1} / {files.length}</span>}
-        <a className="m-viewer-button" href={file.download} download={file.name}><I.Download size={16} />{t("download")}</a>
-        <a className="m-viewer-button" href={file.url} target="_blank" rel="noreferrer">{t("openInNewWindow")}</a>
-      </div>
-    </div>
+    <ViewerFrame
+      t={t}
+      language={props.language}
+      file={file}
+      sender={props.sender}
+      at={props.at}
+      where={props.where}
+      onClose={() => props.onClose(threaded)}
+      onBefore={at > 0 ? () => go(at - 1) : undefined}
+      onAfter={at < files.length - 1 ? () => go(at + 1) : undefined}
+      side={side}
+      onSide={(next) => {
+        if (next === "thread") (props.onThread?.(), setThreaded(true));
+        setSide(next);
+      }}
+      threaded={Boolean(props.onThread)}
+      words={props.words(file)}
+      menu={props.menu(file)}
+      details={props.details(file)}
+      left={opening === "picture" && (
+        <>
+          <button type="button" className="m-viewer-button" aria-label={t("rotate")} title={t("rotate")} onClick={() => setTurn((turn + 90) % 360)}><I.Rotate size={18} /></button>
+          <span className="m-viewer-zoom">
+            <button type="button" aria-label={t("zoomOut")} title={t("zoomOut")} disabled={zoom <= LEAST} onClick={() => setZoom(Math.max(LEAST, zoom - 25))}>−</button>
+            <input type="range" min={LEAST} max={MOST} step={5} value={zoom} aria-label={t("zoom")} onChange={(event) => setZoom(Number(event.target.value))} />
+            <button type="button" aria-label={t("zoomIn")} title={t("zoomIn")} disabled={zoom >= MOST} onClick={() => setZoom(Math.min(MOST, zoom + 25))}>+</button>
+          </span>
+          {moved && <button type="button" className="m-viewer-button" aria-label={t("zoomReset")} title={t("zoomReset")} onClick={() => (setZoom(LEAST), setTurn(0))}><I.Refresh size={18} /></button>}
+        </>
+      )}
+    >
+      {opening === "picture" ? (
+        <div className="m-viewer-stage" key={file.id}>
+          <img className="m-viewer-glow" src={file.url} alt="" aria-hidden="true" />
+          <img className="m-viewer-picture" src={file.url} alt={file.alt || file.title} style={{ transform: `rotate(${turn}deg) scale(${zoom / 100})` }} />
+        </div>
+      ) : opening === "video" ? (
+        <div className="m-viewer-stage" key={file.id}><VideoClip t={t} file={file} /></div>
+      ) : isPdf(file) ? (
+        <PdfStage key={file.id} t={t} file={file} />
+      ) : (
+        <OfficeStage key={file.id} t={t} language={props.language} file={file} />
+      )}
+    </ViewerFrame>
   );
 }

@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/appturns"
 )
 
 // startPlatformAppEventDelivery hands the platform's apps the events that
@@ -21,11 +23,14 @@ func startPlatformAppEventDelivery(app core.App, background *appPlatformBackgrou
 		}
 		ticker := time.NewTicker(appExecutorInterval)
 		defer ticker.Stop()
+		// What is being handed as the server stops is noted before this returns.
+		turns := appturns.New(platformAppEventsAtOnce)
+		defer turns.Wait()
 		nextPurge := time.Time{}
 		for {
 			// Held while the server holds its work (server_work_held.go), as the page plugins' calls are.
 			if !serverWorkHeld(app) {
-				if err := deliverWaitingPlatformAppEvents(ctx, app, time.Now()); err != nil && ctx.Err() == nil {
+				if err := deliverWaitingPlatformAppEvents(ctx, app, time.Now(), turns); err != nil && ctx.Err() == nil {
 					app.Logger().Warn("leafen platform app events not handed", "error", err)
 				}
 				if !time.Now().Before(nextPurge) {

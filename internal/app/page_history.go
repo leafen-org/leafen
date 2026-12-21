@@ -314,7 +314,7 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 		}
 		response = pageHistorySnapshotResponse{
 			PageID: pageID, VersionID: versionID, SnapshotFrontier: cursor.SnapshotFrontier,
-			Revision: version.VersionCursor, Title: state.Title,
+			Revision: version.VersionCursor, Title: titleThenAsRead(txApp, readerCloser(txApp, user.Id), pageID, state.Title, state.TitleSpans),
 			Icon: state.Icon, IconType: state.IconType, Cover: state.Cover,
 			CoverPosition: float64(state.CoverPosition), Values: state.Values, Blocks: blocks, HasMore: hasMore,
 			// The version's font and small text, which its preview reads in.
@@ -322,7 +322,7 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 		}
 		// The version's databases come with its first blocks.
 		if afterSequence == 0 {
-			if response.Databases, err = pageHistoryVersionDatabases(txApp, pageID, version.VersionCursor, version.CreatedAt); err != nil {
+			if response.Databases, err = pageHistoryVersionDatabases(txApp, user.Id, pageID, version.VersionCursor, version.CreatedAt); err != nil {
 				return err
 			}
 		}

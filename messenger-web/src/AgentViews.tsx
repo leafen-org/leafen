@@ -7,6 +7,7 @@ import { callMethod } from "./api";
 import { useLive } from "./liveBus";
 import { Blocks } from "./kit/Blocks";
 import type { Words } from "./words";
+import { linkTarget } from "./mrkdwn";
 
 export type AgentView = { view_id: string; type: string; view_key?: string; name?: string; canvas_id?: string; list_id?: string; pr_url?: string };
 type Shown = AgentView & { content?: string; csp?: string[]; blocks?: unknown; base_branch?: string; head_branch?: string };
@@ -87,7 +88,7 @@ export function AgentViewPane({ t, channel, view }: { t: Words; channel: string;
       ) : shown.type === "pull_request" ? (
         <div className="m-agent-pr">
           <strong>{shown.name || shown.view_key}</strong>
-          <a href={shown.pr_url} target="_blank" rel="noreferrer">{shown.pr_url}</a>
+          {linkTarget(shown.pr_url ?? "") ? <a href={linkTarget(shown.pr_url ?? "")!} target="_blank" rel="noreferrer">{shown.pr_url}</a> : <span>{shown.pr_url}</span>}
           <p className="m-dim">{t("agentPRElsewhere")}</p>
         </div>
       ) : null}

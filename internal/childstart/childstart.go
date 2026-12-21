@@ -1,8 +1,8 @@
 // Package childstart starts a program Leafen runs beside itself — this same
-// program started again to read a file's words or to run an app — with a
-// pipe to its input and one from its output. It keeps to the standard
-// library, as the file text package that every service reads files with
-// does: that package starts its reader through it.
+// program started again to work on a file someone sent (package apart) or
+// to run an app — with a pipe to its input and one from its output. It
+// keeps to the standard library, as the packages that work on files apart
+// do: they start their process through it.
 package childstart
 
 import (

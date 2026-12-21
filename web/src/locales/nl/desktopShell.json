@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Bestand",
+      "newTab": "Nieuw tabblad",
+      "reopenTab": "Gesloten tabblad opnieuw openen",
+      "closeTab": "Tabblad sluiten",
       "closeWindow": "Venster sluiten",
       "switchService": "Van service wisselen",
       "openOnWeb": "Openen op het web",
@@ -53,6 +56,8 @@
       "title": "Venster",
       "minimize": "Minimaliseren",
       "zoom": "Zoom",
+      "nextTab": "Volgend tabblad",
+      "previousTab": "Vorig tabblad",
       "bringAllToFront": "Alles naar voorgrond"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Problemen oplossen",
       "showLogsInFinder": "Logboeken weergeven in Finder",
       "showLogsInExplorer": "Logboeken weergeven in Verkenner",
+      "showLogsInFiles": "Logs weergeven in bestandsbeheerder",
       "openConsole": "Console openen",
       "documentation": "Help en documentatie openen",
       "whatsNewMac": "Wat is er nieuw in Leafen voor macOS openen"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen dat je opent vanuit de schijfkopie of vanaf de downloadlocatie kan zichzelf niet bijwerken. Verplaats het naar de map Programma's en open het opnieuw.",
     "insideZip": "Leafen dat vanuit de zip is geopend, kan zichzelf niet bijwerken. Pak de zip uit en open Leafen vanuit de uitgepakte map.",
     "folderLocked": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe versie en vervang Leafen in Programma's daarmee.",
-    "folderLockedWindows": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe zip en zet die map in de plaats van die van Leafen."
+    "folderLockedWindows": "Deze gebruiker kan de map waarin Leafen staat niet wijzigen, dus de app kan zichzelf niet bijwerken. Download de nieuwe zip en zet die map in de plaats van die van Leafen.",
+    "byHand": "Er is een nieuwere versie van Leafen uit. Haal deze van de downloadpagina en installeer deze.",
+    "openDownload": "Downloadpagina openen"
   },
   "tray": {
     "serving": "Deze workspace actief",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Weet je zeker dat je deze pagina wilt verlaten?",
     "leave": "Pagina verlaten",
-    "stay": "Op pagina blijven"
+    "stay": "Op pagina blijven",
+    "useCamera": "{{site}} toestaan je camera te gebruiken?",
+    "useMicrophone": "{{site}} toestaan je microfoon te gebruiken?",
+    "useCameraAndMicrophone": "{{site}} toestaan je camera en microfoon te gebruiken?",
+    "shareScreen": "{{site}} toestaan je scherm te delen?",
+    "allow": "Toestaan",
+    "dontAllow": "Niet toestaan"
   },
   "fatal": {
     "windowFailed": "Leafen kon het venster niet openen: {{error}}",
-    "webviewMissing": "Leafen heeft de Microsoft Edge WebView2 Runtime nodig om het venster te openen. Kies OK om de pagina te openen waar je deze kunt downloaden, installeer de runtime en open Leafen opnieuw."
+    "webviewMissing": "Leafen heeft de Microsoft Edge WebView2 Runtime nodig om het venster te openen. Kies OK om de pagina te openen waar je deze kunt downloaden, installeer de runtime en open Leafen opnieuw.",
+    "sandboxTitle": "Leafen kan hier zijn venster niet openen",
+    "sandboxWhy": "Het venster van Leafen toont webpagina's, zoals sites die je insluit en apps die anderen hebben gemaakt. Leafen houdt ze in een sandbox, gescheiden van je bestanden. Deze computer staat Leafen niet toe die sandbox te maken, dus is Leafen niet geopend.",
+    "sandboxDeb": "Installeer in plaats daarvan het .deb-bestand van de downloadpagina. Daarmee wordt de sandbox ingesteld. Je Leafen-gegevens blijven zoals ze zijn.",
+    "sandboxGuide": "In de installatiegids staat wat je op dit systeem moet doen.",
+    "sandboxMissing": "Het venster van Leafen toont webpagina's, zoals sites die je insluit en apps die anderen hebben gemaakt. Leafen houdt ze in een sandbox, gescheiden van je bestanden. De sandbox heeft {{programs}} nodig, maar deze computer heeft die niet, dus is Leafen niet geopend.",
+    "sandboxInstall": "Installeer {{programs}} met de pakketbeheerder van dit systeem en open Leafen daarna opnieuw.",
+    "openInstallGuide": "Installatiegids openen"
   },
   "systemAsk": {
     "location": "Leafen gebruikt je locatie alleen wanneer je “Huidige locatie” kiest voor een plaats.",

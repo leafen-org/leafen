@@ -1,4 +1,5 @@
 // Format's lines for what is picked in a Word file — a table, a picture, a shape — as Google Docs' (word.ts).
+import { aside, together, type Call } from "../engineCalls";
 import { columnTypeLine } from "./smartChips";
 import { quietly, runs, type Do, type Doing, type Line } from "./types";
 import { t, type MessageKey } from "../i18n";
@@ -53,44 +54,40 @@ async function caretTable(doing: Doing): Promise<{ focus: Spot; table: number[];
   if (!focus || focus.path.length < 4) return null;
   return { focus, table: focus.path.slice(0, -3), row: focus.path[focus.path.length - 3], column: focus.path[focus.path.length - 2] };
 }
-/** The caret put in a cell, or null where the table has no such cell. */
-const cellAt = (doing: Doing, story: string, path: number[]) => quietly(doing)("caret.set", { pos: { story, path: [...path, 0], off: 0 } }).catch(() => null);
+/** What puts the caret in a cell. */
+const inCell = ({ story }: Spot, path: number[]): Call => ["caret.set", { pos: { story, path: [...path, 0], off: 0 } }];
+const engineOf = (doing: Doing) => ({ execute: quietly(doing) });
+/** How many rows are read in a frame, two commands each. */
+const atOnce = 12;
+/** How many rows there are from one on, one after another, whose cell in a column is `wanted`, read with the caret left where it is. */
+async function cellsDown(doing: Doing, at: { focus: Spot; table: number[] }, from: number, column: number, wanted: (cell: Cell) => boolean): Promise<number> {
+  for (let row = from; ; row += atOnce) {
+    const read = await aside(engineOf(doing), Array.from({ length: atOnce }, (_, n): Call[] => [inCell(at.focus, [...at.table, row + n, column]), ["table.properties", {}]]));
+    // A row the table hasn't leaves the caret where it was: what is said then is of another cell.
+    const end = read.findIndex(([there, said]) => there === null || !said || !wanted(said as Cell));
+    if (end >= 0 || !read.length) return row - from + Math.max(0, end);
+  }
+}
 /** Insert header row, as the original's: a row put in above the first, kept as the table's heading on each page. */
 const headerRow: Do = async (doing) => {
   const at = await caretTable(doing);
-  if (!at) return;
-  await cellAt(doing, at.focus.story, [...at.table, 0, 0]);
-  await doing.run("table.insertRowAbove");
-  await doing.run("table.properties", { headerRow: true });
+  if (at) await together({ execute: doing.run }, [inCell(at.focus, [...at.table, 0, 0]), ["table.insertRowAbove"], ["table.properties", { headerRow: true }]]);
 };
 /** Unpin header rows: the rows kept as the table's heading, from its first, no longer. */
 const unpin: Do = async (doing) => {
   const at = await caretTable(doing);
   if (!at) return;
-  for (let row = 0; row < 1000; row++) {
-    if ((await cellAt(doing, at.focus.story, [...at.table, row, 0])) === null) break;
-    const { row: now } = ((await doing.run("table.properties", {})) ?? {}) as Cell;
-    if (!now?.header) break;
-    await doing.run("table.properties", { headerRow: false });
-  }
-  await doing.run("caret.set", { pos: at.focus });
+  const rows = await cellsDown(doing, at, 0, 0, ({ row }) => Boolean(row?.header));
+  await aside(engineOf(doing), Array.from({ length: rows }, (_, row): Call[] => [inCell(at.focus, [...at.table, row, 0]), ["table.properties", { headerRow: false }]]));
+  await doing.run("document.selection");
 };
 /** Unmerge cells: the cell the caret is in split back into the cells it was merged from, across and down. */
 const unmerge: Do = async (doing) => {
   const at = await caretTable(doing);
   if (!at) return;
   const { cell } = ((await doing.run("table.properties", {})) ?? {}) as Cell;
-  let rows = 1;
-  if (cell?.vmerge === "restart") {
-    for (let row = at.row + 1; row < at.row + 1000; row++) {
-      if ((await cellAt(doing, at.focus.story, [...at.table, row, at.column])) === null) break;
-      const below = ((await doing.run("table.properties", {})) ?? {}) as Cell;
-      if (below.cell?.vmerge !== "continue") break;
-      rows += 1;
-    }
-    await doing.run("caret.set", { pos: at.focus });
-  }
-  await doing.run("table.split", { columns: Math.max(1, cell?.span ?? 1), rows });
+  const below = cell?.vmerge === "restart" ? await cellsDown(doing, at, at.row + 1, at.column, (one) => one.cell?.vmerge === "continue") : 0;
+  await doing.run("table.split", { columns: Math.max(1, cell?.span ?? 1), rows: below + 1 });
 };
 /** Format › Table's lines the right-click menu has too (context/lines.ts). */
 export const splitLine: Line = {

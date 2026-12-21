@@ -3,12 +3,14 @@
 // or the server), a small in-memory store taking a fixed set of commands on
 // strings, hashes, lists and sorted sets. A write that makes a key names how
 // long it lives, within the app's declared maximum; a write past the app's
-// declared size is refused; nothing survives a restart.
+// declared size is refused; nothing survives a restart. What sits behind it
+// can change without the apps noticing.
 package appkv
 
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"sort"
 	"strconv"
@@ -17,13 +19,6 @@ import (
 	"time"
 )
 
-// An app's volatile store (docs/app-platform.md 9): for each app and
-// organization, a small in-memory store taking a fixed set of commands on
-// strings, hashes, lists and sorted sets. A write that makes a key names how
-// long it lives, within the app's declared maximum; a write past the app's
-// declared size is refused; nothing survives a restart. This is the store's
-// gateway: what sits behind it can change without the apps noticing.
-
 // ErrRefused and ErrFull are a command the store doesn't take and a write
 // past the app's declared size; a caller answers its apps with its own codes.
 var (
@@ -31,6 +26,7 @@ var (
 	ErrFull    = errors.New("the store is full")
 )
 
+// item is a key's value and when it ends.
 type item struct {
 	text    string
 	hash    map[string]string
@@ -40,19 +36,29 @@ type item struct {
 	size    int64
 }
 
+// Space is what one app keeps in one place. Its lock holds only while a
+// command runs, so nothing it guards leaves it: what a command answers is
+// the answer's own (Run).
 type Space struct {
 	mu      sync.Mutex
 	entries map[string]*item
 	size    int64
 }
 
+// Store is the spaces of one kind of app, the page plugins' or the app
+// platform's.
 type Store struct {
 	mu     sync.Mutex
 	spaces map[string]*Space
 }
 
-var Default = &Store{spaces: map[string]*Space{}}
+// Default is the app platform's store; the page plugins have their own.
+var Default = New()
 
+// New makes an empty store.
+func New() *Store { return &Store{spaces: map[string]*Space{}} }
+
+// For is the space an app keeps in a place, made when it has none.
 func (store *Store) For(installID, tenancy string) *Space {
 	store.mu.Lock()
 	defer store.mu.Unlock()
@@ -65,7 +71,7 @@ func (store *Store) For(installID, tenancy string) *Space {
 	return space
 }
 
-// forget drops what an app keeps, as when it is taken off.
+// Forget drops what an app keeps, as when it is taken off.
 func (store *Store) Forget(installID string) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
@@ -76,7 +82,7 @@ func (store *Store) Forget(installID string) {
 	}
 }
 
-// sweep drops entries that ran out.
+// Sweep drops entries that ran out.
 func (store *Store) Sweep(now time.Time) {
 	store.mu.Lock()
 	spaces := make([]*Space, 0, len(store.spaces))
@@ -96,6 +102,13 @@ func (store *Store) Sweep(now time.Time) {
 	}
 }
 
+// Bytes is how much a space holds.
+func (space *Space) Bytes() int64 {
+	space.mu.Lock()
+	defer space.mu.Unlock()
+	return space.size
+}
+
 func entrySize(key string, entry *item) int64 {
 	size := int64(len(key) + len(entry.text) + 48)
 	for field, value := range entry.hash {
@@ -110,10 +123,16 @@ func entrySize(key string, entry *item) int64 {
 	return size
 }
 
-// run carries out one command for the app, bounded by its declared size and
-// longest life.
+// Run carries out one command for the app, bounded by its declared size and
+// longest life. The answer is the caller's to keep: a hash, a list or a
+// ranking is copied while the space is locked, for the caller reads it —
+// writes it out as JSON — after, while other commands change the same key.
 func (space *Space) Run(request Request, limits Limits, now time.Time) (any, error) {
-	command := strings.ToUpper(strings.TrimSpace(request.Command))
+	named, taken := commandNamed(request.Command)
+	if !taken {
+		return nil, fmt.Errorf("%w: %s isn't a command the store takes", ErrRefused, request.Command)
+	}
+	command := named.Name
 	if request.Key == "" || len(request.Key) > 512 {
 		return nil, fmt.Errorf("%w: a key up to 512 bytes", ErrRefused)
 	}
@@ -215,6 +234,11 @@ func (space *Space) Run(request Request, limits Limits, now time.Time) (any, err
 		space.size -= entry.size
 		delete(space.entries, request.Key)
 		return 1, nil
+	case "EXISTS":
+		if entry == nil {
+			return 0, nil
+		}
+		return 1, nil
 	case "EXPIRE":
 		if entry == nil || request.TTL == 0 {
 			return 0, nil
@@ -234,7 +258,7 @@ func (space *Space) Run(request Request, limits Limits, now time.Time) (any, err
 			return nil, nil
 		}
 		if command == "HGETALL" {
-			return entry.hash, nil
+			return maps.Clone(entry.hash), nil
 		}
 		found, ok := entry.hash[request.Field]
 		if !ok {
@@ -303,6 +327,11 @@ func (space *Space) Run(request Request, limits Limits, now time.Time) (any, err
 		}
 		start, stop := span(request.Start, request.Stop, len(entry.list))
 		return append([]string{}, entry.list[start:stop]...), nil
+	case "LLEN":
+		if entry == nil {
+			return 0, nil
+		}
+		return len(entry.list), nil
 	case "ZADD":
 		if _, err := create("zset"); err != nil {
 			return nil, err

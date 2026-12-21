@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { X } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { nativeArchiveOrigin, sameNativeArchiveOrigin } from "@/lib/nativeArchiveV2";
@@ -67,7 +68,7 @@ export function LeafenArchiveMoveWindow({ file, onClose, session, workspaceId }:
         <header className={windowStyles.header}>
           <div>
             <h2 id={titleId}>{t("importDialog:archive.moveTitle")}</h2>
-            <p {...ownWords()}>{file.name}</p>
+            <p {...ownWords()}>{shownFileName(file.name)}</p>
           </div>
           <button ref={closeRef} type="button" className={importStyles.close} onClick={onClose} aria-label={t("importDialog:close")}>
             <X size="regular" aria-hidden="true" />

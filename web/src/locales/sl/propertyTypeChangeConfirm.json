@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Te vrste ni mogoče varno spremeniti",
   "unsupportedMessage": "Leafen te lastnosti ne more varno pretvoriti v vrsto {{typeLabel}} brez selitve vrednosti na strežniku. Namesto tega ustvarite lastnost {{typeLabel}} in vanjo premaknite vrednosti iz „{{propName}}“.",
+  "linksGo": "Vsaka vrstica izgubi strani, povezane v tej lastnosti",
+  "linksComeBack": "Če jo v 30 dneh spremenite nazaj v relacijo na isto zbirko podatkov, se povezave vrnejo.",
   "twoWayEnds": "Povezana zbirka podatkov tudi preneha sinhronizirati to relacijo v obe smeri.",
   "twoWayContinue": "Nadaljuj",
   "changedToast": "Vrsta lastnosti je spremenjena",

@@ -207,7 +207,7 @@ func mcpTokenSettingsRoute(event *core.RequestEvent, action string) error {
 			return mcpTokenSettingsFailure(event, err)
 		}
 	}
-	view, err := mcpTokenSettingsViewOf(event.App, stored)
+	view, err := mcpTokenSettingsViewOf(event.App, userID, stored)
 	if err != nil {
 		return mcpTokenSettingsFailure(event, err)
 	}
@@ -235,7 +235,7 @@ func loadMCPToken(app core.App, ownerID, id string) (storedMCPToken, error) {
 	return stored, err
 }
 
-func mcpTokenSettingsViewOf(app core.App, stored storedMCPToken) (mcpTokenSettingsView, error) {
+func mcpTokenSettingsViewOf(app core.App, ownerID string, stored storedMCPToken) (mcpTokenSettingsView, error) {
 	narrowing := connectionNarrowingOf(stored.Agent, stored.DisabledTools, stored.PageIDs, stored.AllPages)
 	view := mcpTokenSettingsView{
 		ID: stored.ID, ClientName: stored.ClientName, Description: stored.Description, Icon: stored.Icon,
@@ -291,7 +291,12 @@ func mcpTokenSettingsViewOf(app core.App, stored storedMCPToken) (mcpTokenSettin
 			return view, err
 		}
 	}
-	return view, namePagesBySources(app, len(view.Pages), func(index int) string { return view.Pages[index].ID },
+	names := newListedNames()
+	for index := range view.Pages {
+		names.page(view.Pages[index].ID, &view.Pages[index].Title)
+	}
+	names.asRead(app, ownerID)
+	return view, namePagesBySources(app, readerCloser(app, ownerID), len(view.Pages), func(index int) string { return view.Pages[index].ID },
 		func(index int, titles []databaseSourceTitle) { view.Pages[index].SourceTitles = titles })
 }
 

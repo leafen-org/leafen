@@ -10,6 +10,19 @@ import { Waiting } from "./Waiting";
 /** What each kind's drawing calls a page: Word's, PowerPoint's, Hangul's. */
 const PAGES = "section.docx, .hwp-page, [data-slide-index]";
 
+/** Names each Word page's size on it and answers how each is printed: on a sheet of that size. */
+function papersOf(root: HTMLElement): string {
+  const sizes: string[] = [];
+  for (const page of root.querySelectorAll<HTMLElement>("section.docx")) {
+    const { width, minHeight } = page.style;
+    if (!width || !minHeight) continue;
+    const size = `${width} ${minHeight}`;
+    if (!sizes.includes(size)) sizes.push(size);
+    page.dataset.paper = String(sizes.indexOf(size));
+  }
+  return sizes.map((size, at) => `@page word-${at} { size: ${size}; margin: 0; } .pv-office [data-paper="${at}"] { page: word-${at}; }`).join("\n");
+}
+
 export function OfficeView({ file, zoom, onDrawn, onFailed }: ViewerProps) {
   const root = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLElement>(null);
@@ -22,6 +35,7 @@ export function OfficeView({ file, zoom, onDrawn, onFailed }: ViewerProps) {
   // as it does for the other kinds, rather than lying empty.
   const drawing = `${file.id} ${file.headRevisionId ?? ""} ${kind}`;
   const [drawnOf, setDrawnOf] = useState("");
+  const [papers, setPapers] = useState("");
   useEffect(() => {
     const at = root.current;
     const bar = tabs.current;
@@ -30,6 +44,7 @@ export function OfficeView({ file, zoom, onDrawn, onFailed }: ViewerProps) {
     const mark = () => {
       const pages = [...at.querySelectorAll<HTMLElement>(PAGES)].filter((page) => !page.parentElement?.closest(PAGES));
       pages.forEach((page, index) => (page.dataset.page = page.dataset.slideIndex ?? String(index)));
+      setPapers(papersOf(at));
       // The first page or sheet drawn takes the loading words' place at once.
       if (pages.length || at.querySelector("canvas, table")) setDrawnOf(drawing);
       tell.current.onDrawn();
@@ -61,7 +76,8 @@ export function OfficeView({ file, zoom, onDrawn, onFailed }: ViewerProps) {
   return (
     <div className={sheet ? "pv-sheet" : "pv-office"} style={sheet ? undefined : { width }}>
       {drawnOf !== drawing && <Waiting />}
-      <div className="light" ref={root} style={sheet ? { zoom: zoom / 100 } : undefined} />
+      {papers && <style>{papers}</style>}
+      <div className="light" ref={root} data-extent="used" data-fit="each" style={sheet ? { zoom: zoom / 100 } : undefined} />
       <nav className="sheets" ref={tabs} hidden={!sheet} />
     </div>
   );

@@ -55,6 +55,9 @@ type Result map[string]any
 // Call is one call of a method.
 type Call struct {
 	Request *http.Request
+	// Answering are the headers the call is answered with, nil for one the
+	// messenger makes itself.
+	Answering http.Header
 	// Person is who the call acts as, when Authed.
 	Person account.Identity
 	Authed bool
@@ -111,6 +114,9 @@ type API struct {
 	// Own is what the messenger's own addresses on the server begin with,
 	// which an app is given whole (Whole).
 	Own string
+	// Busy says an error is a write the messenger's file wasn't free for,
+	// which kept nothing: answered service_unavailable, it may be asked again.
+	Busy func(error) bool
 }
 
 // New is the Web API for one server, given the server's checks about a
@@ -128,6 +134,14 @@ func (api *API) Handle(name string, method Method) {
 		panic("slackapi: " + name + " doesn't say whether it reads or changes")
 	}
 	effects.Store(name, method.Effect)
+	run := method.Run
+	method.Run = func(ctx context.Context, call *Call) (Result, error) {
+		result, err := run(ctx, call)
+		if err != nil && api.Busy != nil && api.Busy(err) {
+			return nil, &Error{Code: "service_unavailable"}
+		}
+		return result, err
+	}
 	api.methods[name] = method
 }
 
@@ -202,13 +216,13 @@ func (api *API) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		answer(response, nil, &Error{Code: "invalid_form_data"})
 		return
 	}
-	call := &Call{Request: request, Args: args, Method: request.PathValue("method")}
+	call := &Call{Request: request, Answering: response.Header(), Args: args, Method: request.PathValue("method")}
 	call.Person, call.Authed = account.FromRequest(request)
 	if token := tokenOf(request.Header.Get("Authorization"), args); token != "" && api.Tokens != nil {
 		delete(args, "token")
 		found, err := api.Tokens(request.Context(), token)
 		if err == nil {
-			err = refusalOrNil(found.may(call.Method, throughServer(request.Context())))
+			err = found.admit(call.Method, args, throughServer(request.Context()))
 		}
 		if err != nil {
 			answer(response, nil, err)
@@ -239,6 +253,7 @@ func (api *API) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 	result, err := method.Run(request.Context(), call)
+	err = told(call, err)
 	// An app's token, or a person's agent by its connection's key, is elsewhere
 	// than the screens: its addresses are given whole, as Slack's are.
 	elsewhere := call.Token != nil || call.Person.ConnectionID != ""
@@ -264,14 +279,6 @@ func failed(method string, err error) {
 	if err != nil && !errors.As(err, &refusal) {
 		guard.Failed("api "+method, err)
 	}
-}
-
-// refusalOrNil is a refusal as an error: none, never a nil one inside it.
-func refusalOrNil(refusal *Error) error {
-	if refusal == nil {
-		return nil
-	}
-	return refusal
 }
 
 // Args reads the arguments a request carries, as the methods do.

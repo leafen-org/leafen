@@ -63,6 +63,8 @@ type ViewColumn struct {
 	ID      string `json:"id"`
 	Visible bool   `json:"visible"`
 	Width   int    `json:"width,omitempty"`
+	// Wrap shows a cell's words whole, line after line ("필드 줄 바꿈").
+	Wrap bool `json:"should_wrap_text,omitempty"`
 }
 
 // View is one way a list is shown to everyone who reads it: as a table or
@@ -78,8 +80,10 @@ type View struct {
 	Any           bool         `json:"any_filter,omitempty"`
 	Sorts         []Sort       `json:"sorts,omitempty"`
 	Columns       []ViewColumn `json:"columns,omitempty"`
-	CreatedBy     string       `json:"created_by,omitempty"`
-	CreatedAt     int64        `json:"date_created"`
+	// StickLeft keeps the items' names in sight as the table scrolls across ("필드 고정").
+	StickLeft bool   `json:"stick_column_left,omitempty"`
+	CreatedBy string `json:"created_by,omitempty"`
+	CreatedAt int64  `json:"date_created"`
 }
 
 // AllItems is the view every list has: all of its items, in their order.
@@ -118,22 +122,34 @@ func (view View) Check(columns []Column) (View, error) {
 // Shown are the items a view shows, in its order: subtasks are left out, as
 // they are shown under their own item.
 func (view View) Shown(items []Item, columns []Column, names Names) []Item {
-	completed, tracks := ByType(columns, Completed)
 	shown := []Item{}
 	for _, item := range items {
-		if item.Parent != "" || tracks && !view.ShowCompleted && len(item.Cells[completed.ID]) > 0 {
-			continue
-		}
-		if view.takes(item, columns, names) {
+		if view.Shows(item, columns, names) {
 			shown = append(shown, item)
 		}
 	}
+	view.Order(shown, columns, names)
+	return shown
+}
+
+// Shows says whether the view shows an item, wherever it stands.
+func (view View) Shows(item Item, columns []Column, names Names) bool {
+	completed, tracks := ByType(columns, Completed)
+	if item.Parent != "" || tracks && !view.ShowCompleted && len(item.Cells[completed.ID]) > 0 {
+		return false
+	}
+	return view.takes(item, columns, names)
+}
+
+// Order puts items in the view's order, those it orders alike as they
+// came.
+func (view View) Order(items []Item, columns []Column, names Names) {
 	for _, sort := range slices.Backward(view.Sorts) {
 		column, ok := ColumnOf(columns, sort.Column)
 		if !ok {
 			continue
 		}
-		slices.SortStableFunc(shown, func(a, b Item) int {
+		slices.SortStableFunc(items, func(a, b Item) int {
 			one, other := a.Cell(column), b.Cell(column)
 			// Empty cells stand last, whichever way the rest is sorted.
 			if len(one) == 0 || len(other) == 0 {
@@ -146,7 +162,19 @@ func (view View) Shown(items []Item, columns []Column, names Names) []Item {
 			return order
 		})
 	}
-	return shown
+}
+
+// OrderKey is of an item only what the view's order reads: its own fields
+// and the cells of the columns it sorts by.
+func (view View) OrderKey(item Item) Item {
+	cells := map[string]json.RawMessage{}
+	for _, sort := range view.Sorts {
+		if cell, ok := item.Cells[sort.Column]; ok {
+			cells[sort.Column] = cell
+		}
+	}
+	item.Cells = cells
+	return item
 }
 
 func (view View) takes(item Item, columns []Column, names Names) bool {

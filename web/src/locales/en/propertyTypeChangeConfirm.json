@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "This type can’t be changed safely",
   "unsupportedMessage": "Leafen can’t safely convert this property to {{typeLabel}} without a server-owned value migration. Create a {{typeLabel}} property and move the values from “{{propName}}” instead.",
+  "linksGo": "Every row loses the pages linked in this property",
+  "linksComeBack": "Change it back to a relation to the same database within 30 days and the links return.",
   "twoWayEnds": "The related database stops syncing this relation both ways, too",
   "twoWayContinue": "Continue",
   "changedToast": "Property type changed",

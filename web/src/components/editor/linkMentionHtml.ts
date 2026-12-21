@@ -27,9 +27,8 @@ export function linkMentionHtml(span: TextSpan, href: string, titleHtml: string)
   const imageUrl = safeExternalMentionUrlValue(span.imageUrl);
   const provider = span.provider?.trim() ?? "";
   const description = span.description?.trim() ?? "";
-  const icon = iconUrl
-    ? `<img src="${escapeHtml(iconUrl)}" alt="" draggable="false" data-mention-icon="external" />`
-    : `<span data-mention-icon="link"></span>`;
+  // The page's own icon is drawn into its room by LinkMentionIconStyles.
+  const icon = `<span data-mention-icon="${iconUrl ? "external" : "link"}"></span>`;
   const data = [
     iconUrl ? ` data-icon-url="${escapeHtml(iconUrl)}"` : "",
     provider ? ` data-provider="${escapeHtml(provider)}"` : "",

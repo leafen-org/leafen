@@ -6,9 +6,19 @@
 // newest version when asked to (Tools › Linked objects). A presentation's chart
 // is found again by its slide and its own number; a document's charts have no
 // name the engine keeps, so one is found by the words it draws — those it was
-// last filled with.
+// last filled with —, and of charts drawn alike, as those of one spreadsheet's
+// chart are, by the order they were put in. A chart is filled while the person
+// goes on writing: where they are stays theirs. The spreadsheet is kept as the drive names one item from
+// another, which it takes only from someone who may read that item: anyone who
+// may change the file may write beside it what they like, and a spreadsheet
+// only its next reader may open would be read as them into the file. A link
+// not kept so isn't followed.
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { shownFileName } from "@leafen/shared-web/fileNames";
 import { answer } from "./api";
+import type { FileChange, FileResource } from "./filesWire.generated";
+import { onSlide } from "./deckCalls";
+import { aside, together, type Call } from "./engineCalls";
 import { chartsOf, type ChartKind, type SheetChart } from "./sheetCharts";
 
 type Engine = (command: string, params?: object) => Promise<unknown>;
@@ -16,6 +26,8 @@ export type Linked = { key: string; sheet: string; chart: number; anchor: string
 export type Source = { name: string; version: string; gone: boolean };
 
 const prefix = "leafenChart.";
+/** How the drive names an item from a property's value. */
+const named = "drive:";
 /** The file open, a document or a presentation. */
 export const fileHere = () => {
   const match = /^\/office\/(?:document|presentation)\/d\/([^/]+)\//u.exec(window.location.pathname);
@@ -25,9 +37,10 @@ const fields = (id: string, which: string) => `/drive/v3/files/${encodeURICompon
 
 /** The charts the file keeps linked. */
 export async function linksOf(fileId: string): Promise<Linked[]> {
-  const { appProperties = {} } = await answer<{ appProperties?: Record<string, string> }>(await fetchSignedIn(fields(fileId, "appProperties")));
-  return Object.entries(appProperties).flatMap(([key, value]) => {
-    const [sheet, chart, anchor, seen = ""] = value.split(" ");
+  const { appProperties = {} } = await answer<Partial<Pick<FileResource, "appProperties">>>(await fetchSignedIn(fields(fileId, "appProperties")));
+  return Object.entries(appProperties).sort(([one], [other]) => (one < other ? -1 : 1)).flatMap(([key, value]) => {
+    const [source = "", chart, anchor, seen = ""] = value.split(" ");
+    const sheet = source.startsWith(named) ? source.slice(named.length) : "";
     return key.startsWith(prefix) && sheet && anchor ? [{ key, sheet, chart: Number(chart), anchor, seen }] : [];
   });
 }
@@ -35,7 +48,7 @@ export async function linksOf(fileId: string): Promise<Linked[]> {
 async function keep(fileId: string, key: string, link: Omit<Linked, "key"> | null): Promise<void> {
   await answer(await fetchSignedIn(fields(fileId, "id"), {
     method: "PATCH", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ appProperties: { [key]: link && `${link.sheet} ${link.chart} ${link.anchor} ${link.seen}` } }),
+    body: JSON.stringify({ appProperties: { [key]: link && `${named}${link.sheet} ${link.chart} ${link.anchor} ${link.seen}` } } satisfies FileChange),
   }));
 }
 export const unlink = (fileId: string, key: string) => keep(fileId, key, null);
@@ -44,8 +57,8 @@ export const unlink = (fileId: string, key: string) => keep(fileId, key, null);
 export async function sourceOf(sheet: string): Promise<Source> {
   const read = await fetchSignedIn(fields(sheet, "name,headRevisionId,trashed")).catch(() => null);
   if (!read?.ok) return { name: "", version: "", gone: true };
-  const { name = "", headRevisionId = "", trashed = false } = (await read.json()) as { name?: string; headRevisionId?: string; trashed?: boolean };
-  return { name, version: headRevisionId, gone: trashed };
+  const { name = "", headRevisionId = "", trashed = false } = (await read.json()) as Partial<Pick<FileResource, "name" | "headRevisionId" | "trashed">>;
+  return { name: shownFileName(name), version: headRevisionId, gone: trashed };
 }
 
 /** The slide engine's names for a chart's kind. */
@@ -62,13 +75,13 @@ const markOf = (graphic: unknown) => {
   return `w${sum.toString(16).padStart(8, "0")}`;
 };
 type Drawn = { block: number; off: number; type?: string; w?: number; graphic?: unknown };
-/** A document's drawn objects in its order — what Select › Objects counts. */
-async function drawnOf(engine: Engine): Promise<Drawn[]> {
-  const { blocks = [] } = ((await engine("document.inspect", {})) ?? {}) as { blocks?: { index: number; objects?: Drawn[] }[] };
+/** A document's drawn objects in its order, as it tells them — what Select › Objects counts. */
+function drawnIn(inspected: unknown): Drawn[] {
+  const { blocks = [] } = (inspected ?? {}) as { blocks?: { index: number; objects?: Drawn[] }[] };
   return blocks.flatMap((block) => (block.objects ?? []).filter((one) => typeof one.w === "number").map((one) => ({ ...one, block: block.index })));
 }
 
-/** Puts the chart in where the person is: what finds it again. */
+/** Puts the chart in where the person is: what finds it again. In a document they go on writing after it: left chosen, the next letter would take its place. */
 export async function putChart(engine: Engine, kind: "docx" | "pptx", chart: SheetChart): Promise<string> {
   if (kind === "pptx") {
     const { id } = (await engine("insert.chart", { type: slideKinds[chart.kind], ...data(chart) })) as { id: number };
@@ -76,56 +89,69 @@ export async function putChart(engine: Engine, kind: "docx" | "pptx", chart: She
     const slide = (await engine("slide.inspect", {})) as { id: number };
     return `s${slide.id}.${id}`;
   }
-  await engine("insert.chart", { type: chart.kind, data: data(chart), ...(chart.title ? { title: chart.title } : {}) });
-  const { anchor, focus } = ((await engine("document.selection")) ?? {}) as { anchor?: { off: number; path: number[] }; focus?: { off: number } };
+  const [, put, , after] = await together({ execute: engine }, [
+    ["insert.chart", { type: chart.kind, data: data(chart), ...(chart.title ? { title: chart.title } : {}) }], ["document.selection"], ["select.collapse", { end: true }], ["document.inspect"],
+  ]);
+  const { anchor, focus } = (put ?? {}) as { anchor?: { off: number; path: number[] }; focus?: { off: number } };
   const till = Math.max(anchor?.off ?? 0, focus?.off ?? 0);
-  const put = (await drawnOf(engine)).filter((one) => one.type === "graphic" && one.block === anchor?.path[0] && one.off <= till).pop();
-  return markOf(put?.graphic);
+  return markOf(drawnIn(after).filter((one) => one.type === "graphic" && one.block === anchor?.path[0] && one.off <= till).pop()?.graphic);
 }
 
-/** Finds the linked chart, and picks it where `pick`: its place among a document's drawn objects (0 on a slide), null where it isn't. */
-export async function pickChart(engine: Engine, anchor: string, pick = true): Promise<number | null> {
-  const slide = /^s(\d+)\.(\d+)$/u.exec(anchor);
+/** Where a linked chart is: its slide by number, or its place among a document's drawn objects; null where it isn't. `links` are all the file's, as they are now. */
+async function placeOf(engine: Engine, link: Linked, links: Linked[]): Promise<number | null> {
+  const slide = onASlide(link);
+  const inspected = await engine("document.inspect", {});
   if (slide) {
-    const { slides = [] } = ((await engine("document.inspect", {})) ?? {}) as { slides?: unknown[] };
-    for (let index = 0; index < slides.length; index += 1) {
-      const { id, shapes = [] } = ((await engine("slide.inspect", { index }).catch(() => null)) ?? {}) as { id?: number; shapes?: { id: number; kind?: string }[] };
-      if (String(id) !== slide[1] || !shapes.some((shape) => String(shape.id) === slide[2] && shape.kind === "chart")) continue;
-      if (!pick) return 0;
-      await engine("slide.go", { index });
-      await engine("selection.select", { id: Number(slide[2]) });
-      return 0;
-    }
-    return null;
+    const { slides = [] } = (inspected ?? {}) as { slides?: { id: number }[] };
+    const index = slides.findIndex(({ id }) => id === slide.slide);
+    const { shapes = [] } = index < 0 ? {} : (((await engine("slide.inspect", { index }).catch(() => null)) ?? {}) as { shapes?: { id: number; kind?: string }[] });
+    return shapes.some(({ id, kind }) => id === slide.id && kind === "chart") ? index : null;
   }
-  const index = (await drawnOf(engine)).findIndex((one) => one.type === "graphic" && markOf(one.graphic) === anchor);
-  if (index < 0) return null;
-  if (pick) await engine("select.objects", { index });
-  return index;
+  const alike = drawnIn(inspected).flatMap((one, index) => (one.type === "graphic" && markOf(one.graphic) === link.anchor ? [index] : []));
+  return alike[links.filter(({ anchor }) => anchor === link.anchor).findIndex(({ key }) => key === link.key)] ?? null;
+}
+/** The slide and the number of a presentation's chart, as its anchor names them; null for a document's. */
+function onASlide({ anchor }: Linked): { slide: number; id: number } | null {
+  const match = /^s(\d+)\.(\d+)$/u.exec(anchor);
+  return match && { slide: Number(match[1]), id: Number(match[2]) };
+}
+export const chartThere = async (engine: Engine, link: Linked, links: Linked[]) => (await placeOf(engine, link, links)) !== null;
+
+/** Picks the linked chart in the file, for the person. */
+export async function pickChart(engine: Engine, link: Linked, links: Linked[]): Promise<void> {
+  const index = await placeOf(engine, link, links);
+  if (index === null) return;
+  const slide = onASlide(link);
+  if (slide) await together({ execute: engine }, [["slide.go", { index }], ["selection.select", { id: slide.id }]]);
+  else await engine("select.objects", { index });
 }
 
-/** Fills the linked chart again from the spreadsheet as it is now, and keeps the link with what finds it now. */
-export async function refill(engine: Engine, fileId: string, link: Linked): Promise<boolean> {
+/** Fills the linked chart again from the spreadsheet as it is now, the person left where they are, and keeps the link with what finds it now: that link, null where it couldn't be filled. */
+export async function refill(engine: Engine, fileId: string, link: Linked, links: Linked[]): Promise<Linked | null> {
   const source = await sourceOf(link.sheet);
   const bytes = await fetchSignedIn(`/drive/v3/files/${encodeURIComponent(link.sheet)}?alt=media`).then((read) => (read.ok ? read.arrayBuffer() : null));
   const chart = bytes && (await chartsOf(new Uint8Array(bytes)))[link.chart];
-  const at = chart ? await pickChart(engine, link.anchor) : null;
-  if (!chart || at === null) return false;
-  let anchor = link.anchor;
-  const slide = /^s\d+\.(\d+)$/u.exec(anchor);
+  const index = chart ? await placeOf(engine, link, links) : null;
+  if (!chart || index === null) return null;
+  let { anchor } = link;
+  const slide = onASlide(link);
   if (slide) {
-    const id = Number(slide[1]);
-    await engine("chart.type", { type: slideKinds[chart.kind], id }).catch(() => undefined);
-    await engine("chart.data", { ...data(chart), id });
-    await engine("chart.options", { title: chart.title || null, id }).catch(() => undefined);
+    const { id } = slide;
+    const told = await onSlide({ execute: engine }, index, [
+      ["chart.type", { type: slideKinds[chart.kind], id }], ["chart.data", { ...data(chart), id }], ["chart.options", { title: chart.title || null, id }],
+    ]);
+    if (told[1] === null) return null;
   } else {
-    await engine("chart.type", { type: chart.kind }).catch(() => undefined);
-    await engine("chart.editData", { data: data(chart) });
-    await engine("chart.title", { text: chart.title || null }).catch(() => undefined);
-    anchor = markOf((await drawnOf(engine))[at]?.graphic);
+    // The commands are of the chart chosen: with the caret out of the way first, one gone meanwhile fills no other the person has chosen.
+    const calls: Call[] = [["caret.docStart"], ["select.objects", { index }], ["chart.type", { type: chart.kind }], ["chart.editData", { data: data(chart) }],
+      ["chart.title", { text: chart.title || null }], ["document.inspect"]];
+    const [told] = await aside({ execute: engine }, [calls]);
+    if (!told?.[3]) return null;
+    anchor = markOf(drawnIn(told[5])[index]?.graphic);
   }
-  await keep(fileId, link.key, { ...link, anchor, seen: source.version });
-  return true;
+  const now = { ...link, anchor, seen: source.version };
+  await keep(fileId, link.key, now);
+  return now;
 }
 
 /** Keeps a chart just put in linked to the spreadsheet it came from. */

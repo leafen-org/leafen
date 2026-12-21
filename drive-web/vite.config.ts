@@ -2,9 +2,11 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
-import { appFilesAgain } from "../shared-web/build/appFiles.mjs";
 import { reportForm } from "../shared-web/build/reportForm.mjs";
+import { servicePage } from "../shared-web/build/servicePage.mjs";
+import { installedAppTitle } from "../shared-web/src/installedApp";
 import { serviceFaviconLinks, serviceManifestIcons } from "../shared-web/src/serviceIcons";
+import { DRIVE_LOOK } from "../shared-web/src/serviceLooks";
 
 // Leafen Drive's screens are served under /drive/ and /office/ by the server
 // (internal/drive), which embeds this build (dist/): its files under
@@ -39,6 +41,7 @@ function installManifest(app: { names: Record<"en" | "ko", AppNames>; start: str
       base = config.base;
     },
     transformIndexHtml: () => [
+      installedAppTitle(app.names),
       { tag: "link", attrs: { rel: "manifest", href: `${base}manifest.webmanifest?v=${mark()}` }, injectTo: "head" },
       ...serviceFaviconLinks("drive").map((link) => ({ tag: "link", attrs: { ...link }, injectTo: "head" as const })),
     ],
@@ -73,8 +76,9 @@ export default defineConfig({
       start: "/drive/home",
       colour: "#f6f8fc",
     }),
-    // Its files kept whole in a browser: one that came cut short is fetched anew (shared-web appFiles.ts).
-    appFilesAgain(), reportForm(),
+    // Drawn as the person reads from the first, what a link opens with no one signed in light; and its files kept whole
+    // in a browser: one that came cut short is fetched anew (shared-web servicePage.mjs).
+    servicePage({ look: { ...DRIVE_LOOK, signedOut: "light" }, ground: ["styles-palette.css", "styles.css"].map((name) => resolve(__dirname, "src", name)) }), reportForm(),
     offlineFiles(),
   ],
   resolve: {

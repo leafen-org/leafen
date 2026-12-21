@@ -45,12 +45,10 @@ func serveNotionPageMoveIntoDataSource(
 	}); err != nil {
 		return notionPageRowConversionError(event, err)
 	}
-	response, err := loadNotionDatabaseRowPageResponse(event, authorization.Identity, pageID, permissionWorkspaceRead)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return answerNotionDatabaseRowPage(event, notionDatabaseRowPageAuthorization{
+		Identity: authorization.Identity, Container: target.Container,
+		Authority: databaseRowPageAuthority{RowID: pageID, WorkspaceID: target.Container.WorkspaceID},
+	}, notionWrittenPageFacts{})
 }
 
 // serveNotionDatabaseRowPageMoveOut moves a database page out of its
@@ -80,17 +78,20 @@ func serveNotionDatabaseRowPageMoveOut(
 	}); err != nil {
 		return notionPageRowConversionError(event, err)
 	}
-	moved, err := event.App.FindRecordById(pagesCollection, rowID)
-	if err != nil {
-		return notionRequestNotCompleted(event, err)
-	}
 	// One moved under a wiki is the wiki's page now (settleDatabasePageLeft).
-	response, err := notionWrittenPageObject(event, admission.Identity, moved)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return answerKeptNotionWrite(event, func() map[string]any {
+		id, _ := pageOwnPublicID(rowID)
+		return notionWrittenPage(event, admission.Identity, notionWrittenPageFacts{
+			ID: id, Parent: map[string]any{"type": "page_id", "page_id": notionDashedUUID(strings.TrimSpace(publicParentID))},
+		})
+	}, func() error {
+		moved, err := event.App.FindRecordById(pagesCollection, rowID)
+		if err != nil {
+			return notionRequestNotCompleted(event, err)
+		}
+		event.Response.Header().Set("Cache-Control", "no-store")
+		return writeCurrentNotionPage(event, admission.Identity, moved)
+	})
 }
 
 // notionDatabaseRowPageRefusal answers a row's change refused for a reason

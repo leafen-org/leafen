@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CloudUploadIcon, FileText, X } from "@/icons/leafen";
@@ -95,8 +96,8 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
               {files.map((file, index) => (
                 <li key={`${file.name}:${index}`}>
                   <FileText size="small" aria-hidden="true" />
-                  <span {...ownWords()}>{file.name}</span>
-                  <button type="button" aria-label={t("importDialog:kindWindow.remove", { name: file.name })}
+                  <span {...ownWords()}>{shownFileName(file.name)}</span>
+                  <button type="button" aria-label={t("importDialog:kindWindow.remove", { name: fileNameInLine(file.name) })}
                     onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}>
                     <X size="tiny" aria-hidden="true" />
                   </button>

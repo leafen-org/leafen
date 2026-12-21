@@ -160,7 +160,7 @@ func (api *API) receiveContent(response http.ResponseWriter, request *http.Reque
 			doorFailure(response, err)
 			return
 		}
-		writeJSON(response, http.StatusOK, map[string]any{"path": file.path, "version": version, "state": did})
+		writeJSON(response, http.StatusOK, written(importArrivedWire{Path: file.path, Version: version, State: did}))
 		return
 	}
 	did, reason, err := run.arrive(ctx, file, request.Body, request.ContentLength)
@@ -168,11 +168,11 @@ func (api *API) receiveContent(response http.ResponseWriter, request *http.Reque
 		doorFailure(response, err)
 		return
 	}
-	answer := map[string]any{"path": file.path, "state": did}
+	answer := importArrivedWire{Path: file.path, State: did}
 	if reason != "" {
-		answer["reason"], answer["message"] = reason, importReason(reason)
+		answer.Reason, answer.Message = reason, importReason(reason)
 	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, written(answer))
 }
 
 // versionOrigin is the name an earlier version of an item is kept under.

@@ -13,9 +13,11 @@ internal/app/mcp_connection_codes.go
 internal/app/mcp_device_connections.go
 -->
 
-This chapter shows how to connect an AI agent you already use, such as Claude
-Code, Codex, Cursor or the Claude and ChatGPT apps, to Leafen over MCP, and
-how it works there: as you, with your access, within a key's limits. It is for
+This chapter shows how to connect an AI agent you already use to Leafen over
+MCP — any agent that speaks it: Claude Code, Codex, Cursor or the Claude and
+ChatGPT apps, open ones such as Hermes Agent, or one running DeepSeek or a
+local model — and how it works there: as you, with your access, within a
+key's limits. It is for
 anyone who uses an agent. Every MCP tool, with its name and what it does, is
 in the [MCP reference](../../MCP.md); the API is in
 [Building on Leafen](../developers.md).
@@ -85,6 +87,8 @@ to connect with Leafen's own program, with no browser. The program is
 `/Applications/Leafen.app/Contents/MacOS/leafen-desktop` for the Mac app,
 `leafen-desktop` from any folder for the Windows app from the Microsoft Store
 and `.\leafen-desktop` in its folder for the Windows zip,
+`leafen-desktop` from any folder for the Linux `.deb` and the file itself for
+the AppImage,
 `docker compose exec leafen leafen` for Docker, and `dist/leafen` with
 `--dir=<its data folder>` from source, as
 [Installing Leafen: The first run by commands](../install.md#the-first-run-by-commands)
@@ -318,6 +322,12 @@ connection** › **Custom MCP connection**, the **MCP server URL**, then
 there and the service appears in the list once it is connected. Leafen
 hasn't reviewed a server you add, and what an agent sends it leaves Leafen,
 so connect only servers you trust.
+
+When you log in to the service in another browser than the one you started
+in — an agent started it for you, or you opened its address elsewhere —
+Leafen first shows whose Leafen the account goes to. Select **Connect** if
+the name is yours. If someone else sent you the address, select **Cancel**:
+your account would be connected to their Leafen.
 
 Agents connected to Leafen then use the service's tools through Leafen
 (`leafen_services`), as you: the service's tokens and headers stay sealed on

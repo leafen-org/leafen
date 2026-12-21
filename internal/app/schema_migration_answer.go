@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -215,8 +214,11 @@ func (answer *migrationAnswer) close() {
 // handOver gives the socket to the server that begins to serve on it. The
 // answer goes on until the server first takes a connection — its routes are
 // built after the last start hook, which took seconds on a slow CPU — then
-// stops taking them, finishes those under way, and the next connection is
-// the server's.
+// stops taking them, and the next connection is the server's. Those the
+// answer took it still answers, beside the server: shut down, as it was until
+// 2026-12-19, it closed one whose request came in just then without a word,
+// and the server took none until the rest had ended. Each ends with its
+// answer, or with ReadHeaderTimeout when it never asks.
 func (answer *migrationAnswer) handOver() net.Listener {
 	migrationAnswers.mu.Lock()
 	if migrationAnswers.current == answer {
@@ -233,13 +235,11 @@ type handedOverListener struct {
 
 func (listener *handedOverListener) Accept() (net.Conn, error) {
 	listener.stopped.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = listener.answer.server.Shutdown(ctx)
+		_ = listener.answer.early.Close()
 		// Its Accept has returned before the socket waits again.
 		select {
 		case <-listener.answer.served:
-		case <-ctx.Done():
+		case <-time.After(5 * time.Second):
 		}
 		_ = listener.answer.socket.SetDeadline(time.Time{})
 	})

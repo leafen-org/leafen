@@ -80,16 +80,32 @@ func (service *Service) leave(ctx context.Context, departed account.Departed) er
 			return err
 		}
 	}
+	// The workspaces they were in, whose @admins and @owners they leave.
+	user, err := data.UserOfAccount(ctx, departed.UserID)
+	if err != nil {
+		return err
+	}
+	places, err := data.MemberOf(ctx, user.PK)
+	if err != nil {
+		return err
+	}
 	if err := data.Depart(ctx, departed.UserID, departed.Name, key, time.Now()); err != nil {
 		return err
 	}
 	service.mu.RLock()
-	live := service.live
+	live, web := service.live, service.web
 	service.mu.RUnlock()
 	if live != nil {
 		live.Drop(departed.UserID)
 	}
-	return nil
+	if web == nil || len(places) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(places))
+	for _, place := range places {
+		ids = append(ids, place.ID)
+	}
+	return web.leftPlaces(ctx, caller{data: data, user: user, workspace: places[0]}, ids...)
 }
 
 // keepPhoto puts a departing person's photo in the messenger's area, ""

@@ -16,7 +16,7 @@ import { ruleTemplates } from "./templates";
 
 export function ProtectionRules({ notify, open }: ScreenProps) {
   const [rules, setRules] = useState<Rule[] | null>(null);
-  const [menu, setMenu] = useState<{ rule: Rule; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ rule: Rule; end: number; y: number } | null>(null);
   const [removing, setRemoving] = useState<Rule | null>(null);
   const [picking, setPicking] = useState(false);
   const load = useCallback(() => void protectionApi.rules().then((answer) => setRules(answer.rules), failed(notify)), []);
@@ -58,7 +58,7 @@ export function ProtectionRules({ notify, open }: ScreenProps) {
                     <td className="ac-row-acts" onClick={(event) => event.stopPropagation()}>
                       <button className="icon-button small" aria-haspopup="menu" aria-label={t("admin.moreFor", { name: rule.displayName })} onClick={(event) => {
                         const at = event.currentTarget.getBoundingClientRect();
-                        setMenu({ rule, x: at.right - 200, y: at.bottom });
+                        setMenu({ rule, end: at.right, y: at.bottom });
                       }}><Icon name="more" size={18} /></button>
                     </td>
                   </tr>
@@ -68,7 +68,7 @@ export function ProtectionRules({ notify, open }: ScreenProps) {
           </div>
         </section>
       </div>
-      {menu && <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)} label={t("admin.moreFor", { name: menu.rule.displayName })} items={[
+      {menu && <Menu end={menu.end} y={menu.y} onClose={() => setMenu(null)} label={t("admin.moreFor", { name: menu.rule.displayName })} items={[
         { label: t("dlp.edit"), icon: "edit", onSelect: () => open(path(menu.rule)) },
         menu.rule.state === "ACTIVE"
           ? { label: t("dlp.turnOff"), icon: "pause", onSelect: () => run(protectionApi.save({ ...menu.rule, state: "INACTIVE" }), t("dlp.turnedOff")) }

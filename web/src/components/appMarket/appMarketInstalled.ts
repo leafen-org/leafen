@@ -52,6 +52,7 @@ export function unlistedInstalled(installed: MarketInstalled, listed: readonly A
   return installed.apps.filter((app) => !known.has(app.slug) && !app.revoked).map((app) => installedEntry({
     kind: "service-app", id: app.id, slug: app.slug, name: { en: app.name }, version: app.version, iconUrl: app.icon, developer: app.developer ?? "",
     reviewed: app.source?.reviewed === true, keyFingerprint: app.signedBy ?? "", agent: Boolean(app.agent), schedules: app.schedules?.length ?? 0,
+    license: app.license ?? "",
     uses: app.uses.map((use) => ({ service: use.service, may: use.may, why: use.why ? { en: use.why } : {} as Record<string, string> })),
   }));
 }

@@ -84,7 +84,12 @@ func readNotionImportBlockIssues(event *core.RequestEvent) error {
 	for _, issue := range stored {
 		pageIDs = append(pageIDs, issue.PageID)
 	}
-	kinds, err := loadPageNameKinds(event.App, pageIDs)
+	names := newListedNames()
+	for index := range stored {
+		names.page(stored[index].PageID, &stored[index].PageTitle)
+	}
+	names.asRead(event.App, user.Id)
+	kinds, err := loadPageNameKinds(event.App, readerCloser(event.App, user.Id), pageIDs)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotionImportNotFound, "Couldn't read the import result.", err)
 	}

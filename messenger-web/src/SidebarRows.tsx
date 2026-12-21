@@ -1,15 +1,16 @@
 // The sidebar's rows: a channel, a group direct message, a person — each
 // with what waits there. Each is drawn again only as what it shows changes,
 // however many the sidebar holds and however its sections turn about.
-import { memo, type DragEvent } from "react";
+import { memo, type DragEvent, type MouseEvent } from "react";
 
-import type { Channel, FrameProps, Group, Person } from "./Frame";
+import type { Channel, Conversation, FrameProps, Group, Person } from "./Frame";
+import { HiddenFace, useNamed } from "./hidePeople";
 import { HuddleMark } from "./huddle/HuddleBits";
 import * as I from "./icons";
 import { Face, PresenceMark, StatusEmoji } from "./Presence";
 import { DRAGGED } from "./Sections";
 import { menuOpeners, type OnRowMenu } from "./SidebarMenu";
-import { peopleNames } from "./sidebar";
+import { openInSplit, splitAsked } from "./splitView";
 import type { Words } from "./words";
 
 // The sidebar's rows are written anew as anything in it changes: one that
@@ -33,8 +34,10 @@ type Shared = { open: boolean; movable: boolean; onOpen: FrameProps["onOpen"]; o
 const drag = (movable: boolean, id?: string) => (movable && id ? { draggable: true, onDragStart: (event: DragEvent) => event.dataTransfer.setData(DRAGGED, id) } : {});
 
 // What a row is while managed in bulk: a box ticked or not before it, its
-// press ticking it, never dragged.
-function picking(picked: boolean | undefined, onPick: Shared["onPick"], id: string | undefined, open: () => void) {
+// press ticking it, never dragged. Else a press opens its conversation, ⌘⌥
+// and a press in the split view (Ctrl Alt elsewhere).
+function picking(picked: boolean | undefined, onPick: Shared["onPick"], id: string | undefined, place: Conversation, onOpen: Shared["onOpen"]) {
+  const open = (event: MouseEvent) => (splitAsked(event) ? openInSplit({ kind: "place", place }) : onOpen?.(place));
   if (picked === undefined || !id) return { onClick: open, box: null };
   return {
     onClick: () => onPick?.(id),
@@ -43,8 +46,8 @@ function picking(picked: boolean | undefined, onPick: Shared["onPick"], id: stri
 }
 
 export const ChannelRow = memo(function ChannelRow({ t, channel, open, muted, movable, onOpen, onMenu, picked, onPick }: Shared & { t: Words; channel: Channel; muted: boolean }) {
-  const unread = !open && !muted && (channel.unread ?? 0) > 0;
-  const pick = picking(picked, onPick, channel.id, () => onOpen?.({ kind: "channel", id: channel.id, name: channel.name, members: 0 }));
+  const unread = (!open || channel.marked) && !muted && (channel.unread ?? 0) > 0;
+  const pick = picking(picked, onPick, channel.id, { kind: "channel", id: channel.id, name: channel.name, members: 0 }, onOpen);
   return (
     <button
       type="button"
@@ -68,9 +71,10 @@ export const ChannelRow = memo(function ChannelRow({ t, channel, open, muted, mo
   );
 }, same);
 
-export const GroupRow = memo(function GroupRow({ group, open, movable, onOpen, onMenu, picked, onPick }: Shared & { group: Group }) {
-  const waiting = !open && (group.unread ?? 0) > 0;
-  const pick = picking(picked, onPick, group.id, () => onOpen?.({ kind: "group", id: group.id, people: group.people, name: group.name }));
+export const GroupRow = memo(function GroupRow({ t, language, group, open, movable, onOpen, onMenu, picked, onPick }: Shared & { t: Words; language: string; group: Group }) {
+  const named = useNamed(t, language);
+  const waiting = (!open || group.marked) && (group.unread ?? 0) > 0;
+  const pick = picking(picked, onPick, group.id, { kind: "group", id: group.id, people: group.people, name: group.name }, onOpen);
   return (
     <button
       type="button"
@@ -83,8 +87,8 @@ export const GroupRow = memo(function GroupRow({ group, open, movable, onOpen, o
       {pick.box}
       <span className="m-group-avatar">{group.people.length}</span>
       <span className="m-row-name">
-        {group.name || peopleNames(group.people)}
-        {group.name && <span className="m-row-after"> {peopleNames(group.people)}</span>}
+        {group.name || named.group(group.people)}
+        {group.name && <span className="m-row-after"> {named.group(group.people)}</span>}
       </span>
       {!open && group.draft && <span className="m-row-draft"><I.Compose size={14} /></span>}
       {waiting && <span className="m-badge">{group.unread}</span>}
@@ -94,8 +98,10 @@ export const GroupRow = memo(function GroupRow({ group, open, movable, onOpen, o
 
 export const PersonRow = memo(function PersonRow(props: Shared & { t: Words; language: string; person: Person; photos: boolean }) {
   const { t, language, person, open, photos, movable, onOpen, onMenu, picked, onPick } = props;
-  const waiting = !open && (person.unread ?? 0) > 0;
-  const pick = picking(picked, onPick, person.conversation ?? person.id, () => onOpen?.({ kind: "dm", id: person.id, person }));
+  // One the reader hid is listed only while their conversation is open, unnamed.
+  const hidden = useNamed(t, language).covered(person.id) && !person.me;
+  const waiting = (!open || person.marked) && (person.unread ?? 0) > 0;
+  const pick = picking(picked, onPick, person.conversation ?? person.id, { kind: "dm", id: person.id, person }, onOpen);
   return (
     <button
       type="button"
@@ -106,15 +112,15 @@ export const PersonRow = memo(function PersonRow(props: Shared & { t: Words; lan
       {...menuOpeners(onMenu, { kind: "person", person })}
     >
       {pick.box}
-      {photos ? <Face t={t} name={person.name} size={20} id={person.id} /> : <span className="m-row-icon"><PresenceMark t={t} id={person.id} size={12} /></span>}
+      {hidden ? <HiddenFace size={20} /> : photos ? <Face t={t} name={person.name} size={20} id={person.id} /> : <span className="m-row-icon"><PresenceMark t={t} id={person.id} size={12} /></span>}
       <span className="m-row-name">
-        {person.name}
+        {hidden ? t("hiddenPerson") : person.name}
         {person.me && <span style={{ opacity: 0.6 }}> {t("you")}</span>}
         <StatusEmoji t={t} language={language} id={person.id} />
       </span>
       {!person.me && <HuddleMark user={person.id} />}
       {!open && person.draft && <span className="m-row-draft"><I.Compose size={14} /></span>}
-      {waiting && <span className="m-badge">{person.unread}</span>}
+      {waiting && <span className={person.bot ? "m-badge m-badge-app" : "m-badge"}>{person.unread}</span>}
     </button>
   );
 }, same);

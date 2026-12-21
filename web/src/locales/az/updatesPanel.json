@@ -171,6 +171,8 @@
     "acknowledge": "Qəbul et",
     "deadlineAcknowledged": "Qəbul edildi",
     "acknowledgeFailed": "Qəbul edilə bilmədi. Yenidən cəhd edin.",
+    "appCallsLost_one": "{{count}} çağırış işləmədi",
+    "appCallsLost_other": "{{count}} çağırış işləmədi",
     "addressFixes": "Siz daxil olmuş qalırsınız. Yeni ünvana keçin: {{list}}",
     "quickAddressCut": "Kəsilənlər: köhnə ünvanda giriş etmiş cihazlar və telefonlar, onunla göndərilmiş dəvətlər və səhifə linkləri, həmçinin xarici agentlər. İnsanlara yeni ünvanı, parolu olmayanlara isə Server → İstifadəçilər bölməsindən cihaz kodunu göndərin; agentlər yenidən qoşulacaq. Server → Xaricdən giriş bölməsində seçilmiş sabit ünvan yenidən işə salmalar arasında dəyişməz qalır.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "<page>{{title}}</page> ilə giriş provayderdə serverin yeni yönləndirmə URI-sinin əlavə edilməsini tələb edir: o vaxta qədər girişlər köhnə ünvandan keçir",
       "appRevoked": "<page>{{title}}</page> öz kataloqu tərəfindən ləğv edildi və dayandırıldı",
       "appStopped": "<page>{{title}}</page> büdcəsini aşmağa davam etdiyi üçün dayandırıldı",
+      "appCallsLost": "<page>{{title}}</page> bir həftə dayandırıldığı üçün qəbul etdiyi webhook çağırışları işləmədi və silindi",
       "appNotice": "<page>{{title}}</page> sizə bildiriş göndərdi",
       "system": "<page>{{title}}</page>",
       "appRequest": "Kimsə <page>{{title}}</page> tətbiqi üçün sorğu göndərdi",

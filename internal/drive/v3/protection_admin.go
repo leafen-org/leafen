@@ -16,42 +16,40 @@ import (
 // Where the administrators keep the data protection rules (protection.go),
 // their own detectors and the alerts the rules raised. The words of a rule —
 // its condition, its action, its trigger — are those of Google's Policy API
-// (settings/rule.dlp, settings/detector.…).
+// (settings/rule.dlp, settings/detector.…); the routes and what they carry
+// are contracts/drive-protection-wire.json's.
 const (
 	ProtectionRoot = "/drive/admin/leafen/v1/protection/"
 	// ProtectionTestPath tries a regular expression on a text. It only
 	// reads, by POST: the text isn't to stand in an address.
-	ProtectionTestPath = ProtectionRoot + "detectors:test"
+	ProtectionTestPath = protectionDetectorsTestPath
 )
 
 func (api *API) protectionRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+ProtectionRoot+"rules", api.admin(api.listProtectionRules))
-	handle("POST "+ProtectionRoot+"rules", api.admin(api.saveProtectionRule))
-	handle("GET "+ProtectionRoot+"rules/{id}", api.admin(api.getProtectionRule))
-	handle("PUT "+ProtectionRoot+"rules/{id}", api.admin(api.saveProtectionRule))
-	handle("DELETE "+ProtectionRoot+"rules/{id}", api.admin(api.deleteProtectionRule))
-	handle("GET "+ProtectionRoot+"detectors", api.admin(api.listProtectionDetectors))
-	handle("POST "+ProtectionRoot+"detectors", api.admin(api.saveProtectionDetector))
-	handle("PUT "+ProtectionRoot+"detectors/{id}", api.admin(api.saveProtectionDetector))
-	handle("DELETE "+ProtectionRoot+"detectors/{id}", api.admin(api.deleteProtectionDetector))
-	handle("POST "+ProtectionTestPath, api.admin(api.testProtectionDetector))
-	handle("GET "+ProtectionRoot+"alerts", api.admin(api.listAlerts))
-	handle("PATCH "+ProtectionRoot+"alerts/{id}", api.admin(api.updateAlert))
-	handle("DELETE "+ProtectionRoot+"alerts/{id}", api.admin(api.deleteAlert))
+	handle(protectionRulesListHTTPMethod+" "+protectionRulesListPath, api.admin(api.listProtectionRules))
+	handle(protectionRulesCreateHTTPMethod+" "+protectionRulesCreatePath, api.admin(api.saveProtectionRule))
+	handle(protectionRulesGetHTTPMethod+" "+protectionRulesGetPath, api.admin(api.getProtectionRule))
+	handle(protectionRulesUpdateHTTPMethod+" "+protectionRulesUpdatePath, api.admin(api.saveProtectionRule))
+	handle(protectionRulesDeleteHTTPMethod+" "+protectionRulesDeletePath, api.admin(api.deleteProtectionRule))
+	handle(protectionDetectorsListHTTPMethod+" "+protectionDetectorsListPath, api.admin(api.listProtectionDetectors))
+	handle(protectionDetectorsCreateHTTPMethod+" "+protectionDetectorsCreatePath, api.admin(api.saveProtectionDetector))
+	handle(protectionDetectorsUpdateHTTPMethod+" "+protectionDetectorsUpdatePath, api.admin(api.saveProtectionDetector))
+	handle(protectionDetectorsDeleteHTTPMethod+" "+protectionDetectorsDeletePath, api.admin(api.deleteProtectionDetector))
+	handle(protectionDetectorsTestHTTPMethod+" "+ProtectionTestPath, api.admin(api.testProtectionDetector))
+	handle(alertsListHTTPMethod+" "+alertsListPath, api.admin(api.listAlerts))
+	handle(alertsUpdateHTTPMethod+" "+alertsUpdatePath, api.admin(api.updateAlert))
+	handle(alertsDeleteHTTPMethod+" "+alertsDeletePath, api.admin(api.deleteAlert))
+	// A custom method's segment is matched whole: …/{id}:undelete is …/{id}.
+	handle(alertsUndeleteHTTPMethod+" "+strings.TrimSuffix(alertsUndeletePath, ":undelete"), api.admin(api.undeleteAlert))
 	// The files reported to the server's administrators (report_admins.go).
-	handle("GET "+ReportsRoot, api.admin(api.listReports))
-	handle("DELETE "+ReportsRoot+"/{id}", api.admin(api.deleteReport))
+	handle(reportsListHTTPMethod+" "+reportsListPath, api.admin(api.listReports))
+	handle(reportsDeleteHTTPMethod+" "+reportsDeletePath, api.admin(api.deleteReport))
 }
 
-// ruleOut is a rule as its administrators read it: with how many files it
-// finds something in now, and whether it still looks at the files there are.
-type ruleOut struct {
-	*protectionRule
-	Files   int64 `json:"matchedFiles"`
-	Looking bool  `json:"scanning"`
-}
-
-func (api *API) rulesOut(ctx context.Context, only string) ([]ruleOut, error) {
+// rulesOut are the rules as their administrators read them: with how many
+// files each finds something in now, and whether it still looks at the files
+// there are.
+func (api *API) rulesOut(ctx context.Context, only string) ([]protectionRuleWire, error) {
 	rules, _, err := api.protections(ctx)
 	if err != nil {
 		return nil, err
@@ -73,10 +71,10 @@ func (api *API) rulesOut(ctx context.Context, only string) ([]ruleOut, error) {
 		}
 		counts[id] = count
 	}
-	out := []ruleOut{}
+	out := []protectionRuleWire{}
 	for _, rule := range rules {
 		if only == "" || rule.ID == only {
-			one := ruleOut{protectionRule: rule}
+			one := rule.protectionRuleWire
 			if rule.State == ruleActive {
 				one.Files, one.Looking = counts[rule.ID], looking
 			}
@@ -92,7 +90,7 @@ func (api *API) listProtectionRules(response http.ResponseWriter, request *http.
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"rules": rules, "dataTypes": dlp.DataTypes()})
+	writeJSON(response, http.StatusOK, protectionRuleListWire{DataTypes: dlp.DataTypes(), Rules: rules})
 }
 
 func (api *API) getProtectionRule(response http.ResponseWriter, request *http.Request, _ member) {

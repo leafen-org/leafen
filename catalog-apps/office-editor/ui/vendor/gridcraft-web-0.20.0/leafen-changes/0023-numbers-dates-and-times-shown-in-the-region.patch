@@ -1,0 +1,1186 @@
+diff --git a/crates/engine/src/cmd/print/text.rs b/crates/engine/src/cmd/print/text.rs
+index fafa590..2411c51 100644
+--- a/crates/engine/src/cmd/print/text.rs
++++ b/crates/engine/src/cmd/print/text.rs
+@@ -270,7 +270,7 @@ pub(super) fn draw_text(pg: &mut Page, b: &Block, placement: TextPlacement<'_>)
+     {
+         let digit = gridcraft_pdf::text_width(font, size, "0").max(0.1);
+         let max_chars = (avail / digit).floor().max(1.0) as usize;
+-        gridcraft_numfmt::format_general_fit(n, max_chars.min(11)).unwrap_or_else(|| "#".repeat(max_chars.min(255)))
++        gridcraft_numfmt::format_general_fit_in(n, max_chars.min(11), wb.region).unwrap_or_else(|| "#".repeat(max_chars.min(255)))
+     } else {
+         // The look's code, which a conditional format can override (#1163).
+         crate::display::value_text_as(wb, &v, code)
+diff --git a/crates/engine/src/cmd/view.rs b/crates/engine/src/cmd/view.rs
+index 9df96f1..652afff 100644
+--- a/crates/engine/src/cmd/view.rs
++++ b/crates/engine/src/cmd/view.rs
+@@ -64,6 +64,15 @@ pub fn specs() -> Vec<CommandSpec> {
+         cmd!("view.rightToLeft", "Sheet Right-to-Left", ["Page Layout", "Sheet Options"], None, "{on?}", has_doc, |s, p| sheet_flag(s, p, "rtl")),
+         cmd!(noundo "view.zoom", "Zoom", ["View", "Zoom"], None, "{percent: 10..400}", has_doc, zoom),
+         cmd!(noundo "view.zoom100", "100%", ["View", "Zoom"], None, "{}", has_doc, |s, _| zoom(s, &json!({"percent": 100}))),
++        cmd!(
++            noundo "app.region",
++            "Region",
++            [],
++            None,
++            "{region?: \"en-US\"|\"en-GB\"|\"en-IN\"|\"es-ES\"|\"de-DE\"|\"fr-FR\"|\"it-IT\"|\"pt-BR\"|\"pt-PT\"|\"ru-RU\"|\"cs-CZ\"|\"ja-JP\"|\"ko-KR\"|\"zh-CN\"|\"zh-TW\"} — sets the region open workbooks and those opened after are shown in (separators, month and day names, AM/PM) without changing their dirty state. Input, the clipboard's text and CSV stay en-US; independent of interface language and not stored in XLSX. Without `region` reports the current one → {region, name, decimal, group, dateOrder, shortDate, longDate, available: [tags]}",
++            always,
++            region
++        ),
+         cmd!(query "view.formulaBar", "Formula Bar", ["View", "Show"], None, "{on?: bool}", always, |s, p| {
+             s.prefs.formula_bar = bool_param(p, "on").unwrap_or(!s.prefs.formula_bar);
+             Ok(json!({"on": s.prefs.formula_bar}))
+@@ -164,6 +173,30 @@ pub fn specs() -> Vec<CommandSpec> {
+     ]
+ }
+ 
++/// Sets or reports the region workbooks are shown in; never opens a dialog.
++fn region(s: &mut Session, p: &Json) -> Result<Json> {
++    let r = match str_param(p, "region") {
++        Some(tag) => s.set_region(tag)?,
++        None if p.get("region").is_some_and(|v| !v.is_null()) => return Err(bad("app.region", "`region` must be a tag such as \"pt-BR\"")),
++        None => s.region(),
++    };
++    let order = match r.date_order {
++        gridcraft_core::region::DateOrder::Mdy => "MDY",
++        gridcraft_core::region::DateOrder::Dmy => "DMY",
++        gridcraft_core::region::DateOrder::Ymd => "YMD",
++    };
++    Ok(json!({
++        "region": r.tag,
++        "name": r.name,
++        "decimal": r.decimal.to_string(),
++        "group": r.group.to_string(),
++        "dateOrder": order,
++        "shortDate": r.short_date,
++        "longDate": r.long_date,
++        "available": gridcraft_core::region::all().iter().map(|r| r.tag).collect::<Vec<_>>(),
++    }))
++}
++
+ fn freeze_panes(s: &mut Session, p: &Json) -> Result<Json> {
+     let si = target_sheet(s, p)?;
+     let d = s.doc()?;
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 9f578ac..cf74ff6 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -3,9 +3,9 @@
+ use std::collections::HashMap;
+ use std::sync::Mutex;
+ 
+-use gridcraft_core::{CellRef, RangeRef, Value};
++use gridcraft_core::{CellRef, RangeRef, Region, Value};
+ use gridcraft_model::{Sheet, Workbook};
+-use gridcraft_numfmt::{Formatted, NumberFormat, format_value, format_value_full};
++use gridcraft_numfmt::{Formatted, NumberFormat, format_value_full, format_value_in};
+ 
+ /// Parsed number formats are cached by code.
+ pub(crate) fn parsed(code: &str) -> NumberFormat {
+@@ -40,7 +40,12 @@ pub fn number_format(code: &str) -> NumberFormat {
+ 
+ /// Formats a value with a format code.
+ pub fn format(v: &Value, code: &str, wb: &Workbook) -> Formatted {
+-    format_value(v, &parsed(code), wb.date_system)
++    format_in(v, code, wb, wb.region)
++}
++
++/// [`format`] in an explicit region instead of the workbook's.
++pub fn format_in(v: &Value, code: &str, wb: &Workbook, region: &Region) -> Formatted {
++    format_value_in(v, &parsed(code), wb.date_system, region)
+ }
+ 
+ /// Whether typing `t` back into a General cell would not give the text `t` again (it would parse
+@@ -123,13 +128,18 @@ pub fn formula_hidden(wb: &Workbook, sheet: &Sheet, c: CellRef) -> bool {
+ /// The text a cell shows (General up to the 11-character cell width; the grid narrows General
+ /// further to fit the column).
+ pub fn cell_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
++    cell_text_in(wb, sheet, c, wb.region)
++}
++
++/// [`cell_text`] in an explicit region.
++pub fn cell_text_in(wb: &Workbook, sheet: &Sheet, c: CellRef, region: &Region) -> String {
+     if sheet.show_formulas
+         && let Some(f) = sheet.cell(c).and_then(|x| x.formula.as_ref())
+         && !formula_hidden(wb, sheet, c)
+     {
+         return format!("={}", f.text);
+     }
+-    shown_text(wb, sheet, c)
++    shown_text_in(wb, sheet, c, region)
+ }
+ 
+ /// A cell's value with its number format applied, independent of column width: no `#####`
+@@ -137,23 +147,29 @@ pub fn cell_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+ /// shown as General (also through a coloured or sectioned General, or a Text format) is written
+ /// as [`format_value_full`] writes it, never with an exponent: `&`'s 15 significant digits below
+ /// 1E+15 (`124412140710`, not `1.24412E+11`), the shortest round-trip digits from 1E+15 (every
+-/// integer below 1e16 exactly). Excel writes the cell display.
++/// integer below 1e16 exactly). Excel writes the cell display. Always en-US, whatever the
++/// workbook's region: CSV is read back with en-US rules, so a region's separators must not reach it.
+ pub fn value_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+     let style = wb.styles.get(sheet.style_id(c));
+     with_fill_space(format_value_full(&sheet.value(c), &parsed(style.num_fmt.as_str()), wb.date_system))
+ }
+ 
+-/// A cell's value through its number format, General at the 11-character cell width.
+-fn shown_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
++/// A cell's value through its number format in `region`, General at the 11-character cell width.
++fn shown_text_in(wb: &Workbook, sheet: &Sheet, c: CellRef, region: &Region) -> String {
+     let style = wb.styles.get(sheet.style_id(c));
+-    value_text_as(wb, &sheet.value(c), style.num_fmt.as_str())
++    value_text_as_in(wb, &sheet.value(c), style.num_fmt.as_str(), region)
+ }
+ 
+ /// A value through a format code given apart from a cell, as a cell shows it (General at the
+ /// 11-character cell width). Print takes the code from the cell's effective look, which a
+ /// conditional format can override.
+ pub fn value_text_as(wb: &Workbook, v: &Value, code: &str) -> String {
+-    with_fill_space(format(v, code, wb))
++    value_text_as_in(wb, v, code, wb.region)
++}
++
++/// [`value_text_as`] in an explicit region.
++pub fn value_text_as_in(wb: &Workbook, v: &Value, code: &str, region: &Region) -> String {
++    with_fill_space(format_in(v, code, wb, region))
+ }
+ 
+ /// The formatted text with a single space where a `*x` repeat fill would expand.
+@@ -170,7 +186,9 @@ fn with_fill_space(f: Formatted) -> String {
+     }
+ }
+ 
+-/// Tab-separated text of a range, as the system clipboard gets it.
++/// Tab-separated text of a range, as the system clipboard gets it. Always en-US, whatever the
++/// workbook's region: `edit.paste` and Get Data from a range read it back the en-US way, so a
++/// regional `1.234,50` would come back as text.
+ pub fn range_text(wb: &Workbook, sheet: usize, r: RangeRef) -> String {
+     let Some(sh) = wb.sheet(sheet) else { return String::new() };
+     let mut out = String::new();
+@@ -185,7 +203,7 @@ pub fn range_text(wb: &Workbook, sheet: usize, r: RangeRef) -> String {
+                 out.push('\t');
+             }
+             first = false;
+-            let t = cell_text(wb, sh, CellRef::new(row, col));
++            let t = cell_text_in(wb, sh, CellRef::new(row, col), &gridcraft_core::region::EN_US);
+             // Like Excel, only text with a tab or line break is quoted (its quotes doubled);
+             // `say "hi"` is copied as it is (#2225).
+             if t.contains(['\t', '\n', '\r']) {
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index 52a0c64..1b9480a 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -379,6 +379,19 @@ impl DocState {
+     pub fn is_dirty(&self) -> bool {
+         !Arc::ptr_eq(&self.wb, &self.saved)
+     }
++    /// Shows the workbook in `region` ([`Session::set_region`]): a setting of the application, not
++    /// of the file, so the workbook stays as clean or as changed as it was.
++    fn show_in(&mut self, region: &'static gridcraft_core::Region) {
++        if *self.wb.region == *region {
++            return;
++        }
++        let dirty = self.is_dirty();
++        Arc::make_mut(&mut self.wb).region = region;
++        if !dirty {
++            self.saved = self.wb.clone();
++        }
++        self.revision += 1;
++    }
+     pub fn sheet_index(&self) -> usize {
+         self.wb.active_sheet()
+     }
+@@ -575,6 +588,17 @@ pub struct Session {
+     /// Measures cell text for AutoFit Column Width. Without it (CLI, MCP) AutoFit uses
+     /// [`cmd::format::approx_text_width`].
+     pub text_width: Option<TextWidth>,
++    /// The region every workbook is shown in (`app.region`); en-US until one is set. Not saved.
++    region: Option<&'static gridcraft_core::Region>,
++}
++
++/// The region a tag names (`pt-BR`, case and `_` insensitive); an error listing the valid tags
++/// when there is none.
++pub fn find_region(tag: &str) -> Result<&'static gridcraft_core::Region> {
++    gridcraft_core::region::find(tag).ok_or_else(|| {
++        let tags: Vec<&str> = gridcraft_core::region::all().iter().map(|r| r.tag).collect();
++        EngineError::Other(format!("unknown region {tag:?} (use one of {})", tags.join(", ")))
++    })
+ }
+ 
+ impl Session {
+@@ -626,7 +650,10 @@ impl Session {
+         cmd::locked_cell_error(sh, at, &d.unlocked_ranges)
+     }
+     /// Opens a workbook in a new window, which becomes the active one.
+-    pub fn add_document(&mut self, d: DocState) -> usize {
++    pub fn add_document(&mut self, mut d: DocState) -> usize {
++        if let Some(region) = self.region {
++            d.show_in(region);
++        }
+         let uid = d.uid;
+         self.docs.push(d);
+         let w = self.push_window(uid);
+@@ -650,6 +677,20 @@ impl Session {
+             }
+         }
+     }
++    /// The region numbers, dates and times are shown in, en-US until [`Session::set_region`].
++    pub fn region(&self) -> &'static gridcraft_core::Region {
++        self.region.unwrap_or_else(gridcraft_core::region::default_region)
++    }
++    /// Shows every open workbook, and each one opened after, in the region a tag names (`pt-BR`):
++    /// its separators, month and day names and AM/PM. What is stored, typed and copied stays en-US.
++    pub fn set_region(&mut self, tag: &str) -> Result<&'static gridcraft_core::Region> {
++        let region = find_region(tag)?;
++        self.region = Some(region);
++        for d in &mut self.docs {
++            d.show_in(region);
++        }
++        Ok(region)
++    }
+     /// A new blank workbook titled `BookN`.
+     pub fn new_workbook(&mut self) -> usize {
+         let n = (1..).find(|n| !self.docs.iter().any(|d| d.title == format!("Book{n}") && d.path.is_none())).unwrap_or(1);
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 8c2c04a..e7d527b 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7452,6 +7452,7 @@ mod phonetics;
+ mod python_cells;
+ mod python_commands;
+ mod python_files;
++mod region_display;
+ mod rich_text;
+ 
+ #[test]
+diff --git a/crates/engine/src/tests/region_display.rs b/crates/engine/src/tests/region_display.rs
+new file mode 100644
+index 0000000..ae20942
+--- /dev/null
++++ b/crates/engine/src/tests/region_display.rs
+@@ -0,0 +1,86 @@
++//! `app.region` shows every workbook in a region (its separators and AM/PM words) while what is
++//! stored, typed, copied and saved stays the canonical en-US spelling.
++
++use serde_json::json;
++
++use super::s;
++use crate::Session;
++
++/// The text the active sheet's cell shows.
++fn shown(s: &mut Session, cell: &str) -> String {
++    s.execute("cell.get", json!({"cell": cell})).unwrap()["text"].as_str().unwrap().to_string()
++}
++
++/// 1000.12 as a grouped number in A1, 1.5 as General in A2, and 26 September 2008 at 15:59:00 as
++/// a time and as a date and time in A3 and A4.
++fn filled() -> Session {
++    let mut s = s();
++    for (cell, input, code) in [
++        ("A1", "1000.12", "#,##0.00"),
++        ("A2", "1.5", "General"),
++        ("A3", "39717.66597222222", "AM/PM h:mm:ss"),
++        ("A4", "39717.66597222222", "yyyy. m. d AM/PM h:mm:ss"),
++    ] {
++        s.execute("cell.set", json!({"cell": cell, "input": input})).unwrap();
++        s.execute("home.numberFormat", json!({"range": cell, "code": code})).unwrap();
++    }
++    s
++}
++
++#[test]
++fn a_region_shows_its_separators_and_its_words_for_the_half_of_the_day() {
++    let mut s = filled();
++    assert_eq!(shown(&mut s, "A1"), "1,000.12");
++    assert_eq!(shown(&mut s, "A3"), "PM 3:59:00");
++    s.execute("app.region", json!({"region": "de-DE"})).unwrap();
++    assert_eq!(shown(&mut s, "A1"), "1.000,12");
++    assert_eq!(shown(&mut s, "A2"), "1,5");
++    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++    assert_eq!(shown(&mut s, "A1"), "1,000.12");
++    assert_eq!(shown(&mut s, "A3"), "오후 3:59:00");
++    assert_eq!(shown(&mut s, "A4"), "2008. 9. 26 오후 3:59:00");
++    s.execute("app.region", json!({"region": "ja-JP"})).unwrap();
++    assert_eq!(shown(&mut s, "A3"), "午後 3:59:00");
++}
++
++#[test]
++fn the_region_is_reported_and_an_unknown_one_is_refused() {
++    let mut s = s();
++    assert_eq!(s.execute("app.region", json!({})).unwrap()["region"], "en-US");
++    assert_eq!(s.execute("app.region", json!({"region": "de_de"})).unwrap()["region"], "de-DE");
++    for refused in [json!("xx-YY"), json!(""), json!(42)] {
++        assert!(s.execute("app.region", json!({"region": refused})).is_err());
++    }
++    assert_eq!(s.execute("app.region", json!({"region": null})).unwrap()["region"], "de-DE");
++}
++
++#[test]
++fn what_is_copied_saved_and_stored_stays_en_us() {
++    let mut s = filled();
++    s.execute("app.region", json!({"region": "de-DE"})).unwrap();
++    let copied = s.execute("edit.copy", json!({"range": "A1:A2"})).unwrap();
++    assert_eq!(copied["text"], "1,000.12\n1.5\n");
++    let csv = s.execute("file.saveBytes", json!({"format": "csv"})).unwrap();
++    let csv = String::from_utf8(crate::io::base64_decode(csv["base64"].as_str().unwrap()).unwrap()).unwrap();
++    assert!(csv.starts_with("\"1,000.12\"\r\n1.5\r\n"), "{csv}");
++    assert_eq!(s.execute("cell.get", json!({"cell": "A1"})).unwrap()["input"], "1000.12");
++}
++
++#[test]
++fn a_workbook_opened_after_takes_the_region_and_stays_unchanged() {
++    let mut s = filled();
++    let saved = s.execute("file.saveBytes", json!({"format": "xlsx"})).unwrap();
++    let mut s = Session::new();
++    s.execute("app.region", json!({"region": "de-DE"})).unwrap();
++    s.execute("file.open", json!({"name": "region.xlsx", "base64": saved["base64"]})).unwrap();
++    assert_eq!(shown(&mut s, "A1"), "1.000,12");
++    assert!(!s.doc().unwrap().is_dirty());
++    s.new_workbook();
++    s.execute("cell.set", json!({"cell": "B2", "input": "2.25"})).unwrap();
++    assert_eq!(shown(&mut s, "B2"), "2,25");
++    // A region set again leaves a workbook as clean as it was.
++    s.set_active(0);
++    s.execute("app.region", json!({"region": "ko-KR"})).unwrap();
++    assert!(!s.doc().unwrap().is_dirty());
++    assert_eq!(shown(&mut s, "A1"), "1,000.12");
++}
+diff --git a/crates/numfmt/src/lib.rs b/crates/numfmt/src/lib.rs
+index 97b4261..1155345 100644
+--- a/crates/numfmt/src/lib.rs
++++ b/crates/numfmt/src/lib.rs
+@@ -1,5 +1,10 @@
+ //! GridCraft number formats: Excel format codes (`#,##0.00;[Red](#,##0.00)`, dates, fractions,
+-//! scientific…), the General display format and the `TEXT()` worksheet function. en-US only.
++//! scientific…), the General display format and the `TEXT()` worksheet function.
++//!
++//! Format codes are always the canonical en-US spelling. A [`Region`] changes only how a value
++//! is *shown*: the decimal and group separators (with Indian grouping), month and day names, AM/PM
++//! words, the system short date (built-in formats 14 and 22) and the system long date and time
++//! (`[$-F800]`, `[$-F400]`). [`format_value`] is the en-US display.
+ #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+ #![forbid(unsafe_code)]
+ 
+@@ -8,13 +13,15 @@ mod decimal;
+ mod parse;
+ mod render;
+ 
+-use std::sync::Arc;
++use std::collections::HashMap;
++use std::sync::{Arc, LazyLock, Mutex};
+ 
+-use gridcraft_core::{CellError, DateSystem, Value};
++use gridcraft_core::region::EN_US;
++use gridcraft_core::{CellError, DateSystem, Region, Value};
+ 
+ pub use decimal::format_general_fit;
+ 
+-use parse::{DatePart, SecKind, Section, Tok};
++use parse::{DatePart, SecKind, Section, System, Tok};
+ use render::Out;
+ 
+ /// Width (in characters) of General output in a cell.
+@@ -22,6 +29,36 @@ const GENERAL_WIDTH: usize = 11;
+ /// What Excel paints when a date is out of range.
+ const OVERFLOW: &str = "########";
+ 
++/// General text with the region's decimal separator.
++pub(crate) fn general_fit_in(n: f64, width: usize, region: &Region) -> Option<String> {
++    let s = format_general_fit(n, width)?;
++    Some(if region.decimal == '.' { s } else { s.replacen('.', &region.decimal.to_string(), 1) })
++}
++
++/// [`format_general_fit`] with the region's decimal separator.
++pub fn format_general_fit_in(n: f64, width: usize, region: &Region) -> Option<String> {
++    general_fit_in(n, width, region)
++}
++
++/// Region-defined format codes (`dd/mm/yyyy`, the long date…), parsed once.
++fn region_code(code: &'static str) -> NumberFormat {
++    static CACHE: LazyLock<Mutex<HashMap<&'static str, NumberFormat>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
++    let mut m = CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    m.entry(code).or_insert_with(|| NumberFormat::parse(code)).clone()
++}
++
++/// The code a region shows built-in formats 14 (`m/d/yyyy`) and 22 (`m/d/yyyy h:mm`) with: the
++/// system short date, as Excel does. `None` when `code` isn't one of them or is already what the
++/// region shows.
++fn system_short_code(code: &str, region: &Region) -> Option<&'static str> {
++    let target = match code {
++        "m/d/yyyy" => region.short_date,
++        "m/d/yyyy h:mm" => region.datetime,
++        _ => return None,
++    };
++    (target != code).then_some(target)
++}
++
+ /// Colour from a `[Red]` or `[ColorN]` section tag.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+ pub enum FormatColor {
+@@ -201,10 +238,14 @@ impl NumberFormat {
+     }
+ 
+     /// For a date or time format, whether the section that formats `value` shows calendar parts (year, month,
+-    /// day) and whether it shows time parts, as `(date, time)`. `None` for any other format and for
+-    /// elapsed-time codes like `[h]:mm`, whose value is a duration, not a moment.
++    /// day) and whether it shows time parts, as `(date, time)`. A system tag decides by itself, since the
++    /// region picks what it shows. `None` for any other format and for elapsed-time codes like `[h]:mm`,
++    /// whose value is a duration, not a moment.
+     pub fn date_shape(&self, value: f64) -> Option<(bool, bool)> {
+         let s = self.select(value).map(|(s, _)| s).filter(|s| s.kind == SecKind::Date)?;
++        if let Some(system) = s.system {
++            return Some((system == System::LongDate, system == System::LongTime));
++        }
+         let parts = || s.toks.iter().filter_map(|t| if let Tok::Date(d) = t { Some(*d) } else { None });
+         if parts().any(|d| matches!(d, DatePart::ElapsedH(_) | DatePart::ElapsedM(_) | DatePart::ElapsedS(_))) {
+             return None;
+@@ -238,7 +279,10 @@ impl NumberFormat {
+             SecKind::General => return FormatKind::General,
+             SecKind::Text => return FormatKind::Text,
+             SecKind::Date => {
+-                let calendar = s.toks.iter().any(|t| matches!(t, Tok::Date(d) if d.is_calendar()));
++                let calendar = match s.system {
++                    Some(system) => system == System::LongDate,
++                    None => s.toks.iter().any(|t| matches!(t, Tok::Date(d) if d.is_calendar())),
++                };
+                 return if calendar { FormatKind::Date } else { FormatKind::Time };
+             }
+             SecKind::Number => {}
+@@ -294,8 +338,18 @@ impl NumberFormat {
+ 
+     /// Formats a number. The flag is true when the value cannot be shown (date out of range).
+     /// With `full`, General is not narrowed to the cell width but written by [`general_full`].
+-    fn format_number(&self, n: f64, sys: DateSystem, full: bool) -> (Formatted, bool) {
+-        let general_text = |n: f64, width: usize| if full { Some(general_full(n)) } else { format_general_fit(n, width) };
++    fn format_number(&self, n: f64, sys: DateSystem, region: &Region, full: bool) -> (Formatted, bool) {
++        // Substituted once: the region's own code is shown as it is, even when it is itself `m/d/yyyy`
++        // (a region may be built by hand, so its codes can point at each other).
++        match system_short_code(&self.inner.code, region) {
++            Some(code) => region_code(code).format_resolved(n, sys, region, full),
++            None => self.format_resolved(n, sys, region, full),
++        }
++    }
++
++    /// [`format_number`](Self::format_number) for a code that is already the one to show.
++    fn format_resolved(&self, n: f64, sys: DateSystem, region: &Region, full: bool) -> (Formatted, bool) {
++        let general_text = |n: f64, width: usize| if full { Some(general_full(n)) } else { general_fit_in(n, width, region) };
+         let general =
+             |n: f64| Formatted { text: general_text(n, GENERAL_WIDTH).unwrap_or_else(|| OVERFLOW.into()), color: None, fill: None, numeric: true };
+         if self.is_general() {
+@@ -313,11 +367,19 @@ impl NumberFormat {
+             SecKind::Date => {
+                 if minus {
+                     None
++                } else if let Some(system) = sec.system {
++                    // The tokens after `[$-F800]` are only a fallback: the region decides.
++                    let code = if system == System::LongDate { region.long_date } else { region.long_time };
++                    let own = region_code(code);
++                    match own.inner.sections.first() {
++                        Some(s) if s.kind == SecKind::Date => render::render_date(s, sec.calendar, n.abs(), sys, region),
++                        _ => render::render_date(sec, sec.calendar, n.abs(), sys, region),
++                    }
+                 } else {
+-                    render::render_date(sec, n.abs(), sys)
++                    render::render_date(sec, sec.calendar, n.abs(), sys, region)
+                 }
+             }
+-            SecKind::Number => Some(render::render_number(sec, n.abs())),
++            SecKind::Number => Some(render::render_number(sec, n.abs(), region)),
+         };
+         let Some(mut out) = out else {
+             return (Formatted { text: OVERFLOW.into(), color: sec.color, fill: None, numeric: true }, true);
+@@ -379,7 +441,7 @@ impl NumberFormat {
+         } else {
+             0
+         };
+-        let empty = |s: &Section| s.toks.is_empty() && s.color.is_none() && s.cond.is_none();
++        let empty = |s: &Section| s.toks.is_empty() && s.color.is_none() && s.cond.is_none() && s.system.is_none();
+         secs.get(slot..)?.iter().find(|s| !empty(s))
+     }
+ 
+@@ -402,17 +464,23 @@ impl NumberFormat {
+     }
+ }
+ 
+-/// Formats a cell value for display.
++/// Formats a cell value for display the en-US way.
+ pub fn format_value(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Formatted {
+-    format_value_with(v, fmt, sys, false)
++    format_value_in(v, fmt, sys, &EN_US)
++}
++
++/// Formats a cell value for display in `region`: its separators, month and day names and AM/PM,
++/// and the system dates for built-in formats 14 and 22 and `[$-F800]` / `[$-F400]`.
++pub fn format_value_in(v: &Value, fmt: &NumberFormat, sys: DateSystem, region: &Region) -> Formatted {
++    format_value_with(v, fmt, sys, region, false)
+ }
+ 
+-/// Formats a cell value as Save As CSV/Text writes it: like [`format_value`], except that a number
+-/// shown as General (a General or Text section, with or without colour and literals) is not
+-/// narrowed to the cell width but written by `general_full`: `124412140710`, not `1.24412E+11`.
+-/// Excel writes the cell display here; GridCraft keeps the digits.
++/// Formats a cell value as Save As CSV/Text writes it: like [`format_value`] (en-US), except that
++/// a number shown as General (a General or Text section, with or without colour and literals) is
++/// not narrowed to the cell width but written by `general_full`: `124412140710`, not
++/// `1.24412E+11`. Excel writes the cell display here; GridCraft keeps the digits.
+ pub fn format_value_full(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Formatted {
+-    format_value_with(v, fmt, sys, true)
++    format_value_with(v, fmt, sys, &EN_US, true)
+ }
+ 
+ /// General for Save As CSV/Text: the text `&` gives (15 significant digits), but never with an
+@@ -432,17 +500,17 @@ fn general_full(n: f64) -> String {
+     }
+ }
+ 
+-fn format_value_with(v: &Value, fmt: &NumberFormat, sys: DateSystem, full: bool) -> Formatted {
++fn format_value_with(v: &Value, fmt: &NumberFormat, sys: DateSystem, region: &Region, full: bool) -> Formatted {
+     match v {
+         Value::Empty => Formatted::default(),
+         Value::Number(n) if !n.is_finite() => Formatted { text: CellError::Num.as_str().into(), ..Formatted::default() },
+-        Value::Number(n) => fmt.format_number(*n, sys, full).0,
++        Value::Number(n) => fmt.format_number(*n, sys, region, full).0,
+         Value::Text(t) => fmt.format_text(t),
+         Value::Bool(b) => Formatted { text: if *b { "TRUE" } else { "FALSE" }.into(), ..Formatted::default() },
+         Value::Error(e) => Formatted { text: e.as_str().into(), ..Formatted::default() },
+         Value::Array(a) => match a.data.first() {
+             Some(Value::Array(_)) | None => Formatted::default(),
+-            Some(first) => format_value_with(first, fmt, sys, full),
++            Some(first) => format_value_with(first, fmt, sys, region, full),
+         },
+     }
+ }
+@@ -553,7 +621,7 @@ pub fn text_function(v: &Value, code: &str, sys: DateSystem) -> Result<String, C
+     if !n.is_finite() {
+         return Err(CellError::Num);
+     }
+-    let (f, overflow) = fmt.format_number(n, sys, false);
++    let (f, overflow) = fmt.format_number(n, sys, &EN_US, false);
+     if overflow { Err(CellError::Value) } else { Ok(f.text) }
+ }
+ 
+diff --git a/crates/numfmt/src/parse.rs b/crates/numfmt/src/parse.rs
+index e9804b5..1cb808f 100644
+--- a/crates/numfmt/src/parse.rs
++++ b/crates/numfmt/src/parse.rs
+@@ -114,6 +114,14 @@ impl Cond {
+     }
+ }
+ 
++/// A `[$-F800]` / `[$-F400]` tag: the system long date or long time, which the region decides
++/// (the tokens that follow the tag in the code are only the fallback).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum System {
++    LongDate,
++    LongTime,
++}
++
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum SecKind {
+     Number,
+@@ -138,6 +146,7 @@ pub(crate) struct Section {
+     pub fraction: bool,
+     pub currency: bool,
+     pub fill: bool,
++    pub system: Option<System>,
+     /// Date sections: the most digits of any `.0`/`.00`/`.000` part (at most 3), which decides how
+     /// the time of day is rounded.
+     pub sub_digits: u8,
+@@ -278,6 +287,7 @@ struct Raw {
+     color: Option<FormatColor>,
+     cond: Option<Cond>,
+     currency: bool,
++    system: Option<System>,
+     calendar: Calendar,
+     /// The section's calendar prefix as written, `'1'` or `'2'` (whether or not a locale tag
+     /// cancels it).
+@@ -305,7 +315,8 @@ fn after_leading_brackets(cs: &[char]) -> (usize, bool) {
+ 
+ fn tokenize(src: &str) -> Raw {
+     let cs: Vec<char> = src.chars().collect();
+-    let mut raw = Raw { toks: Vec::new(), color: None, cond: None, currency: false, calendar: Calendar::Gregorian, prefix: None, invalid: false };
++    let mut raw =
++        Raw { toks: Vec::new(), color: None, cond: None, currency: false, system: None, calendar: Calendar::Gregorian, prefix: None, invalid: false };
+     let toks = &mut raw.toks;
+     // With no `]` at or after a `[`, that `[` is a literal; checking this once keeps the scan linear.
+     let last_close = cs.iter().rposition(|&c| c == ']');
+@@ -378,7 +389,7 @@ fn tokenize(src: &str) -> Raw {
+                 let close = if last_close.is_some_and(|l| l > i) { cs.get(i + 1..).and_then(|r| r.iter().position(|&d| d == ']')) } else { None };
+                 if let Some(p) = close {
+                     let content: String = cs.get(i + 1..i + 1 + p).unwrap_or(&[]).iter().collect();
+-                    bracket(&mut raw_parts(toks, &mut raw.color, &mut raw.cond, &mut raw.currency), &content);
++                    bracket(&mut raw_parts(toks, &mut raw.color, &mut raw.cond, &mut raw.currency, &mut raw.system), &content);
+                     i += p + 2;
+                 } else {
+                     push_lit(toks, "[");
+@@ -468,10 +479,18 @@ struct RawParts<'a> {
+     color: &'a mut Option<FormatColor>,
+     cond: &'a mut Option<Cond>,
+     currency: &'a mut bool,
++    system: &'a mut Option<System>,
+ }
+ 
+-fn raw_parts<'a>(toks: &'a mut Vec<Tok>, color: &'a mut Option<FormatColor>, cond: &'a mut Option<Cond>, currency: &'a mut bool) -> RawParts<'a> {
+-    RawParts { toks, color, cond, currency }
++/// Bundles the section fields a `[...]` tag can set, so [`bracket`] takes one argument.
++fn raw_parts<'a>(
++    toks: &'a mut Vec<Tok>,
++    color: &'a mut Option<FormatColor>,
++    cond: &'a mut Option<Cond>,
++    currency: &'a mut bool,
++    system: &'a mut Option<System>,
++) -> RawParts<'a> {
++    RawParts { toks, color, cond, currency, system }
+ }
+ 
+ /// Handles the content of a `[...]` tag.
+@@ -487,6 +506,18 @@ fn bracket(p: &mut RawParts<'_>, content: &str) {
+         }
+         return;
+     }
++    // The system long date and time: `[$-F800]`, `[$-F400]`, or the newer `[$-x-sysdate]`.
++    match lc.as_str() {
++        "$-f800" | "$-x-sysdate" => {
++            *p.system = Some(System::LongDate);
++            return;
++        }
++        "$-f400" | "$-x-systime" => {
++            *p.system = Some(System::LongTime);
++            return;
++        }
++        _ => {}
++    }
+     if let Some(body) = content.strip_prefix('$') {
+         let sym = body.split('-').next().unwrap_or("");
+         if !sym.is_empty() {
+@@ -515,8 +546,8 @@ fn date_part(t: &Tok) -> Option<DatePart> {
+ }
+ 
+ fn analyze(raw: Raw) -> Section {
+-    let Raw { toks, color, cond, currency, calendar, prefix, invalid } = raw;
+-    let is_date = toks.iter().any(|t| matches!(t, Tok::Date(_)));
++    let Raw { toks, color, cond, currency, system, calendar, prefix, invalid } = raw;
++    let is_date = system.is_some() || toks.iter().any(|t| matches!(t, Tok::Date(_)));
+     let has_general = toks.iter().any(|t| matches!(t, Tok::General));
+     let mut sec = Section {
+         toks: Vec::new(),
+@@ -532,6 +563,7 @@ fn analyze(raw: Raw) -> Section {
+         fraction: false,
+         currency,
+         fill: toks.iter().any(|t| matches!(t, Tok::Fill(_))),
++        system,
+         sub_digits: 0,
+         needs_date: false,
+         ampm: false,
+diff --git a/crates/numfmt/src/render.rs b/crates/numfmt/src/render.rs
+index dc5935d..2fb812f 100644
+--- a/crates/numfmt/src/render.rs
++++ b/crates/numfmt/src/render.rs
+@@ -4,6 +4,7 @@ use std::fmt::Write as _;
+ 
+ use gridcraft_core::DateSystem;
+ use gridcraft_core::date::{datetime_from_serial, max_serial};
++use gridcraft_core::region::{Grouping, Region};
+ 
+ use crate::calendar::Calendar;
+ use crate::decimal::{decimal_digits, fixed, fixed_from_digits};
+@@ -95,8 +96,11 @@ pub(crate) fn render_general(sec: &Section, general: &str) -> Out {
+     out
+ }
+ 
+-/// Renders a date/time. `None` when the serial is outside the supported range.
+-pub(crate) fn render_date(sec: &Section, v: f64, sys: DateSystem) -> Option<Out> {
++/// Renders a date/time from the section's tokens (or the region's, for `[$-F800]`) in `calendar`,
++/// the calendar of the section being shown (`B2` shows Hijri dates in its own Arabic names).
++/// Month and day names and AM/PM are the region's. `None` when the serial is outside the
++/// supported range.
++pub(crate) fn render_date(sec: &Section, calendar: Calendar, v: f64, sys: DateSystem, region: &Region) -> Option<Out> {
+     if !v.is_finite() || !(0.0..max_serial(sys) as f64 + 1.0).contains(&v) {
+         return None;
+     }
+@@ -110,11 +114,7 @@ pub(crate) fn render_date(sec: &Section, v: f64, sys: DateSystem) -> Option<Out>
+     let total_ms = day.saturating_mul(86_400_000).saturating_add(ms);
+     // Under `B2`, Excel shows the 1900 system's fictitious 29 February (serial 60) as `#VALUE!`
+     // whenever a clock or calendar part is shown, even for `hh:mm` (`[h]` alone still works).
+-    if sec.calendar == Calendar::Hijri
+-        && sys == DateSystem::D1900
+-        && day == 60
+-        && sec.toks.iter().any(|t| matches!(t, Tok::Date(d) if !d.is_elapsed()))
+-    {
++    if calendar == Calendar::Hijri && sys == DateSystem::D1900 && day == 60 && sec.toks.iter().any(|t| matches!(t, Tok::Date(d) if !d.is_elapsed())) {
+         return None;
+     }
+     let dt = if sec.needs_date { datetime_from_serial(sys, day as f64)? } else { datetime_from_serial(sys, 0.0).unwrap_or_default() };
+@@ -124,7 +124,17 @@ pub(crate) fn render_date(sec: &Section, v: f64, sys: DateSystem) -> Option<Out>
+     let second = (ms / 1000) % 60;
+     let milli = ms % 1000;
+     // No date in the section's calendar (serial 60 under `B2`): shown like an out-of-range date.
+-    let date = sec.calendar.date(&dt)?;
++    let date = calendar.date(&dt)?;
++    let hijri = calendar == Calendar::Hijri;
++    // A month name next to a day is the form dates use (Russian `1 января`).
++    let with_day = sec.toks.iter().any(|t| matches!(t, Tok::Date(DatePart::Day(n)) if *n <= 2));
++    // `B2` shows the Hijri calendar's own Arabic names; otherwise the region names the months and weekdays.
++    let month_idx = (date.month as usize).wrapping_sub(1);
++    let month_full = if hijri { date.month_name } else { region.month_name(date.month, with_day) };
++    let month_abbr = if hijri { date.month_short } else { region.months_abbr.get(month_idx).copied().unwrap_or("") };
++    let month_initial = if hijri { date.month_name } else { region.months.get(month_idx).copied().unwrap_or("") };
++    let day_full = if hijri { date.day_name } else { region.weekdays.get(dt.weekday as usize).copied().unwrap_or("") };
++    let day_abbr = if hijri { date.day_short } else { region.weekdays_abbr.get(dt.weekday as usize).copied().unwrap_or("") };
+     let mut out = Out::default();
+     for t in &sec.toks {
+         match t {
+@@ -136,14 +146,14 @@ pub(crate) fn render_date(sec: &Section, v: f64, sys: DateSystem) -> Option<Out>
+                     }
+                     DatePart::Month(n) => match n {
+                         1 | 2 => push_padded(text, date.month as i64, n),
+-                        3 => text.push_str(date.month_short),
+-                        5 => text.extend(date.month_name.chars().take(1)),
+-                        _ => text.push_str(date.month_name),
++                        3 => text.push_str(month_abbr),
++                        5 => text.extend(month_initial.chars().take(1)),
++                        _ => text.push_str(month_full),
+                     },
+                     DatePart::Day(n) => match n {
+                         1 | 2 => push_padded(text, date.day as i64, n),
+-                        3 => text.push_str(date.day_short),
+-                        _ => text.push_str(date.day_name),
++                        3 => text.push_str(day_abbr),
++                        _ => text.push_str(day_full),
+                     },
+                     DatePart::Hour(n) => {
+                         let h = if ampm {
+@@ -157,9 +167,10 @@ pub(crate) fn render_date(sec: &Section, v: f64, sys: DateSystem) -> Option<Out>
+                     DatePart::Minute(n) => push_padded(text, minute, n),
+                     DatePart::Second(n) => push_padded(text, second, n),
+                     DatePart::SubSec(n) => {
+-                        // `.` and the first `n` (at most 3) of the three millisecond digits, then
+-                        // zeros for the digits beyond milliseconds.
+-                        text.push('.');
++                        // The region's decimal separator (a quoted or escaped `.` is a Lit) and the
++                        // first `n` (at most 3) of the three millisecond digits, then zeros for the
++                        // digits beyond milliseconds.
++                        text.push(region.decimal);
+                         for (k, div) in [100, 10, 1].into_iter().enumerate() {
+                             if k < n as usize {
+                                 text.push(char::from(b'0' + (milli / div % 10) as u8));
+@@ -172,7 +183,7 @@ pub(crate) fn render_date(sec: &Section, v: f64, sys: DateSystem) -> Option<Out>
+                     DatePart::ElapsedH(n) => push_padded(text, total_ms / 3_600_000, n),
+                     DatePart::ElapsedM(n) => push_padded(text, total_ms / 60_000, n),
+                     DatePart::ElapsedS(n) => push_padded(text, total_ms / 1000, n),
+-                    DatePart::AmPm => text.push_str(if hour >= 12 { "PM" } else { "AM" }),
++                    DatePart::AmPm => text.push_str(region.am_pm.get(usize::from(hour >= 12)).copied().unwrap_or("")),
+                     DatePart::AP(a, p) => text.push(if hour >= 12 { p } else { a }),
+                 }
+             }
+@@ -188,6 +199,15 @@ fn push_padded(out: &mut String, n: i64, w: u8) {
+     let _ = if w >= 2 { write!(out, "{:0w$}", n, w = w.min(20) as usize) } else { write!(out, "{n}") };
+ }
+ 
++/// True when a group separator follows a digit that has `right` digits to its right.
++fn group_before(right: usize, grouping: Grouping) -> bool {
++    match grouping {
++        Grouping::Thousands => right > 0 && right.is_multiple_of(3),
++        // 12,34,567: three digits, then groups of two.
++        Grouping::Indian => right >= 3 && (right - 3).is_multiple_of(2),
++    }
++}
++
+ /// Scratch text of one number rendering: every token's own output (`piece`, replaces the token's
+ /// text), the text inserted ahead of a token (`before`) and the replacement of a literal
+ /// (`lit_spaces`: fractions blank the literals of a hidden part) live in ONE buffer, addressed
+@@ -259,14 +279,14 @@ impl Parts {
+ /// digits. A blank `?` pads with a space, and so does the thousands separator it would carry.
+ ///
+ /// `digits` is ASCII (digit strings made by this crate), so bytes are characters. Each
+-/// placeholder's text is written left to right: a digit, then the separator that follows it when
+-/// its position counted from the right is a multiple of 3.
+-fn fill_int(toks: &[Tok], idxs: &[usize], digits: &str, thousands: bool, force_zero: bool, parts: &mut Parts) {
++/// placeholder's text is written left to right: a digit, then the region's group separator when
++/// the region's grouping puts one after it.
++fn fill_int(toks: &[Tok], idxs: &[usize], digits: &str, thousands: bool, force_zero: bool, region: &Region, parts: &mut Parts) {
+     let ds = digits.as_bytes();
+     let mut rem = ds.len();
+     let mut pos = 0usize;
+     let count = idxs.len();
+-    let sep = |p: usize| thousands && p > 0 && p.is_multiple_of(3);
++    let sep = |p: usize| thousands && group_before(p, region.grouping);
+     for (k, &ti) in idxs.iter().rev().enumerate() {
+         let leftmost = k + 1 == count;
+         let ph = match toks.get(ti) {
+@@ -280,14 +300,14 @@ fn fill_int(toks: &[Tok], idxs: &[usize], digits: &str, thousands: bool, force_z
+                 '0' => {
+                     parts.buf.push('0');
+                     if sep(pos) {
+-                        parts.buf.push(',');
++                        parts.buf.push(region.group);
+                     }
+                     pos += 1;
+                 }
+                 _ if force_zero && k == 0 => {
+                     parts.buf.push('0');
+                     if sep(pos) {
+-                        parts.buf.push(',');
++                        parts.buf.push(region.group);
+                     }
+                     pos += 1;
+                 }
+@@ -307,7 +327,7 @@ fn fill_int(toks: &[Tok], idxs: &[usize], digits: &str, thousands: bool, force_z
+                 let d = ds.get(rem.saturating_sub(1 + s)).copied().unwrap_or(b'0');
+                 parts.buf.push(char::from(d));
+                 if sep(pos + s) {
+-                    parts.buf.push(',');
++                    parts.buf.push(region.group);
+                 }
+             }
+             rem -= take;
+@@ -317,15 +337,17 @@ fn fill_int(toks: &[Tok], idxs: &[usize], digits: &str, thousands: bool, force_z
+     }
+ }
+ 
+-fn with_commas(digits: &str, thousands: bool) -> String {
++/// `digits` with the region's group separator where its grouping puts one, or as they are
++/// when the format has no thousands separator.
++fn with_commas(digits: &str, thousands: bool, region: &Region) -> String {
+     if !thousands {
+         return digits.to_string();
+     }
+     let n = digits.chars().count();
+     let mut s = String::with_capacity(n + n / 3);
+     for (i, c) in digits.chars().enumerate() {
+-        if i > 0 && (n - i).is_multiple_of(3) {
+-            s.push(',');
++        if i > 0 && group_before(n - i, region.grouping) {
++            s.push(region.group);
+         }
+         s.push(c);
+     }
+@@ -460,7 +482,7 @@ pub(crate) fn shown_value(sec: &Section, v: f64) -> Option<f64> {
+ }
+ 
+ /// Renders a non-negative number through a number section.
+-pub(crate) fn render_number(sec: &Section, v: f64) -> Out {
++pub(crate) fn render_number(sec: &Section, v: f64, region: &Region) -> Out {
+     let mut x = scaled(sec, v.abs());
+     if !x.is_finite() {
+         x = f64::MAX;
+@@ -472,7 +494,7 @@ pub(crate) fn render_number(sec: &Section, v: f64) -> Out {
+     let mut parts = Parts::new(n);
+     let mut zero = false;
+     if sec.fraction {
+-        render_fraction(sec, x, &mut parts);
++        render_fraction(sec, x, region, &mut parts);
+     } else {
+         let NumberLayout { point, exp, int_idx, frac_idx } = number_layout(toks);
+         let (int_s, frac_s) = if let Some(e_at) = exp {
+@@ -500,7 +522,7 @@ pub(crate) fn render_number(sec: &Section, v: f64) -> Out {
+                 Some(&first) => {
+                     parts.set_piece(e_at, if upper { "E" } else { "e" });
+                     parts.set_before(first, sign);
+-                    fill_int(toks, &exp_idx, &digits, false, false, &mut parts);
++                    fill_int(toks, &exp_idx, &digits, false, false, region, &mut parts);
+                 }
+                 None => {
+                     let start = parts.mark();
+@@ -515,16 +537,16 @@ pub(crate) fn render_number(sec: &Section, v: f64) -> Out {
+             fixed(x, frac_idx.len())
+         };
+         zero = int_s.chars().chain(frac_s.chars()).all(|c| c == '0');
+-        fill_int(toks, &int_idx, &int_s, sec.thousands, false, &mut parts);
++        fill_int(toks, &int_idx, &int_s, sec.thousands, false, region, &mut parts);
+         if int_idx.is_empty()
+             && !int_s.is_empty()
+             && let Some(p) = point.or(exp)
+         {
+-            parts.set_before(p, &with_commas(&int_s, sec.thousands));
++            parts.set_before(p, &with_commas(&int_s, sec.thousands, region));
+         }
+         fill_frac(toks, &frac_idx, &frac_s, &mut parts);
+         if let Some(p) = point {
+-            parts.set_piece(p, ".");
++            parts.set_piece(p, region.decimal.encode_utf8(&mut [0; 4]));
+         }
+     }
+     let mut out = Out::default();
+@@ -687,7 +709,7 @@ fn fraction_parts(lay: &FractionLayout, x: f64) -> (f64, f64, u64) {
+ /// becomes spaces when the whole part or the numerator has a `?`); when the fraction is zero and
+ /// the numerator has no `0` placeholder, the separator, numerator, bar and denominator disappear
+ /// (or become spaces when any part has a `?`) and the whole part shows at least `0`.
+-fn render_fraction(sec: &Section, x: f64, parts: &mut Parts) {
++fn render_fraction(sec: &Section, x: f64, region: &Region, parts: &mut Parts) {
+     let toks = &sec.toks;
+     let Some(lay) = fraction_layout(toks) else { return };
+     let (whole, num, den) = fraction_parts(&lay, x);
+@@ -697,7 +719,7 @@ fn render_fraction(sec: &Section, x: f64, parts: &mut Parts) {
+     let whole_s = if whole >= 1.0 { fixed(whole, 0).0 } else { String::new() };
+     let num_zero_ph = num_idx.iter().any(|&i| toks.get(i) == Some(&Tok::Digit('0')));
+     if has_whole && num == 0.0 && !num_zero_ph {
+-        fill_int(toks, &whole_idx, &whole_s, sec.thousands, true, parts);
++        fill_int(toks, &whole_idx, &whole_s, sec.thousands, true, region, parts);
+         let spaces = has_q(&whole_idx) || has_q(&num_idx) || has_q(&den_idx);
+         blank_range(toks, sep_start..den_end, spaces, parts);
+         return;
+@@ -706,7 +728,7 @@ fn render_fraction(sec: &Section, x: f64, parts: &mut Parts) {
+         // A zero value shows `0` in a `?` or `0` units place, nothing in a `#` one.
+         let units_hash = whole_idx.last().is_some_and(|&i| toks.get(i) == Some(&Tok::Digit('#')));
+         let force = whole_s.is_empty() && num == 0.0 && !units_hash;
+-        fill_int(toks, &whole_idx, &whole_s, sec.thousands, force, parts);
++        fill_int(toks, &whole_idx, &whole_s, sec.thousands, force, region, parts);
+         let whole_shown = whole_idx.iter().any(|&i| parts.piece(i).chars().any(|c| c.is_ascii_digit()));
+         if !whole_shown {
+             let spaces = has_q(&whole_idx) || has_q(&num_idx);
+@@ -714,7 +736,7 @@ fn render_fraction(sec: &Section, x: f64, parts: &mut Parts) {
+         }
+     }
+     let num_s = if num < 1e15 { (num as u64).to_string() } else { fixed(num, 0).0 };
+-    fill_int(toks, &num_idx, &num_s, false, true, parts);
++    fill_int(toks, &num_idx, &num_s, false, true, region, parts);
+     parts.set_piece(slash, "/");
+     let den_s = den.to_string();
+     if fixed_den.is_some() {
+diff --git a/crates/numfmt/src/tests.rs b/crates/numfmt/src/tests.rs
+index 2c1cf04..e8961c7 100644
+--- a/crates/numfmt/src/tests.rs
++++ b/crates/numfmt/src/tests.rs
+@@ -668,7 +668,7 @@ fn text_uncached(v: &Value, code: &str, sys: DateSystem) -> Result<String, CellE
+     if !n.is_finite() {
+         return Err(CellError::Num);
+     }
+-    let (f, overflow) = fmt.format_number(n, sys, false);
++    let (f, overflow) = fmt.format_number(n, sys, &EN_US, false);
+     if overflow { Err(CellError::Value) } else { Ok(f.text) }
+ }
+ 
+@@ -897,6 +897,180 @@ fn closed_brackets_still_hold_their_semicolons() {
+     assert_eq!(f("\"[\"0;0", 5.0), "[5");
+ }
+ 
++fn fin(region: &str, code: &str, n: f64) -> String {
++    format_value_in(&Value::Number(n), &NumberFormat::parse(code), S, gridcraft_core::region::find(region).unwrap()).text
++}
++
++#[test]
++fn regional_separators() {
++    assert_eq!(fin("en-US", "#,##0.00", 1234567.891), "1,234,567.89");
++    assert_eq!(fin("pt-BR", "#,##0.00", 1234567.891), "1.234.567,89");
++    assert_eq!(fin("de-DE", "#,##0.00", -1234.5), "-1.234,50");
++    assert_eq!(fin("fr-FR", "#,##0.00", 1234567.891), "1\u{a0}234\u{a0}567,89");
++    assert_eq!(fin("ru-RU", "#,##0", 1234567.0), "1\u{a0}234\u{a0}567");
++    assert_eq!(fin("de-DE", "0.00", 3.14259), "3,14");
++    assert_eq!(fin("de-DE", "0.0E+00", 12345.0), "1,2E+04");
++    assert_eq!(fin("de-DE", "#,##0.00\\ \"€\"", 1234.5), "1.234,50 €");
++    assert_eq!(fin("de-DE", "0.00%", 0.1234), "12,34%");
++    assert_eq!(fin("de-DE", "#,##0,", 1234567.0), "1.235");
++    assert_eq!(fin("de-DE", "0.0,\"x\"", 5000.0), "5,0x");
++    assert_eq!(fin("de-CH", "#,##0.00", 1234567.891), "1'234'567.89");
++    assert_eq!(fin("fr-CH", "#,##0.00", -1234.5), "-1'234.50");
++    assert_eq!(fin("nl-NL", "m/d/yyyy", 46290.0), "25-09-2026");
++}
++
++#[test]
++fn indian_grouping_displays_three_then_two() {
++    assert_eq!(fin("en-IN", "#,##0.00", 1234567.89), "12,34,567.89");
++    assert_eq!(fin("en-IN", "#,##0", 123456789.0), "12,34,56,789");
++    assert_eq!(fin("en-IN", "#,##0", 999.0), "999");
++    assert_eq!(fin("en-IN", "#,##0", 1000.0), "1,000");
++    assert_eq!(fin("en-IN", "#,##0", 100000.0), "1,00,000");
++    assert_eq!(fin("en-IN", "#,##0", -12345678.0), "-1,23,45,678");
++    assert_eq!(fin("en-IN", "#,###", 1234567.0), "12,34,567");
++    assert_eq!(fin("en-GB", "#,##0", 1234567.0), "1,234,567");
++}
++
++/// What Brazilian workbooks hit, value → stored code → what Excel shows in pt-BR (the table
++/// posted on #3709). `[$R$-416]` is the currency tag Excel writes on a Brazilian machine: the tag
++/// stays as it is and the number after it takes the region's separators.
++#[test]
++fn pt_br_shows_brazilian_workbook_formats() {
++    assert_eq!(fin("pt-BR", "#,##0.00", 1234.56), "1.234,56");
++    assert_eq!(fin("pt-BR", "#,##0.000", 1234567.891), "1.234.567,891");
++    assert_eq!(fin("pt-BR", "General", 0.5), "0,5");
++    assert_eq!(fin("pt-BR", "0.00%", 0.125), "12,50%");
++    assert_eq!(fin("pt-BR", "\"R$\" #,##0.00", 1234.56), "R$ 1.234,56");
++    assert_eq!(fin("pt-BR", "\"R$\" #,##0.00", -50.0), "-R$ 50,00");
++    assert_eq!(fin("pt-BR", "[$R$-416] #,##0.00", 1234.56), "R$ 1.234,56");
++    // Built-in formats 14 and 22 are the region's short date and short date with time.
++    assert_eq!(fin("pt-BR", "m/d/yyyy", 46290.0), "25/09/2026");
++    assert_eq!(fin("pt-BR", "m/d/yyyy h:mm", 46290.75), "25/09/2026 18:00");
++}
++
++#[test]
++fn general_uses_the_regional_decimal() {
++    assert_eq!(fin("de-DE", "General", 1.5), "1,5");
++    assert_eq!(fin("pt-BR", "General", -0.25), "-0,25");
++    assert_eq!(fin("en-GB", "General", 1.5), "1.5");
++    assert_eq!(fin("de-DE", "General", 1234567.0), "1234567");
++    assert_eq!(fin("de-DE", "\"x\"General", 2.5), "x2,5");
++    assert_eq!(format_general_fit_in(1.25, 11, gridcraft_core::region::find("fr-FR").unwrap()).as_deref(), Some("1,25"));
++    assert_eq!(fin("de-DE", "@", 2.5), "2,5");
++}
++
++#[test]
++fn month_and_day_names_and_am_pm_in_the_region() {
++    // 25 September 2026 is a Friday.
++    assert_eq!(fin("en-US", "dddd mmmm", 46290.0), "Friday September");
++    assert_eq!(fin("de-DE", "dddd, mmmm yyyy", 46290.0), "Freitag, September 2026");
++    assert_eq!(fin("de-DE", "ddd mmm", 46290.0), "Fr Sep");
++    assert_eq!(fin("fr-FR", "dddd d mmmm yyyy", 46290.0), "vendredi 25 septembre 2026");
++    assert_eq!(fin("fr-FR", "mmm", 46290.0), "sept.");
++    assert_eq!(fin("es-ES", "dddd", 46290.0), "viernes");
++    assert_eq!(fin("pt-BR", "mmmm", 46250.0), "agosto");
++    assert_eq!(fin("ja-JP", "mmmm dddd", 46290.0), "9月 金曜日");
++    assert_eq!(fin("zh-CN", "mmmm", 46290.0), "九月");
++    assert_eq!(fin("zh-CN", "mmmmm", 46290.0), "九");
++    assert_eq!(fin("en-GB", "mmm", 46290.0), "Sept");
++    // The month with a day is the genitive form where there is one.
++    assert_eq!(fin("ru-RU", "mmmm", 46290.0), "сентябрь");
++    assert_eq!(fin("ru-RU", "d mmmm yyyy", 46290.0), "25 сентября 2026");
++    assert_eq!(fin("cs-CZ", "d. mmmm yyyy", 46290.0), "25. září 2026");
++    assert_eq!(fin("cs-CZ", "mmmm", 46250.0), "srpen");
++    assert_eq!(fin("en-US", "h:mm AM/PM", 46290.75), "6:00 PM");
++    assert_eq!(fin("ja-JP", "h:mm AM/PM", 46290.75), "6:00 午後");
++    assert_eq!(fin("ko-KR", "h:mm AM/PM", 46290.25), "6:00 오전");
++    assert_eq!(fin("es-ES", "h:mm AM/PM", 46290.75), "6:00 p. m.");
++    // A/P keeps the letters of the code.
++    assert_eq!(fin("ja-JP", "h:mm A/P", 46290.75), "6:00 P");
++}
++
++#[test]
++fn built_in_formats_14_and_22_show_the_regions_short_date() {
++    // 25 September 2026 18:00.
++    let v = 46290.75;
++    assert_eq!(fin("en-US", "m/d/yyyy", v), "9/25/2026");
++    assert_eq!(fin("en-US", "m/d/yyyy h:mm", v), "9/25/2026 18:00");
++    assert_eq!(fin("en-GB", "m/d/yyyy", v), "25/09/2026");
++    assert_eq!(fin("en-GB", "m/d/yyyy h:mm", v), "25/09/2026 18:00");
++    assert_eq!(fin("en-IN", "m/d/yyyy", v), "25/09/2026");
++    assert_eq!(fin("de-DE", "m/d/yyyy", v), "25.09.2026");
++    assert_eq!(fin("de-DE", "m/d/yyyy h:mm", v), "25.09.2026 18:00");
++    assert_eq!(fin("pt-BR", "m/d/yyyy", v), "25/09/2026");
++    assert_eq!(fin("ru-RU", "m/d/yyyy", v), "25.09.2026");
++    assert_eq!(fin("cs-CZ", "m/d/yyyy", v), "25.09.2026");
++    assert_eq!(fin("ja-JP", "m/d/yyyy", v), "2026/9/25");
++    assert_eq!(fin("ko-KR", "m/d/yyyy", v), "2026-09-25");
++    assert_eq!(fin("zh-TW", "m/d/yyyy h:mm", v), "2026/9/25 18:00");
++    // Other date codes are written out as they are.
++    assert_eq!(fin("de-DE", "d-mmm-yy", v), "25-Sep-26");
++    assert_eq!(fin("en-GB", "yyyy-mm-dd", v), "2026-09-25");
++    assert_eq!(fin("de-DE", "[$-409]m/d/yyyy", v), "9/25/2026");
++    assert_eq!(fin("de-DE", "m/d/yyyy", 0.5), "00.01.1900");
++    assert_eq!(fin("de-DE", "m/d/yyyy", -1.0), "########");
++}
++
++#[test]
++fn system_long_date_and_time_follow_the_region() {
++    let v = 46290.75;
++    // The code ribbon's Long Date and Time write.
++    let long = "[$-F800]dddd, mmmm dd, yyyy";
++    let time = "[$-F400]h:mm:ss AM/PM";
++    assert_eq!(fin("en-US", long, v), "Friday, September 25, 2026");
++    assert_eq!(fin("en-US", time, v), "6:00:00 PM");
++    assert_eq!(fin("en-GB", long, v), "Friday, 25 September 2026");
++    assert_eq!(fin("en-GB", time, v), "18:00:00");
++    assert_eq!(fin("de-DE", long, v), "Freitag, 25. September 2026");
++    assert_eq!(fin("de-DE", time, v), "18:00:00");
++    assert_eq!(fin("pt-BR", long, v), "sexta-feira, 25 de setembro de 2026");
++    assert_eq!(fin("es-ES", long, v), "viernes, 25 de septiembre de 2026");
++    assert_eq!(fin("fr-FR", long, v), "vendredi 25 septembre 2026");
++    assert_eq!(fin("ru-RU", long, v), "25 сентября 2026 г.");
++    assert_eq!(fin("ja-JP", long, v), "2026年9月25日");
++    assert_eq!(fin("ko-KR", long, v), "2026년 9월 25일 금요일");
++    assert_eq!(fin("ko-KR", time, v), "오후 6:00:00");
++    // As Excel writes it into files, and the newer tags.
++    assert_eq!(fin("de-DE", "[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy", v), "Freitag, 25. September 2026");
++    assert_eq!(fin("de-DE", "[$-x-sysdate]dddd, mmmm dd, yyyy", v), "Freitag, 25. September 2026");
++    assert_eq!(fin("de-DE", "[$-x-systime]h:mm:ss AM/PM", v), "18:00:00");
++    assert!(NumberFormat::parse(long).is_date());
++    assert_eq!(NumberFormat::parse(long).kind(), FormatKind::Date);
++    // Without a region the tag shows what the code says.
++    assert_eq!(f(long, v), "Friday, September 25, 2026");
++}
++
++/// A bare system tag has no fallback tokens: the tag alone makes the section a date or a time,
++/// for the ribbon's category, the date shape and "precision as displayed".
++#[test]
++fn a_bare_system_tag_is_a_date_or_a_time() {
++    let v = 46290.75;
++    assert_eq!(fin("de-DE", "[$-F800]", v), "Freitag, 25. September 2026");
++    let (date, time) = (NumberFormat::parse("[$-F800]"), NumberFormat::parse("[$-F400]"));
++    assert_eq!(date.kind(), FormatKind::Date);
++    assert_eq!(time.kind(), FormatKind::Time);
++    assert_eq!(date.date_shape(v), Some((true, false)));
++    assert_eq!(time.date_shape(v), Some((false, true)));
++    // The region decides what the tag shows, whatever the fallback tokens are.
++    assert_eq!(NumberFormat::parse("[$-F800]h:mm").date_shape(v), Some((true, false)));
++    // A date section keeps the full value: it is not an empty section that passes to the next.
++    assert_eq!(NumberFormat::parse("[$-F800];0.0").round_as_displayed(1.234), 1.234);
++}
++
++#[test]
++fn en_us_region_matches_the_unqualified_functions() {
++    for (code, n) in [
++        ("#,##0.00", 1234.5),
++        ("General", 0.1),
++        ("m/d/yyyy h:mm", 46290.75),
++        ("mmm d", 46290.0),
++        ("[$-F800]dddd, mmmm dd, yyyy", 46290.0),
++        ("h:mm AM/PM", 0.75),
++    ] {
++        assert_eq!(fin("en-US", code, n), f(code, n), "{code}");
++    }
++}
++
+ const JAN_1_2001: f64 = 36892.0;
+ 
+ #[test]
+@@ -1088,6 +1262,37 @@ fn misplaced_calendar_prefix_is_rejected() {
+     }
+ }
+ 
++#[test]
++fn region_codes_that_point_at_each_other_do_not_recurse() {
++    // A hand-built region whose short date is the datetime code and the reverse: substituting
++    // built-in 14 and 22 must stop after one step.
++    let mut crafted = gridcraft_core::region::EN_US;
++    crafted.short_date = "m/d/yyyy h:mm";
++    crafted.datetime = "m/d/yyyy";
++    let show = |code: &str| format_value_in(&Value::Number(46290.75), &NumberFormat::parse(code), S, &crafted).text;
++    assert_eq!(show("m/d/yyyy"), "9/25/2026 18:00");
++    assert_eq!(show("m/d/yyyy h:mm"), "9/25/2026");
++}
++
++#[test]
++fn fractional_seconds_use_the_regional_decimal() {
++    // 61.25 seconds.
++    let v = 61.25 / 86_400.0;
++    assert_eq!(fin("de-DE", "mm:ss.00", v), "01:01,25");
++    assert_eq!(fin("en-US", "mm:ss.00", v), "01:01.25");
++    assert_eq!(fin("fr-FR", "[s].0", 61.25 / 86_400.0), "61,3");
++    assert_eq!(fin("de-DE", "ss\\.00", v), "01.00", "an escaped point is only a literal");
++    assert_eq!(fin("de-DE", "ss\".\"00", v), "01.00", "so is a quoted one");
++}
++
++#[test]
++fn blank_placeholders_pad_the_regional_grouping() {
++    assert_eq!(fin("en-US", "???,???", 1234.0), "  1,234");
++    // Indian grouping: the blank before the fifth digit carries its separator's space too.
++    assert_eq!(fin("en-IN", "???,???", 1234.0), "   1,234");
++    assert_eq!(fin("en-IN", "??,??,???", 123456.0), " 1,23,456");
++}
++
+ #[test]
+ fn b2_edges_of_the_date_range() {
+     // Serial 60 is the 1900 system's fictitious 29 February: Excel has no Hijri date for it.
+diff --git a/crates/ui-egui/src/grid/cell_paint.rs b/crates/ui-egui/src/grid/cell_paint.rs
+index 2fc283d..1cd0161 100644
+--- a/crates/ui-egui/src/grid/cell_paint.rs
++++ b/crates/ui-egui/src/grid/cell_paint.rs
+@@ -123,7 +123,7 @@ pub(super) fn display_text(
+         && let Value::Number(n) = v
+     {
+         let max_chars = ((width_px - 4.0) / char_w).floor().max(1.0) as usize;
+-        return match gridcraft_engine::numfmt::format_general_fit(*n, max_chars.min(11)) {
++        return match gridcraft_engine::numfmt::format_general_fit_in(*n, max_chars.min(11), wb.region) {
+             Some(t) => (t, None, true, None),
+             None => ("#".repeat(max_chars.max(1)), None, true, None),
+         };

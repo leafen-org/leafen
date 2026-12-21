@@ -11,7 +11,16 @@
 // one the contract names. A word that comes another way (a variable, a call)
 // isn't seen here.
 //
+// A record is the one of its Go package: where its contract's generated Go
+// declares it (the file that names the contract's SHA-256), and a literal is
+// of the package its file is in, or of the one its qualifier imports
+// (wopi.FileInfo{…}). Two packages may each have a record of one name from
+// different contracts (2026-12-20: the drive's people and the directory's
+// company groups were both groupWire, and the check read one by the other's
+// words).
+//
 //   node scripts/check-wire-values.mjs
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,14 +46,35 @@ function wordsOf(tsType, enums) {
   return new Set(parts.map((part) => part.slice(1, -1)))
 }
 
-// Each record a contract types a field of with words: by its Go name, the
-// field's Go name and the words, with the contract.
-const records = new Map()
+const files = goFiles(root).map((path) => ({ path, source: readFileSync(path, 'utf8') }))
+
+// The contracts by the SHA-256 their generated files name, and the records
+// each declares in each package folder.
+const contractFiles = new Map()
 for (const entry of readdirSync(join(root, 'contracts'))) {
   if (!entry.endsWith('.json')) continue
+  const source = readFileSync(join(root, 'contracts', entry))
+  contractFiles.set(createHash('sha256').update(source).digest('hex'), { entry, source })
+}
+const declared = new Map()
+for (const { path, source } of files) {
+  const digest = /^\/\/ Contract SHA-256: ([0-9a-f]{64})$/mu.exec(source.slice(0, 1000))
+  const entry = digest && contractFiles.get(digest[1])?.entry
+  if (!entry) continue
+  for (const [, name] of source.matchAll(/^type ([A-Za-z_]\w*) struct\b/gmu)) {
+    const key = `${entry}\0${name}`
+    declared.set(key, [...(declared.get(key) ?? []), dirname(path)])
+  }
+}
+
+// Each record a contract types a field of with words: by its Go name and
+// the package folder it is declared in, the field's Go name and the words,
+// with the contract.
+const records = new Map()
+for (const { entry, source } of contractFiles.values()) {
   let contract
   try {
-    contract = JSON.parse(readFileSync(join(root, 'contracts', entry), 'utf8'))
+    contract = JSON.parse(source.toString('utf8'))
   } catch {
     continue
   }
@@ -55,13 +85,29 @@ for (const entry of readdirSync(join(root, 'contracts'))) {
     for (const field of record.fields ?? []) {
       const words = field.goType === 'string' ? wordsOf(field.tsType, enums) : null
       if (!words) continue
-      if (!records.has(record.goName)) records.set(record.goName, new Map())
-      records.get(record.goName).set(field.goName, { words, contract: entry })
+      for (const folder of declared.get(`${entry}\0${record.goName}`) ?? []) {
+        const key = `${folder}\0${record.goName}`
+        if (!records.has(key)) records.set(key, new Map())
+        records.get(key).set(field.goName, { words, contract: entry })
+      }
     }
   }
 }
+const recordNames = new Set([...records.keys()].map((key) => key.split('\0')[1]))
 
-const files = goFiles(root).map((path) => ({ path, source: readFileSync(path, 'utf8') }))
+// The folders of this module's packages a file imports, by the name it uses
+// each by.
+const modulePath = /^module\s+(\S+)/mu.exec(readFileSync(join(root, 'go.mod'), 'utf8'))?.[1] ?? ''
+function importsOf(source) {
+  const found = new Map()
+  const block = /^import\s*\(\n([\s\S]*?)^\)/mu.exec(source)?.[1] ?? /^import\s+(.*)$/mu.exec(source)?.[1] ?? ''
+  for (const [, alias, path] of block.matchAll(/^\s*([A-Za-z_]\w*)?\s*"([^"]+)"/gmu)) {
+    if (!path.startsWith(`${modulePath}/`)) continue
+    const folder = join(root, path.slice(modulePath.length + 1))
+    found.set(alias ?? path.split('/').pop(), folder)
+  }
+  return found
+}
 
 // The string constants the code declares, by package folder and name; one
 // declared with two words stands for neither.
@@ -130,8 +176,13 @@ function elements(body) {
 
 const problems = []
 for (const { path, source } of files) {
-  for (const [name, fields] of records) {
+  const imported = importsOf(source)
+  for (const name of recordNames) {
     for (const match of source.matchAll(new RegExp(`\\b${name}\\{`, 'gu'))) {
+      const qualifier = /([A-Za-z_]\w*)\.$/u.exec(source.slice(Math.max(0, match.index - 64), match.index))
+      const folder = qualifier ? imported.get(qualifier[1]) : dirname(path)
+      const fields = folder && records.get(`${folder}\0${name}`)
+      if (!fields) continue
       const start = match.index + match[0].length
       for (const element of elements(source.slice(start, closing(source, start) - 1))) {
         const keyed = /^\s*([A-Za-z_]\w*)\s*:\s*([\s\S]*?)\s*$/u.exec(element)

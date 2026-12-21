@@ -299,7 +299,7 @@ func pageGuestLinkView(app core.App, viewerID string, link storedPageGuestLink, 
 		if err != nil {
 			return pageGuestLinkResponse{}, err
 		}
-		view.Pages = append(view.Pages, pageGuestLinkPage{ID: pageID, Title: page.GetString("title")})
+		view.Pages = append(view.Pages, pageGuestLinkPage{ID: pageID, Title: pageTitleAsRead(app, viewerID, page)})
 	}
 	if maker, err := app.FindRecordById("users", link.CreatedBy); err == nil {
 		view.CreatedByName = strings.TrimSpace(maker.GetString("name"))
@@ -464,7 +464,7 @@ func pageGuestLinkPagesLeft(app core.App, pageIDs []string) ([]string, error) {
 // who made it, in which workspace, and its first page left, which opens once
 // the person is in — the link's own address names its first page, which may
 // be in the trash now.
-func describePageGuestLink(app core.App, token string, response *signupInvitationResponse) error {
+func describePageGuestLink(app core.App, token, language string, response *signupInvitationResponse) error {
 	link, err := loadUsablePageGuestLink(app, token, time.Now())
 	if err != nil {
 		return err
@@ -473,6 +473,6 @@ func describePageGuestLink(app core.App, token string, response *signupInvitatio
 	if err != nil {
 		return err
 	}
-	response.PageTitle, response.PageID = inviteeTitle(app, page.Id, page.GetString("title")), page.Id
+	response.PageTitle, response.PageID = inviteeTitle(app, page.Id, page.GetString("title"), language), page.Id
 	return nil
 }

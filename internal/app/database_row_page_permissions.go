@@ -133,8 +133,13 @@ func loadDatabaseRowPagePermissions(app core.App, principalID, rowID, cursor, op
 		var user *core.Record
 		if row.PrincipalType == publicMutationPrincipalEmail {
 			email = row.PrincipalID
+			// The account the share opens to, not one that only says the address is its own (account_email_proof.go).
 			// dropped read: names only; unread, the share goes by its address
-			user, _ = findAccountByEmail(app, row.PrincipalID)
+			account, _ := pageShareEmailAccount(app, authority.WorkspaceID, row.PrincipalID)
+			if account != "" {
+				// dropped read: names only; unread, the share goes by its address
+				user, _ = app.FindRecordById("users", account)
+			}
 		} else {
 			// dropped read: names only; unread, the person goes by their id
 			user, _ = app.FindRecordById("users", row.PrincipalID)
@@ -153,20 +158,22 @@ func loadDatabaseRowPagePermissions(app core.App, principalID, rowID, cursor, op
 }
 
 // databaseRowPageGrantee reads whom a share names: a user ID, or the email
-// of an account.
-func databaseRowPageGrantee(app core.App, reference string) (string, error) {
+// of an account, proven or trusted in the workspace as any share with an
+// address is (pageShareEmailAccount): one an account only says is its own
+// names no one.
+func databaseRowPageGrantee(app core.App, workspaceID, reference string) (string, error) {
 	reference = strings.TrimSpace(reference)
 	if !strings.Contains(reference, "@") {
 		return reference, nil
 	}
-	user, err := findAccountByEmail(app, reference)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", rowShareOutsideRefused(true, "principalId's email is no account on this server; a row's page is shared with people who have one")
-	}
+	account, err := pageShareEmailAccount(app, workspaceID, reference)
 	if err != nil {
 		return "", err
 	}
-	return user.Id, nil
+	if account == "" {
+		return "", rowShareOutsideRefused(true, "principalId's email is no account on this server; a row's page is shared with people who have one")
+	}
+	return account, nil
 }
 
 // rowShareRefused refuses a change of who a row's page is shared with for

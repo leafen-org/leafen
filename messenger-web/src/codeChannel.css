@@ -1,0 +1,41 @@
+/* A code channel made from a message: Slack's window, its title after the
+   code mark, its two numbered fields (the agent's 36 high), the asking's
+   box four lines high, a line of help under it and the message's card. */
+.m-code-new .m-dialog-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.m-code-new .m-code-new-label {
+  margin: 0 0 8px;
+  font: 700 15px/22px var(--m-font);
+}
+.m-code-new .m-select > input {
+  height: 36px;
+}
+.m-code-new .m-select + .m-code-new-label {
+  margin-block-start: 20px;
+}
+.m-code-new .m-composer {
+  margin: 0;
+}
+.m-code-new .m-editor {
+  min-height: 68px;
+}
+.m-code-new-help {
+  margin: 8px 0 16px;
+  color: var(--m-text-dim);
+  font: 13px/18px var(--m-font);
+}
+.m-code-new-card {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  font: 15px/22.5px var(--m-font);
+}
+.m-code-new-card .m-shared-when {
+  margin-inline-start: 6px;
+}

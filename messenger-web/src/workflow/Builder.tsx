@@ -5,7 +5,7 @@
 // runs stays as it was published.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { acted } from "../act";
+import { acted, sayDone, sayWhy } from "../act";
 import { callMethod } from "../api";
 import { broadcast } from "../liveBus";
 import { Confirm } from "../Confirm";
@@ -58,7 +58,7 @@ export function Builder(props: Shared & { id: string; onClose: () => void; onOpe
           <p>{workflow.title}</p>
           {workflow.description && <span>{workflow.description}</span>}
           <span>{t("wfCannotEdit")}</span>
-          {code && <button type="button" className="m-green" onClick={() => broadcast({ type: "start_workflow", workflow: workflow.id })}>{t("wfStart")}</button>}
+          {code && <button type="button" className="m-green" onClick={() => broadcast({ type: "start_workflow", workflow: workflow.id, title: workflow.title })}>{t("wfStart")}</button>}
           <button type="button" className="m-plain" onClick={props.onClose}>{t("wfBackToList")}</button>
         </div>
       </div>
@@ -101,7 +101,7 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
         return true;
       }
       // A start changed in a workflow published meanwhile: it is read again as the server keeps it, and why said.
-      if (answer.error === "trigger_fixed") return (setSaving(""), props.say(refusalWords(t, answer.error)), void props.reload(), false);
+      if (answer.error === "trigger_fixed") return (setSaving(""), sayWhy(answer.error), void props.reload(), false);
       // What wasn't kept waits for the next change, or for trying again.
       waiting.current = { ...args, ...waiting.current };
       setSaving("failed");
@@ -120,7 +120,7 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
     };
     void send();
   };
-  useEffect(() => onLeaving(async () => !waiting.current || (await send())), []);
+  useEffect(() => onLeaving(async () => !waiting.current || (await send()), () => !waiting.current), []);
   const define = (next: Partial<Definition>) => keep({ definition: { ...definition, ...next } });
   const values = useMemo(() => valuesAt(t, definition, known.columns), [definition, known.columns, t]);
   const order = useMemo(() => numbered(definition.steps), [definition.steps]);
@@ -232,6 +232,13 @@ function Editor(props: Shared & { workflow: Workflow; onWorkflow: (workflow: Wor
           trigger={definition.trigger}
           fixed={workflow.trigger_fixed}
           webhook={workflow.webhook && `${window.location.origin}${workflow.webhook}`}
+          webhookUnread={workflow.webhook_unread}
+          onNewWebhook={async () => {
+            const answer = await acted("workflows.update", { workflow_id: workflow.id, new_webhook: "true" });
+            if (!answer.ok || typeof answer.webhook !== "string") return;
+            props.onWorkflow({ ...workflow, webhook: answer.webhook, webhook_unread: false });
+            sayDone(t("wfAddressRenewed"));
+          }}
           link={workflow.link && `${window.location.origin}${workflow.link}`}
           onClose={() => setDialog(null)}
           onSave={(trigger) => (setDialog(null), define({ trigger }))}
@@ -394,7 +401,7 @@ function StepCard(props: {
 }
 
 // What Slack offers after a form, where its answers may go (its Google Sheets aside: the messenger has no step for a sheet).
-const SUGGESTED: [string, Word][] = [["list_add", "lists"], ["send_channel", "wfChannelMessage"], ["branch", "wfBranch"]];
+const SUGGESTED: [string, Word][] = [["list_add", "lists"], ["sheet_add_row", "wfSheets"], ["send_channel", "wfChannelMessage"], ["branch", "wfBranch"]];
 
 // A question's kind, by its mark, as a saved form's card lists it.
 const QUESTION_ICONS: Record<string, typeof I.Thread> = {

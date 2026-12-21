@@ -25,8 +25,9 @@ const SOCKET_RETRY_MAX_MS = 30_000;
  * page holds the socket every other signed-in screen holds instead
  * (openOnServer.ts), which the server counts the person having it open by.
  */
-export function useServerSettingsFollow(session: Session, workspaceId: string | null) {
-  useEffect(() => (workspaceId ? undefined : holdOpenOnServer()), [workspaceId]);
+export function useServerSettingsFollow(session: Session, workspaceId: string | null | undefined) {
+  // Held once the administrator is known to have no workspace (null), not while that is read (undefined).
+  useEffect(() => (workspaceId === null ? holdOpenOnServer() : undefined), [workspaceId]);
   useEffect(() => {
     let stopped = false;
     let socket: WebSocket | null = null;

@@ -22,12 +22,13 @@ func notionInlineDatabaseTitleWith(
 	trashed bool,
 ) (string, bool, error) {
 	rows := []struct {
+		ID           string `db:"id"`
 		Title        string `db:"title"`
 		SourcePageID string `db:"source_page_id"`
 		Kind         string `db:"kind"`
 	}{}
 	err := app.DB().NewQuery(`
-		SELECT [[source]].[[title]], [[source_container]].[[page_id]] AS [[source_page_id]], [[container]].[[kind]]
+		SELECT [[source]].[[id]], [[source]].[[title]], [[source_container]].[[page_id]] AS [[source_page_id]], [[container]].[[kind]]
 		FROM {{leafen_database_containers}} AS [[container]]
 		JOIN {{leafen_database_container_sources}} AS [[membership]]
 			ON [[membership]].[[container_id]] = [[container]].[[id]]
@@ -83,7 +84,8 @@ func notionInlineDatabaseTitleWith(
 	}
 	// A linked database is named by its own name, as the database object is.
 	if rows[0].Kind == "linked" {
-		return linkedDatabaseNameOf(block.Content).Title, true, nil
+		own := linkedDatabaseNameOf(block.Content)
+		return nameAsClosed(notionIdentityCloses(app, authorization.Identity), own.Title, decodeStoredTextSpans(own.TitleSpans)), true, nil
 	}
 	// One of its own sources, inline, by the one rule its database object's
 	// title follows (notionDatabaseBlockTitle): of one source by the first
@@ -94,7 +96,7 @@ func notionInlineDatabaseTitleWith(
 			return title, found, err
 		}
 	}
-	return notionDatabaseShownTitle(rows[0].Title), true, nil
+	return notionDatabaseShownTitle(sourceNameAsClosed(app, notionIdentityCloses(app, authorization.Identity), rows[0].ID, rows[0].Title)), true, nil
 }
 
 // inlineDatabaseOwnName is an inline database's name kept on its block as

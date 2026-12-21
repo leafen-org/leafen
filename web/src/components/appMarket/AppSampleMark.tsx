@@ -2,11 +2,11 @@ import { useTranslation } from "react-i18next";
 import "../../../../shared-web/src/earlyAccess.css";
 
 /**
- * The small grey "샘플" beside a sample app's name — one its catalog's entry
- * marks as made to show how an app is built (`example`) — in the market's
- * list, on its page and in Server admin › Apps. It is the start screen's
- * early-access mark's quiet look, one look for a word beside a name; the
- * server treats a sample as any other app.
+ * The small grey "샘플" of a sample app — one its catalog's entry marks as
+ * made to show how an app is built (`example`) — leading the line under its
+ * name in the market's list, beside its name on its page and in Server
+ * admin › Apps, in the quiet look shared-web keeps for a word beside a name;
+ * the server treats a sample as any other app.
  */
 export function AppSampleMark() {
   const { t } = useTranslation("serverConsole");

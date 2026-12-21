@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CommentAttachment } from "@/commentWire.generated";
@@ -95,7 +96,7 @@ function CommentImage({ file, small, rest, onOpen, tools }: {
   const picture = useRef<HTMLImageElement>(null);
   if (failure.failed) {
     return (
-      <div className={styles.imageFailed} data-small={small || undefined} title={file.name} data-comment-attachment={file.id}>
+      <div className={styles.imageFailed} data-small={small || undefined} title={shownFileName(file.name)} data-comment-attachment={file.id}>
         <ImageLoadFailure url={url} refused={shown.failedStatus} />
       </div>
     );
@@ -104,7 +105,7 @@ function CommentImage({ file, small, rest, onOpen, tools }: {
   const face = (
     <button type="button" className={styles.picture} data-small={small || undefined} onClick={onOpen}
       aria-label={rest ? t("attachments.morePictures", { count: rest }) : undefined} aria-haspopup="dialog">
-      <img ref={picture} className={styles.image} data-small={small || undefined} src={url} alt={file.name}
+      <img ref={picture} className={styles.image} data-small={small || undefined} src={url} alt={shownFileName(file.name)}
         data-comment-attachment={file.id} onError={failure.fail} />
       {rest ? <span className={styles.morePictures} aria-hidden="true">+{rest}</span> : null}
     </button>
@@ -185,7 +186,7 @@ function CommentFileChip({ comment, file, canRemove, editor, onRemove }: {
   return (
     <div ref={host} className={styles.chip} role="button" tabIndex={0} data-comment-attachment={file.id}
       aria-label={opening ? t("file.previewNamed", { ns: "blockItem", fileName: file.name })
-        : savesOnDevice() ? t("attachments.download", { name: file.name }) : t("file.openNamed", { ns: "blockItem", fileName: file.name })}
+        : savesOnDevice() ? t("attachments.download", { name: fileNameInLine(file.name) }) : t("file.openNamed", { ns: "blockItem", fileName: file.name })}
       aria-haspopup={opening ? "dialog" : undefined}
       onClick={press}
       onKeyDown={(event) => {
@@ -195,11 +196,11 @@ function CommentFileChip({ comment, file, canRemove, editor, onRemove }: {
       }}>
       <span className={styles.chipIconBox}><FileText size="regular" aria-hidden="true" /></span>
       <span className={styles.chipText}>
-        <HoverTip label={file.name} placement="top" className={styles.chipName} personWords>{file.name}</HoverTip>
+        <HoverTip label={shownFileName(file.name)} placement="top" className={styles.chipName} personWords>{shownFileName(file.name)}</HoverTip>
         <span className={styles.chipSize}>{formatFileSize(file.size)}</span>
       </span>
       <button type="button" className={styles.more} aria-haspopup="menu" aria-expanded={menu.menuOpen}
-        aria-label={t("attachments.more", { name: file.name })} onClick={menu.toggle}>
+        aria-label={t("attachments.more", { name: fileNameInLine(file.name) })} onClick={menu.toggle}>
         <DotsHorizontal size="regular" aria-hidden="true" />
       </button>
       {menu.menu}

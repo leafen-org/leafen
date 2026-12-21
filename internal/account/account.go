@@ -95,6 +95,11 @@ type Checks struct {
 	// as the server's own rule for asking one reads them: what a service asks
 	// before letting in someone a rule asks it of.
 	SecondFactor func(ctx context.Context, userID string) (bool, error)
+	// SignInWays is how each of the people named signs in (SignInWay), by
+	// their ID, as one question however many they are: for a service's own
+	// list of its people, which its administrators alone read. What a rule
+	// asks of someone's sign-in is SecondFactor's to say, never this.
+	SignInWays func(ctx context.Context, userIDs []string) (map[string]SignInWay, error)
 	// Administrator is true for the server's administrator.
 	Administrator func(ctx context.Context, userID string) (bool, error)
 	// AccountByEmail is the account an address names, found as the server's
@@ -136,6 +141,17 @@ type Checks struct {
 	// service's path, an account in By that may not act, or a write that
 	// failed.
 	InviteAddress func(ctx context.Context, invitation AddressInvitation) (link string, err error)
+	// OnlyHere says whether the computer the server runs on alone reaches it:
+	// a desktop app's own server, its access from elsewhere off. A service
+	// then opens no port of its own on the computer's network.
+	OnlyHere func() bool
+	// Memory is the memory the server plans for, in bytes: its container's
+	// limit, else the one its administrator set, else a share of the
+	// computer's — the one plan the documents' caches and connections are
+	// sized by. What a service lets be held at once (room for what other
+	// servers send, pictures being drawn) is a share of it too, so a small
+	// server holds less and a large one what it always had.
+	Memory func() int64
 	// PublicOrigin is the server's address as the answer to a request names
 	// it, the address the documents' own answers carry: the one its
 	// administrator wrote, else the way out the request came by (a tunnel's),
@@ -147,6 +163,12 @@ type Checks struct {
 	// forwarding header it reads itself, which behind a proxy that ends https
 	// said http. An error is a request whose Host names no address.
 	PublicOrigin func(request *http.Request) (string, error)
+	// FrameOrigins are the server's addresses a page it answers with, kept in
+	// a frame with no origin, finds its own files at: PublicOrigin's and the
+	// one the request came in on, which differ where the server is opened at
+	// another of its addresses. The documents' own frames name their files by
+	// the same.
+	FrameOrigins func(request *http.Request) ([]string, error)
 	// Accounts reads the server's accounts — people's, never an app's, and
 	// none deleted or going — by address, a page at a time (AccountsWanted),
 	// as the server's own list of its users has them. They are the whole
@@ -169,6 +191,9 @@ type Checks struct {
 	// its pushes — is in delivery.WrittenLanguage of it, as the documents'
 	// are.
 	Language func(ctx context.Context, userID string) (string, error)
+	// Languages is Language for each of the people named, by their ID, as one
+	// question however many they are.
+	Languages func(ctx context.Context, userIDs []string) (map[string]string, error)
 	// EmailNotices is what a person chose of activity emails in Settings ›
 	// Notifications, for every service that mails them its activity: whether
 	// they get them at all ("Activity in my workspace"), and whether even
@@ -225,16 +250,28 @@ type Checks struct {
 	Apps Apps
 	// AppTables are installed apps' own places in the pages (app_tables.go).
 	AppTables AppTables
-	// CompanyGroups are the company's groups — lists of people its directory
-	// sends over SCIM or its administrators keep under its sign-in
+	// CompanyGroups are all of the company's groups — lists of people its
+	// directory sends over SCIM or its administrators keep under its sign-in
 	// connections, not permissions — which each service uses its own way.
-	// They are the server's, as its sign-in connections are, not an
-	// organization's: a service that shows them to anyone but the server's
-	// administrator keeps to its own rules of whom a person sees (the
-	// documents show an organization the groups' people who are its members;
-	// the app platform shows them only to the server's administrator,
-	// choosing who may use an app, and gives apps none).
+	// They are the server's, as its sign-in connections are, and a server may
+	// hold several companies: this is for what only the server's
+	// administrator reads (who may use an app), for checking or naming a
+	// group already chosen where nobody else learns of it, and for a service
+	// whose one organization is everyone on the server — the drive and the
+	// office, where an administrator narrows who finds which people and
+	// groups (internal/directory). Every other place that shows groups to
+	// anyone, or takes one from them, asks CompanyGroupsAmong instead.
 	CompanyGroups func(ctx context.Context) ([]CompanyGroup, error)
+	// CompanyGroupsAmong are the company's groups at least one of the people
+	// named is in, by name, each with how many of those people are in it
+	// (CompanyGroup.Members). It is the one rule of whom a service shows a
+	// group to: an organization or a workspace names its own people and gets
+	// the groups it may show, choose from and look up by ID — one without
+	// any of its people isn't there, neither its name nor its size —, and
+	// counts none of another company's people. Naming ten thousand people is
+	// one question. What it answers may have changed when AccountsVersion or
+	// the organization's own people have.
+	CompanyGroupsAmong func(ctx context.Context, people []string) ([]CompanyGroup, error)
 	// InCompanyGroups are the ids of the company's groups a person is in now.
 	InCompanyGroups func(ctx context.Context, userID string) ([]string, error)
 	// TellAdministrators puts a notice about one of a service's apps in each
@@ -269,10 +306,10 @@ type Checks struct {
 	// server" (Server admin › Apps): while it is on no installed app's screen
 	// reaches an outside address directly, only its worker through the relay.
 	AppsThroughServer func(ctx context.Context) (bool, error)
-	// ClientAddress is who a request comes from, as the server decides it
-	// behind the proxies it trusts: what a public endpoint counts its
-	// callers by.
-	ClientAddress func(request *http.Request) string
+	// PublicCaller is whom a request to an endpoint open to anyone counts as
+	// (Caller), as the server decides it behind the proxies it trusts: one
+	// rule for every public endpoint, a page plugin's and any service's.
+	PublicCaller func(request *http.Request) Caller
 	// Revocations are what the trusted catalogs revoked of the platform's
 	// apps, as last read (AppRevocations).
 	Revocations func(ctx context.Context) (AppRevocations, error)
@@ -298,9 +335,23 @@ type Checks struct {
 	BugReport func(ctx context.Context, userID, address string, input json.RawMessage) (json.RawMessage, error)
 }
 
+// Caller is whom a request with no person counts as where a limit counts
+// its callers: Own, where it comes from — an address, or behind one that
+// hides who is behind it (a container's port mapping, a proxy that gives
+// every visitor one address), the browser there —, and Place, where all of
+// one place's callers count together too, at PlaceTimes times the limit:
+// behind a hidden address, that address; past a hop that hands on whatever
+// headers anyone wrote, that hop, as the address named there may be made up
+// anew for each request. Place is "" for a caller counted alone.
+type Caller struct {
+	Own, Place string
+	PlaceTimes int
+}
+
 // CompanyGroup is one of the company's groups: its id, its name and how
-// many people are in it, who are read with Checks.Accounts
-// (AccountsWanted.Groups).
+// many people are in it — all of them from Checks.CompanyGroups, those among
+// the people named from Checks.CompanyGroupsAmong —, who are read with
+// Checks.Accounts (AccountsWanted.Groups).
 type CompanyGroup struct {
 	ID, Name string
 	Members  int

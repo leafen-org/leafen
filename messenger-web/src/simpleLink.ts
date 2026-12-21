@@ -23,10 +23,12 @@ const escaped = (words: string) => words.replace(/[&<>"]/g, (one) => ({ "&": "&a
 export function pastedLink(pasted: string): string | null {
   const address = pasted.trim();
   if (!/^https?:\/\/\S+$/i.test(address) || prefNow("simple_links") === "false") return null;
-  return `<a href="${escaped(address)}" data-simple="1" class="m-simple-link">${escaped(simpleAddress(address))}</a>&nbsp;`;
+  return `<a href="${escaped(address)}" data-simple="1" class="m-simple-link">${escaped(simpleAddress(address))}</a>\u200b`;
 }
 
-/** Puts a chip where the caret is. It is one thing to the caret only once it
+/** Puts a chip where the caret is, the caret right after it: what is typed
+ * next stands against it, as Slack's does — what holds the caret there is
+ * nothing in the words (wordsIn). It is one thing to the caret only once it
  * is in: a browser puts what can't be edited on a line of its own. */
 export function insertChip(box: HTMLElement, chip: string) {
   document.execCommand("insertHTML", false, chip);
@@ -70,6 +72,6 @@ export function copyWhole(clipboard: DataTransfer): boolean {
   }
   const whole = document.createElement("div");
   whole.append(part);
-  clipboard.setData("text/html", whole.innerHTML);
+  clipboard.setData("text/html", whole.innerHTML.replace(/\u200b/g, ""));
   return true;
 }

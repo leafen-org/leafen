@@ -33,7 +33,9 @@ import (
 // then marks the lines to it no more for them (account_update_seen.go), the
 // bars over a landing page they closed (account_landing_bands.go), and when
 // they closed each service's early-access card, which stays closed for the
-// rest of their day, and the office's introduction (account_early_access.go).
+// rest of their day, and the office's introduction (account_early_access.go),
+// and whether the app list shows the apps in English too beside those in
+// their language (account_english_apps.go).
 
 const (
 	accountDisplayPreferencesPath      = "/account/display-preferences"
@@ -66,6 +68,8 @@ type accountDisplayPreferences struct {
 	// The services whose early-access card the person closed on their today,
 	// on their own clock, and the office's introduction once they closed it.
 	EarlyAccessCardsClosed []string `json:"earlyAccessCardsClosed"`
+	// The app list shows the apps in English too ("영어 앱도 보기").
+	EnglishAppsShown bool `json:"englishAppsShown"`
 }
 
 // A change names only the preferences it sets.
@@ -90,6 +94,7 @@ type accountDisplayPreferencesInput struct {
 	// while the account couldn't take it: the day it falls on is the one it
 	// keeps the card closed. Now when not sent, and never later than now.
 	EarlyAccessCardClosedAt *int64 `json:"earlyAccessCardClosedAt"`
+	EnglishAppsShown        *bool  `json:"englishAppsShown"`
 }
 
 // accountNumberFormats are the "숫자 형식": the separators of the person's
@@ -144,6 +149,7 @@ type storedAccountDisplayPreferences struct {
 	UpdateSeenVersion       string `db:"update_seen_version"`
 	LandingBandsClosed      string `db:"landing_bands_closed"`
 	EarlyAccessCardsClosed  string `db:"early_access_cards_closed"`
+	StartScreen             string `db:"start_screen"`
 }
 
 func registerAccountDisplayPreferenceRoutes(event *core.ServeEvent) {
@@ -151,6 +157,7 @@ func registerAccountDisplayPreferenceRoutes(event *core.ServeEvent) {
 	event.Router.PATCH(apiRoot+accountDisplayPreferencesPath, saveAccountDisplayPreferences).
 		Bind(requestBodyLimit(accountDisplayPreferencesBodyBytes))
 	registerAccountWorkspaceOrderRoutes(event)
+	registerAccountStartScreenRoutes(event)
 }
 
 func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplayPreferences, error) {
@@ -158,7 +165,7 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 	err := app.DB().NewQuery(`
 		SELECT [[week_starts_monday]], [[enter_adds_new_line]], [[developer_mode]], [[date_mention_format]],
 			[[number_format]], [[time_zone_auto]], [[time_zone]], [[always_show_text_direction]], [[github_support_opened]],
-			[[search_all_workspaces]], [[update_seen_version]], [[landing_bands_closed]], [[early_access_cards_closed]]
+			[[search_all_workspaces]], [[update_seen_version]], [[landing_bands_closed]], [[early_access_cards_closed]], [[start_screen]]
 		FROM {{leafen_account_display_preferences}}
 		WHERE [[owner_id]] = {:ownerId}
 	`).Bind(dbx.Params{"ownerId": ownerID}).One(&stored)
@@ -198,6 +205,7 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 		UpdateSeenVersion:       stored.UpdateSeenVersion,
 		LandingBandsClosed:      closed,
 		EarlyAccessCardsClosed:  closedEarlyAccessCards(readEarlyAccessClosings(stored.EarlyAccessCardsClosed), personZoneLocation(stored.TimeZone), time.Now()),
+		EnglishAppsShown:        startScreenShowsEnglishApps(stored.StartScreen),
 	}, err
 }
 
@@ -227,10 +235,10 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 	if bound == nil && input.WeekStartsOnMonday == nil && input.EnterAddsNewLine == nil && input.DeveloperMode == nil &&
 		input.DateMentionFormat == nil && input.NumberFormat == nil && input.TimeZoneAuto == nil &&
 		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil && input.SearchAllWorkspaces == nil &&
-		input.UpdateSeenVersion == nil && input.LandingBandClosed == nil && input.EarlyAccessCardClosed == nil {
+		input.UpdateSeenVersion == nil && input.LandingBandClosed == nil && input.EarlyAccessCardClosed == nil && input.EnglishAppsShown == nil {
 		// Each is a change of its own; one at least is sent (api_missing_input.go).
 		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Send at least one of weekStartsOnMonday, "+
-			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces, updateSeenVersion, landingBandClosed and earlyAccessCardClosed to change.")
+			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces, updateSeenVersion, landingBandClosed, earlyAccessCardClosed and englishAppsShown to change.")
 	}
 	if bound != nil || input.TimeZone != nil && !validAccountTimeZone(*input.TimeZone) ||
 		input.DateMentionFormat != nil && !validDateMentionFormat(*input.DateMentionFormat) ||
@@ -349,6 +357,11 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 		}
 		if input.EarlyAccessCardClosed != nil {
 			if err := keepClosedEarlyAccessCard(txApp, user.Id, *input.EarlyAccessCardClosed, closedAt); err != nil {
+				return err
+			}
+		}
+		if input.EnglishAppsShown != nil {
+			if err := keepEnglishAppsShown(txApp, user.Id, *input.EnglishAppsShown); err != nil {
 				return err
 			}
 		}

@@ -16,7 +16,10 @@ import { useSettled } from "../shell/settled";
 import { useDrive } from "../state";
 import { useDriveActions } from "./driveActions";
 import { DriveFace } from "./DriveFace";
+import { knowDrives, shownDrives } from "./drivesShown";
 import "./drives.css";
+
+const shownDrivesWith = { keep: shownDrives.kept, edits: shownDrives.edits };
 
 export function SharedDrives({ hidden }: { hidden: boolean }) {
   const { about, tick, aside, fail, layout, setPlace } = useDrive();
@@ -26,12 +29,14 @@ export function SharedDrives({ hidden }: { hidden: boolean }) {
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
   const words = useSettled(text.trim());
   const terms = `hidden = ${hidden}${words ? ` and name contains ${quoted(words)}` : ""}`;
-  const { items, more } = usePages((token) => api.drives(terms, token).then((answer) => ({ items: answer.drives, next: answer.nextPageToken })), terms, `${tick} ${aside}`, fail);
+  const { items, more } = usePages((token) => api.drives(terms, token).then((answer) => ({ items: answer.drives, next: answer.nextPageToken })), terms, `${tick} ${aside}`, fail, shownDrivesWith);
+  useEffect(() => void (items && knowDrives(items)), [items]);
   // Those found for the words before stay until the new ones come.
   const last = useRef<{ hidden: boolean; drives: SharedDrive[] } | null>(null);
   if (items) last.current = { hidden, drives: items };
   const drives = items ?? (last.current?.hidden === hidden ? last.current.drives : null);
-  const shown = drives ?? [];
+  // One hidden, or shown again, leaves the list it was in at once.
+  const shown = (drives ?? []).filter((drive) => Boolean(drive.hidden) === hidden);
   const pickedDrive = shown.find((drive) => drive.id === picked);
   // The details pane tells of the drive picked, as the original's: its picture and name over its details and its activity.
   useEffect(() => setPlace(pickedDrive ? { id: pickedDrive.id, name: pickedDrive.name, drive: true } : null), [pickedDrive?.id, pickedDrive?.name, setPlace]); // eslint-disable-line react-hooks/exhaustive-deps

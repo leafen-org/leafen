@@ -171,6 +171,8 @@
     "acknowledge": "Bestätigen",
     "deadlineAcknowledged": "Bestätigt",
     "acknowledgeFailed": "Bestätigung fehlgeschlagen. Versuche es erneut.",
+    "appCallsLost_one": "{{count}} Aufruf nie ausgeführt",
+    "appCallsLost_other": "{{count}} Aufrufe nie ausgeführt",
     "addressFixes": "Du bleibst angemeldet. Auf die neue Adresse aktualisieren: {{list}}",
     "quickAddressCut": "Getrennt: Geräte und Telefone, die unter der alten Adresse angemeldet waren, mit ihr versendete Einladungen und Seitenlinks sowie externe Agents. Schicke den Leuten die neue Adresse und denen ohne Passwort einen Gerätecode aus Server → Benutzer; Agents verbinden sich erneut. Eine feste Adresse, die du unter Server → Zugriff von außen wählst, bleibt über Neustarts hinweg gleich.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Die Anmeldung mit <page>{{title}}</page> benötigt die neue Umleitungs-URI des Servers beim Anbieter: Bis dahin laufen Anmeldungen über die alte Adresse",
       "appRevoked": "<page>{{title}}</page> wurde von seinem Katalog widerrufen und gestoppt",
       "appStopped": "<page>{{title}}</page> hat das Budget wiederholt überschritten und wurde gestoppt",
+      "appCallsLost": "<page>{{title}}</page> wurde eine Woche lang angehalten, daher wurden die angenommenen Webhook-Aufrufe nie ausgeführt und gelöscht",
       "appNotice": "<page>{{title}}</page> hat dir einen Hinweis gesendet",
       "system": "<page>{{title}}</page>",
       "appRequest": "Jemand hat die App <page>{{title}}</page> angefordert",

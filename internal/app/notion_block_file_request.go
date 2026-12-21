@@ -160,7 +160,13 @@ func normalizeNotionExternalFileMutation(
 		if !ok || len([]rune(given)) > maxGraphExternalFileNameRunes {
 			return "", nil, nil, errors.New("file name is invalid")
 		}
-		name, givenName = notionExternalFileName(&given, url), given
+		// One of nothing that stays (notionLinkedFileName) is named by its
+		// address, as one not given (seen 2026-12-21).
+		if kept := notionLinkedFileName(given); kept == "" && given != "" {
+			name, givenName = notionExternalFileName(nil, url), ""
+		} else {
+			name, givenName = notionExternalFileName(&kept, url), kept
+		}
 	} else if lastURL == "" || name == "" {
 		// One kept without a name has the one its address gives.
 		name, givenName = notionExternalFileName(nil, url), ""
@@ -203,14 +209,15 @@ func normalizeNotionExternalFileMutation(
 
 // notionEmptyFileMutation changes a file block of no file or address, as
 // page Markdown makes one (notionMarkdownFileLine): it takes its caption and
-// its name, as given, alone and stays empty, as Notion's (seen 2026-11-11).
+// its name, as a linked file's is kept (notionLinkedFileName), alone and
+// stays empty, as Notion's (seen 2026-11-11).
 func notionEmptyFileMutation(incoming, current map[string]any) (string, map[string]any, *[]graphTextSpan, error) {
 	if raw, specified := incoming["name"]; specified {
 		given, ok := raw.(string)
 		if !ok || len([]rune(given)) > maxGraphExternalFileNameRunes {
 			return "", nil, nil, errors.New("file name is invalid")
 		}
-		current["name"] = given
+		current["name"] = notionLinkedFileName(given)
 	}
 	caption, err := notionBlockMutationCaption(incoming, current)
 	if err != nil {

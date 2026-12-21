@@ -22,8 +22,7 @@ import (
 // The places the app itself has the window show while it shows a service —
 // a notice pressed in the menu bar, a command search's pick
 // (service_window.go openInAppWindow) — wait and are taken the same way
-// (TakePlaces). The window may be on a service's own page (service_visit.go),
-// which takes none: its own page comes back for them.
+// (TakePlaces).
 
 // openLinkEvent tells the window a link is waiting.
 const openLinkEvent = "leafen:open-link"
@@ -46,6 +45,9 @@ type WindowPlace struct {
 	Profile string `json:"profile"`
 	User    string `json:"user"`
 	Path    string `json:"path"`
+	// Pressed: the path is the sign-out's, and a press of "Log out" in one of the window's tabs leads to it
+	// (window_tab_signs_out.go), so it isn't asked whether to.
+	Pressed bool `json:"pressed,omitempty"`
 }
 
 // Links is what the window takes the app's links from.
@@ -103,9 +105,6 @@ func (l *Links) opened(link string) {
 	l.mu.Unlock()
 	if window != nil {
 		time.AfterFunc(linkAnsweredWithin, func() { l.showUnanswered(kept) })
-		// On a visit to a service the window's own page, which takes links,
-		// comes back first (service_visit.go).
-		linkWaitsForWindowPage(window)
 	}
 	if app := application.Get(); app != nil {
 		app.Event.Emit(openLinkEvent)

@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "File",
+      "newTab": "Tab baru",
+      "reopenTab": "Buka kembali tab yang ditutup",
+      "closeTab": "Tutup tab",
       "closeWindow": "Tutup Jendela",
       "switchService": "Beralih layanan",
       "openOnWeb": "Buka di web",
@@ -53,6 +56,8 @@
       "title": "Jendela",
       "minimize": "Perkecil",
       "zoom": "Zoom",
+      "nextTab": "Tab berikutnya",
+      "previousTab": "Tab sebelumnya",
       "bringAllToFront": "Bawa Semua ke Depan"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Pemecahan Masalah",
       "showLogsInFinder": "Tampilkan Log di Finder",
       "showLogsInExplorer": "Tampilkan Log di Explorer",
+      "showLogsInFiles": "Tampilkan log di manajer file",
       "openConsole": "Buka Konsol",
       "documentation": "Buka Bantuan & Dokumentasi",
       "whatsNewMac": "Buka Apa yang Baru di Leafen untuk macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen yang dibuka dari image disk atau dari tempat unduhannya tidak dapat memperbarui dirinya sendiri. Pindahkan ke folder Applications lalu buka lagi.",
     "insideZip": "Leafen yang dibuka dari dalam zip-nya tidak dapat memperbarui dirinya sendiri. Ekstrak zip, lalu buka Leafen dari folder hasil ekstrak.",
     "folderLocked": "Pengguna ini tidak dapat mengubah folder tempat Leafen berada, sehingga aplikasi tidak dapat memperbarui dirinya sendiri. Unduh versi baru lalu gantikan Leafen di folder Applications dengannya.",
-    "folderLockedWindows": "Pengguna ini tidak dapat mengubah folder tempat Leafen berada, sehingga aplikasi tidak dapat memperbarui dirinya sendiri. Unduh zip baru dan letakkan foldernya menggantikan folder Leafen."
+    "folderLockedWindows": "Pengguna ini tidak dapat mengubah folder tempat Leafen berada, sehingga aplikasi tidak dapat memperbarui dirinya sendiri. Unduh zip baru dan letakkan foldernya menggantikan folder Leafen.",
+    "byHand": "Versi Leafen yang lebih baru sudah tersedia. Dapatkan dari halaman unduhan dan instal.",
+    "openDownload": "Buka halaman unduhan"
   },
   "tray": {
     "serving": "Melayani ruang kerja ini",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Anda yakin ingin meninggalkan halaman ini?",
     "leave": "Tinggalkan Halaman",
-    "stay": "Tetap di Halaman"
+    "stay": "Tetap di Halaman",
+    "useCamera": "Izinkan {{site}} menggunakan kamera Anda?",
+    "useMicrophone": "Izinkan {{site}} menggunakan mikrofon Anda?",
+    "useCameraAndMicrophone": "Izinkan {{site}} menggunakan kamera dan mikrofon Anda?",
+    "shareScreen": "Izinkan {{site}} membagikan layar Anda?",
+    "allow": "Izinkan",
+    "dontAllow": "Jangan izinkan"
   },
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka jendelanya: {{error}}",
-    "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka jendelanya. Pilih OK untuk membuka halaman yang menyediakannya, instal, lalu buka Leafen lagi."
+    "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka jendelanya. Pilih OK untuk membuka halaman yang menyediakannya, instal, lalu buka Leafen lagi.",
+    "sandboxTitle": "Leafen tidak dapat membuka jendelanya di sini",
+    "sandboxWhy": "Jendela Leafen menampilkan halaman web, seperti situs yang Anda sematkan dan aplikasi buatan orang lain. Leafen menyimpannya dalam sandbox, terpisah dari file Anda. Komputer ini tidak mengizinkan Leafen membuat sandbox itu, sehingga Leafen tidak terbuka.",
+    "sandboxDeb": "Instal .deb dari halaman unduhan sebagai gantinya. File .deb menyiapkan sandbox. Data Leafen Anda tetap seperti semula.",
+    "sandboxGuide": "Panduan instal menjelaskan apa yang harus dilakukan di sistem ini.",
+    "sandboxMissing": "Jendela Leafen menampilkan halaman web, seperti situs yang Anda sematkan dan aplikasi buatan orang lain. Leafen menyimpannya dalam sandbox, terpisah dari file Anda. Sandbox memerlukan {{programs}}, yang tidak ada di komputer ini, sehingga Leafen tidak terbuka.",
+    "sandboxInstall": "Instal {{programs}} dengan manajer paket sistem ini, lalu buka Leafen lagi.",
+    "openInstallGuide": "Buka panduan instal"
   },
   "systemAsk": {
     "location": "Leafen hanya menggunakan lokasi Anda saat Anda memilih Lokasi saat ini untuk suatu tempat.",

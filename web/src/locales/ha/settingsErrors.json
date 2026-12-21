@@ -11,6 +11,7 @@
   "unreachableSave": "Ba a iya adana canjin ba: ba za a iya isa sabar ba.",
   "backend": {
     "groupNameTaken": "Wata ƙungiya tana da wannan suna tuni.",
+    "groupCompanyKept": "Wannan rukunin kamfani ne, wanda jagorar kamfani ko mai kula da sabar ke kiyaye shi. Ba za a iya canza shi a cikin wurin aiki ba.",
     "workspaceAdminRequired": "Ana buƙatar damar admin na wurin aiki.",
     "workspaceOwnerRequired": "Ana buƙatar damar mai wurin aiki.",
     "onlyOwnersAssignAdmin": "Masu wurin aiki ne kawai za su iya ba da matsayin admin.",

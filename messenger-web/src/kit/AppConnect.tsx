@@ -10,6 +10,7 @@ import { Over } from "../Confirm";
 import * as I from "../icons";
 import { useLive } from "../liveBus";
 import { linkTarget } from "../mrkdwn";
+import { Picture } from "../OutsidePicture";
 import type { Words } from "../words";
 import { SCREEN } from "./screen";
 
@@ -50,7 +51,7 @@ export function AppConnect({ t, app }: { t: Words; app: string }) {
               <button type="button" className="m-icon-button" aria-label={t("close")} onClick={() => setWindow(null)}><I.Close size={18} /></button>
             </div>
             <div className="m-connect-provider">
-              {window_.icon_url && linkTarget(window_.icon_url) && <img src={linkTarget(window_.icon_url)!} alt="" width={32} height={32} />}
+              {window_.icon_url && <Picture address={window_.icon_url} alt="" width={32} height={32} />}
               <span>
                 <strong>{window_.name}</strong>
                 {window_.is_connected && window_.connected_identity && <small className="m-dim">{t("connectedAs", { who: window_.connected_identity })}</small>}

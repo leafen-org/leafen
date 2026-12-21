@@ -138,6 +138,15 @@ ol.m-rt-level-2 {
   color: var(--m-text-dim);
   font-size: 11px;
 }
+/* The box stands 24 above the message pane's foot (message.css), as
+   Slack's, the typing line in that room; a box that is a window's field (a
+   Block Kit input, a workflow form's question, a canvas's sharing) keeps the
+   room it had under it. */
+.m-kit-input .m-composer,
+.m-wf-field .m-composer,
+.m-canvas-share > .m-composer {
+  margin-block-end: 20px;
+}
 
 /* The box's lines by kind (the composer's line model). */
 .m-editor > div[data-kind="quote"] {

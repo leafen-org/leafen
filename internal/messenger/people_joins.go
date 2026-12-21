@@ -28,6 +28,27 @@ func (p *people) joins(ctx context.Context, userID string) (bool, error) {
 	return p.joinsByItself(ctx, userID)
 }
 
+// came says whether someone of the server came to the messenger before:
+// whether its file has a user of theirs, which their first call makes
+// (caller).
+func (p *people) came(ctx context.Context, userID string) (bool, error) {
+	data := p.service.Data()
+	if data == nil {
+		return false, nil
+	}
+	p.mu.Lock()
+	known, ok := p.known[userID]
+	p.mu.Unlock()
+	if ok && known.data == data {
+		return true, nil
+	}
+	_, err := data.UserOfAccount(ctx, userID)
+	if errors.Is(err, store.ErrNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // joiner is member for looking for a workspace to join: someone in none yet
 // may look and join too (workspaces.go).
 func (p *people) joiner(ctx context.Context, call *slackapi.Call) (caller, error) {

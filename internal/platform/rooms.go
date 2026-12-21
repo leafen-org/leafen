@@ -61,7 +61,7 @@ func (manifest Manifest) checkRealtime() error {
 
 // roomLimits are an app's rooms' bounds.
 func (manifest Manifest) roomLimits() approoms.Limits {
-	limits := approoms.Limits{People: manifest.Realtime.MaxParticipants, Rooms: manifest.Realtime.MaxRooms}
+	limits := approoms.Limits{People: manifest.Realtime.MaxParticipants, Rooms: manifest.Realtime.MaxRooms, Loop: manifest.Realtime.Loop}
 	if limits.Rooms == 0 {
 		limits.Rooms = 50
 	}
@@ -117,11 +117,20 @@ func (service *Service) serveRoom(response http.ResponseWriter, request *http.Re
 			return approoms.Limits{}, fmt.Errorf("%w: the app has no rooms now", approoms.ErrRefused)
 		}
 		if grant.GuestLink != "" && !service.guestLinkStands(request.Context(), app, grant.GuestLink) {
-			return approoms.Limits{}, fmt.Errorf("%w: the guest link was revoked", approoms.ErrRefused)
+			return approoms.Limits{}, fmt.Errorf("%w: the guest link doesn't stand now", approoms.ErrRefused)
+		}
+		if grant.GuestLink == "" {
+			if may, err := service.mayStay(request.Context(), app, grant.Sender.Person); err != nil || !may {
+				return approoms.Limits{}, fmt.Errorf("%w: the app isn't given to you now", approoms.ErrRefused)
+			}
 		}
 		return app.manifest.roomLimits(), nil
 	})
-	if err != nil {
+	switch {
+	case errors.Is(err, approoms.ErrTooMany):
+		response.Header().Set("Retry-After", "30")
+		refuse(response, http.StatusTooManyRequests, "room_limited", "You hold as many room connections as you may; try again once one closes.")
+	case err != nil:
 		refuse(response, http.StatusForbidden, "room_refused", strings.TrimPrefix(err.Error(), approoms.ErrRefused.Error()+": "))
 	}
 }
@@ -132,16 +141,30 @@ func (service *Service) ownOrigin(request *http.Request, origin string) bool {
 	return err == nil && strings.EqualFold(own, origin)
 }
 
-// heard runs the app's realtime action for a message a room sent the
-// server, and sends what it answers to the whole room.
+// heard puts a message a room sent the server in its app's line, where it
+// waits its turn as long as a person's call waits for a place (appCallWait).
 func (service *Service) heard(name string, grant approoms.Grant, message approoms.Message) {
+	came := time.Now()
+	service.inbox.Take(approoms.Waiting{App: grant.App, Room: name, Bytes: len(message.Text),
+		Over:   func() bool { return service.config.Engine != nil && service.config.Engine.WaitedOut(came, appCallWait) },
+		Answer: func() { service.answerRoom(name, grant, message) }})
+}
+
+// messagesLost logs the messages an app's rooms sent faster than it answers.
+func (service *Service) messagesLost(app string, messages int) {
+	panicLog.Warn("leafen app room messages let go: they came faster than the app answers", "service", Name, "app", app, "messages", messages)
+}
+
+// answerRoom runs the app's realtime action for a message a room sent the
+// server, and sends what it answers to the whole room.
+func (service *Service) answerRoom(name string, grant approoms.Grant, message approoms.Message) {
 	guarded("a room's message", func() {
 		app := service.appByID(grant.App)
 		if app == nil || !app.runs() || app.manifest.Realtime == nil || app.manifest.Realtime.Action == "" || app.manifest.Realtime.Loop {
 			return
 		}
 		ctx := service.openings.Now()
-		output, err := service.perform(ctx, performance{app: app, action: app.manifest.Realtime.Action,
+		output, err := service.perform(ctx, performance{app: app, action: app.manifest.Realtime.Action, wait: appCallWait,
 			told: map[string]any{"room": grant.Room, "message": message.Text, "from": message.From}})
 		if err != nil || len(output) == 0 || string(output) == "null" {
 			return
@@ -155,55 +178,92 @@ func (service *Service) heard(name string, grant approoms.Grant, message approom
 	})
 }
 
+// roomLoopRest is how long a room's loop rests once a run of it came back, done
+// or failed, before it runs again: one that comes back at once holds no
+// child and no core while people are in the room.
+const roomLoopRest = 5 * time.Second
+
 // began starts a room's loop when its app has one, and runs it again while
-// people are in the room.
+// people are in the room. Each loop runs in a child of its own (the engine
+// for loops has one for each the hub opens): a room in play holds back no
+// other room's loop and no app's long run. Its place is the one the room's
+// first person took as they came in (approoms Serve); a room no loop starts
+// for gives it back. Someone who comes back to a room whose loop was told
+// to stop as it emptied, before the loop ended, takes that loop back: it
+// goes on for them, rather than the room being left with none until
+// everyone leaves again.
 func (service *Service) began(name string, grant approoms.Grant) {
 	app := service.appByID(grant.App)
-	if app == nil || app.manifest.Realtime == nil || !app.manifest.Realtime.Loop {
+	looped := app != nil && app.manifest.Realtime != nil && app.manifest.Realtime.Loop
+	service.loopsMu.Lock()
+	defer service.loopsMu.Unlock()
+	if stop, running := service.loops[name]; running {
+		if looped {
+			stop.takeBack()
+		}
 		return
 	}
-	queue, opened := service.rooms.OpenLoop(name)
-	if !opened {
-		return
-	}
-	stop := make(chan struct{})
-	service.loops.Store(name, stop)
 	ctx := service.openings.Now()
+	var queue chan approoms.Message
+	opened := false
+	if looped && !ctx.Over() {
+		queue, opened = service.rooms.OpenLoop(name)
+	}
+	if !opened {
+		service.rooms.CloseLoop(name)
+		return
+	}
+	stop := newRunStop()
+	service.loops[name] = stop
 	ctx.Go("a room's loop", func() {
-		defer service.rooms.CloseLoop(name)
-		for service.rooms.Peers(name) > 0 && !ctx.Over() {
+		for !service.loopEnds(name, stop, ctx.Over()) {
+			guarded("a room's loop", func() {
+				_, _ = service.perform(ctx, performance{app: app, action: app.manifest.Realtime.Action, long: stop, loop: true,
+					told:  map[string]any{"room": grant.Room, "loop": true},
+					hosts: map[string]appengine.HostFunc{"leafen_room_next": roomNext(service.rooms, name, queue, stop), "leafen_room_send": roomSend(service.rooms, name)}})
+			})
+			told, _ := stop.now()
+			pause := time.NewTimer(roomLoopRest)
 			select {
-			case <-stop:
-				return
-			default:
-			}
-			_, err := service.perform(ctx, performance{app: app, action: app.manifest.Realtime.Action, long: stop,
-				told:  map[string]any{"room": grant.Room, "loop": true},
-				hosts: map[string]appengine.HostFunc{"leafen_room_next": roomNext(service.rooms, name, queue, stop), "leafen_room_send": roomSend(service.rooms, name)}})
-			if err != nil {
-				pause := time.NewTimer(5 * time.Second)
-				select {
-				case <-pause.C:
-				case <-stop:
-					pause.Stop()
-					return
-				}
+			case <-pause.C:
+			case <-told:
+				pause.Stop()
 			}
 		}
 	})
 }
 
-// emptied stops a room's loop once its last person left.
+// loopEnds says whether a room's loop ends now — told to stop and not taken
+// back, or the server stopping — and lets it go if so, under the lock
+// someone coming back takes it back under: the room has its loop again, or
+// a new one in the place it keeps for them (approoms LoopEnded).
+func (service *Service) loopEnds(name string, stop *runStop, over bool) bool {
+	service.loopsMu.Lock()
+	defer service.loopsMu.Unlock()
+	if _, stopped := stop.now(); !stopped && !over {
+		return false
+	}
+	if service.loops[name] == stop {
+		delete(service.loops, name)
+		service.rooms.LoopEnded(name)
+	}
+	return true
+}
+
+// emptied tells a room's loop to stop once its last person left — unless
+// someone came in meanwhile, whose coming the room heard first.
 func (service *Service) emptied(name string, _ approoms.Grant) {
-	if stop, held := service.loops.LoadAndDelete(name); held {
-		close(stop.(chan struct{}))
+	service.loopsMu.Lock()
+	defer service.loopsMu.Unlock()
+	if stop, running := service.loops[name]; running && service.rooms.Peers(name) == 0 {
+		stop.tell()
 	}
 }
 
 // roomNext is leafen_room_next {waitMs}: the messages waiting, up to 64,
 // after waiting up to 30 seconds for the first, with who sent each; whether
-// to stop; and how many are in the room.
-func roomNext(hub *approoms.Hub, name string, queue chan approoms.Message, stop chan struct{}) appengine.HostFunc {
+// to stop, as it stands when it answers; and how many are in the room.
+func roomNext(hub *approoms.Hub, name string, queue chan approoms.Message, stop *runStop) appengine.HostFunc {
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		request := struct {
 			WaitMs int64 `json:"waitMs"`
@@ -212,14 +272,14 @@ func roomNext(hub *approoms.Hub, name string, queue chan approoms.Message, stop 
 		messages, senders := []string{}, []approoms.Sender{}
 		timer := time.NewTimer(min(max(time.Duration(request.WaitMs)*time.Millisecond, 0), 30*time.Second))
 		defer timer.Stop()
-		stopped := false
-		select {
-		case message := <-queue:
-			messages, senders = append(messages, message.Text), append(senders, message.From)
-		case <-timer.C:
-		case <-stop:
-			stopped = true
-		case <-ctx.Done():
+		if told, stopped := stop.now(); !stopped {
+			select {
+			case message := <-queue:
+				messages, senders = append(messages, message.Text), append(senders, message.From)
+			case <-timer.C:
+			case <-told:
+			case <-ctx.Done():
+			}
 		}
 	drain:
 		for len(messages) < approoms.LoopBatch {
@@ -230,6 +290,7 @@ func roomNext(hub *approoms.Hub, name string, queue chan approoms.Message, stop 
 				break drain
 			}
 		}
+		_, stopped := stop.now()
 		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < longRunWaitMax {
 			stopped = true
 		}

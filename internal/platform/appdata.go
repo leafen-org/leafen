@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"leafen.org/leafen/internal/datafiles"
 	"modernc.org/libc"
 	"modernc.org/sqlite"
 	sqlitelib "modernc.org/sqlite/lib"
@@ -136,7 +137,7 @@ func (data *appData) authorize(action sqlite.AuthorizerActionCode, arg1, arg2, _
 // connection closed. The caller holds the turn, or nothing else holds data yet.
 func (data *appData) close() {
 	_ = data.conn.Close()
-	_ = data.db.Close()
+	_ = datafiles.CloseDatabase(data.db)
 	data.tls.Close()
 }
 

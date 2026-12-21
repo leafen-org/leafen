@@ -1,6 +1,7 @@
 package organization
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -30,6 +31,7 @@ type storedSCIMListUser struct {
 	UserID      string `db:"user_id"`
 	Active      int    `db:"active"`
 	ExternalID  string `db:"external_id"`
+	UserName    string `db:"user_name"`
 	CreatedAt   int64  `db:"created_at"`
 	UpdatedAt   int64  `db:"updated_at"`
 	Email       string `db:"email"`
@@ -39,7 +41,7 @@ type storedSCIMListUser struct {
 
 // storedSCIMListUserColumns read a person with their account.
 const storedSCIMListUserColumns = `[[person]].[[id]], [[person]].[[user_id]], [[person]].[[active]],
-	[[person]].[[external_id]], [[person]].[[created_at]], [[person]].[[updated_at]],
+	[[person]].[[external_id]], [[person]].[[user_name]], [[person]].[[created_at]], [[person]].[[updated_at]],
 	[[user]].[[email]], [[user]].[[name]] AS [[display_name]],
 	[[person]].[[title]], [[person]].[[department]], [[person]].[[division]], [[person]].[[organization]],
 	[[person]].[[cost_center]], [[person]].[[employee_number]], [[person]].[[manager_id]]`
@@ -188,7 +190,7 @@ func scimUserResource(row storedSCIMListUser, addresses []string) (scim.Resource
 	resource := scim.Resource{
 		ID: row.ID,
 		Attributes: scim.ResourceAttributes{
-			"userName": row.Email, "displayName": row.DisplayName,
+			"userName": cmp.Or(row.UserName, row.Email), "displayName": row.DisplayName,
 			"active": row.Active == 1,
 			"emails": emails,
 		},

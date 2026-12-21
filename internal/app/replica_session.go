@@ -220,6 +220,8 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	if err != nil {
 		return nil, fmt.Errorf("starting the database replica: %w", err)
 	}
+	// Litestream reads the log from here on: the checkpoints go on (replica_log_kept.go).
+	releaseReplicaLog(app)
 	beatCtx, stopBeat := context.WithCancel(context.Background())
 	session.stopBeat = stopBeat
 	session.beating.Add(1)

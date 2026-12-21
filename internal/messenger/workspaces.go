@@ -195,6 +195,12 @@ func (w *web) workspacesLeave(ctx context.Context, call *slackapi.Call) (slackap
 	if self.Role == "primary_owner" {
 		return nil, slackapi.Refuse("cant_leave_primary_owner")
 	}
+	// One their company group must be in keeps them while they are in it.
+	if required, err := me.data.RequiredThere(ctx, place.ID, me.account.UserID); err != nil {
+		return nil, err
+	} else if required {
+		return nil, slackapi.Refuse("cant_leave_required")
+	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
 		if err := writer.LeaveWorkspace(place.ID, me.user.PK, w.now()); err != nil {
 			return err
@@ -205,7 +211,7 @@ func (w *web) workspacesLeave(ctx context.Context, call *slackapi.Call) (slackap
 	}
 	w.people.forget(me.account.UserID)
 	w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "workspace_changed"})
-	return slackapi.Result{}, nil
+	return slackapi.Result{}, w.leftPlaces(ctx, me, place.ID)
 }
 
 // invitedTo is the invitation to the caller's address that waits in a

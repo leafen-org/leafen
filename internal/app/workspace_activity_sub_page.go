@@ -43,11 +43,12 @@ func readWorkspaceActivitySubPageMade(entry *workspaceActivityEntry) bool {
 // workspaceActivityMadeTitle is the title a sub-page's making named it with,
 // first among its edit's changes, as "Aa 제목 〈x (1)〉" under a copy's
 // edit line: none before it.
-func workspaceActivityMadeTitle(row storedWorkspaceActivity) (workspaceActivityChange, bool) {
+func workspaceActivityMadeTitle(closer func() searchMentionCloser, row storedWorkspaceActivity) (workspaceActivityChange, bool) {
 	var metadata workspaceActivityMetadata
 	if json.Unmarshal([]byte(row.Metadata), &metadata) != nil || !metadata.Made || metadata.Name == "" {
 		return workspaceActivityChange{}, false
 	}
+	closedNameWords(closer, metadata.Mentions, &metadata.Name)
 	return workspaceActivityChange{Kind: workspaceActivityChangeProperty, BlockID: graphValueTypeTitle, PropertyType: graphValueTypeTitle,
 		After: workspaceActivityClip(metadata.Name)}, true
 }

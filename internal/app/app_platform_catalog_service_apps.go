@@ -113,15 +113,23 @@ func splitAppCatalogKinds(index *appCatalogIndex) {
 // appServiceAppsInstalled are the apps on the app platform installed now, by
 // their manifest id, at their versions (Service.AppsInstalled).
 func appServiceAppsInstalled(ctx context.Context) map[string]string {
-	installed := map[string]string{}
+	installed, _ := appPlatformInstalls(ctx)
+	return installed
+}
+
+// appPlatformInstalls are the apps on the app platform installed now, and
+// whether a service that installs them answers at all.
+func appPlatformInstalls(ctx context.Context) (map[string]string, bool) {
+	installed, platform := map[string]string{}, false
 	for _, service := range services {
 		if service.AppsInstalled != nil && serviceAnswers(ctx, service) {
+			platform = true
 			for id, version := range service.AppsInstalled(ctx) {
 				installed[id] = version
 			}
 		}
 	}
-	return installed
+	return installed, platform
 }
 
 // appCatalogServiceEntries are the apps on the app platform a catalog offers

@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -192,7 +193,7 @@ export function SearchHighlightPanel({ hit, loading = false, onOpen, pagesById, 
               <Fragment key={group.file ? `file:${group.file.blockId ?? ""}:${group.file.name}` : "page"}>
                 {group.file ? (
                   <div className={styles.highlightFile} data-search-highlight-file>
-                    <FileText size="small" aria-hidden="true" /><span {...ownWords()}>{group.file.name}</span>
+                    <FileText size="small" aria-hidden="true" /><span {...ownWords()}>{shownFileName(group.file.name)}</span>
                   </div>
                 ) : null}
                 {group.lines.map((line, index) => (
@@ -219,7 +220,7 @@ function SearchPreviewBand({ page }: { page: Page }) {
   const cover = page.cover ?? "";
   const coverUrl = useWorkspaceFileUrl(cover || undefined, ["data:image/"], { enabled: Boolean(cover), width: filePreviewWidth(376) });
   const style = cover
-    ? { backgroundImage: coverImage(cover, coverUrl || undefined), backgroundPosition: `center ${page.coverPosition ?? 50}%` }
+    ? { backgroundImage: coverImage(cover, coverUrl), backgroundPosition: `center ${page.coverPosition ?? 50}%` }
     : undefined;
   return (
     <div className={styles.highlightBand} style={style} data-cover={cover ? "true" : undefined}>

@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { pictureOfPreview } from "../files/pictures";
 import { t } from "../i18n";
+import { Icon } from "../icons";
 import { PAGE_WIDTH } from "./kinds";
 import { drawPage, openPdf, pdfJs, type PdfDocument, type PdfPage } from "./pdf";
 import { onlySeen, openSeen } from "./seen";
 import { pickWords } from "./selecting";
+import { bandOf } from "./sheetBands";
 import { failureOf, type ViewerProps } from "./viewer";
 import { Waiting } from "./Waiting";
 
@@ -19,6 +21,7 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
   const [password, setPassword] = useState<{ wrong: boolean; give: (text: string) => void } | null>(null);
   // A workbook's sheet shown, where its pages are its sheets' (seen.ts).
   const [sheet, setSheet] = useState(0);
+  const letters = useRef<HTMLDivElement>(null);
   const tell = useRef({ onDrawn, onFailed, onDocument });
   tell.current = { onDrawn, onFailed, onDocument };
   useEffect(() => {
@@ -51,9 +54,10 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
   }, [pdf, zoom, sizes]);
   if (password) return <PasswordAsked wrong={password.wrong} onGive={password.give} />;
   if (!pdf) return <Waiting />;
-  const width = (PAGE_WIDTH * zoom) / 100;
   const sheets = pdf.sheets ?? [];
   const shownSheet = sheets[sheet];
+  // How large a sheet's letters and numbers are, where it tells: they keep their place as it scrolls.
+  const heads = shownSheet?.heads && { width: (shownSheet.heads.width * zoom) / 100, height: (shownSheet.heads.height * zoom) / 100 };
   // A sheet's pages alone, one under another; every page where there are no sheets.
   const shownPages = sizes.map((size, index) => ({ size, index }))
     .filter(({ index }) => !shownSheet || (index >= shownSheet.firstPage - 1 && index < shownSheet.firstPage - 1 + shownSheet.pages));
@@ -64,31 +68,48 @@ export function PdfView({ file, zoom, onDrawn, onFailed, onDocument }: ViewerPro
   const cut = shownSheet?.cut
     ? t("preview.sheetCut", { rows: shownSheet.cut.rows.toLocaleString(), columns: shownSheet.cut.columns.toLocaleString() })
     : !shownSheet && pdf.cut?.pages ? t("preview.pagesCut", { total: pdf.cut.pages.toLocaleString(), count: sizes.length.toLocaleString() }) : "";
-  return (
-    <div className="pv-pages">
+  const pages = (
+    <>
       {sheetsCut && <p className="pv-cut pv-pages-cut">{sheetsCut}</p>}
       {cut && <p className="pv-cut pv-pages-cut">{cut}</p>}
-      {shownPages.map(({ size, index }) => (
-        <Page
-          key={index}
-          pdf={pdf}
-          index={index}
-          width={width}
-          height={(width * size.height) / size.width}
-          onSize={(found) =>
-            setSizes((all) => (all[index].width === found.width && all[index].height === found.height ? all : all.map((one, at) => (at === index ? found : one))))
-          }
-        />
-      ))}
-      {sheets.length > 0 && (
-        <div className="pv-sheet-tabs" role="tablist" aria-label={t("preview.sheets")}>
-          {sheets.map((one, at) => (
-            <button key={at} role="tab" className={at === sheet ? "on" : ""} aria-selected={at === sheet} onClick={() => setSheet(at)}>
-              {one.name}
-            </button>
-          ))}
-        </div>
-      )}
+      {shownPages.map(({ size, index }) => {
+        // A document's pages are drawn one width, a sheet's as large as the sheet is: its size in the file is in points.
+        const width = ((sheets.length ? (size.width * 4) / 3 : PAGE_WIDTH) * zoom) / 100;
+        return (
+          <Page
+            key={index}
+            pdf={pdf}
+            index={index}
+            width={width}
+            height={(width * size.height) / size.width}
+            numbers={heads?.width}
+            onCanvas={heads && index === shownPages[0].index ? (canvas) => letters.current?.replaceChildren(
+              bandOf(canvas, width, width, heads.height, "letters"), bandOf(canvas, width, heads.width, heads.height, "corner", heads.height),
+            ) : undefined}
+            onSize={(found) =>
+              setSizes((all) => (all[index].width === found.width && all[index].height === found.height ? all : all.map((one, at) => (at === index ? found : one))))
+            }
+          />
+        );
+      })}
+    </>
+  );
+  if (!sheets.length) return <div className="pv-pages">{pages}</div>;
+  // A workbook's sheet scrolls over its tabs, which stand at the window's foot, as the one its reader may take.
+  return (
+    <div className="pv-sheet">
+      {/* Each sheet from its corner; the keys that scroll the stage scroll it. */}
+      <div key={sheet} className="pv-sheet-pages" tabIndex={0} ref={(box) => void (document.activeElement?.matches(".pv-stage") && box?.focus({ preventScroll: true }))}>
+        {heads && <div className="pv-sheet-letters" ref={letters} style={{ height: heads.height, marginBottom: -heads.height }} aria-hidden />}
+        {pages}
+      </div>
+      <div className="pv-sheet-tabs" role="tablist" aria-label={t("preview.sheets")}>
+        {sheets.map((one, at) => (
+          <button key={at} role="tab" className={at === sheet ? "on" : ""} aria-selected={at === sheet} onClick={() => setSheet(at)}>
+            {one.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -107,13 +128,19 @@ function PasswordAsked({ wrong, onGive }: { wrong: boolean; onGive: (text: strin
   );
 }
 
-function Page({ pdf, index, width, height, onSize }: { pdf: PdfDocument; index: number; width: number; height: number; onSize: (size: { width: number; height: number }) => void }) {
+function Page({ pdf, index, width, height, numbers, onCanvas, onSize }: {
+  pdf: PdfDocument; index: number; width: number; height: number; /** How wide a sheet's rows' numbers are on it, which keep their place. */ numbers?: number;
+  /** Told of its picture once drawn. */ onCanvas?: (canvas: HTMLCanvasElement) => void; onSize: (size: { width: number; height: number }) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const size = useRef(onSize);
   size.current = onSize;
+  const told = useRef(onCanvas);
+  told.current = onCanvas;
   useEffect(() => {
-    const watch = new IntersectionObserver((entries) => setNear(entries[entries.length - 1].isIntersecting), { rootMargin: NEAR });
+    // A sheet's scroll in a box of their own, which is what they come near to.
+    const watch = new IntersectionObserver((entries) => setNear(entries[entries.length - 1].isIntersecting), { rootMargin: NEAR, root: box.current?.closest(".pv-sheet-pages") });
     if (box.current) watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
@@ -137,7 +164,8 @@ function Page({ pdf, index, width, height, onSize }: { pdf: PdfDocument; index: 
       words.style.setProperty("--total-scale-factor", String(viewport.scale));
       const links = document.createElement("div");
       links.className = "pv-links";
-      holder.replaceChildren(canvas, words, links);
+      holder.replaceChildren(canvas, ...(numbers ? [bandOf(canvas, width, numbers, height, "numbers", height)] : []), words, links);
+      told.current?.(canvas);
       const { TextLayer } = await pdfJs();
       await new TextLayer({ textContentSource: page.streamTextContent(), container: words, viewport }).render();
       if (!live) return;
@@ -172,7 +200,7 @@ function Page({ pdf, index, width, height, onSize }: { pdf: PdfDocument; index: 
       holder.replaceChildren();
       drawn?.cleanup();
     };
-  }, [near, pdf, index, width]);
+  }, [near, pdf, index, width, height, numbers]);
   return <div ref={box} className="pv-page" data-page={index} style={{ width, height }} />;
 }
 
@@ -184,8 +212,31 @@ async function goTo(pdf: PdfDocument, named: unknown, from: HTMLElement): Promis
   from.parentElement?.querySelector(`[data-page="${page}"]`)?.scrollIntoView();
 }
 
-/** The pages small, beside them: the one read marked, a press goes to it. */
-export function PdfThumbs({ pdf, at, onGo }: { pdf: PdfDocument; at: number; onGo: (page: number) => void }) {
+/**
+ * The pages small, beside them: the one read marked, a press goes to it; the button over them that shows them or puts them
+ * away; and at the foot the one that puts that pane away whole or shows it, as the original's: each says what it will do.
+ */
+export function PdfThumbs({ shown, onShow, pane, onPane, ...pages }: {
+  pdf: PdfDocument; at: number; onGo: (page: number) => void; shown: boolean; onShow: (shown: boolean) => void; pane: boolean; onPane: (shown: boolean) => void;
+}) {
+  const thumbsSaid = t(shown ? "preview.hideThumbnails" : "preview.showThumbnails");
+  const paneSaid = t(pane ? "preview.hideNavigation" : "preview.showNavigation");
+  return (
+    <>
+      {pane && (
+        <button className="icon-button on-dark pv-thumbs-button" aria-pressed={shown} aria-label={thumbsSaid} title={thumbsSaid} onClick={() => onShow(!shown)}>
+          <Icon name="picture" size={20} />
+        </button>
+      )}
+      {pane && shown && <Thumbs {...pages} />}
+      <button className="icon-button on-dark pv-thumbs-button pv-pane-button" aria-label={paneSaid} title={paneSaid} onClick={() => onPane(!pane)}>
+        <Icon name="sidePane" size={20} />
+      </button>
+    </>
+  );
+}
+
+function Thumbs({ pdf, at, onGo }: { pdf: PdfDocument; at: number; onGo: (page: number) => void }) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     list.current?.children[at]?.scrollIntoView({ block: "nearest" });

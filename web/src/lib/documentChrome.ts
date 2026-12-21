@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from "react";
 import type { Page } from "@/types";
-import { safeStoredFileUrl } from "./urls";
-import { nativeWorkspaceFileIdFromLocator } from "./workspaceFileTransport";
 import { namesReadNow, titleWithClosedMentions } from "./closedMentions";
 import { subscribePeopleDirectory } from "./peopleDirectory";
 import type { TextSpan } from "./types";
@@ -34,15 +32,14 @@ function emojiFaviconHref(emoji: string) {
 
 /**
  * A page's icon as the window's, where it needs nothing read: an emoji, a
- * linked picture, else the app's own mark. A built-in icon and a picture
- * read signed in are drawn by usePageFaviconHref
+ * picture held in it, else the app's own mark. A built-in icon, a picture
+ * read signed in and a linked one are drawn by usePageFaviconHref
  * (components/page/pageFavicon.ts), which every screen names its icon by.
  */
 export function pageFaviconHref(page: Pick<Page, "icon" | "iconType"> | undefined | null) {
   if (!page) return APP_FAVICON_HREF;
   if (page.iconType === "image") {
-    if (nativeWorkspaceFileIdFromLocator(page.icon)) return APP_FAVICON_HREF;
-    return safeStoredFileUrl(page.icon, ["data:image/"]) || APP_FAVICON_HREF;
+    return /^data:image\//iu.test(page.icon?.trim() ?? "") ? page.icon!.trim() : APP_FAVICON_HREF;
   }
   if (page.iconType === "emoji" && page.icon) return emojiFaviconHref(page.icon);
   return APP_FAVICON_HREF;

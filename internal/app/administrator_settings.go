@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -33,12 +32,6 @@ type storedAdministratorSettings struct {
 	GoogleEnabled            bool   `db:"google_enabled"`
 	GoogleClientID           string `db:"google_client_id"`
 	GoogleSecretCipher       string `db:"google_secret_cipher"`
-	OIDCEnabled              bool   `db:"oidc_enabled"`
-	OIDCName                 string `db:"oidc_name"`
-	OIDCIssuer               string `db:"oidc_issuer"`
-	OIDCClientID             string `db:"oidc_client_id"`
-	OIDCSecretCipher         string `db:"oidc_secret_cipher"`
-	OIDCScopes               string `db:"oidc_scopes"`
 	MapTilesEnabled          bool   `db:"map_tiles_enabled"`
 	MapTileURL               string `db:"map_tile_url"`
 	MapAttribution           string `db:"map_attribution"`
@@ -59,8 +52,7 @@ func loadAdministratorSettings(app core.App) (storedAdministratorSettings, error
 			[[member_add_policy]], [[smtp_enabled]], [[smtp_host]], [[smtp_port]],
 			[[smtp_username]], [[smtp_password_cipher]], [[smtp_tls_mode]], [[sender_name]],
 			[[sender_address]], [[require_email_verification]], [[google_enabled]],
-			[[google_client_id]], [[google_secret_cipher]], [[oidc_enabled]], [[oidc_name]],
-			[[oidc_issuer]], [[oidc_client_id]], [[oidc_secret_cipher]], [[oidc_scopes]],
+			[[google_client_id]], [[google_secret_cipher]],
 			[[map_tiles_enabled]], [[map_tile_url]], [[map_attribution]], [[map_attribution_url]],
 			[[update_check_enabled]], [[sponsor_credit_enabled]], [[switcher_lists_enabled]], [[read_log_enabled]],
 			[[push_relay_enabled]], [[server_name]], (SELECT [[alias]] FROM {{leafen_server_identity}} WHERE [[id]] = 'current') AS [[server_alias]]
@@ -80,9 +72,7 @@ func projectAdministratorSettings(app core.App, settings storedAdministratorSett
 	// organization module, doesn't enforce; none read shows none.
 	unenforced, _ := unenforcedOrganizationPolicies(app)
 	googleReturn := authProviderRedirectURI(origin, authProviderGoogle)
-	oidcReturn := authProviderRedirectURI(origin, authProviderOIDC)
 	googleRegistered, googleAdded := projectAuthProviderReturn(app, authProviderGoogle, settings.GoogleClientID, googleReturn)
-	oidcRegistered, oidcAdded := projectAuthProviderReturn(app, authProviderOIDC, settings.OIDCClientID, oidcReturn)
 	return administratorSettingsResponse{
 		ServerID:                       serverID,
 		ServerName:                     settings.ServerName,
@@ -106,12 +96,7 @@ func projectAdministratorSettings(app core.App, settings storedAdministratorSett
 				SecretConfigured: settings.GoogleSecretCipher != "",
 				RedirectURI:      googleReturn, RegisteredRedirectURI: googleRegistered, RedirectAdded: googleAdded,
 			},
-			OIDC: administratorOIDCSettings{
-				Enabled: settings.OIDCEnabled, Name: settings.OIDCName, Issuer: settings.OIDCIssuer,
-				ClientID: settings.OIDCClientID, SecretConfigured: settings.OIDCSecretCipher != "",
-				Scopes:      strings.Fields(settings.OIDCScopes),
-				RedirectURI: oidcReturn, RegisteredRedirectURI: oidcRegistered, RedirectAdded: oidcAdded,
-			},
+			OIDC: projectMovedOIDCSettings(app, origin),
 		},
 		Map:           projectAdministratorMapSettings(settings),
 		PlaceSearch:   projectAdministratorPlaceSearch(app, settings),
@@ -148,6 +133,9 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	if err := normalizeAdministratorSettingsInput(&input); err != nil {
 		return administratorSettingsFieldError(event, err)
 	}
+	if refused, err := refuseMovedOIDCSettings(event, input.Providers.OIDC); refused {
+		return err
+	}
 	if input.Version != current.FormatVersion || input.Revision != current.Revision {
 		return apiError(event, http.StatusConflict, errorCodeAdministratorSettingsConflict, "The settings changed elsewhere.")
 	}
@@ -155,12 +143,11 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	ciphers, err := resolveAdministratorSecrets(event.App, []administratorSecretUpdate{
 		{Current: current.SMTPPasswordCipher, Incoming: input.SMTP.Password, Clear: input.SMTP.ClearPassword},
 		{Current: current.GoogleSecretCipher, Incoming: input.Providers.Google.ClientSecret, Clear: input.Providers.Google.ClearSecret},
-		{Current: current.OIDCSecretCipher, Incoming: input.Providers.OIDC.ClientSecret, Clear: input.Providers.OIDC.ClearSecret},
 	})
 	if err != nil {
 		return administratorSettingsSecretError(event, err)
 	}
-	smtpCipher, googleCipher, oidcCipher := ciphers[0], ciphers[1], ciphers[2]
+	smtpCipher, googleCipher := ciphers[0], ciphers[1]
 	// A mail account signs in with its password; a server that needs no
 	// sign-in (a relay on this machine or network) takes none, its user name
 	// left empty.
@@ -170,28 +157,8 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	if input.Providers.Google.Enabled && googleCipher == "" {
 		return administratorSettingsFieldError(event, errors.New(errorCodeAdministratorGoogleSecretRequired))
 	}
-	if input.Providers.OIDC.Enabled && oidcCipher == "" {
-		return administratorSettingsFieldError(event, errors.New(errorCodeAdministratorOIDCSecretRequired))
-	}
-	// An OpenID provider is saved only once its issuer answers with usable
-	// settings (2026-10-16: an unreachable issuer was saved, and its sign-in
-	// button led to an error), and as the provider itself writes it.
-	if input.Providers.OIDC.Enabled {
-		// The provider answers in its own time; kept after it is the one row of settings,
-		// by the revision it was read at.
-		giveTurnsBack(event.Request)
-	}
-	issuer, err := oidcIssuerToSave(requestContext, current, input.Providers.OIDC)
-	if err != nil {
-		code := errorCodeAuthProviderUnavailable
-		if err.Error() == errorCodeAuthProviderResponseInvalid {
-			code = errorCodeAuthProviderResponseInvalid
-		}
-		return apiError(event, http.StatusUnprocessableEntity, code, "Couldn't find usable OpenID settings at this issuer.")
-	}
-	input.Providers.OIDC.Issuer = issuer
 
-	next := storedSettingsFromInput(input, smtpCipher, googleCipher, oidcCipher)
+	next := storedSettingsFromInput(input, smtpCipher, googleCipher)
 	applyAdministratorMapInput(&next, input.Map, current)
 	if err := applyAdministratorPlaceSearchInput(event.App, &next, input.PlaceSearch, current); err != nil {
 		// One naming its field says what to fill in there.
@@ -249,9 +216,7 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 				[[smtp_tls_mode]] = {:smtpTLSMode}, [[sender_name]] = {:senderName},
 				[[sender_address]] = {:senderAddress}, [[require_email_verification]] = {:requireEmailVerification},
 				[[google_enabled]] = {:googleEnabled}, [[google_client_id]] = {:googleClientId},
-				[[google_secret_cipher]] = {:googleSecretCipher}, [[oidc_enabled]] = {:oidcEnabled},
-				[[oidc_name]] = {:oidcName}, [[oidc_issuer]] = {:oidcIssuer}, [[oidc_client_id]] = {:oidcClientId},
-				[[oidc_secret_cipher]] = {:oidcSecretCipher}, [[oidc_scopes]] = {:oidcScopes},
+				[[google_secret_cipher]] = {:googleSecretCipher},
 				[[map_tiles_enabled]] = {:mapTilesEnabled}, [[map_tile_url]] = {:mapTileUrl},
 				[[map_attribution]] = {:mapAttribution}, [[map_attribution_url]] = {:mapAttributionUrl},
 				[[update_check_enabled]] = {:updateCheckEnabled}, [[sponsor_credit_enabled]] = {:sponsorCreditEnabled},
@@ -316,9 +281,7 @@ func administratorSettingsParams(input administratorSettingsInput, next storedAd
 		"smtpTLSMode": next.SMTPTLSMode, "senderName": next.SenderName, "senderAddress": next.SenderAddress,
 		"requireEmailVerification": next.RequireEmailVerification, "googleEnabled": next.GoogleEnabled,
 		"googleClientId": next.GoogleClientID, "googleSecretCipher": next.GoogleSecretCipher,
-		"oidcEnabled": next.OIDCEnabled, "oidcName": next.OIDCName, "oidcIssuer": next.OIDCIssuer,
-		"oidcClientId": next.OIDCClientID, "oidcSecretCipher": next.OIDCSecretCipher,
-		"oidcScopes": next.OIDCScopes, "mapTilesEnabled": next.MapTilesEnabled, "mapTileUrl": next.MapTileURL,
+		"mapTilesEnabled": next.MapTilesEnabled, "mapTileUrl": next.MapTileURL,
 		"mapAttribution": next.MapAttribution, "mapAttributionUrl": next.MapAttributionURL,
 		"updateCheckEnabled": next.UpdateCheckEnabled, "sponsorCreditEnabled": next.SponsorCreditEnabled,
 		"switcherListsEnabled": next.SwitcherListsEnabled, "readLogEnabled": next.ReadLogEnabled,

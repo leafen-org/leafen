@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-imports",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["ImportCreate", "ImportSharesWanted"], "methods": ["imports.guide", "imports.list", "imports.create", "imports.get", "imports.stop", "imports.resume", "imports.failures", "imports.finish", "imports.door", "imports.check", "imports.shares", "imports.share"] }
+  ],
+  "methods": [
+    {"goName": "importsGuide", "tsName": "guide", "name": "imports.guide", "http": {"method": "GET", "path": "/drive/import/v1/guide"}},
+    {"goName": "importsList", "tsName": "list", "name": "imports.list", "http": {"method": "GET", "path": "/drive/import/v1/imports"}, "answer": "ImportList"},
+    {"goName": "importsCreate", "tsName": "create", "name": "imports.create", "http": {"method": "POST", "path": "/drive/import/v1/imports"}, "request": "ImportCreate", "answer": "Import"},
+    {"goName": "importsGet", "tsName": "get", "name": "imports.get", "http": {"method": "GET", "path": "/drive/import/v1/imports/{importId}"}, "answer": "Import"},
+    {"goName": "importsDismiss", "tsName": "dismiss", "name": "imports.dismiss", "http": {"method": "DELETE", "path": "/drive/import/v1/imports/{importId}"}},
+    {"goName": "importsStop", "tsName": "stop", "name": "imports.stop", "http": {"method": "POST", "path": "/drive/import/v1/imports/{importId}/stop"}, "answer": "Import"},
+    {"goName": "importsResume", "tsName": "resume", "name": "imports.resume", "http": {"method": "POST", "path": "/drive/import/v1/imports/{importId}/resume"}, "answer": "Import"},
+    {"goName": "importsFailures", "tsName": "failures", "name": "imports.failures", "http": {"method": "GET", "path": "/drive/import/v1/imports/{importId}/failures"}, "answer": "ImportFailureList"},
+    {"goName": "importsArchive", "tsName": "archive", "name": "imports.archive", "http": {"method": "PUT", "path": "/drive/import/v1/imports/{importId}/archives/{seq}"}, "answer": "Import"},
+    {"goName": "importsFinish", "tsName": "finish", "name": "imports.finish", "http": {"method": "POST", "path": "/drive/import/v1/imports/{importId}/finish"}, "answer": "Import"},
+    {"goName": "importsDoor", "tsName": "door", "name": "imports.door", "http": {"method": "POST", "path": "/drive/import/v1/imports/{importId}/door"}, "answer": "Import"},
+    {"goName": "importsCheck", "tsName": "check", "name": "imports.check", "http": {"method": "GET", "path": "/drive/import/v1/imports/{importId}/check"}, "answer": "ImportCheck"},
+    {"goName": "importsShares", "tsName": "shares", "name": "imports.shares", "http": {"method": "GET", "path": "/drive/import/v1/imports/{importId}/shares"}, "answer": "ImportShareList"},
+    {"goName": "importsShare", "tsName": "share", "name": "imports.share", "http": {"method": "POST", "path": "/drive/import/v1/imports/{importId}/shares"}, "request": "ImportSharesWanted", "answer": "Import"},
+    {"goName": "importsFolders", "tsName": "folders", "name": "imports.folders", "http": {"method": "GET", "path": "/drive/import/v1/folders"}, "answer": "ImportFolderList"},
+    {"goName": "importsContent", "tsName": "content", "name": "imports.content", "http": {"method": "PUT", "path": "/drive/import/v1/in/{importId}/content"}, "answer": "ImportArrived"}
+  ],
+  "records": [
+    {
+      "goName": "importWire",
+      "tsName": "Import",
+      "about": "An import of a person's files from another drive, Leafen's resource: by its ZIPs or by a list of what comes one by one.",
+      "fields": [
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#import\""},
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "\"googleDrive\" | \"dropbox\" | \"oneDrive\" | \"sharePoint\""},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "\"receiving\" | \"waiting\" | \"running\" | \"stopped\" | \"done\"", "about": "receiving while archives are still to come (those in are unpacked meanwhile), waiting for its turn, running, stopped or done."},
+        {"goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string", "about": "The folder its own folder is in."},
+        {"goName": "Counted", "jsonName": "counted", "goType": "bool", "tsType": "boolean", "about": "Whether all there is to look at is counted: files and bytes."},
+        {"goName": "Files", "jsonName": "files", "goType": "int64", "tsType": "number"},
+        {"goName": "Bytes", "jsonName": "bytes", "goType": "int64", "tsType": "number"},
+        {"goName": "FilesDone", "jsonName": "filesDone", "goType": "int64", "tsType": "number"},
+        {"goName": "BytesDone", "jsonName": "bytesDone", "goType": "int64", "tsType": "number"},
+        {"goName": "Imported", "jsonName": "imported", "goType": "int64", "tsType": "number"},
+        {"goName": "Updated", "jsonName": "updated", "goType": "int64", "tsType": "number"},
+        {"goName": "Unchanged", "jsonName": "unchanged", "goType": "int64", "tsType": "number"},
+        {"goName": "Failed", "jsonName": "failed", "goType": "int64", "tsType": "number"},
+        {"goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string"},
+        {"goName": "FolderID", "jsonName": "folderId", "goType": "string", "tsType": "string", "optional": true, "about": "Its own folder, once there is one, as is its name."},
+        {"goName": "FolderName", "jsonName": "folderName", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "SharedAtSource", "jsonName": "sharedAtSource", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Items were shared at the source; shared is how many sharings were made again here."},
+        {"goName": "Shared", "jsonName": "shared", "goType": "*int64", "tsType": "number", "optional": true},
+        {"goName": "MigrationID", "jsonName": "migrationId", "goType": "string", "tsType": "string", "optional": true, "about": "The organization's move it is part of (the admin console's data migration), which is followed there."},
+        {"goName": "Reason", "jsonName": "reason", "goType": "*importReasonWire", "tsType": "ImportReason", "optional": true, "about": "Why it stopped, where the person didn't stop it."},
+        {"goName": "StartedTime", "jsonName": "startedTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "FinishedTime", "jsonName": "finishedTime", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Archives", "jsonName": "archives", "goType": "[]importArchiveWire", "tsType": "ImportArchive[]"},
+        {"goName": "Plan", "jsonName": "plan", "goType": "*importPlanWire", "tsType": "ImportPlan", "optional": true, "about": "What its lists say, for one that comes by a list."},
+        {"goName": "Door", "jsonName": "door", "goType": "string", "tsType": "string", "optional": true, "about": "The address that takes it with no sign-in: told once, as it is opened, with doorLogin."},
+        {"goName": "DoorLogin", "jsonName": "doorLogin", "goType": "string", "tsType": "string", "optional": true, "about": "A netrc file's line with the door's name and secret, which a command reads from a file."}
+      ]
+    },
+    {
+      "goName": "importReasonWire",
+      "tsName": "ImportReason",
+      "fields": [
+        {"goName": "Code", "jsonName": "code", "goType": "string", "tsType": "string"},
+        {"goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "importArchiveWire",
+      "tsName": "ImportArchive",
+      "fields": [
+        {"goName": "Index", "jsonName": "index", "goType": "int", "tsType": "number"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "Size", "jsonName": "size", "goType": "int64", "tsType": "number"},
+        {"goName": "Done", "jsonName": "done", "goType": "bool", "tsType": "boolean"},
+        {"goName": "Received", "jsonName": "received", "goType": "*int64", "tsType": "number", "optional": true, "about": "How many of its bytes are in."},
+        {"goName": "UploadPath", "jsonName": "uploadPath", "goType": "string", "tsType": "string", "optional": true, "about": "Where its bytes go, while some are still to come."}
+      ]
+    },
+    {
+      "goName": "importPlanWire",
+      "tsName": "ImportPlan",
+      "about": "What an import's lists say, before anything comes and while it does.",
+      "fields": [
+        {"goName": "Folders", "jsonName": "folders", "goType": "int64", "tsType": "number"},
+        {"goName": "Files", "jsonName": "files", "goType": "int64", "tsType": "number"},
+        {"goName": "ToBring", "jsonName": "toBring", "goType": "int64", "tsType": "number"},
+        {"goName": "ToUpdate", "jsonName": "toUpdate", "goType": "int64", "tsType": "number"},
+        {"goName": "AlreadyHere", "jsonName": "alreadyHere", "goType": "int64", "tsType": "number"},
+        {"goName": "DeletedHere", "jsonName": "deletedHere", "goType": "int64", "tsType": "number"},
+        {"goName": "ChangedHere", "jsonName": "changedHere", "goType": "int64", "tsType": "number"},
+        {"goName": "MovedAtSource", "jsonName": "movedAtSource", "goType": "int64", "tsType": "number"},
+        {"goName": "GoneAtSource", "jsonName": "goneAtSource", "goType": "int64", "tsType": "number"},
+        {"goName": "BytesToBring", "jsonName": "bytesToBring", "goType": "int64", "tsType": "number"},
+        {"goName": "LeftBySettings", "jsonName": "leftBySettings", "goType": "int64", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "importListWire",
+      "tsName": "ImportList",
+      "about": "The person's imports, the newest first.",
+      "fields": [
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#importList\""},
+        {"goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Imports", "jsonName": "imports", "goType": "[]importWire", "tsType": "Import[]"}
+      ]
+    },
+    {
+      "goName": "importCheckWire",
+      "tsName": "ImportCheck",
+      "about": "What came of an import, as it is now.",
+      "fields": [
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#importCheck\""},
+        {"goName": "ImportID", "jsonName": "importId", "goType": "string", "tsType": "string"},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "string"},
+        {"goName": "FilesAsTheyCame", "jsonName": "filesAsTheyCame", "goType": "int64", "tsType": "number"},
+        {"goName": "Folders", "jsonName": "folders", "goType": "int64", "tsType": "number"},
+        {"goName": "ChangedHereSince", "jsonName": "changedHereSince", "goType": "int64", "tsType": "number"},
+        {"goName": "DeletedHereSince", "jsonName": "deletedHereSince", "goType": "int64", "tsType": "number"},
+        {"goName": "Listed", "jsonName": "listed", "goType": "*int64", "tsType": "number", "optional": true, "about": "For one that came by a list: what the list says against what is here, as are the fields after it."},
+        {"goName": "Matching", "jsonName": "matching", "goType": "*int64", "tsType": "number", "optional": true},
+        {"goName": "MatchingByHash", "jsonName": "matchingByHash", "goType": "*int64", "tsType": "number", "optional": true},
+        {"goName": "Different", "jsonName": "different", "goType": "*int64", "tsType": "number", "optional": true},
+        {"goName": "Differences", "jsonName": "differences", "goType": "[]importDifferenceWire", "tsType": "ImportDifference[]", "optional": true, "keepsEmpty": true}
+      ]
+    },
+    {
+      "goName": "importDifferenceWire",
+      "tsName": "ImportDifference",
+      "fields": [
+        {"goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string"},
+        {"goName": "Why", "jsonName": "why", "goType": "string", "tsType": "\"notHere\" | \"size\" | \"hash\""}
+      ]
+    },
+    {
+      "goName": "importFailureListWire",
+      "tsName": "ImportFailureList",
+      "about": "What an import left out, a page at a time; written field by field in this order.",
+      "fields": [
+        {"goName": "Failures", "jsonName": "failures", "goType": "[]importFailureWire", "tsType": "ImportFailure[]"},
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#importFailureList\""},
+        {"goName": "NextPageToken", "jsonName": "nextPageToken", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "importFailureWire",
+      "tsName": "ImportFailure",
+      "about": "A line of what an import left out: what, why, and how many files it stands for.",
+      "fields": [
+        {"goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string"},
+        {"goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string"},
+        {"goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string"},
+        {"goName": "Count", "jsonName": "count", "goType": "int64", "tsType": "number", "about": "How many files it stands for."}
+      ]
+    },
+    {
+      "goName": "importFolderListWire",
+      "tsName": "ImportFolderList",
+      "about": "The folders earlier imports of a source made in a folder, the newest first.",
+      "fields": [
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#importFolderList\""},
+        {"goName": "Folders", "jsonName": "folders", "goType": "[]importFolderWire", "tsType": "ImportFolder[]"}
+      ]
+    },
+    {
+      "goName": "importFolderWire",
+      "tsName": "ImportFolder",
+      "fields": [
+        {"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"},
+        {"goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string"}
+      ]
+    },
+    {
+      "goName": "importShareListWire",
+      "tsName": "ImportShareList",
+      "about": "Whom an import's items were shared with at the source; written field by field in this order.",
+      "fields": [
+        {"goName": "ImportID", "jsonName": "importId", "goType": "string", "tsType": "string"},
+        {"goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#importShareList\""},
+        {"goName": "People", "jsonName": "people", "goType": "[]*importSourcePersonWire", "tsType": "ImportSourcePerson[]"},
+        {"goName": "Shared", "jsonName": "shared", "goType": "int64", "tsType": "number"}
+      ]
+    },
+    {
+      "goName": "importSourcePersonWire",
+      "tsName": "ImportSourcePerson",
+      "about": "Someone an import's items were shared with at the source; written field by field in this order.",
+      "fields": [
+        {"goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"user\" | \"group\" | \"domain\" | \"anyone\""},
+        {"goName": "At", "jsonName": "address", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Items", "jsonName": "items", "goType": "int64", "tsType": "number"},
+        {"goName": "Roles", "jsonName": "roles", "goType": "map[string]int64", "tsType": "Record<string, number>", "about": "How many items they had in each role."},
+        {"goName": "Match", "jsonName": "match", "goType": "*importMatchWire", "tsType": "ImportMatch", "optional": true, "about": "Who has the address here."}
+      ]
+    },
+    {
+      "goName": "importMatchWire",
+      "tsName": "ImportMatch",
+      "fields": [
+        {"goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string"},
+        {"goName": "EmailAddress", "jsonName": "emailAddress", "goType": "string", "tsType": "string"},
+        {"goName": "Me", "jsonName": "me", "goType": "bool", "tsType": "boolean"},
+        {"goName": "PermissionID", "jsonName": "permissionId", "goType": "string", "tsType": "string"},
+        {"goName": "Proven", "jsonName": "proven", "goType": "bool", "tsType": "boolean", "about": "Whether the address is proven theirs; false for someone who only gave it."}
+      ]
+    },
+    {
+      "goName": "importArrivedWire",
+      "tsName": "ImportArrived",
+      "about": "What became of a file that came to an import's door.",
+      "fields": [
+        {"goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string"},
+        {"goName": "State", "jsonName": "state", "goType": "string", "tsType": "string"},
+        {"goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true}
+      ]
+    },
+    {
+      "goName": "importCreateWire",
+      "tsName": "ImportCreate",
+      "about": "An import as it is asked for: from where, its ZIPs or a list, and the folder it goes in.",
+      "fields": [
+        {"goName": "Source", "jsonName": "source", "goType": "string", "tsType": "\"googleDrive\" | \"dropbox\" | \"oneDrive\" | \"sharePoint\""},
+        {"goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string", "optional": true, "about": "The folder its own folder goes in."},
+        {"goName": "FolderID", "jsonName": "folderId", "goType": "string", "tsType": "string", "optional": true, "about": "An earlier import's folder, wherever it is."},
+        {"goName": "NewFolder", "jsonName": "newFolder", "goType": "bool", "tsType": "boolean", "optional": true, "about": "A folder of its own beside the one an earlier import of the source made."},
+        {"goName": "Archives", "jsonName": "archives", "goType": "[]importArchiveInputWire", "tsType": "ImportArchiveInput[]", "optional": true},
+        {"goName": "List", "jsonName": "list", "goType": "bool", "tsType": "boolean", "optional": true, "about": "What comes one by one by a list, instead of ZIPs."},
+        {"goName": "Door", "jsonName": "door", "goType": "bool", "tsType": "boolean", "optional": true, "about": "An address that takes it with no sign-in."}
+      ]
+    },
+    {
+      "goName": "importArchiveInputWire",
+      "tsName": "ImportArchiveInput",
+      "fields": [
+        {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true},
+        {"goName": "Size", "jsonName": "size", "goType": "int64", "tsType": "number", "optional": true},
+        {"goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string", "optional": true, "about": "A ZIP in the drive, instead of one to upload."},
+        {"goName": "Remove", "jsonName": "remove", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Deletes the drive's ZIP once the import is done."}
+      ]
+    },
+    {
+      "goName": "importSharesWantedWire",
+      "tsName": "ImportSharesWanted",
+      "about": "Whom to share an import's items with again, as at the source; kept as it is written.",
+      "fields": [
+        {"goName": "People", "jsonName": "people", "goType": "map[string]string", "tsType": "Record<string, string>", "about": "The addresses at the source to share with, each with whom it is here: an address, or the ID of an account or a group."},
+        {"goName": "Links", "jsonName": "links", "goType": "bool", "tsType": "boolean", "about": "Shares by link what was."},
+        {"goName": "Organization", "jsonName": "organization", "goType": "bool", "tsType": "boolean", "about": "Shares with the organization what was shared with a domain."}
+      ]
+    }
+  ]
+}

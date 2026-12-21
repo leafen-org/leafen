@@ -21,8 +21,7 @@
     "tunnel": "Akses dari luar",
     "general": "Umum",
     "standby": "Pelayan siap sedia",
-    "restore": "Pulihkan dan pindahkan",
-    "services": "Perkhidmatan"
+    "restore": "Pulihkan dan pindahkan"
   },
   "page": {
     "title": "Pentadbir pelayan",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Masukkan ID klien daripada penyedia anda",
     "oidcSecretRequired": "Masukkan rahsia klien daripada penyedia anda",
     "oidcScopesRequired": "Sertakan openid dalam skop, dipisahkan dengan ruang",
-    "issuerRequired": "Masukkan alamat penyedia anda, seperti https://login.example.com."
+    "issuerRequired": "Masukkan alamat penyedia anda, seperti https://login.example.com.",
+    "connections": "Log masuk syarikat",
+    "connectionsRow": "Log masuk OIDC dan SAML",
+    "connectionsHelp": "Log masuk melalui pembekal identiti syarikat sendiri disediakan pada sambungan SSO.",
+    "connectionsOpen": "Buka sambungan SSO"
   },
   "users": {
     "title": "Pengguna pelayan",
@@ -307,6 +310,8 @@
     "appAutoUpdate": "Kemas kini aplikasi Leafen secara automatik",
     "appAutoUpdateHelp": "Memuat turun versi baharu di latar belakang, mengesahkan siapa yang membuatnya dan beralih apabila aplikasi dimulakan semula. Salinan data disimpan, dan versi yang gagal dimulakan akan dikembalikan kepada versi sebelumnya.",
     "appAutoUpdateManaged": "Organisasi anda mematikan pengemaskinian untuk aplikasi ini (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Beritahu saya tentang versi baharu",
+    "appUpdateNoticeHelp": "Memberitahu apabila versi yang lebih baharu dikeluarkan. Anda memasangnya sendiri.",
     "meta": "Versi pelayan ini dan semakan untuk versi baharu.",
     "currentTitle": "Versi semasa",
     "securityBand": "Kemas kini keselamatan {{version}} telah tersedia. Kemas kini pelayan ini.",
@@ -606,6 +611,7 @@
     "title": "Data perkhidmatan",
     "meta": "Setiap perkhidmatan menyimpan datanya dalam fail sendiri. Data satu perkhidmatan boleh dipulihkan daripada sandaran sahaja, manakala selebihnya pelayan kekal seperti sedia ada.",
     "open": "Dibuka seperti biasa semasa pelayan dimulakan.",
+    "damaged": "Dibuka, tetapi semakan selepas pelayan dimulakan mendapati ia rosak. Apa yang ada dalam bahagian rosak tidak boleh dibuka atau disimpan. Pulihkannya daripada sandaran yang dibuat sebelum kerosakan.",
     "maintenance": "Dalam penyelenggaraan; bahagian lain pelayan berfungsi seperti biasa. {{reason}}",
     "reason": {
       "no-room": "Tidak cukup ruang pada cakera pelayan untuk mengemas kini datanya kepada versi ini.",
@@ -627,20 +633,29 @@
       "app": "Aplikasi {{app}}"
     }
   },
+  "damage": {
+    "title": "Fail data rosak",
+    "notice": "Fail data pelayan rosak: {{files}}. Apa yang ada dalam bahagian rosak tidak boleh dibuka atau disimpan.",
+    "open": "Pulihkan dan pindah",
+    "documents": "Fail yang mengandungi akaun, tetapan dan halaman pelayan. Apa yang ada dalam bahagian rosak tidak boleh dibuka atau disimpan; selebihnya berfungsi seperti biasa. Pulihkan pelayan daripada sandaran yang dibuat sebelum kerosakan.",
+    "service": "Fail yang mengandungi data {{service}}. Apa yang ada dalam bahagian rosak tidak boleh dibuka atau disimpan; selebihnya berfungsi seperti biasa. Data perkhidmatan ini sahaja boleh kembali kepada sandaran yang dibuat sebelum kerosakan (Data perkhidmatan).",
+    "log": "Fail yang mengandungi log permintaan pelayan. Ia tidak menyimpan sebarang halaman atau data perkhidmatan, dan sandaran tidak memasukkannya. Apabila pelayan dihentikan, memindahkannya keluar dari folder data akan membuat fail baharu pada permulaan seterusnya.",
+    "found": "Semakan SQLite menemui: {{found}}"
+  },
   "apps": {
     "title": "Aplikasi",
-    "meta": "Layari dan pasang aplikasi daripada Leafen dan katalog yang dipercayai oleh pelayan ini, serta urus aplikasi yang dipasang pada pelayan ini di satu tempat. Aplikasi boleh mengakses data pengguna dan alamat luaran hanya dalam kebenaran yang anda luluskan.",
     "installFile": "Pasang daripada fail",
-    "empty": "Tiada aplikasi dipasang",
     "loading": "Memuatkan aplikasi…",
     "more": "Tunjukkan lagi",
     "readFailed": "Tidak dapat membaca aplikasi",
+    "readFailed_plugin": "Tidak dapat membaca pemalam",
     "uploadFailed": "Tidak dapat membaca fail aplikasi.",
     "unsignedRefused": "Pelayan ini hanya memasang aplikasi yang ditandatangani, jadi fail ini tidak diterima. Untuk memasangnya, hidupkan “Benarkan fail aplikasi tanpa tandatangan” dalam dasar aplikasi di bawah.",
     "packageTooLarge": "Fail aplikasi ini lebih besar daripada fail aplikasi terbesar yang diterima pelayan ini.",
-    "workerModuleTooLarge": "Salah satu modul pekerja aplikasi ini lebih besar daripada {{limit}}, had maksimum yang dijalankan oleh Leafen. Pembuat aplikasi perlu mengecilkannya sebelum ia boleh dipasang.",
+    "workerModuleTooLarge": "Salah satu modul pekerja pemalam ini lebih besar daripada {{limit}}, iaitu saiz maksimum yang dijalankan oleh Leafen. Pembuat pemalam perlu mengecilkannya sebelum pemalam boleh dipasang.",
     "uploadRefused": "Leafen menolak fail aplikasi ini: ada sesuatu di dalamnya yang tidak sah. Jalankan leafen app validate dalam foldernya untuk melihat apa.",
     "changeFailed": "Tidak dapat menukar aplikasi",
+    "changeFailed_plugin": "Tidak dapat mengubah pemalam",
     "saved": "Disimpan.",
     "version": "Versi {{version}}",
     "by": "Oleh {{developer}}",
@@ -667,6 +682,7 @@
     "serverTenancy": "ruang kerja di luar organisasi",
     "remove": "Buang",
     "removeConfirmTitle": "Buang {{name}}?",
+    "removeConfirmTitle_plugin": "Buang {{name}}?",
     "removeConfirmBody": "Ia berhenti pada pelayan ini dan dibuang dari senarai.",
     "review": {
       "title": "Pasang {{name}}",
@@ -830,14 +846,14 @@
       "fullscreen": "skrin penuh"
     },
     "removal": {
-      "intro": "Data aplikasi:",
+      "intro": "Data pemalam:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_other": "{{count}} halaman",
       "databasesCount_other": "{{count}} pangkalan data",
       "peopleCount_other": "{{count}} orang",
       "held": "di bawah pegangan undang-undang",
       "legalHold": "Pegangan undang-undang mengekalkan data ini, jadi ia tidak boleh dipindahkan ke Tong Sampah; data ini dikekalkan sebagai ruang kerja biasa.",
-      "trash_other": "Alihkan aplikasi dan datanya ke Tong Sampah (dipadam selamanya selepas {{count}} hari)",
+      "trash_other": "Alih pemalam dan datanya ke Tong Sampah (dipadam selamanya selepas {{count}} hari)",
       "keep": "Kekalkan data sebagai ruang kerja biasa",
       "exportButton": "Eksport"
     },
@@ -860,6 +876,7 @@
       "needsEntry": "Pelayan ini tidak dapat membuka nilai tersimpan (ia disulitkan dengan kunci lain, seperti selepas pemulihan di tempat lain). Masukkan semula.",
       "open": "Rahsia",
       "meta": "Apabila aplikasi menyambung ke alamat di bawah, pelayan ini mengisi nilai tersebut. Aplikasi tidak dapat melihatnya, dan hanya empat aksara terakhirnya dipaparkan di sini.",
+      "meta_plugin": "Apabila pemalam menyambung ke alamat di bawah, pelayan ini akan mengisi nilai tersebut. Pemalam tidak dapat melihatnya, dan hanya empat aksara terakhirnya dipaparkan di sini.",
       "set": "Ditetapkan · berakhir dengan {{last4}}",
       "empty": "Belum ditetapkan",
       "usedBy": "untuk {{hosts}}",
@@ -880,6 +897,8 @@
       "set": "Rahsia ditetapkan · berakhir dengan {{last4}}",
       "empty": "Belum ada rahsia: cipta satu untuk menerima panggilan",
       "waiting_other": "{{count}} panggilan menunggu",
+      "waitingStopped_other": "{{count}} panggilan menunggu apl dihidupkan semula",
+      "failed_other": "{{count}} panggilan gagal dalam 7 hari terakhir. Yang terakhir: {{reason}}",
       "last": "terakhir {{date}}",
       "make": "Cipta rahsia",
       "remake": "Ganti rahsia",
@@ -910,7 +929,7 @@
       "events": "Jalan pada perubahan",
       "whereEmpty": "{{property}} kosong",
       "whereNotEmpty": "{{property}} tidak kosong",
-      "none": "Apl ini tidak mempunyai jadual atau pencetus perubahan",
+      "none": "Pemalam ini tidak mempunyai jadual atau pencetus perubahan",
       "runs": "Larian terkini",
       "noRuns": "Belum ada larian.",
       "duration": "{{ms}} ms",
@@ -931,17 +950,22 @@
         "ok": "selesai",
         "failed": "gagal",
         "running": "berjalan",
-        "halted": "tamat apabila aplikasi dihentikan"
+        "halted": "berakhir apabila pemalam dihentikan"
       },
       "failure": {
         "serverRestarted": "Tamat apabila pelayan dimulakan semula",
         "pastLimit": "Berjalan melebihi had masa {{limit}}",
         "busy": "Aplikasi terlalu sibuk untuk menjalankan ini",
+        "busy_plugin": "Pemalam terlalu sibuk untuk menjalankan ini",
         "outputTooLarge_other": "Output melebihi {{bytes}} bait",
         "workerStopped": "Pelari aplikasi berhenti sebelum selesai",
+        "workerStopped_plugin": "Pelaksana pemalam berhenti sebelum selesai",
         "moduleTooLarge": "Modul pekerja aplikasi lebih besar daripada {{limit}}, had maksimum yang dijalankan oleh Leafen",
+        "moduleTooLarge_plugin": "Modul pekerja pemalam lebih besar daripada {{limit}}, iaitu saiz maksimum yang dijalankan oleh Leafen",
         "moduleNotLoaded": "Leafen tidak dapat membuka modul pekerja aplikasi",
-        "other": "Aplikasi tidak dapat menyelesaikan ini"
+        "moduleNotLoaded_plugin": "Leafen tidak dapat membuka modul pekerja pemalam",
+        "other": "Aplikasi tidak dapat menyelesaikan ini",
+        "other_plugin": "Pemalam tidak dapat menyelesaikan ini"
       },
       "longRuns": "Pekerja berjalan lama",
       "longStatus": {
@@ -953,7 +977,7 @@
       "next": "mula {{date}}",
       "restarts_other": "{{count}} kegagalan berturut-turut",
       "approvals": "Kelulusan",
-      "screen": "skrin aplikasi",
+      "screen": "skrin pemalam",
       "forHour": "selama sejam",
       "allowance": "{{person}} dibenarkan {{action}} pada {{way}} sehingga {{date}}",
       "approval": {
@@ -967,7 +991,7 @@
       "optedOut_other": "{{count}} orang mematikannya",
       "zone": {
         "label": "Zon waktu",
-        "default": "Lalai apl ({{zone}})",
+        "default": "Lalai pemalam ({{zone}})",
         "server": "Masa pelayan ({{offset}})",
         "eachPerson": "zon waktu masing-masing"
       },
@@ -978,7 +1002,7 @@
     "guests": {
       "open": "Tetamu",
       "title": "Tetamu {{name}}",
-      "body_other": "Orang yang menggunakan aplikasi ini boleh membuat pautan yang membolehkan sesiapa sahaja masuk tanpa log masuk. Setiap bilik boleh memuatkan sehingga {{count}} tetamu. Tetamu hanya menggunakan bilik itu dan storan sementara aplikasi, dan tidak melihat sebarang data.",
+      "body_other": "Orang yang menggunakan pemalam boleh membuat pautan yang membolehkan sesiapa masuk tanpa log masuk. Setiap bilik memuatkan sehingga {{count}} tetamu. Tetamu hanya menggunakan bilik itu dan storan sementara pemalam, dan tidak melihat sebarang data.",
       "enabled": "Benarkan orang membuat pautan tetamu",
       "enabledBody": "Dimatikan secara lalai. Mematikannya menamatkan sesi setiap tetamu serta-merta.",
       "links": "Pautan terbuka",
@@ -1027,7 +1051,7 @@
         "installed": "Dipasang",
         "needsLeafen": "Perlu Leafen {{version}}"
       },
-      "fetchFailed": "Tidak dapat mengambil aplikasi daripada katalognya"
+      "fetchFailed": "Tidak dapat mengambil pemalam daripada katalognya"
     },
     "catalogs": {
       "title": "Katalog aplikasi",
@@ -1063,18 +1087,18 @@
       "invalid": "Katalog itu tidak dapat dibaca atau tidak sepadan dengan kunci. Semak kunci dan alamat.",
       "refreshFailed": "Tidak dapat memuat semula katalog"
     },
-    "pausedBudget": "Dihentikan kerana terlalu kerap dan terlalu lama memanggil Leafen. Hidupkan semula selepas apl dibaiki.",
+    "pausedBudget": "Dihentikan kerana terlalu kerap dan terlalu lama memanggil Leafen. Hidupkan semula setelah pemalam dibaiki.",
     "usage": {
       "open": "Penggunaan",
       "title": "Penggunaan {{name}}",
-      "body": "Tempoh 24 jam terakhir. Panggilan ke Leafen datang daripada skrin aplikasi, pekerja serta ejen yang menggunakan alatnya.",
+      "body": "24 jam yang lalu. Panggilan ke Leafen datang daripada skrin pemalam, pekerjanya dan ejen yang menggunakan alatnya.",
       "calls": "Panggilan ke Leafen",
       "reads": "Baca",
       "writes": "Tulis",
       "delayed": "Disekat",
       "refused": "Ditolak melebihi had",
       "limit": "Had",
-      "limitValue": "{{callsText}} dan {{writesText}} seminit bagi setiap orang, dan sebanyak itu juga untuk aplikasi itu sendiri",
+      "limitValue": "{{callsText}} dan {{writesText}} seminit untuk setiap orang, dan sama banyak untuk pemalam itu sendiri",
       "callsCount_other": "{{count}} panggilan",
       "writesCount_other": "{{count}} penulisan",
       "workers": "Pekerja",
@@ -1104,12 +1128,12 @@
       "endpointPerMinute": "Permintaan seminit, setiap pengguna",
       "endpointConcurrent": "Permintaan serentak",
       "endpointPersonStorage": "Storan bagi setiap pengguna (MiB, 0 jika tiada had sendiri)",
-      "endpointLimitsNote": "Secara lalai, {{perMinute}} seminit dan {{concurrent}} serentak, tanpa had storan aplikasi itu sendiri; had storan organisasi sentiasa terpakai.",
+      "endpointLimitsNote": "Secara lalai {{perMinute}} seminit dan {{concurrent}} serentak, tanpa had storan khusus untuk pemalam; had storan organisasi sentiasa terpakai.",
       "endpointLimitsSave": "Simpan had",
       "endpointLimitsSaved": "Disimpan.",
       "endpointLimitsFailed": "Tidak dapat menyimpan had",
       "endpointPublic": "Terbuka tanpa log masuk",
-      "endpointPublicNote": "Aplikasi mengisytiharkan titik akhir ini sebagai awam. Setelah dibuka, sesiapa boleh mengakses aplikasi di alamat ini tanpa log masuk; kemas kini yang mengubah kebenaran aplikasi akan menutupnya semula.",
+      "endpointPublicNote": "Pemalam mengisytiharkan titik akhir ini sebagai awam. Setelah dibuka, sesiapa sahaja boleh mencapai pemalam di alamat ini tanpa log masuk; kemas kini yang mengubah kebenaran pemalam akan menutupnya semula.",
       "endpointPublicFailed": "Tidak dapat menukar titik akhir"
     },
     "revokedNote": "Dibatalkan oleh katalognya: {{reason}}",
@@ -1117,31 +1141,35 @@
       "open": "Tetapan",
       "title": "Tetapan {{name}}",
       "meta": "Aplikasi hanya menyambung ke alamat ini, dan hanya selepas anda menetapkannya. Tambah port selepas titik bertindih jika bukan port biasa.",
+      "meta_plugin": "Pemalam hanya menyambung ke alamat ini, dan hanya setelah anda menetapkannya. Tambahkan port selepas titik bertindih jika bukan port biasa.",
       "set": "Ditetapkan",
       "empty": "Belum ditetapkan — aplikasi belum boleh menyambung",
+      "empty_plugin": "Belum ditetapkan — pemalam belum dapat menyambung",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Masukkan nama hos atau alamat IP, dengan port selepas titik bertindih jika perlu."
     },
     "credentials": {
       "title": "Kelayakan pengguna",
-      "enabled": "Benarkan orang memberikan kelayakan mereka kepada pemalam ini",
-      "meta": "Setiap orang memasukkannya dalam tetingkap Leafen; pemalam tidak pernah melihatnya. Orang boleh membuangnya pada bila-bila masa.",
+      "enabled": "Benarkan orang memberikan kelayakan mereka kepada apl ini",
+      "enabled_plugin": "Benarkan orang memberikan kelayakan mereka kepada pemalam ini",
+      "meta": "Setiap orang memasukkan kelayakan mereka dalam tetingkap Leafen; apl tidak pernah melihatnya. Mereka boleh mengalih keluarnya pada bila-bila masa.",
+      "meta_plugin": "Setiap orang memasukkan kelayakan mereka dalam tetingkap Leafen; pemalam tidak pernah melihatnya. Mereka boleh mengalih keluarnya pada bila-bila masa.",
       "people_other": "{{count}} orang telah memasukkan milik masing-masing",
       "revoke": "Padam semua",
       "revokeConfirm": "Padam semua kelayakan yang diberikan pengguna kepada {{name}}?",
       "revokeConfirmDetail": "Mereka perlu memasukkannya semula"
     },
     "data": {
-      "title": "Perubahan kemas kini pada data aplikasi",
+      "title": "Perubahan kemas kini pada data pemalam",
       "add": "Menambah {{name}}",
       "remove": "Memindahkan {{name}} ke Tong Sampah",
       "kept": "{{name}}: tetapan yang diubah tidak diterapkan — pengguna mungkin telah mengubahnya",
       "columnsAdded": "menambah {{names}}",
       "columnsConverted": "menukar {{names}}",
       "columnsRemoved": "memindahkan {{names}} ke Tong Sampah",
-      "accept": "Apa yang masuk ke Tong Sampah dikeluarkan daripada data aplikasi dalam setiap organisasi; pengguna boleh memulihkannya daripada Tong Sampah. Saya faham.",
+      "accept": "Perkara yang masuk ke Tong Sampah akan dikeluarkan daripada data pemalam dalam setiap organisasi; orang boleh memulihkannya daripada Tong Sampah. Saya faham.",
       "left": "{{name}}: dibiarkan seperti sedia ada — versi baharu tidak lagi menggunakannya",
-      "leftRows": "Baris yang aplikasi masukkan ke dalam {{name}}: dibiarkan seperti sedia ada",
+      "leftRows": "Baris yang dimasukkan oleh pemalam ke dalam {{name}}: dibiarkan seperti sedia ada",
       "behind": "{{line}} — di tempat kemas kini terdahulu tidak selesai"
     },
     "agentWords": {
@@ -1153,7 +1181,7 @@
         "description": "{{name}}: penerangan",
         "input": "{{name}}: input"
       },
-      "summary": "Ringkasan aplikasi",
+      "summary": "Ringkasan pemalam",
       "instructions": "Arahan untuk ejen",
       "resource": {
         "add": "Sumber baharu: {{name}}",
@@ -1204,28 +1232,34 @@
     "packageLimit": {
       "title": "Fail aplikasi terbesar"
     },
-    "dataFailure": "Tidak dapat menyiapkan data aplikasi ini. Ia akan diteruskan apabila seseorang membuka aplikasi ini semula. Sebab: {{reason}}",
-    "dataUpdateFailure": "Tidak dapat menyelesaikan pengemaskinian data aplikasi ini ke versi baharu. Ia akan diteruskan apabila seseorang membuka aplikasi ini lain kali. Sebab: {{reason}}",
-    "personDataFailure_other": "Tidak dapat menyiapkan data sendiri {{count}} orang untuk apl ini. Ia akan diteruskan apabila setiap daripada mereka menggunakan apl ini. Sebab: {{reason}}",
+    "dataFailure": "Tidak dapat menyiapkan data pemalam ini. Ia akan diteruskan apabila seseorang membuka pemalam ini. Sebab: {{reason}}",
+    "dataUpdateFailure": "Tidak dapat menyiapkan kemas kini data pemalam ini untuk versi baharu. Ia akan diteruskan apabila seseorang membuka pemalam ini. Sebab: {{reason}}",
+    "personDataFailure_other": "Tidak dapat menyiapkan data sendiri bagi {{count}} orang untuk pemalam ini. Ia akan diteruskan apabila setiap daripada mereka menggunakan pemalam ini. Sebab: {{reason}}",
     "policiesTitle": "Dasar aplikasi",
     "nobodyYet": "Belum ada yang boleh menggunakannya.",
     "statusHint": {
       "active": "Orang boleh guna aplikasi ini.",
-      "stopped": "Kerja yang sedang berjalan akan selesai, kemudian aplikasi berhenti.",
-      "emergency": "Kerja yang sedang berjalan dipotong serta-merta dan aplikasi berhenti."
+      "active_plugin": "Orang boleh menggunakan pemalam.",
+      "stopped": "Kerja sedang berjalan selesai dahulu, kemudian pemalam berhenti.",
+      "emergency": "Kerja sedang berjalan dihentikan dan pemalam berhenti serta-merta."
     },
     "rowMenu": "Lagi untuk {{name}}",
     "installedToast": "{{name}} telah dipasang",
+    "installedToast_plugin": "{{name}} dipasang",
     "updatedToast": "{{name}} dikemas kini ke versi {{version}}",
+    "updatedToast_plugin": "{{name}} dikemas kini kepada versi {{version}}",
     "reinstalledToast": "{{name}} dipasang semula",
+    "reinstalledToast_plugin": "{{name}} dipasang semula",
     "downgradedToast": "{{name}} ditukar kembali ke versi {{version}}",
+    "downgradedToast_plugin": "{{name}} ditukar kembali kepada versi {{version}}",
     "removedToast": "{{name}} dialih keluar.",
+    "removedToast_plugin": "{{name}} dialih keluar.",
     "trashedToast": "{{name}} dipindahkan ke Tong Sampah",
     "restoredToast": "{{name}} dipulihkan. Hidupkan untuk menggunakannya semula.",
     "updateTo": "Kemas kini ke {{version}}",
-    "removeConfirmTrash_other": "Aplikasi berhenti dan dipindah ke Tong Sampah. Anda boleh pulihkannya dalam {{count}} hari.",
+    "removeConfirmTrash_other": "Pemalam berhenti dan dipindahkan ke Tong Sampah. Anda boleh memulihkannya dalam masa {{count}} hari.",
     "reachOpen": "Ahli setiap organisasi (bukan tetamu). Pemilik atau pentadbir IT setiap organisasi boleh mematikannya dalam Tetapan → Organisasi → Plugin halaman.",
-    "reachChosen": "Hanya organisasi yang menghidupkannya: aplikasi ini dipasang sebelum aplikasi baharu dibuka kepada setiap organisasi. Pemilik atau pentadbir IT sesebuah organisasi menghidupkannya dalam Tetapan → Organisasi → Plugin halaman.",
+    "reachChosen": "Hanya organisasi yang menghidupkannya: ia dipasang sebelum pemalam baharu dibuka kepada semua organisasi. Pemilik organisasi atau pentadbir IT menghidupkannya dalam Tetapan → Organisasi → Pemalam halaman.",
     "kind": {
       "service-app": "Aplikasi",
       "page-plugin": "Pemalam halaman"
@@ -1261,6 +1295,7 @@
       "pausedByYou": "Dijeda: ia tidak menjalankan apa-apa, dan penggunanya melihat bahawa ia dijeda. Datanya dan siapa yang boleh menggunakannya kekal.",
       "pausedForRefusals": "Dihentikan oleh pelayan: ia ditolak lebih daripada 100 kali seminit selama sepuluh minit berturut-turut. Datanya dan siapa yang boleh menggunakannya kekal.",
       "pausedRevoked": "Dihentikan: katalog yang dipercayai pelayan ini telah menarik balik kunci tandatangan atau pakej aplikasi ini. {{reason}}",
+      "pausedSinceRevoked": "Dihentikan: katalog yang dipercayai pelayan ini pernah membatalkannya. Versi ini tidak dibatalkan, jadi anda boleh menghidupkannya semula.",
       "unavailable": "Data aplikasi ini tidak boleh digunakan sekarang, jadi aplikasi tidak berjalan.",
       "failedRun": "Larian pada waktu tetap gagal: {{name}} · {{date}}",
       "trouble": "{{name}} dalam sehari terakhir: {{skipped}} dilangkau, {{failed}} gagal",
@@ -1275,9 +1310,7 @@
       "callBy": "Oleh",
       "callWhat": "Permintaan",
       "callAnswer": "Jawapan",
-      "removeAsk": "Aplikasi dipadam bersama kebenaran yang diberi orang. Data kekal sehingga anda padamkannya, dan memasang semula aplikasi sama akan menyambungnya.",
       "removedNote": "Dibuang {{date}} · {{size}} data dikekalkan",
-      "empty": "Padam data",
       "emptyTitle": "Padam data yang ditinggalkan {{name}}?",
       "emptyAsk": "Semua yang disimpan aplikasi ini dipadam dan tidak boleh dipulihkan.",
       "audienceLabel": "Siapa yang boleh menggunakan {{name}}",
@@ -1372,7 +1405,8 @@
       "guestsNote": "Pengguna aplikasi boleh membuat pautan yang membolehkan seseorang tanpa akaun memasuki salah satu biliknya untuk sementara waktu. Mematikannya menamatkan kunjungan setiap tetamu.",
       "reviewDevice": "Skrinnya mungkin meminta daripada pelayar: {{names}}",
       "reviewWebRTC": "Skrinnya mengekalkan sambungan rakan sebaya (WebRTC), yang melangkaui pelayan ini",
-      "reviewGuests_other": "Membenarkan orang tanpa akaun masuk ke bilik-biliknya melalui pautan, sehingga {{count}} orang setiap bilik, setelah anda membenarkannya menerima tetamu."
+      "reviewGuests_other": "Membenarkan orang tanpa akaun masuk ke bilik-biliknya melalui pautan, sehingga {{count}} orang setiap bilik, setelah anda membenarkannya menerima tetamu.",
+      "gone": "Apl ini tidak dipasang pada pelayan ini."
     },
     "market": {
       "title": "Tambah apl",
@@ -1415,7 +1449,7 @@
         "mayRead": "Baca",
         "mayChange": "Baca · ubah",
         "pluginUses": "Di dalam halaman, dalam had kebenaran yang disemak semasa ia dipasang.",
-        "license": "Lesen sumber terbuka: {{license}}",
+        "license": "Lesen: {{license}}",
         "desktopOnly": "Desktop sahaja",
         "reviewed": "Disemak oleh Leafen",
         "shot_other": "Skrin {{name}} {{count}}",
@@ -1475,17 +1509,24 @@
         "stillUnread": "Sudah mencuba lagi, tetapi masih tidak dapat membacanya."
       },
       "sample": "Sampel",
+      "englishApps": "Tunjukkan apl bahasa Inggeris juga",
+      "inEnglish": "Dalam bahasa Inggeris",
       "publish": {
         "title": "Terbitkan untuk pelayan Leafen lain",
         "lead": "Aplikasi ini dibuat untuk pelayan ini dan dipasang di sini. Sebaik sahaja ia berada dalam senarai aplikasi Leafen, pentadbir pelayan Leafen lain akan menemuinya dalam Tambah aplikasi dan memasangnya juga.",
-        "openSource": "Senarai ini menerima aplikasi sumber terbuka yang kodnya boleh dibaca oleh orang.",
+        "openSource": "Senarai ini menerima aplikasi yang sumbernya boleh dibaca oleh orang, di bawah mana-mana lesen: sumber terbuka, atau lesen anda sendiri, termasuk yang komersial.",
         "english": "Nama dan penerangan aplikasi juga dalam bahasa Inggeris, dengan dua atau lebih tangkapan skrin untuk setiap peranti.",
-        "reviewed": "Leafen menyemak setiap versi sebelum senarai memaparkannya.",
+        "reviewed": "Leafen mempunyai ejen yang menyemak setiap versi daripada sumbernya sebelum senarai memaparkannya, sebab itu sumbernya mesti awam.",
+        "copies": "Memohon tempat dalam senarai membolehkan Leafen membina aplikasi itu untuk menyemaknya, menyimpan salinan pakej dan tangkapan skrinnya, serta menyediakannya kepada pelayan Leafen yang lain.",
+        "versions": "Setiap versi masuk ke senarai sebagai pull request: yang pertama menambah baris aplikasi, dan setiap versi seterusnya hanya menukar tag keluaran baris itu. Membuat keluaran sahaja, atau membuka isu, tidak akan menyenaraikannya.",
         "copy": "Minta ejen menyiapkannya",
         "copyHint": "Menyalin teks untuk ditampal ke dalam sembang ejen AI yang membuat aplikasi ini",
         "guide": "Cara aplikasi menyertai senarai (panduan pembangun)"
       }
-    }
+    },
+    "pluginsHeading": "Pemalam halaman",
+    "pluginsMeta": "Pemalam yang berfungsi di dalam halaman. Ia mengakses data dan alamat awam orang hanya dalam kebenaran yang anda luluskan.",
+    "pluginsEmpty": "Tiada pemalam halaman dipasang"
   },
   "placeSearch": {
     "title": "Carian tempat",
@@ -1507,6 +1548,7 @@
     "apiKeyIdRequired": "Masukkan ID kunci API daripada penyedia anda."
   },
   "tunnel": {
+    "plainAddress": "Alamat pelayan ini {{address}} ialah http biasa, jadi ia tidak bersambung dengan pelayan organisasi lain: apa yang dihantar antara pelayan boleh dibaca sepanjang perjalanan. Hidupkan alamat https Leafen sendiri di bawah (terowong pantas atau Tailscale) dan ia akan bersambung.",
     "configuredUnreached": "{{address}} tidak lagi mencapai pelayan ini, jadi pautan, jemputan dan kod QR yang dibuat dengannya tidak membawa ke mana-mana. Tukar LEAFEN_PUBLIC_URL kepada alamat yang anda buka sekarang di tempat pelayan dimulakan (di Railway, Variables perkhidmatan) dan deploy semula.",
     "title": "Akses dari luar",
     "meta": "Benarkan orang dan ejen di luar rangkaian anda (seperti ChatGPT atau Claude di web) mencapai pelayan ini tanpa domain, pemajuan port atau sijil. Hanya pentadbir boleh menghidupkannya.",
@@ -2096,32 +2138,14 @@
     "unreachableOff": "Senarai lesen dibatalkan tidak dapat dibaca di sini: sambungan luar dimatikan, atau versi ini tidak menyatakan alamat untuknya. Lesen ini kekal sah berdasarkan tandatangannya."
   },
   "services": {
-    "meta": "Perkhidmatan yang dijalankan oleh pelayan ini, satu baris bagi setiap satu. Pemesej, pemacu dan pejabat dihidupkan atau dimatikan untuk semua orang di pelayan. Kandungan dalam sesebuah perkhidmatan diuruskan oleh pentadbir perkhidmatan itu sendiri, di dalam perkhidmatan tersebut.",
-    "state": {
-      "running": "Berjalan",
-      "other": "Tidak berjalan",
-      "off": "Mati"
-    },
     "people_other": "{{count}} orang",
     "storage": "{{size}} disimpan",
-    "open": "Buka",
-    "openNamed": "Buka {{name}}",
     "readFailed": "Tidak dapat memuatkan perkhidmatan.",
-    "platform": "Urus aplikasi",
     "switch": {
-      "named": "Status perkhidmatan {{name}}",
       "locked": "Tetapan LEAFEN_SERVICES pelayan yang diberikan semasa permulaan menentukan perkhidmatan yang dihidupkan. Untuk menukarnya, tukar tetapan itu dan mulakan semula pelayan.",
-      "needs": "Hanya tersedia apabila {{needs}} dihidupkan.",
       "offTitle": "Matikan {{name}} untuk semua orang?",
-      "offBody": "{{name}} tidak lagi tersedia untuk semua orang di pelayan: ia hilang daripada skrin mula dan aplikasi desktop, dan halaman, API, WebDAV serta alat ejen dan MCP miliknya bertindak balas seolah-olah ia tiada. Datanya kekal seperti sedia ada dan kembali apabila anda menghidupkannya semula.",
-      "officeFiles": "Fail Word, Excel dan PowerPoint yang dilampirkan pada halaman dibuka dalam pratonton, dan fail Hangul dimuat turun.",
-      "driveOffice": "Pejabat turut dimatikan.",
       "onTitle": "Hidupkan {{name}} untuk semua orang?",
-      "onBody": "{{name}} kembali untuk semua orang di pelayan, bersama data yang disimpannya semasa ia dimatikan.",
-      "restartManual": "Perubahan itu berlaku apabila Leafen memulakan semula pelayannya. Selepas itu, tekan Mula semula sekarang, atau tutup aplikasi dan bukanya semula.",
       "waiting": "Status perkhidmatan baharu akan berkuat kuasa apabila pelayan atau aplikasi dimulakan seterusnya.",
-      "turnOff": "Matikan",
-      "turnOn": "Hidupkan",
       "failed": "Tidak dapat menukar status perkhidmatan."
     }
   },

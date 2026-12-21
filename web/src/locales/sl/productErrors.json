@@ -672,6 +672,8 @@
     "currentPasswordNext": "Če ste ga pozabili, se odjavite in ga ponastavite na prijavni strani.",
     "code": "Koda je napačna ali je bila že uporabljena.",
     "codeNext": "Vnesite kodo, ki jo zdaj prikazuje vaša aplikacija za preverjanje pristnosti.",
+    "twoStepUnreadable": "Ta strežnik zdaj ne more preverjati kod za dvostopenjsko preverjanje: njegov ključ za nastavitve manjka ali pa ni tisti, s katerim so bile shranjene.",
+    "twoStepUnreadableNext": "Prijavite se z obnovitveno kodo ali sporočite skrbniku strežnika — ukaz leafen lost-settings-key na strežniku pove, kaj storiti.",
     "recoveryCode": "Koda za obnovitev je napačna ali je bila že uporabljena.",
     "recoveryCodeNext": "Vnesite kodo za obnovitev, ki je še niste uporabili.",
     "accountDeactivated": "Skrbnik strežnika je onemogočil ta račun.",
@@ -975,6 +977,8 @@
     "useAnotherOptionName": "Uporabite drugo ime ali izberite že obstoječo možnost.",
     "optionsInUseLeftOut": "Ta sprememba izpušča možnosti, ki jih uporabljajo strani.",
     "keepOptionsOrDeleteOneByOne": "Te možnosti obdržite ali jih izbrišite eno za drugo v meniju vsake možnosti.",
-    "optionsRefusedUntilKeptOrDeleted": "Ponovni poskus brez sprememb je zavrnjen iz istega razloga."
+    "optionsRefusedUntilKeptOrDeleted": "Ponovni poskus brez sprememb je zavrnjen iz istega razloga.",
+    "providerEmailUnverified": "Ponudnik prijave ne navaja, da je ta e-poštni naslov potrjen.",
+    "providerEmailUnverifiedNext": "Prosite skrbnika, naj poskrbi, da ga bo ponudnik poslal kot potrjenega, ali naj vas doda prek imenika podjetja."
   }
 }

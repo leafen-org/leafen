@@ -19,9 +19,13 @@ func (w *web) inviteObject(ctx context.Context, me caller, invite store.ConnectI
 	inviter := map[string]any{"id": people[invite.InvitedBy].ID, "name": people[invite.InvitedBy].RealName}
 	status := map[string]string{"pending": "sent", "accepted": "accepted", "approved": "approved", "declined": "declined", "revoked": "revoked"}[invite.Status]
 	// A share link's secret is kept as a hash: it is given once, as it is made.
+	// One no longer waiting — declined, revoked, taken — opens nothing, and
+	// isn't given again.
 	link := ""
-	if private, err := w.identity(ctx, me.data); err == nil && invite.Direction == "outgoing" && invite.Requested != 1 && invite.Secret != "" {
-		link = inviteLink(w.issuer(), invite, private)
+	if private, err := w.identity(ctx, me.data); err == nil && invite.Direction == "outgoing" && invite.Status == "pending" && invite.Requested != 1 && invite.Secret.Kept() {
+		if secret, err := me.data.Unseal(invite.Secret); err == nil {
+			link = inviteLink(w.issuer(), invite.ID, secret, private)
+		}
 	}
 	// One taken here was the other organization's: its server's, as known.
 	team := map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}

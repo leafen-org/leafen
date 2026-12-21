@@ -17,7 +17,8 @@ const HEAD = 12;
 
 export type HuddleState = { muted: boolean; video?: boolean; screen?: boolean; sticker?: string };
 export type HuddlePerson = { n: number; id: string; state: HuddleState };
-export type Frame = { kind: number; whole: boolean; from: number; codec: number; at: number; data: Uint8Array };
+/** colour is how a picture's colours are written (pictures.ts), beside its codec. */
+export type Frame = { kind: number; whole: boolean; from: number; codec: number; colour: number; at: number; data: Uint8Array };
 
 const packed = (kind: number, whole: boolean, codec: number, at: number, data: { byteLength: number; copyTo?: (to: Uint8Array) => void } | Uint8Array) => {
   const bytes = new Uint8Array(HEAD + data.byteLength);
@@ -57,7 +58,8 @@ export class Lines {
       fall: () => void;
       // The lines are up, or cut.
       up: (up: boolean) => void;
-      // A ticket for lines anew; null when the huddle is over or they may not.
+      // A ticket for lines anew; null when the server doesn't answer, and when
+      // the huddle is over or they may not, which closes these lines.
       ticket: () => Promise<string | null>;
     },
   ) {}
@@ -89,10 +91,18 @@ export class Lines {
     this.voice = this.picture = undefined;
     for (const one of others) one?.close();
     this.on.up(false);
+    this.again();
+  }
+
+  // Opens them anew, asking till the server answers: it may be starting again
+  // itself.
+  private again() {
     setTimeout(async () => {
       if (this.over) return;
       const ticket = await this.on.ticket();
-      if (ticket && !this.over) void this.open(ticket);
+      if (this.over) return;
+      if (ticket) void this.open(ticket);
+      else this.again();
     }, Math.min(8000, 300 * 2 ** this.tries++));
   }
 
@@ -120,7 +130,7 @@ export class Lines {
       case REACTION:
         return this.on.reaction(bytes[2]!, body());
       default:
-        this.on.frame({ kind: bytes[0]!, whole: bytes[1] === 1, from: bytes[2]!, codec: bytes[3]!, at: time, data: bytes.subarray(HEAD) });
+        this.on.frame({ kind: bytes[0]!, whole: bytes[1] === 1, from: bytes[2]!, codec: bytes[3]! & 15, colour: bytes[3]! >> 4, at: time, data: bytes.subarray(HEAD) });
     }
   }
 
@@ -154,9 +164,9 @@ export class Lines {
     if (this.voice?.readyState === WebSocket.OPEN && this.voice.bufferedAmount < 32_000) this.voice.send(packed(kind, true, 0, at, chunk));
   }
 
-  show(kind: number, whole: boolean, codec: number, at: number, chunk: EncodedVideoChunk) {
+  show(kind: number, whole: boolean, codec: number, colour: number, at: number, chunk: EncodedVideoChunk) {
     if (this.picture?.readyState !== WebSocket.OPEN) return;
-    const bytes = packed(kind, whole, codec, at, chunk);
+    const bytes = packed(kind, whole, codec | (colour << 4), at, chunk);
     this.sent += bytes.length;
     this.flight.set(this.sent, performance.now());
     this.picture.send(bytes);

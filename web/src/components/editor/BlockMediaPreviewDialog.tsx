@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -52,7 +53,7 @@ export function BlockMediaPreviewDialog({ adapter, block, onClose }: {
     window.addEventListener("resize", follow);
     return () => window.removeEventListener("resize", follow);
   }, [box]);
-  const name = String(block.content.name ?? block.content.title ?? t("blockHandle:media.fullScreen"));
+  const name = shownFileName(String(block.content.name ?? block.content.title ?? "")) || t("blockHandle:media.fullScreen");
   // Drawn into the body but inside its block's handle in React's tree, a
   // press in it goes no further, as the picture view's: one on the shade
   // closes the view alone (the layer's outside press), and none reaches the

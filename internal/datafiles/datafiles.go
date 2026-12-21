@@ -86,6 +86,16 @@ type File struct {
 	// keys: a copy of the data folder looks for them, so files that went with
 	// their disk aren't taken for deleted ones.
 	Stored func(ctx context.Context, db *sql.DB, most int) ([]string, error)
+	// Sealed, when set, says whether the file holds a secret sealed with the
+	// server's settings key that nobody can have again without it: while it
+	// does, the server makes no new key in the place of a lost one. It is
+	// asked over a connection of its own, whatever step the file is at.
+	Sealed func(ctx context.Context, db *sql.DB) (bool, error)
+	// Unopened, when set, names the secrets the file keeps sealed with the
+	// server's settings key that opens says no key at hand opens, and with
+	// forget lets go of them — as the server does when an administrator
+	// starts it anew without a key lost for good (LetGoUnopened).
+	Unopened Unopened
 	// For, when set, names the services whose data the file holds when it
 	// is not its Service's own alone — the organization the drive and the
 	// messenger share: it stays closed only while every one of them is off

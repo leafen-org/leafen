@@ -1,0 +1,95 @@
+/* The admin tables' "필터" box and the heads that order them, as Slack's
+   member and channel management (TableTools.tsx). Colors only by the
+   palette's names (palettes.css). */
+.m-table-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-table-filter-count {
+  height: 18px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  background: var(--m-link-soft);
+  color: var(--m-link);
+  font: 700 12px / 18px var(--m-font);
+}
+.m-table-filters {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 312px;
+  border: 1px solid var(--m-modal-ring);
+  border-radius: 12px;
+  background: var(--m-raised);
+  box-shadow: 0 4px 12px var(--m-modal-shadow);
+  box-sizing: border-box;
+}
+.m-table-filters-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--m-line);
+  font-size: 15px;
+}
+.m-table-filters-reset {
+  color: var(--m-text-dim);
+  font: inherit;
+}
+.m-table-filters-reset[data-on] {
+  color: var(--m-link);
+}
+.m-table-filters-body {
+  overflow-y: auto;
+  padding: 4px 24px 16px;
+}
+.m-table-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  font-size: 15px;
+}
+.m-table-filter-group > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.m-table-filter-group > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+}
+.m-table-filter-group .m-field-pick,
+.m-table-filter-group select {
+  width: 100%;
+}
+.m-sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  font: inherit;
+}
+.m-sort-head[aria-pressed="true"] {
+  color: var(--m-link);
+}
+.m-admin-bar > .m-admin-bar-gap {
+  flex: 1;
+}
+.m-admin-bar > .m-admin-bar-gap ~ input {
+  margin-left: 0;
+}
+.m-table-filter-group > strong {
+  margin-bottom: 4px;
+}

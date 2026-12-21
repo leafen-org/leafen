@@ -30,6 +30,8 @@ export type PageUpdateProperty = {
   cleared?: true;
   /** A relation's pages the update gave it and took from it. */
   relation?: PageUpdateRelation;
+  /** The page was made with this list given as empty: its name stands over nothing. */
+  blank?: true;
 };
 
 /** A related page an update names, by its name for the reader. */
@@ -57,6 +59,12 @@ const workedOutTypes = new Set(["formula", "rollup"]);
 /** The kinds whose value is words, whose added part is marked. */
 const textTypes = new Set(["rich_text", "url", "email", "phone_number"]);
 
+/**
+ * The kinds whose empty list, given as the page was made, is listed by the
+ * property's name alone; any other kind given empty, and one not given, isn't.
+ */
+const listedEmptyTypes = new Set(["relation", "multi_select"]);
+
 /** A value that holds nothing: none, no words, no options. */
 function empty(value: unknown) {
   return value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
@@ -73,11 +81,13 @@ const asIds = (value: unknown) => Array.isArray(value) ? value.map(String) : [];
 /**
  * A relation's change between two of its values, the pages named by `names`
  * (those the reader can open): none when it gained and lost no page at all,
- * its pages only put in another order.
+ * its pages only put in another order. Each side is looked through once, the
+ * other's pages held in a set: a relation of thousands of pages compared each
+ * of one with each of the other, for each update the list showed.
  */
 export function pageUpdateRelation(was: unknown, now: unknown, names: Readonly<Record<string, string>>): PageUpdateRelation | null {
-  const before = asIds(was), after = asIds(now);
-  const gained = after.filter((id) => !before.includes(id)), lost = before.filter((id) => !after.includes(id));
+  const before = asIds(was), after = asIds(now), held = new Set(before), holds = new Set(after);
+  const gained = after.filter((id) => !held.has(id)), lost = before.filter((id) => !holds.has(id));
   if (!gained.length && !lost.length) return null;
   const page = (id: string) => ({ id, title: names[id] || untitledPageDisplayTitle("page") });
   return { added: gained.filter((id) => id in names).map(page), removed: lost.filter((id) => id in names).map(page),
@@ -114,6 +124,10 @@ export function pageUpdateRecordDiff(
     const named = (state: RecordState | null | undefined) => property.type !== "relation" ? state?.values?.[property.id]?.value ?? null
       : [...asIds(state?.values?.[property.id]?.value), ...(state?.relationRowsOutOfSight?.[property.id] ?? [])];
     const was = named(valuesBefore), now = named(after);
+    if (!valuesBefore && empty(now) && listedEmptyTypes.has(property.type) && Array.isArray(after.values?.[property.id]?.value)) {
+      changed.push({ property, before: was, after: now, blank: true });
+      continue;
+    }
     if (same(was, now)) continue;
     if (property.type === "relation") {
       const relation = pageUpdateRelation(was, now, names);

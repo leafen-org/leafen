@@ -39,11 +39,12 @@ func appHookOrganizations(app core.App, install storedAppInstall, key, origin st
 		organization := appHookOrgWire{TenancyKey: row.Tenancy, Name: names[row.Tenancy], URL: appHookOrgAddress(origin, install, key, row.Tenancy), Last4: row.Last4}
 		_, openErr := decryptAdministratorSetting(app, row.Sealed)
 		organization.NeedsNewSecret = openErr != nil
-		if err := app.DB().NewQuery(`SELECT COUNT(*) FILTER (WHERE [[status]] = 'waiting'), COALESCE(MAX([[received_at]]), 0)
-			FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[hook]] = {:hook} AND [[kind]] = 'hook' AND [[topic]] = {:tenancy}`).
-			Bind(dbx.Params{"install": install.ID, "hook": key, "tenancy": row.Tenancy}).Row(&organization.Waiting, &organization.LastReceivedAt); err != nil {
+		calls, err := appHookCallsOf(app, install.ID, key, row.Tenancy)
+		if err != nil {
 			return nil, err
 		}
+		organization.Waiting, organization.Failed, organization.LastError, organization.LastReceivedAt = calls.waiting, calls.failed, calls.lastError,
+			calls.lastReceivedAt
 		earlier, err := appHookEarlierAddress(app, install.ID, key, row.Tenancy)
 		if err != nil {
 			return nil, err

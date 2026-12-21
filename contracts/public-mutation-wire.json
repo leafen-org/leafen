@@ -213,7 +213,9 @@
         { "goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Restricted", "jsonName": "restricted", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "WorkspaceOwner", "jsonName": "workspaceOwner", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Colleague", "jsonName": "colleague", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Colleague", "jsonName": "colleague", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Members", "jsonName": "members", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Company", "jsonName": "company", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

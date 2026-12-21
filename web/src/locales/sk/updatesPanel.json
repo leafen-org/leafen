@@ -191,6 +191,10 @@
     "acknowledge": "Potvrdiť",
     "deadlineAcknowledged": "Potvrdené",
     "acknowledgeFailed": "Nepodarilo sa potvrdiť. Skúste to znova.",
+    "appCallsLost_one": "{{count}} volanie sa nespustilo",
+    "appCallsLost_few": "{{count}} volania sa nespustili",
+    "appCallsLost_many": "{{count}} volania sa nespustilo",
+    "appCallsLost_other": "{{count}} volaní sa nespustilo",
     "addressFixes": "Prihlásenie zostane aktívne. Aktualizujte na novú adresu: {{list}}",
     "quickAddressCut": "Odpojené: zariadenia a telefóny prihlásené na starej adrese, pozvánky a odkazy na stránky odoslané s ňou a externí agenti. Pošlite ľuďom novú adresu a tým, ktorí nemajú heslo, kód zariadenia zo Server → Používatelia; agenti sa znova pripoja. Pevná adresa zvolená v Server → Prístup zvonka zostáva pri reštartoch rovnaká.",
     "permissionRoles": {
@@ -309,6 +313,7 @@
       "signInReturn": "Prihlásenie cez <page>{{title}}</page> vyžaduje, aby sa u poskytovateľa pridalo nové URI presmerovania servera: dovtedy budú prihlásenia prebiehať cez starú adresu",
       "appRevoked": "<page>{{title}}</page> bola odvolaná z katalógu a zastavená",
       "appStopped": "<page>{{title}}</page> neustále prekračovala svoj rozpočet, a preto bola zastavená",
+      "appCallsLost": "<page>{{title}}</page> bola na týždeň pozastavená, takže webhookové volania, ktoré prijala, sa nespustili a boli odstránené",
       "appNotice": "<page>{{title}}</page> vám poslal(a) oznámenie",
       "system": "<page>{{title}}</page>",
       "appRequest": "Niekto požiadal o aplikáciu <page>{{title}}</page>",

@@ -27,6 +27,7 @@
     "appOpen": "在應用程式中打開",
     "appList": "已在應用程式清單中顯示",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "代理程式",
     "mcpClient": "代理程式 · {{client}}",
     "share": "分享連結",

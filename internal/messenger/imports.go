@@ -29,6 +29,7 @@ func (w *web) registerImports(api *slackapi.API) {
 	api.Handle("imports.info", reading(w.importsInfo))
 	api.Handle("imports.start", changing(w.importsStart))
 	api.Handle("imports.cancel", changing(w.importsCancel))
+	api.Handle("imports.remove", changing(w.importsRemove))
 	api.Handle("imports.people.list", reading(w.importsPeople))
 	api.Handle("imports.people.claim", changing(w.importsClaim))
 }
@@ -49,6 +50,13 @@ type importPlan struct {
 	Brought  int    `json:"files_brought"`
 	Left     int    `json:"files_left"`
 	Error    string `json:"error,omitempty"`
+	// Traced says what it brings notes it brought it, so it can be taken
+	// back (one opened before it could can't be). Removing is who is
+	// taking that back (import_reverse.go), by number, while it goes on;
+	// Removed is when it was taken back.
+	Traced   bool  `json:"traced,omitempty"`
+	Removing int64 `json:"removing,omitempty"`
+	Removed  int64 `json:"removed,omitempty"`
 }
 
 // importPerson is someone of the export: who they are here ("" for a name
@@ -233,7 +241,7 @@ func importOf(plan importPlan, workspace string) bool {
 }
 
 func (w *web) planOf(ctx context.Context, me caller, export *slackexport.Export) (importPlan, error) {
-	plan := importPlan{Workspace: me.workspace.ID, Files: true, People: []importPerson{}, Channels: []importChannel{}}
+	plan := importPlan{Workspace: me.workspace.ID, Files: true, People: []importPerson{}, Channels: []importChannel{}, Traced: true}
 	members, err := me.data.People(ctx, me.workspace)
 	if err != nil {
 		return plan, err
@@ -305,7 +313,13 @@ func (w *web) dropImport(ctx context.Context, data *store.Store, one store.Impor
 		_ = area.Delete(ctx, one.StoredKey)
 	}
 	one.StoredKey = ""
-	_ = data.Write(ctx, func(writer *store.Writer) error { return writer.SaveImport(one) })
+	_ = data.Write(ctx, func(writer *store.Writer) error {
+		if err := writer.SaveImport(one); err != nil {
+			return err
+		}
+		// What it brought is in its record now: its counts are done with.
+		return writer.ForgetCounts(one.ID)
+	})
 }
 
 func (w *web) importsList(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -468,7 +482,7 @@ func (w *web) importsClaim(ctx context.Context, call *slackapi.Call) (slackapi.R
 	if err != nil || person.Role == "" {
 		return nil, errors.Join(found(err, "user_not_found"), slackapi.Refuse("user_not_found"))
 	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.Claim(imported.PK, person.PK) }); err != nil {
+	if err := claimInTurns(ctx, me.data, imported.PK, person.PK); err != nil {
 		return nil, err
 	}
 	w.sendToWorkspace(ctx, me, realtime.Event{"type": "workspace_changed"})

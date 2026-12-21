@@ -82,7 +82,7 @@ func setLock(ctx context.Context, q querier, fileID, lock, userID, outside strin
 // as the drive shows others: "〈name〉 has been editing for 〈minutes〉" — and,
 // where they have it open in an outside editor, which: others edit it there
 // together with them.
-func (api *API) editing(ctx context.Context, q querier, person member, fileID string) (map[string]any, error) {
+func (api *API) editing(ctx context.Context, q querier, person member, fileID string) (*editorHolderWire, error) {
 	lock, err := api.lockOf(ctx, q, fileID, "")
 	if err != nil || lock == nil {
 		return nil, err
@@ -92,10 +92,10 @@ func (api *API) editing(ctx context.Context, q querier, person member, fileID st
 		!errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	who := map[string]any{"displayName": name, "emailAddress": email, "since": lock.since, "me": lock.userID == person.UserID}
+	who := &editorHolderWire{DisplayName: name, EmailAddress: email, Since: lock.since, Me: lock.userID == person.UserID}
 	if lock.outside != "" {
 		if one, err := api.outsideEditor(ctx, lock.outside); err == nil {
-			who["outsideEditor"] = map[string]any{"id": one.ID, "name": one.Name}
+			who.OutsideEditor = &editorOutsideWire{ID: one.ID, Name: one.Name}
 		}
 	}
 	return who, nil
@@ -124,8 +124,11 @@ func (api *API) Lock(ctx context.Context, token, fileID, lock, oldLock string) e
 		if err != nil {
 			return err
 		}
-		// Taken again — its page shown again from the browser's history —, a file left as it was made stays.
+		// Taken again — its page shown again from the browser's history —, a file left as it was made stays, or comes back.
 		leftAsMade.cancel(fileID)
+		if _, err := api.wantedAgain(ctx, tx, person, item, role); err != nil {
+			return err
+		}
 		return setLock(ctx, tx, fileID, lock, person.UserID, of.outside)
 	})
 }

@@ -91,8 +91,8 @@ func mcpMadePartWhy(app core.App, cause error, logged string, attributes ...any)
 		return "file_upload " + strings.Join(bring.ids, ", ") + ", in another workspace than the database, which notion-update-page attaches"
 	}
 	reference := newDiagnosticReference()
-	app.Logger().Warn(logged, append(attributes, "diagnosticReference", reference,
-		"causeClass", diagnosticCauseClass(cause), "error", cause.Error())...)
+	app.Logger().Warn(logged, append(append(attributes, "diagnosticReference", reference, "error", cause.Error()),
+		diagnosticCauseAttributes(cause)...)...)
 	return "Leafen couldn't finish it (logged as " + reference + ")"
 }
 

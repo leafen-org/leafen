@@ -2,14 +2,15 @@
 // approved for everyone and those kept out.
 import { useState } from "react";
 
-import { callMethod, list, nextCursor } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list, nextCursor } from "./adminCalls";
 import { AppMark } from "../apps/AppPage";
-import { whyWords } from "../FailedLine";
 import { useLive } from "../liveBus";
 import { ReadEnd } from "../ReadEnd";
 import { useRead } from "../useRead";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
+import InstalledApps from "./InstalledApps";
 
 type Said = {
   id?: string;
@@ -21,11 +22,12 @@ type Said = {
   date_updated?: number;
   last_resolved_by?: { actor_id?: string };
 };
-type Tab = "requests" | "approved" | "restricted";
+type Tab = "requests" | "approved" | "restricted" | "installed";
 const TABS: [Tab, Word, string, Word][] = [
   ["requests", "adminAsked", "app_requests", "adminNoAsked"],
   ["approved", "appsApproved", "approved_apps", "appsNoApproved"],
   ["restricted", "appsRestricted", "restricted_apps", "appsNoRestricted"],
+  ["installed", "orgInstalledApps", "installed_apps", "orgNoInstalled"],
 ];
 
 export default function Apps(props: AdminShared & { onApps: () => void }) {
@@ -39,12 +41,12 @@ export default function Apps(props: AdminShared & { onApps: () => void }) {
       <div className="m-tabs" role="tablist">
         {TABS.map(([id, word]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{t(word)}</button>)}
       </div>
-      <Listed key={tab} {...props} tab={tab} />
+      {tab === "installed" ? <InstalledApps {...props} /> : <Listed key={tab} {...props} tab={tab} />}
     </>
   );
 }
 
-function Listed({ t, language, names, say, tab }: AdminShared & { tab: Tab }) {
+function Listed({ t, language, names, tab }: AdminShared & { tab: Tab }) {
   const [, , field, none] = TABS.find(([id]) => id === tab)!;
   const read = useRead<Said>(`apps-${tab}`, async (cursor) => {
     const answer = await callMethod(`admin.apps.${tab}.list`, cursor ? { cursor } : {});
@@ -55,7 +57,7 @@ function Listed({ t, language, names, say, tab }: AdminShared & { tab: Tab }) {
   });
   const decide = async (one: Said, what: "approve" | "restrict" | "clearResolution") => {
     const answer = await callMethod(`admin.apps.${what}`, one.id ? { request_id: one.id } : { app_id: one.app.id });
-    if (!answer.ok) say(whyWords(t, answer.error));
+    if (!answer.ok) sayWhy(answer.error);
     read.reload();
   };
   const day = (at: number) => new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(at * 1000));
@@ -83,7 +85,7 @@ function Listed({ t, language, names, say, tab }: AdminShared & { tab: Tab }) {
           ))}
         </tbody>
       </table>
-      <ReadEnd t={t} read={read} />
+      <ReadEnd t={t} read={read} words={t("appsFailed")} />
       {read.known && read.items.length === 0 && <p className="m-empty">{t(none)}</p>}
     </div>
   );

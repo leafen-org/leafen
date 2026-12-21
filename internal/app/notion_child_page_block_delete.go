@@ -65,7 +65,7 @@ func deleteNotionChildPageBlock(event *core.RequestEvent, publicPageID string) e
 		if err != nil {
 			return err
 		}
-		response, err = notionChildPageBlockObject(txApp, trashed, parent, hasChildren[current.Page.Id])
+		response, err = notionChildPageBlockObject(txApp, authorization.Identity, trashed, parent, hasChildren[current.Page.Id])
 		return err
 	})
 	if isPermissionDenied(err) {

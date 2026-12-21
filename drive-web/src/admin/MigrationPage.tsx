@@ -2,6 +2,7 @@
 // how far it is and the press that brings it — its ZIPs, sent from this
 // window, or by an administrator's agent —, what was left out and why, the
 // sharing made again by who is who, and the report to keep.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "../dialogs/Dialog";
 import { continueImport, resumeImport, sendArchives, stopImport, useImports } from "../files/imports";
@@ -111,7 +112,7 @@ function Line({ migration, line, notify, changed, showLeft }: {
       : migrationsApi.start(migration, line.line, files).then((started) => void sendArchives(started, files).then(changed)));
   };
   const said = brought?.state === "stopped" && brought.reason ? why(brought.reason.code)
-    : now ? t(now.waiting ? "import.uploadWaits" : "import.uploading", { name: now.archive, sent: formatSize(now.sent), size: formatSize(brought.archives.find((each) => each.name === now.archive)?.size) })
+    : now ? t(now.waiting ? "import.uploadWaits" : "import.uploading", { name: fileNameInLine(now.archive), sent: formatSize(now.sent), size: formatSize(brought.archives.find((each) => each.name === now.archive)?.size) })
     : cut ? t("import.uploadCut")
     : brought && goes(line) && brought.files > 0 ? t("import.progress", { done: counted(brought.filesDone), of: counted(brought.files) }) : "";
   return (

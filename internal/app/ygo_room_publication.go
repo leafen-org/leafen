@@ -6,7 +6,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/reearth/ygo/cluster"
 	ygowebsocket "github.com/reearth/ygo/provider/websocket"
 )
 
@@ -208,26 +207,32 @@ func openRowRoomsOf(app core.App, pageID string) []string {
 // announceRoomStateAfterCommit sets one part of the server's awareness state
 // in a page's open room once the current change is committed, keeping its
 // other parts.
+//
+// Only a room open and loaded at that moment is told, and nothing waits for
+// one (SetOwnState): the announcement runs while the change still holds its
+// page's write order (mutateRoomDocumentContext), which a room's load takes
+// too. Told through the room server's inject, a room closed in between — its
+// last tab reloaded as the tab's last change committed — was opened and
+// loaded again by the announcement itself, under that order: it waited for
+// good, the page's writes after it waited with it, each holding a write turn,
+// and once the turns were all held every write of the server's was refused
+// as busy (2026-12-20, pages reloaded one after another under load). A room
+// closed has no one to tell, and one still opening no peer that read its
+// states yet: its first peer is told the graph's position as it joins
+// (announceGraphCursorOnRoomOpen).
 func announceRoomStateAfterCommit(app core.App, room, key string, value map[string]any) {
 	announce := func() {
 		authorization, ok := app.Store().Get(ygoRoomAuthorizationStoreKey).(*ygoRoomAuthorization)
 		if !ok || authorization.server == nil {
 			return
 		}
-		state, resident := authorization.server.GetAwareness(room)
-		if !resident {
-			return
-		}
-		next := map[string]any{}
-		for name, part := range state.GetLocalState() {
-			next[name] = part
-		}
-		next[key] = value
-		state.SetLocalState(next)
-		// The room fans the server's state out to its peers; a room that
-		// closed meanwhile has no one to tell.
-		_ = authorization.server.Inject(context.Background(), cluster.Inbound{
-			Room: room, Kind: cluster.KindAwareness, Data: state.EncodeUpdate([]uint64{state.ClientID()}),
+		authorization.server.SetOwnState(room, func(state map[string]any) map[string]any {
+			next := map[string]any{}
+			for name, part := range state {
+				next[name] = part
+			}
+			next[key] = value
+			return next
 		})
 	}
 	if transaction := app.TxInfo(); transaction != nil {

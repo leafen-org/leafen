@@ -5,12 +5,17 @@
 // and "내 소개" — and the card a name shows when hovered. "다음으로 보기"
 // shows one's own as a coworker or someone of another organization sees it,
 // until "미리보기 종료".
-import { useContext, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ACCOUNT_PAGE_PATH } from "@leafen/shared-web/commonSignIn";
 import { openOwnPlace } from "@leafen/shared-web/ownPlaces";
 
 import { EmojiFace } from "./EmojiFace";
+import { HidePerson, useHiddenPeople } from "./hidePeople";
 import * as I from "./icons";
+import { usePaneOver } from "./paneRoom";
+import { callMethod } from "./api";
+import { broadcast } from "./liveBus";
+import { profileLink } from "./PersonMenu";
 import { NamePlay } from "./NameRecording";
 import { OwnFields, sectionHas, useOwnFields } from "./OwnFields";
 import { PresenceDot, PresenceMark, presenceWords, statusWords } from "./Presence";
@@ -21,11 +26,12 @@ import { PeopleContext, statusOf, type User } from "./usePeople";
 import type { Words } from "./words";
 import { clockShape } from "./myPrefs";
 import { Catch } from "./Under";
+import { useGuest } from "./guest";
 
 type Shown = { t: Words; language: string; me: string };
 
 /** The time where a person is, as "현지 시간 오후 4:05". */
-function localTime(o: Shown, user: User): string {
+export function localTime(o: { language: string }, user: User): string {
   try {
     return new Intl.DateTimeFormat(o.language, { ...clockShape(), timeZone: user.tz || undefined }).format(new Date());
   } catch {
@@ -36,20 +42,28 @@ function localTime(o: Shown, user: User): string {
 const nameOf = (user: User) => user.profile?.display_name || user.profile?.real_name || user.real_name || user.name || user.id;
 
 // A line of the menu: its words, what it does, and whether it opens a page of its own.
-type Line = [string, () => void, "out"?] | "line";
+// A line's third word: "out" leaves for another page, "danger" is said in red.
+type Line = [string, () => void, ("out" | "danger")?] | "line";
 
 function Menu({ items, onClose }: { items: Line[]; onClose: () => void }) {
+  // Under its button, over it where the window has no room below.
+  const own = useRef<HTMLDivElement>(null);
+  const [up, setUp] = useState(false);
+  useLayoutEffect(() => {
+    const box = own.current?.getBoundingClientRect();
+    if (box && box.bottom > window.innerHeight - 8 && box.top - box.height - 40 > 8) setUp(true);
+  }, []);
   return (
     <>
       <div className="m-menu-catch" role="presentation" onClick={onClose} />
-      <div className="m-menu m-profile-more" role="menu">
+      <div ref={own} className={`m-menu m-profile-more${up ? " m-profile-more-up" : ""}`} role="menu">
         {items.map((item, i) =>
           item === "line" ? (
             <div key={i} className="m-menu-line" role="separator" />
           ) : (
-            <button key={item[0]} type="button" role="menuitem" onClick={() => (onClose(), item[1]())}>
+            <button key={item[0]} type="button" role="menuitem" className={item[2] === "danger" ? "m-danger-item" : undefined} onClick={() => (onClose(), item[1]())}>
               <span>{item[0]}</span>
-              {item[2] && <I.OpenInNew size={16} />}
+              {item[2] === "out" && <I.OpenInNew size={16} />}
             </button>
           ),
         )}
@@ -101,10 +115,16 @@ export function ProfilePane(o: Shown & {
   const [asMenu, setAsMenu] = useState<"" | "button" | "band">("");
   const mine = user.id === o.me && !viewAs;
   const [more, setMore] = useState(false);
+  const theirOrg = useTheirOrganization(user);
+  // Someone being hidden, asked about first (hidePeople.tsx).
+  const [hiding, setHiding] = useState(false);
+  const over = usePaneOver();
+  const hidden = useHiddenPeople().includes(user.id);
   const status = statusOf(user);
   const presence = usePresence(user.id);
   const profile = user.profile ?? {};
   const icon = useContext(PeopleContext).icon;
+  const guest = useGuest();
   // Pronouns and others' email addresses show as the workspace lets them.
   const rules = useNameRules();
   const pronouns = rules.pronouns ? profile.pronouns : "";
@@ -123,15 +143,20 @@ export function ProfilePane(o: Shown & {
       <OwnFields t={t} language={o.language} user={user.id} section={section} mine={mine} onAdd={() => o.onEdit("about")} />
     </section>
   );
-  const link = `${location.origin}${location.pathname.replace(/\/client\/([^/]+).*$/, "/client/$1")}/user/${user.id}`;
+  const link = profileLink(user.id);
   const asMenuOf = (from: "button" | "band") => asMenu === from && <ViewAsMenu t={t} workspace={o.workspace} icon={icon} onPick={setViewAs} onClose={() => setAsMenu("")} />;
   return (
     <aside className="m-thread m-profile" aria-label={t("profile")}>
       <div className="m-thread-head">
-        <span className="m-shortcuts-title">{t("profile")}</span>
-        <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={o.onClose}>
-          <I.Close size={18} />
-        </button>
+        <div>
+          {over && <button type="button" className="m-icon-button" aria-label={t("back")} title={t("back")} onClick={o.onClose}><I.CaretLeft size={18} /></button>}
+          <span className="m-shortcuts-title">{t("profile")}</span>
+        </div>
+        {!over && (
+          <button type="button" className="m-icon-button" aria-label={t("close")} title={t("close")} onClick={o.onClose}>
+            <I.Close size={18} />
+          </button>
+        )}
       </div>
       {viewAs && (
         <div className="m-profile-preview">
@@ -202,6 +227,10 @@ export function ProfilePane(o: Shown & {
                 items={[
                   [t("copyDisplayName", { name: `@${nameOf(user)}` }), () => o.onCopy(`@${nameOf(user)}`, t("copied"))],
                   "line",
+                  // Someone else's, by a member (Slack's: not by guests).
+                  ...(user.id !== o.me && !guest && !user.is_bot && !user.deleted
+                    ? ([[t("shareContact"), () => broadcast({ type: "share_contact", user: user.id, name: nameOf(user), org: user.is_external ? theirOrg : o.workspace })], "line"] as Line[])
+                    : []),
                   ...(mine
                     ? ([
                         [t("viewPreferences"), o.onPreferences],
@@ -215,6 +244,10 @@ export function ProfilePane(o: Shown & {
                   "line",
                   [t("copyMemberID"), () => o.onCopy(user.id, t("copied"))],
                   [t("copyProfileLink"), () => o.onCopy(link, t("linkCopied"))],
+                  // As Slack's last line for someone else; undone in Preferences.
+                  ...(user.id !== o.me && !user.is_bot && !user.deleted && !hidden
+                    ? ([[t("hidePersonNamed", { name: nameOf(user) }), () => setHiding(true), "danger"]] as Line[])
+                    : []),
                 ]}
               />
             )}
@@ -271,6 +304,7 @@ export function ProfilePane(o: Shown & {
         )
       )}
       {viewAs !== "external" && fieldSection("other")}
+      {hiding && <HidePerson t={t} id={user.id} name={nameOf(user)} onClose={() => setHiding(false)} />}
     </aside>
   );
 }
@@ -318,4 +352,24 @@ export function ProfileCard(o: CardProps) {
       </div>
     </div>
   );
+}
+
+/** The name of the organization someone of another is of, as team.info
+ * names it by their team; "" for one's own, or none known. */
+function useTheirOrganization(user: User): string {
+  const [name, setName] = useState("");
+  const team = user.is_external ? user.team_id ?? "" : "";
+  useEffect(() => {
+    setName("");
+    if (!team) return;
+    let shown = true;
+    void callMethod("team.info", { team }).then((answer) => {
+      const found = answer.ok ? (answer.team as { name?: string } | undefined)?.name : "";
+      if (shown) setName(found ?? "");
+    });
+    return () => {
+      shown = false;
+    };
+  }, [team]);
+  return name;
 }

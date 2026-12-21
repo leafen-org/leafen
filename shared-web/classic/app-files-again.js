@@ -1,8 +1,9 @@
 /* global addEventListener, clearTimeout, Date, document, fetch, location, Map, Math, Number, Promise, sessionStorage, Set, setTimeout, String, URL, window */
 
 // A service's screens run this first, before any of their code (its build
-// puts it at the head of the page, shared-web/build/appFiles.mjs): what it
-// does can't wait for that code to come. It keeps the start's own build files
+// puts it in the page itself, shared-web/build/appFiles.mjs): what it does
+// can't wait for that code to come, and nothing of the page is drawn until it
+// has run. It keeps the start's own build files
 // whole by the rule every app on the server keeps (shared-web/src/appFiles.ts,
 // and the documents' first script, web/public/theme-init.js).
 //
@@ -22,17 +23,10 @@
 // than with a load again (2026-12-16: a sheet a proxy answered 502 for left a
 // drive unstyled for the whole visit).
 (() => {
-  // The build files' folder: this script is one of them (<base>assets/). What
-  // the page holds once its app drew is the build's to say where that isn't
-  // something in #root (shared-web/build/appFiles.mjs, `drawn`).
-  let assets = "";
-  let drawing = "#root:not(:empty)";
-  try {
-    assets = new URL(".", document.currentScript.src).pathname;
-    drawing = document.currentScript.dataset.drawn || drawing;
-  } catch {
-    return;
-  }
+  // The build files' folder (<base>assets/), and what the page holds once its
+  // app drew: the build's to say (shared-web/build/appFiles.mjs).
+  const assets = /*__LEAFEN_ASSETS__*/ "/assets/";
+  const drawing = /*__LEAFEN_DRAWN__*/ "#root:not(:empty)";
   // How long the files that failed are waited for before the page loads again all the same.
   const FETCH_AGAIN_MS = 5000;
   // How soon the server is asked again, growing to the most.

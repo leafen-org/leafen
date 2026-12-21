@@ -1,7 +1,7 @@
 // The head's menus of a file read with no sign-in, as the original's: File —
 // downloading it, its details dimmed as they are a signed-in person's, and
-// printing it —; View — a PDF's thumbnails, a page's size by steps, the full
-// screen —; Tools, finding in it where its kind has words; and Help — sending
+// printing it —; View — a PDF's thumbnails, its comments hidden, shown or all
+// of them, a page's size by steps, the full screen —; Tools, finding in it where its kind has words; and Help — sending
 // Leafen a word, reporting the file to the server's administrators, and the keys.
 import { shownKey } from "../files/fileMenu";
 import { t } from "../i18n";
@@ -15,6 +15,8 @@ export type LinkViewing = {
   mayDownload: boolean;
   /** A PDF's pages small beside it: shown or not, and the way to change it. */
   thumbnails: MenuItem | null;
+  /** The comments beside it, read as anyone who may view it reads them: the preview's View › Comments (preview/menus.ts). */
+  comments: MenuItem | null;
   zoom: number;
   download: () => void;
   print: () => void;
@@ -34,6 +36,7 @@ export function linkMenus(now: LinkViewing): [HeadMenu, MenuItem[]][] {
   if (now.tools.print && now.mayDownload) file.push({ label: t("preview.print"), icon: "print", shortcut: shownKey("⌘P"), onSelect: now.print });
   const view: MenuItem[] = [];
   if (now.thumbnails) view.push({ label: t("preview.show"), icon: "eye", items: [now.thumbnails] }, "separator");
+  if (now.comments) view.push(now.comments, "separator");
   if (now.tools.zoom === "steps") {
     view.push({
       label: t("preview.zoom"),

@@ -20,9 +20,10 @@ func (w *web) registerInviteLinks(api *slackapi.API) {
 	api.Handle("users.invites.links", reading(w.invitesLinks))
 }
 
-// invitesExtend gives an invitation to an address its whole time again,
-// waiting or run out: the link it went with goes on working. Where the
-// server doesn't mail, its link comes back to be handed on.
+// invitesExtend gives an invitation to an address its whole time again: the
+// link it went with works that long. One that ran out goes out once more, as
+// its person was told it no longer works. Where the server doesn't mail, its
+// link comes back to be handed on.
 func (w *web) invitesExtend(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, invite, err := w.ownInvite(ctx, call)
 	if err != nil {
@@ -31,11 +32,18 @@ func (w *web) invitesExtend(ctx context.Context, call *slackapi.Call) (slackapi.
 	if invite.Email == "" || invite.AcceptedAt != 0 || invite.RevokedAt != 0 {
 		return nil, slackapi.Refuse("invite_not_found")
 	}
+	if !invite.Waits(w.now()) {
+		return w.inviteAnew(ctx, me, invite)
+	}
 	invite.ExpiresAt = w.now().Add(inviteLife).Unix()
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.KeepInvite(invite) }); err != nil {
 		return nil, err
 	}
 	w.invitesChanged(ctx, me)
+	// The server's link is told its new end too, though its mail went before.
+	if _, err := w.service.inviteLink(ctx, me.data, invite); err != nil {
+		return nil, err
+	}
 	result := map[string]any{"id": invite.ID, "date_expires": invite.ExpiresAt}
 	return result, w.handInvite(ctx, me, invite, result)
 }
@@ -147,6 +155,28 @@ func (w *web) invitesLink(ctx context.Context, call *slackapi.Call) (slackapi.Re
 		return nil, err
 	}
 	return slackapi.Result{"link": path, "date_expires": link.ExpiresAt, "notify": link.Notify, "uses": link.Uses, "most_uses": store.MostLinkUses}, nil
+}
+
+// longInvites has the server's links of the invitations that were given more
+// time than they were made with work that long: links of before were left
+// with their first end. It says whether the messenger was there to ask.
+func (w *web) longInvites(ctx context.Context) bool {
+	data := w.service.Data()
+	w.service.mu.RLock()
+	ready := w.service.inviteAddress != nil
+	w.service.mu.RUnlock()
+	if data == nil || !ready {
+		return false
+	}
+	invites, err := data.LongInvites(ctx, w.now(), inviteLife)
+	if err != nil {
+		return false
+	}
+	for _, invite := range invites {
+		// One whose sender may act no more stays as it is.
+		_, _ = w.service.inviteLink(ctx, data, invite)
+	}
+	return true
 }
 
 // linkCode is the end of an invite link's address that tells it from

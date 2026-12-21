@@ -33,6 +33,24 @@ import (
 //     person before it ends anyone's, as the server's page does, by its
 //     AgentAsks.
 
+// SignInWay is how an account signs in, as a list of people says it in one
+// word.
+type SignInWay string
+
+const (
+	// SignInPassword is by the account's password alone.
+	SignInPassword SignInWay = "password"
+	// SignInTwoFactor is through a second factor too, as Checks.SecondFactor
+	// reads it: a 2-step code or a passkey.
+	SignInTwoFactor SignInWay = "two_factor"
+	// SignInSSO is through a provider's sign-in, a company's SAML or OIDC
+	// connection's or Google's — whatever second factor the provider asked.
+	SignInSSO SignInWay = "sso"
+	// SignInDevice is by its devices alone, each joined by a code or by the
+	// invitation that made the account: nobody chose it a password.
+	SignInDevice SignInWay = "device"
+)
+
 // Client is what a sign-in was made with.
 type Client string
 

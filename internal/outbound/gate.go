@@ -8,9 +8,11 @@ import (
 
 // Gate lets an app's endpoint requests in within its limits, as page
 // plugins' and apps' endpoints both do: requests a minute for each caller
-// (a person, or an address for a public endpoint), and at once for the app,
-// of which one caller holds at most half, so slow requests of one can't
-// shut the others out. A request turned away for now holds a ticket, and
+// (a person, or for a public endpoint where a request comes from — an
+// address, or the browser behind one that hides who is behind it), all of
+// one place's callers together where they have one (AdmitPlaced), and at
+// once for the app, of which one caller holds at most half, so slow
+// requests of one can't shut the others out. A request turned away for now holds a ticket, and
 // waiting requests go in the order they came: the first that may go goes
 // (2026-10-18: requests that looked again every 50 ms were overtaken by new
 // ones until their wait ran out).
@@ -30,6 +32,9 @@ type Gate struct {
 type GateLimits struct {
 	PerMinute  int
 	Concurrent int
+	// PlacePerMinute is the requests a minute all of one place's callers
+	// make together, for callers counted with their place (AdmitPlaced).
+	PlacePerMinute int
 }
 
 type gateWaiter struct {
@@ -76,15 +81,25 @@ func (gate *Gate) Resume(app string) {
 // refusing it — 429 past the minute, 503 while it waits its turn (asking
 // again with the same ticket keeps its place; Leave gives it up).
 func (gate *Gate) Admit(app, caller string, limits GateLimits, now time.Time, ticket *uint64) (func(), int) {
+	return gate.AdmitPlaced(app, caller, "", limits, now, ticket)
+}
+
+// AdmitPlaced is Admit for a caller counted with its place too: where place
+// isn't "", all of that place's callers' requests to the app count together
+// against limits.PlacePerMinute as well — behind an address that hides who
+// is behind it each browser there is a caller of its own, and a visitor who
+// writes a new one for each request must buy no more than the place's
+// count. A request is counted against both or neither.
+func (gate *Gate) AdmitPlaced(app, caller, place string, limits GateLimits, now time.Time, ticket *uint64) (func(), int) {
 	gate.mu.Lock()
 	defer gate.mu.Unlock()
 	key := app + "\x00" + caller
-	current := gate.windows[key]
-	if current == nil || now.Sub(current.started) >= time.Minute {
-		current = &window{started: now}
-		gate.windows[key] = current
+	current, together := gate.windowLocked(key, now), (*window)(nil)
+	if place != "" {
+		// Two zero bytes: no caller's name begins with one.
+		together = gate.windowLocked(app+"\x00\x00"+place, now)
 	}
-	if current.count >= limits.PerMinute {
+	if current.count >= limits.PerMinute || together != nil && together.count >= limits.PlacePerMinute {
 		gate.leaveLocked(app, ticket)
 		return nil, http.StatusTooManyRequests
 	}
@@ -111,6 +126,9 @@ func (gate *Gate) Admit(app, caller string, limits GateLimits, now time.Time, ti
 	}
 	gate.leaveLocked(app, ticket)
 	current.count++
+	if together != nil {
+		together.count++
+	}
 	gate.running[app]++
 	gate.running[key]++
 	if len(gate.windows) > 10000 {
@@ -130,6 +148,16 @@ func (gate *Gate) Admit(app, caller string, limits GateLimits, now time.Time, ti
 		}
 		gate.mu.Unlock()
 	}, 0
+}
+
+// windowLocked is key's minute at now, a new one once the last is over.
+func (gate *Gate) windowLocked(key string, now time.Time) *window {
+	current := gate.windows[key]
+	if current == nil || now.Sub(current.started) >= time.Minute {
+		current = &window{started: now}
+		gate.windows[key] = current
+	}
+	return current
 }
 
 // Leave gives up a request's place among those waiting, if it has one.

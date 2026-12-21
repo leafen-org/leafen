@@ -672,6 +672,8 @@
     "currentPasswordNext": "Dacă ai uitat-o, deconectează-te și resetează-o din pagina de conectare.",
     "code": "Codul este greșit sau a fost deja folosit.",
     "codeNext": "Introdu codul afișat acum de aplicația de autentificare.",
+    "twoStepUnreadable": "Acest server nu poate verifica acum codurile în doi pași: cheia sa de setări lipsește sau nu este cea cu care au fost salvate.",
+    "twoStepUnreadableNext": "Autentifică-te cu un cod de recuperare sau anunță administratorul serverului — comanda leafen lost-settings-key de pe server îți spune ce trebuie să faci.",
     "recoveryCode": "Codul de recuperare este greșit sau a fost deja folosit.",
     "recoveryCodeNext": "Introdu un cod de recuperare pe care nu l-ai folosit.",
     "accountDeactivated": "Acest cont a fost dezactivat de administratorul serverului.",
@@ -972,6 +974,8 @@
     "useAnotherOptionName": "Folosește un alt nume sau alege opțiunea care există deja.",
     "optionsInUseLeftOut": "Această modificare omite opțiuni folosite de pagini.",
     "keepOptionsOrDeleteOneByOne": "Păstrează acele opțiuni sau șterge-le pe rând din meniul fiecărei opțiuni.",
-    "optionsRefusedUntilKeptOrDeleted": "O nouă încercare fără modificări este refuzată din același motiv."
+    "optionsRefusedUntilKeptOrDeleted": "O nouă încercare fără modificări este refuzată din același motiv.",
+    "providerEmailUnverified": "Furnizorul de autentificare nu spune că această adresă de e-mail este verificată.",
+    "providerEmailUnverifiedNext": "Cere administratorului să îi ceară furnizorului să o trimită ca verificată sau să te adauge prin directorul companiei."
   }
 }

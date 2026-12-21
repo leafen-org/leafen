@@ -35,7 +35,7 @@ import (
 // nameUntitledDatabasesBySources gives the untitled full-page databases of
 // several sources among the listed pages their sources' titles, in their
 // database's order.
-func nameUntitledDatabasesBySources(app core.App, pages []*pageResponse) error {
+func nameUntitledDatabasesBySources(app core.App, closer func() searchMentionCloser, pages []*pageResponse) error {
 	byID := map[string]*pageResponse{}
 	ids := []string{}
 	for _, page := range pages {
@@ -44,7 +44,7 @@ func nameUntitledDatabasesBySources(app core.App, pages []*pageResponse) error {
 			ids = append(ids, page.ID)
 		}
 	}
-	titles, err := untitledFullPageDatabaseSourceTitles(app, ids)
+	titles, err := untitledFullPageDatabaseSourceTitles(app, closer, ids)
 	for id, named := range titles {
 		byID[id].SourceTitles = named
 	}
@@ -55,11 +55,17 @@ func nameUntitledDatabasesBySources(app core.App, pages []*pageResponse) error {
 // ids, each untitled full-page database's own sources' titles while it holds
 // two or more, in its database's order, those sent to the trash with their
 // views left out — what names it in the page list and in every list naming
-// it apart from that list (page_name_kind.go).
-func untitledFullPageDatabaseSourceTitles(app core.App, ids []string) (map[string][]databaseSourceTitle, error) {
+// it apart from that list (page_name_kind.go). Each is as the reader's closer
+// reads the source's own name (databaseNameAsRead).
+func untitledFullPageDatabaseSourceTitles(
+	app core.App, closer func() searchMentionCloser, ids []string,
+) (map[string][]databaseSourceTitle, error) {
 	sources, err := untitledFullPageDatabaseSourceNames(app, ids)
 	titles := make(map[string][]databaseSourceTitle, len(sources))
 	for id, names := range sources {
+		for index := range names {
+			names[index].Title = databaseNameAsRead(closer, names[index].Title, names[index].Spans)
+		}
 		titles[id] = databaseSourceTitlesOf(names)
 	}
 	return titles, err
@@ -140,12 +146,14 @@ func untitledFullPageDatabaseSourceNames(app core.App, ids []string) (map[string
 
 // namePagesBySources gives the untitled full-page databases of several
 // sources among n listed pages, each read by its id, their sources' titles.
-func namePagesBySources(app core.App, n int, idOf func(int) string, name func(int, []databaseSourceTitle)) error {
+func namePagesBySources(
+	app core.App, closer func() searchMentionCloser, n int, idOf func(int) string, name func(int, []databaseSourceTitle),
+) error {
 	ids := make([]string, n)
 	for index := range ids {
 		ids[index] = idOf(index)
 	}
-	titles, err := untitledFullPageDatabaseSourceTitles(app, ids)
+	titles, err := untitledFullPageDatabaseSourceTitles(app, closer, ids)
 	for index, id := range ids {
 		if named, found := titles[id]; found {
 			name(index, named)
@@ -167,7 +175,7 @@ func untitledDatabaseSourcesNameIn(language string, titles []databaseSourceTitle
 	}
 	shown := make([]string, len(titles))
 	for index, title := range titles {
-		shown[index] = strings.TrimSpace(title.Title)
+		shown[index] = strings.TrimSpace(closedMentionsInTitle(title.Title, language))
 		switch {
 		case title.Linked:
 			if shown[index] == "" {

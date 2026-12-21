@@ -72,7 +72,7 @@ func (environment *databaseFormulaEnvironment) eachItem(
 	case "sort":
 		return environment.sortedList(items, results), nil
 	}
-	return results, databaseFormulaBudget(results)
+	return results, environment.budget(results)
 }
 
 // sortedList orders a list's items by their keys — the value its expression

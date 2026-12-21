@@ -3,6 +3,7 @@ import { lazyScreen } from "@/lib/lazyScreen";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { appWindowHere } from "@/lib/desktopLanding";
 import { servicesInAppWindow } from "@/lib/packagedOrigins";
+import { underTabs } from "@/lib/windowTab";
 import { chooserAt, pagesAddressAtRoot } from "@/lib/pagesEntrance";
 import { askBeforeLeavingScreens } from "@/lib/screenLeaveAsks";
 import { replaceRoute, routeInfoFromPath, usePathname } from "@/lib/router";
@@ -31,7 +32,9 @@ import { loadAuthenticatedProduct } from "./authenticatedModules";
 import { useSessionProfileSync } from "./useSessionProfileSync";
 import { useAccountOutbox } from "./useAccountOutbox";
 import type { WindowScreen } from "@/components/serviceChooser/ServiceWindow";
+import { useTabRests } from "./useTabRests";
 import { isAccountPageAddress, isServicePlace, isSignOutAddress } from "./commonSignIn";
+import { sayWhoseSignIn } from "../../../../shared-web/src/signedInByLink";
 
 const AuthenticatedProduct = lazyScreen(loadAuthenticatedProduct, { entry: true });
 /** Fetches the product's code ahead, so a screen handing over to it draws it in the same pass (lib/firstAdministratorStart.ts). */
@@ -89,6 +92,12 @@ function accountOutbox(now: () => Session) {
   }));
 }
 
+/** Past the account's first steps, says whose account a device link signed this browser in to (shared-web signedInByLink.ts). */
+function WhoseSignIn() {
+  useEffect(() => sayWhoseSignIn(), []);
+  return null;
+}
+
 /** One account owns the outbox even while restored data requires account setup. */
 export function AuthenticatedSession({ session, onSession }: {
   session: Session;
@@ -102,6 +111,7 @@ export function AuthenticatedSession({ session, onSession }: {
   // drawing of it shows, not as it is made (lib/nativeGraphPagesWaiting.ts).
   // Before any part's own first reads.
   useLayoutEffect(() => outbox.tellPagesNotYetMade(), [outbox]);
+  useTabRests(session, outbox);
   // A page's text kept here goes behind the changes it keeps (lib/pageTextBehindKeptChanges.ts).
   useLayoutEffect(() => tellKeptChanges(outbox), [outbox]);
   // Every change to a page's content this account makes waits in it (lib/contentGraphSend).
@@ -123,6 +133,7 @@ export function AuthenticatedSession({ session, onSession }: {
   // does, each at its address, its title bar naming the one shown.
   const [inApp] = useState(appWindowHere);
   const [servicesHere] = useState(servicesInAppWindow);
+  const [tabsHere] = useState(underTabs);
   // The bare root is the service chooser; a root naming a place of
   // the pages goes to their entrance first (a link the server made, an
   // invitation just taken, another account's workspace to open).
@@ -131,7 +142,9 @@ export function AuthenticatedSession({ session, onSession }: {
   useLayoutEffect(() => { if (toPages) replaceRoute(toPages); }, [toPages]);
   // A service beside the pages isn't drawn by the app's window's own page: the window goes to it, this page at its start screen (ServiceWindow.tsx).
   const chooser = !toPages && (chooserAt({ pathname, search: window.location.search, hash: window.location.hash })
-    || (servicesHere && isServicePlace(pathname)));
+    || (servicesHere && isServicePlace(pathname))
+    // Under the row of tabs this page is the start screen's: one of the pages opens in a tab (ServiceWindow.tsx).
+    || (tabsHere && screenAt(`${pathname}${window.location.search}`) === "pages"));
   // A settings address naming a server section — the former server console's,
   // the server's notices', a guide's — opens the server management page.
   const toServerAdmin = legacyServerAdminAddress(pathname, window.location.search);
@@ -162,6 +175,7 @@ export function AuthenticatedSession({ session, onSession }: {
         {lockSettled ? <SignOutPage key={unlocks} session={session} onSession={onSession} outbox={outbox} /> : <ProductLoadingScreen source="workspace" />}
       </> : <AuthenticatedAccountGates session={session} onSession={onSession}>
         {lock}
+        {lockSettled ? <WhoseSignIn /> : null}
         {/* Behind a lock still closed the product isn't drawn: it can't read its
             copies yet and said "워크스페이스 없음" there; unlocked or
             skipped, it opens as the lock leaves it. */}
@@ -176,7 +190,7 @@ export function AuthenticatedSession({ session, onSession }: {
     <ServerRestoredDialog mutationOutbox={outbox} session={session} held={!lockSettled || lockAskedAgain} />
     {servicesHere && lockSettled ? <Suspense fallback={null}>
       <ServiceWindow session={session} outbox={outbox}
-        screen={chooser ? "chooser" : screenAt(`${pathname}${window.location.search}${window.location.hash}`)} />
+        screen={chooser && !tabsHere ? "chooser" : screenAt(`${pathname}${window.location.search}${window.location.hash}`)} />
     </Suspense> : null}
     {/* The app's links, taken here while signed in (another server's sign-in and the first start take their own). */}
     {isPackagedClient() ? <Suspense fallback={null}>

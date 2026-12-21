@@ -1,4 +1,5 @@
 "use client";
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { pagesByIdOf } from "@/lib/pageIndex";
 
 import type { ProductStatusSink } from "@/lib/productStatus";
@@ -54,7 +55,7 @@ function pageTitle(page: Page) {
 /** A database's line, named as its database is everywhere (its own name,
  * else its sources' — "A 및 B"); a source kept in its database by its own. */
 function databaseLineTitle(item: DeletedDatabase) {
-  return item.inPlace ? item.title || untitledPageDisplayTitle("database") : deletedDatabaseName(item.title, item.sourceTitles);
+  return item.inPlace ? titleWithClosedMentions(item.title) || untitledPageDisplayTitle("database") : deletedDatabaseName(item.title, item.sourceTitles);
 }
 
 /** The sidebar's "더 보기" the trash opens from, when the sidebar shows it
@@ -171,7 +172,7 @@ export function TrashView({
   const databasePlace = useCallback((item: DeletedDatabase) => {
     const holder = pagesById[item.pageId];
     if (!holder && item.holderRow) {
-      return placeUnder(knownPathAboveId(item.pageId) ?? "", pagesById, item.holderTitle || untitledPageDisplayTitle("page"));
+      return placeUnder(knownPathAboveId(item.pageId) ?? "", pagesById, titleWithClosedMentions(item.holderTitle ?? "") || untitledPageDisplayTitle("page"));
     }
     if (!holder) return undefined;
     if (item.inPlace) {

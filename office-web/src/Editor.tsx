@@ -14,16 +14,17 @@ import { engineCanDraw, openInEngine, type EngineControl, type Kept, type Kind, 
 import { t, type MessageKey } from "./i18n";
 import { readSeenOnceMade } from "./seen";
 import { askForAccess, host, LockedElsewhere, NewerVersion, NotOpened, onPhone, openedCopy, whyNotEdited, type Content, type DriveFacts } from "./wopi";
-import { download } from "./download";
-import { AskKeeping, Introduction, Released, UnsavedAtIdle, useIntroduction, type Keeping } from "./EditorDialogs";
+import { download, renamedAfter } from "./download";
+import { AskKeeping, Introduction, Released, StageSaid, UnsavedAtIdle, useIntroduction, type Keeping } from "./EditorDialogs";
 import { copyName } from "./copyName";
 import { useDefaultTemplate } from "./DefaultTemplate";
 import { EditorHead } from "./EditorHead";
 import { useFileFate } from "./fileFate";
-import { holdKeys } from "./holdKeys";
+import { useKeptKeys } from "./useKeptKeys";
 import { editorAddress, engineOf, homeOf, type HomeKind } from "./kinds";
 import { useMenus } from "./menus/useMenus";
 import { useReadingMenus } from "./menus/reading";
+import { useDeckModes } from "./deckModes";
 import { useReadingPrint } from "./readingPrint";
 import { useFilePage } from "./useFilePage";
 import { CitationsPanel } from "./CitationsPanel";
@@ -31,7 +32,8 @@ import { CommentsPanel } from "./CommentsPanel";
 import { DrivePane, type DrivePaneKind } from "./DrivePane";
 import { AlternatingPanel } from "./AlternatingPanel";
 import type { Leaving } from "./AccountMenu";
-import { keepSaves, watchHands, watchSaveKeys, type SaveState } from "./saves";
+import { keepSaves, watchHands, watchSaveKeys } from "./saves";
+import { useSaveState } from "./saveFailure";
 import { keepEntered } from "./enteredCells";
 import { Band } from "./Band";
 import { keepPages, pagesIfWanted } from "./pages";
@@ -51,7 +53,7 @@ import { askForSignatures } from "./signing";
 import { VersionHistory, type Reading } from "./VersionHistory";
 import { Said, saidOf } from "./refusals";
 import { useComing } from "./coming";
-import { begunOpening, firstLook, readyToLook, shownFirst, type Looked } from "./firstLook";
+import { begunOpening, firstLook, looksAt, readyToLook, shownFirst, type Looked } from "./firstLook";
 
 type Phase =
   | { kind: "loading" }
@@ -79,7 +81,7 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [name, setName] = useState("");
   const [kind, setKind] = useState<Kind | null>(null);
-  const [state, setState] = useState<SaveState>("saved");
+  const { state, failing, told } = useSaveState();
   // What is saved is on this device, the drive not reached (offline.ts).
   const [away, setAway] = useState(false);
   const [banner, setBanner] = useState<MessageKey | null>(null);
@@ -121,12 +123,12 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
   const [asking, setAsking] = useState<{ lost: LostCell[]; answer: (how: Keeping) => void } | null>(null);
   // While the engine opens the file nothing is written in it: it is covered,
   // then seen, and touched only once the engine has saved it untouched (engine.ts).
-  const [opening, setOpening] = useState<"covered" | "seen" | null>("covered");
+  const [opening, setOpening] = useState<"covered" | "under" | "seen" | null>("covered");
   const coming = useComing();
   const [looked, setLooked] = useState<Looked>(null);
   const untouchable = phase.kind === "editing" && opening !== null;
   const { holding, lightShown } = shownFirst(looked, phase.kind, untouchable, opening);
-  useEffect(() => (holding ? holdKeys(coming.held) : undefined), [holding, coming.held]);
+  const keys = useKeptKeys(stage, holding, coming.held, session.user.id, opened);
   // The screen's language as a file opens: a language read later (the account's, as the tab comes
   // back) redraws the screen's own words at once, and the open file takes it at its next opening —
   // it isn't closed and opened again, which would lose its undo and what is on its way to be saved.
@@ -146,39 +148,40 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       const [base, known, openIt] = await begunOpening(opened, false);
       if (!base) return live && setPhase({ kind: "message", key: "editor.noEngine" });
       if (!live) return;
+      const of = (name: string) => {
+        setName(name);
+        document.title = `${name} — ${t("app.name")}`;
+        setFacts(known);
+        const engineKind = engineOf(known.mimeType, name);
+        setKind(engineKind);
+        return engineKind;
+      };
       // One to be seen and not taken is never handed to the page: its pages are the server's pictures (seen.ts).
       if (known.capabilities?.canDownload === false) {
-        const named = known.name ?? "";
-        setName(named);
-        document.title = `${named} — ${t("app.name")}`;
-        setFacts(known);
-        setKind(engineOf(known.mimeType, named));
+        of(known.name ?? "");
         setPhase({ kind: "reading" });
         if (reading.current) await readSeenOnceMade(opened, reading.current, sheets.current, () => live, (waits) => setBanner(waits ? "refused.previewPending" : null));
         return;
       }
       // What draws the file to read first comes while the file is opened, and the engine, compiled, where the person may edit it.
-      readyToLook(base, engineOf(known.mimeType, known.name ?? ""), known.capabilities?.canEdit !== false && !onPhone(), coming.engine);
+      const mayEdit = known.capabilities?.canEdit !== false && !onPhone();
+      readyToLook(base, engineOf(known.mimeType, known.name ?? ""), mayEdit, coming.engine);
+      const lookAt = looksAt((kind, named, bytes, editor) => (setLooked(editor ? "edit" : "read"),
+        firstLook(base, kind, bytes, named, language, () => reading.current, () => sheets.current, editor, () => keys.current)),
+      { user: mayEdit ? session.user.id : "", fileId: opened, kind: () => (live ? of(known.name ?? "") : null), name: known.name ?? "" });
       const { opened: editing, file, here } = await openIt();
       // The file's bytes come while its information is asked (what the drive keeps of it was read as the opening began, known): it is read whether it is edited here or only seen.
       const content = file.content();
       void content.catch(() => undefined);
       const info = await file.info();
       if (!live) return;
-      setName(info.BaseFileName);
-      document.title = `${info.BaseFileName} — ${t("app.name")}`;
-      setFacts(known);
-      const engineKind = engineOf(known.mimeType, info.BaseFileName);
+      const engineKind = of(info.BaseFileName);
       if (!engineKind) return setPhase({ kind: "message", key: "editor.unsupported" });
-      setKind(engineKind);
       setReadingAs({ kind: engineKind, base });
       // The engine reads the format from the name: one without its ending is given it.
       const engineName = info.BaseFileName.toLowerCase().endsWith(`.${engineKind}`) ? info.BaseFileName : `${info.BaseFileName}.${engineKind}`;
       // Drawn to read the moment it comes, whether it is read or edited here: what an editor waits for comes meanwhile.
-      const editor = editing.canWrite && info.UserCanWrite && !onPhone();
-      const look = firstLook(base, engineKind, async () => (await content).bytes, engineName, language, () => reading.current, () => sheets.current, editor);
-      setLooked(editor ? "edit" : "read");
-      void look.draw().catch(() => undefined);
+      const look = lookAt(engineKind, engineName, async () => (await content).bytes, editing.canWrite && info.UserCanWrite && !onPhone());
       const read = async (why: MessageKey | null) => {
         latest.current = await content;
         if (!live) return;
@@ -217,7 +220,7 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       // The file edited here: the opened one, the copy it goes on with, or what one made on this device became.
       let fileNow = opened;
       const reach = reachFile({
-        fileId: () => fileNow, held, lock, here, away: (now) => live && setAway(now),
+        user: session.user.id, fileId: () => fileNow, held, lock, here, away: (now) => live && setAway(now),
         again: () => (saves.changed(), void saves.settle()),
         changed: () => void reopen("newer", null),
         became: (id, version) => {
@@ -235,8 +238,7 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       setPhase({ kind: "editing" });
       const again = openedAgain(opened);
       if (again) setBanner(again);
-      // Its name: the opened file's, or the copy's.
-      let current = info.BaseFileName;
+      let current = info.BaseFileName; // The opened file's name, or the copy's.
       // What the engine doesn't write back, kept (engine.ts): until the engine has started, as it hands over.
       let keep = async (handed: Uint8Array): Promise<Kept> => ({ bytes: handed, lost: [], judged: false });
       // The cells asked about whose save went through: asked about again only
@@ -255,7 +257,7 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       let composing = false;
       const mayByItself = () => !typingCell && !(composing && engineKind === "xlsx") && !printing.trying();
       const entered = engineKind === "xlsx" ? keepEntered(session.user.id, () => fileNow, latest, printing.trying) : undefined;
-      const saves = keepSaves((byItself) => askEngine(byItself), (now) => live && setState(now), mayByItself, entered);
+      const saves = keepSaves((byItself) => askEngine(byItself), (now, why) => live && told(now, why), mayByItself, entered, latest.current.changed && !here);
       // A change the engine says nothing of — a comment's words written in its card, say — is found by asking it,
       // a moment after a hand was last on the page, whether its file has changed since it was saved.
       let askChanged: () => Promise<boolean> = async () => false;
@@ -304,7 +306,7 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       // outside it, or someone else editing it now: it is opened again as it
       // is, what was changed here and isn't in it kept apart.
       const reopen = async (why: "newer" | "taken", changed: Uint8Array | null) => {
-        const copy = changed && (await keepApart(held.file(), changed, current, known.mimeType));
+        const copy = changed && (await keepApart(held.file(), changed, current, known.mimeType, session.user.id));
         if (copy) await Promise.all([reach.copied(), entered?.letGo()]);
         await letGo();
         if (copy && reach.apart()) return openApart(homeOf(known.mimeType) ?? "document", copy);
@@ -325,11 +327,12 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
         // another name — isn't saved over the page's file.
         if (handedKind === engineKind && !saved.export && handed.toLowerCase() !== engineName.toLowerCase()) return setBanner("editor.openElsewhere");
         // An export, or a copy in another format, is the person's to keep: it downloads.
-        if (handedKind !== engineKind || saved.export) return download(new Uint8Array(saved.bytes), handed.split(/[\\/]/u).pop() || engineName);
+        if (handedKind !== engineKind || saved.export) return download(new Uint8Array(saved.bytes), renamedAfter(current, handed.split(/[\\/]/u).pop() || engineName));
         const bytes = new Uint8Array(saved.bytes);
         // One save at a time, in the order the engine handed them over.
-        void saves.handed(async (byItself) => {
+        void saves.handed(async (byItself, here) => {
           const kept = await keep(bytes);
+          if (here) return reach.keep(kept.bytes, { from: latest.current, byItself });
           let how: Keeping = "original";
           const fresh = kept.lost.filter((cell) => !answered.has(named(cell)));
           if (fresh.length || (!kept.judged && !unjudged)) {
@@ -379,14 +382,14 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
               else saves.free();
             },
             another: () => setBanner("editor.newElsewhere"),
-            opened: () => live && (look.away(), setOpening("seen")),
+            opened: () => live && look.takeOver(() => live, setOpening),
             engine: (come, there) => live && coming.engine(come, there),
             fonts: (come, there) => live && coming.fonts(come, there),
             fontsMissing: () => live && setBanner("editor.fontsMissing"),
             fontsLate: () => live && setBanner("editor.fontsLate"),
             fontsCame: () => live && setBanner((said) => (said === "editor.fontsLate" ? null : said)),
           });
-        if (live) (setOpening(null), coming.editable(), look.keepPlace(engine.control));
+        if ((await look.over(), live)) (await look.handOver(engine.control, canvas.current), setOpening(null), coming.editable());
         keep = engine.keep;
         askEngine = async (byItself = false) => {
           await printing.takeBack();
@@ -416,7 +419,7 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
           setCropped(false);
           showWhole(inWindow ? null : stage.current, () => (canvas.current?.focus({ preventScroll: true }), engine.control.execute(from === "start" ? "show.fromStart" : "show.fromCurrent").catch(() => undefined)));
         };
-        askToSign.current = () => askForSignatures(fileNow, saves.settle, engine.pdf);
+        askToSign.current = () => askForSignatures(fileNow, saves.finish, engine.pdf);
         pictures = keepPictures(() => fileNow, async () => engine.picture(latest.current?.bytes ?? bytes), keepPages(() => fileNow, () => engine.pages(latest.current?.bytes ?? bytes)));
         if (!known.hasThumbnail) pictures.saved();
         // Opened by one who may edit it, a file its readers may only see has its pages made at once where the drive
@@ -432,22 +435,21 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
           stopSaves = () => (stopBefore(), stopLists());
         }
         saveAgain.current = () => void saves.settle();
-        leaving.current = { settle: saves.settle, letGo };
-        // A version restored is the file's newest again under the lock —
-        // what is unsaved saved first, as its own version, or nothing is
-        // restored — and the editor opens the file again.
+        leaving.current = { settle: saves.settle, finish: saves.finish, letGo };
+        if (latest.current?.changed && !here) saves.changed(); // What a page of it left here, not in the drive yet (leftSaves.ts).
+        // A version restored is the file's newest again under the lock — what is unsaved saved first, as its own
+        // version, or nothing is restored — and the editor opens the file again.
         restore.current = async (version: string) => {
           const of = fileNow;
-          if (!(await saves.settle())) throw new Said(t("versions.unsaved"));
+          if (!(await saves.finish())) throw new Said(t("versions.unsaved"));
           // The save went in a copy: the copy is what is edited now, and the file was left as it was.
           if (fileNow !== of) throw new Said(t("versions.nowCopy"));
           await held.under((at) => at.restoreVersion(lock, version));
           await letGo();
           openAgain(fileNow, "restored");
         };
-        // Left untouched, the editor saves what is unsaved and lets the file
-        // go — only once it is saved: a save that fails keeps the file held
-        // and the changes in the editor, and says so.
+        // Left untouched, the editor saves what is unsaved and lets the file go — only once it is saved: a save that
+        // fails keeps the file held and the changes in the editor, and says so.
         const idle = async () => {
           if (saves.now() !== "saved") {
             await held.retake();
@@ -495,10 +497,10 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       letEdit();
       release();
     };
-  }, [opened, session.user.id, session.user.name, printing]);
+  }, [opened, session.user.id, session.user.name, printing, told]);
   const held = useCallback(() => (latest.current?.changed ? null : latest.current), []);
   const toLeave = useCallback(() => leaving.current, []);
-  const settle = useCallback(() => leaving.current?.settle() ?? Promise.resolve(true), []);
+  const settle = useCallback(() => leaving.current?.finish() ?? Promise.resolve(true), []);
   const letGo = useCallback(() => leaving.current?.letGo() ?? Promise.resolve(), []);
   const named = useCallback((next: string) => {
     setName(next);
@@ -519,12 +521,14 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
     onCitations: useCallback(() => (setCommenting(false), setPane(null), setCiting(true)), []),
     onAlternating: useCallback(() => (setCommenting(false), setPane(null), setAlternating(true)), []),
   });
-  const readingPrint = useReadingPrint({ kind, fileId, name, language, bytes: useCallback(() => latest.current?.bytes ?? null, []) });
-  const reads = useReadingMenus({ kind, page, reading: phase.kind === "reading", taken: facts?.capabilities?.canDownload !== false, editor: Boolean(facts?.capabilities?.canEdit),
-    prints: readingPrint, base: readingAs?.base ?? null });
-  const menus = useMenus({ control: released ? null : control, kind, page, stem: kind ? name.replace(new RegExp(`\\.${kind}$`, "iu"), "") : name, download,
-    pdf: printing.pdf, made: printing.made, hold: printing.hold, ran: useCallback(() => ran.current(), []), waiting: looked === "edit" && phase.kind !== "reading" && phase.kind !== "message" });
-  const inDrive = `/drive/file/d/${encodeURIComponent(fileId)}/view`;
+  const bytes = useCallback(() => latest.current?.bytes ?? null, []);
+  const modes = useDeckModes({ on: kind === "pptx" && phase.kind === "editing" && !released && control !== null, control, settle, bytes, base: readingAs?.base ?? null, name, language,
+    reading, sheets, canvas, page });
+  const readingPrint = useReadingPrint({ kind, fileId, name, language, bytes });
+  const reads = useReadingMenus({ kind, page: modes.page, reading: phase.kind === "reading" || modes.shown, taken: facts?.capabilities?.canDownload !== false,
+    editor: Boolean(facts?.capabilities?.canEdit), prints: readingPrint, base: readingAs?.base ?? null, mode: modes.shown ? modes.mode : "editing" });
+  const menus = useMenus({ control: released || modes.shown ? null : control, kind, page: modes.page, stem: name, download,
+    pdf: printing.pdf, made: printing.made, hold: printing.hold, bytes, ran: useCallback(() => ran.current(), []), waiting: looked === "edit" && phase.kind !== "reading" && phase.kind !== "message" && !modes.shown });
   const marks: Record<Kind, string> = { docx: "W", xlsx: "X", pptx: "P" }, homes: Record<Kind, HomeKind> = { docx: "document", xlsx: "spreadsheets", pptx: "presentation" };
   return (
     <div className="office">
@@ -535,16 +539,16 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
         format={kind ? { mark: marks[kind], kindClass: `kind-${kind}`, ext: kind, home: homes[kind] } : null}
         facts={facts}
         state={phase.kind === "editing" ? (away && state === "saved" ? "away" : state) : phase.kind === "reading" ? "saved" : null}
-        session={session}
+        failing={failing} session={session}
         leaving={toLeave}
         menus={cropped && (menus.bar ?? reads.bar)}
         naming={naming}
         onNaming={setNaming}
         onNamed={named}
         onDetails={page.details}
-        onComments={() => (setPane(null), setCommenting(!commenting))}
-        onPresent={kind !== "pptx" ? undefined : phase.kind === "editing" ? (at, inWindow) => present.current(at, inWindow) : phase.kind === "reading" ? reads.present : undefined}
-        presenter={phase.kind === "editing"}
+        onComments={modes.mode === "viewing" ? undefined : () => (setPane(null), setCommenting(!commenting))}
+        onPresent={kind !== "pptx" ? undefined : phase.kind === "editing" && !modes.shown ? (at, inWindow) => present.current(at, inWindow) : phase.kind === "reading" || modes.shown ? reads.present : undefined}
+        presenter={phase.kind === "editing" && !modes.shown}
         onVersions={() => setVersions(true)}
         onShared={shared}
         coming={coming.mark}
@@ -557,32 +561,27 @@ export function Editor({ fileId: opened, session, language }: { fileId: string; 
       )}
       <div>
       {cropped && (menus.tools ?? reads.tools)}
-      <Band fileId={fileId} free={free} banner={banner} holder={holder} keptApart={keptApart} onHere={() => takeHere.current()} onClose={() => setBanner(null)} />
+      <Band fileId={fileId} failing={released ? null : failing} free={free} banner={banner} holder={holder} keptApart={keptApart} onHere={() => takeHere.current()} onClose={() => setBanner(null)} />
       </div>
       {unsavedAtIdle && <UnsavedAtIdle onKeep={() => setUnsavedAtIdle(false)} onSave={() => (setUnsavedAtIdle(false), saveAgain.current())} />}
       {released && <Released />}
       {out && <SignedOut email={session.user.email} onDownload={unsent ? () => download(unsent.bytes, unsent.name) : undefined} />}
       {asking && <AskKeeping lost={asking.lost} answer={asking.answer} />}
       {intro && phase.kind === "editing" && <Introduction onClose={() => setIntro(false)} />}
-      {over}
+      {over}{modes.toast}
       {menus.over}
       {readingPrint.over}
       <div className={`office-body${commenting || pane || ((citing || alternating || menus.panel) && control && !released) || template.panel || reads.panel ? " with-comments" : ""}`}>
       <div className="office-stage" ref={stage}>
-        {phase.kind === "message" && (
-          <div className="office-message">
-            <p>{t(phase.key, phase.values)}</p>
-            {phase.key !== "home.off" && <a className="pill" href={inDrive}>{t("editor.openInDrive")}</a>}
-          </div>
-        )}
-        {phase.kind === "loading" && !looked && <div className="office-message">{t("app.loading")}</div>}
+        <StageSaid fileId={fileId} said={phase.kind === "message" ? phase : null} loading={phase.kind === "loading" && !looked} />
         {untouchable && (
           <div className={`office-opening ${opening}${lightShown ? " looked" : ""}`}>
             {opening === "covered" && !lightShown && <div className="office-message">{t("app.loading")}</div>}
           </div>
         )}
-        <canvas ref={canvas} hidden={phase.kind !== "editing"} className={`${cropped ? `crop${menus.bar ? " menus" : ""} ${kind}` : ""}${lightShown ? " behind" : ""}`} />
-        <main className="light" ref={reading} hidden={!lightShown} />
+        <canvas ref={canvas} hidden={phase.kind !== "editing"}
+          className={`${cropped ? `crop${menus.bar || modes.shown ? " menus" : ""} ${kind}` : ""}${modes.shown ? " behind" : !lightShown ? "" : opening === "under" ? " under" : " behind"}`} />
+        <main className="light" ref={reading} hidden={!lightShown && !modes.shown} />
         <nav className="sheets" ref={sheets} hidden />
       </div>
       {commenting ? <CommentsPanel fileId={fileId} mayComment={facts?.capabilities?.canComment !== false} onClose={() => setCommenting(false)} />

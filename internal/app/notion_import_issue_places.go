@@ -194,7 +194,7 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 // and how many there are, as Leafen's finish screen and 완료됨 row name them:
 // each page as the app names one with no title, by its kind, and what was on
 // it by its subject, or none when it had no name (notionImportIssueSubject).
-func notionImportNotWholeWithPages(app core.App, jobID, migrationID string, tally []notionImportNotWhole) error {
+func notionImportNotWholeWithPages(app core.App, readerID, jobID, migrationID string, tally []notionImportNotWhole) error {
 	if len(tally) == 0 {
 		return nil
 	}
@@ -209,7 +209,14 @@ func notionImportNotWholeWithPages(app core.App, jobID, migrationID string, tall
 			pageIDs = append(pageIDs, place.PageID)
 		}
 	}
-	kinds, err := loadPageNameKinds(app, pageIDs)
+	names := newListedNames()
+	for _, found := range places {
+		for index := range found.Items {
+			names.page(found.Items[index].PageID, &found.Items[index].PageTitle)
+		}
+	}
+	names.asRead(app, readerID)
+	kinds, err := loadPageNameKinds(app, readerCloser(app, readerID), pageIDs)
 	if err != nil {
 		return err
 	}

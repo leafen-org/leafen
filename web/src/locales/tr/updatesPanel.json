@@ -171,6 +171,8 @@
     "acknowledge": "Onayla",
     "deadlineAcknowledged": "Kabul edildi",
     "acknowledgeFailed": "Onaylanamadı. Tekrar deneyin.",
+    "appCallsLost_one": "{{count}} çağrı hiç çalışmadı",
+    "appCallsLost_other": "{{count}} çağrı hiç çalışmadı",
     "addressFixes": "Oturumunuz açık kalır. Yeni adrese güncelleyin: {{list}}",
     "quickAddressCut": "Kesilenler: eski adreste oturum açmış cihazlar ve telefonlar, o adresle gönderilen davetler ve sayfa bağlantıları ve dış ajanlar. Kişilere yeni adresi gönderin; parolası olmayanlara Sunucu → Kullanıcılar bölümünden bir cihaz kodu verin. Ajanlar yeniden bağlanır. Sunucu → Dışarıdan erişim bölümünde seçilen sabit adres, yeniden başlatmalarda aynı kalır.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "<page>{{title}}</page> ile oturum açma, sağlayıcıya sunucunun yeni yönlendirme URI'sinin eklenmesini gerektiriyor; o zamana kadar oturum açmalar eski adres üzerinden yapılır",
       "appRevoked": "<page>{{title}}</page> uygulaması kataloğu tarafından geri çekildi ve durduruldu",
       "appStopped": "<page>{{title}}</page> bütçesini aşmaya devam etti ve durduruldu",
+      "appCallsLost": "<page>{{title}}</page> bir hafta boyunca durduruldu, bu yüzden aldığı webhook çağrıları hiç çalışmadı ve temizlendi",
       "appNotice": "<page>{{title}}</page> size bir bildirim gönderdi",
       "system": "<page>{{title}}</page>",
       "appRequest": "Birisi <page>{{title}}</page> uygulamasını talep etti",

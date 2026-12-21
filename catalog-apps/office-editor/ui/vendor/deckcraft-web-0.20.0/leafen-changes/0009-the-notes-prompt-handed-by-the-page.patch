@@ -1,0 +1,74 @@
+diff --git a/crates/ui-egui/src/control.rs b/crates/ui-egui/src/control.rs
+index d04665e..926333b 100644
+--- a/crates/ui-egui/src/control.rs
++++ b/crates/ui-egui/src/control.rs
+@@ -284,6 +284,9 @@ pub fn handle(app: &mut SlideApp, ctx: &egui::Context, req: &ControlRequest) ->
+             if let Some(on) = p.get("fontNotice").and_then(Value::as_bool) {
+                 crate::toast::set_font_notice(on);
+             }
++            if let Some(prompt) = p.get("notesPrompt") {
++                crate::status::set_notes_prompt(prompt.as_str());
++            }
+             if let Some(ft) = s("formatTab") {
+                 app.ui.format_tab = ft.to_string();
+             }
+diff --git a/crates/ui-egui/src/status.rs b/crates/ui-egui/src/status.rs
+index 2b25e65..8be2755 100644
+--- a/crates/ui-egui/src/status.rs
++++ b/crates/ui-egui/src/status.rs
+@@ -215,7 +215,7 @@ pub fn notes_pane(app: &mut SlideApp, ui: &mut Ui) {
+                 .auto_shrink([false, false])
+                 .show(ui, |ui| {
+                     crate::notes::editor(ui, &mut draft, &look, |e| {
+-                        e.id(id).hint_text("Click to add notes").frame(egui::Frame::NONE).desired_width(f32::INFINITY).desired_rows(2)
++                        e.id(id).hint_text(notes_prompt()).frame(egui::Frame::NONE).desired_width(f32::INFINITY).desired_rows(2)
+                     })
+                 })
+                 .inner;
+@@ -308,6 +308,22 @@ pub fn notes_pane(app: &mut SlideApp, ui: &mut Ui) {
+         });
+ }
+ 
++thread_local! {
++    /// What the empty notes field says: a page that embeds the app in another language hands its
++    /// words (`ui.set {"notesPrompt": "…"}`), and `null` or an empty one gives the app's own back.
++    static NOTES_PROMPT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
++}
++
++/// Sets what the empty notes field says for the app on this thread; `None`: the app's own.
++pub fn set_notes_prompt(prompt: Option<&str>) {
++    NOTES_PROMPT.with_borrow_mut(|own| *own = prompt.map(str::trim).filter(|p| !p.is_empty()).map(str::to_owned));
++}
++
++/// What the empty notes field says.
++pub fn notes_prompt() -> String {
++    NOTES_PROMPT.with_borrow(|own| own.clone()).unwrap_or_else(|| "Click to add notes".to_owned())
++}
++
+ #[cfg(test)]
+ mod tests {
+     #![allow(clippy::unwrap_used, clippy::expect_used)]
+@@ -323,6 +339,23 @@ mod tests {
+ 
+     use crate::{Services, SlideApp, ViewMode};
+ 
++    /// `ui.set {"notesPrompt": "…"}` puts a page's words in the empty notes field in place of the
++    /// app's own; `null` gives them back.
++    #[test]
++    fn the_notes_prompt_can_be_handed_over() {
++        use crate::control::{ControlRequest, Outcome, handle};
++        let mut app = SlideApp::new(Session::with_new(), Services::default());
++        let ctx = egui::Context::default();
++        let mut set = |prompt: serde_json::Value| {
++            let (req, _rx) = ControlRequest::new("ui.set", json!({ "notesPrompt": prompt }));
++            assert!(matches!(handle(&mut app, &ctx, &req), Outcome::Done(_)));
++            super::notes_prompt()
++        };
++        assert_eq!(super::notes_prompt(), "Click to add notes");
++        assert_eq!(set(json!("발표자 노트를 추가하려면 클릭하세요.")), "발표자 노트를 추가하려면 클릭하세요.");
++        assert_eq!(set(json!(null)), "Click to add notes");
++    }
++
+     /// A long proofing language in a narrow window must not take clicks meant for the controls on
+     /// the right: Notes toggles the notes pane and the Language dialog stays closed.
+     #[test]

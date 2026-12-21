@@ -11,6 +11,7 @@
   "unreachableSave": "Dəyişikliyi saxlamaq mümkün olmadı: serverə çatmaq mümkün deyil.",
   "backend": {
     "groupNameTaken": "Bu adı artıq başqa qrup istifadə edir.",
+    "groupCompanyKept": "Bu, şirkət kataloqu və ya server administratoru tərəfindən idarə olunan şirkət qrupudur. İş sahəsində dəyişdirilə bilməz.",
     "workspaceAdminRequired": "İş sahəsi administratorunun icazəsi tələb olunur.",
     "workspaceOwnerRequired": "İş sahəsi sahibinin icazəsi tələb olunur.",
     "onlyOwnersAssignAdmin": "Administrator rolunu yalnız iş sahəsi sahibləri təyin edə bilər.",

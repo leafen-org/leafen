@@ -21,11 +21,11 @@ type pageNameKind struct {
 }
 
 // pageNameKindOf is one page's naming kind, read again only for a database.
-func pageNameKindOf(app core.App, page *core.Record) (pageNameKind, error) {
+func pageNameKindOf(app core.App, closer func() searchMentionCloser, page *core.Record) (pageNameKind, error) {
 	if readPageKind(page.GetString("kind")) != pageKindDatabase {
 		return pageNameKind{Kind: pageKindPage}, nil
 	}
-	kinds, err := loadPageNameKinds(app, []string{page.Id})
+	kinds, err := loadPageNameKinds(app, closer, []string{page.Id})
 	if err != nil {
 		return pageNameKind{}, err
 	}
@@ -34,8 +34,9 @@ func pageNameKindOf(app core.App, page *core.Record) (pageNameKind, error) {
 
 // loadPageNameKinds reads the naming kinds of pages a list names apart from
 // the reader's page list — an administrator's pages, a guest's, an import's
-// — by their ids; a page not found is a page.
-func loadPageNameKinds(app core.App, ids []string) (map[string]pageNameKind, error) {
+// — by their ids; a page not found is a page. Its sources' names are as the
+// reader's closer reads them.
+func loadPageNameKinds(app core.App, closer func() searchMentionCloser, ids []string) (map[string]pageNameKind, error) {
 	kinds := make(map[string]pageNameKind, len(ids))
 	if len(ids) == 0 {
 		return kinds, nil
@@ -60,7 +61,7 @@ func loadPageNameKinds(app core.App, ids []string) (map[string]pageNameKind, err
 			databases = append(databases, row.ID)
 		}
 	}
-	titles, err := untitledFullPageDatabaseSourceTitles(app, databases)
+	titles, err := untitledFullPageDatabaseSourceTitles(app, closer, databases)
 	for id, named := range titles {
 		kind := kinds[id]
 		kind.SourceTitles = named

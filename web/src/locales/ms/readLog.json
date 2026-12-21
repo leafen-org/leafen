@@ -27,6 +27,7 @@
     "appOpen": "Dibuka dalam aplikasi",
     "appList": "Dipaparkan dalam senarai dalam aplikasi",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Ejen",
     "mcpClient": "Ejen · {{client}}",
     "share": "Pautan kongsi",

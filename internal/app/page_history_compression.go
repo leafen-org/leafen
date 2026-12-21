@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"math"
 	"sync"
 )
 
@@ -116,4 +117,108 @@ func pageHistoryWrittenBytes(parts []pageHistoryStoredPart) int64 {
 		total += pageHistoryRawLength(part.Head, part.Stored)
 	}
 	return total
+}
+
+// pageHistoryPacker packs what is written to it as packPageHistory packs
+// content, as it comes: what it holds is what it has packed, never the
+// content itself, so a column of tens of megabytes is packed again without
+// being held unpacked. Content shorter than pageHistoryDeflateFrom stays as
+// it is; longer content stays packed even where packing didn't shorten it,
+// which reads back the same.
+type pageHistoryPacker struct {
+	out    bytes.Buffer
+	head   []byte
+	writer *flate.Writer
+	size   int64
+}
+
+// newPageHistoryPacker is a packer for content that packs to about hint bytes.
+func newPageHistoryPacker(hint int) *pageHistoryPacker {
+	packer := &pageHistoryPacker{}
+	packer.out.Grow(hint + hint/8 + pageHistoryDeflatedHeader)
+	return packer
+}
+
+func (packer *pageHistoryPacker) Write(part []byte) (int, error) {
+	if packer.size += int64(len(part)); packer.size > math.MaxUint32 {
+		return 0, errPageHistoryTooLarge
+	}
+	if packer.writer == nil {
+		if len(packer.head)+len(part) < pageHistoryDeflateFrom {
+			packer.head = append(packer.head, part...)
+			return len(part), nil
+		}
+		// The content's length goes in the header once it is known.
+		packer.out.Write(pageHistoryDeflated)
+		packer.out.Write(make([]byte, pageHistoryDeflatedHeader-len(pageHistoryDeflated)))
+		packer.writer = pageHistoryWriters.Get().(*flate.Writer)
+		packer.writer.Reset(&packer.out)
+		if _, err := packer.writer.Write(packer.head); err != nil {
+			return 0, err
+		}
+		packer.head = nil
+	}
+	return packer.writer.Write(part)
+}
+
+// packed is the content as a history row keeps it.
+func (packer *pageHistoryPacker) packed() ([]byte, error) {
+	if packer.writer == nil {
+		return packer.head, nil
+	}
+	err := packer.writer.Close()
+	pageHistoryWriters.Put(packer.writer)
+	packer.writer = nil
+	if err != nil {
+		return nil, err
+	}
+	packed := packer.out.Bytes()
+	binary.BigEndian.PutUint32(packed[len(pageHistoryDeflated):pageHistoryDeflatedHeader], uint32(packer.size))
+	return packed, nil
+}
+
+var errPageHistoryTooLarge = errors.New("a history row's content is longer than a row keeps")
+
+// pageHistoryContent reads a history row's content as it was written,
+// unpacking it as it is read; done gives back what reading it took.
+func pageHistoryContent(stored []byte) (content io.Reader, done func()) {
+	if !isPackedPageHistory(stored) {
+		return bytes.NewReader(stored), func() {}
+	}
+	reader := pageHistoryReaders.Get().(io.ReadCloser)
+	if reader.(flate.Resetter).Reset(bytes.NewReader(stored[pageHistoryDeflatedHeader:]), nil) != nil {
+		pageHistoryReaders.Put(reader)
+		return &pageHistoryUnpacking{failed: errPageHistoryDeflatedInvalid}, func() {}
+	}
+	size := int64(binary.BigEndian.Uint32(stored[len(pageHistoryDeflated):pageHistoryDeflatedHeader]))
+	return &pageHistoryUnpacking{from: reader, left: size}, func() { pageHistoryReaders.Put(reader) }
+}
+
+// pageHistoryUnpacking gives a packed row's content, as long as its header
+// says, as unpackPageHistory reads it.
+type pageHistoryUnpacking struct {
+	from   io.Reader
+	left   int64
+	failed error
+}
+
+func (unpacking *pageHistoryUnpacking) Read(into []byte) (int, error) {
+	if unpacking.failed != nil {
+		return 0, unpacking.failed
+	}
+	if unpacking.left <= 0 {
+		return 0, io.EOF
+	}
+	if int64(len(into)) > unpacking.left {
+		into = into[:unpacking.left]
+	}
+	read, err := unpacking.from.Read(into)
+	unpacking.left -= int64(read)
+	if errors.Is(err, io.EOF) && unpacking.left > 0 {
+		return read, errors.Join(errPageHistoryDeflatedInvalid, io.ErrUnexpectedEOF)
+	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		return read, errors.Join(errPageHistoryDeflatedInvalid, err)
+	}
+	return read, nil
 }

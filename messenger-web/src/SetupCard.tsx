@@ -10,8 +10,9 @@
 import { useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { callMethod, list } from "./api";
+import type { ConversationObject } from "./conversationsWire.generated";
 import { EmojiFace } from "./EmojiFace";
+import { readEvery } from "./every";
 import * as I from "./icons";
 import { KitPlaceContext } from "./kit/screen";
 import { broadcast, useLive } from "./liveBus";
@@ -36,13 +37,15 @@ export function SetupCard({ t, me, workspace }: { t: Words; me?: string; workspa
   // welcome questions first: on the list now as well.
   const on = read && (stage === "welcome" || stage === "setup");
   const madeOne = kept.includes("channel");
-  // A channel of its maker's after those the workspace began with, as the
+  // A channel of its maker's after those its workspace began with, as the
   // server lists them — made anywhere, by them or for them by an agent.
   const look = () => {
-    void callMethod("conversations.list", { types: "public_channel,private_channel" }).then((answer) => {
-      const channels = list(answer, "channels") ?? [];
-      const began = channels.find((one) => one.is_general)?.created ?? Infinity;
-      if (channels.some((one) => one.creator === me && (one.created ?? 0) > began)) void setMyPref("setup_done", "channel");
+    void readEvery<ConversationObject>("conversations.list", "channels", { types: "public_channel,private_channel" }).then((answer) => {
+      if (!answer.ok) return;
+      const channels = answer.items;
+      // Each workspace began with its own: one made later, with its first channels, is no channel of theirs.
+      const began = new Map(channels.filter((one) => one.is_general).map((one) => [one.context_team_id, one.created ?? 0]));
+      if (channels.some((one) => one.creator === me && (one.created ?? 0) > (began.get(one.context_team_id) ?? Infinity))) void setMyPref("setup_done", "channel");
     });
   };
   useEffect(() => {

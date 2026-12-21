@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -466,7 +467,7 @@ export function DirectFileBatchImport({
       <ul className={styles.batchList}>
         {rows.map((row) => (
           <li key={row.key} data-batch-status={row.status} title={row.details}>
-            <span {...ownWords()}>{row.name}</span>
+            <span {...ownWords()}>{shownFileName(row.name)}</span>
             <span>
               {t(`importDialog:batch.${row.status}`)}
               {row.message ? ` · ${row.message}` : ""}

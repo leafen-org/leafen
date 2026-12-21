@@ -230,12 +230,30 @@ const (
 // gives members.
 type OrganizationAdminRoleStore interface {
 	// Assigned are the person's admin roles in the organizations, by
-	// organization.
+	// organization: those the owner gave them, and those of the company
+	// groups they are on now.
 	Assigned(app core.App, userID string, organizationIDs []string) (map[string][]string, error)
 	// Members are an organization's members' admin roles, by user.
-	Members(app core.App, organizationID string) (map[string][]string, error)
+	Members(app core.App, organizationID string) (map[string]OrganizationMemberAdminRoles, error)
 	Add(app core.App, organizationID, userID, role, assignedBy string) error
 	Remove(app core.App, organizationID, userID, role string) error
+	// Groups are the company groups whose people hold admin roles there, and
+	// SetGroup gives a group's people a role or takes it back.
+	Groups(app core.App, organizationID string) ([]OrganizationAdminGroup, error)
+	SetGroup(app core.App, organizationID, groupID, role, assignedBy string, holds bool) error
+}
+
+// OrganizationMemberAdminRoles are the admin roles one member holds: Given
+// by the owner to them, and ByGroup as one of a company group's people.
+type OrganizationMemberAdminRoles struct{ Given, ByGroup []string }
+
+// OrganizationAdminGroup is a company group whose people hold an admin role:
+// People is how many of them are the organization's active members.
+type OrganizationAdminGroup struct {
+	GroupID string `db:"group_id"`
+	Name    string `db:"name"`
+	Role    string `db:"role"`
+	People  int    `db:"people"`
 }
 
 var organizationPolicy OrganizationPolicy

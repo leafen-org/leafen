@@ -65,7 +65,7 @@ func requestServiceRestore(event *core.RequestEvent) error {
 	// A service that is off keeps its file closed; its data comes back with the whole server, or alone once it is on (service_switches.go).
 	if datafiles.Resting(file) {
 		return apiError(event, http.StatusConflict, errorCodeScheduledBackupInputInvalid,
-			"Turn the service on first in Server admin → Services; its data stays as it is while it is off.")
+			"Turn the service on first in Server admin → Apps; its data stays as it is while it is off.")
 	}
 	return restoreFromSnapshot(event, strings.TrimSpace(input.Snapshot),
 		func(work string, source scheduledBackupSnapshotSource, name string, now time.Time) error {
@@ -327,6 +327,8 @@ func projectDataServices(app core.App) []administratorDataService {
 		if failure, failed := datafiles.Failed(file.Service); failed {
 			item.Maintenance, item.MaintenanceError = failure.Kind, failure.Error
 		}
+		// Opened, and found damaged after (data_damage.go).
+		item.DamageFound, item.Damaged = serviceDamage(app, file.Service)
 		if record, found := records[file.Service]; found && now.Sub(time.UnixMilli(record.At)) <= restoreKeepFor {
 			item.LastRestoreAt = time.UnixMilli(record.At).UTC().Format(time.RFC3339)
 			item.LastRestoreSnapshot, item.LastRestoreFailed = record.Snapshot, record.Failed

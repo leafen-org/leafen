@@ -25,20 +25,8 @@ import (
 // says over them. The pages' answer then carries the sheets with the page
 // each starts at.
 
-// pageSheet is a sheet of a workbook's given pages.
-type pageSheet struct {
-	Name   string    `json:"name"`
-	Pages  int       `json:"pages"`
-	Active bool      `json:"active,omitempty"`
-	Cut    *sheetCut `json:"cut,omitempty"`
-}
-
-// sheetCut is how many rows and columns a sheet has that its pages show only
-// the first part of.
-type sheetCut struct {
-	Rows    int `json:"rows"`
-	Columns int `json:"columns"`
-}
+// A sheet of the pages is the preview contract's GivenSheet (pageSheetWire),
+// kept with them as it is given, and its heads and cut are the answer's.
 
 // A sheet has at most as many rows and columns as a workbook's format holds.
 const (
@@ -51,15 +39,17 @@ const (
 const (
 	sheetsMost    = pdfpages.PagesMost
 	sheetNameMost = 100
+	// sheetHeadsMost is the most a sheet's heads may take of its pages.
+	sheetHeadsMost = 400
 )
 
 // readSheets reads the sheets a workbook's pages are given with, "" for
 // none; it refuses what it can't take.
-func readSheets(text string) ([]pageSheet, error) {
+func readSheets(text string) ([]pageSheetWire, error) {
 	if text == "" {
 		return nil, nil
 	}
-	var sheets []pageSheet
+	var sheets []pageSheetWire
 	if err := json.Unmarshal([]byte(text), &sheets); err != nil || len(sheets) == 0 || len(sheets) > sheetsMost {
 		return nil, invalid("sheets is a list of from one to " + itoa(sheetsMost) + " sheets, each a name and its number of pages.")
 	}
@@ -72,6 +62,9 @@ func readSheets(text string) ([]pageSheet, error) {
 		if cut := sheet.Cut; cut != nil && (cut.Rows < 1 || cut.Columns < 1 || cut.Rows > sheetRowsMost || cut.Columns > sheetColumnsMost) {
 			return nil, invalid("A sheet's cut is its rows and columns, as many as a workbook holds.")
 		}
+		if heads := sheet.Heads; heads != nil && (heads.Width < 1 || heads.Height < 1 || heads.Width > sheetHeadsMost || heads.Height > sheetHeadsMost) {
+			return nil, invalid("A sheet's heads are the width and the height they take, up to " + itoa(sheetHeadsMost) + " each.")
+		}
 		if sheet.Active {
 			active++
 		}
@@ -83,7 +76,7 @@ func readSheets(text string) ([]pageSheet, error) {
 }
 
 // sheetsPages is how many pages the sheets hold together.
-func sheetsPages(sheets []pageSheet) int {
+func sheetsPages(sheets []pageSheetWire) int {
 	sum := 0
 	for _, sheet := range sheets {
 		sum += sheet.Pages
@@ -93,7 +86,7 @@ func sheetsPages(sheets []pageSheet) int {
 
 // sheetsShown are a version's sheets as the pages' answer gives them, each
 // with the page it starts at (from 1); none for a file given no sheets.
-func (api *API) sheetsShown(ctx context.Context, item *file) ([]map[string]any, error) {
+func (api *API) sheetsShown(ctx context.Context, item *file) ([]seenSheetWire, error) {
 	if item.MimeType != officeTypes[".xlsx"] || !item.HeadRevision.Valid {
 		return nil, nil
 	}
@@ -102,20 +95,13 @@ func (api *API) sheetsShown(ctx context.Context, item *file) ([]map[string]any, 
 	if err != nil || text == "" {
 		return nil, nil
 	}
-	var sheets []pageSheet
+	var sheets []pageSheetWire
 	if json.Unmarshal([]byte(text), &sheets) != nil {
 		return nil, nil
 	}
-	shown, first := make([]map[string]any, 0, len(sheets)), 1
+	shown, first := make([]seenSheetWire, 0, len(sheets)), 1
 	for _, sheet := range sheets {
-		one := map[string]any{"name": sheet.Name, "firstPage": first, "pages": sheet.Pages}
-		if sheet.Active {
-			one["active"] = true
-		}
-		if sheet.Cut != nil {
-			one["cut"] = map[string]int{"rows": sheet.Cut.Rows, "columns": sheet.Cut.Columns}
-		}
-		shown = append(shown, one)
+		shown = append(shown, seenSheetWire{Name: sheet.Name, FirstPage: first, Pages: sheet.Pages, Active: sheet.Active, Heads: sheet.Heads, Cut: sheet.Cut})
 		first += sheet.Pages
 	}
 	return shown, nil

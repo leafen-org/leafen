@@ -1,6 +1,7 @@
 // The details pane: the item picked, its preview tile, its description, who
 // has access, and its details — or a word to pick one.
 import { useEffect, useRef, useState } from "react";
+import { holdsTab, losesTab } from "@leafen/shared-web/tabRest";
 import { api, FOLDER, SHORTCUT, type DriveFile } from "../api";
 import { ActivityTab } from "./ActivityTab";
 import { ApprovalsTab } from "./Approvals";
@@ -14,7 +15,8 @@ import { toDetailsButton } from "../shell/DetailsButton";
 import { useDrive } from "../state";
 import { DescriptionEditor } from "./DescriptionEditor";
 import { DescriptionShown } from "./DescriptionShown";
-import { plainLines, type DescriptionLine } from "./descriptionLines";
+import { eachShown } from "./doing";
+import { plainLines, wordsOf, type DescriptionLine } from "./descriptionLines";
 import { Thumbnail } from "./Thumbnail";
 import { outOfReach } from "./following";
 import { FileLabels } from "../labels/chips";
@@ -24,6 +26,11 @@ import { LabelSection } from "../labels/LabelSection";
 
 /** The description being written and whose it is: putting the pane away leaves it for when it is opened on the same item again. */
 let draft: { id: string; lines: DescriptionLine[] } | null = null;
+// It is in this page alone: its tab in the Leafen app's window doesn't rest over it.
+holdsTab(() => draft !== null);
+// Closed, it goes: asked about once it isn't what the item had.
+let asItWas = "";
+losesTab(() => draft !== null && JSON.stringify(draft.lines) !== asItWas);
 
 const linesOf = (file: DriveFile) => file.leafenDescription ?? plainLines(file.description ?? "");
 
@@ -50,6 +57,7 @@ export function Details({ title, only, approval, onClose }: { title?: string; on
   const [describing, setDescribing] = useState<DescriptionLine[] | null>(() => (draft && draft.id === focused?.id ? draft.lines : null));
   const describe = (lines: DescriptionLine[] | null) => {
     draft = lines && file && { id: file.id, lines };
+    asItWas = JSON.stringify(lines);
     setDescribing(lines);
   };
   useEffect(() => setFile(focused), [focused]);
@@ -94,16 +102,17 @@ export function Details({ title, only, approval, onClose }: { title?: string; on
       live = false;
     };
   }, [file?.parents, about.rootFolderId]);
+  // Shown as it is written, before the server has it; refused, the editor has it again, so what was written isn't lost.
   const saveDescription = async (lines: DescriptionLine[]) => {
-    if (!file) return;
-    if (JSON.stringify(lines) === JSON.stringify(linesOf(file))) return describe(null);
-    try {
-      setFile(await api.update(file.id, { leafenDescription: lines }));
-      refresh();
-      describe(null);
-    } catch (error) {
-      fail(error);
-    }
+    describe(null);
+    if (!file || JSON.stringify(lines) === JSON.stringify(linesOf(file))) return;
+    const written = { description: wordsOf(lines), leafenDescription: lines };
+    const { failed } = await eachShown([file], ({ id }) => ({ id, ...written }), ({ id }) => api.update(id, { leafenDescription: lines }), { answered: (now) => now, refused: refresh });
+    if (!failed.length) return;
+    fail(failed[0].error);
+    if (opened.current !== file.id) return;
+    draft = { id: file.id, lines };
+    setDescribing(lines);
   };
   return (
     <aside className="details" aria-label={t("details.tabDetails")}>

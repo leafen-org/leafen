@@ -158,6 +158,15 @@ func (reading *workspaceSearchReading) namedFound(app core.App, candidates []wor
 		return candidates
 	}
 	unnamed := reading.madeNameUnread(app, ids)
+	// A page kept for search with its source's whole name, before it left out
+	// the words of the pages that name mentions, isn't found by them.
+	for id, read := range madeNamesAsRead(app, reading.closer(app), ids, true) {
+		if holdsMentionMarks(read) {
+			if all, some := reading.keywords.matchPage(withoutMentionMarks(read), ""); !all && !some {
+				unnamed[id] = true
+			}
+		}
+	}
 	if len(unnamed) == 0 {
 		return candidates
 	}
@@ -226,7 +235,7 @@ func (reading *workspaceSearchReading) show(app core.App, rows []storedWorkspace
 	for _, row := range rows {
 		ids = append(ids, row.PageID)
 	}
-	made := madeNamesAsRead(app, reading.closer(app), ids)
+	made := madeNamesAsRead(app, reading.closer(app), ids, reading.reader.token == nil)
 	for index := range rows {
 		row := &rows[index]
 		if read, again := reading.reads[row.PageID]; again {

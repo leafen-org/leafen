@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { EmojiFace } from "./EmojiFace";
 import * as I from "./icons";
+import { hasBrackets, paneKey } from "./keyboardLayout";
 import { broadcast } from "./liveBus";
+import { useMyPref } from "./myPrefs";
+import { railOrder, TAB_WORDS } from "./railTabs";
 import type { Word, Words } from "./words";
 
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -30,6 +33,7 @@ const GROUPS: { word: Word; rows: Row[] }[] = [
       { word: "back", keys: [[COMMAND, "["], [COMMAND, "←"]] },
       { word: "forward", keys: [[COMMAND, "]"], [COMMAND, "→"]] },
       { word: "scCloseDialog", keys: [["Esc"]] },
+      { word: "setStatus", keys: [["Shift", COMMAND, "Y"]] },
     ],
   },
   {
@@ -37,6 +41,10 @@ const GROUPS: { word: Word; rows: Row[] }[] = [
     rows: [
       { word: "scAllUnreads", keys: [[COMMAND, "Shift", "A"]], run: "unreads" },
       { word: "scFocusMessages", keys: [["↑"], ["↓"]] },
+      { word: "scNextSection", keys: MAC ? [["F6"], ["Ctrl", COMMAND, "→"]] : [["F6"]] },
+      { word: "scPreviousSection", keys: MAC ? [["Shift", "F6"], ["Ctrl", COMMAND, "←"]] : [["Shift", "F6"]] },
+      { word: "scPreviousDay", keys: [["Shift", "Page Up"]] },
+      { word: "scNextDay", keys: [["Shift", "Page Down"]] },
       { word: "scRightPane", keys: [[COMMAND, "."]] },
       { word: "scBrowseChannels", keys: [["Shift", COMMAND, "L"]], run: "browse" },
       { word: "scDirectory", keys: [["Shift", COMMAND, "E"]], run: "directory" },
@@ -109,12 +117,47 @@ const GROUPS: { word: Word; rows: Row[] }[] = [
     ],
   },
   {
+    word: "scTabs",
+    rows: [
+      { word: "scNextTab", keys: [["Ctrl", "Page Down"]] },
+      { word: "scPreviousTab", keys: [["Ctrl", "Page Up"]] },
+    ],
+  },
+  {
     // A huddle's (huddle/place.ts), from anywhere.
     word: "scHuddles",
     rows: [
       { word: "scHuddleToggle", keys: [[COMMAND, OPTION, "Shift", "H"]] },
       { word: "scHuddleMute", keys: [["Shift", COMMAND, "Space"]] },
     ],
+  },
+  {
+    word: "activity",
+    rows: [
+      { word: "scNextItem", keys: [["↓"]] },
+      { word: "scPrevItem", keys: [["↑"]] },
+      { word: "scOpenNext", keys: [[OPTION, "↓"]] },
+      { word: "scOpenPrev", keys: [[OPTION, "↑"]] },
+      { word: "scOpenNextUnread", keys: [["Shift", OPTION, "↓"]] },
+      { word: "scOpenPrevUnread", keys: [["Shift", OPTION, "↑"]] },
+      { word: "scOpenItem", keys: [["→"], ["Enter"]] },
+      { word: "scBackToItem", keys: [["←"]] },
+      { word: "scCloseItem", keys: [[COMMAND, "."], ["Esc"]] },
+      { word: "scItemRead", keys: [["U"]] },
+      { word: "scItemClear", keys: [["C"]] },
+      { word: "scItemSave", keys: [["A"]] },
+      { word: "scItemRemind", keys: [["M"]] },
+      { word: "scItemSnooze", keys: [["S"]] },
+      { word: "scItemForward", keys: [["F"]] },
+      { word: "scItemPick", keys: [["X"]] },
+      { word: "scPickedRead", keys: [[OPTION, "U"]] },
+      { word: "scPickedClear", keys: [[OPTION, "C"]] },
+    ],
+  },
+  {
+    // A file put in the box written in (useShortcuts.ts).
+    word: "scFilesGroup",
+    rows: [{ word: "addFile", keys: [[COMMAND, "O"]] }, { word: "snippetMake", keys: [["Shift", COMMAND, "Enter"]] }],
   },
 ];
 
@@ -139,6 +182,13 @@ export function ShortcutsPane(props: { t: Words; onClose: () => void; onRun: (wh
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => void field.current?.focus(), []);
   const wanted = query.trim().toLowerCase();
+  // The keys as the reader's layout has them (환경설정 › 언어 및 지역), drawn anew as it changes.
+  useMyPref("keyboard_layout");
+  const brackets = hasBrackets();
+  // On a Mac the rail's tabs have a key each, by their place, at the head of the navigation.
+  const tabs = railOrder(useMyPref("nav_tabs"));
+  const railRows: Row[] = MAC ? [...tabs.map((tab, at): Row => ({ word: TAB_WORDS[tab], keys: [["Ctrl", String(at + 1)]] })), { word: "scMoreMenu", keys: [["Ctrl", "0"]] }] : [];
+  const groups = GROUPS.map((group) => (group.word === "scNavigation" ? { ...group, rows: [...railRows, ...group.rows] } : group));
   return (
     <aside className="m-thread m-shortcuts" aria-label={t("scTitle")}>
       <div className="m-thread-head m-shortcuts-head">
@@ -154,17 +204,17 @@ export function ShortcutsPane(props: { t: Words; onClose: () => void; onRun: (wh
       <div className="m-shortcuts-body">
         {!wanted && (
           <p className="m-shortcuts-toggle">
-            <Caps t={t} keys={[[COMMAND, "/"]]} /> {t("scToggle")}
+            <Caps t={t} keys={[[COMMAND, paneKey()]]} /> {t("scToggle")}
           </p>
         )}
-        {wanted && GROUPS.every((group) => group.rows.every((row) => !t(row.word).toLowerCase().includes(wanted))) && (
+        {wanted && groups.every((group) => group.rows.every((row) => !t(row.word).toLowerCase().includes(wanted))) && (
           <div className="m-shortcuts-none">
             <span className="m-shortcuts-none-mark" aria-hidden="true"><EmojiFace name="desert_island" /></span>
             <strong>{t("scNoneFound")}</strong>
             <span>{t("scNoneFoundHelp")}</span>
           </div>
         )}
-        {GROUPS.map((group) => {
+        {groups.map((group) => {
           const rows = group.rows.filter((row) => !wanted || t(row.word).toLowerCase().includes(wanted));
           if (rows.length === 0) return null;
           return (
@@ -179,7 +229,7 @@ export function ShortcutsPane(props: { t: Words; onClose: () => void; onRun: (wh
                   ) : (
                     <span className="m-shortcut-what">{t(row.word)}</span>
                   )}
-                  <Caps t={t} keys={row.keys} and={row.and} />
+                  <Caps t={t} keys={brackets ? row.keys : row.keys.filter((set) => !set.includes("[") && !set.includes("]"))} and={row.and} />
                 </div>
               ))}
             </section>

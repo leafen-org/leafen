@@ -182,6 +182,9 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 		fmt.Fprintf(stdout, "the entry carries no icon: %s; lists show the app's first letter\n", iconLeftOut)
 	}
 	fmt.Fprintf(stdout, "serve the package at its package.url, then sign the catalog: %s --key <the list key>\n", program.Command("app catalog", *output))
+	if *listed {
+		listLine(stdout, entry, *packageURL)
+	}
 	return nil
 }
 

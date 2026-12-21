@@ -6,7 +6,7 @@
 #import <objc/runtime.h>
 #include <stdbool.h>
 
-extern WKWebView *leafenFindWebView(NSView *view);
+extern NSArray<WKWebView *> *leafenPagesOf(NSWindow *window);
 
 // WebKit slows a page no window shows (one behind other apps' windows or
 // with its app hidden, a tab not shown) three ways: its timers wake at most
@@ -30,14 +30,6 @@ static NSString *const leafenSlowingKeys[] = {
 static const int leafenSlowingCount = 2;
 static const char leafenSlowedKey = 0;
 static id leafenSendingActivity = nil;
-
-static WKWebView *leafenSendingPageOf(NSWindow *window) {
-	if ([window respondsToSelector:NSSelectorFromString(@"webView")]) {
-		id view = [window valueForKey:@"webView"];
-		if ([view isKindOfClass:[WKWebView class]]) return view;
-	}
-	return leafenFindWebView(window.contentView);
-}
 
 // leafenSlowingFeature is WebKit's switch of that name, or nil where this WebKit has none.
 static id leafenSlowingFeature(NSString *key) {
@@ -71,11 +63,8 @@ static void leafenSetSlowing(WKPreferences *preferences, NSString *key, BOOL on)
 	if (feature && [preferences respondsToSelector:set]) ((void (*)(id, SEL, BOOL, id))objc_msgSend)(preferences, set, on, feature);
 }
 
-// leafenPageSlowed takes a window's page out of WebKit's slowing, or puts back what WebKit had; on the main thread.
-void leafenPageSlowed(void *native, bool slowed) {
-	NSWindow *window = (__bridge NSWindow *)native;
-	WKWebView *page = leafenSendingPageOf(window);
-	if (!page) return;
+// leafenSlowPage takes a page out of WebKit's slowing, or puts back what WebKit had; on the main thread.
+static void leafenSlowPage(WKWebView *page, bool slowed) {
 	WKPreferences *preferences = page.configuration.preferences;
 	NSArray<NSNumber *> *before = objc_getAssociatedObject(page, &leafenSlowedKey);
 	if (!slowed && !before) {
@@ -92,6 +81,14 @@ void leafenPageSlowed(void *native, bool slowed) {
 		objc_setAssociatedObject(page, &leafenSlowedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 	}
 }
+
+// leafenPageSlowed does so with each of a window's pages, its tabs' too.
+void leafenPageSlowed(void *native, bool slowed) {
+	for (WKWebView *page in leafenPagesOf((__bridge NSWindow *)native)) leafenSlowPage(page, slowed);
+}
+
+// leafenPageKeptGoing has one page keep a shown one's pace from now on: a tab's, out of sight as it goes.
+void leafenPageKeptGoing(WKWebView *page) { leafenSlowPage(page, false); }
 
 // leafenPagesSending keeps the app from App Nap while its pages are kept going, or lets it nap again; on the main thread.
 void leafenPagesSending(bool sending) {

@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { followDriveChanges, someLeft } from "@leafen/shared-web/driveChanges";
 import { FolderIcon, InfoIcon } from "@leafen/shared-web/icons";
+import { fileNameInLine, shownFileName } from "@leafen/shared-web/fileNames";
 import type { Leaving } from "./AccountMenu";
 import { copyVersion, driveGet, folderOf, trash } from "./api";
 import { copyName } from "./copyName";
@@ -31,11 +32,13 @@ import { DriveDialog, type Folder } from "./DriveDialog";
 import { forgetEntered } from "./enteredCells";
 import { holdKeys } from "./holdKeys";
 import { t } from "./i18n";
-import { editorAddress, homeAddress, homeOf } from "./kinds";
-import { sendLeftSaves } from "./leftSaves";
+import { editorAddress, homeAddress, homeOf, kindInfo } from "./kinds";
+import { letGoHere, sendLeftSaves } from "./leftSaves";
 import { Refusal, saidOf } from "./refusals";
 import type { SaveState } from "./saves";
+import { TRASH_GUIDE } from "./trashGuide";
 import { keepInCopy, sendKeptCopies, type Copied } from "./unsentCopies";
+import { signedInAs } from "./whose";
 import type { DriveFacts } from "./wopi";
 import "./copy.css";
 
@@ -44,8 +47,6 @@ type Fate = { kind: "here" } | { kind: "trashed"; mine: boolean } | { kind: "los
 type Kept = Copied | "nothing" | "waits" | "lost" | null;
 
 const FIELDS = "name,trashed,capabilities(canEdit,canUntrash),leafenPagesWanted";
-/** The drive's chapter on the trash, where the original's Learn more goes to its help: Leafen's own guide. */
-export const TRASH_GUIDE = "https://github.com/leafen-org/leafen/blob/main/docs/guide/drive.md#trash";
 const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
 /** The files put in the trash from their own page's File menu, which tells it in its own window (useFilePage.tsx), as the original's. */
 export const trashedHere = new Set<string>();
@@ -81,7 +82,9 @@ export function useFileFate({ user, fileId, name, facts, phase, released, state,
   now.current = { name, editing: phase === "editing" && !released, onNamed, pagesWanted, unsent };
   // The file as the drive has it now, null where the person can't reach it; one out of reach stays so.
   const judge = useCallback((file: Facts | null) => {
-    if (file?.name && file.name !== now.current.name) now.current.onNamed(file.name);
+    // Its name as it shows (shownFileName): the fields asked of it here carry no MIME type for its answer to be read so.
+    const named = shownFileName(file?.name ?? "");
+    if (named && named !== now.current.name) now.current.onNamed(named);
     setFate((was): Fate => {
       if (was.kind === "lost" || !file || (file.capabilities?.canEdit === false && now.current.editing && !file.trashed)) return { kind: "lost" };
       if (file.trashed) return was.kind === "trashed" ? was : { kind: "trashed", mine: file.capabilities?.canUntrash === true };
@@ -89,24 +92,29 @@ export function useFileFate({ user, fileId, name, facts, phase, released, state,
     });
   }, []);
   const look = useCallback(async () => {
+    // Asked as another account signed in here since, the drive says what is there for them (whose.ts).
+    if (!signedInAs(user)) return;
     try {
       judge(await driveGet<Facts>(`/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=${FIELDS}`));
     } catch (error) {
       // Only the drive's own word that it isn't there for them: a network away says nothing of the file.
+      if (!signedInAs(user)) return;
       if (error instanceof Refusal && (error.status === 404 || error.status === 403)) judge(null);
     }
-  }, [fileId, judge]);
+  }, [fileId, judge, user]);
   useEffect(() => {
     if (!shown) return;
+    // Read again though its facts were read as it began to open: what became of it while its editor came is in no change
+    // heard from here on, as the list is followed from where it is now.
     void look();
     return followDriveChanges<Facts>(driveGet, FIELDS, (changes) => {
       const last = changes.filter((one) => one.fileId === fileId).at(-1);
       if (last?.file?.leafenPagesWanted) now.current.pagesWanted.current();
       // Something else gone from the person's reach may be a folder or a shared drive the file was in.
-      if (last) void (last.removed || !last.file ? look() : judge(last.file));
+      if (last && signedInAs(user)) void (last.removed || !last.file ? look() : judge(last.file));
       else if (someLeft(changes)) void look();
     });
-  }, [shown, fileId, look, judge]);
+  }, [shown, fileId, look, judge, user]);
   // A save refused may be the file gone from under the editor.
   useEffect(() => void (state === "failed" && shown && look()), [state, shown, look]);
   // In the trash, the file is no one's to edit from here: what was typed before is saved, and the keys stay off it.
@@ -121,7 +129,7 @@ export function useFileFate({ user, fileId, name, facts, phase, released, state,
     let live = true;
     void (async () => {
       const at = leaving();
-      const all = at ? await at.settle() : true;
+      const all = at ? await at.finish() : true;
       await at?.letGo();
       if (all) return void (live && setKept("nothing"));
       // The save that failed leaves what it had a moment after it does.
@@ -129,7 +137,7 @@ export function useFileFate({ user, fileId, name, facts, phase, released, state,
       const left = now.current.unsent;
       const copy = left ? await keepInCopy(user, fileId, left.bytes, left.name, facts?.mimeType ?? "") : "lost";
       // A workbook's cells kept here till a save had them are in the copy now, or waiting with it.
-      if (copy !== "lost") await forgetEntered(user, fileId);
+      if (copy !== "lost") await Promise.all([forgetEntered(user, fileId), letGoHere(user, fileId)]);
       if (live) setKept(copy);
     })();
     const free = holdKeys();
@@ -142,7 +150,7 @@ export function useFileFate({ user, fileId, name, facts, phase, released, state,
   if (fate.kind === "trashed" && fate.mine && trashedHere.has(fileId)) return null;
   if (fate.kind === "trashed") return fate.mine
     ? <InTrash name={name} home={home} onTakeOut={() => void trash(fileId, false).then(() => setFate({ kind: "here" }), () => undefined)} />
-    : <InOwnersTrash fileId={fileId} name={name} home={home} mayShare={facts?.capabilities?.canShare === true} settle={() => leaving()?.settle() ?? Promise.resolve(true)} />;
+    : <InOwnersTrash fileId={fileId} name={name} home={home} mayShare={facts?.capabilities?.canShare === true} settle={() => leaving()?.finish() ?? Promise.resolve(true)} />;
   if (fate.kind === "lost") return <AccessChanged kept={kept} home={home} unsent={unsent} />;
   return null;
 }
@@ -160,7 +168,7 @@ function InTrash({ name, home, onTakeOut }: { name: string; home: ReturnType<typ
           <p>{t("fate.takeOutToOpen")} <a href={TRASH_GUIDE} target="_blank" rel="noreferrer noopener">{t("fate.learnMore")}</a></p>
         </div>
         <div className="dialog-buttons">
-          {home && <a className="pill" href={homeAddress(home)}>{t("menu.toHome")}</a>}
+          {home && <a className="pill text" href={homeAddress(home)}>{t("menu.toKindHome", { kind: t(kindInfo[home].title) })}</a>}
           <button type="button" className="pill primary" autoFocus onClick={onTakeOut}>{t("menu.takeOut")}</button>
         </div>
       </div>
@@ -236,7 +244,7 @@ function AccessChanged({ kept, home, unsent }: { kept: Kept; home: ReturnType<ty
         <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="fate-title" tabIndex={-1} autoFocus>
           <h2 id="fate-title">{t("fate.expired")}</h2>
           <p>{t("fate.expiredSaid")}</p>
-          {copy && <p>{t("fate.keptInCopy", { name: copy.name })}</p>}
+          {copy && <p>{t("fate.keptInCopy", { name: fileNameInLine(copy.name) })}</p>}
           {kept === "waits" && <p>{t("fate.keptHere")}</p>}
           {kept === "lost" && <p>{t("fate.notKept")}</p>}
           <div className="dialog-buttons">

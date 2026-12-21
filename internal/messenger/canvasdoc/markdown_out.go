@@ -158,6 +158,8 @@ func lineText(parts []Node) string {
 			line.WriteString(":" + part.Attr("name") + ":")
 		case Date:
 			line.WriteString("![](slack_date:" + part.Attr("date") + ")")
+		case Variable:
+			line.WriteString("![" + escaped(part.Attr("name")) + "](canvas_variable:" + part.Attr("kind") + ")")
 		}
 	}
 	return line.String()
@@ -225,6 +227,8 @@ func Words(blocks []Node) string {
 					line, inline = line+":"+part.Attr("name")+":", true
 				case Date:
 					line, inline = line+part.Attr("date"), true
+				case Variable:
+					line, inline = line+"{{"+part.Attr("name")+"}}", true
 				}
 			}
 			switch {

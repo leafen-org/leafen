@@ -29,6 +29,8 @@
 .menu-lines.beside.fitted { min-width: 0; }
 .menu-lines.pictured .menu-check { place-items: center; width: 20px; color: var(--muted); }
 .context-menu > .menu-lines:not(.pictured) { min-width: 152px; }
+/* A slide's 7 over its first line and under its last, as the original's. */
+.context-menu.pptx > .menu-lines.pictured { padding-block: 7px; }
 .menu-lines:focus { outline: none; }
 .menu-keys { margin-inline-start: 24px; color: var(--muted); white-space: nowrap; }
 /* A toolbar list's line ticked at its end (a mode's, as the original's list of modes). */
@@ -46,8 +48,6 @@
 /* The mode's button a pill 65 wide, its mark 13 in and the arrow after it. */
 .tool.under:is([data-icon="editing"], [data-icon="suggesting"], [data-icon="viewing"]) { width: 65px; justify-content: flex-start; gap: 7px; padding: 0;
   padding-inline-start: 13px; border-radius: 15px; }
-.tool.under:is([data-icon="editing"], [data-icon="suggesting"], [data-icon="viewing"]) > .tool-under {
-  width: 0; height: 0; border-style: solid; border-width: 4px 4px 0; border-color: currentColor transparent transparent; font-size: 0; }
 /* Folded, the head and its menus go and the toolbar is at the top. */
 .office:has(.menus-fold[data-menus="hidden"]) > .office-head { display: none; }
 .tool-bar:has(.menus-fold[data-menus="hidden"]) { margin-top: 6px; }
@@ -61,7 +61,8 @@
 .tool:hover:not(:disabled), .tool-list:hover, .tool[aria-expanded="true"], .tool-list[aria-expanded="true"] { background: var(--hover); }
 .tool[aria-pressed="true"] { background: var(--accent-soft); }
 .tool:disabled { opacity: .4; cursor: default; }
-.tool-under { font-size: 10px; color: var(--muted); }
+/* The arrow of what opens a list: the original's dark triangle, 8 across and 4 down, the same on every button and box of the bar. */
+.tool-under, .tool-list > span:last-child { flex: none; width: 0; height: 0; border-style: solid; border-width: 4px 4px 0; border-color: currentColor transparent transparent; font-size: 0; }
 /* As the original's: a picker of colour, borders, spacing or functions is 32 wide with no arrow; a list of
    alignments 39 with one; a split button its action and a 12-wide arrow beside it. */
 .tool:is([data-icon="textColour"], [data-icon="highlight"], [data-icon="fill"], [data-icon="borders"], [data-icon="spacing"], [data-icon="sum"],
@@ -77,7 +78,6 @@
 .tool-line { flex: none; width: 1px; height: 20px; margin: 0 2px; background: var(--line); }
 .tool-list { display: inline-flex; flex: none; align-items: center; justify-content: space-between; gap: 4px; height: 28px; padding: 0 6px; border-radius: 4px; text-align: start; }
 .tool-list > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tool-list > span:last-child { font-size: 10px; color: var(--muted); }
 .size-box { display: inline-flex; flex: none; align-items: center; gap: 3px; }
 .size-box > .tool { min-width: 24px; height: 24px; padding: 0; }
 .size-box input { width: 34px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; color: inherit; font: inherit; text-align: center; }

@@ -40,7 +40,7 @@
         { "goName": "Channel", "jsonName": "channel", "goType": "string", "tsType": "string" },
         { "goName": "TS", "jsonName": "ts", "goType": "string", "tsType": "string" },
         { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string" },
-        { "goName": "Message", "jsonName": "message", "goType": "*messageWire", "tsType": "MessageObject", "optional": true, "about": "None where another server holds the conversation: it is told there." }
+        { "goName": "Message", "jsonName": "message", "goType": "map[string]any", "tsType": "Omit<MessageObject, \"ts\">", "optional": true, "about": "The message without its ts, which stands beside it, as Slack's; none\nwhere another server holds the conversation: it is told there." }
       ]
     },
     {

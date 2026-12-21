@@ -31,8 +31,10 @@ export function CustomPause(props: { t: Words; language: string; title?: string;
             label={t("pauseUntil")}
             value={at}
             min={new Date()}
+            whole
             onPick={(day) => setAt(new Date(day.getFullYear(), day.getMonth(), day.getDate(), at.getHours(), at.getMinutes()))}
           />
+          <p className="m-field-label">{t("time")}</p>
           <TimeField t={t} language={language} label={t("time")} value={at} min={new Date()} onPick={setAt} />
         </div>
         <div className="m-modal-buttons">

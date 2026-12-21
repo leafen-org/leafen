@@ -225,7 +225,7 @@ func readWorkspaceAnalyticsContent(
 			return nil, false, items.err
 		}
 		if len(batch) == 0 {
-			return withWorkspaceAnalyticsWikis(app, kept, false)
+			return withWorkspaceAnalyticsWikis(app, principalID, kept, false)
 		}
 		var places map[string]workspaceSearchPlace
 		if filter.Teamspace != "" {
@@ -253,6 +253,12 @@ func readWorkspaceAnalyticsContent(
 		// list would hold every page it read.
 		checks := &accessMemoApp{App: app, memo: map[any]accessMemoEntry{}}
 		readable := map[string]bool{}
+		// Named, and found by a title, as the viewer reads it.
+		names := newListedNames()
+		for index := range batch {
+			names.page(batch[index].ID, &batch[index].Title)
+		}
+		names.asRead(checks, principalID)
 		for _, candidate := range batch {
 			if _, inTrash := trashed[candidate.ID]; inTrash {
 				continue
@@ -283,7 +289,7 @@ func readWorkspaceAnalyticsContent(
 				continue
 			}
 			if len(kept) == workspaceAnalyticsContentLimit {
-				return withWorkspaceAnalyticsWikis(app, kept, true)
+				return withWorkspaceAnalyticsWikis(app, principalID, kept, true)
 			}
 			kept = append(kept, workspaceAnalyticsPage{
 				PageID: candidate.ID, ContainerPageID: candidate.ContainerPageID, Title: candidate.Title,
@@ -299,7 +305,7 @@ func readWorkspaceAnalyticsContent(
 
 // withWorkspaceAnalyticsWikis marks the wikis among the pages kept, whose
 // icon is their database's table, and the view blocks among its databases.
-func withWorkspaceAnalyticsWikis(app core.App, kept []workspaceAnalyticsPage, more bool) ([]workspaceAnalyticsPage, bool, error) {
+func withWorkspaceAnalyticsWikis(app core.App, readerID string, kept []workspaceAnalyticsPage, more bool) ([]workspaceAnalyticsPage, bool, error) {
 	pageIDs := make([]string, 0, len(kept))
 	for _, page := range kept {
 		if page.ContainerPageID == "" {
@@ -310,7 +316,7 @@ func withWorkspaceAnalyticsWikis(app core.App, kept []workspaceAnalyticsPage, mo
 	if err != nil {
 		return nil, false, err
 	}
-	kinds, err := loadPageNameKinds(app, pageIDs)
+	kinds, err := loadPageNameKinds(app, readerCloser(app, readerID), pageIDs)
 	if err != nil {
 		return nil, false, err
 	}

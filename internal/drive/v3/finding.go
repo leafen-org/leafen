@@ -3,6 +3,7 @@ package v3
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -64,8 +65,12 @@ func (api *API) findText(ctx context.Context, person member) textFinder {
 		for _, place := range places {
 			place.Words, place.Phrases, place.PhraseRule, place.Since, place.Until = query.Words, query.Phrases, query.PhraseRule, in.since, in.until
 			place.Order, place.Limit = searchengine.Relevant, foundMost+1
+			// One that read as far as a search goes found what it lists of
+			// the first it read: the answer says the search is incomplete.
 			hits, err := index.Find(ctx, place)
-			if err != nil {
+			if errors.Is(err, searchengine.ErrCut) {
+				more = true
+			} else if err != nil {
 				return nil, false, err
 			}
 			if len(hits) > foundMost {

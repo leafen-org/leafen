@@ -75,6 +75,10 @@ export function useTodosTab(o: {
     if (way.kind !== "complete") setPick(null);
   };
 
+  const pickOne = (todo: Todo) => {
+    setPick({ kind: "todo", id: todo.id });
+    if (todo.channel && todo.ts) o.goTo(todo.channel, todo.ts);
+  };
   const list = on ? (
     <TodoList
       t={t}
@@ -84,10 +88,7 @@ export function useTodosTab(o: {
       names={o.names}
       placeName={o.placeName}
       picked={pick?.kind === "todo" ? pick.id : undefined}
-      onPick={(todo) => {
-        setPick({ kind: "todo", id: todo.id });
-        if (todo.channel && todo.ts) o.goTo(todo.channel, todo.ts);
-      }}
+      onPick={pickOne}
       onAdd={() => setPick({ kind: "add" })}
       onComplete={complete}
       onRemind={(todo, due) => void todos.update(todo.id, { due })}
@@ -130,5 +131,6 @@ export function useTodosTab(o: {
     show: () => setOn(true),
     hide: () => setOn(false),
     close: () => setPick(null),
+    pickOne,
   };
 }

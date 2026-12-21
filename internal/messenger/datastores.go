@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"strconv"
+	"strings"
 	"time"
 
 	"leafen.org/leafen/internal/messenger/appdoc"
@@ -25,8 +26,11 @@ const (
 	mostItemBytes = 400 << 10
 	// mostBulk is the most items a bulk call names.
 	mostBulk = 25
-	// mostPage is the most items a page of a query reads, 100 unless asked.
-	mostPage = 1000
+	// mostPage is the most items a page of a query reads, 100 unless asked,
+	// and pageBytesRead how much of them: one page is never more than about
+	// that, whatever its items hold, as Slack's is 1 MB.
+	mostPage      = 1000
+	pageBytesRead = 1 << 20
 )
 
 func (w *web) registerDatastores(api *slackapi.API) {
@@ -363,9 +367,17 @@ func (w *web) datastoreQuery(count bool) func(context.Context, *slackapi.Call) (
 			}
 			after = string(raw)
 		}
+		// Nothing to look at in the items: how many there are is all.
+		if count && strings.TrimSpace(arg(call, "expression")) == "" && at.table.TTL == "" {
+			total, err := at.me.data.DatastoreSize(ctx, at.app, at.name)
+			if err != nil {
+				return nil, err
+			}
+			return slackapi.Result{"datastore": at.name, "count": total}, nil
+		}
 		now, items, total := w.now(), []map[string]any{}, 0
 		for {
-			page, more, err := at.me.data.DatastorePage(ctx, at.app, at.name, after, most)
+			page, more, err := at.me.data.DatastorePage(ctx, at.app, at.name, after, most, pageBytesRead)
 			if err != nil {
 				return nil, err
 			}

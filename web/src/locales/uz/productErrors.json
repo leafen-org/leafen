@@ -672,6 +672,8 @@
     "currentPasswordNext": "Agar uni esdan chiqargan bo‘lsangiz, tizimdan chiqing va kirish sahifasidan uni qayta o‘rnating.",
     "code": "Kod noto‘g‘ri yoki allaqachon ishlatilgan.",
     "codeNext": "Autentifikator ilovangiz hozir ko‘rsatib turgan kodni kiriting.",
+    "twoStepUnreadable": "Bu server hozir 2 bosqichli kodlarni tekshira olmaydi: sozlamalar kaliti yo‘q yoki u kodlar saqlangan kalitga to‘g‘ri kelmaydi.",
+    "twoStepUnreadableNext": "Tiklash kodi bilan kiring yoki server administratoriga xabar bering — serverdagi leafen lost-settings-key nima qilish kerakligini aytadi.",
     "recoveryCode": "Tiklash kodi noto‘g‘ri yoki allaqachon ishlatilgan.",
     "recoveryCodeNext": "Hali ishlatilmagan tiklash kodini kiriting.",
     "accountDeactivated": "Bu hisob server administratori tomonidan faolsizlantirilgan.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Boshqa nomdan foydalaning yoki mavjud variantni tanlang.",
     "optionsInUseLeftOut": "Bu o‘zgarish sahifalar foydalanadigan variantlarni chiqarib tashlaydi.",
     "keepOptionsOrDeleteOneByOne": "O‘sha variantlarni saqlab qoling yoki ularni har bir variant menyusidan birma-bir o‘chiring.",
-    "optionsRefusedUntilKeptOrDeleted": "Shu holicha qayta urinish xuddi shu sabab bilan rad etiladi."
+    "optionsRefusedUntilKeptOrDeleted": "Shu holicha qayta urinish xuddi shu sabab bilan rad etiladi.",
+    "providerEmailUnverified": "Kirish provayderi bu elektron pochta manzilini tasdiqlangan deb ko‘rsatmaydi.",
+    "providerEmailUnverifiedNext": "Administratoringizdan provayder uni tasdiqlangan deb yuborishini yoki sizni kompaniya katalogi orqali qo‘shishini so‘rang."
   }
 }

@@ -5,7 +5,7 @@
 // taken out of the file, or whose spreadsheet is gone, isn't listed.
 import { useCallback, useEffect, useState } from "react";
 import { ChartIcon, CloseIcon, LinkIcon, RefreshIcon } from "@leafen/shared-web/icons";
-import { linksOf, pickChart, refill, sourceOf, unlink, type Linked, type Source } from "./chartLinks";
+import { chartThere, linksOf, pickChart, refill, sourceOf, unlink, type Linked, type Source } from "./chartLinks";
 import { t } from "./i18n";
 import "./linked-objects.css";
 
@@ -22,7 +22,7 @@ export function LinkedObjects({ engine, fileId, ran, onClose }: { engine: Engine
     for (const link of links) {
       const source = await sourceOf(link.sheet);
       // A chart no longer in the file is let go of, as the original's list loses it.
-      const there = !source.gone && (await pickChart(engine, link.anchor, false).catch(() => null)) !== null;
+      const there = !source.gone && (await chartThere(engine, link, links).catch(() => false));
       if (there) found.push({ link, source });
       else if (!source.gone) void unlink(fileId, link.key).catch(() => undefined);
     }
@@ -32,11 +32,17 @@ export function LinkedObjects({ engine, fileId, ran, onClose }: { engine: Engine
   const stale = (rows ?? []).filter(({ link, source }) => source.version && source.version !== link.seen);
   const update = async (which: Row[]) => {
     setBusy(true);
-    for (const { link } of which) await refill(engine, fileId, link).catch(() => false);
+    // Each finds its chart among the others' as they are by then.
+    let links = (rows ?? []).map(({ link }) => link);
+    for (const { link } of which) {
+      const now = await refill(engine, fileId, link, links).catch(() => null);
+      if (now) links = links.map((one) => (one.key === now.key ? now : one));
+    }
     ran();
     setBusy(false);
     await read();
   };
+  const pick = (link: Linked) => void pickChart(engine, link, (rows ?? []).map((row) => row.link)).then(ran, () => undefined);
   return (
     <aside className="comments sheet-panel linked-objects" aria-label={t("linked.title")}>
       <div className="comments-head">
@@ -55,7 +61,7 @@ export function LinkedObjects({ engine, fileId, ran, onClose }: { engine: Engine
         <div className="linked-list">
           {(rows ?? []).map((row) => (
             <div key={row.link.key} className="linked-card" role="button" tabIndex={0}
-              onClick={() => void pickChart(engine, row.link.anchor).then(ran)} onKeyDown={(event) => event.key === "Enter" && void pickChart(engine, row.link.anchor).then(ran)}>
+              onClick={() => pick(row.link)} onKeyDown={(event) => event.key === "Enter" && pick(row.link)}>
               <ChartIcon size={20} />
               <span className="linked-words"><strong>{row.source.name}</strong><small>{t("linked.kind")}</small></span>
               {stale.includes(row) && (

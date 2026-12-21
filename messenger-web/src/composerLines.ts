@@ -1,19 +1,20 @@
 // The message box's lines, as Slack's: the caret's line made a heading,
 // quote, code block or list item (or plain again), a divider under it,
-// inline code around what is chosen, and the keys that change lines —
+// and the keys that change lines —
 // Slack's formatting keys beyond the browser's own ⌘B ⌘I ⌘U, Tab and
 // Shift+Tab in a list, and Shift+Enter's next line. The box itself
 // (Composer.tsx) says what it holds after each.
+import { keyboardAnew } from "@leafen/shared-web/keyboardAnew";
 import type { KeyboardEvent } from "react";
 
-import { caretInto, ensureLines, escapeHTML, kindOf, lineAt, setIndent, type LineKind } from "./editing";
-import { chosenWords } from "./simpleLink";
+import { caretInto, ensureLines, kindOf, lineAt, removeWholeBefore, setIndent, type LineKind } from "./editing";
+import { ownLine } from "./lineBreaks";
 
 /** The caret's line made a kind, or back to a plain line when it is one already. */
 export function setLineKind(box: HTMLElement, kind: LineKind) {
   box.focus();
   ensureLines(box);
-  let line = lineAt(box);
+  let line = ownLine(box);
   if (!line) {
     line = document.createElement("div");
     line.append(document.createElement("br"));
@@ -27,7 +28,7 @@ export function setLineKind(box: HTMLElement, kind: LineKind) {
 export function addDivider(box: HTMLElement) {
   box.focus();
   ensureLines(box);
-  const at = lineAt(box);
+  const at = ownLine(box);
   const rule = document.createElement("div");
   rule.dataset.kind = "divider";
   rule.contentEditable = "false";
@@ -39,23 +40,20 @@ export function addDivider(box: HTMLElement) {
   caretInto(next);
 }
 
-/** Inline code around what is chosen, or an empty one to type into — the
- * HTML the box puts in, none where there is no caret. */
-export function inlineCodeHTML(box: HTMLElement): string | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return null;
-  box.focus();
-  const chosen = chosenWords();
-  return `<code>${chosen ? escapeHTML(chosen) : "​"}</code>​`;
-}
+type LineTools = { format: (command: string) => void; setKind: (kind: LineKind) => void; inlineCode: () => void; kept: () => void };
 
 /** What the box does with a key that changes its lines, after sending and
- * the suggestions had theirs. */
-export function lineKeys(
-  event: KeyboardEvent<HTMLDivElement>,
-  box: HTMLElement | null,
-  o: { format: (command: string) => void; setKind: (kind: LineKind) => void; inlineCode: () => void; kept: () => void },
-) {
+ * the suggestions had theirs. A key the box answers itself (a phone's return
+ * as a new line, a list's next item, a whole name taken away) changes the
+ * words before the caret where the phone's keyboard doesn't hear of it: it is
+ * told, or its next key goes on from the syllable before and takes the new
+ * line away (하나, return, 둘 came out as 하나나둘). */
+export function lineKeys(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement | null, o: LineTools) {
+  answerKey(event, box, o);
+  if (event.nativeEvent.defaultPrevented) keyboardAnew(box);
+}
+
+function answerKey(event: KeyboardEvent<HTMLDivElement>, box: HTMLElement | null, o: LineTools) {
   // Slack's formatting keys beyond the browser's own ⌘B ⌘I ⌘U.
   if ((event.metaKey || event.ctrlKey) && event.shiftKey) {
     const keyed: Record<string, () => void> = event.altKey
@@ -69,6 +67,7 @@ export function lineKeys(
     }
   }
   if (!box) return;
+  if (event.key === "Backspace" && !(event.metaKey || event.ctrlKey || event.altKey) && removeWholeBefore(box)) return void event.preventDefault();
   // Tab puts a list's line a level deeper, Shift+Tab a level back, as
   // Slack's box (eight levels at most).
   if (event.key === "Tab") {
@@ -83,8 +82,12 @@ export function lineKeys(
   }
   // Shift+Enter starts the next line: a list's, quote's or code block's
   // next line goes on in its kind (an empty list item ends the list), a
-  // heading's is plain, as Slack's box.
+  // heading's is plain, as Slack's box. In a plain, quote or code line, that
+  // is the browser's own line break, and the box is left as it is under the
+  // key (lineBreaks.ts).
   if (event.key === "Enter" && !(event.metaKey || event.ctrlKey)) {
+    const at = event.shiftKey ? lineAt(box) : null;
+    if (at && ["p", "quote", "pre"].includes(kindOf(at))) return;
     event.preventDefault();
     ensureLines(box);
     const line = lineAt(box);
@@ -98,7 +101,8 @@ export function lineKeys(
     document.execCommand("insertParagraph");
     const next = lineAt(box);
     if (next && next !== line) {
-      next.dataset.kind = kind === "bullet" || kind === "ordered" || kind === "quote" || kind === "pre" ? kind : "p";
+      const goesOn = kind === "bullet" || kind === "ordered" || kind === "quote" || kind === "pre" ? kind : "p";
+      if (kindOf(next) !== goesOn || !next.dataset.kind) next.dataset.kind = goesOn;
       setIndent(next, kind === "bullet" || kind === "ordered" ? Number(line?.dataset.indent ?? 0) : 0);
     }
   }

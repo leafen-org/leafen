@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"hash/maphash"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -130,13 +131,15 @@ var collaborationMentionKeys = []struct {
 // collaborationMentionTargets is what the page and database mentions an
 // update writes name, read from its bytes without decoding it: each mention
 // format the update holds, its value. It may name more than the update's
-// mentions — a key's bytes in other words — never fewer, so an update none
-// of whose targets is closed to a reader goes to them as it is (2026-11-09:
+// mentions — a key's bytes in other words — never fewer (2026-11-09:
 // decoding the whole of a page of 3,000 lines with 6,000 mentions took some
-// 40 ms of each opening, for a reader with nothing closed too).
-func collaborationMentionTargets(update []byte) map[[2]string]bool {
-	targets := map[[2]string]bool{}
+// 40 ms of each opening, for a reader with nothing closed too). It doesn't
+// name those the update only adds words to: the document holds their
+// formats, and collaborationUpdateMentions asks it.
+func collaborationMentionTargets(update []byte) map[mentionTarget]bool {
+	targets := map[mentionTarget]bool{}
 	for _, mention := range collaborationMentionKeys {
+		read := map[string]bool{}
 		rest := update
 		for {
 			at := bytes.Index(rest, mention.key)
@@ -148,13 +151,64 @@ func collaborationMentionTargets(update []byte) map[[2]string]bool {
 				continue
 			}
 			value := rest[1 : 1+int(rest[0])]
+			if read[string(value)] {
+				continue
+			}
+			read[string(value)] = true
 			target := ""
 			if json.Unmarshal(value, &target) == nil && target != "" {
-				targets[[2]string{mention.mention, target}] = true
+				targets[mentionTarget{mention: mention.mention, id: target}] = true
 			}
 		}
 	}
 	return targets
+}
+
+// collaborationUpdateMentions is what the page and database mentions whose
+// words an update carries name, those the document going out or taking it in
+// holds the formats of among them: words put right behind a mention of the
+// same page, or into one, are the mention's, and the update carrying them
+// says nothing of it, as it adds no format. gone tells that it carries words
+// the document has deleted since, with no word of what they were: the
+// formats go with them. A whole document's update holds all its formats, so
+// it is read from its bytes alone.
+func collaborationUpdateMentions(document *crdt.Doc, update []byte) (targets map[mentionTarget]bool, gone bool) {
+	targets = collaborationMentionTargets(update)
+	if crdt.UpdateStandsAloneV1(update) {
+		return targets, false
+	}
+	runs, err := crdt.TextRunsV1(document, update)
+	if err != nil {
+		// An update that doesn't read shows its reader nothing either.
+		return targets, false
+	}
+	for _, run := range runs {
+		mention, pageID, databaseID := textRunMention(run)
+		switch {
+		case mention == "page" && pageID != "":
+			targets[mentionTarget{mention: mention, id: pageID}] = true
+		case mention == "database" && databaseID != "":
+			targets[mentionTarget{mention: mention, id: databaseID}] = true
+		case mention == "" && run.Deleted:
+			gone = true
+		}
+	}
+	return targets, gone
+}
+
+// textRunMention is the mention a run of text is in, and the page or
+// database it names; one whose "mention" format was cleaned away still names
+// its target.
+func textRunMention(run crdt.TextRun) (mention, pageID, databaseID string) {
+	mention, _ = run.Attributes["mention"].(string)
+	pageID, _ = run.Attributes["pageId"].(string)
+	databaseID, _ = run.Attributes["databaseId"].(string)
+	if mention == "" && pageID != "" {
+		mention = "page"
+	} else if mention == "" && databaseID != "" {
+		mention = "database"
+	}
+	return mention, pageID, databaseID
 }
 
 // collaborationReaderUpdates is a reader's socket's rewrite of the document
@@ -166,8 +220,8 @@ func collaborationReaderUpdates(app core.App, readerID string) func(*crdt.Doc, [
 	var closer learningCloser
 	revision := int64(-1)
 	return func(doc *crdt.Doc, update []byte) []byte {
-		targets := collaborationMentionTargets(update)
-		if len(targets) == 0 {
+		targets, gone := collaborationUpdateMentions(doc, update)
+		if len(targets) == 0 && !gone {
 			return update
 		}
 		// dropped read: unread, what the reader can't open is learned again, the safe side
@@ -175,19 +229,15 @@ func collaborationReaderUpdates(app core.App, readerID string) func(*crdt.Doc, [
 			revision, closer = current, reader.learningCloses(app)
 		}
 		// The pages the update names are worked out together (mention_closer_learning.go).
-		asked := make([]mentionTarget, 0, len(targets))
-		for target := range targets {
-			asked = append(asked, mentionTarget{mention: target[0], id: target[1]})
-		}
-		closer.learn(asked)
+		closer.learn(slices.Collect(maps.Keys(targets)))
 		closes := closer.closes
 		closed := []string{}
 		for target := range targets {
-			if closes(target[0], target[1]) != mentionOpens {
-				closed = append(closed, target[0]+":"+target[1])
+			if closes(target.mention, target.id) != mentionOpens {
+				closed = append(closed, target.mention+":"+target.id)
 			}
 		}
-		if len(closed) == 0 {
+		if len(closed) == 0 && !gone {
 			return update
 		}
 		slices.Sort(closed)
@@ -206,20 +256,19 @@ func collaborationReaderUpdates(app core.App, readerID string) func(*crdt.Doc, [
 }
 
 // readerTextRun reads a run of a page's text as its reader reads it: a page
-// or database mention they can't open in marks (unnamedMentionWords).
+// or database mention they can't open in marks (unnamedMentionWords). One
+// whose text can't be told (no root) may be a block's, so it is read so too.
+// Words the document has deleted since go out as blanks where nothing tells
+// any more whether they were a mention: they are on their way out of the
+// reader's page as well, and only their place is needed till then.
 func readerTextRun(closes searchMentionCloser) func(crdt.TextRun) (string, bool) {
 	return func(run crdt.TextRun) (string, bool) {
-		if !strings.HasPrefix(run.Root, ygoBlockTextRootPrefix) {
+		if run.Root != "" && !strings.HasPrefix(run.Root, ygoBlockTextRootPrefix) {
 			return "", false
 		}
-		mention, _ := run.Attributes["mention"].(string)
-		pageID, _ := run.Attributes["pageId"].(string)
-		databaseID, _ := run.Attributes["databaseId"].(string)
-		// A mention whose "mention" format was cleaned away still names its target.
-		if mention == "" && pageID != "" {
-			mention = "page"
-		} else if mention == "" && databaseID != "" {
-			mention = "database"
+		mention, pageID, databaseID := textRunMention(run)
+		if mention == "" && run.Deleted {
+			return mentionMarks(' ', run.Text), true
 		}
 		reach := searchMentionReach(closes, mention, pageID, databaseID)
 		if reach == mentionOpens {

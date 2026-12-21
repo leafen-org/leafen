@@ -19,6 +19,7 @@ type storedNotionAdminSpaceGroup struct {
 	WorkspaceID string `db:"workspace_id"`
 	Name        string `db:"name"`
 	Revision    int64  `db:"revision"`
+	Source      string `db:"source"`
 }
 
 type storedNotionAdminSpaceGroupMember struct {
@@ -74,9 +75,8 @@ func listNotionAdminSpaceGroups(
 		}
 		rows := []storedNotionAdminSpaceGroup{}
 		if err := txApp.DB().NewQuery(`
-			SELECT [[id]], [[workspace_id]], [[name]], [[revision]]
-			FROM {{leafen_workspace_permission_groups}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[deleted_at]] IS NULL AND [[id]] > {:after}
+			SELECT [[id]], {:workspaceId} AS [[workspace_id]], [[name]], [[revision]]
+			FROM (` + workspaceGroupRowsSQL("{:workspaceId}", func(id, _ string) string { return id + ` > {:after}` }) + `)
 			ORDER BY [[id]] LIMIT {:limit}
 		`).WithContext(ctx).Bind(dbx.Params{
 			"workspaceId": workspaceID, "after": cursor.AfterID, "limit": pageSize + 1,
@@ -142,12 +142,13 @@ func listNotionAdminSpaceGroupMembers(
 		}
 		rows := []storedNotionAdminSpaceGroupMember{}
 		if err := txApp.DB().NewQuery(`
-			SELECT [[group_id]], [[user_id]], [[role]], [[revision]]
-			FROM {{leafen_workspace_permission_group_members}}
-			WHERE [[group_id]] = {:groupId} AND [[user_id]] > {:after}
+			SELECT [[group_id]], [[user_id]], [[role]], 1 AS [[revision]]
+			FROM (` + workspaceGroupSeatsSQL("{:workspaceId}", func(group, user string) string {
+			return group + ` = {:groupId} AND ` + user + ` > {:after}`
+		}) + `)
 			ORDER BY [[user_id]] LIMIT {:limit}
 		`).WithContext(ctx).Bind(dbx.Params{
-			"groupId": groupID, "after": cursor.AfterID, "limit": pageSize + 1,
+			"workspaceId": workspaceID, "groupId": groupID, "after": cursor.AfterID, "limit": pageSize + 1,
 		}).All(&rows); err != nil {
 			return err
 		}
@@ -215,12 +216,27 @@ func loadStoredNotionAdminSpaceGroup(
 ) (storedNotionAdminSpaceGroup, error) {
 	group := storedNotionAdminSpaceGroup{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[workspace_id]], [[name]], [[revision]]
-		FROM {{leafen_workspace_permission_groups}}
-		WHERE [[id]] = {:id} AND [[workspace_id]] = {:workspaceId} AND [[deleted_at]] IS NULL
+		SELECT [[id]], {:workspaceId} AS [[workspace_id]], [[name]], [[revision]], [[source]]
+		FROM (` + workspaceGroupRowsSQL("{:workspaceId}", workspaceGroupNamed("{:id}")) + `)
 	`).WithContext(ctx).Bind(dbx.Params{"id": groupID, "workspaceId": workspaceID}).One(&group)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedNotionAdminSpaceGroup{}, errNotionAdminSpaceGroupNotFound
+	}
+	return group, err
+}
+
+// loadOwnNotionAdminSpaceGroup is a group a request changes: one of the
+// workspace's own. A company group is read like any other and changed where
+// the company keeps it (workspace_groups.go).
+func loadOwnNotionAdminSpaceGroup(
+	ctx context.Context,
+	app core.App,
+	workspaceID, groupID string,
+) (storedNotionAdminSpaceGroup, error) {
+	group, err := loadStoredNotionAdminSpaceGroup(ctx, app, workspaceID, groupID)
+	if err == nil && group.Source == workspaceGroupSourceCompany {
+		return storedNotionAdminSpaceGroup{}, notionAdminInvalid(errNotionAdminSpaceGroupInvalid,
+			"This is a company group: the company's directory or a server administrator keeps its name and members.")
 	}
 	return group, err
 }

@@ -3,10 +3,11 @@
 // dividers, their words bold, italic, struck, underlined or code, links and
 // people among them) and the same in Slack's text format for readers that
 // show text alone.
-import { channelPicks } from "./sidebar";
+import { channelWords } from "./channelNames";
 import { wordsIn } from "./simpleLink";
 import { emojiChar, ownEmojiPicture } from "./emoji";
 import { handleOf } from "./usergroups";
+import { TYPED_LINK, trimmedLink } from "./typedLinks";
 
 export type Style = { bold?: true; italic?: true; strike?: true; underline?: true; code?: true };
 export type Inline =
@@ -18,7 +19,8 @@ export type Inline =
   | { type: "channel"; channel_id: string }
   | { type: "emoji"; name: string; skin_tone?: number }
   // A value a workflow puts in its message as it runs.
-  | { type: "variable"; name: string; label?: string; style?: Style };
+  // A workflow's value: its shape ("format", "" its kind's own) kept, the kind (the shapes it has) only drawn.
+  | { type: "variable"; name: string; label?: string; format?: string; kind?: string; style?: Style };
 export type Section = { type: "rich_text_section"; elements: Inline[] };
 export type RichElement =
   | Section
@@ -70,50 +72,6 @@ function text_(text: string, style: Style): Inline {
   return Object.keys(style).length > 0 ? { type: "text", text, style: { ...style } } : { type: "text", text };
 }
 
-// An address typed or pasted as words: http(s)://…, or www.… (which opens
-// over http, as Slack's), up to a space, its end's stops and an unopened
-// closing bracket left as words.
-const TYPED_LINK = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
-
-function trimmedLink(found: string): string {
-  let url = found.replace(/[.,;:!?'"]+$/, "");
-  for (const [open, close] of [["(", ")"], ["[", "]"]] as const) {
-    while (url.endsWith(close) && url.split(open).length < url.split(close).length) url = url.slice(0, -1);
-  }
-  return url;
-}
-
-// What Slack's text keeps as written: a code block (to the end where it
-// isn't closed, as it is drawn), code in a line, what is between < and >.
-const KEPT_AS_WRITTEN = /```[\s\S]*?(?:```|$)|`[^`\n]+`|<[^<>\n]*>/g;
-
-function typedLinkOf(found: string): string {
-  for (const sign of ["&lt;", "&gt;"]) {
-    const at = found.indexOf(sign);
-    if (at >= 0) return typedLinkOf(found.slice(0, at)) + found.slice(at);
-  }
-  const url = trimmedLink(found);
-  if (url.length < 8) return found;
-  const rest = found.slice(url.length);
-  return /^www\./i.test(url) ? `<http://${url}|${url}>${rest}` : `<${url}>${rest}`;
-}
-
-/** Slack's text with the addresses written in it as words made links, as
- * Slack draws an app's words that aren't asked to be kept verbatim — the
- * server makes a message's own text so as it is sent (typed_links.go). */
-export function linkTyped(text: string): string {
-  let out = "";
-  let from = 0;
-  for (const kept of [...text.matchAll(KEPT_AS_WRITTEN), null]) {
-    const at = kept ? kept.index : text.length;
-    out += text.slice(from, at).replace(TYPED_LINK, typedLinkOf);
-    if (!kept) break;
-    out += kept[0];
-    from = at + kept[0].length;
-  }
-  return out;
-}
-
 // A run of words with the addresses in it made links, as Slack's composer
 // sends them; in code they stay words.
 function linkedWords(text: string, style: Style): Inline[] {
@@ -144,13 +102,15 @@ function inline(nodes: Iterable<Node>, style: Style, picked: Record<string, stri
     if (!(node instanceof HTMLElement)) continue;
     const tag = node.tagName.toLowerCase();
     if (tag === "br") {
-      out.push(text_("\n", style));
+      // The one that holds an empty line open is no line of its own: the line is.
+      if (node.nextSibling || !node.parentElement?.dataset.kind) out.push(text_("\n", style));
     } else if (tag === "span" && node.dataset.emoji) {
       // A skin tone rides on the name in the composer ("wave::skin-tone-3"), on its own in Slack's element.
       const [name, skin] = node.dataset.emoji.split("::skin-tone-");
       out.push({ type: "emoji", name, ...(skin ? { skin_tone: Number(skin) } : {}) });
     } else if (tag === "span" && node.dataset.variable) {
-      out.push({ type: "variable", name: node.dataset.variable, label: (node.textContent ?? "").replace(/^\{\} /, ""), ...(Object.keys(style).length ? { style: { ...style } } : {}) });
+      const format = node.dataset.format ? { format: node.dataset.format } : {};
+      out.push({ type: "variable", name: node.dataset.variable, label: (node.textContent ?? "").replace(/^\{\} /, ""), ...format, ...(Object.keys(style).length ? { style: { ...style } } : {}) });
     } else if (tag === "a" && node.dataset.simple) {
       // A pasted link's chip says the address short; it is sent as the address.
       out.push({ type: "link", url: node.getAttribute("href") ?? "", ...(Object.keys(style).length ? { style: { ...style } } : {}) });
@@ -165,8 +125,13 @@ function inline(nodes: Iterable<Node>, style: Style, picked: Record<string, stri
       out.push(...inline(node.childNodes, next, picked));
     }
   }
+  return together(out);
+}
+
+// Words of one style side by side as one run, as Slack's, lines of them too.
+function together(items: Inline[]): Inline[] {
   const joined: Inline[] = [];
-  for (const item of out) {
+  for (const item of items) {
     const last = joined[joined.length - 1];
     if (item.type === "text" && last?.type === "text" && JSON.stringify(last.style ?? {}) === JSON.stringify(item.style ?? {})) {
       joined[joined.length - 1] = { ...last, text: last.text + item.text };
@@ -211,7 +176,7 @@ export function fromEditor(box: HTMLElement, picked: Record<string, string>): Ri
       if (index > 0) out.push({ type: "text", text: "\n" });
       out.push(...inline(content(line.node), {}, picked));
     });
-    return trimLines(inline([], {}, picked).concat(out));
+    return trimLines(together(out));
   };
   const elements: RichElement[] = [];
   // How many items each level of a numbered list has had so far, so a list
@@ -332,9 +297,10 @@ export function emojiSpan(name: string): string {
   return `<span data-emoji="${escapeHTML(name)}" contenteditable="false">${char}</span>`;
 }
 
-/** A workflow's value in a box: a chip with its name, gone as one. */
-export function variableSpan(name: string, label: string): string {
-  return `<span class="m-var" data-variable="${escapeHTML(name)}" contenteditable="false">{} ${escapeHTML(label)}</span>`;
+/** A workflow's value in a box: a chip with its name, gone as one; its shape, and the kind whose shapes its ⌄ offers. */
+export function variableSpan(name: string, label: string, more: { format?: string; kind?: string } = {}): string {
+  const format = more.format ? ` data-format="${escapeHTML(more.format)}"` : "", kind = more.kind ? ` data-kind="${escapeHTML(more.kind)}"` : "";
+  return `<span class="m-var" data-variable="${escapeHTML(name)}"${format}${kind} contenteditable="false">{} ${escapeHTML(label)}</span>`;
 }
 
 /** Rich text elements back in the composer's lines (a draft brought back):
@@ -369,12 +335,15 @@ export function toEditor(elements: RichElement[], names: Record<string, string>)
           return escapeHTML(`@${handle}`);
         }
         if (item.type === "channel") {
-          const name = `#${channelPicks().find((one) => one.id === item.channel_id)?.name ?? item.channel_id}`;
-          picked[name] = `<#${item.channel_id}>`;
+          // "#name", as the list's pick writes it: the mark is what finds it
+          // again, so one the reader doesn't see has it too.
+          const said = channelWords(item.channel_id).replace(/^#?/, "#"), token = `<#${item.channel_id}>`;
+          const name = said === "#" || (picked[said] ?? token) !== token ? `#${item.channel_id}` : said;
+          picked[name] = token;
           return escapeHTML(name);
         }
         if (item.type === "emoji") return emojiSpan(toned(item));
-        let html = item.type === "variable" ? variableSpan(item.name, item.label ?? item.name) : item.type === "link" ? linkHTML(item) : escapeHTML(item.text);
+        let html = item.type === "variable" ? variableSpan(item.name, item.label ?? item.name, item) : item.type === "link" ? linkHTML(item) : escapeHTML(item.text);
         const style = item.style ?? {};
         if (style.code) html = `<code>${html}</code>`;
         if (style.underline) html = `<u>${html}</u>`;

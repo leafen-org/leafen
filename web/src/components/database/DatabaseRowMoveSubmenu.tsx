@@ -10,7 +10,7 @@ import { PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { PhoneSheetNoResults } from "@/components/shell/PhoneSheetNoResults";
 import { MovePhoneSearch } from "@/components/MovePhoneSearch";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
-import { plainTitleOf } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 
@@ -92,7 +92,7 @@ export function DatabaseRowMoveSubmenu({ busy, disabled, tip, hint, moveTargets,
             <NativeMenuSection role="alertdialog" aria-label={t("moveConfirm.title")} data-row-move-confirm>
               <NativeMenuHeader>
               <p className={styles.moveConfirmText}>
-                {t("moveConfirm.body", { title: confirm.target.title })}
+                {t("moveConfirm.body", { title: titleWithClosedMentions(confirm.target.title) })}
               </p>
               <ul className={styles.moveConfirmList}>
                 {confirm.dropped.map((property) => <li key={property.propertyId}>{property.name}</li>)}
@@ -187,7 +187,7 @@ export function DatabaseRowMovePhoneList({ busy, moveTargets, searchMoveTargets,
 
   if (confirm) return (
     <div data-row-move-confirm>
-      <p className={styles.moveConfirmText}>{t("moveConfirm.body", { title: confirm.target.title })}</p>
+      <p className={styles.moveConfirmText}>{t("moveConfirm.body", { title: titleWithClosedMentions(confirm.target.title) })}</p>
       <ul className={styles.moveConfirmList}>
         {confirm.dropped.map((property) => <li key={property.propertyId}>{property.name}</li>)}
       </ul>
@@ -207,7 +207,7 @@ export function DatabaseRowMovePhoneList({ busy, moveTargets, searchMoveTargets,
           <PhoneSheetRow key={`${target.kind ?? "database"}:${target.id}`} more={false} disabled={busy || checking}
             data={{ "data-row-move-target": target.kind ?? "database" }}
             icon={target.kind === "page" ? <FileText size="regular" aria-hidden="true" /> : <TableIcon size="regular" aria-hidden="true" />}
-            label={target.title || untitledPageDisplayTitle(target.kind === "page" ? undefined : "database")} onPress={() => void choose(target)} />
+            label={titleWithClosedMentions(target.title) || untitledPageDisplayTitle(target.kind === "page" ? undefined : "database")} onPress={() => void choose(target)} />
         ))}
       </PhoneSheetGroup>
     )}

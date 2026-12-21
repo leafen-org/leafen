@@ -43,9 +43,9 @@ var adminQuestions = map[string]asking{
 	"admin.usergroups.removeUsers":                   {ko: "사용자 그룹에서 사람 빼기", en: "Remove people from a user group", about: (*question).adminGroup},
 	"admin.usergroups.addChannels":                   {ko: "사용자 그룹의 사람들을 채널에 넣기", en: "Put a user group’s people in channels", about: (*question).adminGroup},
 	"admin.usergroups.removeChannels":                {ko: "사용자 그룹의 채널 빼기", en: "Take channels from a user group", about: (*question).adminGroup},
-	"admin.usergroups.addTeams":                      {ko: "사용자 그룹을 다른 워크스페이스에서도 쓰기", en: "Make a user group one of other workspaces too", about: (*question).adminGroup},
+	"admin.usergroups.addTeams":                      {ko: "그룹을 워크스페이스에 연결", en: "Connect a group to workspaces", about: (*question).adminGroup},
 	"admin.usergroups.uploadUsers":                   {ko: "파일로 사용자 그룹에 사람 추가", en: "Add people to a user group from a file", about: (*question).adminGroup},
-	"admin.usergroups.removeTeams":                   {ko: "사용자 그룹을 워크스페이스에서 빼기", en: "Make a user group one of some workspaces no longer", about: (*question).adminGroup},
+	"admin.usergroups.removeTeams":                   {ko: "워크스페이스에서 그룹 연결 끊기", en: "Disconnect a group from workspaces", about: (*question).adminGroup},
 	"admin.conversations.restrictAccess.addGroup":    {ko: "비공개 채널을 그룹의 사람만 쓰게 하기", en: "Keep a private channel to a group’s people", about: (*question).accessGroup},
 	"admin.conversations.restrictAccess.removeGroup": {ko: "비공개 채널에서 그룹 빼기", en: "Take a group off a private channel", about: (*question).accessGroup},
 
@@ -67,8 +67,9 @@ var adminQuestions = map[string]asking{
 	"admin.rules.set":                         {ko: "워크스페이스 설정 바꾸기", en: "Change the workspace’s settings", once: true, about: (*question).workspaceRules},
 	"admin.settings.set":                      {ko: "워크스페이스의 이름·이메일 표시와 기본 설정 바꾸기", en: "Change how the workspace shows names and emails, and its defaults", once: true, about: (*question).workspaceSettings},
 	"admin.settings.setDomain":                {ko: "워크스페이스 URL 바꾸기", en: "Change the workspace’s URL", once: true, about: (*question).workspaceDomain},
+	"admin.accountTypes.set":                  {ko: "계정 유형이 할 수 있는 일 바꾸기", en: "Change what an account type may do", once: true, about: (*question).administers},
 	"admin.teams.settings.setDiscoverability": {ko: "워크스페이스를 찾아 참여할 수 있는 사람 바꾸기", en: "Change who finds a workspace to join", once: true, about: (*question).administers},
-	"admin.workspace.delete":                  {ko: "워크스페이스 영구 삭제", en: "Delete the workspace for good", final: true, once: true, about: (*question).wholeWorkspace},
+	"admin.workspace.delete":                  {ko: "워크스페이스 영구 삭제", en: "Delete the workspace for good", final: true, once: true, always: true, about: (*question).wholeWorkspace},
 	"admin.emoji.remove":                      {ko: "사용자 지정 이모티콘 삭제", en: "Delete a custom emoji", final: true, about: (*question).emoji},
 	"admin.apps.approve":                      {ko: "앱 승인", en: "Approve an app", about: (*question).appPolicy},
 	"admin.apps.uninstall":                    {ko: "앱 제거", en: "Take an app out", about: (*question).appPolicy},
@@ -79,8 +80,8 @@ var adminQuestions = map[string]asking{
 	"admin.legalHolds.release": {ko: "법적 보존 해제", en: "Release a legal hold", final: true, once: true, about: (*question).hold},
 	"admin.discovery.create":   {ko: "준법 내보내기", en: "Gather conversations for a case", once: true, about: (*question).discovery},
 	"admin.export.link":        {ko: "워크스페이스 데이터 내보내기", en: "Export the workspace’s data", once: true, about: (*question).exported},
-	"admin.dlp.alerts.resolve": {ko: "데이터 유출 방지 알림 처리", en: "Settle a DLP alert", about: (*question).alert},
-	"admin.dlp.rules.remove":   {ko: "데이터 유출 방지 규칙 삭제", en: "Delete a DLP rule", final: true, about: (*question).dlpRule},
+	"admin.dlp.alerts.resolve": {ko: "데이터 손실 방지 알림 처리", en: "Settle a DLP alert", about: (*question).alert},
+	"admin.dlp.rules.remove":   {ko: "데이터 손실 방지 규칙 삭제", en: "Delete a DLP rule", final: true, about: (*question).dlpRule},
 	"admin.barriers.delete":    {ko: "정보 차단 삭제", en: "Take an information barrier away", once: true, about: (*question).barrier},
 
 	"apps.install":           {ko: "앱 설치", en: "Install an app", about: (*question).ownApp},
@@ -90,11 +91,14 @@ var adminQuestions = map[string]asking{
 	"apps.collaborators.set": {ko: "앱을 돌보는 사람 바꾸기", en: "Change who looks after an app", about: (*question).ownApp},
 	"apps.secrets.renew":     {ko: "앱의 비밀 새로 만들기", en: "Replace an app’s secret", final: true, once: true, about: (*question).ownApp},
 	"apps.tokens.create":     {ko: "앱 토큰 만들기", en: "Make an app’s token", once: true, about: (*question).ownApp},
+	"apps.tokens.revoke":     {ko: "앱 수준 토큰 철회", en: "Revoke an app-level token", final: true, about: (*question).ownApp},
+	"apps.tokens.revokeAll":  {ko: "앱의 OAuth 토큰 모두 철회", en: "Revoke all of an app’s OAuth tokens", final: true, once: true, about: (*question).ownApp},
 	"apps.webhooks.create":   {ko: "들어오는 웹후크 만들기", en: "Make an incoming webhook", about: (*question).ownApp},
 	"bridges.connect":        {ko: "Slack 워크스페이스 연결", en: "Connect a Slack workspace", once: true, about: (*question).administers},
 	"bridges.add":            {ko: "채널을 Slack 채널과 연결", en: "Join a channel to one on Slack", once: true, about: (*question).bridged},
 	"imports.people.claim":   {ko: "가져온 사람이 누구인지 정하기", en: "Say who an imported person is", final: true, about: (*question).claimed},
-	"team.profile.set":       {ko: "프로필 칸 바꾸기", en: "Change the profile’s fields", about: (*question).administers},
+	"imports.remove":         {ko: "가져온 항목 제거", en: "Reverse an import", final: true, once: true, about: (*question).administers},
+	"team.profile.set":       {ko: "프로필 칸 바꾸기", en: "Change the profile’s fields", about: (*question).profileFields},
 }
 
 // administers has the caller look after the workspace, or ends there.
@@ -159,29 +163,6 @@ func (asked *question) signedOut() error {
 	return nil
 }
 
-// accessGroup names the channel and group a call keeps it to, and who
-// leaves for it.
-func (asked *question) accessGroup() error {
-	if err := asked.administers(); err != nil {
-		return err
-	}
-	channel, err := asked.web.anyChannel(asked.ctx, asked.me, arg(asked.call, "channel_id"))
-	if err != nil {
-		return err
-	}
-	group, err := asked.me.data.Usergroup(asked.ctx, asked.me.workspace.Org, arg(asked.call, "group_id"))
-	if err != nil {
-		return found(err, "group_not_found")
-	}
-	asked.to = "#" + short(channel.Name, 80)
-	if asked.call.Method == "admin.conversations.restrictAccess.addGroup" {
-		asked.add("@%s 그룹의 사람만 남고 다른 사람은 채널에서 빠집니다.", "Only @%s’s people stay; the rest leave the channel.", short(group.Handle, 80))
-	} else {
-		asked.add("@%s 그룹으로만 들어와 있던 사람은 채널에서 빠집니다.", "Those in it by @%s alone leave the channel.", short(group.Handle, 80))
-	}
-	return nil
-}
-
 // places are the channels a call names, as an administrator finds them.
 func (asked *question) places(field string) (string, error) {
 	named, err := names(asked.call, field)
@@ -231,41 +212,6 @@ func (asked *question) managers() error {
 	asked.to = places
 	asked.add("사람: %s", "People: %s", people)
 	return err
-}
-
-func (asked *question) adminGroup() error {
-	if err := asked.administers(); err != nil {
-		return err
-	}
-	if asked.call.Method == "admin.usergroups.create" {
-		asked.to = quoted(arg(asked.call, "name"))
-		return nil
-	}
-	id, refusal := arg(asked.call, "id"), "invalid_usergroup"
-	if id == "" {
-		id, refusal = arg(asked.call, "usergroup_id"), "usergroup_not_found"
-	}
-	group, err := asked.me.data.Usergroup(asked.ctx, asked.me.workspace.Org, id)
-	if err != nil {
-		return found(err, refusal)
-	}
-	asked.to = "@" + short(group.Handle, 80)
-	if name := arg(asked.call, "name"); name != "" && name != group.Name {
-		asked.add("새 이름: %s", "New name: %s", short(name, 80))
-	}
-	if arg(asked.call, "users") != "" || asked.call.Args["users"] != nil {
-		people, err := asked.people("users")
-		if err != nil {
-			return err
-		}
-		asked.add("사람: %s", "People: %s", people)
-	}
-	if places, err := asked.places("channel_ids"); err != nil {
-		return err
-	} else if places != "" {
-		asked.add("채널: %s", "Channels: %s", places)
-	}
-	return nil
 }
 
 func (asked *question) anyChannels() error {
@@ -327,7 +273,8 @@ func (asked *question) retention() error {
 }
 
 func (asked *question) wholeWorkspace() error {
-	if err := asked.administers(); err != nil {
+	// Its primary owner's alone: nobody else is asked for a yes it refuses.
+	if _, err := asked.web.deleter(asked.ctx, asked.call); err != nil {
 		return err
 	}
 	asked.to = quoted(asked.me.workspace.Name)
@@ -403,7 +350,7 @@ func (asked *question) dlpRule() error {
 	if err := asked.administers(); err != nil {
 		return err
 	}
-	rules, err := asked.me.data.DLPRules(asked.ctx, asked.me.workspace.Org)
+	rules, err := asked.me.data.DLPRules(asked.ctx, asked.me.workspace.Org, asked.web.alertsSince())
 	if err != nil {
 		return err
 	}
@@ -431,7 +378,7 @@ func (asked *question) barrier() error {
 	if err != nil {
 		return err
 	}
-	asked.to = "@" + short(group.Handle, 80)
+	asked.to = groupCalled(group)
 	asked.add("막아 두었던 사람들이 다시 서로 이야기할 수 있게 됩니다.", "People kept apart can talk with each other again.")
 	return nil
 }
@@ -504,22 +451,6 @@ func (asked *question) exported() error {
 	asked.to = quoted(asked.me.workspace.Name)
 	asked.add("공개 채널의 모든 메시지를 받는 링크를 만듭니다.", "It makes a link to every message of the public channels.")
 	return asked.administers()
-}
-
-func (asked *question) alert() error {
-	if err := asked.administers(); err != nil {
-		return err
-	}
-	switch arg(asked.call, "action") {
-	case "delete":
-		asked.final = true
-		asked.add("메시지를 모든 사람에게서 영구 삭제합니다.", "Deletes the message for everyone, for good.")
-	case "restore":
-		asked.add("숨긴 메시지를 다시 보이게 합니다.", "Shows the hidden message again.")
-	case "dismiss":
-		return errNothingToAsk
-	}
-	return nil
 }
 
 func (asked *question) bridged() error {

@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -15,6 +15,7 @@ func windowServices() []application.Service {
 		application.NewService(desktopNetworkProxy),
 		application.NewService(&WindowOpener{}),
 		application.NewService(serviceBar),
+		application.NewService(&Tabs{}),
 		application.NewService(&QuickSearch{}),
 		application.NewService(&PageSending{}),
 	}...)

@@ -244,6 +244,21 @@ func runAppWorker(ctx context.Context, app core.App, install storedAppInstall, m
 	return runAppWorkerWith(ctx, app, install, manifest, run, long, nil)
 }
 
+// appStillRuns says whether a call that waited for its app's worker still
+// goes: not one of an app stopped, revoked or removed meanwhile, as none
+// begins for it any more. Where that can't be read it doesn't run, and is
+// answered as busy: nothing of it ran, and it may be made again.
+func appStillRuns(app core.App, installID string) error {
+	now, err := loadAppInstall(app, installID)
+	switch {
+	case errors.Is(err, errAppInstallNotFound), err == nil && (now.Status != "active" || now.RemovedAt != 0):
+		return errAppWorkerHalted
+	case err != nil:
+		return errAppWorkerBusy
+	}
+	return nil
+}
+
 // runAppWorkerWith runs it as a room's loop too when roomLoop is given.
 func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstall, manifest appManifest, run appRun, long *appLongRun,
 	roomLoop *appRoomLoop) ([]byte, string, error) {
@@ -288,6 +303,7 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 	call := appWorkerCall{
 		InstallID: install.ID, Wasm: wasm, Function: run.Function, Input: run.Input,
 		Timeout: timeout, MemoryPages: pages, Resident: resident, CompiledIn: appCompiledCodeIn(app.DataDir(), install.ID, install.PackageHash),
+		Ready: func() error { return appStillRuns(app, install.ID) },
 	}
 	// An endpoint's answer is a whole response, such as a vault's sync.
 	if run.Trigger == "endpoint" {

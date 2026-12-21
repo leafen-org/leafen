@@ -109,6 +109,10 @@ func TestGroupDirectMessages(t *testing.T) {
 		t.Fatalf("the same three opened %v, then %v", group, again)
 	}
 	info := ok(t, call(t, routes, member, "conversations.info", map[string]string{"channel": id}), "conversations.info")
+	if channel := info["channel"].(map[string]any); channel["num_members"] != nil {
+		t.Fatalf("how many are in it, not asked: %v", info)
+	}
+	info = ok(t, call(t, routes, member, "conversations.info", map[string]string{"channel": id, "include_num_members": "true"}), "conversations.info")
 	if channel := info["channel"].(map[string]any); channel["is_mpim"] != true || channel["num_members"] != float64(3) {
 		t.Fatalf("the group's info: %v", info)
 	}

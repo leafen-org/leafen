@@ -51,7 +51,7 @@ func companyGroupMembersWindow(app core.App, group storedCompanyGroup, cursor st
 	if err := app.DB().NewQuery(`SELECT [[user]].[[id]] AS [[user_id]], [[user]].[[name]], [[user]].[[email]],
 			lower([[user]].[[name]]) AS [[sort_name]]
 		FROM {{leafen_company_group_members}} [[member]] JOIN {{users}} [[user]] ON [[user]].[[id]] = [[member]].[[user_id]]
-		WHERE [[member]].[[group_id]] = {:id} AND [[member]].[[generation]] = {:generation}
+		WHERE [[member]].[[group_id]] = {:id} AND [[member]].[[generation]] = {:generation} AND ` + leafen.CompanyGroupMemberKeptSQL("[[member]]") + `
 			AND ({:afterId} = '' OR lower([[user]].[[name]]) > {:afterName}
 				OR (lower([[user]].[[name]]) = {:afterName} AND [[user]].[[id]] > {:afterId}))
 		ORDER BY lower([[user]].[[name]]), [[user]].[[id]] LIMIT {:limit}`).Bind(dbx.Params{
@@ -122,13 +122,15 @@ func readCompanyGroupMembersChange(app core.App, groupID string, wanted map[stri
 // it and who goes is read before the write, which holds the server's one
 // write for those people alone, however many stay: one more person saved on
 // a list of everyone wrote everyone again. A list saved meanwhile is read
-// again under the write.
-func saveCompanyGroupMembers(app core.App, group storedCompanyGroup, wanted map[string]bool) error {
+// again under the write. It answers how many came or went, and keeps each in
+// the group's record with the administrator who saved it.
+func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group storedCompanyGroup, wanted map[string]bool) (int, error) {
 	change, err := readCompanyGroupMembersChange(app, group.ID, wanted)
 	if err != nil || len(change.Added)+len(change.Removed) == 0 {
-		return err
+		return 0, err
 	}
-	return app.RunInTransaction(func(txApp core.App) error {
+	count := 0
+	err = app.RunInTransaction(func(txApp core.App) error {
 		version, err := readCompanyGroupVersion(txApp, group.ID)
 		if err == nil && version != change.Version {
 			change, err = readCompanyGroupMembersChange(txApp, group.ID, wanted)
@@ -147,16 +149,31 @@ func saveCompanyGroupMembers(app core.App, group storedCompanyGroup, wanted map[
 			`INSERT INTO {{leafen_company_group_members}} ([[group_id]], [[generation]], [[user_id]], [[created_at]])
 				SELECT {:id}, {:generation}, [[user]].[[id]], {:now} FROM json_each({:added}) [[added]]
 				CROSS JOIN {{users}} [[user]] ON [[user]].[[id]] = [[added]].[[value]]`,
-			`UPDATE {{leafen_company_groups}} SET [[updated_at]] = {:now} WHERE [[id]] = {:id}`,
+			`UPDATE {{leafen_company_groups}} SET [[updated_at]] = {:now}, [[synced_at]] = {:now} WHERE [[id]] = {:id}`,
 		} {
 			if _, err := txApp.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
 				return err
 			}
 		}
+		count = len(changed)
+		kept := leafen.CompanyGroupChange{GroupID: group.ID, ConnectionID: group.ConnectionID, Change: leafen.CompanyGroupLeft,
+			Source: leafen.CompanyGroupChangeByAdmin, ActorID: access.PrincipalID}
+		if err := leafen.RecordCompanyGroupPeople(txApp, kept, change.Removed, now); err != nil {
+			return err
+		}
+		kept.Change = leafen.CompanyGroupJoined
+		if err := leafen.RecordCompanyGroupPeople(txApp, kept, change.Added, now); err != nil {
+			return err
+		}
+		if err := leafen.RecordCompanyGroupAudit(txApp, access.PrincipalID, "company_group.members", group.ConnectionID,
+			group.ID, group.DisplayName, len(change.Added), len(change.Removed)); err != nil {
+			return err
+		}
 		// The organizations of the people who came or went follow who is on
 		// it now, and so do the apps given to it.
-		return leafen.CompanyPeopleChanged(txApp, changed, now)
+		return leafen.CompanyPeopleChanged(txApp, changed, []string{group.ID}, now)
 	})
+	return count, err
 }
 
 // Why a line of a list named by email can't be on it, as its refusal names it.

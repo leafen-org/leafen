@@ -6,6 +6,7 @@ import type { Drive, DriveList } from "./drivesWire.generated";
 import type { DriveUser, FileList, FileResource } from "./filesWire.generated";
 import type { Page } from "./listPages";
 import { refusalOf } from "./refusals";
+import { officeJson } from "./shownNames";
 
 export const folderType = "application/vnd.google-apps.folder";
 
@@ -27,7 +28,7 @@ const quoted = (text: string) => `'${text.replace(/\\/g, "\\\\").replace(/'/g, "
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetchSignedIn(path, { signal });
   if (!response.ok) throw await refusalOf(response);
-  return (await response.json()) as T;
+  return officeJson<T>(response);
 }
 
 /**

@@ -87,15 +87,13 @@ func (line *slackLine) person(ctx context.Context, id string) (store.User, error
 		return user, err
 	}
 	who := answer.User
-	if mail := strings.ToLower(who.Profile.Email); mail != "" {
-		people, err := line.data.People(ctx, line.workspace)
+	if mail := who.Profile.Email; mail != "" {
+		people, err := line.data.PeopleByEmail(ctx, line.workspace, mail)
 		if err != nil {
 			return user, err
 		}
-		for _, person := range people {
-			if !person.Deactivated && strings.ToLower(person.Profile.Email) == mail {
-				user = store.User{PK: person.PK, ID: person.ID}
-			}
+		if len(people) > 0 {
+			user = store.User{PK: people[0].PK, ID: people[0].ID}
 		}
 	}
 	err = line.data.Write(ctx, func(writer *store.Writer) error {

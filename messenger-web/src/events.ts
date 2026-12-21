@@ -4,16 +4,22 @@
 import type { Dispatch, SetStateAction } from "react";
 
 import type { MessageChangedEvent, MessageDeletedEvent } from "./chatWire.generated";
+import type { PinEvent } from "./pinsWire.generated";
+import type { ReactionEvent } from "./reactionsWire.generated";
+import type { StarEvent } from "./starsWire.generated";
 import { skinToneFrom } from "./emoji";
+import { addToPage } from "./keptPages";
+import { codeChannelsOf } from "./codeChannels";
 import { cardsOf } from "./kit/MessageKit";
 import { previewsOf } from "./LinkPreview";
 import { broadcast } from "./liveBus";
-import { shownOf, type Counts, type RawChannel, type RawMessage, type Thread } from "./raw";
+import { editedShown, shownOf, type Counts, type RawChannel, type RawMessage, type Thread } from "./raw";
 import type { Conversation, Person, ShownMessage } from "./Frame";
 import type { LiveEvent } from "./live";
 import type { ShownReaction } from "./Message";
 import { mentions } from "./mrkdwn";
 import { isWatched } from "./seen";
+import { backIn } from "./useMessageChange";
 
 export type EventScope = {
   current: () => Conversation | null;
@@ -79,6 +85,13 @@ export function reacted(reactions: ShownReaction[] | undefined, name: string, us
 export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
     // Whatever listens beside the App hears every event too.
     broadcast(event);
+    applyLive(event, scope);
+}
+
+/** What one event does to the screen: to the conversation open in a scope —
+ * the App's, or a split view's beside it, whose scope leaves what all
+ * conversations share to the App's — and to what is known of them all. */
+export function applyLive(event: LiveEvent, scope: EventScope): void {
     if (event.type === "pref_change" && event.name === "preferred_skin_tone") {
       skinToneFrom(event.value);
       return;
@@ -111,11 +124,19 @@ export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
       // An edit, or its link previews coming or going (no edit: no "edited"),
       // or its files' bytes come from elsewhere (a bridged channel's).
       const message = (event as unknown as MessageChangedEvent).message as RawMessage;
-      const { text = "", blocks, edited, attachments, assistant_app_thread: talk, room, hidden_by: hiddenBy } = message;
+      const { text = "", blocks, attachments, assistant_app_thread: talk, room, hidden_by: hiddenBy } = message;
       const files = Array.isArray(message.files) ? { files: shownOf(message, {}).files } : {};
       scope.change(message.ts, (old) => ({
-        ...old, text, blocks, edited: Boolean(edited), hidden: Boolean(hiddenBy), previews: previewsOf(attachments), cards: cardsOf(attachments), talk, room, ...files,
+        ...old, text, blocks, edited: editedShown(message), hidden: Boolean(hiddenBy), previews: previewsOf(attachments), cards: cardsOf(attachments),
+        codeChannels: codeChannelsOf(attachments), talk, room, ...files,
       }));
+      // A reply sent to its channel after it was written, or taken out of it: there, or no longer.
+      const before = (event as unknown as MessageChangedEvent).previous_message as RawMessage | undefined;
+      if (message.thread_ts && message.thread_ts !== message.ts && before && (before.subtype ?? "") !== (message.subtype ?? "") && open?.id === channel) {
+        const shown = scope.shown(message);
+        scope.change(message.ts, (old) => ({ ...old, subtype: shown.subtype }));
+        scope.setMessages((now) => (shown.subtype === "thread_broadcast" ? backIn(now, shown) : now.filter((one) => one.ts !== shown.ts)));
+      }
       return;
     }
     // What an app adds to a message it is writing: its words go on from
@@ -190,11 +211,11 @@ export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
           );
         }
         if (!inThreadOnly(raw)) scope.append(message);
-      }
-      // It is the conversation's newest message now, as conversations.list says one.
+      } else if (!inThreadOnly(raw)) addToPage(channel, scope.shown(raw));
+      // It is the conversation's newest message now.
       if (!inThreadOnly(raw)) {
-        scope.patchChannel(channel, (old) => (Number(old.latest?.ts ?? 0) < Number(raw.ts)
-          ? { ...old, latest: raw, ...(old.is_open === false ? { is_open: true } : {}) } : old));
+        scope.patchChannel(channel, (old) => (Number(old.latest_ts ?? 0) < Number(raw.ts)
+          ? { ...old, latest_ts: raw.ts, ...(old.is_open === false ? { is_open: true } : {}) } : old));
       }
       // Unread until the reader sees it: the open conversation's list says
       // so as it draws it, when it is before them (seen.ts). Who came or went
@@ -208,14 +229,14 @@ export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
       return;
     }
     if (event.type === "reaction_added" || event.type === "reaction_removed") {
-      const item = event.item as { channel?: string; ts?: string };
+      const item = (event as unknown as ReactionEvent).item;
       if (!open || item.channel !== open.id || !item.ts) return;
       const add = event.type === "reaction_added";
       scope.change(item.ts, (old) => ({ ...old, reactions: reacted(old.reactions, String(event.reaction), String(event.user), add) }));
       return;
     }
     if (event.type === "pin_added" || event.type === "pin_removed") {
-      const item = event.item as { channel?: string; message?: { ts?: string } };
+      const item = (event as unknown as PinEvent).item;
       if (!open || item.channel !== open.id || !item.message?.ts) return;
       const by = event.type === "pin_added" ? String(event.user) : undefined;
       scope.change(item.message.ts, (old) => ({ ...old, pinnedBy: by }));
@@ -223,7 +244,7 @@ export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
       return;
     }
     if (event.type === "star_added" || event.type === "star_removed") {
-      const item = event.item as { type?: string; channel?: string; message?: { ts?: string } };
+      const item = (event as unknown as StarEvent).item;
       // A conversation starred (or not): its place in the sidebar.
       if (item.type !== "message" && item.channel) {
         const on = event.type === "star_added";
@@ -265,6 +286,12 @@ export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
       scope.setCurrent((now) => (now?.kind === "group" && now.id === channel ? { kind: "channel", id: channel, name, members: now.people.length + 1 } : now));
     } else if (event.type === "channel_left" || event.type === "group_left") {
       scope.touchChannel(channel);
+      // Out of the open public channel without leaving it here (a temporary
+      // membership over, another window's leave): it shows as it would
+      // opened anew, not joined — its join card in place of the box.
+      if (event.type === "channel_left") {
+        scope.setCurrent((now) => (now?.kind === "channel" && now.id === channel && now.member !== false ? { ...now, member: false } : now));
+      }
     } else if (event.type === "channel_joined") {
       // In it for good now (a temporary membership kept): read again.
       scope.touchChannel((event.channel as { id?: string } | undefined)?.id);
@@ -273,6 +300,10 @@ export function onLiveEvent(event: LiveEvent, scope: EventScope): void {
       scope.touchChannel(made?.id);
     } else if (event.type === "member_joined_channel" || event.type === "member_left_channel") {
       scope.touchChannel(channel, typeof event.user === "string" ? event.user : undefined);
+      // The reader joined the channel open here in another window: its box in place of the join card.
+      if (event.type === "member_joined_channel" && event.user === scope.me?.id) {
+        scope.setCurrent((now) => (now?.kind === "channel" && now.id === channel && now.member === false ? { ...now, member: true } : now));
+      }
     } else if (/^(im|mpim)_(open|close)$/.test(event.type) && channel) {
       // Hidden from the sidebar, or opened again, here or on another screen;
       // one made just now, not known here yet, read.

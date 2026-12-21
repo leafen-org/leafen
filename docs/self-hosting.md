@@ -15,6 +15,12 @@ hostname in front of that listener with a reverse proxy when needed. Do not run
 two Leafen processes against the same live data directory or expose PocketBase
 administration routes as a separate service.
 
+One server is for one company, or for companies that may know of each other.
+Pages and the messenger keep organizations and workspaces apart, each with
+its own people, but the drive and the office have
+[one organization for the whole server](guide/drive.md#sharing), where people
+find each other by name. Companies that must be kept apart run a server each.
+
 ## Docker
 
 Install with Compose as the [install guide](install.md#docker) shows: Leafen's
@@ -41,10 +47,13 @@ which it gives to that user. Only the folders themselves change owner, never
 what is in them, and data already there keeps the owner it was written as
 (data written as root stays root's). Commands run with `docker exec` do the
 same, so what they write the server reads. With `--user`, or a platform's own
-user setting, the container runs as that user and changes nothing. Where a
-folder can't be written all the same (storage that keeps its owners, such as
-NFS with `root_squash`), the server stops with a log line that says what to
-change. On Kubernetes, a pod that sets `runAsNonRoot` also sets
+user setting, the container runs as that user and changes nothing. While the
+server runs, don't open the databases in that folder (`data.db` and the other
+`.db` files) with a program on the host itself, such as a database browser:
+stop the server first, or open a copy from a backup. Where a folder can't be
+written all the same (storage that keeps its owners, such as NFS with
+`root_squash`), the server stops with a log line that says what to change. On
+Kubernetes, a pod that sets `runAsNonRoot` also sets
 `runAsUser: 65532` (and `fsGroup: 65532`).
 
 ### Without Compose: the launcher in a copy of the repository
@@ -64,7 +73,7 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `0.10.1-dev`), which does none of these by itself:
+(version `0.10.2-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -85,7 +94,8 @@ RAM. Preview the exact command without creating a container:
 ```
 
 An operator may tighten or loosen the limit with one finite whole-MiB/GiB
-override. The supported minimum verification tier is 1536 MiB:
+override, at least 512 MiB, the least Leafen was measured to run in; 2 GiB or
+more is recommended ([How much one server holds](#how-much-one-server-holds)):
 
 ```sh
 LEAFEN_MEMORY_LIMIT=1536m ./scripts/run-self-hosted.sh
@@ -152,9 +162,9 @@ docker compose up -d
 ## Without Docker
 
 The server alone (`go build -o dist/leafen ./cmd/leafen`), or the desktop app
-built as the root README says, serves without a window. On Linux, which has no
-desktop app, the server alone is how Leafen runs outside Docker, used in a
-browser:
+built as the root README says, serves without a window. On a Linux server
+without a screen, the server alone is how Leafen runs outside Docker, used in
+a browser:
 
 ```sh
 ./dist/leafen --dir=/srv/leafen/data serve --http=127.0.0.1:8090
@@ -164,9 +174,9 @@ Terminate with `SIGTERM` and allow the bounded shutdown to finish.
 
 The server sizes its caches from the memory it plans for: its container's
 limit, else `LEAFEN_MEMORY_LIMIT`, else half of the machine's memory (at least
-2 GiB). SQLite's page cache shares a quarter of it across every connection the
-server may open (32 MB each at most; `leafen doctor`'s `pageCacheKiB` is one
-connection's share). Every database connection also holds the database's
+2 GiB, at most all of it). SQLite's page cache shares a quarter of it across
+every connection the server may open (32 MB each at most; `leafen doctor`'s
+`pageCacheKiB` is one connection's share). Every database connection also holds the database's
 schema and the statements it keeps ready, about 13 MB, so the server opens no
 more of them than a quarter of the memory holds: 32 reading connections and 16
 for reads that must see one moment (`dataConnections`, `snapshotConnections`)
@@ -177,10 +187,24 @@ than those, while everything it starts reads at once. The database's memory
 map covers its first 2 GB whatever the memory (`memoryMapMiB` 2047): its
 pages are the system's file cache, the same a read fills and reclaimed the
 same way, not memory of the server's own, so it may be larger than the
-container's limit. `leafen doctor` prints the plan, and the server prints it
-as it starts. A server that has had nothing to do for a minute empties its
-open connections' page caches and gives back the memory its runtime holds
-free; its next work takes them again as it needs.
+container's limit. The messenger's room for what other servers send it at
+once, and the drive's for pictures being drawn, are shares of the plan too:
+from 2 GiB as large as they get, on 512 MiB 216 MiB for all connected servers
+together (156 MiB for any one of them) and 170 MiB for pictures. Another
+server's answer too large for that room is refused as too large rather than
+taking the server's memory. Apps run in processes of their own, 50–80 MB each:
+from 8 GiB the server runs as many at once as it may — for the apps four
+actions, four actions kept running and 32 rooms' loops, for the pages'
+plugins four calls, 16 workers kept running and 32 loops —, and as many fewer
+as it plans for less, on 512 MiB two, one and two of each. A file's words, a sheet's rows and
+a published file's copy are worked on in a process of their own too: from 2 GiB each may hold
+512 MiB (a copy 768 MiB) and as many run at once as are asked for; below, each holds at most
+a quarter of the plan (on 512 MiB 128 MiB) and those under way together at most two fifths of
+it, the next waiting its turn. `leafen doctor` prints the plan, and the server prints it
+as it starts. A server that has had nothing to do for a minute — screens
+left open, asking now and then whether anything changed, count as nothing —
+empties its open connections' page caches and gives back the memory its
+runtime holds free; its next work takes them again as it needs.
 
 A setting the server can't use doesn't stop it: as it starts, it prints which
 one, why and what it uses instead, and `leafen doctor` lists the same under
@@ -512,7 +536,7 @@ every administrator made or removed.
 
 A server's administrators run the server — its accounts and sign-in,
 backups, updates and outside address — and see each service it holds in
-Server admin → Services: whether it runs, how many people use it and what it
+Server admin → Apps: whether it runs, how many people use it and what it
 stores, and the messenger's, the drive's and the office's status for the
 whole server ([Services](#services)). What a workspace holds is not theirs to open. Its owners see its
 pages and files in Settings → Usage → Pages and files: its pages by where
@@ -531,15 +555,20 @@ administrator log.
 ## Services
 
 Beside the pages, a server runs the messenger, the drive and the office, each
-on for everyone until an administrator turns it off. In **Server admin** →
-**Services**, each of the three ends its line in its status, on or off for
-the whole server; the pages are always on. The office keeps its files in the
-drive, so turning the drive off turns the office off with it, and the office
-turns on again only while the drive is on. Turning one off or on asks first,
-saying what happens, and the server then restarts by itself, as after a
-restore, with the page opening again once it is back. The desktop app's own
-server changes as the app restarts its server: **Restart now** under the
-lines, or quitting the app and opening it again.
+on for everyone until an administrator turns it off: with **Turn off on this
+server…** in the menu of its icon on the start screen (the mouse's right
+button, or a finger held on it), or with **Turn off** at the end of its line
+in **Manage apps** (the start screen's button, also **Server admin** →
+**Apps**). The pages are always on. A service turned off leaves everyone's
+start screen, the administrators' too, and waits under **Turned off** at the
+end of **Manage apps**, where **Turn on** brings it back, to the place it had
+on each person's start screen. The office keeps its files in the drive, so
+turning the drive off turns the office off with it, and the office turns on
+again only while the drive is on. Turning one off asks first, saying from how
+many people it goes and what is kept, and the server then restarts by itself,
+as after a restore, with the page opening again once it is back. The desktop
+app's own server changes as the app restarts its server: **Restart now** under
+the lines, or quitting the app and opening it again.
 
 A service that is off is as on a server without it:
 
@@ -571,9 +600,10 @@ LEAFEN_SERVICES=pages            # the pages alone
 LEAFEN_SERVICES=pages,messenger  # the pages and the messenger
 ```
 
-While it is set, the switches in Server admin → Services show its choice,
-locked, and a service a later release adds stays off until its name is added
-to the list. Empty or unset, the administrators' switches decide, every
+While it is set, the services it leaves out say **Turned off by the server’s
+settings** in **Manage apps**, with no way to turn one on or off there, and a
+service a later release adds stays off until its name is added
+to the list. Empty or unset, the administrators decide there, every
 service on until turned off. A name the server doesn't know is left out, with
 a warning in the server log. With Compose, write it in `.env` beside
 `compose.yaml`; the Docker launcher passes it by name.
@@ -601,7 +631,11 @@ setting to make:
   counted with them and waits too.
 - A person holds at most 100 live page connections at once; one connection
   sends at most 32 MiB in a message, 100 messages and 8 MiB a second (with
-  room for a burst). Past that the editor reconnects and syncs again.
+  room for a burst). Past that the editor reconnects and syncs again. What
+  waits on the server for a connection that reads slower than its page
+  changes is at most 32 MiB, and for all of one person's connections
+  together 64 MiB (a page larger than that still opens); past it the
+  connection is closed, and the editor reconnects and syncs again.
 - The server reads at most 4 outside links at once for one person and 32 for
   everyone; a linked PDF is passed on as it arrives.
 - Background jobs take turns by person, and the same export asked for again
@@ -688,11 +722,48 @@ the hours. The caches follow the memory limit (see Without Docker above): the
 open documents' cache takes 1/256 of it and the search index's copy of long
 pages (64 KB and up) 1/32.
 
+**Small containers.** Measured once on 2026-12-20 on the Mac Studio above, in
+Docker Desktop's Linux with a development build, every service on, and
+synthetic work through the MCP server alone (no screen open): pages of a dozen
+paragraphs made one at a time, searches, reads and small text files in the
+drive. In a 512 MiB container four agents at once made 3,500 pages and 700
+files with no request refused, no restart and nothing ended for memory; the
+server's own memory was at most 344 MiB, its Go heap at most 66 MB live, and
+the rest of the 512 MiB filled with the database's pages, which the system
+drops as it needs. A person's first run in a browser, with the pages, the
+messenger, the drive and a Word file open in the office, took it to 428 MiB
+with none refused; four agents at once beside that took it to 494 MiB, and
+83 of their requests were asked to wait a second, none lost. In 256 MiB one
+agent's 60 pages, 10 files and 4 searches went through, 11 of its 79
+requests asked to wait a second first. Measured again on 2026-12-21: four
+agents at once made their 240 pages in 8 seconds, each asked to wait once;
+eight at once kept it near its limit while they worked, many of their
+requests waiting, and within ten seconds of their end it let requests in
+again, resting at 160–180 MiB of its own. Give Leafen 2 GiB or more. It
+starts and serves in 512 MiB and 1 GiB, as measured above, which suits a small
+server or a trial; below 2 GiB, busy moments — many agents at once, the office
+beside them, moving a big workspace in — wait for room or need the limit raised
+for a while.
+
 **Long pages.** A page of hundreds of thousands of characters that several
 people edit at once costs writing and search indexing in proportion to its
 size, once it no longer fits those shares. A higher memory limit raises the
 shares; splitting a very long page is better. Ordinary pages, up to about
 100 KB, aren't affected.
+
+**Moving a workspace into a small server.** Moving a workspace brings each
+page's history, and a page edited very many times keeps a large state there.
+While the move rewrites who wrote what, the receiving server holds one such
+state whole: measured on 2026-12-21, a page whose history line was 56 MB ended
+a 512 MiB container before the move finished. Each page's text document comes
+whole too, up to a sixteenth of the memory the server plans for (32 MiB on
+512 MiB, 64 MiB on 1 GiB); a move bringing a larger one stops before anything
+is written. Measured the same day, a page whose text document was 29 MB, its
+history 88 MB, moved into a 512 MiB container in 16 seconds, the server at most
+351 MiB of its own; a page of 10,000 paragraphs and 12 million characters ended
+that container while its blocks were written, and moved into 1 GiB in 110
+seconds, at most 646 MiB. With the recommended 2 GiB such moves go through;
+on a smaller server, raise its limit for the move and lower it afterwards.
 
 **Big pages, tables and workspaces.** Nothing stops a page, a table or a
 workspace from growing, but past some size the screen takes longer. Each
@@ -754,6 +825,16 @@ copy kept there (1.0 / 1.7 s for 10,000 rows, 1.6 / 2.9 s for 50,000). Up to
 about 10,000 rows is comfortable; past it, if people often open the table on
 a new device, keep finished rows in a second database or split it by period.
 
+A row whose relations name thousands of rows opens its own page more slowly:
+the page's read judges each related row for the person opening it and brings
+its values for the rollups and formulas. With 3,000 related rows (measured
+2026-12-21 while the machine was busy, load average 19–28) the read answered
+in about 0.2 / 0.9 s for the database's owner and 0.25 / 1.05 s for someone
+only the rows' pages are shared with — the server's answer alone, the page
+drawing after it — and the time grows with the related rows. Where one row
+would relate to thousands, relate it to fewer: through rows that group them,
+or from the other side, each of those rows naming the one.
+
 A workspace of 2,000 pages opened a small page in 0.65 / 1.4 s, and search
 over it answered in 0.07 / 0.15–0.46 s. A page holding 1,980 of them directly
 showed its first sub-pages after 0.4 / 2.0 s from the sidebar and drew the
@@ -812,13 +893,23 @@ once there is room. To make room: raise the memory limit, give the server more
 cores (for reading and search), split very long pages, or move a workspace to
 another server ([Moving one workspace](#moving-one-workspace)).
 
-**Near the memory limit.** In a container, past 80% of its memory limit (or
-the limit less 256 MiB) the long work — imports, Notion moves, exports,
-copies — takes one turn at a time with a short pause between, and people's
-edits and reads go on. Only past 95% (or the limit less 64 MiB) are people's
-requests refused too, with `LEAFEN_MEMORY_PRESSURE`, which the apps try again
-for up to 20 seconds before saying the server is too busy; that lifts a little
-under 95%.
+**Near the memory limit.** In a container, Leafen counts the memory the
+system can't take back at once: its own, not the pages of files the system
+keeps cached and drops as it needs them, the database's pages read through
+its memory map among them. Past 80% of the limit (in a container under
+1280 MiB, 15% of the limit under the mark below: 371 MiB of 512) the long
+work — imports, Notion moves, exports, copies — takes one turn at a time with
+a short pause between, and people's edits and reads go on. Only past 95% (or
+the limit less 64 MiB) are people's requests refused too, with
+`LEAFEN_MEMORY_PRESSURE`, which the apps try again for up to 20 seconds
+before saying the server is too busy; that lifts a little under that mark.
+The health check isn't refused then: it answers 200 with `memory: "critical"`.
+When the memory stays past that mark for a few seconds, the server closes the
+database connections it keeps open and isn't using and gives back the memory
+its runtime holds free, again every half minute while it stays there: each
+connection holds the database's schema and the statements it keeps ready,
+about 13 MB, which is what kept a small container's server past the mark
+while idle. They open again as requests need them.
 
 These refusals — busy, near the memory limit, past the request limit, and a
 stopping server's — each say when to come back in `Retry-After`. Under a
@@ -860,7 +951,8 @@ sends no use or analytics data anywhere.
 | `https://acme-v02.api.letsencrypt.org` (or the authority `LEAFEN_ACME_DIRECTORY` names) | While your own address gets its certificate from Leafen: to get it, and to renew it before it ends | The address's name and a request for its certificate; the authority then checks the name on the address's HTTPS port | Server admin → Access from outside (HTTPS: My own proxy) |
 | `https://www.cloudflare.com`, `https://1.1.1.1`, `https://www.google.com`, `https://controlplane.tailscale.com` | When Access from outside is opened | Whether the internet and Tailscale can be reached, to suggest a way in | `LEAFEN_REACH_INTERNET_URLS`, `LEAFEN_REACH_TAILSCALE_URL` |
 | The address of a link | When a person pastes a link, a page shows a PDF by its link, a person copies a picture from another site, or an agent reads one | The page's title, picture and description for the preview (from the page, the oEmbed answer it names, or Wikipedia's summary of an article), the PDF, the picture or the file | The switch below |
-| The sites a page's embeds, pictures, videos and files come from | When a page holding one by its address is opened — fetched by the reader's browser, not the server | The embedded page, or the picture, video or file; a bookmark's picture and site icon | Upload the file instead of linking it, or leave the embed out |
+| The sites a page's pictures come from | When a page showing a picture by its address is opened — a picture, a cover, an icon, a file property's picture, a bookmark's picture and site icon — or a messenger message showing one | The picture, read once by the server for everyone and kept for a day, at most 256 MB of them, so the site doesn't learn who reads the page or when. A picture on your own network (a private or loopback address) is fetched by the reader's browser instead. Where the server can't read one, its place says so and has a link to the original, which a reader's browser opens only when they press it | The switch below, or upload the picture instead of linking it |
+| The sites a page's embeds, videos and files come from | When a page holding one by its address is opened — fetched by the reader's browser, not the server | The embedded page, or the video or file | Upload the file instead of linking it, or leave the embed out |
 | `https://api.unsplash.com` | When a person searches for a cover image, and only with `LEAFEN_UNSPLASH_ACCESS_KEY` set | The search words, and which picture was chosen ([cover image search](#cover-image-search)); the picture itself is fetched from Unsplash's image site by each reader's browser | Leave the key unset |
 | The place search provider set | When a person searches for a place or places a pin on a map view, and only when an administrator turned it on | The search words, or the pin's point to name it ([place search](#place-search)) | Server admin → Map |
 | `https://api.notion.com` and Notion's file addresses | While a person moves a Notion workspace in | That workspace, read with the person's own Notion connection | Don't start a Notion import |
@@ -883,10 +975,13 @@ reaches nothing past the computer it runs on and its network — its loopback, p
 link-local and tailnet addresses, and the names that resolve to them — so a
 mail server, sign-in provider, proxy, backup target or tile server inside the
 network keeps working; the update notice uses the list bundled with the
-release, maps show the bundled outline, link previews and image searches stop,
-and the Cloudflare and Tailscale tunnels don't start. Every connection out of
+release, maps show the bundled outline, link previews, image searches and the
+pictures pages and messenger messages show from other sites stop (their places
+say why and link to the original; those on
+your own network still show), and the Cloudflare and
+Tailscale tunnels don't start. Every connection out of
 the server passes this one switch (a build check refuses one that doesn't);
-what a reader's browser fetches for a page's embeds and linked media, or for a
+what a reader's browser fetches for a page's embeds and linked videos, or for a
 published site's Google Analytics, stays the browser's own.
 
 ## Update notice and GitHub line
@@ -1087,9 +1182,9 @@ stays the same across restarts.
 
 Google and OIDC login go on too: the provider's OAuth client holds the old
 redirect address, so while that forwards here, logins go back through it
-and the redirect carries them on. Server admin › Sign-up and login
-(and the administrators' inbox) shows the new redirect address to add at the
-provider; once it is added there, say so with "I've added it", and the first
+and the redirect carries them on. Server admin › Sign-up and login for
+Google, SSO connections for OIDC (and the administrators' inbox) show the new
+redirect address to add at the provider; once it is added there, say so with "I've added it", and the first
 login that comes back to it ends the note. If the provider refuses the new
 one, "Switch back to the earlier address" sends logins the old way again. An
 app's outside logins do the same, from the app's secrets in Server admin › Apps › Installed, and an organization's SAML login from its identity
@@ -1278,15 +1373,84 @@ can't be used, the tunnel or a small VPS with frp).
 ## Server settings
 
 After setup, Leafen administrators can configure SMTP email delivery, required
-email verification, Google login, and a discovery-based OIDC provider on the
-server admin page (`/server`). These settings do not require rebuilding the binary or
-container. An OIDC issuer URL can be typed with or without its closing `/`:
-Leafen saves it the way the provider itself publishes it (authentik's, for one,
-end in `/`). Where a provider later adds or drops that `/`, saving the server
-settings once lets people log in again. Moving the OIDC login to another issuer address (a new tenant or
-host) keeps everyone's account: a person who logs in through the new issuer
-lands in the account the old one opened, as long as the new issuer vouches for
-the same email address.
+email verification, Google login, and login through your own OpenID Connect or
+SAML provider on the server admin page (`/server`). These settings do not
+require rebuilding the binary or container.
+
+### OpenID Connect login
+
+An OIDC provider (authentik, Keycloak, Okta, Microsoft Entra ID and others) is
+set up on an SSO connection: **Server admin** → **SSO connections** → **Add a
+connection**, then **Login type** → **OpenID Connect (OIDC)**.
+
+1. Copy the **Redirect URI** into the client you create at the provider. It
+   holds from before anything is saved.
+2. Enter the issuer URL, the client ID and the client secret. The provider must
+   offer discovery, RS256 and PKCE.
+3. Press **Try logging in**. It goes to the provider and back with the saved
+   settings, logs no one in and makes no account, and shows what the provider
+   sent, whose account it would be and, where logins fill company groups, the
+   groups it names or why it names none.
+4. Turn the login on.
+
+In authentik, the client is an application: **Applications** → **Applications** →
+**New Application**, name it, and pick **OAuth2/OpenID Provider** under **Choose a
+Provider**. Under **Configure Provider**, choose an **Authorization Flow**
+(`default-provider-authorization-implicit-consent` asks people nothing more),
+press **Add entry** under **Redirect URIs/Origins** and put in Leafen's redirect
+URI; leave the rest and finish with **Create Application**. Open the provider it
+made: its **OpenID Configuration Issuer** is the issuer URL, and **Edit** shows the
+client ID and the client secret. **Setup steps** on the connection shows the same,
+with the redirect URI to copy.
+
+**Who can log in** is either anyone the provider vouches for, with a button on
+the login page, or the people of the connection's verified domains, who reach it
+through **Log in with a company account**. Only the server's administrators can
+choose the first. Someone new gets an account by the server's sign-up policy;
+with **Automatic account creation** on, people on the connection's verified
+domains always do.
+
+Where Leafen reaches the provider follows who set it up too. The issuer a
+connection's administrators enter, and every address its settings name, is
+reached on the internet only. A provider on the server's own computer or network
+(a Keycloak beside Leafen, an address such as `https://10.0.0.5`) is set up by
+the server's administrators; the connection's administrators can change its
+other settings afterwards.
+
+A person is the same account however the server learns of them: by an earlier
+login, by the SCIM user whose `externalId` is the login's subject, or by an email
+address the provider says is verified. A provider that says an address isn't
+verified (authentik does by default since 2025.10) can't link an account by that
+address alone. Send the person over SCIM, or, if every address is verified
+another way, have the provider send `email_verified: true` (in authentik, a
+[custom email scope mapping](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/)).
+
+The person's email, and their groups where logins fill company groups, are read
+from the ID token. A provider may give them only at its userinfo endpoint
+(Authelia does unless told otherwise; authentik with **Include claims in id_token**
+off): where the ID token has none, Leafen asks there once, waiting five seconds at
+most, and takes the answer only if it names the same person. If the endpoint
+doesn't answer, the login goes on with what the ID token said, and **Try logging
+in** and the request log say so.
+
+An issuer URL can be typed with or without its closing `/`: Leafen saves it the
+way the provider itself publishes it (authentik's, for one, end in `/`). Where a
+provider later adds or drops that `/`, saving the login once lets people log in
+again. Moving the login to another issuer address (a new tenant or host) keeps
+everyone's account: a person who logs in through the new issuer lands in the
+account the old one opened, as long as the new issuer vouches for the same email
+address.
+
+A server that had generic OIDC login in its settings before 0.10.2 finds it as an
+SSO connection after the update. The redirect URI, the client, its secret, the
+login button and everyone's accounts stay as they were, and single sign-on isn't
+required of anyone until you choose so.
+
+The people and groups the provider sends over SCIM, and the company groups its
+logins fill without it, are set on the same connection, with the steps for
+authentik, Okta and Microsoft Entra ID: see
+[Setting up SCIM in your identity provider](guide/organization-and-audit.md#setting-up-scim-in-your-identity-provider)
+and [Groups from logins](guide/organization-and-audit.md#groups-from-logins).
 
 Keep service credentials out of command history and source files. Back up the
 data directory after changing server settings.
@@ -1331,12 +1495,13 @@ admission policies again and commits the membership with the decision; a
 request sent from an invite link is approved while that link is on, whatever
 those membership request settings say.
 
-An organization's login rules come before device registration. Where its
-SAML single sign-on is required, its members log in only through it: a
+Login rules come before device registration. Where an SSO connection
+requires single sign-on, by SAML or OIDC, its people log in only through it: a
 device code is refused, when made and when used, with that reason, and
-requiring it ends their logins, AI connections, personal access tokens and
-codes not used yet, none of which went through it; they log in through it
-and connect again. Its owner
+requiring it ends their logins, AI connections, personal access tokens, app
+passwords and codes not used yet, none of which went through it; they log in through it
+and connect again. The server's administrators and the connection's are left
+out of it, so someone can still get in if the provider breaks. An organization's owner
 may instead require a password and 2-step verification in Security → Members
 & guests → Login: codes for its members are refused, but for the
 administrator's one-time link of an account whose password nobody knows yet
@@ -1376,8 +1541,8 @@ when and how — as it records every edit. Server admin → Audit log →
 **Read log** → **Record reads** turns it off for the whole server (on unless
 changed); turning it off is kept in the server administrator log, and what
 was recorded stays. The server gathers the reads in memory and writes them about once a second, or
-sooner when many reads gather, so reading never waits for the log. A person's reads of one thing the same way within ten
-minutes are one entry that counts them. Everything gathered is written before
+sooner when many reads gather, so reading never waits for the log. A person's reads of one thing the same way, through
+the same app, agent or token, within ten minutes are one entry that counts them. Everything gathered is written before
 the server stops or restarts for an update, before a backup, and before the
 read log or the audit log is shown. A server that stops abruptly — power lost,
 the process killed — can lose about the last second of read records.
@@ -1643,7 +1808,12 @@ when your domain is proxied there. Nothing is set for it.
 curl --fail http://127.0.0.1:8090/api/leafen/v1/health
 ```
 
-A healthy server returns JSON with `status: "ok"`.
+A healthy server returns JSON with `status: "ok"`. In a container it says how
+its memory stands too, as `memory`: `normal`, `high` (the long work takes one
+turn at a time) or `critical` (people's requests wait a moment). Near its
+memory limit the health check still answers 200: the server is up and lets
+requests in again as its memory comes back, so a platform that restarts what
+fails its health check leaves it running.
 
 ## Backup
 
@@ -1730,6 +1900,59 @@ needs entering again — or, for an incoming webhook, a new secret — and an
 outside login asks its person to log in again; everything else keeps
 working.
 
+### The settings key
+
+The server seals the secrets it keeps — the mail server's password, sign-in
+and single sign-on settings, outside services' tokens, apps' secrets and
+logins, webhooks' secrets, the messenger's apps and Slack connections — with
+one key, `.secrets/administrator-settings.key` in the data directory. Every
+backup holds it beside the data: a `leafen backup` file, each scheduled
+snapshot and the standby server's copy. Pages, files and conversations don't
+need it. While the key is missing, damaged or not the one they were sealed
+with, what needs one of those secrets says it can't be opened, and the server
+makes no new key, so a key that is only misplaced is never replaced
+unnoticed: put it back, with the server stopped, and everything opens again.
+To take it from a backup, restore the backup into a new folder (`leafen --dir
+<new folder> restore --input <backup> --sha256 <its receipt>`) and copy that
+folder's `.secrets/administrator-settings.key` into the data directory.
+
+If the key is lost for good — the data directory and every backup without
+it — start the server over without it, on the server's own command line
+(there is no button, API or agent tool for it), with the server stopped:
+
+```sh
+./dist/leafen --dir=/srv/leafen/data lost-settings-key
+```
+
+In a container, stop the server (`docker compose stop leafen`) and run it in a
+one-off container on the same volume: `docker compose run --rm leafen
+lost-settings-key`, and then the line it gives the same way.
+
+It says where it looked for the key and how a backup brings it back, then
+names what only the lost key opens — the apps, Slack connections, outside
+services and login settings to connect or give again — without showing
+any value, and gives the line that goes on, with `--confirmation` and an id.
+That line keeps a copy of the data as it is in the data directory's
+`backups/settings-key` (one copy, the last start-over's), lets go of those
+secrets alone and makes a new key; pages, files, conversations and everything
+else stay as they are. A setting an administrator types in reads as not set,
+to be entered again; an app's secret, a webhook's or a person's login to an
+outside service says it needs giving again, as one sealed with another key
+does; a person's 2-step verification app no longer gives codes that work,
+so they log in with a recovery code and set it up again, or an
+administrator turns it off for them. A key that opens everything, or nothing
+sealed that needs the lost one, leaves everything as it is and says so. A run
+stopped halfway is finished by running the same line again. If the key turns
+up later, the copy opens with it: the command prints the restore line for it.
+A server that shared messenger channels with other Leafen servers gets a new
+key among them, so those servers are named, each to be invited again: once
+someone on either side invites the other and it is accepted, the other server
+knows it by the new key at the same address. Its channels are shared again by
+its own invitation, into the copies kept here; this server's channels are
+shared with it in new ones — the copies it kept of the old ones stay there as
+they were, archived, as do the messages written before. A server installed
+anew at another's address is met the same way.
+
 ### Scheduled backups to a folder, a WebDAV server or S3
 
 The server can back itself up on a schedule into a folder it can write (a
@@ -1815,6 +2038,18 @@ only.
 
 A snapshot includes the server's secret keys (`.secrets`, `secure`,
 `web_push`), without which the database's encrypted settings can't be read.
+The messenger's secrets — its apps' secrets, the tokens people gave them of
+other services, a Slack bridge's tokens, the server's own key among other
+servers — are sealed in `messenger.db` with the same key
+(`.secrets/administrator-settings.key`), so copying the database files alone
+to another computer leaves them unread: copy the whole data directory, or
+restore a backup. Where the key is missing or isn't the one they were sealed
+with, the secrets stay as they are, whatever needs one says it couldn't be
+opened, and the server's log names the key to put back; the server makes no
+new key while they need the old one ([The settings key](#the-settings-key)).
+The copies in `backups/service-upgrades/messenger/` made before the release
+that began this still hold them as they were; the server keeps the last three
+copies, and backups leave that folder out.
 Server admin → Backups → **Backup protection** seals the backups with a
 recovery code, a password, or both. **Make a recovery code** shows a code of
 32 letters and digits once, to copy, print or write down and keep away from
@@ -1865,6 +2100,12 @@ another server given that place restores from it, a few seconds behind. Set
 - As the server stops, it sends what is left for up to 4.5 seconds, what
   people put in before the apps' files. What doesn't get there in time goes
   first when the server starts again; until then the replica lacks it.
+- A stopped server keeps each database's log (its `-wal` file) beside it, so
+  the replica goes on from where it was when the server starts again rather
+  than sending every database whole once more. The `.db` files hold every
+  change all the same, so a copy of one alone is whole; but to put another
+  copy of a database in a stopped server's folder by hand, take that
+  database's `-wal` and `-shm` files away as well.
 - A server restored from the replica puts back the files of its built-in apps
   the replica lacked from its own program, and fetches a catalog's app again
   while the catalog offers that version. If an installed app still lacks
@@ -2215,6 +2456,11 @@ stay as they were, and the command says so. One cut off in the middle of
 switching them, by a power cut say, is finished by the server's next start;
 where that start can't finish or undo it, the service stays closed, no backup
 is made, saying why, and the replica keeps the service as it was before.
+
+A service's secrets come back sealed with the key of the server the backup
+was made on. Restored on that server, they open as before; on another, give
+them again, or restore the whole backup, which brings its key.
+
 The database it replaces, and the service's files with it, move
 to `backups/service-restores/` in the data directory, where the server keeps
 them for 7 days, and the server's audit
@@ -2229,7 +2475,10 @@ pages, so it comes back only with a whole restore, which brings those back
 too. When a server starts, `data.db` is brought up to its version first, and
 the server doesn't start if that fails; each service's database follows,
 copied to `backups/service-upgrades/` just before, and one that fails leaves
-that service alone under maintenance while the rest of the server serves.
+that service alone under maintenance while the rest of the server serves. On a
+disk that clones files (APFS, Btrfs, XFS) the copy is made in a moment and takes
+no room until the two differ; elsewhere (ext4) the file is copied whole, which
+takes as much room as the database is large. The server's log names each copy, with how long it took.
 While a server runs, its data is brought up to date by that server alone: a
 command of a newer release beside it (`docker run` with a newer image on the
 same volume) stops and changes nothing. Service data in Restore and move says
@@ -2448,7 +2697,8 @@ an existing supported data root. Before replacing a running build:
    before is kept.
 
 While a start brings the data up to date — a new release checking the schema,
-keeping the data from before, applying its migrations — a server started with
+keeping the data from before, applying its migrations, then the same for each
+service's database — a server started with
 `leafen serve` on plain HTTP answers on its address at once: its health check
 answers `503` with `{"status":"migrating","step":"…","fromSchema":<m>,"toSchema":<n>}`
 (the step is `checking`, `keeping`, `migrating` or `starting`), a browser gets
@@ -2624,7 +2874,15 @@ environment, and the switch then only shows that.
 The Microsoft Store's app is the store's to update and shows no update switch.
 It says a security release its own server found with **Open Microsoft Store**,
 which opens its page in the store: the store updates it once it has that
-version. A Windows zip from before the zip updated itself only says a newer
+version.
+
+The Linux app doesn't update itself. It looks at the signed release notice
+(`release-v1.json`) when it starts and every six hours, and the band says when
+a newer version is out, with **Open download page**. Install it as
+[Installing Leafen](install.md#linux) says. The switch there is **Tell me
+about new versions**.
+
+A Windows zip from before the zip updated itself only says a newer
 version is out: quit the app and unzip the new zip in place of the old folder
 once; the data stays in `%APPDATA%\Leafen`, and from then
 on the app updates itself.
@@ -2650,7 +2908,7 @@ can wait: its address for other devices, how outside agents connect (a text
 with a one-time code to paste into Claude Code, Codex or another agent, or
 the address a Claude or ChatGPT app's custom connector takes — Leafen runs no
 agents of its own). The window then shows the app's start screen, whose
-**Pages** opens the workspace in this computer's browser, logged in, on its
+**Pages** opens the workspace in a tab of the app's window on its
 Getting Started page; other devices are added there in Settings → Account. Settings → Preferences → Install → **Finish what was
 skipped at install** brings back what waited. An app that already has its own workspace
 keeps it and isn't asked.
@@ -2659,18 +2917,21 @@ keeps it and isn't asked.
 
 While the desktop app's computer serves — its workspace reached from other
 devices (remote access on) — closing the
-window leaves the app running in the menu bar (macOS) or the tray (Windows),
+window leaves the app running in the menu bar (macOS) or the tray (Windows
+and Linux),
 with a line saying what it does, **Open Leafen** and **Quit Leafen**.
 Serving nothing, closing the window quits the app as before.
 
 - **Open at login.** While it serves, the app opens when the person logs in:
   a login item on macOS (System Settings → General → Login Items & Extensions,
-  Login Items on macOS 13 and 14, which may ask to allow it) and the user's
-  Run key on Windows, which starts it behind its window (`--background`).
+  Login Items on macOS 13 and 14, which may ask to allow it), the user's
+  Run key on Windows and a file in `~/.config/autostart` on Linux, which start
+  it behind its window (`--background`).
 - **Keep awake.** Unless the person turns it off, the
   computer doesn't fall asleep while the app serves: a power assertion on
-  macOS (`pmset -g assertions` shows "Leafen serves this workspace") and
-  `SetThreadExecutionState` on Windows. The display still turns off. On battery the computer sleeps as usual unless
+  macOS (`pmset -g assertions` shows "Leafen serves this workspace"),
+  `SetThreadExecutionState` on Windows, and the session manager's or logind's
+  lock on Linux. The display still turns off. On battery the computer sleeps as usual unless
   the person turns on **Also on battery**: the systems' own settings for
   preventing sleep hold on a power adapter only. A new install has it on; an
   install that saved its switches before keeps what they say.
@@ -2685,8 +2946,8 @@ browser until it has an outside address (Server admin → **Access from
 outside**: the built-in Tailscale, a tunnel or the server's own address).
 There it answers as any server does:
 
-- **This computer's browser.** The app's start screen, and **Open on the web**
-  in the app window's title bar, open the server in the browser here — at its outside address once it has one, else at
+- **This computer's browser.** **Open on the web**, in the menu of a start
+  screen icon or of a tab, opens the server in the browser here — at its outside address once it has one, else at
   its address on this computer — logged in to the account as a new device by a
   one-time device code (a browser already logged in to it just goes there).
 - **A phone or another computer.** The workspace menu's **Add a device** (also in

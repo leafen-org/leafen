@@ -78,9 +78,7 @@ func (w *web) inviteSharedLink(ctx context.Context, call *slackapi.Call) (slacka
 	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.AddConnectInvite(link) }); err != nil {
 		return nil, err
 	}
-	given := link
-	given.Secret = secret
-	return slackapi.Result{"invite_id": link.ID, "url": inviteLink(w.issuer(), given, private), "date_expire": link.ExpiresAt}, nil
+	return slackapi.Result{"invite_id": link.ID, "url": inviteLink(w.issuer(), link.ID, secret, private), "date_expire": link.ExpiresAt}, nil
 }
 
 func (w *web) disableSharedInviteLink(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {

@@ -171,7 +171,7 @@ func readBatchOne(ctx context.Context, mux http.Handler, outer *http.Request, re
 	if read.RawPath != "" {
 		target.RawPath = apiRoot + read.RawPath
 	}
-	inner, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), http.NoBody)
+	inner, err := http.NewRequestWithContext(withReadBatch(ctx), http.MethodGet, target.String(), http.NoBody)
 	if err != nil {
 		return http.StatusBadRequest, nil, nil
 	}

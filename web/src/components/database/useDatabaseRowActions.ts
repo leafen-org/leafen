@@ -106,7 +106,7 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
   }
   function setArchived(rowId: string, archived: boolean): Promise<boolean> {
     const archiving = writeArchived(rowId, archived);
-    noteChangeStep(rowId, archiving, (forward) => writeArchived(rowId, forward ? archived : !archived, false), archived ? { notice: "archive" } : {});
+    noteChangeStep(rowId, archiving, (forward) => writeArchived(rowId, forward ? archived : !archived, false), { shown: true, ...(archived ? { notice: "archive" } : {}) });
     return archiving;
   }
   async function writeArchived(rowId: string, archived: boolean, said = true): Promise<boolean> {

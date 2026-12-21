@@ -254,10 +254,14 @@ func installAppPackage(app core.App, packageHash, acceptHash, actorID string, ac
 				"slug": manifest.Slug, "package_hash": packageHash, "permissions_hash": permissions, "updated_by": actorID, "updated_at": now,
 				"data_removals_accepted": accepted,
 			}
-			// Another version ends a revocation, and the app runs again; the
-			// route has refused a version that is revoked itself.
+			// Another version ends a revocation — the route has refused one that
+			// is revoked itself — but the app stays stopped until the
+			// administrator turns it on, as an app of the platform does
+			// (internal/platform/revoked.go): what it was stopped for was a
+			// danger, and its row says why it is off.
 			if result.Status == "revoked" {
-				result.Status, changes["status"], changes["revoked_reason"] = "active", "active", ""
+				result.Status, changes["status"], changes["revoked_reason"] = "stopped", "stopped", ""
+				changes["paused_reason"] = appSinceRevokedPausedReason
 			}
 			_, err = tx.DB().Update(appInstallsTable, changes, dbx.HashExp{"id": result.ID}).Execute()
 		}
@@ -276,10 +280,15 @@ func setAppInstallStatus(app core.App, installID, status, actorID string) (store
 	return setAppInstallStatusWith(app, installID, status, actorID, nil)
 }
 
+// appSinceRevokedPausedReason is why an app is stopped that a trusted catalog
+// revoked before, its version now not revoked.
+const appSinceRevokedPausedReason = "revoked"
+
 // appInstallStatusRefusal is what setting an app's status refuses, read
 // before it is set: a status that isn't one, an app that isn't installed, a
-// revoked version — it stays stopped until another version replaces it —
-// and a trashed app made to run before it is restored.
+// version a trusted catalog revokes — it stays stopped while it does, however
+// it was stopped, in the trash and out of it again too, until another version
+// replaces it — and a trashed app made to run before it is restored.
 func appInstallStatusRefusal(app core.App, installID, status string) (storedAppInstall, error) {
 	if status != "active" && status != "stopped" && status != "emergency" {
 		return storedAppInstall{}, refuse(errAppInputInvalid, "status is active, stopped or emergency, not %q", status)
@@ -288,8 +297,12 @@ func appInstallStatusRefusal(app core.App, installID, status string) (storedAppI
 	if err != nil {
 		return install, err
 	}
-	if install.Status == "revoked" {
-		return install, refuse(errAppInputInvalid, "this version was revoked: it stays stopped until another version replaces it")
+	if install.Status == "revoked" || status == "active" {
+		if revoked, err := appPackageRevoked(app, install.PackageHash); err != nil {
+			return install, err
+		} else if revoked {
+			return install, refuse(errAppInputInvalid, "this version was revoked: it stays stopped until another version replaces it, which you then turn on")
+		}
 	}
 	if install.RemovedAt > 0 && status == "active" {
 		return install, refuse(errAppInputInvalid, "the app is in Trash: restore it first")
@@ -346,7 +359,8 @@ func setAppInstallStatusWith(
 // appRemovalCleanups let go of what an app keeps outside the database, and
 // appStopCleanups end what it has running when it stops; an emergency stop
 // first ends its running calls at once (appEmergencyCleanups).
-var appRemovalCleanups, appStopCleanups, appEmergencyCleanups []func(installID string)
+// appGrantCleanups end what people it was taken back from still have open, "" for every app.
+var appRemovalCleanups, appStopCleanups, appEmergencyCleanups, appGrantCleanups []func(installID string)
 
 func removeAppInstall(app core.App, installID, actorID string) error {
 	defer func() {

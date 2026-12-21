@@ -6,18 +6,23 @@
 // the address, or the organization's people alone, signed in; stopped, in the trash or no longer let by the
 // organization's settings, it is no longer there.
 import { useEffect, useRef, useState } from "react";
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { signInAddress } from "@leafen/shared-web/commonSignIn";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { t, type MessageKey } from "./i18n";
 import { homeOf, kindInfo } from "./kinds";
 import { publishedBase } from "./packages";
+import { askedOf, giveBook, sheetOfBook } from "./publishedBook";
+import { playingOf, playPublished } from "./publishedDeck";
 import { readInLight, readPages } from "./read";
 import { Refusal, Said, refusalOf, saidOf } from "./refusals";
 import { PublishedReport } from "./PublishedReport";
+import { officeJson } from "./shownNames";
+import type { PublishedFile } from "./revisionsWire.generated";
 import "./published.css";
 
-type Published = { name: string; mimeType: string; revisionId: string; modifiedTime: string; publishAuto: boolean };
+type Published = Pick<PublishedFile, "name" | "mimeType" | "revisionId" | "modifiedTime" | "version" | "publishAuto">;
 
 /** How often a page of a file that follows its changes asks whether it changed, as the original says it does. */
 const ASK_AGAIN_MS = 5 * 60_000;
@@ -43,11 +48,27 @@ function missingOf(error: unknown): MessageKey | null {
   return null;
 }
 
-/** The file's bytes and its version as published, drawn to read into a place of its own. */
-async function drawn(token: string, file: Published, language: string): Promise<HTMLElement[]> {
-  const answer = await ask(`/drive/published/${encodeURIComponent(token)}/content`);
-  if (!answer.ok) throw await refusalOf(answer, "published content");
-  const bytes = new Uint8Array(await answer.arrayBuffer());
+/** How often bytes still being made are asked for again, and how many times. */
+const MAKING_MS = 3_000;
+const MAKING_MOST = 40;
+
+/** The bytes the page is drawn from: a copy the server makes the first time a version is read. */
+async function content(token: string): Promise<Uint8Array> {
+  for (let asked = 1; ; asked++) {
+    const answer = await ask(`/drive/published/${encodeURIComponent(token)}/content`);
+    if (answer.ok) return new Uint8Array(await answer.arrayBuffer());
+    const refused = await refusalOf(answer, "published content");
+    if (refused.reason !== "publishedPending" || asked === MAKING_MOST) throw refused;
+    await new Promise((done) => window.setTimeout(done, MAKING_MS));
+  }
+}
+
+/**
+ * The file's bytes and its version as published, drawn to read into a place of its own: put on the page out of sight first,
+ * as what it is drawn by — a document's lines, where its pages end — is measured there.
+ */
+async function drawn(token: string, file: Published, language: string, put: (parts: HTMLElement[]) => void, from: number): Promise<HTMLElement[]> {
+  const bytes = await content(token);
   const kind = homeOf(file.mimeType);
   const engine = kind ? kindInfo[kind].engine : null;
   const base = await publishedBase(engine ? "office" : "hwp", token, ask);
@@ -57,14 +78,44 @@ async function drawn(token: string, file: Published, language: string): Promise<
   sheets.className = "sheets seen-tabs";
   sheets.hidden = true;
   if (!engine) {
-    into.className = "hwp-pages";
+    into.className = "hwp-pages published-unseen";
+    put([into]);
     await readPages(base, bytes, into);
     return [into];
   }
-  into.className = "light";
+  // A presentation is played a slide at a time, as its address says; one brought up to date, from the slide it was at.
+  if (engine === "pptx") {
+    into.className = "published-deck published-unseen";
+    put([into]);
+    await playPublished(base, bytes, into, playingOf(window.location.search), from);
+    return [into];
+  }
+  // A workbook asked for as a file is made one and given to the reader, the page saying which.
+  const asked = engine === "xlsx" ? askedOf(window.location.search) : null;
+  if (asked && asked.output !== "html") {
+    const given = await giveBook(base, bytes, file.name, asked, language);
+    const told = Object.assign(document.createElement("main"), { className: "published-given published-unseen" });
+    const again = Object.assign(document.createElement("button"), { type: "button", className: "pill primary", textContent: t("published.giveAgain") });
+    again.addEventListener("click", given.again);
+    told.append(Object.assign(document.createElement("p"), { textContent: t("published.given", { name: fileNameInLine(given.name) }) }), again);
+    // What an OpenDocument spreadsheet made of it leaves out, said under it.
+    if (given.left) told.append(Object.assign(document.createElement("p"), { className: "published-left", textContent: given.left }));
+    put([told]);
+    return [told];
+  }
+  if (asked) await sheetOfBook(bytes, asked.sheet);
+  into.className = "light published-unseen";
+  sheets.classList.add("published-unseen");
+  put([into, sheets]);
   // The light view reads the kind of a file by its name, as the drive's preview gives it.
   const name = file.name.toLowerCase().endsWith(`.${engine}`) ? file.name : `${file.name}.${engine}`;
   await readInLight(base, engine, bytes, name, language, into, sheets);
+  if (asked?.sheet != null) {
+    // One sheet alone, with no way to the others.
+    [...sheets.querySelectorAll<HTMLElement>('[role="tab"]')].find((one) => one.textContent === asked.sheet)?.click();
+    sheets.hidden = true;
+    sheets.dataset.single = "";
+  }
   return [into, sheets];
 }
 
@@ -73,6 +124,8 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
   const [missing, setMissing] = useState<MessageKey | null>(null);
   const [failed, setFailed] = useState("");
   const [reporting, setReporting] = useState(false);
+  // The sheet of a workbook in view, named beside the file as the original names it.
+  const [sheet, setSheet] = useState("");
   const stage = useRef<HTMLDivElement>(null);
   // The version drawn: asked again, the same one is left as it is.
   const shown = useRef("");
@@ -81,15 +134,25 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
     const look = async () => {
       const answer = await ask(`/drive/published/${encodeURIComponent(token)}`);
       if (!answer.ok) throw await refusalOf(answer, "published file");
-      const now = (await answer.json()) as Published;
-      const version = `${now.revisionId}|${now.modifiedTime}`;
+      const now = await officeJson<Published>(answer);
+      const version = `${now.revisionId}|${now.modifiedTime}|${now.version}`;
       if (!live) return now;
       setFile(now);
       if (version === shown.current) return now;
-      const parts = await drawn(token, now, language);
-      if (!live) return now;
+      // A file given to the reader isn't given again as the one published changes: the page is opened again for that.
+      if (shown.current && stage.current?.querySelector(".published-given")) return now;
+      const unseen: HTMLElement[] = [];
+      const put = (made: HTMLElement[]) => (unseen.push(...made), stage.current?.append(...made));
+      const at = Number(stage.current?.querySelector<HTMLElement>(".published-deck")?.dataset.slide ?? 0);
+      const parts = await drawn(token, now, language, put, at).catch((error: unknown) => {
+        for (const part of unseen) part.remove();
+        throw error;
+      });
+      if (!live) return (parts.forEach((part) => part.remove()), now);
       shown.current = version;
-      stage.current?.replaceChildren(...parts);
+      // Those drawn stay where they are: a style put on the page again forgets what the light view made of its rules.
+      for (const old of [...(stage.current?.children ?? [])]) if (!parts.includes(old as HTMLElement)) old.remove();
+      for (const part of parts) part.classList.remove("published-unseen");
       setMissing(null);
       setFailed("");
       return now;
@@ -120,6 +183,14 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
   useEffect(() => {
     if (file) document.title = file.name;
   }, [file]);
+  useEffect(() => {
+    const box = stage.current;
+    if (!box) return;
+    const look = () => setSheet(box.querySelector('.sheets [role="tab"][aria-selected="true"]')?.textContent ?? "");
+    const seen = new MutationObserver(look);
+    seen.observe(box, { childList: true, subtree: true, attributeFilter: ["aria-selected"] });
+    return () => seen.disconnect();
+  }, [missing]);
   if (missing) {
     return (
       <main className="office-message">
@@ -148,7 +219,7 @@ export function PublishedPage({ token, embedded, language }: { token: string; em
             </div>
           </div>
           <div className="published-title-band">
-            <div className="published-title">{file?.name ?? ""}</div>
+            <div className="published-title">{file ? (sheet ? t("published.nameAndSheet", { name: fileNameInLine(file.name), sheet }) : file.name) : ""}</div>
             {file?.publishAuto && <div className="published-interval"><span>{t("published.interval")}</span></div>}
           </div>
         </header>

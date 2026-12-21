@@ -4,7 +4,9 @@ import { listYgoRecoveryLocalEdits } from "@/offline";
 import type { Session } from "@/types";
 import { ownLockFlip } from "./ownLockFlips";
 import { usePageLockedForMe } from "./pageLockedForMe";
-import { serverLacks } from "./serverTextLacks";
+import { pageShownInTrash } from "./pageShownInTrash";
+import { afterKeptChangesWent } from "./pageTextBehindKeptChanges";
+import { serverLacks, serverStillLacks } from "./serverTextLacks";
 
 // How long a page that turned read-only waits for the server to store what
 // it already took before asking what of this device's text it doesn't have.
@@ -55,16 +57,29 @@ export function useRefusedTextLetGo(input: {
   useEffect(() => {
     if (editable !== false || held || !session || !pageId || !document) return;
     let stopped = false;
+    const stop = new AbortController();
     // Whether it was editable here stays known until this check finishes: a
     // re-run before then (a renewed session, a new copy) asks again.
     const timer = window.setTimeout(() => void (async () => {
       if (heldRef.current || await isHeld.current?.() || stopped) return;
+      // A page shown in the trash may still take the person's text — a
+      // draft of theirs, written in on a device away from the server (the
+      // server's page_drafts.go): what was kept here of it goes first, its
+      // text waiting behind it until then (pageTextBehindKeptChanges.ts),
+      // and the room, opening again, takes the text after; the server is
+      // asked what it lacks once that went, and again a few seconds while it
+      // lacks some. Asked once before, that device's text coming back was let
+      // go as refused.
+      const mayTakeText = pageShownInTrash(pageId);
+      if (mayTakeText) await afterKeptChangesWent(pageId, stop.signal);
+      if (stopped || heldRef.current) return;
       const turnedReadOnly = wasEditable.current;
       const edited = turnedReadOnly
         ? [Y.encodeStateAsUpdate(document)]
         : (await listYgoRecoveryLocalEdits(session.user.id, { pageId }))[0]?.updates ?? [];
       if (stopped || edited.length === 0) return;
-      const lacking = await serverLacks(session, pageId, Y.mergeUpdates(edited));
+      const update = Y.mergeUpdates(edited);
+      const lacking = mayTakeText ? await serverStillLacks(session, pageId, update, () => stopped) : await serverLacks(session, pageId, update);
       if (stopped || heldRef.current) return;
       wasEditable.current = false;
       if (!lacking) {
@@ -78,6 +93,7 @@ export function useRefusedTextLetGo(input: {
     }), REFUSED_EDITS_SETTLE_MS);
     return () => {
       stopped = true;
+      stop.abort();
       window.clearTimeout(timer);
     };
   }, [editable, held, document, session, pageId, heldRef, isHeld, onRefusedEdits, onTurnedReadOnly]);

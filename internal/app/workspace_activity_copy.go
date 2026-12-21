@@ -39,7 +39,7 @@ func pageDuplicationTopCopy(job storedPageDuplicationJob, sourcePageID string, t
 // recordPageDuplicationMade records a copied page's making.
 func recordPageDuplicationMade(app core.App, job storedPageDuplicationJob, target *core.Record) error {
 	return recordWorkspaceActivity(app, target, job.ActorID, "copy:"+job.ID, "page", target.Id, "create",
-		workspaceActivityMetadata{Name: target.GetString("title"), LocationID: target.GetString("parent_id"), OperationJobID: job.ID}, time.Now().UTC().UnixMilli())
+		workspaceActivityMetadata{Name: target.GetString("title"), Mentions: workspaceActivityPageNameMentions(app, target), LocationID: target.GetString("parent_id"), OperationJobID: job.ID}, time.Now().UTC().UnixMilli())
 }
 
 // workspaceActivityQuietCopySQL says whether the job named by job is a copy
@@ -77,6 +77,7 @@ func recordWorkspaceDatabaseCopyActivities(app core.App, job storedPageDuplicati
 				continue
 			}
 			entity, id, metadata.Name = "dataSource", operation.DataSource.ID, operation.DataSource.Title
+			metadata.Mentions = workspaceActivityMentionsOf(operation.DataSource.TitleSpans)
 		case graphOperationKindUpsertProperty:
 			if operation.Property == nil {
 				continue
@@ -109,7 +110,7 @@ func recordWorkspaceDatabaseCopyActivities(app core.App, job storedPageDuplicati
 			if findErr != nil {
 				return findErr
 			}
-			metadata.Name, err = workspaceActivityPageName(app, source)
+			metadata.Name, metadata.Mentions, err = workspaceActivityPageName(app, source)
 			if err != nil {
 				return err
 			}
@@ -152,7 +153,7 @@ func recordWorkspaceCopiedBlock(app core.App, actor, jobID, pageID, blockID, kin
 			return err
 		}
 		if child != nil {
-			metadata.Name = child.GetString("title")
+			metadata.Name, metadata.Mentions = child.GetString("title"), workspaceActivityPageNameMentions(app, child)
 		}
 	}
 	return recordWorkspaceActivity(app, page, actor, "copy:"+jobID, "block", blockID, "create", metadata, at)
@@ -170,6 +171,7 @@ func recordWorkspaceMovedBlock(app core.App, job storedBlockMoveJob, blockID, ki
 			return err
 		}
 		metadata.Name, metadata.SubjectPageID = child.GetString("title"), child.Id
+		metadata.Mentions = workspaceActivityPageNameMentions(app, child)
 	}
 	if err = recordWorkspaceActivity(app, page, job.ActorID, "move:"+job.ID, "block", blockID, "move", metadata, at); err != nil {
 		return err

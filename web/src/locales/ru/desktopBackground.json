@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Сочетание клавиш должно включать Option, Control или Command",
   "shortcutModifierWindows": "Сочетание клавиш должно включать Control или Alt",
   "shortcutTaken": "{{shortcut}} уже используется",
+  "shortcutRefusedLinux": "{{shortcut}} нельзя использовать: её уже использует другое приложение или эта оболочка не передала её Leafen. Выберите другое сочетание клавиш или откройте поиск через значок Leafen в трее.",
   "failed": "Не удалось изменить настройку. Попробуйте ещё раз.",
   "finishSkipped": "Завершить пропущенное при установке",
   "finishSkippedSection": "Установка",

@@ -2,34 +2,20 @@
 // administrator's access, which reads and writes a label's draft.
 import { call, query } from "../../api";
 import type { Choice, Color, CopyMode, Field, Label } from "../../labels/labelsApi";
+import type {
+  DeltaUpdateLabelResponse, LabelChoicePropertiesInput, LabelCreate, LabelDeltaRequest, LabelFieldInput, LabelPermission, LabelPermissionInput, LabelRequest,
+  ListLabelPermissionsResponse, ListLabelsResponse,
+} from "../../labelsWire.generated";
 
-export type AdminLabel = Label & { /** Whether it is put on new files by default, and so can't be changed. */ lockStatus?: { locked: boolean }; creator: { person: string }; createTime: string; revisionCreator: { person: string }; revisionCreateTime: string };
-export type Role = "READER" | "APPLIER";
-export type LabelPermission = { name: string; role: Role; audience?: string; person?: string; group?: string; email?: string; leafenName?: string };
+/** A label as the label manager reads it, with the administrator's access: its whole. */
+export type AdminLabel = Label & Required<Pick<Label, "creator" | "createTime" | "revisionCreator" | "revisionCreateTime">>;
+export type Role = LabelPermission["role"];
+export type { LabelPermission };
 
-type ChoiceProperties = { displayName: string; description?: string; badgeConfig?: { color: Color }; insertBeforeChoice?: string };
-type KindOptions = {
-  textOptions?: object;
-  integerOptions?: object;
-  dateOptions?: { dateFormatType: string };
-  userOptions?: object;
-  selectionOptions?: { listOptions?: { maxEntries: number }; choices: { properties: ChoiceProperties }[] };
-};
-export type NewField = { properties: { displayName: string; required?: boolean } } & KindOptions;
-/** The changes a delta makes, by their names in the API. */
-export type Change =
-  | { updateLabel: { properties: { title: string; description: string }; learnMoreUri: string } }
-  | { createField: { field: NewField } }
-  | { updateField: { id: string; updateMask?: string; properties: { displayName: string; required: boolean; insertBeforeField?: string } } }
-  | { updateFieldType: { id: string } & KindOptions }
-  | { enableField: { id: string } }
-  | { disableField: { id: string; disabledPolicy: { hideInSearch: boolean; showInApply: boolean } } }
-  | { deleteField: { id: string } }
-  | { createSelectionChoice: { fieldId: string; choice: { properties: ChoiceProperties } } }
-  | { updateSelectionChoiceProperties: { fieldId: string; id: string; updateMask?: string; properties: ChoiceProperties } }
-  | { enableSelectionChoice: { fieldId: string; id: string } }
-  | { disableSelectionChoice: { fieldId: string; id: string; disabledPolicy: { hideInSearch: boolean; showInApply: boolean } } }
-  | { deleteSelectionChoice: { fieldId: string; id: string } };
+type ChoiceProperties = LabelChoicePropertiesInput;
+export type NewField = LabelFieldInput;
+/** The changes a delta makes, by their names in the API: one each. */
+export type Change = { [Name in keyof LabelDeltaRequest]-?: Pick<Required<LabelDeltaRequest>, Name> }[keyof LabelDeltaRequest];
 
 const labels = "/drive/labels/v2/labels";
 const admin = query({ useAdminAccess: true, view: "LABEL_VIEW_FULL" });
@@ -37,22 +23,25 @@ const post = <T = AdminLabel>(path: string, body: object = {}) => call<T>(`${lab
 const apps = (drive: boolean) => ({ enabledApps: drive ? [{ app: "DRIVE" }] : [] });
 
 export const labelAdminApi = {
-  list: () => call<{ labels: AdminLabel[] }>(`${labels}${admin}`).then((answer) => answer.labels),
+  list: () => call<ListLabelsResponse>(`${labels}${admin}`).then((answer) => answer.labels as AdminLabel[]),
   /** What is published of each. */
-  published: () => call<{ labels: AdminLabel[] }>(`${labels}${admin}&publishedOnly=true`).then((answer) => answer.labels),
+  published: () => call<ListLabelsResponse>(`${labels}${admin}&publishedOnly=true`).then((answer) => answer.labels as AdminLabel[]),
   /** A label's draft, or what is published of it. */
   get: (id: string, revision: "latest" | "published" = "latest") => call<AdminLabel>(`${labels}/${encodeURIComponent(id)}@${revision}${admin}`),
-  create: (title: string) => post("", { labelType: "ADMIN", properties: { title }, enabledAppSettings: apps(false) }),
-  delta: (id: string, requests: Change[]) => post<{ updatedLabel: AdminLabel }>(`/${id}:delta`, { requests }).then((answer) => answer.updatedLabel),
+  create: (title: string) => post("", { labelType: "ADMIN", properties: { title }, enabledAppSettings: apps(false) } satisfies LabelCreate),
+  delta: (id: string, requests: Change[]) =>
+    post<DeltaUpdateLabelResponse>(`/${id}:delta`, { requests } satisfies LabelRequest).then((answer) => answer.updatedLabel as AdminLabel),
   publish: (id: string) => post(`/${id}:publish`),
-  disable: (id: string) => post(`/${id}:disable`, { disabledPolicy: { hideInSearch: false, showInApply: false } }),
+  disable: (id: string) => post(`/${id}:disable`, { disabledPolicy: { hideInSearch: false, showInApply: false } } satisfies LabelRequest),
   enable: (id: string) => post(`/${id}:enable`),
-  copyMode: (id: string, copyMode: CopyMode) => post(`/${id}:updateLabelCopyMode`, { copyMode }),
-  useInDrive: (id: string, drive: boolean) => post(`/${id}:updateLabelEnabledAppSettings`, { enabledAppSettings: apps(drive) }),
-  rank: (id: string, rank: number) => post(`/${id}:leafenRank`, { rank }),
+  copyMode: (id: string, copyMode: CopyMode) => post(`/${id}:updateLabelCopyMode`, { copyMode } satisfies LabelRequest),
+  useInDrive: (id: string, drive: boolean) => post(`/${id}:updateLabelEnabledAppSettings`, { enabledAppSettings: apps(drive) } satisfies LabelRequest),
+  rank: (id: string, rank: number) => post(`/${id}:leafenRank`, { rank } satisfies LabelRequest),
   remove: (id: string) => call(`${labels}/${encodeURIComponent(id)}${admin}`, { method: "DELETE" }),
-  permissions: (id: string) => call<{ labelPermissions: LabelPermission[] }>(`${labels}/${encodeURIComponent(id)}/permissions${admin}`).then((answer) => answer.labelPermissions),
-  permit: (id: string, who: { audience: string } | { email: string } | { group: string }, role: Role) => post<unknown>(`/${id}/permissions`, { ...who, role }),
+  permissions: (id: string) =>
+    call<ListLabelPermissionsResponse>(`${labels}/${encodeURIComponent(id)}/permissions${admin}`).then((answer) => answer.labelPermissions),
+  permit: (id: string, who: { audience: string } | { email: string } | { group: string }, role: Role) =>
+    post<LabelPermission>(`/${id}/permissions`, { ...who, role } satisfies LabelPermissionInput),
   forbid: (id: string, permission: LabelPermission) => call(`${labels}/${encodeURIComponent(id)}/permissions/${encodeURIComponent(permission.name.split("/").pop() ?? "")}${admin}`, { method: "DELETE" }),
 };
 

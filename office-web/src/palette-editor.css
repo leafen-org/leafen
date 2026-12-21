@@ -3,10 +3,16 @@
    palette block. */
 /* palette:start */
 :root, :root[data-palette="leafen"] {
+  /* Around a Hangul file's pages, as its editor has it (rhwp-studio). */
+  --studio-ground: #e0e0e0;
   /* A sheet's cells found by ⌘F, over their words as the original's: all of them, and the one shown with its edge. */
   --find-mark: rgb(110 212 140 / 0.4);
   --find-now: rgb(56 189 95 / 0.7);
   --find-now-line: #146c2e;
+  /* The edge round the cells a sheet\'s version history came to, on cells white in light and dark alike. */
+  --edit-edge: #0b57d0;
+  /* Under one of the drive's windows over an editor, as the original's; the editors' own have --scrim. */
+  --drive-scrim: rgba(0, 0, 0, 0.6);
   /* A deck only read, played over the whole screen (readingShow.ts): the black round its slides. */
   --show-stage: #000000;
   --tool-strip: #ffffff;
@@ -21,20 +27,47 @@
   --outline-guide: #dde3ea;
   --outline-open: #e9eef6;
   --marks: #4285f4;
+  /* The edge of the head's box a file's name is written in. */
+  --name-edge: #4285f4;
   /* The word processor's own grey round its pages, which an editor's outline stands on (outline-pane.css). */
   --engine-ground: #e6e6e6;
-  /* A document read: its suggested changes' colour, as the original gives a suggester one, and the one gone to (reading-doc.css). */
+  /* A document read: its suggested changes' colour where the file doesn't say who made one (reading-doc.css). */
   --suggested: #a8336f;
-  --suggested-now: rgb(168 51 111 / 0.16);
+  /* A document read: the colours the original gives the people who suggest, in turn (docxMarks.ts), the words a comment is
+     on, and the cards beside the pages — their ground, chosen, their words, the line over where they came from, a folded
+     one's round button, a face's ground and the shadow a chosen one stands on (ReadingMargin.tsx). */
+  --suggester-1: #b80672;
+  --suggester-2: #9334e6;
+  --suggester-3: #007780;
+  --suggester-4: #a35a00;
+  --suggester-5: #0d51c1;
+  --suggester-6: #a63232;
+  --suggester-7: #115e54;
+  --suggester-8: #d31763;
+  --comment-mark: #fef2cd;
+  --margin-card: #f0f4f9;
+  --margin-card-chosen: #ffffff;
+  --margin-ink: #1f1f1f;
+  --margin-said: #444746;
+  --margin-rule: #c4c7c5;
+  --margin-bubble: #dde3ea;
+  --margin-face: #ffffff;
+  --margin-shadow-near: rgba(0, 0, 0, 0.3);
+  --margin-shadow-far: rgba(0, 0, 0, 0.15);
   /* A home's small windows' ground, as the original's dialogs. */
   --dialog-ground: #f3f2ef;
   --dialog-field: #e8e6e1;
 }
 :root[data-palette="original"], :root[data-theme="dark"] {
+  --studio-ground: #e0e0e0;
   /* A sheet's cells found by ⌘F, over their words as the original's: all of them, and the one shown with its edge. */
   --find-mark: rgb(110 212 140 / 0.4);
   --find-now: rgb(56 189 95 / 0.7);
   --find-now-line: #146c2e;
+  /* The edge round the cells a sheet\'s version history came to, on cells white in light and dark alike. */
+  --edit-edge: #0b57d0;
+  /* Under one of the drive's windows over an editor, as the original's; the editors' own have --scrim. */
+  --drive-scrim: rgba(0, 0, 0, 0.6);
   /* A deck only read, played over the whole screen (readingShow.ts): the black round its slides. */
   --show-stage: #000000;
   /* An editor's toolbar and its Share, as the original editors': the toolbar on the head's ground, Share tonal. */
@@ -50,14 +83,37 @@
   --outline-guide: #dde3ea;
   --outline-open: #e9eef6;
   --marks: #4285f4;
+  /* The edge of the head's box a file's name is written in. */
+  --name-edge: #4285f4;
   --engine-ground: #e6e6e6;
   --suggested: #a8336f;
-  --suggested-now: rgb(168 51 111 / 0.16);
+  /* A document read: the colours the original gives the people who suggest, in turn (docxMarks.ts), the words a comment is
+     on, and the cards beside the pages — their ground, chosen, their words, the line over where they came from, a folded
+     one's round button, a face's ground and the shadow a chosen one stands on (ReadingMargin.tsx). */
+  --suggester-1: #b80672;
+  --suggester-2: #9334e6;
+  --suggester-3: #007780;
+  --suggester-4: #a35a00;
+  --suggester-5: #0d51c1;
+  --suggester-6: #a63232;
+  --suggester-7: #115e54;
+  --suggester-8: #d31763;
+  --comment-mark: #fef2cd;
+  --margin-card: #f0f4f9;
+  --margin-card-chosen: #ffffff;
+  --margin-ink: #1f1f1f;
+  --margin-said: #444746;
+  --margin-rule: #c4c7c5;
+  --margin-bubble: #dde3ea;
+  --margin-face: #ffffff;
+  --margin-shadow-near: rgba(0, 0, 0, 0.3);
+  --margin-shadow-far: rgba(0, 0, 0, 0.15);
   --dialog-ground: #e9eef6;
   /* A field on that ground, as the original's search box and the views' pill unchosen. */
   --dialog-field: #dde3ea;
 }
 :root[data-theme="dark"] {
+  --studio-ground: #1f2329;
   --tool-strip: #232329;
   --share: #24395c;
   --share-ink: #e3e3e6;
@@ -68,6 +124,14 @@
   --outline-open: #2d2e34;
   /* The word processor's grey round its pages in its dark look, which it takes with the page's. */
   --engine-ground: #141414;
+  /* The cards beside a document read, on the dark ground: the pages and what is marked on them stay as in light. */
+  --margin-card: #2c2c33;
+  --margin-card-chosen: #37373f;
+  --margin-ink: #e3e3e6;
+  --margin-said: #c4c7c5;
+  --margin-rule: #444746;
+  --margin-bubble: #37373f;
+  --margin-face: #2d2e34;
   --dialog-ground: #2c2c33;
   --dialog-field: #37373f;
 }

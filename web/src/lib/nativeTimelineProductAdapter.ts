@@ -35,6 +35,7 @@ import { sameCell } from "@/lib/valueSteps";
 import { viewWriteFollowingTitle } from "@/lib/databaseTitleShown";
 import { rowDatesOnWritersClock } from "@/lib/writerClock";
 import { showDependencyShifts } from "@/lib/dependencyShiftShown";
+import { rowsWhoseDatesMove, type RecordDatesShown } from "@/lib/datesShownAhead";
 
 export type NativeTimelineDependencyRead = {
   cursor: string | null;
@@ -73,6 +74,8 @@ type AdapterOptions = {
   recordRows?: RecordRows;
   /** A value written here other than a date joins it too, as a table's (nativeTableProductAdapter.ts). */
   recordValues?(changes: readonly ValueChange[]): (() => void) | void;
+  /** Its dates moved, a step of it as they show, the server's date command taking them back (useDatabaseDateCommandHistory). */
+  recordDates?: RecordDatesShown;
 };
 
 function rowValue(property: GraphProperty, value: unknown): GraphRowValue {
@@ -89,6 +92,7 @@ export function createNativeTimelineProductAdapter({
   setMessage,
   recordRows,
   recordValues,
+  recordDates,
 }: AdapterOptions): NativeTimelineProductAdapter {
   async function persist(operations: GraphOperation[]) {
     return persistGraphOperationRuns(graph, pageId, operations, persistGraphOperations);
@@ -230,12 +234,15 @@ export function createNativeTimelineProductAdapter({
       // A value other than a date — a new bar's title — that changes is a
       // step of the page's ⌘Z as it shows, as a table's: a title typed into
       // a bar just made is taken back first, then the bar; one left as it was (Escape out of an empty title) is
-      // none. Its dates are the server's date commands' to undo.
+      // none. Its dates are a step as they show too, the server's date command's to undo, a ⌘Z pressed before its answer
+      // waiting for it (recordDatesShown).
       const steps = valueChangesOf(graph, nexts).filter(({ before, after }) => !sameCell(before, after));
       const withdraw = steps.length ? recordValues?.(steps) : undefined;
+      const datesAnswered = recordDates?.(rowsWhoseDatesMove(graph, nexts));
       let written = false;
       const shown = await saveRowsShownAtOnce(graph, pageId, nexts, async (operations) => (written = await persist(operations)),
         isCurrent, setGraph, session.user.id);
+      datesAnswered?.();
       if (!written) withdraw?.();
       if (!shown) return;
       setMessage(i18next.t("databaseView:status.saved"));

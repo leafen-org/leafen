@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RowPageBodyEditor } from "@/components/database/RowPageBodyEditor";
@@ -111,7 +112,7 @@ function DatabasePicker({ onPick, onClose }: { onPick(pinned: Pinned): void; onC
       && !listedLinkedView(database)).map((database) => {
       // One of several sources unnamed goes by its sources' names (inlineDatabaseName);
       // one unnamed is "새 데이터베이스".
-      const name = database.title || (database.sourceTitles && database.sourceTitles.length > 1
+      const name = titleWithClosedMentions(database.title) || (database.sourceTitles && database.sourceTitles.length > 1
         ? untitledDatabaseSourcesName(database.sourceTitles) : inlineDatabasePlaceholderTitle());
       const holder = pagesById[database.pageId];
       return { key: database.containerId, name, icon: { kind: "database", icon: database.icon, iconType: database.iconType } as PageIconSource,

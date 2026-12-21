@@ -55,13 +55,7 @@ func serveNotionDatabaseRowPageMoveAcross(
 		}
 		return notionDatabaseRowPageMutationError(event, err)
 	}
-	if err := recordConnectionStoredMark(event.App, identity, connectionAuthoredRow, rowID, false, notionBlockEditMark(admission.Authority.UpdatedAt)); err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	response, err := loadNotionDatabaseRowPageResponse(event, identity, rowID, permissionWorkspaceRead)
-	if err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
+	return answerNotionEditedRowPage(event, notionDatabaseRowPageAuthorization{
+		Identity: identity, Authority: admission.Authority, Container: target.Container,
+	}, notionWrittenPageFacts{})
 }

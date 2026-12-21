@@ -12,6 +12,8 @@ import (
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/filenames"
 )
 
 const graphFileAuthorityBatchSize = 400
@@ -404,7 +406,9 @@ func validateAndCanonicalizeGraphFileReferences(
 				return err
 			}
 			canonicalContent := recordsByID[fileID]
-			canonicalContent.Name = cmp.Or(requested.Name, canonicalContent.Name)
+			// A name given keeps what shows of it, as every file name is
+			// kept (filenames.Kept): a download goes by it.
+			canonicalContent.Name = cmp.Or(filenames.Kept(requested.Name), canonicalContent.Name)
 			canonicalContent.Caption = requested.Caption
 			canonicalContent.CaptionVisible = requested.CaptionVisible
 			canonicalContent.Color = requested.Color
@@ -458,8 +462,8 @@ func validateAndCanonicalizeGraphFileReferences(
 			// A row's file keeps the name it is given, as a file block does
 			// (a skill's bundled file its path in the skill folder).
 			stored := graphFileValueItemFromManaged(recordsByID[item.FileID])
-			if item.Name != "" {
-				stored.Name = item.Name
+			if name := filenames.Kept(item.Name); name != "" {
+				stored.Name = name
 			}
 			canonical = append(canonical, stored)
 		}

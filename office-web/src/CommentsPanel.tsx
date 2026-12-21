@@ -5,14 +5,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@leafen/shared-web/icons";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { giveWordsBack } from "@leafen/shared-web/wordsBack";
 import { useDraft } from "./drafts";
 import { entered } from "./entered";
 import { t } from "./i18n";
 import { refusalOf, saidOf } from "./refusals";
+import type { CommentBody, Comment as CommentRecord, CommentList, Reply as ReplyRecord } from "./commentsWire.generated";
+import type { DriveUser } from "./filesWire.generated";
 
-type Person = { displayName: string; me: boolean };
-type Reply = { id: string; content: string; action?: string; author: Person; createdTime: string };
-type Comment = { id: string; content: string; resolved: boolean; author: Person; createdTime: string; replies: Reply[] };
+// The drive's comments and replies (contracts/drive-comments-wire.json), with the fields asked for of them.
+type Person = Pick<DriveUser, "displayName" | "me">;
+type Reply = Pick<ReplyRecord, "id" | "content" | "action" | "createdTime"> & { author: Person };
+type Comment = Pick<CommentRecord, "id" | "content" | "resolved" | "createdTime"> & { author: Person; replies: Reply[] };
+type Comments = Partial<Omit<CommentList, "comments">> & { comments: Comment[] };
 
 const fields = "comments(id,content,resolved,createdTime,author(displayName,me),replies(id,content,action,createdTime,author(displayName,me)))";
 
@@ -31,27 +36,38 @@ export function CommentsPanel({ fileId, mayComment = true, onClose }: { fileId: 
   const [showResolved, setShowResolved] = useState(false);
   const [failed, setFailed] = useState("");
   const load = useCallback(() => {
-    call<{ comments: Comment[] }>(`${base}?fields=${encodeURIComponent(fields)}`).then((list) => setComments(list.comments), (error: unknown) => setFailed(saidOf(error)));
+    call<Comments>(`${base}?fields=${encodeURIComponent(fields)}`).then((list) => setComments(list.comments), (error: unknown) => setFailed(saidOf(error)));
   }, [base]);
   useEffect(load, [load]);
   useDraft([draft, ...Object.values(replies)].some((words) => words.trim()));
   const act = (work: Promise<unknown>) => work.then(load, (error: unknown) => setFailed(saidOf(error)));
-  // What is being sent isn't sent again by a second press before the drive has answered.
+  // A comment's resolving isn't sent again by a second press before the drive has answered. Words leave their box as
+  // they go, so what is typed straight after is the next comment's or reply's; words that didn't go come back to it.
   const sending = useRef(new Set<string>());
   const send = (what: string, work: () => Promise<unknown>) => {
-    if (sending.current.has(what)) return;
+    if (sending.current.has(what)) return false;
     sending.current.add(what);
     void act(work().finally(() => sending.current.delete(what)));
+    return true;
   };
   const add = () => {
-    if (!draft.trim()) return;
-    send("new", () => call(`${base}?fields=id`, { method: "POST", body: JSON.stringify({ content: draft.trim() }) }).then(() => setDraft("")));
+    const content = draft.trim();
+    if (!content) return;
+    setDraft("");
+    void act(call(`${base}?fields=id`, { method: "POST", body: JSON.stringify({ content } satisfies CommentBody) }).catch((error: unknown) => {
+      giveWordsBack(content, setDraft);
+      throw error;
+    }));
   };
   const reply = (comment: Comment, action?: "resolve" | "reopen") => {
     const content = (replies[comment.id] ?? "").trim();
     if (!content && !action) return;
-    send(comment.id, () => call(`${base}/${comment.id}/replies?fields=id`, { method: "POST", body: JSON.stringify({ content, ...(action ? { action } : {}) }) })
-      .then(() => setReplies((now) => ({ ...now, [comment.id]: "" }))));
+    const answer = () => call(`${base}/${comment.id}/replies?fields=id`, { method: "POST", body: JSON.stringify({ content, ...(action ? { action } : {}) } satisfies CommentBody) })
+      .catch((error: unknown) => {
+        if (content) giveWordsBack(content, (change) => setReplies((now) => ({ ...now, [comment.id]: change(now[comment.id] ?? "") })), " ");
+        throw error;
+      });
+    if (send(comment.id, answer) && content) setReplies((now) => ({ ...now, [comment.id]: "" }));
   };
   const shown = (comments ?? []).filter((comment) => showResolved || !comment.resolved);
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -78,9 +94,10 @@ export function CommentsPanel({ fileId, mayComment = true, onClose }: { fileId: 
       {shown.map((comment) => (
         <article key={comment.id} className={`comment${comment.resolved ? " resolved" : ""}`}>
           <header>
-            <strong>{comment.author.displayName}</strong>
-            <span className="muted small">{when(comment.createdTime)}</span>
-            <span className="head-gap" />
+            <span className="comment-who">
+              <strong>{comment.author.displayName}</strong>
+              <span className="muted small">{when(comment.createdTime)}</span>
+            </span>
             {mayComment && (
               <button className="text-button" onClick={() => reply(comment, comment.resolved ? "reopen" : "resolve")}>
                 {comment.resolved ? t("comments.reopen") : t("comments.resolve")}

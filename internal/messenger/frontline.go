@@ -75,6 +75,7 @@ func (w *web) frontlineSet(ctx context.Context, call *slackapi.Call) (slackapi.R
 	}
 	for user := range paused {
 		w.accessChanged(ctx, me, user)
+		w.frontlineTold(ctx, me, user)
 	}
 	return slackapi.Result{"enabled": on}, nil
 }
@@ -110,6 +111,7 @@ func (w *web) frontlineMember(ctx context.Context, call *slackapi.Call) (slackap
 		return nil, err
 	}
 	w.accessChanged(ctx, me, person.PK)
+	w.frontlineTold(ctx, me, person.PK)
 	return slackapi.Result{}, nil
 }
 

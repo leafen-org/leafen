@@ -13,6 +13,9 @@
 
 import { givePastes } from "./pasting.js";
 import { keepWritingFromEngine } from "./writing-kept.js";
+import { drawBetweenLetterAndKey } from "./late-keys.js";
+import { keepAltFromEngines } from "./alt-keys.js";
+import { keepLetterInBox } from "./letter-kept.js";
 import { readFont } from "./cff-font.js";
 import { fontsAhead, fontsFor, sheetNames, twinsOf } from "./fonts.js";
 import { readWorkbook, weighFromWorkbook, weighRichRuns } from "./pdf-cells.js";
@@ -38,9 +41,9 @@ const vendor = new URL("./vendor/", import.meta.url);
  * embed the fonts they were handed.
  */
 export const engines = {
-  docx: { app: "wordcraft", version: "0.21.0", build: "ccd6b80469e2aeee" },
-  xlsx: { app: "gridcraft", version: "0.20.0", build: "4959976dec4b656f", printable: printableSheet },
-  pptx: { app: "deckcraft", version: "0.20.0", build: "c0fa60b38cf6e83f" },
+  docx: { app: "wordcraft", version: "0.21.0", build: "2ecb003ca5cc5826" },
+  xlsx: { app: "gridcraft", version: "0.20.0", build: "29422c5b55c3e848", printable: printableSheet },
+  pptx: { app: "deckcraft", version: "0.20.0", build: "bcbcd9f67f4dbea5" },
 };
 
 /**
@@ -310,7 +313,7 @@ export async function addFonts(control, [first, ...others]) {
  * has unpacked.
  */
 export async function unpacked(path, type, counted, init) {
-  const answer = await fetch(new URL(path, vendor), init);
+  const answer = await readFile(new URL(path, vendor).href, init);
   if (!answer.ok || !answer.body) throw new Error(`couldn't load ${path}: ${answer.status}`);
   let body = answer.body;
   if (counted) {
@@ -321,6 +324,18 @@ export async function unpacked(path, type, counted, init) {
     body = body.pipeThrough(new TransformStream({ transform: (chunk, out) => (counted.come(chunk.byteLength * share), out.enqueue(chunk)) }));
   }
   return new Response(body, { headers: { "Content-Type": type } });
+}
+
+let readFile = (address, init) => fetch(address, init);
+
+/**
+ * Has the engines' WebAssembly and the fonts read by `read` (address, init) in
+ * place of the browser's own request, where the page has a way that keeps
+ * them when the browser doesn't: the office's page in WebKit, and a page's
+ * file's frame, which has no origin, through the page around it.
+ */
+export function readFilesWith(read) {
+  readFile = read;
 }
 
 /** Where a format's engine's WebAssembly is read: the package keeps it compressed beside that name. */
@@ -384,6 +399,11 @@ export async function startEngine(engine, canvas, on) {
   if (on.print) printedHere(on.print);
   // Starting, it doesn't take the keys from what the person writes in on the page meanwhile.
   keepWritingFromEngine(canvas);
+  // Alt doesn't have it wait for a ribbon's key tips, nor write a character with a number of the row above the letters.
+  keepAltFromEngines();
+  // Nor does it empty its box under a letter being put together, and a key that ends a letter comes after it.
+  keepLetterInBox(canvas);
+  drawBetweenLetterAndKey(app);
   // The engine is tens of megabytes: how much of it has come is told (on.coming: come, there), for one who waits and
   // for whoever gives up on an engine that doesn't start, who can't tell that from a slow line otherwise.
   const { glue, module, listen } = prepareEngine(engine);

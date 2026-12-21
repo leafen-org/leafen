@@ -66,7 +66,8 @@ export function useContentGraphWrites({
   mutationOutbox?: NativeGraphMutationOutbox;
   /** Every complete reread refreshes the editor's current native authority. */
   onAccess: (canEdit: boolean, canSuggest: boolean) => void;
-  onDateCommand?: (pageId: string, mutationId: string) => void;
+  /** A save's date command, with what it wrote: the key of the step it is, where dates shown ahead of it were one already. */
+  onDateCommand?: (pageId: string, mutationId: string, operations: readonly GraphOperation[]) => string | void;
   /** A type change that converted cells, as a step of the page's ⌘Z. */
   onPropertyConversion?: (key: string, step: (forward: boolean) => Promise<boolean>) => void;
   session: Session;
@@ -210,7 +211,7 @@ export function useContentGraphWrites({
         // The server supplies the actual inverse when these writes reach it.
         if (operations.some((operation) => operation.kind === "upsertRow"
           && graphRef.current.rows.some((row) => row.id === operation.row.id)
-          && Object.values(operation.row.values).some((value) => value.type === "date"))) onDateCommand?.(pageId, mutationId);
+          && Object.values(operation.row.values).some((value) => value.type === "date"))) onDateCommand?.(pageId, mutationId, operations);
       },
       ...(mutationOutbox ? { pagesWaiting: mutationOutbox.graphPagesWaiting } : {}),
       onQueued: (_pageId, generation) => {
@@ -221,7 +222,7 @@ export function useContentGraphWrites({
 		if (isCurrentPage(pageId, generation)) advanceGraphRevision(graphRevision, receipt.graphRevision);
         settleToolbarDataSources(operations);
         setMessage(i18next.t("syncStatusBadge:status.contentSaved"));
-        if (receipt.dateCommand) onDateCommand?.(pageId, receipt.dateCommand);
+        const dateStep = receipt.dateCommand ? onDateCommand?.(pageId, receipt.dateCommand, operations) : undefined;
         // Copies of a deleted synced original stayed on pages this person
         // can't change, as "Unsync all" says of its own.
         if (receipt.keptSyncedCopies) {
@@ -241,7 +242,7 @@ export function useContentGraphWrites({
           void reread(pageId);
           const command = receipt.dateCommand;
           if (conversionNotice) sayDependencyShift({ notify: conversionNotice.notify, pageId, count: receipt.dependencyShifts, tasks: receipt.dependencyShiftTasks, denied: receipt.dependencyShiftsDenied,
-            step: command ? { key: `${pageId}/${command}`, shown: () => isCurrentPage(pageId, generation), back: async () => {
+            step: command ? { key: dateStep || `${pageId}/${command}`, shown: () => isCurrentPage(pageId, generation), back: async () => {
               if (await coordinator.commit(pageId, [{ kind: "restoreDateCommand", dateRestore: { mutationId: command, forward: false } }])) await reread(pageId);
             } } : madeRowShiftStep(operations, () => isCurrentPage(pageId, generation)) });
         } else if ((receipt.relatedChanges || receipt.counts.dependencyEdges > 0

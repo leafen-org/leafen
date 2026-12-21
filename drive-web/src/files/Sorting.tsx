@@ -19,11 +19,11 @@ export const sortedBy = (sort: Sort, key: SortKey): Sort => ({ ...sort, key, des
 
 /** `named`: the button says what the list goes by, as over tiles; else it is the icon at the end of the head, with its word beside it where the list is wide. */
 export function SortButton({ source, sort, onSort, named = false }: { source: Source; sort: Sort; onSort: (sort: Sort) => void; named?: boolean }) {
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ x?: number; end: number; y: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const open = () => {
     const box = button.current?.getBoundingClientRect();
-    if (box) setMenu({ x: named ? box.left : box.right - 256, y: box.bottom + 4 });
+    if (box) setMenu({ x: named ? box.left : undefined, end: box.right, y: box.bottom + 4 });
   };
   useListCommands((command) => command === "sort" && open());
   const keys = sortKeys(source);
@@ -63,7 +63,7 @@ export function SortButton({ source, sort, onSort, named = false }: { source: So
           <span className="sort-word" aria-hidden>{t("sort.button")}</span>
         </button>
       )}
-      {menu && <PageMenu items={items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="sort-menu" label={t("sort.options")} />}
+      {menu && <PageMenu items={items} x={menu.x} end={menu.end} y={menu.y} onClose={() => setMenu(null)} className="sort-menu" label={t("sort.options")} />}
     </>
   );
 }

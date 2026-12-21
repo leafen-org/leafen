@@ -15,6 +15,7 @@ import { useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 import { useLive } from "./liveBus";
+import { SelectField } from "./SelectField";
 import { cardOf, linksIn, readAgain, type ServiceCard } from "./serviceLinks";
 import type { Word, Words } from "./words";
 import { serviceIconUrl } from "@leafen/shared-web/serviceIcons";
@@ -60,6 +61,7 @@ export function useLinkAsks({ t, channel, me, names, clock }: { t: Words; channe
       void (async () => {
         if (!(await cardOf(link))?.can_share) return;
         const answer = await callMethod("links.reach", { channel, link });
+        // quiet: an ask it can do without.
         if (!answer.ok) return;
         const cant = (answer.cant as string[]) ?? [];
         const card = answer.card as ServiceCard;
@@ -114,19 +116,9 @@ export function useLinkAsks({ t, channel, me, names, clock }: { t: Words; channe
               <div className="m-link-ask-choices">
                 <span>{t("linkChooseOption")}</span>
                 <div>
-                  <select
-                    aria-label={t("linkChooseOption")}
-                    value=""
-                    disabled={ask.state === "giving"}
-                    onChange={(event) => event.target.value && void give(ask, event.target.value)}
-                  >
-                    <option value="" disabled>{t("linkSelectOne")}</option>
-                    <optgroup label={t("linkShareHere")}>
-                      {ask.roles.map((role) => (
-                        <option key={role} value={role}>{t(roleWords[role]!)}</option>
-                      ))}
-                    </optgroup>
-                  </select>
+                  <SelectField small label={t("linkChooseOption")} placeholder={t("linkSelectOne")} value="" disabled={ask.state === "giving"}
+                    onChange={(value) => void give(ask, value)}
+                    options={ask.roles.map((role) => ({ value: role, label: t(roleWords[role]!), part: t("linkShareHere") }))} />
                   <button type="button" className="m-outline" disabled={ask.state === "giving"} onClick={() => change(ask.key, { state: "done", said: t("linkSkipped") })}>
                     {t("linkSkip")}
                   </button>

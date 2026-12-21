@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../shared-web/src/fileNames";
 import { useContext } from "react";
 import { FileText } from "@/icons/leafen";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -123,7 +124,7 @@ function HistoryFiles({ value }: { value: unknown }) {
         <span key={file.id} className={sheet.fileChip}>
           <span className={sheet.fileChipLink}>
             <span className={sheet.fileThumb}><FileText size="regular" aria-hidden="true" /></span>
-            <span className={sheet.fileName} {...ownWords()}>{file.name}</span>
+            <span className={sheet.fileName} {...ownWords()}>{shownFileName(file.name)}</span>
           </span>
         </span>
       ))}

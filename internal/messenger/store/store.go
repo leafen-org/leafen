@@ -11,11 +11,15 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"leafen.org/leafen/internal/datafiles"
 	_ "modernc.org/sqlite"
+
+	"leafen.org/leafen/internal/messenger/guard"
 )
 
 // FileName is the messenger's file in the server's data folder.
@@ -28,8 +32,18 @@ type Store struct {
 	onActivity func(users []int64)
 	// onPush hears that a kept write's messages may notify people (OnPush).
 	onPush func()
-	// within is the one workspace the file is read from (Within), "" for all.
+	// onLook hears that a kept write left a file to look over (OnLook).
+	onLook func()
+	// within are the workspaces the file is read from (Within), as an SQL
+	// list of their quoted IDs; "" for all.
 	within string
+	// opened says when the file was opened, which MembersVersion begins
+	// with: a file put in its place is opened anew.
+	opened string
+	// secrets open and seal its secrets (sealed.go).
+	secrets *secrets
+	// turn is held by the one write that has the file (turns.go).
+	turn chan struct{}
 }
 
 // step is one numbered upgrade of the file.
@@ -144,27 +158,82 @@ CREATE TABLE messenger_meta (
 	{98, "a channel's link to other organizations anyone may take for a while, its secret kept as a hash", stepShareLinks},
 	{101, "when each channel's settings last changed, and the names it had", stepChannelSettings},
 	{102, "the answers to the welcome questions no longer asked, taken away", stepWelcomeAnswersGone},
+	{103, "the company's groups, and the workspaces and channels they are connected to", stepIdPGroups},
+	{104, "canvases and lists their owners alone share", stepOwnerShares},
+	{105, "reactions on a canvas's sections", stepCanvasReactions},
+	{106, "files and canvases looked over by the rules on leaks", stepFilesLookedOver},
+	{107, "workflows apps bring, by what starts each, and the accounts people gave them", stepAppWorkflows + stepExternalAuths},
+	{sealedVersion, "secrets encrypted with the server's key", stepSealed},
+	{109, "a person's messages by the ID their screen gave each, so one sent twice stands once", stepSentOnce},
+	{110, "whom an invitation by name to another organization is for", stepInvitees},
+	{111, "who may comment on a canvas they read, and who opened a canvas or a list", stepCanvasComments},
+	{112, "people found by what the standard profile fields say", stepStandardSearched},
+	{113, "the links kept by the Web API, in a folder at their conversation's top", stepBookmarkFolders},
+	{114, "the photo people of other organizations are shown", stepOutsidePhoto},
+	{115, "the code, variables and console of the apps whose functions run on the server", stepHosted},
+	{116, "whether people of other organizations run each workflow, what their servers let them run, and runs of other servers' with people here", stepOutsideWorkflows},
+	{118, "the other names of people of other servers, and the workflows of other servers at a shared channel's top", stepRemoteNames + stepFeaturedElsewhere},
+	{120, "what a data loss prevention rule that warns says", stepDLPNotice},
+	{121, "how much each import has brought, counted as it is brought, and which import brought each message, file and conversation", stepImportCounts + stepImportBrought},
+	{124, "the thread a huddle began in", stepHuddleThreads},
+	{129, "the workspaces an app installed over a whole organization is added to", stepAppTeams},
+	{134, "whether a person's yes to an app installs it over their whole organization, and the workspaces they chose", stepGrantOrg},
+	{136, "what people hear of a list's items, the changes made to their fields, and the item a to-do of a list is about", stepListItemNotes},
+	{137, "a conversation's bookmarked workflows apart from those it features in its message box", stepWorkflowBookmarks},
+	{144, "a count of the changes of who is a member of each workspace, kept as they are written", stepMembersVersion},
+	{145, "a person found by their email at once", stepEmailIndex},
+	{146, "files in the order they last changed", stepFilesUpdated},
+	{147, "a canvas's version keeps what it gained since the one before, beside one kept whole", stepCanvasVersionParts},
+	{148, "the messages and files an import brought that are still here, and its lines of canvases, each read from an index of their own", stepBroughtIndexes},
+	{149, "an app's steps by when they ended, as its activity reads their ends a page at a time", stepFunctionRunsEnded},
+	{150, "the names and families of apps' app-level tokens, and whether an app's missed events are tried again for a day", stepAppLevelTokenNames},
+	{151, "what an app said of itself as an agent when it stopped being one, and the apps installed over an organization that each new workspace of it gets",
+		stepKeptAgents + stepForNewTeams},
 }
 
-// Open opens the messenger's file at path, making it when it is missing, and
-// brings it up to the newest step.
+// keptConnections is how many connections to the file stay open between
+// uses. With Go's two, several people at once had new ones opened for them
+// all the time, a write's while it had its turn and everyone else waited.
+const keptConnections = 8
+
+// Open opens the messenger's file at path as OpenWith does, without the key
+// its secrets are sealed with: it keeps none and opens none.
 func Open(ctx context.Context, path string) (*Store, error) {
+	return OpenWith(ctx, path, Keys{})
+}
+
+// OpenWith opens the messenger's file at path, making it when it is missing,
+// brings it up to the newest step, and seals with keys the secrets it holds
+// from before they were sealed (sealing.go). Where the key can't be read they stay as
+// they are and the server's log says why; the messenger opens all the same.
+func OpenWith(ctx context.Context, path string, keys Keys) (*Store, error) {
 	db, err := datafiles.OpenDatabase("file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)" +
 		"&_pragma=synchronous(NORMAL)&_txlock=immediate")
 	if err != nil {
 		return nil, err
 	}
-	store := &Store{db: db}
+	db.SetMaxIdleConns(keptConnections)
+	store := &Store{db: db, opened: strconv.FormatInt(time.Now().UnixNano(), 36), secrets: &secrets{keys: keys}, turn: make(chan struct{}, 1)}
 	if err := store.upgrade(ctx); err != nil {
 		_ = db.Close()
 		return nil, err
 	}
+	if err := store.sealLeft(ctx, path); errors.Is(err, ErrSealed) {
+		guard.Failed("secrets kept as they were, unencrypted, until a start that can read the key", err)
+	} else if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("messenger store: encrypting its secrets: %w", err)
+	}
+	if err := store.writeWhole(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("messenger store: %w", err)
+	}
 	return store, nil
 }
 
-// Close closes the file.
+// Close closes the file, once nothing asks it any more.
 func (store *Store) Close() error {
-	return store.db.Close()
+	return datafiles.CloseDatabase(store.db)
 }
 
 // Newest is the newest step this program knows, as the server's data files

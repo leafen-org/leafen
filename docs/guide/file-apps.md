@@ -45,6 +45,11 @@ shows, prints and saves as it is; where you change that cell's text, which
 loses that formatting, the editor asks before saving: **Save as a copy**, the
 choice Enter takes, leaves the original as it is.
 
+The window's head goes back to the page by its name, at its start, or closes
+with ×, and beside it stands the file's name; **Download file** at its other
+end gives you the file as it was last saved. An editor has one **Save**, over
+its ribbon beside undo and redo.
+
 The file's button, its window and the page's history of what was saved in it
 all call the editors by the office's name in your language (**Office** in
 English), as the service chooser does. A page plugin an administrator
@@ -131,7 +136,9 @@ An app password lets one program reach one app's endpoint, such as the drive,
 as you. It does only what you may through that app, and it can't log in to
 Leafen, its API or MCP. **App passwords** on the **Page plugins** page lists each one
 with the last characters, when it was made and last used; **Revoke** stops it
-at once. Your **Login history** lists the programs that logged in with one
+at once. They end too when someone else blocks your account — an administrator
+resets its password or turns it off, or your company's directory does: make
+new ones once you're back. Your **Login history** lists the programs that logged in with one
 and each wrong one tried. A service of the server that programs reach by a name and a password,
 such as a drive's WebDAV address, lists there too, after the apps, with
 passwords made for it alone (20 per service).

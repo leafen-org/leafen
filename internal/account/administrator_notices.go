@@ -4,7 +4,7 @@ package account
 // administrators (Checks.TellAdministrators), worded as Leafen words its own
 // about apps.
 type AppAdministratorNotice struct {
-	// Kind is what happened: AppStopped or AppRevoked.
+	// Kind is what happened: AppStopped, AppRevoked or AppCallsLost.
 	Kind string
 	// Key names this happening: a notice is put once for it.
 	Key string
@@ -12,6 +12,8 @@ type AppAdministratorNotice struct {
 	Names map[string]string
 	// Target is where pressing it goes, a path of the server's.
 	Target string
+	// Count is how many it is about, for AppCallsLost.
+	Count int
 }
 
 const (
@@ -19,4 +21,7 @@ const (
 	AppStopped = "stopped"
 	// AppRevoked is an app whose signing key was revoked.
 	AppRevoked = "revoked"
+	// AppCallsLost is webhook calls an app had taken and never ran, let go
+	// as it stayed stopped for a week.
+	AppCallsLost = "calls-lost"
 )

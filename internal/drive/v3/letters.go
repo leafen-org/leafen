@@ -13,24 +13,14 @@ import (
 // sender, and to their Activity, as an account may have no address and a
 // server may send no mail. It lets no one in: one who can't open the item
 // asks for access from its link. Google's API has no such method; here it is Leafen's, beside
-// the permissions.
-
-type letterInput struct {
-	// To are addresses, or the IDs of people the drive suggests (personFor).
-	To      []string `json:"to"`
-	GroupID []string `json:"groupIds"`
-	Subject string   `json:"subject"`
-	Message string   `json:"message"`
-	// CopyToMe sends the sender one too.
-	CopyToMe bool `json:"copyToMe"`
-}
+// the permissions (contracts/drive-letters-wire.json).
 
 // mostLetters is how many people one letter goes to, as many as an item is
 // shared with at most.
 const mostLetters = 600
 
 func (api *API) sendLetter(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted letterInput
+	var wanted letterWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -51,12 +41,12 @@ func (api *API) sendLetter(response http.ResponseWriter, request *http.Request, 
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "drive#letter", "sent": sent, "notSent": missed})
+	writeJSON(response, http.StatusOK, written(letterSentWire{Kind: "drive#letter", Sent: sent, NotSent: missed}))
 }
 
 // write queues a letter for each person it goes to, answering how many and
 // the addresses it can't go to: no account here has them.
-func (api *API) write(ctx context.Context, q querier, person member, id string, wanted letterInput) (int, []string, error) {
+func (api *API) write(ctx context.Context, q querier, person member, id string, wanted letterWire) (int, []string, error) {
 	item, _, err := api.find(ctx, q, person, id, "reader")
 	if err != nil {
 		return 0, nil, err

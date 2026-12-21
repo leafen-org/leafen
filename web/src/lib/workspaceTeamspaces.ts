@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { projectTeamspaceSnapshot, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
-import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
+import { forgetPersonValues, parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import type { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import type { TeamspaceArchivedPlace } from "@/teamspaceWire.generated";
 import { useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
@@ -87,6 +87,12 @@ export function keepTeamspaces(userId: string, workspaceId: string, read: Worksp
   storePersonValue(KEPT_TEAMSPACES_KEY, JSON.stringify(read), { userId, part: encodeURIComponent(workspaceId) });
   latestTeamspaces.set(`${userId}\u0000${workspaceId}`, read);
   for (const listener of teamspaceListeners) listener();
+}
+
+/** Forgets the teamspaces this device keeps of an account, in every workspace, as its sign-in ends here (accountDeviceCopies.ts). */
+export function forgetKeptTeamspaces(userId: string): void {
+  forgetPersonValues(KEPT_TEAMSPACES_KEY, userId);
+  for (const key of [...latestTeamspaces.keys()]) if (key.startsWith(`${userId}\u0000`)) latestTeamspaces.delete(key);
 }
 
 // The teamspaces last read in each workspace, which the top bar's teamspace

@@ -181,6 +181,9 @@
     "acknowledge": "Confirmar",
     "deadlineAcknowledged": "Confirmado",
     "acknowledgeFailed": "Não foi possível confirmar. Tente novamente.",
+    "appCallsLost_one": "{{count}} chamada não executada",
+    "appCallsLost_many": "{{count}} de chamadas não executadas",
+    "appCallsLost_other": "{{count}} chamadas não executadas",
     "addressFixes": "A sessão mantém-se iniciada. Atualize para o novo endereço: {{list}}",
     "quickAddressCut": "Ficaram sem acesso: dispositivos e telemóveis com sessão iniciada no endereço antigo, convites e ligações a páginas enviados com ele, e agentes externos. Envie o novo endereço às pessoas e, a quem não tiver palavra-passe, um código de dispositivo a partir de Servidor → Utilizadores; os agentes voltam a ligar-se. Um endereço fixo escolhido em Servidor → Acesso a partir do exterior mantém-se igual entre reinícios.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "O início de sessão com <page>{{title}}</page> requer que o novo URI de redirecionamento do servidor seja adicionado no fornecedor: até lá, os inícios de sessão passam pelo endereço antigo",
       "appRevoked": "A aplicação <page>{{title}}</page> foi revogada pelo respetivo catálogo e interrompida",
       "appStopped": "A aplicação <page>{{title}}</page> continuou a exceder o seu orçamento e foi interrompida",
+      "appCallsLost": "<page>{{title}}</page> ficou parada durante uma semana, por isso as chamadas de webhook que tinha recebido nunca chegaram a ser executadas e foram eliminadas",
       "appNotice": "A aplicação <page>{{title}}</page> enviou-lhe um aviso",
       "system": "<page>{{title}}</page>",
       "appRequest": "Alguém pediu a aplicação <page>{{title}}</page>",

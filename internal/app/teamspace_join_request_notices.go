@@ -110,15 +110,14 @@ func teamspaceAnsweringOwnersSQL(teamspaceCondition string) string {
 			AND NOT ` + workspaceRestrictedMemberSQL("{:workspaceId}", "[[member]].[[principal_id]]") + `
 			AND ` + accountMayActSQL("[[member]].[[principal_id]]") + `
 		UNION
-		SELECT [[member]].[[teamspace_id]],[[group_member]].[[user_id]]
-		FROM {{leafen_teamspace_members}} [[member]]
-		JOIN {{leafen_workspace_permission_groups}} [[group]]
-			ON [[group]].[[id]]=[[member]].[[principal_id]] AND [[group]].[[workspace_id]]={:workspaceId} AND [[group]].[[deleted_at]] IS NULL
-		JOIN {{leafen_workspace_permission_group_members}} [[group_member]] ON [[group_member]].[[group_id]]=[[group]].[[id]]
+		` + overWorkspaceGroupPeople("{:workspaceId}", "[[member]].[[principal_id]]", "owner_seat", func(people string) string {
+		return `SELECT [[member]].[[teamspace_id]],[[owner_seat]].[[user_id]]
+		FROM {{leafen_teamspace_members}} [[member]]` + people + `
 		WHERE [[member]].[[teamspace_id]]` + teamspaceCondition + ` AND [[member]].[[principal_type]]='group'
 			AND [[member]].[[role]]='owner' AND [[member]].[[deleted_at]]=0
-			AND NOT ` + workspaceRestrictedMemberSQL("{:workspaceId}", "[[group_member]].[[user_id]]") + `
-			AND ` + accountMayActSQL("[[group_member]].[[user_id]]")
+			AND NOT ` + workspaceRestrictedMemberSQL("{:workspaceId}", "[[owner_seat]].[[user_id]]") + `
+			AND ` + accountMayActSQL("[[owner_seat]].[[user_id]]")
+	})
 }
 
 // notifyTeamspaceJoinRequest tells the teamspace's owners of a request, with

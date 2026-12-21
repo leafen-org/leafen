@@ -12,7 +12,7 @@ import { ReadFailed, whyWords } from "./FailedLine";
 import { copyText } from "@leafen/shared-web/copyText";
 import * as I from "./icons";
 import { broadcast, useLive } from "./liveBus";
-import { linkTarget } from "./mrkdwn";
+import { linkTarget, plainText } from "./mrkdwn";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { Catch } from "./Under";
 import { ActionButton, fieldLabel, fieldsOf, FieldValue, pressAction, Product, type Entity, type EntityPlace } from "./WorkObject";
@@ -190,7 +190,7 @@ function Pane(props: { t: Words; names: Record<string, string>; place: EntityPla
                 <button type="button" className="m-link-button" onClick={() => broadcast({ type: "open_message", channel: one.channel.id, ts: one.ts })}>
                   #{one.channel.name ?? one.channel.id}
                 </button>
-                <span className="m-dim"> {one.text.replace(/<([^|>]+)(?:\|([^>]+))?>/g, (_, link: string, label?: string) => label || link)}</span>
+                <span className="m-dim"> {plainText(one.text, props.names)}</span>
               </li>
             ))}
             {shared.left && !shared.why && <li><button type="button" className="m-link-button" disabled={shared.reading} onClick={shared.next}>{t("showMore")}</button></li>}

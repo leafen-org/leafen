@@ -7,18 +7,27 @@
 // off until shown; every section's filter and order at once; first, the
 // suggestions a channel the sign-up made shows (ChannelWelcome.tsx). Slack's
 // catch-up and agent sessions are Slack AI's or come with what shows them.
+import type { ReactNode } from "react";
+
+import * as I from "./icons";
 import { setMyPref, useMyPref } from "./myPrefs";
 import { FILTER_WORD, FILTERS, SORT_WORD, SORTS } from "./Sections";
 import { useSections, type SectionChange } from "./useSections";
 import type { Words } from "./words";
 
-const ROWS = [["huddles", "huddles"], ["threads", "threads"], ["saved", "saved"], ["drafts", "draftsSent"], ["directory", "directories"]] as const;
+const ROWS = [
+  ["huddles", "huddles", I.Headphones],
+  ["threads", "threads", I.Thread],
+  ["saved", "saved", I.Bookmark],
+  ["drafts", "draftsSent", I.Send],
+  ["directory", "directories", I.Directory],
+] as const;
 
-function Tick(o: { name: string; byDefault: boolean; words: string }) {
+function Tick(o: { name: string; byDefault: boolean; words: ReactNode; marked?: boolean }) {
   const value = useMyPref(o.name);
   const on = value === "" ? o.byDefault : value === "true";
   return (
-    <label className="m-preferences-choice">
+    <label className={`m-preferences-choice${o.marked ? " m-pref-marked" : ""}`}>
       <input type="checkbox" checked={on} onChange={() => void setMyPref(o.name, !on === o.byDefault ? "" : String(!on))} />
       <span>{o.words}</span>
     </label>
@@ -37,7 +46,7 @@ function FilterAndSort({ t }: { t: Words }) {
   const radio = (name: string, chosen: boolean, words: string, run: () => void, hint?: string) => (
     <label key={words} className="m-preferences-choice">
       <input type="radio" name={name} checked={chosen} onChange={run} />
-      <span>{words}{hint && <small className="m-dim"> {hint}</small>}</span>
+      <span>{words}{hint && <><br /><span className="m-dim">{hint}</span></>}</span>
     </label>
   );
   return (
@@ -54,21 +63,23 @@ function FilterAndSort({ t }: { t: Words }) {
 
 export function HomePreferences({ t }: { t: Words }) {
   const hidden = useMyPref("sidebar_hide").split(",").filter(Boolean);
+  // A language that hasn't the badge's place yet says the words alone.
+  const [mentions, top] = t("prefMentionsTop", { count: "\u0000" }).split("\u0000");
   const show = (row: string, on: boolean) => void setMyPref("sidebar_hide", (on ? hidden.filter((one) => one !== row) : [...hidden, row]).join(","));
   return (
-    <section>
+    <section className="m-pref-home">
       <h3>{t("homeChannelOrg")}</h3>
       <Tick name="channel_suggestions" byDefault words={t("homeChannelSuggestions")} />
       <hr className="m-preferences-line" />
       <h3>{t("prefActivityShown")}</h3>
-      <Tick name="home_dot" byDefault words={t("prefHomeDot")} />
+      <Tick name="home_dot" byDefault marked words={<><span className="m-pref-dotted"><I.Home size={16} /></span> {t("prefHomeDot")}</>} />
       <hr className="m-preferences-line" />
       <h3>{t("prefAlwaysShow")}</h3>
-      <Tick name="sidebar_unreads" byDefault={false} words={t("unreads")} />
-      {ROWS.map(([row, word]) => (
-        <label key={row} className="m-preferences-choice">
+      <Tick name="sidebar_unreads" byDefault={false} marked words={<><I.Unreads size={16} /> {t("unreads")}</>} />
+      {ROWS.map(([row, word, Icon]) => (
+        <label key={row} className="m-preferences-choice m-pref-marked">
           <input type="checkbox" checked={!hidden.includes(row)} onChange={() => show(row, hidden.includes(row))} />
-          <span>{t(word)}</span>
+          <span><Icon size={16} /> {t(word)}</span>
         </label>
       ))}
       <hr className="m-preferences-line" />
@@ -78,7 +89,7 @@ export function HomePreferences({ t }: { t: Words }) {
       <Tick name="sidebar_dm_photos" byDefault words={t("prefDmPhotos")} />
       <Tick name="sidebar_split_private" byDefault={false} words={t("prefSplitPrivate")} />
       <Tick name="sidebar_split_direct" byDefault={false} words={t("prefSplitDirect")} />
-      <Tick name="sidebar_mentions_top" byDefault words={t("prefMentionsTop")} />
+      <Tick name="sidebar_mentions_top" byDefault words={top === undefined ? mentions : <>{mentions}<span className="m-badge" aria-hidden="true">1</span>{top}</>} />
       <Tick name="sidebar_external_section" byDefault words={t("prefExternalSection")} />
       <Tick name="sidebar_online_first" byDefault={false} words={t("prefOnlineFirst")} />
       <Tick name="sidebar_hide_muted" byDefault={false} words={t("prefHideMuted")} />

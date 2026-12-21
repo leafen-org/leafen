@@ -30,6 +30,7 @@
     "appOpen": "Otevřeno v aplikaci",
     "appList": "Zobrazeno v seznamu v aplikaci",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Sdílený odkaz",

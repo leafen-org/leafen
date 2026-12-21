@@ -163,6 +163,11 @@ func workspaceMemberDirectoryWindow(
 	after *organizationSettingsMemberPlace, response *workspaceMemberDirectoryResponse,
 ) ([]storedWorkspaceMemberDirectoryRow, error) {
 	names := []storedWorkspaceMemberName{}
+	params := dbx.Params{"workspaceId": workspaceID, "readerId": readerID}
+	visible, err := restrictedPeopleFilter(app, params, restricted)
+	if err != nil {
+		return nil, err
+	}
 	if err := app.DB().NewQuery(`
 		SELECT [[user]].[[id]] AS [[user_id]],
 			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]) AS [[display_name]],
@@ -179,9 +184,7 @@ func workspaceMemberDirectoryWindow(
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user_id]]
 		WHERE [[membership]].[[workspace_id]]={:workspaceId}
 			AND [[membership]].[[user_id]] != (SELECT [[workspace_owner]] FROM {{leafen_workspaces}} WHERE [[id]]={:workspaceId})` +
-		restrictedPeopleFilterSQL(restricted)).Bind(dbx.Params{
-		"workspaceId": workspaceID, "readerId": readerID,
-	}).All(&names); err != nil {
+		visible).Bind(params).All(&names); err != nil {
 		return nil, err
 	}
 	order := query.Order.places()

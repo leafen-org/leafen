@@ -3,6 +3,7 @@ import type { NodeViewProps } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { GraphBlock } from "@/contentGraph";
 import { besideReads, sameBesidePlace, sameReads, type NativeTiptapGraphIndex } from "./nativeTiptapGraphIndex";
+import { blocksReadingAnew } from "./nativeTiptapGraphAround";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { createNativeTiptapController } from "./nativeTiptapController";
 import type { NativeTiptapAdapterStore, NativeTiptapUiState, NativeTiptapUiStore } from "./nativeTiptapLiveState";
@@ -98,6 +99,9 @@ export function createAdapterDrawn(initial: number) {
 
 export type NativeTiptapAdapterDrawn = ReturnType<typeof createAdapterDrawn>;
 
+// The views told at once are compared from this many graphs they were drawn with, at most.
+const GRAPHS_COMPARED = 4;
+
 /**
  * The newest graph's lookup, kept while the page draws and told once it has
  * (tell): a view draws again at once when its own block changes or first
@@ -114,6 +118,9 @@ export function createLatestGraph(initial: NativeTiptapGraphIndex) {
   const listeners = new Set<() => void>(), around = new Set<() => void>();
   const aroundViews = new Set<{ id: string | undefined; changed: () => boolean; redraw: () => void }>();
   const byBlock = new Map<string, Set<() => void>>();
+  // While views are told of what is around their blocks: the graph the last one asked was drawn with, and the blocks that may read anew since.
+  let asking: { since: NativeTiptapGraphIndex | null; named: ReadonlySet<string> | null;
+    others: Map<NativeTiptapGraphIndex, ReadonlySet<string> | null> } | null = null;
   // The views of the blocks changed, each with where its block is drawn.
   const changedBlocks = (before: NativeTiptapGraphIndex, after: NativeTiptapGraphIndex) => {
     const changed: Array<{ tell: () => void; element: Element | null }> = [];
@@ -123,11 +130,16 @@ export function createLatestGraph(initial: NativeTiptapGraphIndex) {
       const element = document.getElementById(blockAnchorId(id));
       for (const tell of views) changed.push({ tell, element });
     };
-    for (const block of after.blocks) {
-      const last = before.byId.get(block.id);
+    // The very blocks both lists start with and end with didn't change.
+    const now = after.blocks, was = before.blocks, most = Math.min(now.length, was.length);
+    let start = 0, end = 0;
+    while (start < most && now[start] === was[start]) start += 1;
+    while (end < most - start && now[now.length - 1 - end] === was[was.length - 1 - end]) end += 1;
+    for (let index = start; index < now.length - end; index += 1) {
+      const block = now[index], last = before.byId.get(block.id);
       if (!last || last !== block && !sameBesidePlace(block, last)) note(block.id);
     }
-    for (const block of before.blocks) if (!after.byId.has(block.id)) note(block.id);
+    for (let index = start; index < was.length - end; index += 1) if (!after.byId.has(was[index].id)) note(was[index].id);
     return changed;
   };
   return {
@@ -154,10 +166,33 @@ export function createLatestGraph(initial: NativeTiptapGraphIndex) {
     tellAround(root?: HTMLElement | null) {
       for (const listener of [...around]) listener();
       const again: Array<{ tell: () => void; element: Element | null }> = [];
-      for (const view of [...aroundViews]) {
-        if (view.changed()) again.push({ tell: view.redraw, element: view.id ? document.getElementById(blockAnchorId(view.id)) : null });
-      }
+      asking = { since: null, named: null, others: new Map() };
+      try {
+        for (const view of [...aroundViews]) {
+          if (view.changed()) again.push({ tell: view.redraw, element: view.id ? document.getElementById(blockAnchorId(view.id)) : null });
+        }
+      } finally { asking = null; }
       tellNodeViews(root, again);
+    },
+    /**
+     * Whether a view of block `id`, last drawn with the graph `since`, may
+     * show something else of the blocks around it now (blocksReadingAnew):
+     * worked out once for all the views drawn with that graph, as they are
+     * told (tellAround).
+     */
+    mayReadAnew(since: NativeTiptapGraphIndex, id: string) {
+      if (!asking) return true;
+      if (asking.since !== since) {
+        let named = asking.others.get(since);
+        if (named === undefined) {
+          // Views drawn with many graphs, one here and one there, look for themselves.
+          named = asking.others.size < GRAPHS_COMPARED ? blocksReadingAnew(since, current) : null;
+          asking.others.set(since, named);
+        }
+        asking.since = since;
+        asking.named = named;
+      }
+      return asking.named === null || asking.named.has(id);
     },
     subscribeAround(listener: () => void) {
       around.add(listener);
@@ -247,6 +282,10 @@ function useDrawnAround(latestGraph: NativeTiptapLatestGraph, shown: NativeTipta
   useEffect(() => latestGraph.subscribeAroundView(id, () => {
     const drawnNow = drawnWith.current, now = latestGraph.current;
     if (!drawnNow || drawnNow.index === now) return false;
+    if (!copied && id !== undefined && !latestGraph.mayReadAnew(drawnNow.index, id)) {
+      drawnNow.index = now;
+      return false;
+    }
     const before = drawnNow.reads ?? besideReads(drawnNow.index, id, copied), after = besideReads(now, id, copied);
     if (!sameReads(before, after)) return true;
     drawnWith.current = { index: now, reads: after };

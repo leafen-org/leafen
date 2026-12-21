@@ -11,7 +11,7 @@ import { userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
 import { VersionRestoreIcon, X } from "@/icons/leafen";
 import { activeDateLocale } from "@/lib/i18n";
 import { pageHistoryChangeTarget } from "@/lib/pageHistoryChangeCards";
-import { pageHistoryComparison, pageHistoryEmptyVersion, type PageHistoryComparedVersion } from "@/lib/pageHistoryChanges";
+import { pageHistoryComparison } from "@/lib/pageHistoryChanges";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import {
   groupPageHistoryVersions, pageHistoryAppActors,
@@ -45,6 +45,7 @@ import { readablePageHistoryValue, type PageHistoryProperty } from "./PageHistor
 import { PageHistoryRelationRows, pageHistoryRelationRows } from "./pageHistoryRelationRows";
 import { appendPageHistorySnapshot } from "./pageHistorySnapshotAppend";
 import { usePageHistoryProperties } from "./usePageHistoryProperties";
+import { usePageHistoryComparedVersion, usePageHistoryReadThrough } from "./usePageHistoryReadThrough";
 import { usePageHistoryKeptDatabases } from "./usePageHistoryKeptDatabases";
 import { announcePageRestored } from "./product/PageRestoredNotice";
 import { PageHistoryRestorePanel } from "./PageHistoryRestorePanel";
@@ -173,7 +174,7 @@ export function PageHistoryDialog({
   const previousVersionId = heldIndex >= 0 ? groups[heldIndex + 1]?.version.id ?? "" : "";
   // The oldest entry of the whole history is compared with an empty page.
   const firstVersion = heldIndex >= 0 && !previousVersionId && !versionsHaveMore && grouping !== "bookmark";
-  const [compared, setCompared] = useState<PageHistoryComparedVersion | null>(null);
+  const [compared, setCompared] = usePageHistoryComparedVersion(service, previousVersionId, firstVersion);
   // While a restore keeps the page's databases, they show as they are now, their relations naming their rows now.
   const keptDatabases = usePageHistoryKeptDatabases(service, currentVersionId,
     restoreOpen && !restoreDatabases && !fullPageDatabase && !currentVersionSelected, preview);
@@ -228,22 +229,6 @@ export function PageHistoryDialog({
     return () => { current = false; };
   }, [selectedVersionId, service]);
 
-  useEffect(() => {
-    if (!previousVersionId) {
-      setCompared(firstVersion ? pageHistoryEmptyVersion : null);
-      return;
-    }
-    let current = true;
-    service.readComparedSnapshot(previousVersionId).then((result) => {
-      if (!current || !result) return;
-      setCompared({
-        versionId: previousVersionId, blocks: result.blocks, databases: result.databases ?? [], complete: !result.hasMore, title: result.title, values: result.values,
-      });
-    }).catch(() => {
-      // Without the entry before, the preview shows the version unmarked.
-    });
-    return () => { current = false; };
-  }, [firstVersion, previousVersionId, service]);
   const { makers, moved, pending: makersPending } = usePageHistoryMakers(service, groups[heldIndex], preview, compared);
   const comparing = preview && compared?.versionId === previousVersionId && preview.versionId === selectedVersionId && !makersPending
     ? compared : null;
@@ -255,7 +240,9 @@ export function PageHistoryDialog({
     [...(preview?.blocks ?? []), ...(comparison?.removedFrom ?? [])].map(({ id }) => id),
   ), [comparison?.removedFrom, preview?.blocks]);
   const changeTarget = changeView.selected ? pageHistoryChangeTarget(changeView.selected, previewBlockIds) : undefined;
-  const changeUnshown = Boolean(preview) && changeTarget === null;
+  // One past the blocks read so far is read on to first.
+  const readingOn = usePageHistoryReadThrough({ service, change: changeView.selected, preview, setPreview, compared, setCompared, onError: changesFailed });
+  const changeUnshown = Boolean(preview) && changeTarget === null && !readingOn;
   const changeTargetKey = !changeTarget || changeTarget.kind === "page" ? "" : changeTarget.kind === "title" ? "title"
     : changeTarget.kind === "row" ? `row:${changeTarget.rowId}` : changeTarget.blockId;
   const selectedChangeKey = changeView.view?.selectedKey ?? "";
@@ -380,7 +367,7 @@ export function PageHistoryDialog({
   const versionPreview = (marked: boolean) => (
     <PageHistoryRelationRows.Provider value={(!marked && keptDatabases?.relationRows) || pageHistoryRelationRows(preview)}>
       <PageHistoryPreview preview={preview} title={previewTitle} untitled={Boolean(preview) && !versionTitle} properties={properties} wiki={wiki}
-        databases={databases} loading={loadingPreview} onLoadMore={() => void loadMorePreview()}
+        databases={databases} loading={loadingPreview || readingOn} onLoadMore={() => void loadMorePreview()}
         changes={marked ? comparison?.changes : undefined} returnedBlocks={marked ? comparison?.returnedBlocks : undefined}
         moved={marked ? comparison?.moved : undefined} rowChanges={marked ? comparison?.rowChanges : undefined}
         renamedProperties={marked ? comparison?.renamedProperties : undefined} removedFrom={marked ? comparison?.removedFrom : undefined}
@@ -539,12 +526,12 @@ export function PageHistoryDialog({
           </span>
         </div>
         <div ref={canvasRef} className={`${styles.historyPreviewCanvas} nscroll`} data-page-history-preview
-          data-history-unshown={changeUnshown ? "true" : undefined}>
+          data-history-unshown={changeUnshown ? "true" : undefined} aria-busy={readingOn || undefined}>
           {nothingChosen ? <div className={styles.historyPreviewChoose} data-history-choose-version>
             <strong>{previewTitle}</strong><span>{t("updatesPanel:versions.chooseVersion")}</span>
           </div> : versionPreview(!selectedBookmark)}
         </div>
-        {nothingChosen ? null : <PageHistoryChangeNav canvasRef={canvasRef} versionKey={selectedBookmark?.id ?? selectedVersionId} />}
+        {nothingChosen ? null : <PageHistoryChangeNav canvasRef={canvasRef} versionKey={selectedBookmark?.id ?? selectedVersionId} chosen={changeTargetKey} chosenKey={selectedChangeKey} />}
         {changeUnshown ? <PageHistoryChangeUnshown /> : null}
       </section>
       {bookmarkDialog?.mode === "delete" ? (

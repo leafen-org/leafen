@@ -33,7 +33,7 @@ func adminReads() []agenttools.Tool {
 					query.Set("query", "orgUnitPath='"+strings.ReplaceAll(in.OrgUnitPath, "'", `\'`)+"'")
 				}
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, directoryAt.Directory+"users", query, nil, "")
+				return toolRequest(ctx, usersListHTTPMethod, usersListPath, query, nil, "")
 			},
 		},
 		{
@@ -42,7 +42,7 @@ func adminReads() []agenttools.Tool {
 				"console: they carry these services' settings alone. For the " +
 				"server's administrators.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, directoryAt.Directory+"customer/my_customer/orgunits", url.Values{"type": {"all"}}, nil, "")
+				return toolRequest(ctx, orgunitsListHTTPMethod, routed(orgunitsListPath, "my_customer"), url.Values{"type": {"all"}}, nil, "")
 			},
 		},
 		{
@@ -56,13 +56,13 @@ func adminReads() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				path, query := directoryAt.Directory+"groups", url.Values{"customer": {"my_customer"}}
+				method, path, query := groupsListHTTPMethod, groupsListPath, url.Values{"customer": {"my_customer"}}
 				if in.GroupID != "" {
-					path += "/" + url.PathEscape(in.GroupID) + "/members"
+					method, path = membersListHTTPMethod, routed(membersListPath, in.GroupID)
 				}
 				set(query, "userKey", in.UserKey)
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, path, query, nil, "")
+				return toolRequest(ctx, method, path, query, nil, "")
 			},
 		},
 		{
@@ -79,7 +79,7 @@ func adminReads() []agenttools.Tool {
 				if in.UserKey == "" {
 					return nil, errors.New("give userKey, the person's email address or id")
 				}
-				return toolRequest(ctx, http.MethodGet, directoryAt.Effective, url.Values{"userKey": {in.UserKey}}, nil, "")
+				return toolRequest(ctx, effectiveSettingsGetHTTPMethod, effectiveSettingsGetPath, url.Values{"userKey": {in.UserKey}}, nil, "")
 			},
 		},
 		{
@@ -105,7 +105,7 @@ func adminReads() []agenttools.Tool {
 				set(query, "endTime", in.EndTime)
 				set(query, "query", in.Query)
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, directoryAt.Reports+"users/"+url.PathEscape(in.UserKey)+"/applications/admin", query, nil, "")
+				return toolRequest(ctx, activitiesListHTTPMethod, routed(activitiesListPath, in.UserKey, "admin"), query, nil, "")
 			},
 		},
 		{
@@ -134,7 +134,7 @@ func adminReads() []agenttools.Tool {
 					"caller": in.Caller, "pageToken": in.PageToken} {
 					set(query, name, value)
 				}
-				return toolRequest(ctx, http.MethodGet, strings.Replace(v3.LogPath, "{userKey}", url.PathEscape(in.UserKey), 1), query, nil, "")
+				return toolRequest(ctx, activitiesListHTTPMethod, routed(v3.LogPath, in.UserKey), query, nil, "")
 			},
 		},
 		{
@@ -149,7 +149,7 @@ func adminReads() []agenttools.Tool {
 				}
 				query := url.Values{}
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.StoragePath+"/users", query, nil, "")
+				return toolRequest(ctx, storageUsersHTTPMethod, storageUsersPath, query, nil, "")
 			},
 		},
 		{
@@ -158,7 +158,7 @@ func adminReads() []agenttools.Tool {
 				"creation and defaults, storage limits, and the rest — with the defaults they override. For the server's " +
 				"administrators.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, directoryAt.Policies, url.Values{}, nil, "")
+				return toolRequest(ctx, policiesListHTTPMethod, policiesListPath, url.Values{}, nil, "")
 			},
 		},
 		{
@@ -167,7 +167,7 @@ func adminReads() []agenttools.Tool {
 				"too, with their org unit, creator, size and items; a drive's members are drive-list-permissions' with " +
 				"useDomainAdminAccess. For the server's administrators.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, adminDrivesPath, url.Values{}, nil, "")
+				return toolRequest(ctx, adminDrivesListHTTPMethod, adminDrivesListPath, url.Values{}, nil, "")
 			},
 		},
 	}

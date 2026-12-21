@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"leafen.org/leafen/internal/filenames"
 	"leafen.org/leafen/internal/messenger/ids"
 	"leafen.org/leafen/internal/messenger/realtime"
 	"leafen.org/leafen/internal/messenger/slackapi"
@@ -29,8 +30,11 @@ func (w *web) filesGetUploadURL(ctx context.Context, call *slackapi.Call) (slack
 	if err != nil {
 		return nil, err
 	}
-	name := strings.TrimSpace(arg(call, "filename"))
-	if name == "" || utf8.RuneCountInString(name) > 255 || strings.ContainsAny(name, "/\\\x00") {
+	// A file is named by the end of a path it is given by, as Slack's is, and
+	// keeps what shows of that name by the rule every file name is kept by
+	// (filenames.Kept): a name of nothing that shows names nothing.
+	name := filenames.Kept(filenames.Base(arg(call, "filename")))
+	if name == "" || utf8.RuneCountInString(name) > 255 {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
 	length, err := strconv.ParseInt(arg(call, "length"), 10, 64)
@@ -41,8 +45,9 @@ func (w *web) filesGetUploadURL(ctx context.Context, call *slackapi.Call) (slack
 	if length == 0 {
 		return nil, slackapi.Refuse("missing_argument")
 	}
+	// One larger than the most a file may hold is refused by Slack's name for it.
 	if length > maxFileSize {
-		return nil, slackapi.Refuse("file_too_large")
+		return nil, slackapi.Refuse("file_upload_size_restricted")
 	}
 	alt, err := altArg(arg(call, "alt_txt"))
 	if err != nil {
@@ -101,7 +106,8 @@ func (w *web) serveUpload(response http.ResponseWriter, request *http.Request) {
 	}
 	body := io.Reader(http.MaxBytesReader(response, request.Body, upload.Length+64<<10))
 	if media, params, err := mime.ParseMediaType(request.Header.Get("Content-Type")); err == nil && media == "multipart/form-data" {
-		reader := multipart.NewReader(body, params["boundary"])
+		// A part's header is read whatever control byte its file's name holds.
+		reader := multipart.NewReader(filenames.ReadableParts(body, params["boundary"]), params["boundary"])
 		for {
 			part, err := reader.NextPart()
 			if err != nil {
@@ -219,7 +225,14 @@ func (w *web) filesCompleteUpload(ctx context.Context, call *slackapi.Call) (sla
 	// The words that come with them are said as any.
 	said, seen := saying{text: arg(call, "initial_comment"), blocks: blocks, marks: store.MarkFile, thread: thread}, caught{}
 	if shared {
-		if seen, err = w.maySay(ctx, me, channel, said); err != nil {
+		// Sent again by a person's own screen that lost the answer, as any message is (postAs).
+		said.client = arg(call, "client_msg_id")
+		if said.once = said.client != "" && me.app == "" && call.Person.App.ID == ""; said.once {
+			if answer, err := w.saidAlready(ctx, me, channel, said.client, false); answer != nil || err != nil {
+				return answer, err
+			}
+		}
+		if seen, err = w.maySay(ctx, me, channel, &said); err != nil {
 			return nil, err
 		}
 		// A channel kept by another server takes files through it.
@@ -231,7 +244,11 @@ func (w *web) filesCompleteUpload(ctx context.Context, call *slackapi.Call) (sla
 			for _, one := range wanted {
 				sent = append(sent, map[string]any{"id": one.ID, "title": one.Title})
 			}
-			return w.forwardFiles(ctx, me, host, channel, sent, call)
+			answer, err := w.forwardFiles(ctx, me, host, channel, sent, call)
+			if err != nil {
+				return nil, err
+			}
+			return answer, w.noteCaught(ctx, me, seen, 0)
 		}
 		seen.over(&said)
 	}
@@ -246,7 +263,7 @@ func (w *web) filesCompleteUpload(ctx context.Context, call *slackapi.Call) (sla
 				return slackapi.Refuse("file_not_found")
 			}
 			mimetype, filetype := fileKind(upload.Filename)
-			file, err := writer.CompleteUpload(one.ID, me.user.PK, me.workspace.Org, strings.TrimSpace(one.Title), mimetype, filetype, now)
+			file, err := writer.CompleteUpload(one.ID, me.user.PK, me.workspace.Org, filenames.Kept(one.Title), mimetype, filetype, now)
 			if errors.Is(err, store.ErrNotFound) {
 				return slackapi.Refuse("file_not_found")
 			}
@@ -297,14 +314,19 @@ func (w *web) filesCompleteUpload(ctx context.Context, call *slackapi.Call) (sla
 	if errors.Is(err, store.ErrNoThread) {
 		return nil, slackapi.Refuse("thread_not_found")
 	}
+	if errors.Is(err, store.ErrSentAlready) {
+		return w.saidAlready(ctx, me, channel, said.client, false)
+	}
 	if err != nil {
 		return nil, err
 	}
 	if dropped != "" {
-		w.live.Send([]string{me.account.UserID}, realtime.Event{"type": "draft_delete", "draft_id": dropped})
+		w.live.Send([]string{me.account.UserID}, draftDeleted(dropped))
 	}
 	people := map[int64]store.Person{me.user.PK: {PK: me.user.PK, ID: me.user.ID}}
 	objects := []map[string]any{}
+	// The message as it stands, for the person's screen that gave it its ID.
+	var stands any
 	for _, file := range files {
 		objects = append(objects, w.fileObject(ctx, file, people))
 		// Told to its uploader alone, as Slack's: an app hears it by their
@@ -317,11 +339,19 @@ func (w *web) filesCompleteUpload(ctx context.Context, call *slackapi.Call) (sla
 		if err != nil {
 			return nil, err
 		}
-		w.sendMessage(ctx, me, channel, w.messageWithFiles(ctx, posted, people, me.workspace.ID))
+		message := w.messageWithFiles(ctx, posted, people, me.workspace.ID)
+		w.sendMessage(ctx, me, channel, message)
+		if said.once {
+			stands = message
+		}
 		for _, file := range files {
 			w.tellFileShared(ctx, me, channel, file.ID, me.user.ID)
 		}
 		w.tellCaught(ctx, me, seen)
 	}
-	return slackapi.Result{"files": objects}, nil
+	answer := slackapi.Result{"files": objects}
+	if stands != nil {
+		answer["message"] = stands
+	}
+	return answer, nil
 }

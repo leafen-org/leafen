@@ -120,9 +120,5 @@ func serveNotionViewCreateDatabase(
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
-	publicID, err := ensureNotionObjectIdentity(event.App, notionObjectIdentityView, workspaceID, created.ID)
-	if err != nil {
-		return notionViewReadError(event, err)
-	}
-	return serveNotionViewRetrieve(event, publicID)
+	return answerNotionWrittenView(event, created)
 }

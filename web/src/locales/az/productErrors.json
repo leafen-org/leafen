@@ -672,6 +672,8 @@
     "currentPasswordNext": "Əgər parolu unutmusunuzsa, hesabdan çıxın və giriş səhifəsindən onu sıfırlayın.",
     "code": "Kod yanlışdır və ya artıq istifadə olunub.",
     "codeNext": "Autentifikasiya tətbiqinizin indi göstərdiyi kodu daxil edin.",
+    "twoStepUnreadable": "Bu server hazırda ikiaddımlı kodları yoxlaya bilmir: onun ayarlar açarı yoxdur və ya kodların saxlandığı açar deyil.",
+    "twoStepUnreadableNext": "Bərpa kodu ilə daxil olun və ya serverin administratoruna deyin — serverdə leafen lost-settings-key nə etməli olduğunuzu göstərir.",
     "recoveryCode": "Bərpa kodu yanlışdır və ya artıq istifadə olunub.",
     "recoveryCodeNext": "İstifadə etmədiyiniz bərpa kodunu daxil edin.",
     "accountDeactivated": "Bu hesab server administratoru tərəfindən deaktiv edilib.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Başqa ad istifadə edin və ya artıq mövcud olan seçimi seçin.",
     "optionsInUseLeftOut": "Bu dəyişiklik səhifələrin istifadə etdiyi seçimləri kənarda qoyur.",
     "keepOptionsOrDeleteOneByOne": "Həmin seçimləri saxlayın və ya hər seçimin menyusundan onları bir-bir silin.",
-    "optionsRefusedUntilKeptOrDeleted": "Olduğu kimi yenidən cəhd etmək eyni səbəbdən rədd edilir."
+    "optionsRefusedUntilKeptOrDeleted": "Olduğu kimi yenidən cəhd etmək eyni səbəbdən rədd edilir.",
+    "providerEmailUnverified": "Giriş provayderi bu e-poçt ünvanının təsdiqləndiyini bildirmir.",
+    "providerEmailUnverifiedNext": "Administratorunuzdan provayderin onu təsdiqlənmiş kimi göndərməsini və ya sizi şirkət kataloqu vasitəsilə əlavə etməsini istəyin."
   }
 }

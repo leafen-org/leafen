@@ -94,7 +94,7 @@ func fillPageHistoryChangeWords(
 			change := changes[index]
 			if pageHistoryChangeNames(change) {
 				// The name as a version's preview reads it.
-				named := pageHistorySnapshotResponse{Title: state.Page.Title, Values: maps.Clone(state.Page.Values)}
+				named := pageHistorySnapshotResponse{Title: titleThenAsRead(app, readerCloser(app, readerID), pageID, state.Page.Title, state.Page.TitleSpans), Values: maps.Clone(state.Page.Values)}
 				pageHistoryAsRead(app, readerID, &named)
 				changes[index].Words = &pageHistoryChangeWordsWire{Content: []byte("{}"), PlainText: named.Title}
 				continue

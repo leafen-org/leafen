@@ -132,7 +132,7 @@
       "trashedManager": "Pemalam ini berada dalam tong sampah (dipadam selamanya pada {{date}}). Anda boleh memulihkannya dalam Pentadbir pelayan → Aplikasi → Dipasang.",
       "revoked": "Katalog aplikasi telah menarik balik versi ini, jadi pemalam berhenti. Minta pentadbir mengemas kininya kepada versi lain.",
       "platformRevoked": "Katalog aplikasi telah menarik balik versi ini, jadi aplikasi ini berhenti. Minta pentadbir mengemas kini aplikasi ini kepada versi lain.",
-      "revokedManager": "Katalog aplikasi telah menarik balik versi ini, jadi pemalam berhenti. Kemas kininya kepada versi lain dalam Pentadbir pelayan → Aplikasi → Dipasang untuk menggunakannya semula.",
+      "revokedManager": "Katalog aplikasi telah menarik balik versi ini, jadi pemalam berhenti. Kemas kini kepada versi lain dalam Pentadbir pelayan → Aplikasi → Dipasang, kemudian hidupkannya untuk menggunakannya semula.",
       "notGranted": "Anda bukan dalam kalangan orang yang boleh menggunakan pemalam ini. Tanya pentadbir.",
       "platformNotGranted": "Anda tidak termasuk dalam kalangan orang yang boleh menggunakan aplikasi ini. Tanya pentadbir.",
       "notGrantedManager": "Anda belum termasuk dalam kalangan orang yang boleh menggunakan pemalam ini. Pemilik organisasi atau pentadbir IT menghidupkannya dalam Tetapan → Organisasi → Pemalam halaman; bagi ruang kerja di luar organisasi, ia ada dalam Pentadbir pelayan → Aplikasi → Dipasang.",
@@ -147,7 +147,7 @@
       "turnedOffUnread": "Aplikasi ini dimatikan dalam halaman organisasi ini. Pemilik organisasi atau pentadbir IT boleh mengaktifkannya semula dalam Tetapan → Organisasi → Pemalam halaman.",
       "openOrganizationApps": "Buka pemalam halaman organisasi",
       "platformStoppedManager": "Aplikasi ini berhenti. Anda boleh menghidupkannya semula dalam Pentadbir pelayan → Aplikasi → Dipasang.",
-      "platformRevokedManager": "Katalog aplikasi telah menarik balik versi ini, jadi aplikasi berhenti. Pasang versi lain dalam Pentadbir pelayan → Aplikasi untuk menggunakannya semula.",
+      "platformRevokedManager": "Katalog aplikasi telah menarik balik versi ini, jadi aplikasi berhenti. Pasang versi lain dalam Pentadbir pelayan → Aplikasi, kemudian hidupkannya untuk menggunakannya semula.",
       "platformNotGrantedManager": "Anda belum termasuk dalam kalangan orang yang boleh menggunakan aplikasi ini. Siapa yang boleh menggunakannya ditetapkan dalam Pentadbir pelayan → Aplikasi → Dipasang."
     },
     "unreachableTitle": "Tidak dapat membuka pemalam",
@@ -320,6 +320,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Kembali ke {{name}}",
     "loading": "Membuka plugin…",
     "serviceLoading": "Membuka editor…",
     "consent": "Setujui dahulu apa yang boleh dilakukan plugin ini, pada skrinnya sendiri.",

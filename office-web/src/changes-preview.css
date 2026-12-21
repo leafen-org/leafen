@@ -1,0 +1,10 @@
+/* A document edited, shown as if all its suggestions were accepted or rejected (changesPreview.ts): over the editor in the
+   stage, its ruler with it, on the ground the editor draws round its page, to read only. With no ruler its page stands as
+   much higher as the ruler was high (32 under the stage's top with it, first-look.css), and in the middle of the room left
+   of the scroll bar (firstLook.ts standAsEdited); the document's tabs stay over it, where they stand with no ruler. The
+   head's version history and comments stand aside meanwhile. All as the original's. */
+.office-stage > main.light.changes-preview { position: absolute; inset: 0; z-index: 2; overflow: auto; background: var(--engine-ground); }
+.office-stage > main.light.docx.changes-preview[data-fit="down"] { padding-block-start: 14px; padding-inline-start: 0; }
+.office-stage:has(> main.light.changes-preview) > :is(.doc-outline, .doc-outline-open, .doc-outline-column) {
+  --outline-x: 0px !important; --outline-y: 0px !important; z-index: 3; }
+.office:has(.office-stage > main.light.changes-preview) :is(.head-history, .head-comments) { display: none; }

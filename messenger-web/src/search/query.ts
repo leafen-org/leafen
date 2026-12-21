@@ -2,7 +2,7 @@
 // typed by hand or turned on by a filter alike, as Slack's: the filters read
 // the line and write it, and the server reads it (search.messages).
 const PIECE = /-?"[^"]*"|\S+/g;
-export const MODIFIERS = ["from", "with", "in", "has", "hasmy", "is", "type", "before", "after", "on", "during"] as const;
+export const MODIFIERS = ["from", "to", "with", "in", "has", "hasmy", "is", "type", "before", "after", "on", "during"] as const;
 export type Modifier = (typeof MODIFIERS)[number];
 export type Piece = { raw: string; modifier?: Modifier; value: string };
 

@@ -13,7 +13,8 @@
 // declares it, or when a script names it as a string — a style object's key
 // (`{ "--row-peek-width": … }`) or `style.setProperty("--x", …)`. A name a
 // script makes up from parts (`--${name}`) is set under no name this check
-// can see: it goes in SET_BY_PARTS below with the script that sets it.
+// can see: it goes in SET_BY_PARTS below with the script that sets it. What
+// every app's screens share (shared-web/src) sets names the same two ways.
 // Reads are looked for in style sheets and in scripts' strings alike.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -44,10 +45,11 @@ const scripts = files(sourceRoot, ['.ts', '.tsx']).filter((path) => !/\.test\.ts
 const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//gu, (comment) => comment.replace(/[^\n]/gu, ' '))
 
 const defined = new Set(SET_BY_PARTS.map(([name]) => name))
-for (const path of styles) {
+const sharedRoot = join(webRoot, '..', 'shared-web', 'src')
+for (const path of [...styles, ...files(sharedRoot, ['.css'])]) {
   for (const match of withoutComments(readFileSync(path, 'utf8')).matchAll(/(?<![\w-])(--[\w-]+)\s*:/gu)) defined.add(match[1])
 }
-for (const path of scripts) {
+for (const path of [...scripts, ...files(sharedRoot, ['.ts', '.tsx'])]) {
   for (const match of readFileSync(path, 'utf8').matchAll(/["'`](--[\w-]+)["'`]/gu)) defined.add(match[1])
 }
 

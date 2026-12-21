@@ -51,10 +51,11 @@ func normalizeNotionFileUploadCreate(
 	if err != nil {
 		return "", err
 	}
-	input.Filename, input.ContentType = name, contentType
-	if len([]byte(input.Filename)) > notionFileUploadMaxNameBytes {
+	name, fits := notionFileUploadNameWithin(name, notionFileUploadMaxNameBytes)
+	if !fits {
 		return "", notionInvalid(errFileUploadInvalid, fmt.Sprintf("filename must be at most %d bytes.", notionFileUploadMaxNameBytes))
 	}
+	input.Filename, input.ContentType = name, contentType
 	switch input.Mode {
 	case notionFileUploadModeSingle:
 		if input.NumberOfParts != 0 || input.ExternalURL != "" {

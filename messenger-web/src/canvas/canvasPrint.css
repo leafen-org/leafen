@@ -1,0 +1,22 @@
+/* Printed, only the canvas's page: after the canvas's other sheets, so what
+   they show on the screen they don't show on paper. */
+@media print {
+  .m-canvas-top,
+  .m-given-head,
+  .m-canvas-side,
+  .m-canvas-with > .m-given-details,
+  .m-canvas-reading,
+  .m-canvas-bar,
+  .m-canvas-handle,
+  .m-canvas-page > :is(.m-canvas-cover-add, .m-canvas-starts),
+  .m-canvas-rest {
+    display: none;
+  }
+  .m-canvas-page {
+    overflow: visible;
+    padding: 0;
+  }
+  .m-canvas-page > .m-canvas-cover {
+    margin-top: 0;
+  }
+}

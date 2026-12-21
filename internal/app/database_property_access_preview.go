@@ -90,7 +90,7 @@ func explainPropertyAccessPreview(app core.App, target databasePropertyAccessTar
 	switch {
 	case decider != nil && decider.PrincipalType == propertyAccessPrincipalGroup:
 		preview.Reason = propertyAccessPreviewGroupException
-		name, err := propertyAccessGroupName(app, decider.PrincipalID)
+		name, err := workspaceGroupName(app, target.WorkspaceID, decider.PrincipalID)
 		if err != nil {
 			return DatabasePropertyAccessPreview{}, err
 		}
@@ -137,7 +137,7 @@ func (preview *DatabasePropertyAccessPreview) explainVia(app core.App, target da
 			preview.Via = "workspace"
 		case pageAccessFromGroup:
 			preview.Via = "group"
-			if preview.ViaGroupName, err = propertyAccessGroupName(app, source.GroupID); err != nil {
+			if preview.ViaGroupName, err = workspaceGroupName(app, target.WorkspaceID, source.GroupID); err != nil {
 				return err
 			}
 		}
@@ -173,14 +173,4 @@ func propertyAccessPreviewConditions(app core.App, dataSourceID string, rule *da
 		conditions = append(conditions, condition)
 	}
 	return conditions, nil
-}
-
-func propertyAccessGroupName(app core.App, groupID string) (string, error) {
-	name := ""
-	err := app.DB().NewQuery(`SELECT [[name]] FROM {{leafen_workspace_permission_groups}} WHERE [[id]] = {:id} AND [[deleted_at]] IS NULL`).
-		Bind(dbx.Params{"id": groupID}).Row(&name)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
-	}
-	return name, err
 }

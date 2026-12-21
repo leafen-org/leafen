@@ -25,6 +25,8 @@ var appWindowAsked atomic.Bool
 // (window_on_screen.go).
 func showAppWindow(window *application.WebviewWindow) {
 	appWindowAsked.Store(true)
+	takeFrontToken(window)
+	dressForTabs(window)
 	if !window.IsVisible() {
 		fitOnScreen(window)
 	}
@@ -32,27 +34,13 @@ func showAppWindow(window *application.WebviewWindow) {
 	window.Focus()
 }
 
-// windowsPagePermissions are what a page in an app window may use on
-// Windows without asking: everything WebView2 asks about, but the
-// microphone and the camera, which it asks for as a browser does — a
-// service's page the window goes to (the messenger's clips and calls) is
-// the server's, not the app's. The Mac's WebKit asks for those two alone too.
-// The kinds past the clipboard are WebView2's by number: several downloads
-// at once, reading and writing files, playing sound unasked, the computer's
-// fonts, MIDI's system messages and placing windows on the screens.
-var windowsPagePermissions = map[application.CoreWebView2PermissionKind]application.CoreWebView2PermissionState{
-	application.CoreWebView2PermissionKindMicrophone:    application.CoreWebView2PermissionStateDefault,
-	application.CoreWebView2PermissionKindCamera:        application.CoreWebView2PermissionStateDefault,
-	application.CoreWebView2PermissionKindGeolocation:   application.CoreWebView2PermissionStateAllow,
-	application.CoreWebView2PermissionKindNotifications: application.CoreWebView2PermissionStateAllow,
-	application.CoreWebView2PermissionKindOtherSensors:  application.CoreWebView2PermissionStateAllow,
-	application.CoreWebView2PermissionKindClipboardRead: application.CoreWebView2PermissionStateAllow,
-	7:  application.CoreWebView2PermissionStateAllow,
-	8:  application.CoreWebView2PermissionStateAllow,
-	9:  application.CoreWebView2PermissionStateAllow,
-	10: application.CoreWebView2PermissionStateAllow,
-	11: application.CoreWebView2PermissionStateAllow,
-	12: application.CoreWebView2PermissionStateAllow,
+// windowsAsksLeftToApp has Wails give nothing a page in an app window asks
+// to use on Windows: what a page may use is the app's answer, by the page's
+// address (page_asks_windows.go), heard after Wails' own; until then WebView2
+// asks the person, as a browser does. Wails gives everything to a window it
+// is told nothing of, so it is told one kind.
+var windowsAsksLeftToApp = map[application.CoreWebView2PermissionKind]application.CoreWebView2PermissionState{
+	application.CoreWebView2PermissionKindMicrophone: application.CoreWebView2PermissionStateDefault,
 }
 
 // appWindowOptions are an app window's, opening on the page at path: the
@@ -69,7 +57,7 @@ func appWindowOptions(path string) application.WebviewWindowOptions {
 		BackgroundColour: lastWindowBackground(),
 		// A video's own full-screen control, as in a browser: WebKit leaves it out
 		// unless the page may go full screen (the player had none).
-		Windows: application.WindowsWindow{Permissions: windowsPagePermissions},
+		Windows: application.WindowsWindow{Permissions: windowsAsksLeftToApp},
 		Mac: application.MacWindow{
 			WebviewPreferences: application.MacWebviewPreferences{
 				FullscreenEnabled: application.Enabled,

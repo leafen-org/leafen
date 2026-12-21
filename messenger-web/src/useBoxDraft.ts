@@ -4,14 +4,16 @@
 // lost between the two.
 import { useEffect, useRef, type RefObject } from "react";
 
+import { bringIn, type Composing } from "./boxWords";
 import { holdTyped, letGo } from "./deviceDrafts";
-import { canonical, wordsAfter } from "./joinedWords";
+import { canonical, joinWords, wordsAfter } from "./joinedWords";
 import { onLeaving } from "./leaving";
 import { fromEditor, richBlocks, toEditor, toText, type RichElement } from "./richtext";
 import type { WaitingFile } from "./useAttachments";
 
 export function useBoxDraft(o: {
   editor: RefObject<HTMLDivElement | null>;
+  composing: Composing;
   // The draft left here before (its rich text blocks), whether the drafts
   // are read yet, and where what is written goes; none for a box whose words
   // are no draft (an edit, a to-do).
@@ -39,10 +41,17 @@ export function useBoxDraft(o: {
   const mounted = useRef(true);
   const pending = useRef<(() => Promise<boolean> | void) | null>(null);
   // What the box last kept as its draft, to keep with a failed send's words.
-  const lastKept = useRef<{ text: string; elements: RichElement[] } | null>(null);
+  const lastKept = useRef<RichElement[] | null>(null);
   // The words the draft there has as the box knows it (kept from it, or
   // come into it): what the server joins another's words onto.
   const there = useRef<RichElement[] | null>(null);
+  // Words on their way back into the box (boxWords.ts), till they are in it.
+  const onTheWay = useRef<{ words: RichElement[]; after: boolean }[]>([]);
+  const comes = (words: RichElement[], after = false) => {
+    const one = { words, after };
+    onTheWay.current.push(one);
+    return () => void (onTheWay.current = onTheWay.current.filter((other) => other !== one));
+  };
 
   /** What is written is kept on this device as it changes, and as the draft here a moment after. */
   function keep() {
@@ -54,9 +63,11 @@ export function useBoxDraft(o: {
     // The box's own names and files as it is kept, not as it changed.
     const { picked, files } = latest.current;
     const written = () => {
-      const elements = fromEditor(box!, picked.current ?? {});
+      const own = fromEditor(box!, picked.current ?? {});
+      const above = onTheWay.current.filter((one) => !one.after).reduceRight((all, one) => joinWords(one.words, all), own);
+      const elements = onTheWay.current.filter((one) => one.after).reduce((all, one) => joinWords(all, one.words), above);
       const text = toText(elements);
-      return { elements, text, blocks: text.trim() ? JSON.stringify([{ type: "rich_text", elements }]) : "" };
+      return { own, elements, text, blocks: text.trim() ? JSON.stringify([{ type: "rich_text", elements }]) : "" };
     };
     // On the device at once: a browser killed before the draft goes to the server keeps it (deviceDrafts.ts) — a box
     // of a conversation or a thread, "channel|thread", whose words are its draft there.
@@ -67,9 +78,9 @@ export function useBoxDraft(o: {
     const save = () => {
       pending.current = null;
       if (!box) return;
-      const { elements, text, blocks } = written();
+      const { own, elements, text, blocks } = written();
       if (blocks) known.current.add(canonical(JSON.parse(blocks)));
-      lastKept.current = blocks ? { text, elements } : null;
+      lastKept.current = toText(own).trim() ? own : null;
       there.current = blocks ? elements : null;
       return onDraft(text, blocks, files());
     };
@@ -84,31 +95,33 @@ export function useBoxDraft(o: {
   // box's kept words after them, or before them a draft not joined onto
   // them — so nothing written anywhere is lost or kept twice. The box's own
   // draft coming back changes nothing.
-  useEffect(() => {
-    const box = o.editor.current;
-    const blocks = richBlocks(o.draft);
-    const arrived = blocks.length > 0 ? canonical(blocks) : "";
-    if (!box || !arrived || known.current.has(arrived)) return;
-    const own = o.hasContent() ? fromEditor(box, o.picked.current ?? {}) : [];
+  const comeIn = (elements: RichElement[], joined: RichElement[] | null, arrived: string, writing: boolean) => {
+    const now = latest.current;
+    const box = now.editor.current;
+    if (!box) return;
+    const own = now.hasContent() ? fromEditor(box, now.picked.current ?? {}) : [];
     if (arrived === canonical(richBlocks(own.length ? [{ type: "rich_text", elements: own }] : []))) return;
     known.current.add(arrived);
-    const elements = blocks.flatMap((block) => block.elements);
-    const written = touched.current && own.length > 0;
-    const after = written && there.current ? wordsAfter(elements, there.current) : null;
-    const typedSince = written && toText(own) !== toText(there.current ?? []);
+    // In the middle of the first word typed here, the box isn't counted as written in yet.
+    const stays = own.length > 0 && (writing || (touched.current && toText(own) !== toText(there.current ?? [])));
     there.current = elements;
-    const fill = (html: string, picked: Record<string, string>) => {
-      box.innerHTML = html;
-      o.onPicked(picked);
-      o.onFilled();
-    };
-    if (!written || !typedSince) {
-      const back = toEditor(elements, o.names);
-      return fill(back.html, back.picked);
-    }
-    const more = toEditor(after ?? elements, o.names);
-    fill(after ? box.innerHTML + more.html : more.html + box.innerHTML, more.picked);
-    keep();
+    const more = toEditor((stays && joined) || elements, now.names);
+    bringIn(box, more.html, !stays ? "instead" : joined ? "after" : "before");
+    now.onPicked(more.picked);
+    now.onFilled();
+    if (stays) keep();
+  };
+  useEffect(() => {
+    const blocks = richBlocks(o.draft);
+    const arrived = blocks.length > 0 ? canonical(blocks) : "";
+    if (!arrived || known.current.has(arrived)) return;
+    const elements = blocks.flatMap((block) => block.elements);
+    const joined = there.current ? wordsAfter(elements, there.current) : null;
+    // Come in the middle of a word, it never takes the place of the words it is in, and until the word is done it is
+    // kept with them: what the box keeps meanwhile takes its place on the server.
+    const writing = o.composing.now();
+    const isIn = writing ? comes(joined ?? elements, Boolean(joined)) : undefined;
+    o.composing.whenDone(() => (isIn?.(), comeIn(elements, joined, arrived, writing)));
   }, [JSON.stringify(o.draft ?? null)]);
   // Leaving the box sends what is waiting to be kept, at once — the page
   // left behind or closing too.
@@ -119,7 +132,9 @@ export function useBoxDraft(o: {
     };
     const keeps = () => Boolean(latest.current.onDraft) && latest.current.draftsKnown !== false;
     // A box whose words are no draft holds them only here.
-    const off = onLeaving(async () => (keeps() ? (await now()) !== false : !touched.current || !latest.current.hasContent()));
+    const empty = () => !touched.current || !latest.current.hasContent();
+    const off = onLeaving(() => (keeps() ? Promise.resolve(now()).then((there) => there !== false) : empty()),
+      () => (keeps() && Boolean(latest.current.place?.includes("|"))) || empty());
     const hidden = () => void (document.visibilityState === "hidden" && now());
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", now);
@@ -144,5 +159,12 @@ export function useBoxDraft(o: {
     lastKept.current = null;
     if (latest.current.place) letGo(latest.current.place);
   };
-  return { keep, taken, mounted, lastKept };
+  /** Words coming back into the box, kept with what it holds from now on;
+   * what is answered is called as they are in it, or the box is gone. */
+  const comingBack = (words: RichElement[]) => {
+    const isIn = comes(words);
+    keep();
+    return isIn;
+  };
+  return { keep, taken, comingBack, mounted, lastKept };
 }

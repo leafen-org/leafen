@@ -22,6 +22,7 @@ func registerCommands(pb *pocketbase.PocketBase) {
 		clearsWhenStopped(serverData(backupCommand(pb))),
 		clearsWhenStopped(restoreCommand(pb)),
 		clearsWhenStopped(restoreServiceCommand(pb)),
+		lostSettingsKeyCommand(pb),
 		dataFree(backupCodeCommand()),
 		dataFree(memoryLimitCommand()),
 		// The app commands work on an app's own files, and dev starts its

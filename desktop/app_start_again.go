@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -111,7 +111,7 @@ func startAgainIfAsked() {
 	if dir, err := updatesDir(); err == nil && helperWorking(dir) {
 		return
 	}
-	program, err := os.Executable()
+	program, err := startedProgramPath()
 	if err != nil {
 		log.Printf("couldn't start the app again: %v", err)
 		return

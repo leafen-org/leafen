@@ -3,6 +3,8 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -60,20 +62,149 @@ func (people workspaceMoveHistoryPeople) names(raw []byte) bool {
 	return false
 }
 
-// json renames the people in a JSON value: its strings and its keys.
+// namesIn is names of a kept column, read as it is unpacked, a window at a
+// time: none of it is held.
+func (people workspaceMoveHistoryPeople) namesIn(stored []byte) (bool, error) {
+	if len(people) > 64 {
+		return true, nil
+	}
+	content, done := pageHistoryContent(stored)
+	defer done()
+	longest := 0
+	for source := range people {
+		longest = max(longest, len(source))
+	}
+	window := make([]byte, workspaceMoveHistoryWindow+longest)
+	kept := 0
+	for {
+		read, err := io.ReadFull(content, window[kept:])
+		if people.names(window[:kept+read]) {
+			return true, nil
+		}
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		// A name across the window's end is found in the next.
+		kept = min(longest, kept+read)
+		copy(window, window[workspaceMoveHistoryWindow+longest-kept:])
+	}
+}
+
+// workspaceMoveHistoryWindow is how much of a column is looked through at a
+// time.
+const workspaceMoveHistoryWindow = 256 << 10
+
+// json renames the people in a JSON value: its strings and its keys, read
+// as they come (renameJSON), the rest as it was.
 func (people workspaceMoveHistoryPeople) json(raw []byte) ([]byte, error) {
 	if len(raw) == 0 || !people.names(raw) {
 		return raw, nil
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var value any
-	if err := decoder.Decode(&value); err != nil {
-		return nil, err
+	var out bytes.Buffer
+	out.Grow(len(raw) + len(raw)/16)
+	changed, err := people.renameJSON(&out, bytes.NewReader(raw))
+	if err != nil || !changed {
+		return raw, err
 	}
-	return people.encode(people.walk(value))
+	return out.Bytes(), nil
 }
 
+// ygo renames the people in a Ygo update or state.
+func (people workspaceMoveHistoryPeople) ygo(update []byte) ([]byte, error) {
+	if len(update) == 0 || !people.names(update) {
+		return update, nil
+	}
+	return crdt.RewriteUpdateV1(update, people.person)
+}
+
+// storedJSON renames the people in a kept JSON column, unpacked, renamed
+// and packed again as it is read: what it holds is the column as it was
+// kept and as it is kept now, never the JSON. (Decoded whole, a column of
+// 66 MB held several times that.)
+func (people workspaceMoveHistoryPeople) storedJSON(value []byte) ([]byte, error) {
+	if named, err := people.namesIn(value); err != nil || !named {
+		return value, err
+	}
+	content, done := pageHistoryContent(value)
+	defer done()
+	packer := newPageHistoryPacker(len(value))
+	changed, err := people.renameJSON(packer, content)
+	if err != nil || !changed {
+		return value, err
+	}
+	return packer.packed()
+}
+
+// storedYgo renames the people in a kept Ygo state or update: unpacked,
+// which its reader reads whole, then rewritten a struct at a time into the
+// column packed again (crdt.RewriteUpdateV1To).
+func (people workspaceMoveHistoryPeople) storedYgo(value []byte) ([]byte, error) {
+	if named, err := people.namesIn(value); err != nil || !named {
+		return value, err
+	}
+	raw, err := unpackPageHistory(value)
+	if err != nil {
+		return nil, err
+	}
+	packer := newPageHistoryPacker(len(value))
+	if err := crdt.RewriteUpdateV1To(packer, raw, people.person); err != nil {
+		return nil, err
+	}
+	return packer.packed()
+}
+
+// storedText is storedJSON for a text column: packed content goes in as
+// bytes.
+func (people workspaceMoveHistoryPeople) storedText(value []byte) (any, error) {
+	renamed, err := people.storedJSON(value)
+	if err != nil || isPackedPageHistory(renamed) {
+		return renamed, err
+	}
+	return string(renamed), nil
+}
+
+// event renames the people in an event's payload: its envelope's JSON and
+// its update, or an update alone from before envelopes. The envelope keeps
+// the update in base64, where no name reads verbatim, so it is always read.
+func (people workspaceMoveHistoryPeople) event(payload []byte) ([]byte, error) {
+	raw, err := unpackPageHistory(payload)
+	if err != nil {
+		return nil, err
+	}
+	envelope := map[string]any{}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if decoder.Decode(&envelope) != nil || envelope["format"] == nil {
+		return people.storedYgo(payload)
+	}
+	update := []byte{}
+	if encoded, ok := envelope["update"].(string); ok {
+		if err := json.Unmarshal([]byte(`"`+encoded+`"`), &update); err != nil {
+			return nil, err
+		}
+	}
+	if !people.names(raw) && !people.names(update) {
+		return payload, nil
+	}
+	delete(envelope, "update")
+	people.walk(envelope)
+	renamed, err := people.ygo(update)
+	if err != nil {
+		return nil, err
+	}
+	envelope["update"] = renamed
+	encoded, err := people.encode(envelope)
+	if err != nil {
+		return nil, err
+	}
+	return packPageHistory(encoded), nil
+}
+
+// walk renames the people in a JSON value read whole: an event's envelope,
+// its update set aside.
 func (people workspaceMoveHistoryPeople) walk(value any) any {
 	switch typed := value.(type) {
 	case string:
@@ -107,76 +238,6 @@ func (people workspaceMoveHistoryPeople) encode(value any) ([]byte, error) {
 		return nil, err
 	}
 	return bytes.TrimSuffix(out.Bytes(), []byte("\n")), nil
-}
-
-// ygo renames the people in a Ygo update or state.
-func (people workspaceMoveHistoryPeople) ygo(update []byte) ([]byte, error) {
-	if len(update) == 0 || !people.names(update) {
-		return update, nil
-	}
-	return crdt.RewriteUpdateV1(update, people.person)
-}
-
-// stored renames the people in a kept column, unpacking and packing it again.
-func (people workspaceMoveHistoryPeople) stored(value []byte, rename func([]byte) ([]byte, error)) ([]byte, error) {
-	raw, err := unpackPageHistory(value)
-	if err != nil {
-		return nil, err
-	}
-	if !people.names(raw) {
-		return value, nil
-	}
-	renamed, err := rename(raw)
-	if err != nil {
-		return nil, err
-	}
-	return packPageHistory(renamed), nil
-}
-
-// storedText is stored for a text column: packed content goes in as bytes.
-func (people workspaceMoveHistoryPeople) storedText(value []byte) (any, error) {
-	renamed, err := people.stored(value, people.json)
-	if err != nil || isPackedPageHistory(renamed) {
-		return renamed, err
-	}
-	return string(renamed), nil
-}
-
-// event renames the people in an event's payload: its envelope's JSON and
-// its update, or an update alone from before envelopes. The envelope keeps
-// the update in base64, where no name reads verbatim, so it is always read.
-func (people workspaceMoveHistoryPeople) event(payload []byte) ([]byte, error) {
-	raw, err := unpackPageHistory(payload)
-	if err != nil {
-		return nil, err
-	}
-	envelope := map[string]any{}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if decoder.Decode(&envelope) != nil || envelope["format"] == nil {
-		return people.stored(payload, people.ygo)
-	}
-	update := []byte{}
-	if encoded, ok := envelope["update"].(string); ok {
-		if err := json.Unmarshal([]byte(`"`+encoded+`"`), &update); err != nil {
-			return nil, err
-		}
-	}
-	if !people.names(raw) && !people.names(update) {
-		return payload, nil
-	}
-	delete(envelope, "update")
-	people.walk(envelope)
-	renamed, err := people.ygo(update)
-	if err != nil {
-		return nil, err
-	}
-	envelope["update"] = renamed
-	encoded, err := people.encode(envelope)
-	if err != nil {
-		return nil, err
-	}
-	return packPageHistory(encoded), nil
 }
 
 // keepWorkspaceMovedPeople keeps the names of a moved workspace's people

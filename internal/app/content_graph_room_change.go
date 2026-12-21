@@ -165,7 +165,7 @@ func (change *graphRoomChange) tell(app core.App, owner, pageID string, cursor i
 		}
 	}
 	if len(words) > 0 {
-		if len(words) > pageWordsMaxBytes || len(collaborationMentionTargets(words)) > 0 {
+		if len(words) > pageWordsMaxBytes || updateNamesAnyMention(app, pageID, words) {
 			return nil
 		}
 		frame.Words = base64.StdEncoding.EncodeToString(words)

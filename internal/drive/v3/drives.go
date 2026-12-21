@@ -118,26 +118,6 @@ func (row *driveRow) resource() *driveWire {
 	return resource
 }
 
-type driveInput struct {
-	Name     *string `json:"name"`
-	ThemeID  *string `json:"themeId"`
-	ColorRgb *string `json:"colorRgb"`
-	// BackgroundImageFile is an image of the drive's to cut the theme's
-	// picture from (pictures.go).
-	BackgroundImageFile *pictureInput `json:"backgroundImageFile"`
-	Hidden              *bool         `json:"hidden"`
-	Restrictions        *struct {
-		CopyRequiresWriterPermission              *bool `json:"copyRequiresWriterPermission"`
-		DomainUsersOnly                           *bool `json:"domainUsersOnly"`
-		DriveMembersOnly                          *bool `json:"driveMembersOnly"`
-		SharingFoldersRequiresOrganizerPermission *bool `json:"sharingFoldersRequiresOrganizerPermission"`
-		DownloadRestriction                       *struct {
-			RestrictedForReaders *bool `json:"restrictedForReaders"`
-			RestrictedForWriters *bool `json:"restrictedForWriters"`
-		} `json:"downloadRestriction"`
-	} `json:"restrictions"`
-}
-
 func newDriveID() string {
 	return "0A" + NewID()[:30]
 }
@@ -145,7 +125,7 @@ func newDriveID() string {
 // createDrive answers drives.create: a shared drive whose maker is its
 // organizer; the same requestId again answers the drive made the first time.
 func (api *API) createDrive(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted driveInput
+	var wanted driveChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -241,6 +221,11 @@ func (api *API) makeDrive(ctx context.Context, tx *sql.Tx, person member, name, 
 		if _, err := tx.ExecContext(ctx, step.query, step.args...); err != nil {
 			return "", err
 		}
+	}
+	// Its history begins with its making, as the original's does.
+	top := &file{ID: id, Name: name, MimeType: FolderType, Drive: sql.NullString{String: id, Valid: true}}
+	if err := keepActivity(ctx, tx, person.UserID, top, "create", map[string]any{"new": map[string]any{}}); err != nil {
+		return "", err
 	}
 	return id, nil
 }

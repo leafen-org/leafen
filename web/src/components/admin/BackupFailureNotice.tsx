@@ -42,9 +42,11 @@ export function onScheduledBackupSaved(listener: () => void): () => void {
 // page down: what it says, not the backup's settings.
 const BAND_KEPT = "leafen:backup-band";
 type BackupBand = { kind: "off" } | { kind: "replication"; errorCode: string; target: string }
-  | { kind: "failing"; count: number; errorCode: string; target: string };
+  | { kind: "failing"; count: number; errorCode: string; target: string } | { kind: "damaged"; files: string[] };
 
 function bandOf(schedule: AdministratorScheduledBackup): BackupBand | null {
+  // A file of the data found damaged comes first: what is in its damaged part fails until it is put back.
+  if (schedule.damagedFiles?.length) return { kind: "damaged", files: schedule.damagedFiles.map((damaged) => damaged.file) };
   if (schedule.turnOnSuggested) return { kind: "off" };
   // Changes that stopped reaching the continuous replica, past a minute.
   if (schedule.enabled && schedule.replication?.state === "failing") {
@@ -56,19 +58,20 @@ function bandOf(schedule: AdministratorScheduledBackup): BackupBand | null {
 
 function keptBand(userId: string): BackupBand | null {
   const kept = parseStored(personValue(BAND_KEPT, { userId })) as BackupBand | null;
-  return kept && ["off", "replication", "failing"].includes(kept.kind) ? kept : null;
+  return kept && ["off", "replication", "failing", "damaged"].includes(kept.kind) ? kept : null;
 }
 
 /**
  * The band at the top of the app for a server's administrators about its
- * scheduled backups; nobody else sees it, and both bands open the backup
+ * scheduled backups, and about a file of its data found damaged, which opens
+ * Restore and move; nobody else sees it, and the backups' bands open the backup
  * settings. While backups keep failing it says so until one succeeds. While
  * they are off on a server with data worth keeping it suggests turning them
  * on, once: dismissed, it doesn't come back for any
  * administrator. Until the server answers, the band the person last had
  * stands in; once it is known they don't administer the server, none does.
  */
-export function useBackupNotice(session: Session, administrator: boolean, openSettings: (section?: "data" | "standby") => void,
+export function useBackupNotice(session: Session, administrator: boolean, openSettings: (section?: "data" | "standby" | "restore") => void,
   administratorKnown: boolean) {
   const { t } = useTranslation("serverConsole");
   const [schedule, setSchedule] = useState<AdministratorScheduledBackup | null>(null);
@@ -145,6 +148,15 @@ export function useBackupNotice(session: Session, administrator: boolean, openSe
             <X size="regular" aria-hidden="true" />
           </button>
         </BandControls>
+      </div>
+    );
+  }
+  if (band.kind === "damaged") {
+    const text = t("damage.notice", { files: band.files.join(", ") });
+    return (
+      <div className={styles.notice} role="status" data-data-damage-notice>
+        <span className={styles.text} title={text}>{text}</span>
+        <button type="button" className={styles.action} onClick={() => openSettings("restore")}>{t("damage.open")}</button>
       </div>
     );
   }

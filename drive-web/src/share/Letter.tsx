@@ -22,15 +22,18 @@ function chipFor(perm: Permission): Chip {
 }
 
 export function LetterPage({ item, people, title, inDrive = false, onBack }: {
-  item: { id: string; name: string }; people: Permission[]; title: string; inDrive?: boolean; onBack?: () => void;
+  item: { id: string; name: string }; people: Permission[] | null; title: string; inDrive?: boolean; onBack?: () => void;
 }) {
   const { closeDialog, notify, fail, about } = useDrive();
   const others = useMemo(() => {
-    return people.filter((perm) => (perm.type === "user" || perm.type === "group") && perm.id !== about.user.permissionId);
+    return (people ?? []).filter((perm) => (perm.type === "user" || perm.type === "group") && perm.id !== about.user.permissionId);
   }, [people, about.user.permissionId]);
   const held = [...driveRoles, "owner"].reverse().filter((role) => others.some((perm) => perm.role === role));
   const of = (role: string) => others.filter((perm) => perm.role === role).map(chipFor);
   const [chips, setChips] = useState<Chip[]>(() => others.map(chipFor));
+  // The people may come after the window (LetterFor.tsx): all of them are in it then, with whoever was picked meanwhile.
+  const [known, setKnown] = useState(people !== null);
+  if (!known && people) (setKnown(true), setChips([...others.map(chipFor), ...chips.filter((chip) => !others.some((perm) => chipFor(perm).key === chip.key))]));
   const [copy, setCopy] = useState(false);
   const [subject, setSubject] = useState(item.name);
   const [message, setMessage] = useState("");
@@ -53,7 +56,7 @@ export function LetterPage({ item, people, title, inDrive = false, onBack }: {
   };
   return (
     <ShareWindow
-      title={title} onBack={onBack}
+      title={title} onBack={onBack} busy={!people}
       foot={
         <>
           <span className="grow" />

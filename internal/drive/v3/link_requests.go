@@ -70,7 +70,7 @@ func (api *API) linkDecide(ctx context.Context, grantor member, proposalID strin
 	if approve {
 		action = "ACCEPT"
 	}
-	if err := api.resolveOn(ctx, tx, grantor, asked.fileID, proposalID, resolution{Action: action}); err != nil {
+	if err := api.resolveOn(ctx, tx, grantor, asked.fileID, proposalID, resolveAccessProposalRequestWire{Action: action}); err != nil {
 		return refused(err)
 	}
 	return tx.Commit()

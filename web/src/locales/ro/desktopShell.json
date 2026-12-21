@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Fișier",
+      "newTab": "Filă nouă",
+      "reopenTab": "Redeschide fila închisă",
+      "closeTab": "Închide fila",
       "closeWindow": "Închide fereastra",
       "switchService": "Schimbă serviciul",
       "openOnWeb": "Deschide pe web",
@@ -53,6 +56,8 @@
       "title": "Fereastră",
       "minimize": "Minimizează",
       "zoom": "Mărire/micșorare",
+      "nextTab": "Fila următoare",
+      "previousTab": "Fila anterioară",
       "bringAllToFront": "Adu tot în față"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Depanare",
       "showLogsInFinder": "Afișează jurnalele în Finder",
       "showLogsInExplorer": "Afișează jurnalele în Explorer",
+      "showLogsInFiles": "Afișează jurnalele în managerul de fișiere",
       "openConsole": "Deschide consola",
       "documentation": "Deschide ajutorul și documentația",
       "whatsNewMac": "Deschide noutățile din Leafen pentru macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen deschis din imaginea sa de disc sau din locul în care a fost descărcat nu se poate actualiza singur. Mută-l în folderul Aplicații și deschide-l din nou.",
     "insideZip": "Leafen deschis din interiorul arhivei zip nu se poate actualiza singur. Extrage arhiva zip, apoi deschide Leafen din folderul extras.",
     "folderLocked": "Acest utilizator nu poate modifica folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descarcă noua versiune și înlocuiește Leafen din Aplicații cu ea.",
-    "folderLockedWindows": "Acest utilizator nu poate schimba folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descarcă noul zip și pune folderul lui în locul celui al Leafen."
+    "folderLockedWindows": "Acest utilizator nu poate schimba folderul în care se află Leafen, așa că aplicația nu se poate actualiza singură. Descarcă noul zip și pune folderul lui în locul celui al Leafen.",
+    "byHand": "A apărut o versiune mai nouă de Leafen. Ia-o de pe pagina de descărcare și instalează-o.",
+    "openDownload": "Deschide pagina de descărcare"
   },
   "tray": {
     "serving": "Se servește acest spațiu de lucru",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Sigur vrei să părăsești această pagină?",
     "leave": "Părăsește pagina",
-    "stay": "Rămâi pe pagină"
+    "stay": "Rămâi pe pagină",
+    "useCamera": "Permiți ca {{site}} să-ți folosească camera?",
+    "useMicrophone": "Permiți ca {{site}} să-ți folosească microfonul?",
+    "useCameraAndMicrophone": "Permiți ca {{site}} să-ți folosească camera și microfonul?",
+    "shareScreen": "Permiți ca {{site}} să-ți partajeze ecranul?",
+    "allow": "Permite",
+    "dontAllow": "Nu permite"
   },
   "fatal": {
     "windowFailed": "Leafen nu a putut deschide fereastra: {{error}}",
-    "webviewMissing": "Leafen are nevoie de Microsoft Edge WebView2 Runtime pentru a-și deschide fereastra. Alege OK pentru a deschide pagina de unde îl poți obține, instalează-l și deschide din nou Leafen."
+    "webviewMissing": "Leafen are nevoie de Microsoft Edge WebView2 Runtime pentru a-și deschide fereastra. Alege OK pentru a deschide pagina de unde îl poți obține, instalează-l și deschide din nou Leafen.",
+    "sandboxTitle": "Leafen nu își poate deschide fereastra aici",
+    "sandboxWhy": "Fereastra Leafen afișează pagini web, cum ar fi site-urile pe care le incorporezi și aplicațiile făcute de alte persoane. Le păstrează într-un sandbox, departe de fișierele tale. Acest computer nu îi permite lui Leafen să creeze acel sandbox, așa că Leafen nu s-a deschis.",
+    "sandboxDeb": "Instalează în schimb fișierul .deb de pe pagina de descărcare. Acesta configurează sandboxul. Datele tale din Leafen rămân neschimbate.",
+    "sandboxGuide": "Ghidul de instalare spune ce trebuie făcut pe acest sistem.",
+    "sandboxMissing": "Fereastra Leafen afișează pagini web, cum ar fi site-urile pe care le incorporezi și aplicațiile făcute de alte persoane. Le păstrează într-un sandbox, departe de fișierele tale. Sandboxul are nevoie de {{programs}}, de care acest computer nu dispune, așa că Leafen nu s-a deschis.",
+    "sandboxInstall": "Instalează {{programs}} cu managerul de pachete al acestui sistem, apoi deschide Leafen din nou.",
+    "openInstallGuide": "Deschide ghidul de instalare"
   },
   "systemAsk": {
     "location": "Leafen folosește locația ta doar când alegi „Locația actuală” pentru un loc.",

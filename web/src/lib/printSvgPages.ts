@@ -9,6 +9,8 @@
  * as a PDF.
  */
 
+import { openPrintWindowOn, sizeAsWebKitSheet } from "./webKitPrintWindow";
+
 /** A page to print: an SVG document and its sheet's width and height in millimetres. */
 export type SvgPrintPage = { svg: string; width: number; height: number };
 
@@ -20,6 +22,7 @@ export const PRINT_SVG_PAGES_MAX = 10_000;
 const SHEET_MM = { min: 10, max: 5_000 };
 
 const PRINT_LOAD_WAIT_MS = 20_000;
+const POINTS_PER_MM = 72 / 25.4;
 let printingPages: (() => void) | null = null;
 
 /** Pages as an app's call gives them, or null when they aren't pages to print. */
@@ -73,6 +76,8 @@ export async function printSvgPages(pages: SvgPrintPage[], title: string, until:
   };
   printingPages = remove;
   until.addEventListener("abort", remove, { once: true });
+  const sheet = { width: pages[0].width * POINTS_PER_MM, height: pages[0].height * POINTS_PER_MM, margin: 0 };
+  sizeAsWebKitSheet(frame, sheet);
   const loaded = new Promise<void>((resolve) => { frame.addEventListener("load", () => resolve(), { once: true }); setTimeout(resolve, PRINT_LOAD_WAIT_MS); });
   frame.srcdoc = sheetsDocument(pages, images);
   owner.body.append(frame);
@@ -82,6 +87,7 @@ export async function printSvgPages(pages: SvgPrintPage[], title: string, until:
     const printed = frame.contentDocument;
     if (!frame.isConnected || !view || !printed) return;
     await Promise.all(Array.from(printed.images, (image) => image.decode().catch(() => undefined)));
+    await openPrintWindowOn(sheet);
     if (!frame.isConnected) return;
     view.addEventListener("afterprint", () => window.setTimeout(remove, 0), { once: true });
     if (title) {

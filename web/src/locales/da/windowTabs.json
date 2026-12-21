@@ -1,0 +1,47 @@
+{
+  "tabs": "Faner",
+  "home": "Startside",
+  "newTab": "Ny fane",
+  "allTabs": "Alle faner",
+  "find": "Find en fane",
+  "noneFound": "Ingen fane matcher",
+  "pin": "Fastgør",
+  "unpin": "Frigør",
+  "duplicate": "Dupliker",
+  "openOnWeb": "Åbn på nettet",
+  "close": "Luk",
+  "closeOthers": "Luk alle andre faner",
+  "reopen": "Genåbn lukket fane",
+  "closeName": "Luk {{name}}",
+  "menuOf": "Menu for {{name}}-fanen",
+  "pinnedName": "{{name}}, fastgjort",
+  "saving": "Gemmer",
+  "unread_one": "{{count}} ulæst",
+  "unread_other": "{{count}} ulæste",
+  "offline": "Offline · Det, du har skrevet, er på denne computer",
+  "failed": "Kan ikke oprette forbindelse til serveren",
+  "again": "Prøv igen",
+  "asks": {
+    "keep": "Behold den åben",
+    "call": {
+      "title": "Du er i et opkald",
+      "detail": "Lukker du fanen, slutter opkaldet.",
+      "close": "Afslut og luk"
+    },
+    "upload": {
+      "title": "Filerne uploades stadig",
+      "detail": "Resten bliver ikke uploadet.",
+      "close": "Stop og luk"
+    },
+    "unsaved": {
+      "title": "Noget her er ikke gemt",
+      "detail": "Det går tabt, hvis du lukker fanen.",
+      "close": "Kassér og luk"
+    },
+    "ending": {
+      "title": "Noget her er ikke gemt",
+      "detail": "Det går tabt, hvis du afslutter appen.",
+      "close": "Kassér og afslut"
+    }
+  }
+}

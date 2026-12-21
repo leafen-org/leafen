@@ -23,6 +23,11 @@ func (w *web) sendMessage(ctx context.Context, me caller, channel store.Channel,
 	event["channel"] = channel.ID
 	event["channel_type"] = channelType(channel.Kind)
 	event["event_ts"] = message["ts"]
+	// One with files is told as Slack's file_share, and read as any message
+	// (the store keeps it a plain one, which its people edit and answer).
+	if files, _ := message["files"].([]map[string]any); len(files) > 0 && (message["subtype"] == nil || message["subtype"] == "") {
+		event["subtype"] = "file_share"
+	}
 	w.live.Send(accounts, event)
 	w.tellMetadata(ctx, me, channel, message, nil)
 	w.messagePosted(ctx, me, channel, message)

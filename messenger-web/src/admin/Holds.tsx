@@ -2,7 +2,8 @@
 // they are, kept as it was until the hold is released.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { dayField, fromDayField } from "../Calendar";
 import { Confirm, Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
@@ -37,8 +38,9 @@ export default function Holds(props: AdminShared) {
   const release = async (hold: Hold) => {
     setReleasing(null);
     const answer = await callMethod("admin.legalHolds.release", { hold_id: hold.id });
-    props.say(answer.ok ? t("holdReleasedSaid") : whyWords(t, answer.error));
-    if (answer.ok) read.reload();
+    if (!answer.ok) return sayWhy(answer.error);
+    props.say(t("holdReleasedSaid"));
+    read.reload();
   };
   return (
     <>
@@ -65,7 +67,7 @@ export default function Holds(props: AdminShared) {
             ))}
           </tbody>
         </table>
-        <ReadEnd t={t} read={read} />
+        <ReadEnd t={t} read={read} words={t("holdsFailed")} />
         {read.known && read.items.length === 0 && <p className="m-empty">{t("holdNone")}</p>}
       </div>
       {editing && <HoldWindow {...props} hold={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), read.reload())} />}

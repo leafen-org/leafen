@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-retention",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["RetentionRule"], "methods": ["retentionRules.list", "retentionRules.create", "retentionRules.update", "retentionRules.delete"] }
+  ],
+  "methods": [
+    { "goName": "retentionRulesList", "tsName": "rules", "name": "retentionRules.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/retention/rules" }, "answer": "RetentionRuleList" },
+    { "goName": "retentionRulesCreate", "tsName": "createRule", "name": "retentionRules.create", "http": { "method": "POST", "path": "/drive/admin/leafen/v1/retention/rules" }, "request": "RetentionRule", "answer": "RetentionRule" },
+    { "goName": "retentionRulesUpdate", "tsName": "updateRule", "name": "retentionRules.update", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/retention/rules/{id}" }, "request": "RetentionRule", "answer": "RetentionRule" },
+    { "goName": "retentionRulesDelete", "tsName": "deleteRule", "name": "retentionRules.delete", "http": { "method": "DELETE", "path": "/drive/admin/leafen/v1/retention/rules/{id}" } },
+    { "goName": "retentionSettingsUpdate", "tsName": "settings", "name": "retentionSettings.update", "http": { "method": "PATCH", "path": "/drive/admin/leafen/v1/retention/settings" }, "request": "RetentionSettingsChange", "answer": "RetentionSettings" }
+  ],
+  "records": [
+    {
+      "goName": "retentionRuleWire",
+      "tsName": "RetentionRule",
+      "about": "A retention rule, as Google Vault's for Drive: for the whole organization\n(DEFAULT, one), a unit, every shared drive or some, maybe only files a label\ncondition meets; how many days their files are kept, none for without end,\nfrom when, and whether they are deleted for good after.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Scope", "jsonName": "scope", "goType": "string", "tsType": "\"DEFAULT\" | \"ORG_UNIT\" | \"ALL_SHARED_DRIVES\" | \"SHARED_DRIVES\"" },
+        { "goName": "Unit", "jsonName": "orgUnitId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Drives", "jsonName": "sharedDriveIds", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Shared", "jsonName": "includeSharedDrives", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Condition", "jsonName": "labelCondition", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Days", "jsonName": "retentionDays", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Starts", "jsonName": "startOfPeriod", "goType": "string", "tsType": "\"CREATED\" | \"MODIFIED\" | \"TRASHED\" | \"LABEL\"", "optional": true },
+        { "goName": "LabelField", "jsonName": "labelDateField", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ExpireAll", "jsonName": "purgeAll", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Created", "jsonName": "createTime", "goType": "string", "tsType": "string" },
+        { "goName": "Updated", "jsonName": "updateTime", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "retentionRuleListWire",
+      "tsName": "RetentionRuleList",
+      "fields": [
+        { "goName": "Rules", "jsonName": "rules", "goType": "[]*vaultRule", "tsType": "RetentionRule[]" },
+        { "goName": "Collaborators", "jsonName": "useCollaboratorsRules", "goType": "bool", "tsType": "boolean", "about": "Whether the rules of those a file is shared with lengthen its owner's." }
+      ]
+    },
+    {
+      "goName": "retentionSettingsChangeWire",
+      "tsName": "RetentionSettingsChange",
+      "fields": [
+        { "goName": "Collaborators", "jsonName": "useCollaboratorsRules", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Needed: a change without it is refused." }
+      ]
+    },
+    {
+      "goName": "retentionSettingsWire",
+      "tsName": "RetentionSettings",
+      "fields": [
+        { "goName": "Collaborators", "jsonName": "useCollaboratorsRules", "goType": "bool", "tsType": "boolean" }
+      ]
+    }
+  ]
+}

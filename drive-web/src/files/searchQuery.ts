@@ -231,9 +231,10 @@ export function searchTerms(text: string, terms: string[]): string[] {
         found.push(...(raw === "awaitingme" ? ["awaitingMyApproval = true"] : raw === "requestedbyme" ? ["approvalRequestedByMe = true"] : nothing));
         break;
       case "followup":
-        // What waits for the person: comments given to them. The drive keeps no suggested edits of
-        // its own (an Office file's tracked changes are in the file), so suggestions alone find none.
-        found.push(...(raw === "actionitems" || raw === "any" ? ["assignedToMe = true"] : nothing));
+        // What waits for the person: comments given to them, and edits suggested in files they may edit
+        // (a Word file's tracked changes).
+        found.push(...(raw === "actionitems" ? ["assignedToMe = true"] : raw === "suggestions" ? ["suggestions = true"]
+          : raw === "any" ? ["(assignedToMe = true or suggestions = true)"] : nothing));
         break;
       case "is":
         // Unorganized: what went to its owner's My Drive as someone else took it out of their folder or deleted the folder,

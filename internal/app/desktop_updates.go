@@ -29,7 +29,8 @@ type DesktopUpdate struct {
 	Version  string
 	Security bool
 	Percent  int
-	// Where a version that can't be switched to runs: read-only, zip, locked.
+	// Where a version that can't be switched to runs: read-only, zip, locked,
+	// or by-hand for a Linux app, whose person installs each version.
 	Place      string
 	CheckedAt  time.Time
 	CheckError string
@@ -91,7 +92,8 @@ var serverUpdateSays = map[string]string{
 	"managed": "Whoever deployed this app turned its updating off (LEAFEN_DESKTOP_AUTO_UPDATE=off): a new version comes the way they install Leafen.",
 	"store":   "This app is the store's to update (the Microsoft Store or the Mac App Store): the store brings a new version itself.",
 	"cannot_switch": "Leafen %s is out, but the app can't switch where it runs (%s): a Mac app opened from its disk image or its download place must be moved to Applications and opened again; " +
-		"the Windows program run from inside its zip must be extracted and opened from that folder; in a folder its user can't change, the new version is installed by hand from its download page.",
+		"the Windows program run from inside its zip must be extracted and opened from that folder; in a folder its user can't change, the new version is installed by hand from its download page, " +
+		"as it always is on Linux (by-hand): the .deb installed over the old one, or the new AppImage in the old one's place.",
 	"restarting": "The app is restarting into Leafen %s now; the connection drops for a few seconds. Read leafen_server_version again for the version it runs.",
 	"checking":   "The app looked for a newer Leafen now.",
 	"newer": "Leafen %s is out (this server's daily look found it). This server doesn't update itself: in Docker, pull the new image and make the container again " +

@@ -49,6 +49,7 @@ type storedDatabasePropertyAccessRule struct {
 type storedDatabasePropertyAccessException struct {
 	DataSourceID  string `db:"data_source_id" json:"-"`
 	PropertyID    string `db:"property_id" json:"-"`
+	WorkspaceID   string `db:"workspace_id" json:"-"`
 	PrincipalType string `db:"principal_type" json:"principalType"`
 	PrincipalID   string `db:"principal_id" json:"principalId"`
 	Level         string `db:"level" json:"level"`
@@ -72,7 +73,7 @@ type databasePropertyAccessRow struct {
 type databasePropertyAccessReader struct {
 	app      core.App
 	readerID string
-	groups   map[string]bool
+	groups   map[workspaceGroupKey]bool
 	rules    map[string]map[string]*databasePropertyAccessRule
 	pages    map[string]string
 	roles    map[string]pageAccessRole
@@ -112,7 +113,7 @@ func loadDatabasePropertyAccessRules(app core.App, dataSourceIDs []string) (map[
 	}
 	exceptions := []storedDatabasePropertyAccessException{}
 	if err := app.DB().NewQuery(`
-		SELECT [[data_source_id]], [[property_id]], [[principal_type]], [[principal_id]], [[level]]
+		SELECT [[data_source_id]], [[property_id]], [[workspace_id]], [[principal_type]], [[principal_id]], [[level]]
 		FROM {{leafen_database_property_access_exceptions}}
 		WHERE [[data_source_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 		ORDER BY [[data_source_id]], [[property_id]], [[principal_type]], [[principal_id]]
@@ -164,19 +165,12 @@ func newDatabasePropertyAccessReaderRows(app core.App, readerID string, dataSour
 
 // newDatabasePropertyAccessReaderWith applies the given rules for one reader.
 func newDatabasePropertyAccessReaderWith(app core.App, readerID string, rules map[string]map[string]*databasePropertyAccessRule) (*databasePropertyAccessReader, error) {
-	reader := &databasePropertyAccessReader{app: app, readerID: readerID, groups: map[string]bool{}, rules: rules,
+	reader := &databasePropertyAccessReader{app: app, readerID: readerID, rules: rules,
 		pages: map[string]string{}, roles: map[string]pageAccessRole{}}
 	if readerID != "" {
-		groups := []string{}
-		if err := app.DB().NewQuery(`
-			SELECT [[member]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[member]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]] = [[member]].[[group_id]]
-			WHERE [[member]].[[user_id]] = {:readerId} AND [[group]].[[deleted_at]] IS NULL
-		`).Bind(dbx.Params{"readerId": readerID}).Column(&groups); err != nil {
+		var err error
+		if reader.groups, err = loadPersonWorkspaceGroups(app, readerID); err != nil {
 			return nil, err
-		}
-		for _, group := range groups {
-			reader.groups[group] = true
 		}
 	}
 	return reader, nil
@@ -310,7 +304,7 @@ func (reader *databasePropertyAccessReader) names(exception storedDatabaseProper
 	case propertyAccessPrincipalUser, propertyAccessPrincipalIntegration:
 		return exception.PrincipalID == reader.readerID
 	case propertyAccessPrincipalGroup:
-		return reader.groups[exception.PrincipalID]
+		return reader.groups[workspaceGroupKey{exception.WorkspaceID, exception.PrincipalID}]
 	case propertyAccessPrincipalProperty:
 		if row == nil {
 			return false

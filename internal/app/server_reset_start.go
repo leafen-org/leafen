@@ -161,6 +161,11 @@ func carryOverServerResetTable(app core.App, old *sql.DB, kept serverResetTable,
 	if err != nil || len(columns) == 0 {
 		return err
 	}
+	if kept.beside != "" {
+		if beside, err := serverResetSharedColumns(app, old, kept.beside); err != nil || len(beside) == 0 {
+			return err
+		}
+	}
 	// The owner's id, checked as an account's id is made, stands in the
 	// conditions as itself.
 	conditions := []string{}

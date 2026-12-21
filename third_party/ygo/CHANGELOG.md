@@ -5,6 +5,509 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.63.0] — 2026-12-16
+
+### Added
+
+- **`crdt.WithFormatCleanup(enabled)` and `Doc.SetFormatCleanup(enabled)`**
+  turn off, for one document, the local transaction that follows a remote
+  transaction changing formatted text and deletes the format markers it left
+  redundant (Yjs `cleanupYTextAfterTransaction`). Those deletions are only safe
+  once every peer receives them. A copy whose own updates reach no peer, such
+  as a read-only mirror that renders its texts, integrates concurrent editors'
+  changes in its own order, so its cleanup can delete a marker the editors keep
+  and its text then renders differently from theirs, as in Yjs. With the
+  cleanup off such a copy holds exactly the editors' state. The default is
+  unchanged, and a root text that is never read runs no cleanup. By @sjawhar
+  (#369).
+- **`crdt`: `Doc.SetMaxPendingItems(n)`** sets the `WithMaxPendingItems` cap
+  after construction, so stored state over the cap can load first.
+  `provider/websocket` now loads a room's stored state uncapped and applies
+  `Server.MaxPendingItems` once it is in. By @sjawhar (from #340).
+- **`crdt`: `Doc.SetParkedOutOfState(on)` and `Doc.ParkedOutOfState()`** leave
+  what a document holds parked, structs and delete ranges waiting for structs
+  it lacks, out of `EncodeStateAsUpdateV1` and `EncodeStateAsUpdateV2`. Off by
+  default, as Yjs carries them. On, a peer answered with the state holds
+  nothing the document has not integrated, so a peer whose
+  `WithMaxPendingItems` is lower than what the document has parked can still
+  apply it. What is parked is kept, still drains when its gap fills, and
+  `PendingStats` still counts it. A `provider/websocket` server turns it on for
+  a room from `OnLoadDocument`. By @sjawhar (from #419).
+
+### Fixed
+
+- **`crdt`: an update over the pending cap is refused before it changes
+  anything.** `WithMaxPendingItems` (`Server.MaxPendingItems`) was checked
+  while the update integrated, so an update that would park items past the cap
+  returned `ErrInvalidUpdate` after part of it had changed the document and
+  told its observers, and `provider/websocket` still stored and relayed that
+  part. The whole update is now checked against the room the queue has left
+  before any of it integrates; a refused update changes nothing and fires no
+  observer, `OnAfterTransaction` included, as for any apply that fails without
+  changing the document (a malformed header, group framing or first struct
+  too). An apply that fails after it changed something, such as an update cut
+  short in its delete set, drains the pending queue on what it kept and tells
+  its observers. By @sjawhar (from #340).
+- **`crdt`: parked delete ranges are capped.** Delete ranges waiting for
+  structs a document lacks had no bound, and every apply retried all of them,
+  so a run of delete sets naming clocks nobody holds grew memory without limit
+  and made each later update pay for it. The pending cap now also bounds parked
+  delete ranges, separately from parked items, and an update that would grow
+  them past it is refused before it changes anything. A client's parked ranges
+  are retried only once its structs reach the lowest of them.
+  `provider/websocket` loads a room's stored state, including what
+  `OnLoadDocument` applies, before it applies the cap. **Compatibility:** a
+  document's full state carries its parked ranges, so a peer whose cap is lower
+  than the ranges a document has parked, such as a default `crdt.New()`,
+  `provider/client` or `mobile` client joining a room whose stored state
+  already holds more than 100,000, now refuses that state whole instead of
+  applying it; raise that peer's `WithMaxPendingItems`, or call
+  `Doc.SetParkedOutOfState(true)` on the room, to sync it. By @sjawhar (from
+  #340).
+
+### Performance
+
+- **`crdt`: `UndoManager.Undo` and `Redo` no longer copy the stacks.** Each
+  call copied the deletions of every remaining stack item for a map-key check,
+  so undoing a whole stack of n items took O(n²) time. The check reads the
+  stacks in place, as Yjs does, and copies them only when another goroutine
+  edits, clears or undoes during the undo, so results do not change. An undo
+  and redo pair with 10,000 stack items went from 95 µs and 660 KB to 2.3 µs
+  and 4.8 KB (`BenchmarkUndoManager_UndoRedo`), the same as with 100 items. A
+  transaction that merges into the newest stack item no longer copies that
+  item's deletions, and a stack item that `Undo`, `Redo`, `Clear` or a new
+  edit removes is no longer kept alive by the stack's backing array. By
+  @sjawhar (#367, closes #281).
+
+## [1.62.1] — 2026-12-15
+
+### Fixed
+
+- **`provider/websocket`: a reload after `CloseRoom` no longer misses edits
+  the old room had yet to store.** A forced close removed the room before
+  closing peers that joined during its flush, and any close removed it even
+  when its flush failed, leaving the old persistence worker to store the rest
+  on exit. A reload of the room in that window read the store first, so the
+  new room came up without those edits. A load of that room now waits for the
+  old worker to exit. While peers' updates are being applied, a force close
+  closes the room's peers, waits for them to finish the message each is
+  handling and flushes again before it removes the room, and a peer's update
+  that arrives once the room is removed is refused, as the close already drops a closed peer's unread input. Closes
+  that store everything before removing the room, and every other eviction,
+  are unchanged (#455).
+
+## [1.62.0] — 2026-12-15
+
+### Added
+
+- **`provider/websocket`: `Server.OnTokenAuthContext`, `OnTokenAuth` with the
+  connection's context.** The hook receives a context derived from the
+  `r.Context()` that `ServeHTTP` served the connection on, with the values the
+  embedder put on it, so it can tell apart two connections to one room that
+  send the same token. It is cancelled when the server closes the connection
+  (`Shutdown`, a forced `CloseRoom`, a failed write) or `ServeHTTP` returns. It
+  is called in place of `OnTokenAuth` when both are set; `OnTokenAuth` alone
+  behaves as before. By @sjawhar (#351).
+- **`provider/websocket`: `Server.PeerWriteQueueBytes` bounds the bytes
+  waiting in a peer's write queue.** `PeerWriteQueueSize` bounds that queue in
+  frames only, and the server answers each SyncStep1 with the room's full
+  state on the sender's own queue, so a peer that sent SyncStep1 and never
+  read made the server keep up to 512 copies of the document. With the budget
+  set, once the frames waiting for a peer reach it, the next frame closes the
+  peer, whatever `SlowPeerPolicy` is set, logged at Warn as
+  `peer queued bytes over budget`. The frame that crosses the budget is queued
+  whatever its size, and the connect handshake is not counted, so set it above
+  the largest room state. Zero, the default, means no budget. By @sjawhar
+  (#342).
+- **`provider/websocket`: `ErrRoomInUse`, `ErrNotInApply`,
+  `Server.CloseRoomWithin` and `Server.CloseRoomWithinContext`.**
+  `CloseRoom(name, true)` returns `ErrRoomInUse` while an `Apply` callback or
+  a relay `Inject` is inside the room, and keeps the room resident; if the
+  close had already closed the peers, with `RoomIdleTimeout == 0` the room is
+  evicted when that caller returns, so a retry can get `ErrRoomNotFound`, and
+  with `RoomIdleTimeout > 0` the idle sweeper reclaims it.
+  `CloseRoomWithin(name, doc, force)` is the close a caller makes from inside
+  its own `Apply` on the room, as the callback's last act: `doc` is the
+  document `Apply` passed to the callback, and that one caller is discounted.
+  It returns `ErrRoomNotFound` when the name holds another room instance, and
+  `ErrNotInApply` when nobody is inside the room. `CloseRoomWithinContext`
+  can cancel the room-load wait. By @sjawhar (#342).
+
+### Fixed
+
+- **`provider/websocket`: a joining peer receives the room's state once.** On
+  connect the server sent SyncStep1 and a SyncStep2 with the room's full
+  state, then answered the peer's own SyncStep1 with a second full SyncStep2,
+  so every join downloaded the document twice. It now sends SyncStep1,
+  awareness only when the room holds awareness states, and the room's state
+  only in answer to the peer's SyncStep1, as the y-websocket and Hocuspocus
+  servers do. By @sjawhar (#342).
+- **`provider/websocket`: a failed write closes the peer's connection.** The
+  writer stopped but the connection stayed open, so a peer that kept sending
+  stayed in its room and `OnLastPeer` did not fire. By @sjawhar (#342).
+- **`provider/websocket`: when the server closes a peer while its read loop
+  runs, the loop drops the input it has not handled** (a full write queue, a
+  Hocuspocus close message, a cancelled request context, `Shutdown`,
+  `CloseRoom(name, true)`). It used to answer each buffered SyncStep1 with the
+  full state and apply, and store, each buffered update after the close. A
+  client that reconnects sends those updates again. By @sjawhar (#342).
+- **`provider/websocket`: `Shutdown` waits for the connections it serves**,
+  bounded by its `ctx`, so no hook a connection runs (`OnTokenAuth`,
+  `OnPeerUpdate`, `OnLastPeer`, `OnUnloadDocument`, …) is still running when it
+  returns `nil`. Once it has begun, the server skips relay `RoomActivated` and
+  `RoomDeactivated` calls, though one whose shutdown check passed just before
+  can still start or finish after it. By @sjawhar (#342).
+- **`provider/websocket`: the last peer's leave no longer evicts a room an
+  `Apply`, a relay `Inject` or a join is inside**, in eager-evict mode
+  (`RoomIdleTimeout == 0`), where the callback's later writes went to a
+  document the server no longer held. The last of those callers to leave
+  evicts the room instead, a failed join included. By @sjawhar (#342).
+- **`provider/websocket`: `CloseRoom(name, true)` no longer evicts a room an
+  `Apply` or relay `Inject` is inside**, which lost the callback's later
+  writes; it returns `ErrRoomInUse`. A join in progress does not refuse it: the
+  joiner is closed. `CloseRoom(name, false)` returns `ErrRoomHasPeers` while a
+  peer, join, `Apply` or `Inject` is in the room, as before. By @sjawhar
+  (#342).
+- **`provider/websocket`: an eviction or `CloseRoom` no longer drops an edit
+  committed during its flush.** The last peer's leave, the idle sweep and
+  `CloseRoom` flushed the room and then removed it, missing an edit an
+  `Apply`, `Inject` or peer made during the flush and left before the
+  removal, so a reload in between came up without it. Each now flushes again
+  while callers or peers keep leaving, up to four times; a `CloseRoom` still
+  busy then returns `ErrRoomInUse` with force and `ErrRoomHasPeers` without,
+  and in eager-evict mode the room is evicted once it is quiet.
+- **`provider/websocket`: a peer closed for a full write queue or its byte
+  budget is logged once.** By @sjawhar (#342).
+- **`crdt`: the decoders refuse clocks past 2^53-1 and clients past 2^55-1.**
+  No Yjs peer holds such a clock, and V2 cannot carry such a client. ygo
+  accepted both, and a later `EncodeStateAsUpdateV2` panicked. The V1, V2 and
+  merge decoders now return `ErrInvalidUpdate` for a struct, origin, parent or
+  delete-range clock past 2^53-1 and a struct, origin or parent client past
+  2^55-1. By @sjawhar (#340).
+- **`crdt`: a non-UTF-8 subdocument guid is an error, not a panic.**
+  `EncodeStateVectorFromUpdate`, `UpdateV1ToV2` and `MergeUpdatesV1` panicked
+  on it; they now return `ErrInvalidUpdate`, as `ApplyUpdateV1` did and Yjs
+  does. By @sjawhar (#340).
+
+## [1.61.0] — 2026-12-14
+
+### Added
+
+- **`crdt`: `(*Transaction).ChangedTypes()` and `Parent()` on every shared
+  type.** `ChangedTypes` returns each shared type an item was integrated into
+  or deleted from in the transaction, once, in the order they first changed.
+  `Parent()`, also on the `SharedType` interface, returns the containing type
+  as Yjs `type.parent` does, or nil for a root or a detached type. Together
+  they let an owner that applies remote updates learn which nested types an
+  apply changed, and which top-level blocks they sit in, without a
+  subscription on every node.
+  - Unlike Yjs `transaction.changed`, `ChangedTypes` also names types the
+    transaction created or deleted, and a deleted type a concurrent remote
+    change still writes into until GC collects it (with GC off, or while an
+    `UndoManager` is attached). A deleted type no longer appears among its
+    `Parent()`'s children or values, which is how a caller drops those; a
+    created type does, so leaving those out needs the caller to know what
+    existed before.
+  - A deleted type keeps its `Parent()` after the garbage collector frees the
+    subtree, including inside the transaction that deleted it.
+  - Neither names an internal placeholder (a root not yet opened by name, or a
+    nested type of an unknown class). Once the root is opened, both name the
+    type `Get*` returned.
+  - Neither takes the document lock. `ChangedTypes` is safe in an
+    `OnAfterTransaction` observer; walking `Parent()` outside a `Transact`
+    callback races any other goroutine that writes the document.
+  By @sjawhar (#336).
+- **`crdt.NewXmlFragmentPrelim()`** returns a detached `YXmlFragment` to nest
+  in a `YMap` or `YArray`, as `NewMapPrelim`, `NewArrayPrelim` and
+  `NewTextPrelim` do for theirs: a y-prosemirror body inside a map, such as a
+  slide element's text. Its children are staged until it attaches, it attaches
+  once, and the update it builds is byte-identical with Yjs (prelim fixture
+  `xml_fragment_nested_in_map`). By @arditgjeloshaj (#337).
+
+### Fixed
+
+- **`provider/websocket`: awareness keeps its sender connected.**
+  `@hocuspocus/provider` and the `y-websocket` client renew awareness every
+  15 seconds and reconnect after 30 seconds without a received message. ygo
+  sent a read-write peer's awareness only to the other peers and dropped a
+  read-only peer's, so a lone idle editor or viewer reconnected every 30
+  seconds. Now each awareness update the room applies goes to every peer,
+  the sender included, as `@hocuspocus/server` and `y-websocket-server` do; a
+  entry the room refused or found stale is echoed to no one. A read-only peer's
+  awareness update still changes nothing and reaches no other peer, and gets
+  an empty awareness reply (`01 01 00`). Document updates still skip their
+  sender. By @sjawhar (#338).
+
+## [1.60.0] — 2026-12-11
+
+### Added
+
+- **`crdt`: `Doc.OnCommit` and `Doc.EncodeStateAsUpdateWithSeq` give each
+  commit a sequence number.** Observers run after the document lock is
+  released, so when transactions commit concurrently (two peers' updates on a
+  server, say), `OnUpdate` can see the second commit before the first. A
+  reader that renders the document after each commit then credits one commit
+  with another's change. Each commit that adds or deletes something now takes
+  the next number under the lock, with no gaps, and `OnCommit` receives it
+  with the update and the origin as a `CommittedUpdate`.
+  `EncodeStateAsUpdateWithSeq` returns the document's state and the number
+  of the last commit it includes, read under one lock, so a reader registers
+  `OnCommit`, takes that base, and applies the updates numbered after it in
+  order. A number is taken last, after the encode when there is one, so every
+  number reaches the observers registered at its commit; numbers advance with
+  no observer registered, so a reader that took its base too early sees a
+  gap.
+  The format cleanup a remote change starts is a commit of its own, with a
+  nil origin. Use case, design discussion and the ordering test idea by
+  @sjawhar (#332).
+
+### Fixed
+
+- **`crdt`: an empty `YArray.Push` or `YArray.Insert` is a no-op.** It stored
+  an item of length zero in the document, which Yjs never creates: Yjs builds
+  an item only for non-empty content. Nothing reached the wire, but the item
+  stayed in the store, and an array observer saw an event with no change.
+
+### Performance
+
+- **`crdt`: a commit tells whether it changed the document in O(1).** With an
+  `OnUpdate` observer registered, every commit compared each client's clock
+  against the transaction's start, so a keystroke into a document that had
+  seen 10,000 clients paid a pass over all of them. The store now counts the
+  non-empty structs it appends, and a commit compares that count instead: about 13%
+  less time per keystroke with 1,000 or 10,000 clients (725 µs to 637 µs at
+  10,000). The commit still reads the state vector twice, which is the rest.
+## [1.59.2] — 2026-12-11
+
+### Fixed
+
+- **`crdt`: an observed `YText` whose format value is a map or a slice no
+  longer panics on its next edit.** A `YText.Observe` observer makes the
+  commit build a delta, and `attrDiff` compared format values with `!=`, so a
+  format whose value is a map or a slice (a link mark's attributes, as
+  y-prosemirror, Tiptap and Quill write them) panicked with "comparing
+  uncomparable type map[string]interface {}" on the next local or remote edit
+  of that text. It now compares them with `attrEqual`, as Yjs's `YTextEvent`
+  does with `equalAttrs`, comparing nested values by content as the rest of
+  the formatting code has since 1.57.1. `YXmlText` was affected too.
+- **`crdt`: a type whose observer event cannot be built skips only its own
+  observers.** Such a panic aborted the commit after the document was changed
+  but before its GC and update encode, so `OnUpdate`, `OnAfterTransaction`,
+  deep and subdoc observers all missed an applied edit, and a server persisted
+  and relayed nothing for it. The commit now completes, every other observer
+  fires, and then the panic reaches the caller. Contributed by @sjawhar
+  (#335).
+
+## [1.59.1] — 2026-12-10
+
+### Performance
+
+- **`crdt`: a transaction's conflict scans share one map.** YATA places an
+  item by scanning right from its left origin, and each scan built two new
+  sets of the items it passed. An item that names an early left origin and no
+  right origin scans to the end of the list, so an update of many such items
+  allocated the list's size once per item. One 10 KB update of 2,000 such
+  items into a 40,000-item list allocated 4,511 MiB and held the document lock
+  for about 5 s. The scans now mark the items they pass in one map per
+  transaction: the same apply allocates 2.7 MiB in 55% less time. An update
+  whose scans pass a few items makes two more allocations, for the map.
+  Placement is unchanged. Contributed by @sjawhar (#380).
+
+## [1.59.0] — 2026-12-08
+
+### Security
+
+- **deps: `golang.org/x/net` moves from v0.26.0 to v0.43.0.** It fixes
+  GHSA-qxp5-gwg8-xv66 (HTTP proxy bypass with IPv6 zone IDs) and
+  GHSA-vvgc-356p-c3xw (XSS in the HTML tokenizer). v0.43.0 is the newest
+  release that keeps Go 1.23 as the minimum, which this module supports.
+  GHSA-5cv4-jp36-h3mw, a denial of service in `x/net/html`, is fixed only in
+  v0.55.0, which needs Go 1.25; ygo does not import `x/net/html`, and
+  govulncheck finds no path to it. ygo reaches `x/net` only through
+  `golang.org/x/net/proxy`, which `github.com/gorilla/websocket` imports.
+
+### Fixed
+
+- **`crdt`: structs are merged at the end of every transaction, as Yjs does
+  (#274).** Yjs `cleanupTransactions` merges each struct in a transaction's
+  delete set with its neighbours, and each struct the transaction added with
+  the struct on its left, including one from an earlier transaction. ygo
+  merged only string items created in the same transaction (`squashRuns`) and
+  split halves, so text typed or deleted one transaction at a time kept one
+  struct per transaction, and runs of contiguous tombstones were never merged.
+  A document that had been typed into therefore encoded several times larger
+  than Yjs's and held one item per keystroke, which in turn made every later
+  insert walk that list. `cleanupTxnLocked` now runs the transaction GC and
+  then `mergeTxnStructs`, before the update for the `OnUpdate` observers is
+  encoded, where Yjs merges. A GC struct is never split.
+  `EncodeStateFromSnapshot` cuts a struct at the snapshot's clock when a later
+  transaction merged into it. The full state of a replayed editing session, of
+  a document that receives its updates, and of 300 random single-client
+  sessions is now byte-identical to Yjs in V1 and V2, with garbage collection
+  on or off. An undo that traces a neighbour's restored copy splits that copy
+  at the unit the `redone` link names, so the six undo sessions v1.57.2
+  matched only in content now write Yjs's bytes. Deleting from a run now
+  splits it, as in Yjs: `BenchmarkYText_Delete` is about 40% slower, while
+  over three 5,000-transaction editing sessions the encoded state is about 89%
+  smaller and loading it about 93% faster. A document edited by this version
+  encodes differently from one edited by an earlier version; decoded content
+  is unchanged and both directions interoperate.
+- **`crdt`: the GC turns the items under a collected nested type into GC
+  structs, as Yjs does, so a document that is rewritten often no longer grows
+  past the decoder's limit (#413).** A document whose nested content was
+  deleted and recreated again and again kept one deleted item per child, and
+  grew past the 1,048,576 structs the decoder accepts. With the merge above,
+  a server that only applies its clients' updates now holds it in as many
+  structs as Yjs, and `RunGC` merges neighbouring GC structs too. An item
+  that arrives in a collected type is stored as a GC struct. A removed
+  subdocument no longer keeps its parent in memory, and `Doc.Load` no longer
+  races with the GC, attach or undo. A stored state already over the limit
+  still fails to decode.
+- **`crdt`: an item next to a GC struct becomes a GC struct, as in Yjs.** With
+  one live neighbour ygo integrated it beside the GC struct, at the wrong
+  position or unlinked, so a replica of the room's state could show different
+  text from the room. An item whose stored prefix is a GC struct integrates
+  its suffix as a GC struct. A move that waits for a target arriving as a GC
+  struct stops waiting, and waiting moves no longer cost a rescan per struct.
+- **`crdt`: a Yjs `Y.XmlHook` keeps its type ref and hook name through V1 and
+  V2 encoding.** `YMap.Get` and `YArray.Get` return it as a `*YMap`,
+  `YXmlFragment.Children()` includes it, and readers give its entries.
+- **`crdt`: a subdocument's opts are written as Yjs writes them.** `{}` for a
+  subdocument with GC on, `meta` byte for byte, and no collection ID; a
+  subdocument without one takes its parent's.
+
+Thanks to @sjawhar for these fixes (#347) and @nameislocus for the report and
+reproduction (#413).
+
+## [1.58.0] — 2026-12-03
+
+### Added
+
+- **`provider/websocket`: `Server.PersistLocalOnly` stores a relayed edit
+  only on the server it arrived on (#434).** Every server holding a room
+  stored each update the room applied, relayed ones included. Servers that
+  share one store therefore appended each edit once per server holding the
+  room, so its version advanced N times for one edit. With the option set,
+  the persistence observer skips a commit made only of what the relay
+  delivered. A relayed commit that also integrates content only this server
+  holds, such as a peer's update parked until the relayed one supplied what
+  it depends on, is still stored. Off by default: a server with a store of
+  its own needs every edit.
+
+## [1.57.2] — 2026-12-02
+
+### Security
+
+- **deps: `github.com/gorilla/websocket` moves past GO-2026-6278.** v1.5.3
+  draws a client's frame mask key from a cryptographically weak random
+  source, and govulncheck reports both the `provider/websocket` server and
+  `provider/client` as reaching it. The fix has no tagged release, so `go.mod`
+  and `mobile/go.mod` pin the upstream commit that carries it
+  (`v1.5.4-0.20240701034025-d67f41855da4`).
+
+### Fixed
+
+- **`crdt`: a delete set no longer turns a deleted emoji into two U+FFFD
+  characters that a later undo restores on every peer.** Where ygo keeps
+  deleted text (garbage collection off, or an `UndoManager` attached), a
+  delete range that started or ended inside a deleted supplementary character
+  split its surrogate pair, and the halves became two U+FFFD characters in
+  the kept text. A later undo restored `x��y` in place of `x😀y`. Its update
+  carried that text to live peers and into stored updates, so a peer that
+  replays them gets it too, and nothing repairs text already restored this
+  way. A delete range ends inside a pair only after a peer split an item
+  there: a caller that passes a UTF-16 index inside a pair, which ygo and Yjs
+  both accept, or a crafted update. `applyToPartial` now splits as Yjs's
+  `readAndApplyDeleteSet` does: only a live item, and at the range end only
+  on reaching it, after the deletions before it. The same change leaves a
+  deleted item that undo restored whole, where it stayed split into several
+  structs, and with garbage collection off it no longer splits a nested
+  type's text when a range runs from the type into it.
+- **`crdt`: the encoded state of a document that holds a struct parked over
+  its own clocks no longer loses the text on those clocks.** A struct parks
+  while it names a struct the document lacks, and it can stay parked over
+  clocks the document holds. `EncodeStateAsUpdateV1` and
+  `EncodeStateAsUpdateV2` merge a document's parked structs into its state,
+  and the merge kept, on each clock, the struct that started first and was
+  longest. The parked struct took those clocks, and a reader parked it again,
+  with everything of its client after it: the state of a document that held
+  1,000 typed characters read back as 3. `MergeUpdatesV1` and
+  `MergeUpdatesV2` used the same rule. Where two different insertions claim
+  one clock, a merge now keeps the earlier update's struct, and the other
+  keeps only the clocks past it. This rule is deliberately not Yjs's: Yjs's
+  `mergeUpdates` keeps the earlier update's struct where two start on one
+  clock, but a parked struct that starts earlier then takes the clocks of the
+  structs after it. Where the parked struct comes first in a merge's input
+  and starts on the clock of a longer struct, a merge now keeps the parked
+  struct, as Yjs does, and loses text that the old rule kept. A merge in
+  which no two insertions claim one clock returns the same bytes as before. A
+  struct cut in a merge now keeps an origin when it names only a right
+  origin, as Yjs's `sliceStruct` gives it one.
+- **`crdt`: encoders keep an origin that names a GC struct, as Yjs does.**
+  They dropped it and wrote the item's parent instead, or the root name `""`
+  when the item had none, so a receiver showed content that Yjs stores as a
+  GC struct. This affected `MergeUpdatesV1/V2`, `DiffUpdateV1/V2`,
+  `UpdateV1ToV2`, `UpdateV2ToV1`, and `EncodeStateAsUpdateV1/V2` of a document
+  that holds a parked item. A state an earlier ygo stored this way is not
+  repaired: it still holds the edit in a root type named `""`.
+- **`crdt`: setting a map or slice value twice on a detached `YMap` no longer
+  panics.** `YMap.Set` on a map that is not yet in a document compared the old
+  and new values with `!=` to decide whether to release a staged shared type,
+  so a second `Set` of a key that held a map or a slice panicked with
+  "comparing uncomparable type" when the new value had the same type, the
+  same value included. It now compares only a staged shared type.
+- **`crdt`: an undo that follows restored copies splits only the last one, as
+  Yjs does.** When an undo deleted an item that earlier undos had restored more
+  than once as part of a longer copy, every copy on the way was split at that
+  item. The split parts keep their link to the next copy, so they never merged
+  again, and the document held more structs than Yjs, with other V1 and V2
+  bytes. Undo now carries the offset along the copies and splits only the last
+  one. The content was already the same as in Yjs.
+- **`crdt`: undo copies a restored run's content after tracing its neighbours,
+  as Yjs does.** When an undo traced a neighbour's restored copy into a run
+  that the same undo restores, Yjs splits the run there and restores only the
+  part before the split. ygo copied the content before the traces, so it
+  restored the whole run: different content from Yjs after that undo, and
+  other V1 and V2 bytes. A trace that passes through an earlier copy still
+  restores the whole run. An undo after a redo of the same run also leaves
+  the copy in between as one struct, where Yjs splits it: v1.56.2 wrote
+  Yjs's bytes there, and this release does not, until ygo merges every
+  neighbour at the end of a transaction, as Yjs does. Undo still differs from
+  Yjs in a few sessions, always by restoring more content or the same
+  content in another order, never by losing content. Byte parity with Yjs
+  does not improve (#274).
+- **`provider/websocket`: `CloseRoom` no longer leaves a peer that joins while
+  it runs on the room it removes.** `CloseRoom` takes the room's list of
+  peers, closes them and waits for them, makes the room's pending writes
+  durable while the room can still be found, and only then removes the room
+  from the server. A peer that connected after that list was taken and before
+  the room was removed joined the room all the same. `CloseRoom` never closed
+  it, so it stayed on a room the server no longer had and received no update
+  until it reconnected for some other reason. With `force`, `CloseRoom` now
+  closes that peer too before it returns; the peer's disconnect handler, and
+  `OnLastPeer` with it, may still run after `OnUnloadDocument`. Without
+  `force`, `CloseRoom` removed a room that had such a peer and returned nil;
+  it now returns `ErrRoomHasPeers` and leaves the room open, as its doc says.
+  It does the same while a peer is still joining the room, or an `Apply` or
+  `Inject` call is still running on it, as the idle sweeper does.
+
+### Performance
+
+- **`crdt`: a delete set that deletes again inside a deleted run no longer
+  costs time in proportion to the client's items.** `applyToPartial` split
+  the item at both ends of each delete range, even an item already deleted,
+  before deleting anything. Each split shifted the rest of the client's items
+  in the store, and the commit then merged the halves back. Splitting only
+  live items removes that cost for a stale or concurrent peer's delete set.
+  With an `OnUpdate` subscriber, encoding each update still reads the whole
+  store; that cost is separate.
+- **`crdt`: squashing typed characters no longer walks every item of their
+  client.** When an update carries characters typed in separate transactions,
+  the receiver squashes them into one item and removes the rest from the
+  store. The removal walked the client's whole item slice. It now starts at
+  the first squashed item, which the transaction created and so lies at the
+  end of the slice, as Yjs's transaction cleanup does.
+
 ## [1.57.1] — 2026-11-18
 
 ### Fixed

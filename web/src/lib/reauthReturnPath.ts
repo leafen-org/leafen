@@ -1,6 +1,6 @@
 import { departForProvider, placeAndTrip, PROVIDER_PLACE_PARAM, PROVIDER_RETURN_PATHS, providerReturnLoad } from "./providerTabStorage";
 import { isPublicAnonymousPath, isPublicFormPath } from "./router";
-import { isSignInAddress, isSignOutAddress, isSignUpAddress, nextNamedAt } from "@/components/auth/commonSignIn";
+import { isSignInAddress, isSignOutAddress, isSignUpAddress, nextNamedAt, STAYS_PARAM, STAYS_TAB_PARAM } from "@/components/auth/commonSignIn";
 
 const REAUTH_RETURN_PATH_KEY = "leafen:auth:reauth-return-to";
 
@@ -61,6 +61,19 @@ export function signOutComesBackTo(): string | null {
   const { pathname, search } = window.location;
   const next = isSignOutAddress(pathname) ? nextNamedAt(pathname, search) : undefined;
   return next ? privateRelativePath(next) : null;
+}
+
+/** The place the sign-out's own address names for an account kept after all, one of this server's: where it was asked, else where it comes back to. */
+export function signOutStaysAt(): string | null {
+  const { pathname, search } = window.location;
+  const stays = isSignOutAddress(pathname) ? new URLSearchParams(search).get(STAYS_PARAM) : null;
+  return (stays ? privateRelativePath(stays) : null) ?? signOutComesBackTo();
+}
+
+/** The tab of the app's window the sign-out was asked in, by its id; "" for none. */
+export function signOutAskedIn(): string {
+  const { pathname, search } = window.location;
+  return isSignOutAddress(pathname) ? new URLSearchParams(search).get(STAYS_TAB_PARAM) ?? "" : "";
 }
 
 // A sign-in through a provider (Google, OIDC, a company's SAML) leaves this

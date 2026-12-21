@@ -1,16 +1,18 @@
 // The invitations, as Slack's admin page has them: those that wait (or ran
 // out) — given more time or taken back —, those taken up, and the links.
+// Every page of them is read, the waiting ones sorted from the rest here;
+// all those waiting are taken back by the server at once, not those read.
 // Requests members make to invite someone come to the administrators from
 // Slackbot, approved or denied there, as Slack's do.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { act, sayWhy } from "./adminCalls";
+import { callMethod } from "./adminCalls";
 import { Confirm } from "../Confirm";
-import { whyWords } from "../FailedLine";
 import * as I from "../icons";
 import { broadcast, useLive } from "../liveBus";
 import { ReadEnd } from "../ReadEnd";
-import { useRead } from "../useRead";
+import { useEvery } from "./adminCalls";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
 import { InviteLinks } from "./InviteLinks";
@@ -34,10 +36,8 @@ export default function Invitations(props: AdminShared) {
   const [tab, setTab] = useState<Tab>("pending");
   const [find, setFind] = useState("");
   const [clearing, setClearing] = useState(false);
-  const read = useRead<Invitation>("invites", async () => {
-    const answer = await callMethod("users.invites.list");
-    return answer.ok ? { items: list<Invitation>(answer, "invites") ?? [], next: "" } : { why: answer.error };
-  });
+  const [dropping, setDropping] = useState(false);
+  const read = useEvery<Invitation>("users.invites.list", "invites");
   useLive((event) => {
     // Sent, given more time, taken back or taken up — here or anywhere.
     if (event.type === "invites_changed" || event.type === "team_join") read.reload();
@@ -50,18 +50,21 @@ export default function Invitations(props: AdminShared) {
   const extend = async (one: Invitation) => {
     const answer = await callMethod("users.invites.extend", { invite_id: one.id });
     if (answer.ok && answer.link) broadcast({ type: "invite_links", links: [{ email: one.email, ok: true, link: answer.link, mailed: answer.mailed === true }] });
-    else say(answer.ok ? t("adminExtended") : whyWords(t, answer.error));
+    else if (answer.ok) say(t("adminExtended"));
+    else sayWhy(answer.error);
     read.reload();
   };
-  const drop = async (ones: Invitation[]) => {
-    for (const one of ones) {
-      const answer = await callMethod("users.invites.revoke", { invite_id: one.id });
-      if (!answer.ok) {
-        say(whyWords(t, answer.error));
-        break;
-      }
-    }
+  const drop = async (one: Invitation) => {
+    const answer = await callMethod("users.invites.revoke", { invite_id: one.id });
+    if (!answer.ok) sayWhy(answer.error);
     read.reload();
+  };
+  // Every one waiting, as the window says — read or not, matching or not.
+  const dropAll = async () => {
+    (setClearing(false), setDropping(true));
+    await act("users.invites.revokeAll");
+    await read.whole();
+    setDropping(false);
   };
   const tabs: [Tab, Word][] = [["pending", "adminPending"], ["accepted", "adminAccepted"], ["links", "adminLinks"]];
   const by = (one: Invitation) => props.names[one.invited_by ?? ""] ?? "";
@@ -81,7 +84,9 @@ export default function Invitations(props: AdminShared) {
               <I.Search size={14} />
               <input value={find} placeholder={t(tab === "pending" ? "adminFindInvite" : "adminFindAccepted")} onChange={(event) => setFind(event.target.value)} />
             </label>
-            {tab === "pending" && shown.length > 1 && <button type="button" className="m-red" onClick={() => setClearing(true)}>{t("adminDropAll")}</button>}
+            {tab === "pending" && shown.length > 1 && (
+              <button type="button" className="m-red" disabled={dropping} aria-busy={dropping || undefined} onClick={() => setClearing(true)}>{t("adminDropAll")}</button>
+            )}
           </div>
           <div className="m-admin-table">
             <table>
@@ -110,7 +115,7 @@ export default function Invitations(props: AdminShared) {
                         <td>
                           <span className="m-app-buttons">
                             <button type="button" className="m-plain m-small" onClick={() => void extend(one)}>{t("adminExtend")}</button>
-                            <button type="button" className="m-plain m-small" onClick={() => void drop([one])}>{t("adminDropInvite")}</button>
+                            <button type="button" className="m-plain m-small" onClick={() => void drop(one)}>{t("adminDropInvite")}</button>
                           </span>
                         </td>
                       </>
@@ -121,12 +126,12 @@ export default function Invitations(props: AdminShared) {
                 ))}
               </tbody>
             </table>
-            <ReadEnd t={t} read={read} />
-            {read.known && shown.length === 0 && <p className="m-empty">{t("adminNoInvites")}</p>}
+            <ReadEnd t={t} read={read} words={t("invitationsFailed")} />
+            {read.known && !read.left && shown.length === 0 && <p className="m-empty">{t("adminNoInvites")}</p>}
           </div>
         </>
       )}
-      {clearing && <Confirm t={t} danger title={t("adminDropAll")} help={t("adminDropAllHelp")} yes={t("adminDropAll")} onClose={() => setClearing(false)} onYes={() => (setClearing(false), void drop(shown))} />}
+      {clearing && <Confirm t={t} danger title={t("adminDropAllAsk")} help={t("adminDropAllHelp")} yes={t("adminDropAll")} onClose={() => setClearing(false)} onYes={() => void dropAll()} />}
     </>
   );
 }

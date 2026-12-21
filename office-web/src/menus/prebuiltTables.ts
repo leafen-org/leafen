@@ -8,7 +8,9 @@
 // a total row. A person's, a place's and a file's chip, which a workbook has
 // no way to keep, is a column of words; the original's tables made for its
 // AI (=AI formulas) are left out with its assistant.
+import { together, type Call } from "../engineCalls";
 import { t, type MessageKey } from "../i18n";
+import { sheetFormats } from "./sheetLocale";
 
 type Engine = (command: string, params?: object) => Promise<unknown>;
 
@@ -104,9 +106,10 @@ export function say(word: string): string {
   return /^[a-z0-9]/u.test(word) ? t(`pb.${word}` as MessageKey) : word;
 }
 
-/** The number formats each kind of value is shown in, as the original's Korean ones read. */
-const formats: Partial<Record<Exclude<Kind, unknown[]>, string>> = {
-  date: "yyyy. m. d", dateTime: "yyyy. m. d h:mm", money: "₩#,##0", number: "#,##0", percent: "0%",
+/** The number formats each kind of value is shown in, as the original's read in the workbook's locale (sheetLocale.ts): money its currency's. */
+const formatsNow = (): Partial<Record<Exclude<Kind, unknown[]>, string>> => {
+  const { date, tableDateTime, currency } = sheetFormats();
+  return { date, dateTime: tableDateTime, money: currency, number: "#,##0", percent: "0%" };
 };
 const letters = (n: number) => {
   let word = "";
@@ -120,37 +123,41 @@ const at = (cell: string) => {
 
 /** Puts the table in from the cell chosen, as the original's Insert does: fourteen rows to fill, thirteen above a foot that sums. */
 export async function insertPrebuilt(run: Engine, table: Prebuilt, category: Category): Promise<void> {
-  // What only looks as the original's is done where the engine takes it, the table itself being put in all the same.
-  const soft = (command: string, params: object) => run(command, params).catch(() => undefined);
-  const { activeCell = "A1", tables = [] } = ((await run("document.inspect").catch(() => null)) ?? {}) as { activeCell?: string; tables?: { name?: string }[] };
+  type Inspected = { activeCell?: string; activeSheet?: number; sheets?: { name: string; tables?: { name: string }[] }[] };
+  const { activeCell = "A1", activeSheet = 0, sheets = [] } = ((await run("document.inspect").catch(() => null)) ?? {}) as Inspected;
+  const sheet = sheets[activeSheet]?.name;
   const start = at(activeCell);
   const rows = table.sums ? 13 : 14;
   const cell = (column: number, row: number) => `${letters(start.column + column)}${start.row + row}`;
   const values = [table.columns.map(([name]) => say(name)), ...Array.from({ length: rows }, (_, row) =>
     table.columns.map(([, kind]) => (Array.isArray(kind) && row < kind.length ? say(kind[row][0]) : "")))];
   const range = `${cell(0, 0)}:${cell(table.columns.length - 1, rows)}`;
-  await run("range.setValues", { range: cell(0, 0), values, parse: false });
-  const taken = new Set(tables.map(({ name }) => name));
+  const taken = new Set(sheets.flatMap(({ tables = [] }) => tables.map(({ name }) => name)));
   const named = say(table.name).replace(/[^\p{L}\p{N}]+/gu, "_");
   let name = named;
   for (let n = 2; taken.has(name); n += 1) name = `${named}_${n}`;
-  await run("insert.table", { range, header: true, style: "TableStyleLight1", name });
-  await soft("home.fillColor", { range: `${cell(0, 0)}:${cell(table.columns.length - 1, 0)}`, color: `#${category.heading}` });
-  await soft("home.fontColor", { range: `${cell(0, 0)}:${cell(table.columns.length - 1, 0)}`, color: "#FFFFFF" }); // check-colors: data
+  await together({ execute: run }, [["range.setValues", { sheet, range: cell(0, 0), values, parse: false }], ["insert.table", { sheet, range, header: true, style: "TableStyleLight1", name }],
+    ["selection.set", { range: cell(0, 0) }]]);
+  // What only looks as the original's is done where the engine takes it, the table itself being put in all the same, and in its sheet whatever sheet is shown by then.
+  const calls: Call[] = [];
+  const formats = formatsNow();
+  const soft = (command: string, params: object) => void calls.push([command, { sheet, ...params }]);
+  soft("home.fillColor", { range: `${cell(0, 0)}:${cell(table.columns.length - 1, 0)}`, color: `#${category.heading}` });
+  soft("home.fontColor", { range: `${cell(0, 0)}:${cell(table.columns.length - 1, 0)}`, color: "#FFFFFF" }); // check-colors: data
   for (const [column, [header, kind]] of table.columns.entries()) {
     const body = `${cell(column, 1)}:${cell(column, rows)}`;
     // Wide enough for its heading and the dropdown's mark beside it, as the original's columns are.
-    await soft("home.columnWidth", { cols: `${letters(start.column + column)}:${letters(start.column + column)}`, width: Math.max(120, say(header).length * 13 + 56) });
+    soft("home.columnWidth", { cols: `${letters(start.column + column)}:${letters(start.column + column)}`, width: Math.max(120, say(header).length * 13 + 56) });
     if (Array.isArray(kind)) {
-      await soft("data.validation", { range: body, type: "list", formula1: kind.map(([word]) => say(word)).join(","), dropdown: true });
-      for (const [word, fill] of kind) await soft("home.conditionalFormat", { range: body, rule: { type: "cellIs", operator: "equal", value: say(word), style: { fill: `#${fill}` } } });
-    } else if (formats[kind]) await soft("home.numberFormat", { range: body, code: formats[kind] });
+      soft("data.validation", { range: body, type: "list", formula1: kind.map(([word]) => say(word)).join(","), dropdown: true });
+      for (const [word, fill] of kind) soft("home.conditionalFormat", { range: body, rule: { type: "cellIs", operator: "equal", value: say(word), style: { fill: `#${fill}` } } });
+    } else if (formats[kind]) soft("home.numberFormat", { range: body, code: formats[kind] });
   }
   if (table.sums) {
-    await soft("table.totalRow", { table: name, on: true });
+    soft("table.totalRow", { table: name, on: true });
     // The original's foot sums those columns alone, with no word before them.
-    for (const [column] of table.columns) await soft("table.totalFunction", { table: name, column: say(column), function: table.sums.includes(column) ? "sum" : "none" });
-    if (!table.sums.includes(table.columns[0][0])) await soft("range.setValues", { range: cell(0, rows + 1), values: [[""]], parse: false });
+    for (const [column] of table.columns) soft("table.totalFunction", { table: name, column: say(column), function: table.sums.includes(column) ? "sum" : "none" });
+    if (!table.sums.includes(table.columns[0][0])) soft("range.setValues", { range: cell(0, rows + 1), values: [[""]], parse: false });
   }
-  await soft("selection.set", { range: cell(0, 0) });
+  await together({ execute: (command, params) => run(command, params).catch(() => undefined) }, calls);
 }

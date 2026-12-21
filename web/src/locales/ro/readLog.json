@@ -29,6 +29,7 @@
     "appOpen": "Deschis în aplicație",
     "appList": "Afișat într-o listă în aplicație",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Link de partajare",

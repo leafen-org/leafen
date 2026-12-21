@@ -88,8 +88,25 @@
 }
 .m-files {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin-top: 4px;
+}
+/* Pictures and videos in rows of one height; the rest two abreast. */
+.m-files-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.m-files-media:not(.m-files-alone) :is(.m-file-picture img, .m-video-clip video) {
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: 235px;
+  object-fit: cover;
+}
+.m-files-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, min(328px, 100%));
+  gap: 8px;
 }
 .m-files-head {
   display: flex;
@@ -129,7 +146,6 @@
   border-radius: 8px;
   background: var(--m-raised);
 }
-.m-file-picture:hover .m-file-tools,
 /* A file kept elsewhere: its card goes there, its picture under its name. */
 .m-file-away {
   flex-wrap: wrap;
@@ -150,7 +166,7 @@
   object-position: left top;
 }
 
-.m-file-card:hover .m-file-tools {
+:is(.m-file-card, .m-file-picture):is(:hover, :focus-within) .m-file-tools {
   display: flex;
 }
 .m-file-tools a {
@@ -173,71 +189,22 @@
   left: auto;
   min-width: 200px;
 }
+/* A file's ⋮ stands where the screen has room for it, under it or over it. */
+.m-menu.m-under.m-file-under {
+  width: auto;
+  min-width: 200px;
+}
 .m-menu .m-menu-danger {
-  color: var(--m-danger);
-}
-/* A picture opened large: over everything on dark, its head, the picture
-   and the bar below. */
-.m-viewer {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  background: var(--m-theme-deep);
-  color: var(--m-text-bright);
-}
-.m-viewer-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-}
-.m-viewer-who {
-  display: grid;
-  flex: 1;
-}
-.m-viewer-who small {
-  color: var(--m-text-dim);
-}
-.m-viewer-stage {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  place-items: center;
-  overflow: hidden;
-}
-.m-viewer-stage img {
-  max-width: 90%;
-  max-height: 100%;
-  transition: transform 0.15s;
-}
-.m-viewer-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  color: var(--m-danger-words);
 }
 .m-viewer-gap {
   flex: 1;
-}
-.m-viewer-button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
-  color: inherit;
-  font: 700 13px var(--m-font);
-  text-decoration: none;
 }
 /* A conversation's "파일 및 링크" tab. */
 .m-files-pane {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 20px;
+  padding: 20px 16px;
 }
 .m-files-find {
   margin: 0 0 12px;
@@ -248,25 +215,75 @@
   gap: 8px;
   margin-bottom: 12px;
 }
+/* Its order, as Slack's: a pill with its caret, a menu under it. */
 .m-files-order {
-  height: 30px;
-  border: 1px solid var(--m-line);
-  border-radius: 6px;
-  background: none;
-  color: var(--m-text);
+  position: relative;
+  flex: none;
 }
-.m-files-pane h3 {
-  margin: 16px 0 8px;
-  color: var(--m-text-bright);
-  font: 700 15px var(--m-font);
+.m-files-order > .m-activity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.m-files-pane > .m-files-find {
+  height: 36px;
+  margin-bottom: 21px;
+}
+.m-files-pane > .m-files-bar {
+  margin-bottom: 9px;
+}
+/* Their words on one line however narrow: the order gives way first. */
+.m-files-pane > .m-files-bar > button {
+  flex: none;
+  white-space: nowrap;
+}
+.m-files-pane > .m-files-bar > .m-files-order {
+  min-width: 0;
+}
+.m-files-media-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 24px 8px 9px;
+}
+.m-files-media-head > * {
+  margin: 0;
+  color: var(--m-icon);
+  font: 700 13px/19.5px var(--m-font);
+}
+.m-files-media-head > button {
+  color: var(--m-link);
+}
+/* Its files and links, one list in a box, a line between each two. The box
+   cuts nothing: a line's menu stands out of it. */
+section + .m-files-list {
+  margin-top: 16px;
+}
+.m-files-list {
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-files-list > .m-files-line {
+  padding: 8px 12px;
+  border-radius: 0;
+}
+.m-files-list > .m-files-line + .m-files-line {
+  border-top: 1px solid var(--m-line);
+}
+.m-files-list > .m-files-line:first-child {
+  border-start-start-radius: 11px;
+  border-start-end-radius: 11px;
+}
+.m-files-list > .m-files-line:last-child {
+  border-end-start-radius: 11px;
+  border-end-end-radius: 11px;
 }
 .m-files-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+  gap: 16px;
 }
 .m-files-tile {
-  aspect-ratio: 1;
+  height: 140px;
   overflow: hidden;
   border: 1px solid var(--m-line);
   border-radius: 8px;
@@ -318,10 +335,66 @@
   background: var(--m-hover);
   color: var(--m-text-bright);
 }
-/* The rail's Files: its list and "모든 파일". */
+/* The rail's Files: its list and "모든 파일". What outgrows the pane
+   scrolls under its head, as Slack's side lists do; a short list before
+   another (the workflows' places) keeps its height. */
 .m-files-nav {
   display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
   padding: 0 8px;
+}
+.m-dms-find + .m-files-nav {
+  flex: none;
+}
+/* The lines that set 삭제됨 apart, as Slack's. */
+.m-files-nav-line {
+  margin: 8px 6px;
+  border-block-start: 1px solid var(--m-line);
+}
+/* 삭제됨: what it says beside its name, then a box of lines, each its trash
+   mark, its name, when it went, and ↶ at its end. */
+.m-all-files .m-page-head:has(> .m-deleted-help) h1 {
+  flex: none;
+}
+.m-deleted-help {
+  margin-inline: 4px auto;
+  color: var(--m-text-dim);
+  font-size: 13px;
+}
+.m-activity-filter button:disabled {
+  color: var(--m-text-dim);
+  cursor: default;
+}
+.m-deleted-list {
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.m-deleted-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.m-deleted-line + .m-deleted-line {
+  border-block-start: 1px solid var(--m-line);
+}
+.m-deleted-line > .m-attached-words {
+  flex: 1;
+  min-width: 0;
+}
+.m-deleted-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--m-hover);
+  color: var(--m-text);
 }
 .m-files-nav button {
   display: flex;
@@ -331,6 +404,16 @@
   padding: 0 10px;
   border-radius: 6px;
   color: var(--m-sidebar-text);
+}
+/* A recent workflow's name on one line, cut short where it is long. */
+.m-files-nav > button {
+  min-width: 0;
+}
+.m-files-nav-name {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .m-files-nav h2 {
   display: flex;

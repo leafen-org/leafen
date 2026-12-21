@@ -167,7 +167,12 @@ same email doesn't let them in by it. The email's owner, opening the link the
 server mailed them, still joins with their name, signs up or takes it logged
 in, even after someone else made an account with that email from a copied
 link: the email moves to the owner, with what was shared by it, and the other
-account keeps itself and its workspaces without it. Someone invited by one email to several
+account keeps itself and its workspaces without it. Where an account here uses
+the email without having verified it, a link passed on from **Copy link** says
+so and asks to log in to that account; for someone whose account it isn't,
+**Not my account — join as new** lets them in with their name, into what that
+invitation is to, with an account that has no email yet. The other account
+keeps the email and isn't told. Someone invited by one email to several
 workspaces on the server joins them all through the first mailed link; with
 copied links, each workspace's own link, opened logged in to that account,
 lets it in there. Any of those links opened again, logged in to that account,
@@ -175,6 +180,18 @@ opens its workspace.
 
 **Groups** (Settings › **People** › **Groups** › **Create group**) gather
 members, so that a page or a teamspace can be given to the group at once.
+
+**Company groups** are there too, by themselves: the groups the company's
+directory sends over SCIM, its people's logins fill, or a server administrator
+makes under an SSO connection, show in each workspace that has someone of theirs, marked
+**Company group** under **Group type**. Share a page, fill a teamspace or set
+who sees a database property with one as with a group made here. Nobody turns
+them on, and nobody changes them here: their name and people are the
+company's. A workspace sees only the company groups its own people are in, and
+of those groups only its own people, with how many they are; someone in the
+group who isn't in the workspace gets nothing by it. Whoever leaves the
+company group or the workspace loses what was shared with the group at once, as
+does someone whose time in a group filled by logins runs out.
 
 ## Requests
 

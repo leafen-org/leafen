@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { ShownMessage } from "./Message";
+import { newestThere, rowKey } from "./outgoing";
 import { useSeen } from "./seen";
 
 // How near the end counts as at it.
@@ -21,12 +22,13 @@ export function useListPlace(o: {
   onOlder?: () => Promise<void>;
   onNewer?: () => Promise<void>;
   onSeen?: (ts: string) => void;
+  apart?: boolean;
 }) {
   const { messages, key, behind, jump } = o;
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   // The list's edges and size as last drawn.
-  const drawn = useRef({ key: "", first: "", last: "", height: 0, top: 0, behind: false });
+  const drawn = useRef({ key: "", first: "", last: "", lastAt: "", height: 0, top: 0, behind: false });
   const jumped = useRef("");
   // Whether the reader is at the newest message: they stay at it as a
   // picture or a link's preview loads, the box below grows or the window
@@ -34,8 +36,8 @@ export function useListPlace(o: {
   const atEnd = useRef(true);
   // What came below while they read further up: how many, and the first.
   const [below, setBelow] = useState({ count: 0, first: "" });
-  const newest = messages[messages.length - 1]?.ts;
-  const look = useSeen(newest, () => atEnd.current && !drawn.current.behind, o.onSeen, true);
+  const newest = newestThere(messages)?.ts;
+  const look = useSeen(newest, () => atEnd.current && !drawn.current.behind, o.onSeen, !o.apart);
   const toEnd = () => {
     if (atEnd.current && !drawn.current.behind) end.current?.scrollIntoView({ block: "end" });
   };
@@ -70,7 +72,8 @@ export function useListPlace(o: {
     const list = box.current;
     if (!list) return;
     const first = messages[0]?.ts ?? "";
-    const last = newest ?? "";
+    const lowest = messages.at(-1);
+    const last = lowest ? rowKey(lowest) : "";
     const before = drawn.current;
     const goTo = jump ? `${key}|${jump.ts}|${jump.n}` : "";
     const target = jump && jumped.current !== goTo ? list.querySelector<HTMLElement>(`[data-ts="${jump.ts}"]`) : null;
@@ -95,13 +98,15 @@ export function useListPlace(o: {
       atEnd.current = true;
       end.current?.scrollIntoView({ block: "end" });
     } else if (last !== before.last) {
-      const came = messages.filter((message) => Number(message.ts) > Number(before.last));
+      // What was last may be gone (deleted, or a send refused): then what is newer than it was.
+      const was = messages.findIndex((message) => rowKey(message) === before.last);
+      const came = was >= 0 ? messages.slice(was + 1) : messages.filter((message) => Number(message.ts) > Number(before.lastAt));
       if (atEnd.current || came.some((message) => message.user === o.me)) {
         atEnd.current = true;
         end.current?.scrollIntoView({ block: "end" });
       } else if (came.length > 0) setBelow((now) => ({ count: now.count + came.length, first: now.first || came[0]!.ts }));
     } else toEnd();
-    drawn.current = { key, first, last, height: list.scrollHeight, top: list.scrollTop, behind };
+    drawn.current = { key, first, last, lastAt: lowest?.ts ?? "", height: list.scrollHeight, top: list.scrollTop, behind };
     older();
     newer();
   }, [messages, key, o.start, jump]);

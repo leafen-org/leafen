@@ -46,6 +46,21 @@ export function noteItemsReplaced<T>(list: readonly T[], from: readonly T[], at:
 }
 
 /**
+ * Keeps `list`, made elsewhere, as `from` with the items between those the
+ * two start with and end with alike taken out, and the list's own put in.
+ */
+export function noteItemsSpliced<T>(list: readonly T[], from: readonly T[]) {
+  const most = Math.min(list.length, from.length);
+  let start = 0, end = 0;
+  while (start < most && list[start] === from[start]) start += 1;
+  while (end < most - start && list[list.length - 1 - end] === from[from.length - 1 - end]) end += 1;
+  const gone = from.length - start - end, put = list.length - start - end;
+  if (!gone && !put || gone + put > MOST_REPLACED) return;
+  const places = (count: number) => Array.from({ length: count }, (_, index) => start + index);
+  splices.set(list, { from, removed: places(gone), added: places(put) });
+}
+
+/**
  * Each item's place in `list` by its ID, `idOf` naming it (one list is
  * always named alike); a list made by replacing items with others of the
  * same IDs keeps the places of the one it was made from, and one spliced

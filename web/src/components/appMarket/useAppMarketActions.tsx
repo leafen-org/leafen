@@ -19,10 +19,10 @@ type Installing = { app?: MarketApp; file?: File; github?: string };
  * platform through the platform's review (usePlatformAppInstall), a page
  * plugin through its package's review (AppInstallFlow) — or either kind from
  * its package's file or a GitHub release (`github`, its address asked in
- * AppMarketGitHub); "열기" opens an app they may use, which leaves the
- * market (`open`).
+ * AppMarketGitHub); "열기" opens an app they may use (`open`,
+ * given the app's key in the list).
  */
-export function useAppMarketActions(session: Session, open: (path: string) => void, chooseFileAgain: () => void) {
+export function useAppMarketActions(session: Session, open: (path: string, key: string) => void, chooseFileAgain: () => void) {
   const { t } = useTranslation(["serverConsole", "common"]);
   const toast = useOptionalProductToast();
   const [installing, setInstalling] = useState<Installing | null>(null);
@@ -32,7 +32,7 @@ export function useAppMarketActions(session: Session, open: (path: string) => vo
   });
 
   function press(app: MarketApp, action: MarketAction) {
-    if (action === "open" && app.openPath) open(app.openPath);
+    if (action === "open" && app.openPath) open(app.openPath, app.key);
     else if ((action === "install" || action === "update" || action === "downgrade") && app.entry) {
       if (app.entry.kind === "service-app") platform.fromCatalog(app.entry);
       else setInstalling({ app });

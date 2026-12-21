@@ -6,9 +6,10 @@ import { Fragment } from "react";
 import { api, FOLDER, type Activity, type ActivityItem, type ActivityPermission } from "../api";
 import { formatDay, formatTime, initials, shownKind } from "../format";
 import { language, t, type MessageKey } from "../i18n";
-import { Icon, KindIcon } from "../icons";
+import { Icon, KindIcon, type IconName } from "../icons";
 import { useOrganization } from "../share/GeneralAccess";
 import { roleName } from "../share/roles";
+import { guideUrl } from "../shell/guide";
 import { useDrive } from "../state";
 import { ListEnd, usePages } from "./pages";
 
@@ -16,13 +17,19 @@ type Person = { name: string; role: string; gone: boolean };
 
 /** A shared drive's setting as a change of it left it. */
 type SettingChange = { feature: string; newRestriction: string; leafenWho?: string };
-function settingSaid({ feature, newRestriction, leafenWho }: SettingChange, organization: string): string {
+type Note = { icon: IconName; said: string };
+/** What a setting became, as the original's history says it under the change: whether content managers share folders it doesn't say. */
+function settingSaid({ feature, newRestriction, leafenWho }: SettingChange): Note | null {
   const off = newRestriction === "FULLY_RESTRICTED";
-  if (feature === "SHARING_OUTSIDE_DOMAIN") return t(off ? "drives.outsideOff" : "drives.outsideOn", { organization });
-  if (feature === "DIRECT_SHARING") return t(off ? "drives.nonMembersOff" : "drives.nonMembersOn");
-  if (feature === "FILE_ORGANIZER_CAN_SHARE_FOLDERS") return t(off ? "drives.shareFoldersOff" : "drives.shareFoldersOn");
-  return t(leafenWho === "managers" ? "drives.copyWritersOff" : leafenWho === "writers" ? "drives.copyWritersOn" : "drives.copyReadersOn");
+  if (feature === "SHARING_OUTSIDE_DOMAIN") return { icon: off ? "noEntry" : "building", said: t(off ? "activity.drive.outsideOff" : "activity.drive.outsideOn") };
+  if (feature === "DIRECT_SHARING") return { icon: off ? "noEntry" : "share", said: t(off ? "activity.drive.nonMembersOff" : "activity.drive.nonMembersOn") };
+  if (feature !== "ITEM_DUPLICATION") return null;
+  if (leafenWho === "managers") return { icon: "noEntry", said: t("activity.drive.copyManagers") };
+  return { icon: "checkCircle", said: t(leafenWho === "writers" ? "activity.drive.copyWriters" : "activity.drive.copyEveryone") };
 }
+
+/** A shared drive's top folder, which its history tells of as the drive. */
+const driveRoot = (item?: ActivityItem) => item?.driveFolder?.type === "SHARED_DRIVE_ROOT";
 
 /** One line of the history: what one person did to some items. */
 type Told = {
@@ -30,9 +37,15 @@ type Told = {
   /** How an approval ended by it. */
   ended?: "approved" | "declined";
   /** What settings became, a line each. */
-  notes?: string[];
-  /** A folder's sharing changed, told on the item in it: by the drive, as the original's. */
-  inherited?: boolean;
+  notes?: Note[];
+  /** A drive's name before it was renamed, struck through under it. */
+  was?: string;
+  /** How many its words count, where they count people rather than items. */
+  count?: number;
+  /** Told by the drive, as the original's, not by a person: a folder's sharing changed, told on the item in it; where an item went as it was given to another. */
+  byDrive?: boolean;
+  /** Where the guide says why the drive did it. */
+  guide?: string;
 };
 
 /** How long after something was made sharing it is still told with that. */
@@ -53,7 +66,7 @@ function told(activity: Activity, organization: string): Told {
   const [kind, raw] = Object.entries(activity.primaryActionDetail)[0] ?? ["edit", {}];
   const detail = raw as Record<string, unknown> & {
     type?: string; upload?: unknown; locked?: boolean; event?: string; completed?: boolean; oldTitle?: string; newTitle?: string;
-    addedParents?: { driveItem: ActivityItem }[]; addedPermissions?: ActivityPermission[]; removedPermissions?: ActivityPermission[];
+    addedParents?: { driveItem: ActivityItem }[]; removedParents?: { driveItem: ActivityItem }[]; addedPermissions?: ActivityPermission[]; removedPermissions?: ActivityPermission[];
     changes?: { types: string[] }[]; leafenInherited?: ActivityItem;
   };
   const actor = activity.actors[0]?.user?.knownUser;
@@ -62,15 +75,30 @@ function told(activity: Activity, organization: string): Told {
     key: "activity.edit", who: actor?.personName ?? "", mine: actor?.isCurrentUser === true, name: actor?.displayName ?? "",
     first: activity.timestamp, last: activity.timestamp, folder: undefined, items: item ? [item] : [], people: [], extra: "",
   };
+  // What was done to a shared drive itself is told of the drive, as the original's history tells it.
+  if (driveRoot(item)) {
+    if (kind === "create") return { ...line, key: "activity.driveCreated" };
+    if (kind === "rename") return { ...line, key: "activity.driveRenamed", was: detail.oldTitle };
+    if (kind === "permissionChange" && !detail.leafenInherited) {
+      const added = (detail.addedPermissions ?? []).map((given) => person(given, false, organization));
+      const removed = (detail.removedPermissions ?? []).map((taken) => person(taken, true, organization));
+      if (added.length && !removed.length) return { ...line, key: "activity.driveMembersAdded", people: added, count: added.length };
+      if (removed.length && !added.length) return { ...line, key: "activity.driveMembersRemoved", people: removed, count: removed.length };
+      return { ...line, key: "activity.driveMemberChanged", people: added };
+    }
+  }
   switch (kind) {
     case "create":
-      return { ...line, key: detail.upload ? "activity.upload" : "activity.create", folder: item?.leafenParent };
+      // Made in a folder the person sees, it is told as made there, as the original's.
+      return { ...line, key: detail.upload ? "activity.upload" : item?.leafenParent ? "activity.createIn" : "activity.create", folder: item?.leafenParent };
     case "rename":
       return { ...line, key: "activity.rename", extra: t("activity.renamed", { from: detail.oldTitle ?? "", to: detail.newTitle ?? "" }) };
     case "move": {
-      // A folder the person can't open isn't named: it went somewhere else, is all.
-      const folder = detail.addedParents?.[0]?.driveItem;
-      return { ...line, key: folder ? "activity.move" : "activity.moved", folder };
+      // A folder the person can't open isn't named: who sees only where it was is told it was taken out of there.
+      const to = detail.addedParents?.[0]?.driveItem;
+      const from = detail.removedParents?.[0]?.driveItem;
+      if (activity.actors[0]?.system) return { ...line, byDrive: true, guide: "sharing", key: to || !from ? "activity.autoAdded" : "activity.autoRemoved", folder: to ?? from };
+      return { ...line, key: to ? "activity.move" : from ? "activity.takenOut" : "activity.moved", folder: to ?? from };
     }
     case "delete":
       return { ...line, key: detail.type === "TRASH" ? "activity.trash" : "activity.deleteForever" };
@@ -85,7 +113,7 @@ function told(activity: Activity, organization: string): Told {
     case "leafenLock":
       return { ...line, key: detail.locked ? "activity.lock" : "activity.unlock" };
     case "settingsChange":
-      return { ...line, key: "activity.settings", notes: ((detail.restrictionChanges ?? []) as SettingChange[]).map((change) => settingSaid(change, organization)) };
+      return { ...line, key: "activity.settings", notes: ((detail.restrictionChanges ?? []) as SettingChange[]).flatMap((change) => settingSaid(change) ?? []) };
     case "leafenApproval":
       return { ...line, key: `activity.approval.${detail.event}` as MessageKey, ended: detail.event === "DECLINE" ? "declined" : detail.completed ? "approved" : undefined };
     case "leafenSignature":
@@ -95,7 +123,7 @@ function told(activity: Activity, organization: string): Told {
       const added = detail.addedPermissions?.length ?? 0;
       const removed = detail.removedPermissions?.length ?? 0;
       if (detail.leafenInherited) {
-        return { ...line, inherited: true, people, key: added && !removed ? "activity.inheritedShare" : removed && !added ? "activity.inheritedUnshare" : "activity.inheritedPermission" };
+        return { ...line, byDrive: true, people, key: added && !removed ? "activity.inheritedShare" : removed && !added ? "activity.inheritedUnshare" : "activity.inheritedPermission" };
       }
       return { ...line, key: added && !removed ? "activity.share" : removed && !added ? "activity.unshare" : "activity.permission", people };
     }
@@ -112,14 +140,15 @@ function lines(activities: Activity[], organization: string): Told[] {
     const next = told(activity, organization);
     const before = all[all.length - 1];
     // What was shared as it was made is one thing done.
-    if (before?.key === "activity.share" && next.key === "activity.create" && before.who === next.who && before.items.length === 1 &&
+    if (before?.key === "activity.share" && (next.key === "activity.create" || next.key === "activity.createIn") && before.who === next.who && before.items.length === 1 &&
       before.items[0].name === next.items[0]?.name && new Date(before.last).getTime() - new Date(next.first).getTime() < MADE_SHARED_MS) {
       Object.assign(before, { key: "activity.createShared", folder: next.folder, last: next.last });
       continue;
     }
     const alike =
       before && before.key === next.key && before.who === next.who && before.ended === next.ended && before.folder?.name === next.folder?.name && peopleOf(before) === peopleOf(next) &&
-      !next.extra && !before.extra && !next.notes && !before.notes && new Date(before.last).getTime() - new Date(next.first).getTime() < TOGETHER_MS;
+      !next.extra && !before.extra && !next.notes && !before.notes && !next.was && !before.was && !next.count && !before.count &&
+      new Date(before.last).getTime() - new Date(next.first).getTime() < TOGETHER_MS;
     if (!before || !alike) {
       all.push(next);
       continue;
@@ -146,9 +175,14 @@ export function ActivityTab({ id, folder, version, only }: { id: string; folder:
   const all = lines(items, organization);
   const chip = (item: ActivityItem) => {
     const root = item.name === `items/${about.rootFolderId}`;
+    const drive = driveRoot(item);
     return (
       <span className="activity-item" title={item.title}>
-        {root ? <Icon name="drive" size={16} /> : <KindIcon kind={item.mimeType === FOLDER ? "folder" : shownKind({ id: "", name: item.title, mimeType: item.mimeType })} size={16} />}
+        {root || drive ? (
+          <Icon name={drive ? "sharedDrive" : "drive"} size={16} />
+        ) : (
+          <KindIcon kind={item.mimeType === FOLDER ? "folder" : shownKind({ id: "", name: item.title, mimeType: item.mimeType })} size={16} />
+        )}
         <span className="file-name">{root ? t("nav.myDrive") : item.title}</span>
       </span>
     );
@@ -162,13 +196,13 @@ export function ActivityTab({ id, folder, version, only }: { id: string; folder:
           <Fragment key={`${line.first}${index}`}>
             {(index === 0 || formatDay(all[index - 1].first) !== day) && <h3 className="activity-day">{day}</h3>}
             <div className="activity-row">
-              {line.inherited ? (
+              {line.byDrive ? (
                 <span className="avatar activity-drive" aria-hidden><img src="/service-icons/drive-48.png" alt="" /></span>
               ) : (
                 <span className="avatar">{initials(line.name || "?")}</span>
               )}
               <div className="activity-said">
-                <span>{t(line.key, { who: line.mine ? t("activity.you") : t("activity.someone", { name: line.name }), count: line.items.length })}</span>
+                <span>{t(line.key === "activity.createIn" && line.items.length === 1 ? "activity.createInOne" : line.key, { who: line.mine ? t("activity.you") : t("activity.someone", { name: line.name }), count: line.count ?? line.items.length })}</span>
                 <span className="activity-when">{`${formatTime(line.first)} ${new Date(line.first).toLocaleDateString(language(), { month: "short", day: "numeric" })}`}</span>
                 {line.ended && <span className={`activity-ended ${line.ended}`}>{t(line.ended === "approved" ? "activity.approval.completed" : "activity.approval.declined")}</span>}
                 {place && chip(place)}
@@ -176,10 +210,12 @@ export function ActivityTab({ id, folder, version, only }: { id: string; folder:
                   <span key={item.name} className={place ? "activity-inside" : undefined}>{chip(item)}</span>
                 ))}
                 {line.items.length > ITEMS_SHOWN && <span className="muted">{t("activity.more", { count: line.items.length - ITEMS_SHOWN })}</span>}
+                {line.guide && <a className="activity-guide" href={guideUrl(line.guide)} target="_blank" rel="noreferrer">{t("activity.guide")}</a>}
+                {line.was && <span className="activity-was">{line.was}</span>}
                 {line.extra && <span className="muted">{line.extra}</span>}
                 {line.notes?.map((note) => (
-                  <span key={note} className="activity-note">
-                    <Icon name="settings" size={18} /> <span>{note}</span>
+                  <span key={note.said} className="activity-note">
+                    <Icon name={note.icon} size={18} /> <span>{note.said}</span>
                   </span>
                 ))}
                 {line.people.map((one) => (

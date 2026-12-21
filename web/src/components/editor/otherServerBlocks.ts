@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { otherServerPageUrl, otherServerSpans, withoutThreadMarks } from "@/lib/clipboardServer";
 import { activePastedBlockLabels, activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
 import type { BlockContent, TextSpan } from "@/lib/types";
@@ -88,7 +89,7 @@ export function otherServerLine(type: string, content: Record<string, unknown>, 
   }
   // A file uploaded there is fetched from there, by those who can open its page.
   if (FILE_TYPES.has(type) && text(content.fileId) && content.source !== "external" && !text(content.url)) {
-    return { title: text(content.name) || text(content.fileName) || activePastedBlockLabels().file, href: atBlock };
+    return { title: shownFileName(text(content.name) || text(content.fileName)) || activePastedBlockLabels().file, href: atBlock };
   }
   return null;
 }

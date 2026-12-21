@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Arquivo",
+      "newTab": "Nova guia",
+      "reopenTab": "Reabrir guia fechada",
+      "closeTab": "Fechar guia",
       "closeWindow": "Fechar janela",
       "switchService": "Mudar de serviço",
       "openOnWeb": "Abrir na Web",
@@ -53,6 +56,8 @@
       "title": "Janela",
       "minimize": "Minimizar",
       "zoom": "Zoom",
+      "nextTab": "Próxima guia",
+      "previousTab": "Guia anterior",
       "bringAllToFront": "Trazer tudo para frente"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Solução de problemas",
       "showLogsInFinder": "Mostrar registros no Finder",
       "showLogsInExplorer": "Mostrar registros no Explorer",
+      "showLogsInFiles": "Exibir logs no gerenciador de arquivos",
       "openConsole": "Abrir console",
       "documentation": "Abrir ajuda e documentação",
       "whatsNewMac": "Abrir as novidades do Leafen para macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "O Leafen aberto a partir da imagem de disco ou do local em que foi baixado não consegue se atualizar sozinho. Mova-o para a pasta Aplicativos e abra-o novamente.",
     "insideZip": "O Leafen aberto de dentro do zip não consegue se atualizar. Extraia o zip e abra o Leafen da pasta extraída.",
     "folderLocked": "Este usuário não pode alterar a pasta em que o Leafen está, então o app não consegue se atualizar sozinho. Baixe a nova versão e substitua com ela o Leafen em Aplicativos.",
-    "folderLockedWindows": "Este usuário não pode alterar a pasta em que o Leafen está, então o aplicativo não consegue se atualizar. Baixe o novo zip e coloque a pasta dele no lugar da pasta do Leafen."
+    "folderLockedWindows": "Este usuário não pode alterar a pasta em que o Leafen está, então o aplicativo não consegue se atualizar. Baixe o novo zip e coloque a pasta dele no lugar da pasta do Leafen.",
+    "byHand": "Há uma versão mais recente do Leafen. Baixe na página de download e instale.",
+    "openDownload": "Abrir página de download"
   },
   "tray": {
     "serving": "Servindo espaço de trabalho",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Tem certeza de que deseja sair desta página?",
     "leave": "Sair da página",
-    "stay": "Ficar na página"
+    "stay": "Ficar na página",
+    "useCamera": "Permitir que {{site}} use sua câmera?",
+    "useMicrophone": "Permitir que {{site}} use seu microfone?",
+    "useCameraAndMicrophone": "Permitir que {{site}} use sua câmera e seu microfone?",
+    "shareScreen": "Permitir que {{site}} compartilhe sua tela?",
+    "allow": "Permitir",
+    "dontAllow": "Não permitir"
   },
   "fatal": {
     "windowFailed": "Não foi possível abrir a janela do Leafen: {{error}}",
-    "webviewMissing": "O Leafen precisa do Microsoft Edge WebView2 Runtime para abrir a janela. Escolha OK para abrir a página que o oferece, instale-o e abra o Leafen novamente."
+    "webviewMissing": "O Leafen precisa do Microsoft Edge WebView2 Runtime para abrir a janela. Escolha OK para abrir a página que o oferece, instale-o e abra o Leafen novamente.",
+    "sandboxTitle": "O Leafen não consegue abrir a janela aqui",
+    "sandboxWhy": "A janela do Leafen mostra páginas da web, como sites que você incorpora e aplicativos que outras pessoas criaram. Ela mantém tudo em um sandbox, longe dos seus arquivos. Este computador não permite que o Leafen crie esse sandbox, por isso o Leafen não abriu.",
+    "sandboxDeb": "Em vez disso, instale o .deb da página de download. Ele configura o sandbox. Seus dados do Leafen permanecem como estão.",
+    "sandboxGuide": "O guia de instalação diz o que fazer neste sistema.",
+    "sandboxMissing": "A janela do Leafen mostra páginas da web, como sites que você incorpora e aplicativos que outras pessoas criaram. Ela mantém tudo em um sandbox, longe dos seus arquivos. O sandbox precisa de {{programs}}, que este computador não tem, por isso o Leafen não abriu.",
+    "sandboxInstall": "Instale {{programs}} com o gerenciador de pacotes deste sistema e abra o Leafen novamente.",
+    "openInstallGuide": "Abrir guia de instalação"
   },
   "systemAsk": {
     "location": "O Leafen usa sua localização apenas quando você escolhe Localização atual para um lugar.",

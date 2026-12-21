@@ -9,7 +9,7 @@ const table = Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   return c >>> 0;
 });
-const crc32 = (bytes: Uint8Array) => {
+export const crc32 = (bytes: Uint8Array): number => {
   let c = 0xffffffff;
   for (const byte of bytes) c = table[(c ^ byte) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
@@ -47,8 +47,11 @@ export function zipOf(files: [name: string, bytes: Uint8Array][]): Uint8Array<Ar
 const endings: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/svg+xml": "svg", "image/webp": "webp", "image/bmp": "bmp" };
 type Picture = { name: string; mime: string; bytes: Uint8Array };
 
-/** The page read, its pictures written into it taken out as files under `folder`, each `src` then naming its file. */
-function pageOf(html: Uint8Array, folder: string): { page: Document; pictures: Picture[] } {
+/**
+ * The page read, its pictures written into it taken out as files under `folder`, each `src` then naming its file:
+ * `called` and their number after it, from `from`.
+ */
+export function pageOf(html: Uint8Array, folder: string, called = "image", from = 1): { page: Document; pictures: Picture[] } {
   const page = new DOMParser().parseFromString(new TextDecoder().decode(html), "text/html");
   const pictures: Picture[] = [];
   for (const image of page.querySelectorAll("img[src^='data:']")) {
@@ -56,21 +59,28 @@ function pageOf(html: Uint8Array, folder: string): { page: Document; pictures: P
     if (!found) continue;
     const [, mime, coded, data] = found;
     const bytes = coded ? Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(data));
-    const name = `${folder}/image${pictures.length + 1}.${endings[mime] ?? "bin"}`;
+    const name = `${folder}/${called}${pictures.length + from}.${endings[mime] ?? "bin"}`;
     pictures.push({ name, mime, bytes });
     image.setAttribute("src", name);
   }
   return { page, pictures };
 }
 
-const encoded = (text: string) => new TextEncoder().encode(text);
+export const encoded = (text: string) => new TextEncoder().encode(text);
 const escaped = (text: string) => text.replace(/[&<>"]/gu, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[mark] ?? mark);
+
+/**
+ * The name a zipped web page's page goes by inside it, as the original names it after the file: a bracket becomes an
+ * underscore, and any other mark but a dot or an underscore, a space or a letter outside a–z goes ("plan (2)-x.docx"
+ * holds "plan_2_x.docx.html").
+ */
+export const pageNameOf = (name: string): string => name.replace(/[()]/gu, "_").replace(/[^A-Za-z0-9._]/gu, "");
 
 /** The original's Web page (.html, zipped): the page and its pictures in a folder beside it. */
 export function zippedPage(html: Uint8Array, stem: string): Uint8Array<ArrayBuffer> {
   const { page, pictures } = pageOf(html, "images");
   const text = `<!DOCTYPE html>\n${page.documentElement.outerHTML}`;
-  return zipOf([[`${stem}.html`, encoded(text)], ...pictures.map(({ name, bytes }): [string, Uint8Array] => [name, bytes])]);
+  return zipOf([[`${pageNameOf(stem)}.html`, encoded(text)], ...pictures.map(({ name, bytes }): [string, Uint8Array] => [name, bytes])]);
 }
 
 /** The original's EPUB publication: the page as XHTML, its pictures, and the contents of its headings. */

@@ -3,7 +3,6 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"net/http"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -25,10 +24,7 @@ func changeNotionDatabaseRowPageTrash(
 	if err := setNotionDatabaseRowPageTrash(event, ygo, admission, trash); err != nil {
 		return notionDatabaseRowPageTrashError(event, err)
 	}
-	if err := recordConnectionStoredMark(event.App, admission.Identity, connectionAuthoredRow, admission.Authority.RowID, false, notionBlockEditMark(admission.Authority.UpdatedAt)); err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	return answerNotionDatabaseRowPage(event, admission)
+	return answerNotionEditedRowPage(event, admission, notionWrittenPageFacts{InTrash: trash})
 }
 
 // setNotionDatabaseRowPageTrash moves a row page to the trash or back as it
@@ -70,16 +66,4 @@ func notionDatabaseRowPageTrashError(event *core.RequestEvent, err error) error 
 		return notionPageNotFound(event)
 	}
 	return notionDatabaseRowPageMutationError(event, err)
-}
-
-// answerNotionDatabaseRowPage answers with a row's page as it now is.
-func answerNotionDatabaseRowPage(event *core.RequestEvent, admission notionDatabaseRowPageAuthorization) error {
-	response, err := loadNotionDatabaseRowPageResponse(
-		event, admission.Identity, admission.Authority.RowID, permissionWorkspaceRead,
-	)
-	if err != nil {
-		return notionDatabaseRowPageReadError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
 }

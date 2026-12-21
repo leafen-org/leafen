@@ -44,14 +44,14 @@ type notionDatabaseRowPageCreation struct {
 }
 
 // createNotionDatabaseRowPage makes a row page at the end of its data source
-// as one content graph change, with the options its values add.
+// as one content graph change, with the options its values add, and says
+// whether it was made (createNotionDatabaseRowPages).
 func createNotionDatabaseRowPage(
 	ctx context.Context,
 	ygo *pocketBaseYgoPersistence,
 	creation notionDatabaseRowPageCreation,
-) error {
-	_, err := createNotionDatabaseRowPages(ctx, ygo, creation.MutationID, []notionDatabaseRowPageCreation{creation})
-	return err
+) (bool, error) {
+	return createNotionDatabaseRowPages(ctx, ygo, creation.MutationID, []notionDatabaseRowPageCreation{creation})
 }
 
 // notionDatabaseRowPageMaking is a row's template as one change makes it:

@@ -3,25 +3,12 @@
 // Insert › Function's categories, Format › Wrapping and Rotation › Custom
 // angle, Data's range lines and cleanup, Tools › Suggestion controls, and
 // File › Settings.
+import { together } from "../engineCalls";
 import { t, type MessageKey } from "../i18n";
-import { letters, place } from "./smartChips";
-import { named, quietly, runs, under, type Do, type Doing, type Here, type Line } from "./types";
+import { cellsOf, named as a1, putInOrder, putTrimmed, rangeOf, spaced, TooLarge } from "./sheetCells";
+import { letters } from "./smartChips";
+import { named, runs, under, type Do, type Doing, type Here, type Line } from "./types";
 
-type Range = { from: [number, number]; to: [number, number] };
-/** The range chosen, by its columns and rows, as a sheet's selection names it ("B2:D4"); its first part where it has several. */
-export function rangeOf(selection: unknown): Range {
-  const [first = "A1"] = String(selection ?? "A1").split(",");
-  const [one, other = one] = first.trim().split(":");
-  const whole = (name: string, end: boolean): [number, number] => {
-    if (/^\$?\d+$/u.test(name)) return [end ? 16384 : 1, Number(name.replace("$", ""))];
-    if (/^\$?[A-Z]+$/iu.test(name)) return place(`${name}${end ? 1048576 : 1}`);
-    return place(name);
-  };
-  const [c1, r1] = whole(one, false);
-  const [c2, r2] = whole(other, true);
-  return { from: [Math.min(c1, c2), Math.min(r1, r2)], to: [Math.max(c1, c2), Math.max(r1, r2)] };
-}
-const a1 = ({ from, to }: Range) => `${letters(from[0])}${from[1]}:${letters(to[0])}${to[1]}`;
 const chosen = (here: Here) => rangeOf(here.view.selection);
 /** Whole rows are chosen, or whole columns. */
 const wholeRows = (here: Here) => { const { from, to } = chosen(here); return from[0] === 1 && to[0] >= 16384; };
@@ -37,18 +24,18 @@ const moveRows = (down: boolean): Do => async (doing) => {
   // A row made empty on the other side, the passed one's cells moved into it, the passed one taken out.
   const empty = down ? top : bottom + 1;
   const passed = down ? bottom + 2 : top - 1;
-  await doing.run("home.insertRows", { rows: `${empty}:${empty}` });
-  await doing.run("range.move", { range: `${passed}:${passed}`, to: `A${empty}`, overwrite: true });
-  await doing.run("home.deleteRows", { rows: `${passed}:${passed}` });
   const shift = down ? 1 : -1;
-  await doing.run("selection.set", { range: `${top + shift}:${bottom + shift}` });
+  await together({ execute: doing.run }, [
+    ["home.insertRows", { rows: `${empty}:${empty}` }], ["range.move", { range: `${passed}:${passed}`, to: `A${empty}`, overwrite: true }],
+    ["home.deleteRows", { rows: `${passed}:${passed}` }], ["selection.set", { range: `${top + shift}:${bottom + shift}` }],
+  ]);
 };
 const moveColumns = (right: boolean): Do => async (doing) => {
   const { from, to } = await selectionOf(doing);
   if (!right && from[0] < 2) return;
-  await doing.run("sheet.moveColumns", { cols: `${letters(from[0])}:${letters(to[0])}`, before: right ? to[0] + 1 : from[0] - 2 });
   const shift = right ? 1 : -1;
-  await doing.run("selection.set", { range: `${letters(from[0] + shift)}:${letters(to[0] + shift)}` });
+  await together({ execute: doing.run }, [["sheet.moveColumns", { cols: `${letters(from[0])}:${letters(to[0])}`, before: right ? to[0] + 1 : from[0] - 2 }],
+    ["selection.set", { range: `${letters(from[0] + shift)}:${letters(to[0] + shift)}` }]]);
 };
 export const moveLines: Line = under("edit.move", [
   { label: "move.rowUp", do: moveRows(false), off: (here) => !wholeRows(here) },
@@ -108,35 +95,39 @@ export const sortRange: Line = under("data.sortRange", [
   { label: "data.sortRangeAdvanced", do: async (doing) => doing.run("data.sort", { range: a1(await selectionOf(doing)) }) },
 ], { off: oneCell });
 
-/** Data › Randomize range: the chosen rows in another order, what is in their cells with them. */
+/** The cells chosen, or null where they hold nothing; of more than can be read at once the person is told. */
+const cellsChosen = (doing: Doing, title: MessageKey) => cellsOf(doing.run, "chosen").catch((error: unknown) => {
+  if (!(error instanceof TooLarge)) throw error;
+  doing.ask({ title, says: "data.tooLarge", fields: [], press: "ask.ok", then: () => undefined });
+  return undefined;
+});
+/**
+ * Data › Randomize range: the chosen rows in another order, what is in their cells with them (sheetCells.ts); with cells
+ * merged down rows in it, none, said as the original says it.
+ */
 export const randomize: Line = {
   label: "data.randomize", off: oneCell,
   do: async (doing) => {
-    const range = a1(await selectionOf(doing));
-    const rows = (((await quietly(doing)("sheet.read", { range, formulas: true }).catch(() => null)) ?? {}) as { values?: unknown[][] }).values ?? [];
-    if (rows.length < 2) return;
-    for (let at = rows.length - 1; at > 0; at--) {
+    const cells = await cellsChosen(doing, "data.randomize");
+    if (!cells || cells.written.length < 2) return;
+    const order = cells.written.map((_, at) => at);
+    for (let at = order.length - 1; at > 0; at--) {
       const other = Math.floor(Math.random() * (at + 1));
-      [rows[at], rows[other]] = [rows[other], rows[at]];
+      [order[at], order[other]] = [order[other], order[at]];
     }
-    await doing.run("range.setValues", { range, values: rows, parse: false });
+    const merged = await putInOrder(doing.run, cells, order);
+    if (merged) doing.ask({ title: "data.problem", fields: [], press: "ask.ok", then: () => undefined, said: t("data.mergedDown", { range: a1(merged) }) });
   },
 };
 /** Data › Data cleanup › Trim whitespace: spaces before and after the words of the chosen cells, and runs of them inside, gone. */
 export const trimWhitespace: Line = {
   label: "data.trim",
   do: async (doing) => {
-    const range = a1(await selectionOf(doing));
-    const rows = (((await quietly(doing)("sheet.read", { range, formulas: true }).catch(() => null)) ?? {}) as { values?: unknown[][] }).values ?? [];
-    let trimmed = 0;
-    const values = rows.map((row) => row.map((value) => {
-      if (typeof value !== "string" || value.startsWith("=")) return value;
-      const clean = value.replace(/\s+/gu, " ").trim();
-      if (clean !== value) trimmed += 1;
-      return clean;
-    }));
-    if (trimmed) await doing.run("range.setValues", { range, values, parse: false });
-    doing.ask({ title: "data.trim", fields: [], press: "ask.ok", then: () => undefined, told: [["data.trimmed", t("data.trimmedCount", { n: trimmed })]] });
+    const cells = await cellsChosen(doing, "data.trim");
+    if (cells === undefined) return;
+    const found = cells ? await spaced(doing.run, cells) : [];
+    if (cells && found.length) await putTrimmed(doing.run, cells.sheet, found);
+    doing.ask({ title: "data.trim", fields: [], press: "ask.ok", then: () => undefined, said: found.length ? t("data.trimmedCount", { n: found.length }) : t("data.trimmedNone") });
   },
 };
 

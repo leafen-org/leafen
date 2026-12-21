@@ -1,0 +1,49 @@
+{
+  "tabs": "Karty",
+  "home": "Start",
+  "newTab": "Nowa karta",
+  "allTabs": "Wszystkie karty",
+  "find": "Znajdź kartę",
+  "noneFound": "Brak pasujących kart",
+  "pin": "Przypnij",
+  "unpin": "Odepnij",
+  "duplicate": "Duplikuj",
+  "openOnWeb": "Otwórz w internecie",
+  "close": "Zamknij",
+  "closeOthers": "Zamknij pozostałe karty",
+  "reopen": "Ponownie otwórz kartę",
+  "closeName": "Zamknij {{name}}",
+  "menuOf": "Menu karty {{name}}",
+  "pinnedName": "{{name}}, przypięta",
+  "saving": "Zapisywanie",
+  "unread_one": "{{count}} nieprzeczytane",
+  "unread_few": "{{count}} nieprzeczytane",
+  "unread_many": "{{count}} nieprzeczytanych",
+  "unread_other": "{{count}} nieprzeczytanego",
+  "offline": "Offline · To, co napisałeś, jest na tym komputerze.",
+  "failed": "Nie można połączyć się z serwerem",
+  "again": "Spróbuj ponownie",
+  "asks": {
+    "keep": "Zostaw otwartą",
+    "call": {
+      "title": "Trwa rozmowa",
+      "detail": "Zamknięcie karty zakończy rozmowę.",
+      "close": "Zakończ i zamknij"
+    },
+    "upload": {
+      "title": "Trwa przesyłanie plików",
+      "detail": "Pozostałe pliki nie zostaną przesłane.",
+      "close": "Zatrzymaj i zamknij"
+    },
+    "unsaved": {
+      "title": "Nie wszystko tutaj zostało zapisane",
+      "detail": "Zostanie utracone po zamknięciu karty.",
+      "close": "Odrzuć i zamknij"
+    },
+    "ending": {
+      "title": "Nie wszystko tutaj zostało zapisane",
+      "detail": "Zostanie utracone po wyjściu z aplikacji.",
+      "close": "Odrzuć i wyjdź"
+    }
+  }
+}

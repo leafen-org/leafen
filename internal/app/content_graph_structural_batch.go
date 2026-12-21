@@ -20,6 +20,9 @@ type structuralMutationBatch struct {
 	// The page's blocks as read, for a page whose history has begun
 	// (content_graph_structural_batch_history.go).
 	history *structuralBatchHistory
+	// The blocks the server's change of the page alone wrote, took away or
+	// placed again, which its save names (changeServerBlocks).
+	blocks serverBlocksNoted
 	// The database rows its writes made, changed or deleted, by workspace,
 	// which its save marks for search (server_save_search_marks.go).
 	rows map[string]string

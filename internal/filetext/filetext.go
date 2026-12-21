@@ -52,24 +52,51 @@ func Extract(kind string, source io.ReaderAt, size int64) (text string, cut bool
 // ExtractContext is Extract that gives up when ctx ends, as when the server
 // stops: a reading in a process of its own is ended then.
 func ExtractContext(ctx context.Context, kind string, source io.ReaderAt, size int64) (text string, cut bool, err error) {
+	read, err := ReadContext(ctx, kind, source, size)
+	return read.Text, read.Cut, err
+}
+
+// Reading is what is read of a file: its words, whether they stop short of the
+// rest, and whether it holds edits somebody suggested that wait to be taken or
+// turned down — a Word file's tracked changes, an HWPX's and an OpenDocument
+// text's. SuggestedUnseen says that some of a file that may hold them wasn't
+// looked at — larger than is read, its reading stopped at a bound or failed
+// part way — and none was seen in the rest: whether it holds any isn't known.
+// Looking for them goes on past the words kept (MaxRunes), within the file's
+// budget, so a long text is looked at to its end.
+type Reading struct {
+	Text            string
+	Cut             bool
+	Suggested       bool
+	SuggestedUnseen bool
+}
+
+// NotesSuggested says whether reading a kind of file looks for suggested
+// edits: those of a Word file, an HWPX and an OpenDocument text.
+func NotesSuggested(kind string) bool { return kind == "docx" || kind == "hwpx" || kind == "odt" }
+
+// ReadContext is ExtractContext with all that is read of a file.
+func ReadContext(ctx context.Context, kind string, source io.ReaderAt, size int64) (Reading, error) {
 	if size > MaxSourceBytes {
-		return "", true, nil
+		return Reading{Cut: true, SuggestedUnseen: NotesSuggested(kind)}, nil
 	}
-	if text, cut, err, ran := extractApart(ctx, kind, source, size); ran {
-		return text, cut, err
+	if read, err, ran := extractApart(ctx, kind, source, size); ran {
+		return read, err
 	}
 	return extractHere(kind, source, size, time.Now().Add(readTimeLimit))
 }
 
 // extractHere reads a file in this process, giving up at deadline with the
 // words read by then.
-func extractHere(kind string, source io.ReaderAt, size int64, deadline time.Time) (text string, cut bool, err error) {
-	collected := &textCollector{deadline: deadline}
+func extractHere(kind string, source io.ReaderAt, size int64, deadline time.Time) (read Reading, err error) {
+	collected := &textCollector{deadline: deadline, seeking: NotesSuggested(kind)}
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			collected.fail(fmt.Errorf("the %s reader failed: %v", kind, recovered))
 		}
-		text, cut, err = collected.result()
+		read.Text, read.Cut, err = collected.result()
+		read.Suggested = err == nil && collected.suggested
+		read.SuggestedUnseen = collected.seeking && !read.Suggested && (collected.over || collected.partStopped || collected.err != nil)
 	}()
 	switch kind {
 	case "pdf":
@@ -186,6 +213,17 @@ func zipParts(archive *zip.Reader) map[string]*zip.File {
 	return parts
 }
 
+// suggestedEdits are the elements a suggested edit is written with, by the
+// prefix their writers give them: Word's insertions, deletions, moves and
+// changes of form (tracked changes), HWPX's insertions and deletions, and the
+// changes an OpenDocument text lists.
+var suggestedEdits = map[string]bool{
+	"w:ins": true, "w:del": true, "w:moveFrom": true, "w:moveTo": true, "w:cellIns": true, "w:cellDel": true, "w:cellMerge": true,
+	"w:rPrChange": true, "w:pPrChange": true, "w:sectPrChange": true, "w:tblPrChange": true, "w:trPrChange": true, "w:tcPrChange": true,
+	"w:tblGridChange": true, "w:tblPrExChange": true, "w:numberingChange": true,
+	"hp:insertBegin": true, "hp:deleteBegin": true, "text:changed-region": true,
+}
+
 // xmlText collects the character data of the elements named in text, ending
 // a line at the elements named in line. With attribute "name" it takes the
 // sheet names; with "t" it skips cells whose value is a shared string's
@@ -215,6 +253,9 @@ func xmlText(reader *partReader, text, line map[string]bool, attribute string, c
 		switch element := token.(type) {
 		case xml.StartElement:
 			name := element.Name.Local
+			if suggestedEdits[element.Name.Space+":"+name] {
+				collected.suggested = true
+			}
 			if attribute == "name" && name == "sheet" {
 				for _, attr := range element.Attr {
 					if attr.Name.Local == "name" {

@@ -31,10 +31,23 @@
   content: ""; position: absolute; inset-block-end: 0; inset-inline-start: calc(50% - 12px);
   width: 24px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent);
 }
-.dialog.publish :is(.publish-go, .publish-shown, .publish-ask) { margin-block-start: 20px; }
+.dialog.publish :is(.publish-go, .publish-shown, .publish-ask, .publish-lost) { margin-block-start: 20px; }
 .dialog.publish .pill { height: 40px; padding-inline: 24px; font-size: 14px; font-weight: 500; }
 .dialog.publish .pill:not(.primary) { border-color: var(--rule); color: var(--accent); background: transparent; }
 .dialog.publish .publish-go { justify-self: start; padding-inline: 23px; }
+/* How a presentation plays from its link, as the original's: its lists 40 high with their names on their edge, two beside each other in the
+   embed, each box 18 at 13 with its words at 52, 44 apart. */
+.publish-plays { display: grid; gap: 8px; margin-block-start: 24px; }
+.publish-picks, .publish-own { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+:is(.publish-picks, .publish-own) > label { position: relative; padding-block-start: 8px; }
+:is(.publish-picks, .publish-own) > label > span { position: absolute; inset-block-start: 0; inset-inline-start: 12px; padding: 0 4px; background: var(--panel); font-size: 12px; line-height: 16px; }
+:is(.publish-picks, .publish-own) > label > :is(select, input) { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--muted); border-radius: 4px;
+  background: transparent; color: var(--text); font-family: inherit; font-size: 16px; font-weight: 400; }
+.dialog.publish .publish-note { font-size: 13px; color: var(--text); }
+.dialog.publish .publish-unshown { margin-block-start: 12px; }
+.publish-note a { color: var(--accent); }
+.publish-plays > .check-line { display: flex; align-items: center; gap: 21px; height: 36px; padding-inline-start: 13px; }
+.publish-plays > .check-line > input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .publish-shown { display: flex; gap: 8px; }
 .publish-shown input { flex: 1; min-width: 0; }
 .publish-more { justify-self: start; display: inline-flex; gap: 12px; align-items: center; height: 40px; margin-block-start: 16px; padding-inline: 19px 16px;
@@ -42,6 +55,15 @@
 .publish-more > span { font-size: 10px; }
 .publish-settings { display: grid; justify-items: start; }
 .publish-settings .publish-start { margin-block-start: 16px; }
+/* Which sheets are published: a pill with its list under it, as the original's. */
+.publish-sheets { position: relative; margin-block-start: 16px; }
+.publish-sheets > .pill { display: inline-flex; gap: 12px; align-items: center; }
+.publish-sheets > [role="menu"] { position: absolute; inset-block-start: 44px; inset-inline-start: 0; z-index: 1; min-width: 116px; max-height: 240px; padding-block: 8px;
+  overflow: auto; border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px var(--scrim); }
+.publish-sheets [role="menuitemcheckbox"] { display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding-inline: 14px 16px; font-size: 14px; text-align: start; white-space: nowrap; }
+.publish-sheets [role="menuitemcheckbox"]:hover { background: var(--hover); }
+.publish-sheets [aria-disabled="true"] { color: var(--muted); opacity: 0.6; }
+.publish-sheets .menu-check { width: 18px; }
 .publish-settings .check-line { display: flex; align-items: center; gap: 21px; min-height: 36px; margin-block-start: 16px; padding-inline-start: 13px; }
 .publish-settings .check-line + .check-line, .publish-organization + .check-line { margin-block-start: 11px; }
 .publish-settings .check-line > input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
@@ -51,3 +73,4 @@
 .dialog.publish .dialog-buttons { margin-block-start: 28px; }
 .publish-close { height: 40px; padding-inline: 20px; border-radius: 20px; color: var(--accent); font-size: 14px; font-weight: 500; }
 .publish-close:hover, .publish-more:hover { background: var(--hover); }
+.dialog.publish .publish-uncropped { margin-block-start: 8px; }

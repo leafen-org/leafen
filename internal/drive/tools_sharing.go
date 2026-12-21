@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // sharingTools are the drive's tools on who has a file and what they say on
@@ -49,7 +48,7 @@ func sharingTools() []agenttools.Tool {
 				}
 				query := url.Values{"fields": {"*"}, "supportsAllDrives": {"true"}}
 				asAdministrator(arguments, query)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(id)+"/permissions", query, nil, "")
+				return toolRequest(ctx, permissionsListHTTPMethod, routed(permissionsListPath, id), query, nil, "")
 			},
 		},
 		{
@@ -65,7 +64,7 @@ func sharingTools() []agenttools.Tool {
 				if strings.TrimSpace(in.Query) == "" {
 					return nil, errors.New("give query, a name or email address")
 				}
-				return toolRequest(ctx, http.MethodGet, v3.Root+"people", url.Values{"query": {in.Query}}, nil, "")
+				return toolRequest(ctx, peopleListHTTPMethod, peopleListPath, url.Values{"query": {in.Query}}, nil, "")
 			},
 		},
 		{
@@ -80,7 +79,7 @@ func sharingTools() []agenttools.Tool {
 				}
 				query := url.Values{"pageSize": {"100"}}
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"drives", query, nil, "")
+				return toolRequest(ctx, drivesListHTTPMethod, drivesListPath, query, nil, "")
 			},
 		},
 		{
@@ -97,7 +96,7 @@ func sharingTools() []agenttools.Tool {
 				}
 				query := url.Values{"fields": {"*"}, "pageSize": {"100"}}
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.Root+"files/"+url.PathEscape(in.FileID)+"/comments", query, nil, "")
+				return toolRequest(ctx, commentsListHTTPMethod, routed(commentsListPath, in.FileID), query, nil, "")
 			},
 		},
 		{
@@ -119,20 +118,20 @@ func sharingTools() []agenttools.Tool {
 				if in.FileID == "" || strings.TrimSpace(in.Content) == "" {
 					return nil, errors.New("give fileId and content, the file and the words")
 				}
-				path := v3.Root + "files/" + url.PathEscape(in.FileID) + "/comments"
-				body := map[string]any{"content": in.Content}
+				method, path := commentsCreateHTTPMethod, routed(commentsCreatePath, in.FileID)
+				body := commentBodyWire{Content: &in.Content}
 				if in.AssignTo != "" {
-					body["assigneeEmailAddress"] = in.AssignTo
+					body.AssigneeEmailAddress = &in.AssignTo
 				}
 				if in.CommentID != "" {
-					path += "/" + url.PathEscape(in.CommentID) + "/replies"
+					method, path = repliesCreateHTTPMethod, routed(repliesCreatePath, in.FileID, in.CommentID)
 					if in.Action != "" {
-						body["action"] = in.Action
+						body.Action = &in.Action
 					}
 				} else if in.Action != "" {
 					return nil, errors.New("action goes with a reply: give commentId")
 				}
-				return toolRequest(ctx, http.MethodPost, path, url.Values{"fields": {"*"}}, body, "")
+				return toolRequest(ctx, method, path, url.Values{"fields": {"*"}}, inOrder{body}, "")
 			},
 		},
 		{
@@ -156,8 +155,8 @@ func sharingTools() []agenttools.Tool {
 				}
 				query := url.Values{"supportsAllDrives": {"true"}, "fields": {"*"}}
 				asAdministrator(arguments, query)
-				return toolRequest(ctx, http.MethodPatch, v3.Root+"files/"+url.PathEscape(in.FileID)+"/permissions/"+url.PathEscape(in.PermissionID),
-					query, map[string]any{"role": in.Role}, "")
+				return toolRequest(ctx, permissionsUpdateHTTPMethod, routed(permissionsUpdatePath, in.FileID, in.PermissionID),
+					query, inOrder{permissionChangeWire{Role: in.Role}}, "")
 			},
 		},
 		{
@@ -176,7 +175,7 @@ func sharingTools() []agenttools.Tool {
 				}
 				query := url.Values{"supportsAllDrives": {"true"}}
 				asAdministrator(arguments, query)
-				return toolRequest(ctx, http.MethodDelete, v3.Root+"files/"+url.PathEscape(in.FileID)+"/permissions/"+url.PathEscape(in.PermissionID),
+				return toolRequest(ctx, permissionsDeleteHTTPMethod, routed(permissionsDeletePath, in.FileID, in.PermissionID),
 					query, nil, "")
 			},
 		},
@@ -216,13 +215,13 @@ func sharingTools() []agenttools.Tool {
 				case (in.Name != "") == (in.Hidden != nil):
 					return nil, errors.New("give one change: name, or hidden")
 				case in.Hidden != nil:
-					way := "unhide"
+					method, path := drivesUnhideHTTPMethod, drivesUnhidePath
 					if *in.Hidden {
-						way = "hide"
+						method, path = drivesHideHTTPMethod, drivesHidePath
 					}
-					return toolRequest(ctx, http.MethodPost, v3.Root+"drives/"+url.PathEscape(in.DriveID)+"/"+way, url.Values{}, nil, "")
+					return toolRequest(ctx, method, routed(path, in.DriveID), url.Values{}, nil, "")
 				}
-				return toolRequest(ctx, http.MethodPatch, v3.Root+"drives/"+url.PathEscape(in.DriveID), url.Values{}, map[string]any{"name": in.Name}, "")
+				return toolRequest(ctx, drivesUpdateHTTPMethod, routed(drivesUpdatePath, in.DriveID), url.Values{}, inOrder{driveChangeWire{Name: &in.Name}}, "")
 			},
 		},
 		{
@@ -238,7 +237,7 @@ func sharingTools() []agenttools.Tool {
 				if in.DriveID == "" {
 					return nil, errors.New("give driveId, the shared drive's id")
 				}
-				return toolRequest(ctx, http.MethodDelete, v3.Root+"drives/"+url.PathEscape(in.DriveID), url.Values{}, nil, "")
+				return toolRequest(ctx, drivesDeleteHTTPMethod, routed(drivesDeletePath, in.DriveID), url.Values{}, nil, "")
 			},
 		},
 		{
@@ -253,7 +252,7 @@ func sharingTools() []agenttools.Tool {
 				if strings.TrimSpace(in.Name) == "" {
 					return nil, errors.New("give the shared drive a name")
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"drives", url.Values{"requestId": {requestID()}}, map[string]any{"name": in.Name}, "")
+				return toolRequest(ctx, drivesCreateHTTPMethod, drivesCreatePath, url.Values{"requestId": {requestID()}}, inOrder{driveChangeWire{Name: &in.Name}}, "")
 			},
 		},
 	}
@@ -279,18 +278,18 @@ func permissionRequest(ctx context.Context, arguments json.RawMessage, member bo
 	if in.Type == "" {
 		in.Type = "user"
 	}
-	body := map[string]any{"role": in.Role, "type": in.Type}
+	body := permissionChangeWire{Role: in.Role, Type: in.Type}
 	switch in.Type {
 	case "user", "group":
 		if in.EmailAddress == "" {
 			return nil, errors.New("give emailAddress, whom to share with")
 		}
-		body["emailAddress"] = in.EmailAddress
+		body.EmailAddress = in.EmailAddress
 	case "domain":
 		if in.Domain == "" {
 			return nil, errors.New("give domain, the domain to share with")
 		}
-		body["domain"] = in.Domain
+		body.Domain = in.Domain
 	}
 	query := url.Values{"supportsAllDrives": {"true"}, "fields": {"*"}}
 	if in.SendNotificationEmail != nil && !*in.SendNotificationEmail {
@@ -300,7 +299,7 @@ func permissionRequest(ctx context.Context, arguments json.RawMessage, member bo
 	if member {
 		asAdministrator(arguments, query)
 	}
-	return toolRequest(ctx, http.MethodPost, v3.Root+"files/"+url.PathEscape(id)+"/permissions", query, body, "")
+	return toolRequest(ctx, permissionsCreateHTTPMethod, routed(permissionsCreatePath, id), query, inOrder{body}, "")
 }
 
 // domainAdminAccess is the argument that makes a call on a shared drive's

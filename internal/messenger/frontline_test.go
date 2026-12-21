@@ -30,7 +30,11 @@ func TestFrontlineAccess(t *testing.T) {
 	}
 	ok(t, call(t, routes, admin, "admin.users.setFrontline", map[string]string{"user_id": ids[member], "frontline": "true"}), "mark them")
 	channel := channelOf(t, routes, admin, "plans")
-	ok(t, call(t, routes, member, "conversations.join", map[string]string{"channel": channel}), "join")
+	// A frontline member joins no channel; an administrator adds them.
+	if got := call(t, routes, member, "conversations.join", map[string]string{"channel": channel}); got["error"] != "user_is_restricted" {
+		t.Fatalf("a frontline member joined: %v", got)
+	}
+	ok(t, call(t, routes, admin, "conversations.invite", map[string]string{"channel": channel, "users": ids[member]}), "add them")
 
 	some := pause(admin, "admin.users.access.pause", ids[member]+","+ids[third])
 	invalid, _ := some["invalid_users"].([]any)

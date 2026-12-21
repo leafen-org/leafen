@@ -1,7 +1,7 @@
 // The messenger's screens name a color only through the tokens of
 // src/palettes.css and the themes' files (themes-dark.css, themes-light.css,
-// themes.css): a theme then changes every color at once, and nothing but
-// color moves. This check refuses a raw color — #hex, rgb(), rgba(), hsl(),
+// themes-paired-dark.css, themes-paired-light.css, themes.css): a theme then
+// changes every color at once, and nothing but color moves. This check refuses a raw color — #hex, rgb(), rgba(), hsl(),
 // hsla(), hwb(), lab(), lch(), oklab(), oklch(), color() — in any other file
 // under src. Keywords that are no color of their own (transparent,
 // currentColor, inherit) pass. It refuses too a token that a set lacks: each
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(root, "src");
 const palettes = join(source, "palettes.css");
-const themeFiles = ["themes-dark.css", "themes-light.css"].map((name) => join(source, name));
+const themeFiles = ["themes-dark.css", "themes-light.css", "themes-paired-dark.css", "themes-paired-light.css"].map((name) => join(source, name));
 const colorFiles = [palettes, ...themeFiles, join(source, "themes.css")];
 const rawColor = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g;
 

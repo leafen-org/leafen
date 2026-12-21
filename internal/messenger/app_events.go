@@ -54,6 +54,8 @@ type heardBy struct {
 	installation store.Installation
 	workspace    store.Workspace
 	bot          store.Person
+	// started are its workflows events start (app_trigger_events.go).
+	started []eventTrigger
 }
 
 func newApps(w *web) *apps {
@@ -114,6 +116,9 @@ func (apps *apps) installed(ctx context.Context) ([]heardBy, error) {
 				return nil, err
 			}
 			one.bot = people[installation.BotUser]
+			if one.started, err = eventTriggersOf(ctx, data, one); err != nil {
+				return nil, err
+			}
 			known = append(known, one)
 		}
 	}
@@ -138,8 +143,9 @@ func (apps *apps) hear(event realtime.Event) {
 	}
 	// Apps that can't be read now may hear of it: it is kept for them.
 	installed, err := apps.installed(context.Background())
+	begins := triggerNames(event)
 	if err == nil && !slices.ContainsFunc(installed, func(one heardBy) bool {
-		return slices.ContainsFunc(names, func(name string) bool {
+		return one.triggers(begins) || slices.ContainsFunc(names, func(name string) bool {
 			asBot, asUser := one.manifest.Hears(name)
 			return asBot || asUser
 		})
@@ -182,6 +188,12 @@ func (apps *apps) spreadKept(ctx context.Context) {
 			return writer.SentOutgoingUpTo(appsHear, kept[len(kept)-1].Seq)
 		}) != nil {
 			return
+		}
+		for _, one := range kept {
+			event := realtime.Event{}
+			if json.Unmarshal([]byte(one.Job), &event) == nil {
+				apps.start(ctx, event)
+			}
 		}
 		if len(deliveries) > 0 {
 			apps.wakeDelivery()
@@ -363,7 +375,19 @@ func (apps *apps) tell(ctx context.Context, one heardBy, event realtime.Event, w
 		return
 	}
 	delivery, ok := apps.delivery(ctx, one, event, whose, bot)
-	if !ok || data.Write(ctx, func(writer *store.Writer) error { return writer.QueueDelivery(delivery) }) != nil {
+	if !ok {
+		return
+	}
+	// What gives the app a token waits for it sealed.
+	if event["bot_access_token"] != nil {
+		sealed, err := data.Seal(string(delivery.Payload))
+		if err != nil {
+			guard.Failed("app told with a token", err)
+			return
+		}
+		delivery.Sealed = sealed
+	}
+	if data.Write(ctx, func(writer *store.Writer) error { return writer.QueueDelivery(delivery) }) != nil {
 		return
 	}
 	apps.wakeDelivery()
@@ -400,9 +424,22 @@ func (apps *apps) delivery(ctx context.Context, one heardBy, event realtime.Even
 
 // payload is an event as an app is sent it.
 func (one heardBy) payload(event realtime.Event, id, whose string, bot bool, now time.Time, origin string) ([]byte, error) {
+	event = eventOut(event)
+	// An organization's installation is authorized for it, not one of its
+	// workspaces (team_id null), as Slack's; and of a channel made, it is
+	// told the channel's own workspace alone (event.channel.context_team_id).
+	org := one.installation.Workspace == ""
+	var authorizedTeam any = one.workspace.ID
+	if org {
+		authorizedTeam = nil
+	}
 	body := map[string]any{"token": one.app.ClientID, "team_id": one.workspace.ID, "context_team_id": one.workspace.ID, "context_enterprise_id": one.workspace.Org,
 		"api_app_id": one.app.ID, "event": event, "type": "event_callback", "event_id": id, "event_time": now.Unix(), "is_ext_shared_channel": false,
-		"authorizations": []any{map[string]any{"enterprise_id": one.workspace.Org, "team_id": one.workspace.ID, "user_id": whose, "is_bot": bot, "is_enterprise_install": one.installation.Workspace == ""}}}
+		"authorizations": []any{map[string]any{"enterprise_id": one.workspace.Org, "team_id": authorizedTeam, "user_id": whose, "is_bot": bot, "is_enterprise_install": org}}}
+	if org && event["type"] == "channel_created" {
+		delete(body, "context_team_id")
+		delete(body, "context_enterprise_id")
+	}
 	if channel := channelOfEvent(event); channel != "" {
 		body["event_context"] = "4-" + id + "-" + channel
 	}

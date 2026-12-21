@@ -161,6 +161,7 @@
     "acknowledge": "Sahkan",
     "deadlineAcknowledged": "Disahkan",
     "acknowledgeFailed": "Tidak dapat mengesahkan. Cuba lagi.",
+    "appCallsLost_other": "{{count}} panggilan tidak dijalankan",
     "addressFixes": "Anda kekal log masuk. Kemas kini ke alamat baharu: {{list}}",
     "quickAddressCut": "Terputus: peranti dan telefon yang log masuk pada alamat lama, jemputan dan pautan halaman yang dihantar dengannya, serta ejen luar. Hantar alamat baharu kepada orang ramai, dan kod peranti dari Pelayan → Pengguna kepada mereka yang tiada kata laluan; ejen akan menyambung semula. Alamat tetap yang dipilih dalam Pelayan → Akses dari luar kekal sama selepas dimulakan semula.",
     "permissionRoles": {
@@ -267,6 +268,7 @@
       "signInReturn": "Log masuk dengan <page>{{title}}</page> memerlukan URI ubah hala baharu pelayan ditambah pada penyedia: sehingga itu, log masuk melalui alamat lama",
       "appRevoked": "<page>{{title}}</page> ditarik balik oleh katalognya dan dihentikan",
       "appStopped": "<page>{{title}}</page> terus melebihi bajetnya dan telah dihentikan",
+      "appCallsLost": "<page>{{title}}</page> dihentikan selama seminggu, jadi panggilan webhook yang telah diterima tidak dijalankan dan telah dikosongkan",
       "appNotice": "<page>{{title}}</page> menghantar notis kepada anda",
       "system": "<page>{{title}}</page>",
       "appRequest": "Seseorang meminta aplikasi <page>{{title}}</page>",

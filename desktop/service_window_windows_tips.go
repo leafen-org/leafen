@@ -14,9 +14,8 @@ import (
 // own tip — the program's manifest asks for the common controls 6, whose tip
 // it is (build/windows/winres.json) — "최소화", "최대화" or "복원", "닫기",
 // half a second after the pointer comes, 10 right and 15 down from it, gone
-// as it leaves or presses. So does the bar's icon alone, the way back to the
-// start screen: "서비스 바꾸기" (service_bar_icon.go). The buttons are the
-// title bar's, so their pointer is followed here rather than by the tip's own.
+// as it leaves or presses. The buttons are the title bar's, so their pointer
+// is followed here rather than by the tip's own.
 
 const (
 	captionTipTimer = 0x4c54 // "LT"
@@ -76,30 +75,14 @@ func (bar *titleBar) pointerLeftCaption() {
 	}
 }
 
-// tipOverPart starts the tip of the bar's own button the pointer comes
-// over, or takes the last one away as it leaves it: only the icon alone
-// has one, its words being its tip's.
-func (bar *titleBar) tipOverPart(part int) {
-	hideCaptionTip(bar.hwnd)
-	if part == partServices && bar.pressed == partNone {
-		w32.SetTimer(bar.hwnd, captionTipTimer, captionTipDelay, 0)
-	}
-}
-
 // showCaptionTip shows the tip of the button the pointer rests on.
 func (bar *titleBar) showCaptionTip() {
 	hwnd := bar.hwnd
 	w32.KillTimer(hwnd, captionTipTimer)
-	words := ""
-	switch {
-	case bar.captionHover != 0 && bar.captionPressed == 0:
-		words = captionTipText(hwnd, bar.captionHover)
-	case bar.hover == partServices && bar.pressed == partNone && bar.words != nil:
-		words = bar.words.Services
-	}
-	if words == "" {
+	if bar.captionHover == 0 || bar.captionPressed != 0 {
 		return
 	}
+	words := captionTipText(hwnd, bar.captionHover)
 	x, y, ok := w32.GetCursorPos()
 	if !ok {
 		return
@@ -121,9 +104,40 @@ func (bar *titleBar) showCaptionTip() {
 	info := captionToolInfo(hwnd, words)
 	w32.SendMessage(tip, w32.TTM_UPDATETIPTEXT, 0, uintptr(unsafe.Pointer(&info)))
 	scale := dpiScale(hwnd)
-	at := uintptr(uint16(int32(x)+int32(10*scale))) | uintptr(uint16(int32(y)+int32(15*scale)))<<16
-	w32.SendMessage(tip, w32.TTM_TRACKPOSITION, 0, at)
+	left, top := x+int(10*scale), y+int(15*scale)
+	w32.SendMessage(tip, w32.TTM_TRACKPOSITION, 0, tipPoint(left, top))
 	w32.SendMessage(tip, w32.TTM_TRACKACTIVATE, 1, uintptr(unsafe.Pointer(&info)))
+	// Its size is known once it shows, before it is drawn.
+	if inside, moved := captionTipInside(tip, left, top, x, y, scale); moved {
+		w32.SendMessage(tip, w32.TTM_TRACKPOSITION, 0, inside)
+	}
+}
+
+// tipPoint is a place on the screen as TTM_TRACKPOSITION takes it.
+func tipPoint(left, top int) uintptr {
+	return uintptr(uint16(int16(left))) | uintptr(uint16(int16(top)))<<16
+}
+
+// captionTipInside is where the tip stands kept whole on the screen under
+// it, as the system keeps its own title bar's tips, and whether that is
+// another place than where it was put: a tip placed absolutely isn't moved by
+// the system, and at the close button of a window against the screen's right
+// edge — a maximized one's — it stood half off the screen. With no room under
+// the pointer it goes above it.
+func captionTipInside(tip w32.HWND, left, top, pointerX, pointerY int, scale float64) (uintptr, bool) {
+	bubble := w32.GetWindowRect(tip)
+	screen := w32.MONITORINFO{CbSize: uint32(unsafe.Sizeof(w32.MONITORINFO{}))}
+	if bubble == nil || !w32.GetMonitorInfo(w32.MonitorFromPoint(pointerX, pointerY, w32.MONITOR_DEFAULTTONEAREST), &screen) {
+		return 0, false
+	}
+	width, height, work := int(bubble.Right-bubble.Left), int(bubble.Bottom-bubble.Top), screen.RcWork
+	x := max(int(work.Left), min(left, int(work.Right)-width))
+	y := top
+	if y+height > int(work.Bottom) {
+		y = pointerY - height - int(4*scale)
+	}
+	y = max(int(work.Top), y)
+	return tipPoint(x, y), x != left || y != top
 }
 
 // hideCaptionTip takes the tip away, and the one coming.

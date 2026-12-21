@@ -160,6 +160,7 @@
     "access": "Katika nafasi za kazi ulizochagua inaweza kufanya kila kitu unachoweza, kama wewe: kusoma, kuhariri na, ikiwa wewe ni msimamizi, kusimamia. Nafasi za kazi ambazo huzichagui zitabaki zimefichwa.",
     "agentAccess": "Inafanya kazi kama wewe, ikiwa na kila kitu unachoweza kufanya katika Leafen, katika nafasi zako zote za kazi — kusoma, kuhariri na, ikiwa wewe ni msimamizi, kusimamia — na jina lako linaonekana kwenye kile inachobadilisha. Unaweza kuitenganisha wakati wowote katika mipangilio ya Leafen.",
     "agentAccessGuest": "Hufanya kazi kama wewe, mgeni hapa: ni kwenye kurasa zilizoshirikiwa nawe pekee, kwa kusoma na kuhariri kadri unavyoweza, na jina lako likiwa kwenye kile kinachobadilisha. Unaweza kuondoa muunganisho wake wakati wowote katika mipangilio ya Leafen.",
+    "agentAccessNoWorkspace": "Inafanya kazi kama wewe, kwa kile unachoweza kufanya katika Leafen. Bado hujawa kwenye nafasi yoyote ya kazi, kwa hiyo haifikii ukurasa wowote: kwenye hifadhi na mjumbe inasoma na kuhariri tu kile unachoweza kuona, jina lako likiwa kwenye kile inachobadilisha. Unaweza kukata muunganisho wake wakati wowote katika mipangilio ya Leafen.",
     "agentMessenger": "Kwenye Messenger, wakala huandika kwa jina lako, ikiwemo kwenye chaneli zenye wageni au zilizounganishwa na Slack.",
     "agentRefusedGuest": "Wewe ni mgeni hapa, na shirika lililoshiriki kurasa nawe limezima mawakala wa wageni, kwa hivyo wakala wako hawezi kuunganishwa. Msimamizi huko anaweza kuwawasha tena.",
     "workspacesLegend": "Nafasi za kazi za kuunganisha",
@@ -175,7 +176,7 @@
     "waitingFull": "Bado kuna miunganisho mingi iliyoidhinishwa inayosubiri mawakala. Jaribu tena baada ya dakika chache.",
     "appTitle": "Idhinisha programu",
     "appAccess": {
-      "read": "Inaweza kusoma kurasa, hifadhidata na maoni katika nafasi za kazi ulizochagua, kama wewe.",
+      "read": "Inaweza kusoma kurasa, hifadhidata, maoni na faili katika nafasi za kazi zilizochaguliwa, kama wewe mwenyewe.",
       "content": "Inaweza kusoma na kuhariri kurasa, bloku, maoni, faili na safu za hifadhidata katika nafasi za kazi ulizochagua, kama wewe.",
       "structure": "Pia inaweza kubadilisha hifadhidata, mionekano, otomatiki, upau wa kando na kushiriki katika nafasi za kazi ulizochagua, kama wewe.",
       "admin": "Pia inaweza kusimamia wanachama na mipangilio ya nafasi za kazi ulizochagua, kama wewe."
@@ -307,6 +308,8 @@
   "invitationWorking": "Inajiunga…",
   "invitationHaveAccount": "Tayari nina akaunti hapa",
   "invitationSignIn": "Barua pepe ya mwaliko huu tayari ina akaunti hapa. Ingia, na mwaliko ni wako.",
+  "invitationAddressUsed": "Kuna akaunti hapa inayotumia barua pepe hii tayari. Ikiwa ni yako, ingia.",
+  "invitationJoinAsNew": "Si akaunti yangu — jiunge kama mpya",
   "deviceOwnerButton": "Ingia kama mmiliki wa kifaa hiki",
   "deviceOwnerHelp": "Touch ID, Face ID au nenosiri la kifaa hiki huonyesha kuwa wewe ndiye mmiliki wake.",
   "deviceOwnerHelpWindows": "Windows Hello au nenosiri lako la Windows huonyesha kuwa wewe ndiye mmiliki wa kifaa hiki.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Kiungo hiki kinaingiza kifaa",
     "deviceBody": "Ni kiungo cha mara moja kinachoingiza kifaa kimoja kwenye akaunti. Kivinjari hiki tayari kimeingia kama {{account}}, kwa hiyo hakikutumika hapa. Kifungue kwenye kifaa kinachopaswa kuingia, au kwenye kivinjari kingine au dirisha la faragha.",
     "deviceBodyApp": "Ni kiungo cha mara moja kinachoingiza kifaa kimoja kwenye akaunti. Programu hii tayari imeingia kama {{account}}, kwa hiyo hakikutumika hapa. Kifungue kwenye kifaa kinachopaswa kuingia, au kwenye dirisha la faragha la kivinjari.",
+    "addressUsedTitle": "Akaunti nyingine inatumia barua pepe ya mwaliko huu",
+    "addressUsedBody": "Ikiwa akaunti hiyo ni yako, ingia kwenye akaunti hiyo ili kukubali mwaliko. Ikiwa sivyo, unaweza kuukubali ukiwa kama {{account}}, uliyeingia hapa sasa.",
+    "takeHere": "Kubali kwa akaunti hii",
     "copy": "Nakili kiungo",
     "close": "Funga",
     "copied": "Kiungo kimenakiliwa"

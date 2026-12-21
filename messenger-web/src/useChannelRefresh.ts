@@ -6,12 +6,14 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
 
 import { callMethod } from "./api";
+import { keepBots } from "./botPeople";
 import { keepOutsiders } from "./outsiders";
 import { keepMentionNames, shownName } from "./quick";
+import { readPeopleByID } from "./readPeople";
 import { readAt, type RawChannel } from "./raw";
 import type { Gone } from "./workspace";
 
-type RawUser = { id: string; name?: string; real_name?: string; deleted?: boolean; is_bot?: boolean; is_external?: boolean };
+type RawUser = { id: string; name?: string; real_name?: string; deleted?: boolean; is_bot?: boolean; is_external?: boolean; profile?: { bot_id?: string } };
 
 export function useChannelRefresh(o: {
   setChannels: Dispatch<SetStateAction<RawChannel[]>>;
@@ -32,8 +34,8 @@ export function useChannelRefresh(o: {
     channels.current.clear();
     people.current.clear();
     const [infos, persons] = await Promise.all([
-      Promise.all(ids.map((channel) => callMethod("conversations.info", { channel }))),
-      Promise.all(users.map((user) => callMethod("users.info", { user }))),
+      Promise.all(ids.map((channel) => callMethod("conversations.info", { channel, include_num_members: "true" }))),
+      readPeopleByID<RawUser>(users),
     ]);
     // One no longer the reader's to see goes; one that couldn't be read
     // stays as it was and is read again in a while.
@@ -52,16 +54,14 @@ export function useChannelRefresh(o: {
         return [...kept, ...read.filter((channel) => !now.some((old) => old.id === channel.id))];
       });
     }
-    const named: RawUser[] = [];
-    users.forEach((id, index) => {
-      const answer = persons[index];
-      if (answer.ok) named.push(answer.user as RawUser);
-      // One the reader may not see (a guest's — not in their conversations) is no one to read again.
-      else if (answer.error !== "user_not_found" && answer.error !== "user_not_visible") people.current.add(id);
-    });
+    // Those met together read in one call; one the reader may not see (a
+    // guest's — not in their conversations) is no one to read again.
+    const named = persons.read;
+    persons.failed.forEach((id) => people.current.add(id));
     if (named.length > 0) {
       keepMentionNames(named);
       keepOutsiders(named);
+      keepBots(named);
       o.setNames((now) => ({ ...now, ...Object.fromEntries(named.map((user) => [user.id, shownName(user)])) }));
       o.setGone((now) => {
         const next = new Map(now);
@@ -90,8 +90,18 @@ export function useChannelRefresh(o: {
     o.setChannels((now) => now.map((channel) => (channel.id === id ? how(channel) : channel)));
   }, []);
 
+  /** One drawn before it is read, the reader in it by now; what puts it back as it was. */
+  const draw = useCallback((channel: RawChannel) => {
+    let before: RawChannel | undefined;
+    o.setChannels((now) => {
+      before = now.find((one) => one.id === channel.id);
+      return before ? now.map((one) => (one.id === channel.id ? { ...one, is_member: true } : one)) : [...now, channel];
+    });
+    return () => o.setChannels((now) => now.flatMap((one) => (one.id !== channel.id ? [one] : before ? [before] : [])));
+  }, []);
+
   /** Where the reader read one to, or that they read every one (""). */
   const read = useCallback((id: string, ts?: string) => o.setChannels((now) => readAt(now, id, ts)), []);
 
-  return { touch, patch, read };
+  return { touch, patch, draw, read };
 }

@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Bu tür güvenli şekilde değiştirilemez",
   "unsupportedMessage": "Leafen bu özelliği, sunucu tarafından yönetilen bir değer taşıma işlemi olmadan güvenli şekilde {{typeLabel}} türüne dönüştüremez. Bunun yerine bir {{typeLabel}} özelliği oluşturup değerleri “{{propName}}” özelliğinden taşıyın.",
+  "linksGo": "Bu özellikte bağlantılı sayfalar her satırdan kaybolur",
+  "linksComeBack": "30 gün içinde bunu aynı veritabanına bağlanan bir ilişkiye geri çevirirseniz bağlantılar geri gelir.",
   "twoWayEnds": "İlgili veritabanı da bu ilişkiyi iki yönlü eşitlemeyi durdurur.",
   "twoWayContinue": "Devam et",
   "changedToast": "Özellik türü değiştirildi",

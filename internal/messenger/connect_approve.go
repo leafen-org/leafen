@@ -39,7 +39,7 @@ func (w *web) inviteRequestsList(ctx context.Context, call *slackapi.Call) (slac
 	who := arg(call, "user_id")
 	listed := []map[string]any{}
 	for _, one := range requests {
-		people, _ := me.data.PeopleByPK(ctx, me.workspace, []int64{one.InvitedBy})
+		people, _ := me.data.PeopleByPK(ctx, me.workspace, []int64{one.InvitedBy, one.Invitee})
 		if who != "" && people[one.InvitedBy].ID != who {
 			continue
 		}
@@ -48,6 +48,9 @@ func (w *web) inviteRequestsList(ctx context.Context, call *slackapi.Call) (slac
 			"inviting_team": map[string]any{"id": me.workspace.ID, "name": me.workspace.Name}, "inviting_user": map[string]any{"id": people[one.InvitedBy].ID, "name": people[one.InvitedBy].RealName},
 			"is_external_limited": one.Limited, "is_sponsored": false, "recipient_email": one.Email, "target_user": map[string]any{"recipient_email": one.Email},
 			"channel": map[string]any{"id": channel.ID, "name": channel.Name, "is_private": channel.Kind == "private", "is_im": false, "date_created": channel.CreatedAt}}
+		if asked, named := people[one.Invitee]; named && one.Invitee != 0 {
+			item["target_user"] = map[string]any{"id": asked.ID, "name": asked.Name()}
+		}
 		if one.Requested == 3 {
 			item["date_denied"] = one.DecidedAt
 		}
@@ -71,14 +74,20 @@ func (w *web) decideInviteRequest(approve bool) func(context.Context, *slackapi.
 		if err := requestWaits(invite.Requested); err != nil {
 			return nil, err
 		}
-		if text := arg(call, "message"); len([]rune(text)) >= 560 {
+		if approve {
+			if invite.Note, err = approvedNote(call, invite.Note); err != nil {
+				return nil, err
+			}
+		} else if len([]rune(arg(call, "message"))) > mostInviteNote {
 			return nil, slackapi.Refuse("message_too_long")
 		}
 		limited := invite.Limited
 		if _, given := call.Args["is_external_limited"]; given {
 			limited = flag(call, "is_external_limited")
 		}
-		if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.DecideRequest(invite.ID, approve, limited, w.now()) }); err != nil {
+		if err := me.data.Write(ctx, func(writer *store.Writer) error {
+			return writer.DecideRequest(invite.ID, approve, limited, invite.Note, w.now())
+		}); err != nil {
 			// Another administrator decided it meanwhile: theirs stands.
 			if errors.Is(err, store.ErrMoved) {
 				now, _ := me.data.ConnectInviteByID(ctx, invite.ID)
@@ -89,11 +98,45 @@ func (w *web) decideInviteRequest(approve bool) func(context.Context, *slackapi.
 			}
 			return nil, err
 		}
-		if approve {
+		if approve && invite.Invitee != 0 {
+			invite.Limited = limited
+			return slackapi.Result{"invite_id": invite.ID}, w.sendDirect(ctx, me.data, invite)
+		} else if approve {
 			w.mailConnect(ctx, invite)
 		}
 		return slackapi.Result{"invite_id": invite.ID}, nil
 	}
+}
+
+// approvedNote is the note an invitation goes out with once its request is
+// approved: what its inviter wrote, or, where the approval says something
+// (message), that in its place (is_override) or under it.
+func approvedNote(call *slackapi.Call, wrote string) (string, error) {
+	var said struct {
+		Text     *string `json:"text"`
+		Override *bool   `json:"is_override"`
+	}
+	if given, err := structured(call, "message", &said); err != nil || !given {
+		return wrote, err
+	}
+	var missing []string
+	if said.Text == nil {
+		missing = append(missing, slackapi.MissingField("text"))
+	}
+	if said.Override == nil {
+		missing = append(missing, slackapi.MissingField("is_override"))
+	}
+	if missing != nil {
+		return wrote, &slackapi.Error{Code: "invalid_arguments", Messages: missing}
+	}
+	note := strings.TrimSpace(*said.Text)
+	if !*said.Override && wrote != "" {
+		note = strings.TrimSpace(wrote + "\n" + note)
+	}
+	if len([]rune(note)) > mostInviteNote {
+		return wrote, slackapi.Refuse("message_too_long")
+	}
+	return note, nil
 }
 
 // requestWaits is nil for an invite request waiting on the administrators,

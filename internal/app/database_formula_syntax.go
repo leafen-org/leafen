@@ -13,8 +13,10 @@ import (
 const (
 	maxDatabaseFormulaExpressionRunes = 4096
 	maxDatabaseFormulaSteps           = 100_000
-	maxDatabaseFormulaListItems       = 1_000
-	maxDatabaseFormulaListDepth       = 10
+	// The list items a value holds, more where a property the formula read
+	// held more (database_formula_read_lists.go).
+	maxDatabaseFormulaListItems = 1_000
+	maxDatabaseFormulaListDepth = 10
 	// A value's text, in UTF-16 units: a table shows a 10,000,000 character
 	// value whole. Past it a formula fails here.
 	maxDatabaseFormulaValueText = 10_000_000

@@ -194,7 +194,7 @@ func markStuck(items []request) error {
 			waits = append(waits, sentTo{item.Workspace, item.Approver, item.ApproverName})
 		}
 	}
-	stuck, err := stuckOf(waits)
+	stuck, _, err := stuckOf(waits, "")
 	for index, item := range items {
 		if item.Status == "waiting" {
 			items[index].Stuck = stuck[[2]string{item.Workspace, item.Approver}]
@@ -208,8 +208,13 @@ func markStuck(items []request) error {
 // still there is found by the name they were sent under, else by going
 // through the workspace's people once for all its approvers not found so —
 // at most stuckLooks requests of the people a run: past them nobody more is
-// said to have left, and a person who couldn't be read never is.
-func stuckOf(waits []sentTo) (map[[2]string]bool, error) {
+// said to have left, and a person who couldn't be read never is. The
+// workspaces are looked at in turn from the first after the one named, back
+// round to the first, and it answers the last it was through with: a run
+// that goes on from there reaches every workspace in a few, however many
+// before it keep their approvers. One whose people a whole run's looks don't
+// reach is passed over, rather than taking every run's.
+func stuckOf(waits []sentTo, after string) (map[[2]string]bool, string, error) {
 	approvers := []string{}
 	for _, wait := range waits {
 		if !slices.Contains(approvers, wait.approver) {
@@ -220,7 +225,7 @@ func stuckOf(waits []sentTo) (map[[2]string]bool, error) {
 	for chunk := range slices.Chunk(approvers, 200) {
 		answered, err := mayUse(chunk...)
 		if err != nil {
-			return stuck, err
+			return stuck, after, err
 		}
 		for person, can := range answered {
 			may[person] = can
@@ -238,15 +243,25 @@ func stuckOf(waits []sentTo) (map[[2]string]bool, error) {
 		}
 		sought[wait.workspace][wait.approver] = wait.name
 	}
-	looks := stuckLooks
-	for _, workspace := range order {
-		gone, used := leftOf(workspace, sought[workspace], looks)
+	if from := slices.IndexFunc(order, func(workspace string) bool { return workspace > after }); after != "" && from > 0 {
+		order = slices.Concat(order[from:], order[:from])
+	}
+	looks, reached := stuckLooks, after
+	for index, workspace := range order {
+		gone, used, out := leftOf(workspace, sought[workspace], looks)
 		looks -= used
 		for person := range gone {
 			stuck[[2]string{workspace, person}] = true
 		}
+		if out && index > 0 {
+			break
+		}
+		reached = workspace
+		if out {
+			break
+		}
 	}
-	return stuck, nil
+	return stuck, reached, nil
 }
 
 // stuckLooks is how many requests of a workspace's people a run makes to

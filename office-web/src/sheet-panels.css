@@ -20,6 +20,10 @@
 .stats-facts dd { margin: 0; text-align: end; }
 .stats-note { margin: 0; color: var(--muted); font-size: 12px; }
 .cleanup-none { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+/* The sheet has been changed since it was looked over: the original's green strip, with Refresh. */
+.cleanup-old { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; background: var(--good-soft); color: var(--text); font-size: 12px; }
+.cleanup-old span { flex: 1; }
+.cleanup-old button { color: var(--good-ink); font-size: 13px; font-weight: 500; }
 .cleanup-card { align-items: center; justify-items: start; }
 .cleanup-done { justify-items: center; background: var(--home-strip); text-align: center; }
 .cleanup-done p { margin: 0; color: var(--muted); font-size: 13px; }

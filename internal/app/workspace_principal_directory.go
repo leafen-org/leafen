@@ -96,10 +96,15 @@ type workspacePrincipalsAmong struct {
 
 // terms are the narrowing's conditions on the groups' part of the read and
 // on each of its people's parts, their values put in params.
-func (among workspacePrincipalsAmong) terms(params dbx.Params) (groups, people string, err error) {
+func (among workspacePrincipalsAmong) terms(params dbx.Params) (groups func(id, name string) string, people string, err error) {
+	groups = func(_, name string) string {
+		if among.Words == "" {
+			return ""
+		}
+		return ` AND ` + principalHoldsSQL(name, "''")
+	}
 	if among.Words != "" {
 		params["words"] = among.Words
-		groups = ` AND ` + principalHoldsSQL("[[group]].[[name]]", "''")
 		people = ` AND ` + principalHoldsSQL(principalLabelSQL, principalEmailSQL)
 	}
 	if !among.Named {
@@ -107,14 +112,17 @@ func (among workspacePrincipalsAmong) terms(params dbx.Params) (groups, people s
 	}
 	groupIDs, err := json.Marshal(append([]string{}, among.Groups...))
 	if err != nil {
-		return "", "", err
+		return nil, "", err
 	}
 	userIDs, err := json.Marshal(append([]string{}, among.Users...))
 	if err != nil {
-		return "", "", err
+		return nil, "", err
 	}
 	params["namedGroups"], params["namedUsers"] = string(groupIDs), string(userIDs)
-	return groups + ` AND [[group]].[[id]] IN (SELECT [[value]] FROM json_each({:namedGroups}))`,
+	held := groups
+	return func(id, name string) string {
+			return held(id, name) + ` AND ` + id + ` IN (SELECT [[value]] FROM json_each({:namedGroups}))`
+		},
 		people + ` AND [[user]].[[id]] IN (SELECT [[value]] FROM json_each({:namedUsers}))`, nil
 }
 
@@ -149,9 +157,11 @@ func readWorkspacePrincipalDirectory(
 	}
 	// No one being deleted is offered a place (account_new_places.go).
 	peopleFilter := ` AND ` + accountTakesNewPlacesSQL("[[user]].[[id]]") + peopleAmong
-	if restricted {
-		peopleFilter += ` AND [[user]].[[id]] IN (` + restrictedVisiblePeopleSQL() + `)`
+	visible, err := restrictedPeopleFilter(app, params, restricted)
+	if err != nil {
+		return nil, err
 	}
+	peopleFilter += visible
 	params["guests"] = "[]"
 	if includeGuests {
 		if params["guests"], err = workspaceGuestWindow(ctx, app, params, peopleFilter, limit); err != nil {
@@ -168,10 +178,9 @@ func readWorkspacePrincipalDirectory(
 	err = app.DB().NewQuery(`
 		SELECT 'group' AS [[principal_type]], [[group]].[[id]] AS [[principal_id]],
 			[[group]].[[name]] AS [[label]], '' AS [[email]], 0 AS [[workspace_owner]], 0 AS [[guest]], 0 AS [[colleague]]
-		FROM {{leafen_workspace_permission_groups}} [[group]]
-			INDEXED BY [[idx_leafen_permission_groups_workspace_list]]
-		WHERE {:includeGroups}=1 AND [[group]].[[workspace_id]]={:workspaceId}
-			AND [[group]].[[deleted_at]] IS NULL AND [[group]].[[id]]>{:groupAfter}` + groupsAmong + `
+		FROM (` + workspaceGroupRowsSQL("{:workspaceId}", func(id, name string) string {
+		return `{:includeGroups}=1 AND ` + id + `>{:groupAfter}` + groupsAmong(id, name)
+	}) + `) [[group]]
 		UNION ALL
 		SELECT 'user', [[user]].[[id]],
 			` + principalLabelSQL + `,

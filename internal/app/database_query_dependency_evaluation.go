@@ -269,23 +269,14 @@ func advanceDatabaseQueryDependencyEvaluation(
 		return job, nil, errors.New(errorCodeDatabaseQueryCursorInvalid)
 	}
 	// Formulas read the related pages, and through them the rows their
-	// computed values read, in one go when they fit the bound a row read on
-	// its own has (database_row_dependency_closure.go), else the related
-	// pages alone when they fit one turn's; the rollups above were already
+	// computed values read, every one of them however many
+	// (database_row_dependency_closure.go); the rollups above were already
 	// reduced turn by turn.
-	related, within, err := loadDatabaseRowDependencyClosure(
+	related, err := loadDatabaseRowWholeDependencyClosure(
 		app, job.ContentOwnerID, job.PageID, fullRow, context, state.Results,
 	)
 	if err != nil {
 		return job, nil, err
-	}
-	if !within {
-		related = nil
-		if _, ids, boundErr := boundedDatabaseQueryRows([]storedDatabaseQueryRow{fullRow}, context); boundErr == nil && len(ids) > 0 {
-			if related, err = loadDatabaseQueryRowsByID(app, job.ContentOwnerID, context.readablePages(job.PageID), context.visibleRowIDs(ids)); err != nil {
-				return job, nil, err
-			}
-		}
 	}
 	evaluated, accepted, err := evaluateDatabaseQueryRow(
 		fullRow, related, state.Results, context, plan, job.PrincipalID, job.PageID,

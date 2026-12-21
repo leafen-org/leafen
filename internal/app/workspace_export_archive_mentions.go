@@ -4,6 +4,8 @@ import (
 	"encoding/hex"
 
 	"github.com/reearth/ygo/crdt"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A Leafen archive — a workspace's or a page's, the copy made to bring it
@@ -12,9 +14,11 @@ import (
 // reads it, its title's length in no-access or not-found marks
 // (collaboration_reader_mentions.go), in a page's text document, a block's
 // own text, captions and table cells, a trashed block's, a database value,
-// a database's title and description, a comment and a template; and a page
-// link or sub-page block naming a page closed to them keeps neither its
-// title nor its icon (graphBlockAsRead). Brought back, such a mention reads
+// a database's title and description, a comment, a template and a button's
+// or an automation's steps; and a page link or sub-page block naming a page
+// closed to them keeps neither its title nor its icon (graphBlockAsRead). The
+// page's structure document holds its blocks again, and goes so too
+// (content_graph_structure_reader_mentions.go). Brought back, such a mention reads
 // "사용 권한 없음" or "찾을 수 없음". The marks reach the archive alone: the
 // reading's own keys ("unavailable", "pageLinkUnavailable") stay out of it,
 // as the app's writes leave them out. An owner's archive of their whole
@@ -28,7 +32,7 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 	value := item.Value
 	switch item.Kind {
 	case workspaceExportItemBlock, workspaceExportItemRowPageBlock:
-		archiveBlockAsRead(value, closer)
+		archiveBlockAsRead(access.app)(value, closer)
 	case workspaceExportItemBlockTrash, workspaceExportItemRowBlockTrash:
 		snapshot, _ := value["snapshot"].(map[string]any)
 		blocks, _ := snapshot["blocks"].([]any)
@@ -37,7 +41,7 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 			if !ok {
 				continue
 			}
-			archiveBlockAsRead(map[string]any{"type": block["type"], "pageId": value["pageId"], "content": block["content"]}, closer)
+			archiveBlockAsRead(access.app)(map[string]any{"type": block["type"], "pageId": value["pageId"], "content": block["content"]}, closer)
 			deltas, _ := block["text"].([]any)
 			for _, raw := range deltas {
 				if delta, ok := raw.(map[string]any); ok {
@@ -55,10 +59,11 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 		}
 	case workspaceExportItemPage:
 		// An ordinary page's title, with its spans (page_title_spans.go); a
-		// full-page database's, as its name reads (page_name_mentions.go).
+		// full-page database's and a database page's, as its name and its
+		// title cell read (page_name_mentions.go).
 		if archiveSpansAsRead(value["titleSpans"], closer) {
 			value["title"] = graphSpansWords(value["titleSpans"].([]any))
-		} else if mapString(value, "kind") == pageKindDatabase {
+		} else {
 			value["title"] = pageTitleAsReadBy(access.app, closer, mapString(value, "id"), mapString(value, "title"))
 		}
 	case workspaceExportItemComment:
@@ -72,7 +77,15 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 			}
 		}
 	case workspaceExportItemTemplate:
-		archiveTemplateAsRead(value, closer)
+		archiveTemplateAsRead(access.app, value, closer)
+	case workspaceExportItemProperty:
+		propertyStepsAsRead(value, closer)
+		if config, ok := value["config"].(map[string]any); ok {
+			archiveStepsWithoutReading(config[buttonPropertyStepsKey])
+		}
+	case workspaceExportItemDatabaseAutomation:
+		stepsAsRead(value["actionDocument"], closer)
+		archiveStepsWithoutReading(value["actionDocument"])
 	case workspaceExportItemYgo:
 		stateHex, err := archiveDocumentAsRead(mapString(value, "stateHex"), closer())
 		if err != nil {
@@ -81,14 +94,36 @@ func (access *workspaceExportArchiveAccess) mentionsAsRead(item workspaceExportI
 		if stateHex != "" {
 			value["stateHex"] = stateHex
 		}
+		return archiveStructureAsRead(access.app, value, closer())
 	}
 	return nil
 }
 
-// archiveBlockAsRead is graphBlockAsRead for an archive, without the
+// archiveStructureAsRead reads a page's structure document, a V1 update in
+// hex, as its exporter reads the page's blocks, which it holds again.
+func archiveStructureAsRead(app core.App, value map[string]any, closes searchMentionCloser) error {
+	state, err := hex.DecodeString(mapString(value, "structuralStateHex"))
+	if err != nil || len(state) == 0 {
+		return nil
+	}
+	read, err := structureAsRead(state, mapString(value, "pageId"), closes, archiveBlockAsRead(app))
+	if err != nil {
+		return err
+	}
+	value["structuralStateHex"] = hex.EncodeToString(read)
+	return nil
+}
+
+// archiveBlockAsRead is graphBlockAsReadWithName for an archive, without the
 // reading's own keys.
-func archiveBlockAsRead(block map[string]any, closer func() searchMentionCloser) {
-	graphBlockAsRead(block, closer)
+func archiveBlockAsRead(app core.App) func(block map[string]any, closer func() searchMentionCloser) {
+	return func(block map[string]any, closer func() searchMentionCloser) {
+		graphBlockAsReadWithName(app)(block, closer)
+		archiveContentWithoutReading(block)
+	}
+}
+
+func archiveContentWithoutReading(block map[string]any) {
 	content, ok := block["content"].(map[string]any)
 	if !ok {
 		return
@@ -102,6 +137,13 @@ func archiveBlockAsRead(block map[string]any, closer func() searchMentionCloser)
 			archiveSpansWithoutReading(cell)
 		}
 	}
+	archiveStepsWithoutReading(content[buttonBlockStepsKey])
+}
+
+// archiveStepsWithoutReading takes the reading's own keys out of a button's
+// or an automation's steps.
+func archiveStepsWithoutReading(steps any) {
+	walkSteps(steps, func(_ map[string]any, _ string, spans []any) { archiveSpansWithoutReading(spans) }, archiveContentWithoutReading)
 }
 
 // archiveSpansAsRead marks spans' closed mentions, reporting whether any was.
@@ -139,7 +181,7 @@ func archiveDeltaAsRead(delta map[string]any, closer func() searchMentionCloser)
 
 // archiveTemplateAsRead reads a database template's values and body: a
 // title or text value's words again from its spans when one was closed.
-func archiveTemplateAsRead(template map[string]any, closer func() searchMentionCloser) {
+func archiveTemplateAsRead(app core.App, template map[string]any, closer func() searchMentionCloser) {
 	properties, _ := template["properties"].(map[string]any)
 	spans, _ := template["propertySpans"].(map[string]any)
 	for propertyID, raw := range spans {
@@ -157,7 +199,7 @@ func archiveTemplateAsRead(template map[string]any, closer func() searchMentionC
 	blocks, _ := template["blocks"].([]any)
 	for _, raw := range blocks {
 		if block, ok := raw.(map[string]any); ok {
-			archiveBlockAsRead(map[string]any{"type": block["type"], "pageId": template["pageId"], "content": block["content"]}, closer)
+			archiveBlockAsRead(app)(map[string]any{"type": block["type"], "pageId": template["pageId"], "content": block["content"]}, closer)
 		}
 	}
 }
@@ -171,9 +213,10 @@ func archiveDocumentAsRead(stateHex string, closes searchMentionCloser) (string,
 	if err != nil || len(state) == 0 {
 		return "", nil
 	}
-	closed := false
+	// Text stored ahead of what it builds on is read with the document.
+	closed := !crdt.UpdateStandsAloneV1(state)
 	for target := range collaborationMentionTargets(state) {
-		if closes(target[0], target[1]) != mentionOpens {
+		if closes(target.mention, target.id) != mentionOpens {
 			closed = true
 			break
 		}

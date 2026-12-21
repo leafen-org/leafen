@@ -61,7 +61,8 @@ func TestFileAlt(t *testing.T) {
 	}
 }
 
-// A message with files reads as Slack's file_share; its sender still edits it.
+// A message with files reads as any message that carries them, as Slack's
+// (file_share is how it is told as it comes); its sender still edits it.
 func TestFileShareSubtype(t *testing.T) {
 	routes, service := serverWith(t)
 	filesFor(service)
@@ -84,7 +85,7 @@ func TestFileShareSubtype(t *testing.T) {
 		}
 		return false
 	})
-	if shared["subtype"] != "file_share" || shared["upload"] != true {
+	if shared["subtype"] != nil || shared["team"] != nil || shared["upload"] != true || shared["display_as_bot"] != false {
 		t.Fatalf("a file's message: %v", shared)
 	}
 	ok(t, call(t, routes, admin, "chat.update", map[string]string{"channel": plans, "ts": shared["ts"].(string), "text": "the notes, read"}), "edit")

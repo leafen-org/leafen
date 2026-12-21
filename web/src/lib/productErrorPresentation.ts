@@ -91,6 +91,8 @@ export type FailureClass =
   | "invalid-credentials"
   | "account-deactivated"
   | "mfa-code-invalid"
+  // The server's settings key doesn't open the 2-step code's secret.
+  | "mfa-secret-unreadable"
   | "sign-in-request-ended"
   | "email-not-verified"
   | "registration-failed"
@@ -236,6 +238,7 @@ function failureClass(
   // server's English (2026-10-19: "This account is deactivated." in Korean).
   if (code === administratorErrorCodes.administratorAccountDisabled) return "account-deactivated";
   if (code === authErrorCodes.mfaCodeInvalid) return "mfa-code-invalid";
+  if (code === authErrorCodes.mfaSecretUnreadable) return "mfa-secret-unreadable";
   if (code === authErrorCodes.mfaChallengeInvalid) return "sign-in-request-ended";
   // Said as what happened, not as a missing permission or a changed state.
   if (code === authErrorCodes.emailVerificationRequired) return "email-not-verified";
@@ -326,7 +329,7 @@ function failureClass(
 const CORRECTABLE = new Set<FailureClass>([
   "organization-policy-blocked", "organization-dlp-blocked", "workspace-import-file-refused", "workspace-import-target-not-fresh",
   "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "server-disk-low", "address-not-leafen",
-  "invalid-credentials", "current-password-invalid", "mfa-code-invalid", "recovery-code-invalid", "expired-auth", "account-deactivated", "sign-in-request-ended", "email-not-verified",
+  "invalid-credentials", "current-password-invalid", "mfa-code-invalid", "mfa-secret-unreadable", "recovery-code-invalid", "expired-auth", "account-deactivated", "sign-in-request-ended", "email-not-verified",
   "device-code-invalid", "setup-code-invalid", "setup-code-required", "organization-sso-required", "organization-password-two-step", "auth-session-capacity",
   "saml-provider-not-found", "saml-configuration-invalid",
 ]);

@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Archivo",
+      "newTab": "Pestaña nueva",
+      "reopenTab": "Reabrir pestaña cerrada",
+      "closeTab": "Cerrar pestaña",
       "closeWindow": "Cerrar ventana",
       "switchService": "Cambiar de servicio",
       "openOnWeb": "Abrir en la web",
@@ -53,6 +56,8 @@
       "title": "Ventana",
       "minimize": "Minimizar",
       "zoom": "Zoom",
+      "nextTab": "Pestaña siguiente",
+      "previousTab": "Pestaña anterior",
       "bringAllToFront": "Traer todo al frente"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Solución de problemas",
       "showLogsInFinder": "Mostrar registros en Finder",
       "showLogsInExplorer": "Mostrar registros en el Explorador",
+      "showLogsInFiles": "Mostrar registros en el administrador de archivos",
       "openConsole": "Abrir consola",
       "documentation": "Abrir ayuda y documentación",
       "whatsNewMac": "Abrir las novedades de Leafen para macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen abierto desde su imagen de disco o desde donde se descargó no puede actualizarse solo. Muévelo a la carpeta Aplicaciones y vuelve a abrirlo.",
     "insideZip": "Leafen abierto desde dentro de su ZIP no puede actualizarse por sí solo. Extrae el ZIP y luego abre Leafen desde la carpeta extraída.",
     "folderLocked": "Este usuario no puede cambiar la carpeta en la que está Leafen, así que la app no puede actualizarse sola. Descarga la nueva versión y reemplaza con ella Leafen en Aplicaciones.",
-    "folderLockedWindows": "Este usuario no puede cambiar la carpeta en la que está Leafen, así que la aplicación no puede actualizarse por sí sola. Descarga el nuevo ZIP y coloca su carpeta en lugar de la de Leafen."
+    "folderLockedWindows": "Este usuario no puede cambiar la carpeta en la que está Leafen, así que la aplicación no puede actualizarse por sí sola. Descarga el nuevo ZIP y coloca su carpeta en lugar de la de Leafen.",
+    "byHand": "Ya está disponible una versión más reciente de Leafen. Descárgala desde la página de descargas e instálala.",
+    "openDownload": "Abrir página de descargas"
   },
   "tray": {
     "serving": "Sirviendo este espacio de trabajo",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "¿Confirmas que quieres salir de esta página?",
     "leave": "Salir de la página",
-    "stay": "Quedarse en la página"
+    "stay": "Quedarse en la página",
+    "useCamera": "¿Permitir que {{site}} use tu cámara?",
+    "useMicrophone": "¿Permitir que {{site}} use tu micrófono?",
+    "useCameraAndMicrophone": "¿Permitir que {{site}} use tu cámara y tu micrófono?",
+    "shareScreen": "¿Permitir que {{site}} comparta tu pantalla?",
+    "allow": "Permitir",
+    "dontAllow": "No permitir"
   },
   "fatal": {
     "windowFailed": "Leafen no pudo abrir su ventana: {{error}}",
-    "webviewMissing": "Leafen necesita el entorno de ejecución Microsoft Edge WebView2 para abrir su ventana. Elige Aceptar para abrir la página que lo ofrece, instálalo y vuelve a abrir Leafen."
+    "webviewMissing": "Leafen necesita el entorno de ejecución Microsoft Edge WebView2 para abrir su ventana. Elige Aceptar para abrir la página que lo ofrece, instálalo y vuelve a abrir Leafen.",
+    "sandboxTitle": "Leafen no puede abrir su ventana aquí",
+    "sandboxWhy": "La ventana de Leafen muestra páginas web, como sitios que insertas y apps creadas por otras personas. Las mantiene en un entorno de pruebas, lejos de tus archivos. Esta computadora no permite que Leafen cree ese entorno de pruebas, por lo que Leafen no se abrió.",
+    "sandboxDeb": "En su lugar, instala el .deb desde la página de descargas. Este configura el entorno de pruebas. Tus datos de Leafen se mantienen tal como están.",
+    "sandboxGuide": "La guía de instalación indica qué hacer en este sistema.",
+    "sandboxMissing": "La ventana de Leafen muestra páginas web, como sitios que insertas y apps creadas por otras personas. Las mantiene en un entorno de pruebas, lejos de tus archivos. El entorno de pruebas necesita {{programs}}, que esta computadora no tiene, por lo que Leafen no se abrió.",
+    "sandboxInstall": "Instala {{programs}} con el gestor de paquetes de este sistema y vuelve a abrir Leafen.",
+    "openInstallGuide": "Abrir guía de instalación"
   },
   "systemAsk": {
     "location": "Leafen usa tu ubicación solo cuando eliges Ubicación actual para un lugar.",

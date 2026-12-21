@@ -28,6 +28,7 @@
     "appOpen": "Imefunguliwa kwenye programu",
     "appList": "Imeonyeshwa kwenye orodha ndani ya programu",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Wakala",
     "mcpClient": "Wakala · {{client}}",
     "share": "Kiungo cha kushiriki",

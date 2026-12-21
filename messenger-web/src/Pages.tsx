@@ -8,13 +8,18 @@ import { Directory, type DirectoryTab } from "./Directory";
 import { NewMessage } from "./NewMessage";
 import { HuddlesPage } from "./huddle/HuddlesPage";
 import { Outbox, type Scheduled } from "./Outbox";
+import { SavedPage } from "./SavedPage";
 import { ThreadsPage } from "./ThreadsPage";
 import { UnreadsPage } from "./UnreadsPage";
 import type { useDrafts } from "./useDrafts";
 import type { GivenView } from "./useGivenFiles";
 import type { Words } from "./words";
 
-export type PageState = { kind: "directory"; tab: DirectoryTab } | { kind: "threads" } | { kind: "unreads" } | { kind: "huddles" } | { kind: "compose" } | { kind: "outbox"; tab?: "drafts" | "scheduled" } | { kind: "given"; view: GivenView; part?: string };
+export type PageState =
+  | { kind: "directory"; tab: DirectoryTab }
+  | { kind: "threads" | "unreads" | "huddles" | "saved" | "compose" }
+  | { kind: "outbox"; tab?: "drafts" | "scheduled" }
+  | { kind: "given"; view: GivenView; part?: string };
 
 // Those the reader last wrote with, the latest first.
 function recentPeople(people: Person[]): string[] {
@@ -23,6 +28,9 @@ function recentPeople(people: Person[]): string[] {
     .sort((a, b) => Number(b.latest) - Number(a.latest))
     .map((person) => person.id);
 }
+
+/** The page kept with the address it is open at (address.ts): one with an address of its own is not. */
+export const keptPage = (page: PageState | null) => (page && page.kind !== "given" ? page : undefined);
 
 export function Page(props: {
   page: PageState;
@@ -44,6 +52,7 @@ export function Page(props: {
   onNewChannel: () => void;
   onChanged: () => void;
   onSent: (conversation: Conversation) => void;
+  onSendIn: (conversation: Conversation, text: string, blocks?: string) => void;
   reloadScheduled: () => Promise<void>;
   onEditScheduled: (item: Scheduled) => void;
   given: (view: GivenView, onGone: () => void, part?: string, alone?: boolean) => ReactNode;
@@ -51,6 +60,8 @@ export function Page(props: {
   lastRead: (id: string) => string;
   onRead: (id: string) => void;
   onAllRead: () => void;
+  // What 저장됨 shows, and reading it again.
+  marked: Pick<Parameters<typeof SavedPage>[0], "saved" | "channelName" | "actions" | "load" | "read">;
 }) {
   const { page, t, language, me, names, sidebar, drafts } = props;
   if (page.kind === "given") return <div className="m-page m-canvas-alone">{props.given(page.view, () => props.onPage(null), page.part, true)}</div>;
@@ -73,6 +84,7 @@ export function Page(props: {
       />
     );
   }
+  if (page.kind === "saved") return <SavedPage t={t} language={language} names={names} {...props.marked} />;
   if (page.kind === "huddles") return <HuddlesPage t={t} language={language} me={me?.id ?? ""} names={names} placeOf={props.placeOf} sidebar={sidebar} />;
   if (page.kind === "unreads") {
     const reading = { lastRead: props.lastRead, onRead: props.onRead, onAllRead: props.onAllRead, onOpen: props.onOpen, actionsIn: props.actionsIn };
@@ -95,7 +107,7 @@ export function Page(props: {
         language={language}
         tab={page.tab}
         names={names}
-        drafts={Object.values(drafts.drafts).sort((a, b) => b.updated - a.updated)}
+        drafts={Object.values(drafts.listed).sort((a, b) => b.updated - a.updated)}
         scheduled={props.scheduled}
         placeName={nameOf}
         onOpen={(id) => {
@@ -103,6 +115,7 @@ export function Page(props: {
           if (place) props.onOpen(place);
         }}
         removeDraft={drafts.remove}
+        onSendAgain={(id) => void drafts.sendAgain(id)}
         saveDraft={(channel, thread, text, blocks) => drafts.save(channel, thread, text, blocks, true)}
         reloadScheduled={props.reloadScheduled}
         onEditScheduled={props.onEditScheduled}
@@ -123,6 +136,7 @@ export function Page(props: {
       names={names}
       onOpenChannel={(channel) => props.onOpen({ kind: "channel", id: channel.id, name: channel.name, members: 0 })}
       onSent={props.onSent}
+      onSendIn={props.onSendIn}
     />
   );
 }

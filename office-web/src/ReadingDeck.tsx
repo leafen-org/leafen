@@ -10,8 +10,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AppsIcon, CaretLeftIcon, CaretRightIcon } from "@leafen/shared-web/icons";
-import { slideNotes } from "./deckFile";
-import { t } from "./i18n";
+import { slideNotes, slideWidthOf } from "./deckFile";
+import { t, type MessageKey } from "./i18n";
 import { keepView, keptView, viewFromAccount } from "./menus/viewKept";
 import type { Line } from "./menus/types";
 import { vendor } from "./read";
@@ -85,7 +85,7 @@ function Thumbnail({ viewer, index, width }: { viewer: Viewer | null; index: num
  * Lays the light view's slides out one in view at a time, as large as the
  * room lets them be: each as tall as the view, the next a wheel's turn away.
  */
-function useOneAtATime(on: boolean, deps: unknown[]): void {
+function useOneAtATime(on: boolean, deps: unknown[], sized: () => number | null): void {
   useLayoutEffect(() => {
     const deck = on ? deckPlace() : null;
     if (!deck) return;
@@ -97,7 +97,8 @@ function useOneAtATime(on: boolean, deps: unknown[]): void {
       const style = getComputedStyle(deck);
       const room = [deck.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), deck.clientHeight - 32];
       const shape = slide.offsetWidth / slide.offsetHeight;
-      const width = Math.floor(Math.min(room[0], room[1] * shape));
+      // At Fit as large as the room lets it be; at a size picked, its own width at that size, the deck scrolled sideways to it.
+      const width = Math.floor(sized() ?? Math.min(room[0], room[1] * shape));
       strip.style.width = `${width}px`;
       deck.style.setProperty("--deck-gap", `${Math.max(16, deck.clientHeight - width / shape)}px`);
     };
@@ -124,9 +125,15 @@ export type ReadingDeck = {
   grid: Line;
   notes: Line;
   strip: Line;
+  /** View's zoom, as the original viewer's: Fit, the sizes, zooming in and out; and its toolbar's list. */
+  zoom: Line[];
+  zoomTools: Line[];
   /** What is drawn in the stage beside the deck read. */
   node: ReactNode;
 };
+
+/** The sizes the original's zoom offers, and the one Mod+0 goes to. */
+const sizes = [50, 75, 90, 100, 125, 150, 200];
 
 export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string | null; bytes: () => Uint8Array | null }): ReadingDeck {
   const kept = keptView("pptx");
@@ -142,8 +149,7 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
   const viewerAt = useRef(viewer);
   viewerAt.current = viewer;
   // What the lines read when the menu draws them.
-  const state = useRef({ strip, notesShown, grid, master });
-  state.current = { strip, notesShown, grid, master };
+  const state = useRef({ strip, notesShown, grid, master, zoom: "fit" as number | "fit" });
   useEffect(() => setStage(on ? document.querySelector<HTMLElement>(".office-stage") : null), [on]);
   // As the person keeps them with their account, from another computer too.
   useEffect(() => {
@@ -158,7 +164,18 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
     const file = bytes();
     if (on && file) void slideNotes(file).then(setNotes, () => setNotes([]));
   }, [on, bytes]);
-  useOneAtATime(on && !grid && !master, [stage, strip, notesShown]);
+  // Fit as the deck opens, as the original's; a size picked draws the slide at that share of its own width.
+  const [zoom, setZoom] = useState<number | "fit">("fit");
+  const [natural, setNatural] = useState(0);
+  useEffect(() => {
+    const file = bytes();
+    if (on && file) void slideWidthOf(file).then(setNatural, () => setNatural(0));
+  }, [on, bytes]);
+  useOneAtATime(on && !grid && !master, [stage, strip, notesShown, zoom, natural], () => (zoom === "fit" || !natural ? null : (natural * zoom) / 100));
+  // The toolbar says it (reading.tsx).
+  useEffect(() => {
+    if (on) window.dispatchEvent(new CustomEvent("leafen:reading-zoom", { detail: zoom }));
+  }, [on, zoom]);
   // The slide in view is the one the filmstrip marks and whose notes show.
   useEffect(() => {
     const deck = on ? deckPlace() : null;
@@ -188,13 +205,29 @@ export function useReadingDeck({ on, base, bytes }: { on: boolean; base: string 
   const toggleStrip = useCallback(() => setStrip((was) => (keepView("pptx", "thumbnails", !was), !was)), []);
   // Leaving the theme builder shows the slide shown before it.
   const toggleMaster = useCallback(() => (state.current.master ? (setMaster(false), leaveGrid(at.current)) : (setGrid(false), setMaster(true))), [leaveGrid]);
+  state.current = { strip, notesShown, grid, master, zoom };
   const building = () => state.current.master;
+  // Zooming in or out goes to the next size, from the size the slide is drawn at.
+  const step = useCallback((by: 1 | -1) => setZoom((was) => {
+    const slide = shownDeck()?.querySelector<HTMLElement>("[data-slide-index]");
+    const now = was === "fit" ? (natural && slide ? (slide.offsetWidth / natural) * 100 : 100) : was;
+    return (by > 0 ? sizes.find((size) => size > now + 0.5) : [...sizes].reverse().find((size) => size < now - 0.5)) ?? was;
+  }), [natural]);
   const lines = useMemo(() => ({
     master: { label: "slides.master", do: toggleMaster, off: () => !viewerAt.current } as Line,
     grid: { label: "slides.sorter", keys: "Mod+Alt+1", do: toggleGrid, off: building } as Line,
     notes: { label: "view.notes", on: () => state.current.notesShown, do: () => setNotesShown((was) => (keepView("pptx", "notes", !was), !was)), off: building } as Line,
     strip: { label: "slides.showFilmstrip", on: () => state.current.strip, do: toggleStrip, off: building } as Line,
-  }), [toggleGrid, toggleStrip, toggleMaster]);
+    ...(() => {
+      const fit: Line = { label: "view.fit", keys: "Mod+Alt+[", on: () => state.current.zoom === "fit", do: () => setZoom("fit") };
+      const sized = sizes.map((percent): Line => ({ label: "menu.item" as MessageKey, text: `${percent}%`, keys: percent === 100 ? "Mod+0" : undefined,
+        on: () => state.current.zoom === percent, do: () => setZoom(percent) }));
+      return {
+        zoom: [fit, ...sized, "line", { label: "view.zoomIn", keys: "Mod+=", do: () => step(1) }, { label: "view.zoomOut", keys: "Mod+-", do: () => step(-1) }] as Line[],
+        zoomTools: [fit, "line", ...sized] as Line[],
+      };
+    })(),
+  }), [toggleGrid, toggleStrip, toggleMaster, step]);
   const file = bytes();
   const count = drawn || notes.length;
   const said = (notes[current] ?? []).join("\n").trim();

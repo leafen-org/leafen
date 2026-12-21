@@ -79,7 +79,9 @@ it gives no title until the page is shared with you.
 ## Share with someone
 
 1. In the field, type an email, a member's name or a group, and choose it.
-   Several can be added at once. A name also finds the people you work with
+   Several can be added at once. The company's groups that people of the
+   workspace are in are found by name like the workspace's own
+   ([Workspaces and members](workspaces-and-members.md)). A name also finds the people you work with
    in your other workspaces on this server, with an email or without — they
    are not suggested before you type.
 2. The level beside them starts at **Can view**; choose another if you like.
@@ -101,7 +103,10 @@ in and chooses **Join**, then the language Leafen uses (one already chosen
 in that browser is kept without asking); the page opens, and
 their sidebar lists under **Shared** only the pages shared with them. A
 copied link makes the email theirs only inside this workspace; the link in
-the server's own mail makes it theirs on the whole server. Someone
+the server's own mail makes it theirs on the whole server. Where an
+account here uses the email without having verified it, a copied link asks to
+log in to it, and **Not my account — join as new** lets someone else in: the
+page is then shared with their new account instead of the email. Someone
 who already has an account on this server chooses **I already have an account
 here** and logs in instead. Someone from your other workspaces chosen by name
 becomes a guest at once by their account, unless the organization keeps

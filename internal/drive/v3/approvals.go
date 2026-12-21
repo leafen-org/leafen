@@ -21,24 +21,6 @@ import (
 // once all approve it is locked. A reviewer who declines ends it, and so
 // does an editor who cancels it.
 
-type approvalInput struct {
-	ReviewerEmails            []string `json:"reviewerEmails"`
-	DueTime                   string   `json:"dueTime"`
-	LockFile                  bool     `json:"lockFile"`
-	Message                   string   `json:"message"`
-	FileContentChangeBehavior string   `json:"fileContentChangeBehavior"`
-	// WithoutAccess asks those who can't open the file too, who ask for
-	// access from where the request's mail leads them.
-	WithoutAccess bool `json:"leafenWithoutAccess"`
-	AddReviewers  []struct {
-		AddedReviewerEmail string `json:"addedReviewerEmail"`
-	} `json:"addReviewers"`
-	ReplaceReviewers []struct {
-		AddedReviewerEmail   string `json:"addedReviewerEmail"`
-		RemovedReviewerEmail string `json:"removedReviewerEmail"`
-	} `json:"replaceReviewers"`
-}
-
 type approvalRow struct {
 	id, fileID, initiator, status, behavior, created, modified string
 	completed, due, approvedRevision                           sql.NullString
@@ -55,19 +37,15 @@ func (api *API) loadApproval(ctx context.Context, q querier, fileID, id string) 
 }
 
 // resource is the approval as Google's resource, with Leafen's log of what
-// was said and done beside it.
-func (api *API) approvalResource(ctx context.Context, q querier, person member, a *approvalRow) (map[string]any, error) {
-	resource := map[string]any{"kind": "drive#approval", "approvalId": a.id, "targetFileId": a.fileID,
-		"createTime": a.created, "modifyTime": a.modified, "status": a.status, "fileContentChangeBehavior": a.behavior,
-		"initiator": api.userByID(ctx, q, a.initiator, person)}
-	for name, value := range map[string]sql.NullString{"completeTime": a.completed, "dueTime": a.due, "approvedRevisionId": a.approvedRevision} {
-		if value.Valid {
-			resource[name] = value.String
-		}
-	}
+// was said and done beside it (contracts/drive-approvals-wire.json).
+func (api *API) approvalResource(ctx context.Context, q querier, person member, a *approvalRow) (approvalWire, error) {
+	resource := approvalWire{Kind: "drive#approval", ApprovalID: a.id, TargetFileID: a.fileID,
+		CreateTime: a.created, ModifyTime: a.modified, Status: a.status, FileContentChangeBehavior: a.behavior,
+		Initiator: api.userRecordByID(ctx, q, a.initiator, person), CompleteTime: a.completed.String, DueTime: a.due.String,
+		ApprovedRevisionID: a.approvedRevision.String}
 	rows, err := q.QueryContext(ctx, `SELECT reviewer_id, response FROM approval_reviewers WHERE approval_id = ? ORDER BY rowid`, a.id)
 	if err != nil {
-		return nil, err
+		return resource, err
 	}
 	type pair struct{ id, response string }
 	var reviewers []pair
@@ -75,20 +53,19 @@ func (api *API) approvalResource(ctx context.Context, q querier, person member, 
 		var p pair
 		if err := rows.Scan(&p.id, &p.response); err != nil {
 			rows.Close()
-			return nil, err
+			return resource, err
 		}
 		reviewers = append(reviewers, p)
 	}
 	rows.Close()
-	responses := []any{}
+	resource.ReviewerResponses = []reviewerResponseWire{}
 	for _, p := range reviewers {
-		responses = append(responses, map[string]any{"kind": "drive#reviewerResponse",
-			"reviewer": api.userByID(ctx, q, p.id, person), "response": p.response})
+		resource.ReviewerResponses = append(resource.ReviewerResponses, reviewerResponseWire{Kind: "drive#reviewerResponse",
+			Reviewer: api.userRecordByID(ctx, q, p.id, person), Response: p.response})
 	}
-	resource["reviewerResponses"] = responses
 	logRows, err := q.QueryContext(ctx, `SELECT time, user_id, kind, message, people, due_time FROM approval_log WHERE approval_id = ? ORDER BY id`, a.id)
 	if err != nil {
-		return nil, err
+		return resource, err
 	}
 	type entry struct{ when, who, kind, message, people, due string }
 	var entries []entry
@@ -96,34 +73,28 @@ func (api *API) approvalResource(ctx context.Context, q querier, person member, 
 		var e entry
 		if err := logRows.Scan(&e.when, &e.who, &e.kind, &e.message, &e.people, &e.due); err != nil {
 			logRows.Close()
-			return nil, err
+			return resource, err
 		}
 		entries = append(entries, e)
 	}
 	logRows.Close()
-	log := []any{}
+	resource.Log = []approvalLogEntryWire{}
 	for _, e := range entries {
-		told := map[string]any{"time": e.when, "kind": e.kind, "message": e.message, "user": api.userByID(ctx, q, e.who, person)}
+		told := approvalLogEntryWire{Time: e.when, Kind: e.kind, Message: e.message, User: api.userRecordByID(ctx, q, e.who, person), DueTime: e.due}
 		var asked []string
 		if json.Unmarshal([]byte(e.people), &asked) == nil && len(asked) > 0 {
-			people := []any{}
 			for _, id := range asked {
-				people = append(people, api.userByID(ctx, q, id, person))
+				told.Reviewers = append(told.Reviewers, api.userRecordByID(ctx, q, id, person))
 			}
-			told["reviewers"] = people
 		}
-		if e.due != "" {
-			told["dueTime"] = e.due
-		}
-		log = append(log, told)
+		resource.Log = append(resource.Log, told)
 	}
-	resource["log"] = log
 	return resource, nil
 }
 
-// userByID is an account as the API names one: by what the drive keeps of
-// its members, or, for one who hasn't opened it, as the server knows them.
-func (api *API) userByID(ctx context.Context, q querier, id string, person member) map[string]any {
+// userRecordByID is an account as the API names one: by what the drive keeps
+// of its members, or, for one who hasn't opened it, as the server knows them.
+func (api *API) userRecordByID(ctx context.Context, q querier, id string, person member) driveUserWire {
 	var name, email string
 	_ = q.QueryRowContext(ctx, `SELECT display_name, email_address FROM members WHERE user_id = ?`, id).Scan(&name, &email)
 	if name == "" && email == "" && api.checks.Accounts != nil {
@@ -132,8 +103,7 @@ func (api *API) userByID(ctx context.Context, q querier, id string, person membe
 			name, email = each.Name, each.Email
 		}
 	}
-	// As the answers that read it as an object take it, until theirs are records too.
-	return written(user(id, name, email, person)).(map[string]any)
+	return user(id, name, email, person)
 }
 
 // reviewerShut is why someone who can't open a file isn't asked to approve it.
@@ -204,7 +174,7 @@ func (api *API) logApproval(ctx context.Context, q querier, person member, item 
 
 // startApproval answers approvals.start.
 func (api *API) startApproval(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted approvalInput
+	var wanted approvalStartWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -336,7 +306,7 @@ func (api *API) answerApproval(response http.ResponseWriter, request *http.Reque
 		writeError(response, http.StatusNotFound, "notFound", "Approval not found: "+id+".")
 		return
 	}
-	var resource map[string]any
+	var resource approvalWire
 	if err == nil {
 		resource, err = api.approvalResource(ctx, db, person, a)
 	}
@@ -383,15 +353,14 @@ func (api *API) listApprovals(response http.ResponseWriter, request *http.Reques
 		ids = append(ids, next)
 	}
 	rows.Close()
-	answer := map[string]any{"kind": "drive#approvalList"}
+	answer := approvalListWire{Kind: "drive#approvalList", Items: []approvalWire{}}
 	if len(ids) > size {
 		ids = ids[:size]
-		answer["nextPageToken"] = strconv.Itoa(offset + size)
+		answer.NextPageToken = strconv.Itoa(offset + size)
 	}
-	items := []any{}
 	for _, approvalID := range ids {
 		a, err := api.loadApproval(ctx, db, item.ID, approvalID)
-		var resource map[string]any
+		var resource approvalWire
 		if err == nil {
 			resource, err = api.approvalResource(ctx, db, person, a)
 		}
@@ -399,8 +368,7 @@ func (api *API) listApprovals(response http.ResponseWriter, request *http.Reques
 			writeBackendError(response)
 			return
 		}
-		items = append(items, resource)
+		answer.Items = append(answer.Items, resource)
 	}
-	answer["items"] = items
 	writeFields(response, fieldsOr(request, "*"), answer)
 }

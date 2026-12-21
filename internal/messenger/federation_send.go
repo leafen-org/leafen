@@ -19,7 +19,9 @@ import (
 
 // anotherTime are the answers of a server that could take the same thing another
 // time, whatever it is.
-var anotherTime = map[string]bool{"invalid_signature": true, "ratelimited": true, "service_unavailable": true, "": true}
+var anotherTime = map[string]bool{"invalid_signature": true, "ratelimited": true, "service_unavailable": true, "": true,
+	// Either server's address read on the way, until it is an https one.
+	plainHere: true, plainThere: true}
 
 // mostTries is how often a server may fail inside itself over one thing
 // (internal_error) before it is let go: a disk full for a while passes.
@@ -102,6 +104,9 @@ func (f *federation) sender(server string) {
 				return
 			}
 			wait = min(wait*2, 5*time.Minute)
+			if refusal := (*slackapi.Error)(nil); asRefusal(err, &refusal) && (refusal.Code == plainHere || refusal.Code == plainThere) {
+				wait = min(wait, plainRetry)
+			}
 			continue
 		}
 		wait = time.Second
@@ -142,9 +147,22 @@ func (f *federation) sendWaiting(ctx context.Context, data *store.Store, server 
 	if err != nil {
 		return 0, err
 	}
+	own, err := data.OwnIDs(ctx, server)
+	if err != nil {
+		return 0, err
+	}
 	for at, one := range kept {
-		op, job := asTheirs(one.Job, theirs)
-		_, err := f.web.federate(ctx, data, known.Address, op, job)
+		op, job := asTheirs(one.Job, theirs, own)
+		var err error
+		if one.Unread != nil {
+			// An invitation the server's key no longer opens holds back
+			// nothing that comes after it: it waits here still, to be sent
+			// by its link.
+			guard.Failed("shared channel invitation", one.Unread)
+			err = slackapi.Refuse(unreadable)
+		} else {
+			_, err = f.web.federate(ctx, data, known.Address, op, job)
+		}
 		refusal := (*slackapi.Error)(nil)
 		switch {
 		case err == nil:
@@ -164,13 +182,13 @@ func (f *federation) sendWaiting(ctx context.Context, data *store.Store, server 
 }
 
 // asTheirs is something that waits for a server as it is sent: that
-// server's people go by the IDs they have there, and which those are is
-// told (hostSays.yours).
-func asTheirs(kept string, theirs map[string]string) (string, map[string]any) {
+// server's people go by the IDs they have there, as do those of others it
+// gave IDs to, and which are its own is told (hostSays.yours).
+func asTheirs(kept string, theirs, own map[string]string) (string, map[string]any) {
 	job := map[string]any{}
 	_ = json.Unmarshal([]byte(kept), &job)
 	if job["event"] != nil {
-		job["yours"] = renamed(job["event"], theirs)
+		job["yours"] = renamed(job["event"], own)
 		job["event"] = theirIDs(job["event"], theirs)
 	}
 	if names, ok := job["names"].(map[string]any); ok {

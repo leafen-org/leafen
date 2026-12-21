@@ -15,7 +15,7 @@ import { answerWaitMs } from "@/lib/serverAnswers";
 import { useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
 import { markFreshPage } from "@/components/page/freshPages";
 import { markPageDraft, newPageOpensAsDraft } from "@/components/page/pageDrafts";
-import { markDraftPage } from "@/components/page/draftPageLeaving";
+import { markDraftPage, onDraftPageGone } from "@/components/page/draftPageLeaving";
 
 // How long a press for a new page waits for the server, or a few of its round
 // trips where those are longer (lib/serverAnswers.ts answerWaitMs).
@@ -49,7 +49,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
   function openMadeHere(activeSession: Session, workspaceId: string, teamspaceId: string | undefined, title: string, isCurrent: () => boolean,
     open: "here" | "asker", atEnd: boolean, draft: boolean) {
     if (!pageMutationOutbox) return null;
-    const creation = pageCreationHere(activeSession, { siblings: listed.current, teamspaceId, title, workspaceId, atEnd });
+    const creation = pageCreationHere(activeSession, { siblings: listed.current, teamspaceId, title, workspaceId, atEnd, draft });
     const ready = showPageMadeHere(pageMutationOutbox, activeSession, creation, {
       announce, isCurrent,
       made: (made) => setData((current) => ({ ...current, pages: withServerMadePage(current.pages, made) })),
@@ -63,8 +63,9 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
 
   // A page made opens with the caret in its title. On a touch screen wider
   // than a phone's it opens as a draft, gone if left untouched
-  // (pageDrafts.ts); one "새로 › 페이지" made goes on any screen as it is left
-  // with nothing in it (draftPageLeaving.ts).
+  // (pageDrafts.ts); one "새로 › 페이지" made is a draft on any screen until
+  // something is put in it, and goes as it is left with nothing
+  // (draftPageLeaving.ts).
   function openMade(page: Page, draft = false) {
     requestPageTitleFocus(page.id);
     if (draft) markDraftPage(page);
@@ -84,7 +85,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
      * top, where the sidebar's "새 페이지" shortcut and its add window put
      *  what they make. */
     atEnd?: boolean;
-    /** Opened here, it goes as it is left with nothing in it ("새로 › 페이지"). */
+    /** A draft until something is put in it, and gone as it is left with nothing ("새로 › 페이지", the "새 페이지" shortcut). */
     draft?: boolean;
   } = {}) {
     if (!session) return null;
@@ -147,6 +148,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       giveUp = window.setTimeout(() => silent.abort(), answerWaitMs(SILENT_SERVER_WAIT_MS));
       const page = await createNativePage(session, {
         atEnd: options.atEnd,
+        draft: options.draft,
         parentId: "",
         signal: silent.signal,
         teamspaceId,
@@ -197,6 +199,10 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
 
   const loadAddDatabaseSources = useStarterDatabaseSources(session, selectedWorkspace?.id);
   useEffect(() => { closeAddPageWindow(); setCreatingPage(false); }, [session?.user.id, selectedWorkspace?.id]);
+  // A draft left with nothing in it is gone from the list at once, or in the trash's when it went there (draftPageLeaving.ts).
+  useEffect(() => onDraftPageGone((gone, trashedAt) => setData((current) => ({ ...current, pages: trashedAt
+    ? current.pages.map((page) => page.id === gone ? { ...page, inTrash: true, trashedAt } : page)
+    : current.pages.filter(({ id }) => id !== gone) }))), [setData]);
 
   return {createRootPage,loadAddDatabaseSources};
 }

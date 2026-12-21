@@ -1,6 +1,7 @@
 // What an upload finds already where it goes. A file or a folder with a
 // name an item there has waits for the original's question — take its place
 // as a new version, or keep both — while the rest go up at once.
+import { fileNameInLine, shownFileName } from "@leafen/shared-web/fileNames";
 import { useState } from "react";
 import { api, FOLDER, quoted, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
@@ -10,10 +11,17 @@ import { useDrive } from "../state";
 /** How long a query of names gets, in letters, before the next one takes the rest. */
 const QUERY_LETTERS = 3000;
 
-/** The items in a folder with any of these names, by name: the last changed of those alike. */
+/**
+ * The items in a folder with any of these names, by the name asked: the last
+ * changed of those alike. Each is asked as the drive keeps a name
+ * (shownFileName): a name from the person's computer may hold what no kept
+ * name has — a zero-width space, a direction mark, a space at its end — and
+ * the item it meets is the one it would stand beside.
+ */
 export async function itemsNamed(names: string[], parent: string): Promise<Map<string, DriveFile>> {
+  const kept = new Map(names.map((name) => [name, shownFileName(name)]));
   const found = new Map<string, DriveFile>();
-  const wanted = [...new Set(names)];
+  const wanted = [...new Set(kept.values())];
   while (wanted.length) {
     const terms: string[] = [];
     let letters = 0;
@@ -29,15 +37,23 @@ export async function itemsNamed(names: string[], parent: string): Promise<Map<s
       token = page.nextPageToken;
     } while (token);
   }
-  return found;
+  return new Map([...kept].flatMap(([name, as]): [string, DriveFile][] => {
+    const item = found.get(as);
+    return item ? [[name, item]] : [];
+  }));
 }
 
-/** The names with the first free number each: "plan.docx" is "plan (1).docx" beside one there. */
+/**
+ * The names with the first free number each, by the name asked: "plan.docx"
+ * is "plan (1).docx" beside one there, numbered as the drive keeps the name
+ * (shownFileName).
+ */
 export async function freeNames(names: string[], parent: string, folders: boolean): Promise<Map<string, string>> {
   const free = new Map<string, string>();
   const given = new Set<string>();
   for (let number = 1, left = [...new Set(names)]; left.length; number++) {
-    const numbered = (name: string) => {
+    const numbered = (asked: string) => {
+      const name = shownFileName(asked);
       const dot = folders ? -1 : name.lastIndexOf(".");
       return dot > 0 ? `${name.slice(0, dot)} (${number})${name.slice(dot)}` : `${name} (${number})`;
     };
@@ -84,7 +100,7 @@ export function UploadOptions({ one, onUpload }: { one?: { name: string; folder:
         </>
       }
     >
-      <p className="upload-options-said">{one ? t(one.folder ? "uploadOptions.oneFolder" : "uploadOptions.one", { name: one.name }) : t("uploadOptions.several")}</p>
+      <p className="upload-options-said">{one ? t(one.folder ? "uploadOptions.oneFolder" : "uploadOptions.one", { name: fileNameInLine(one.name) }) : t("uploadOptions.several")}</p>
       <div role="radiogroup" aria-label={t("uploadOptions.title")}>
         {choice(true, t(!one ? "uploadOptions.replaceItems" : one.folder ? "uploadOptions.replaceFolder" : "uploadOptions.replaceFile"))}
         {choice(false, t(!one ? "uploadOptions.keepItems" : one.folder ? "uploadOptions.keepFolders" : "uploadOptions.keepBoth"))}

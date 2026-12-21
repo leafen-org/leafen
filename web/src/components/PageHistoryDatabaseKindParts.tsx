@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { PageHistoryRowMark } from "@/lib/pageHistoryChanges";
@@ -51,7 +52,7 @@ export function shownProperties(properties: readonly PageHistoryDatabaseProperty
 
 export function rowTitle(row: PageHistoryRowMark["row"], properties: readonly PageHistoryDatabaseProperty[]) {
   const title = properties.find((property) => property.type === "title");
-  return String(row.values[title?.id ?? ""]?.value ?? "").trim();
+  return titleWithClosedMentions(String(row.values[title?.id ?? ""]?.value ?? "")).trim();
 }
 
 export function rowPage(row: PageHistoryRowMark["row"], workspaceId?: string) {

@@ -41,12 +41,16 @@ func (w *Writer) BuiltInTab(conversation int64, kind string, ids map[string]stri
 	return id, err
 }
 
-// ShowTab shows a conversation's built-in tab whatever it holds, or hides it.
+// ShowTab shows a conversation's built-in tab whatever it holds, where it
+// stands, or hides it: hidden now, it goes after the others, so those hidden
+// stand in the order they were hidden.
 func (w *Writer) ShowTab(conversation int64, kind string, ids map[string]string, shown bool, at time.Time) error {
 	kept, err := w.BuiltInTab(conversation, kind, ids, at)
 	if err != nil {
 		return err
 	}
-	_, err = w.exec(`UPDATE conversation_tabs SET hidden = ? WHERE id = ?`, !shown, kept)
+	_, err = w.exec(`UPDATE conversation_tabs SET hidden = ?1,
+		position = CASE WHEN ?1 THEN (SELECT max(position) + 1 FROM conversation_tabs WHERE conversation = ?3) ELSE position END
+		WHERE id = ?2 AND hidden IS NOT ?1`, !shown, kept, conversation)
 	return err
 }

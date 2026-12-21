@@ -1,3 +1,4 @@
+import { shownFileName } from "../../../../shared-web/src/fileNames";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -106,7 +107,7 @@ function renameBoxUnder(handle: Element | null | undefined, row: Element | null 
 export function openPdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlock, actions: ReturnType<typeof useBlockFileActions>) {
   const session = adapter.session;
   if (!session) return;
-  const name = String(block.content.name ?? "PDF");
+  const name = shownFileName(String(block.content.name ?? "")) || "PDF";
   if (typeof block.content.fileId === "string") {
     openDocumentPreview({ name, kind: "pdf", resolve: actions.resolve, download: actions.download,
       pageId: adapter.pageId, blockId: block.id, workspaceId: adapter.workspaceId });
@@ -241,7 +242,7 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
   const overlays = <>
     {replacement}
     {actions.error ? <span role="alert" data-file-menu-error>{blockItemText(actions.blocked ? "file.downloadBlocked" : "file.loadFailed")}</span> : null}
-    {rename && live && !adapter.readOnly ? <FileNameBox name={String(live.content.name ?? "")} at={rename}
+    {rename && live && !adapter.readOnly ? <FileNameBox name={shownFileName(String(live.content.name ?? ""))} at={rename}
       onClose={() => setRename(null)} onSave={name => update({ name })} /> : null}
     {fullScreen && live && source === previewSource ? <BlockMediaPreviewDialog key={source} adapter={adapter} block={live}
       onClose={() => setFullScreen(false)} /> : null}

@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Cambio di tipo non sicuro",
   "unsupportedMessage": "Leafen non può convertire questa proprietà in {{typeLabel}} in modo sicuro senza una migrazione dei valori gestita dal server. Crea invece una proprietà {{typeLabel}} e sposta i valori da \"{{propName}}\".",
+  "linksGo": "Ogni riga perde le pagine collegate in questa proprietà",
+  "linksComeBack": "Se entro 30 giorni lo riconverti in una relazione con lo stesso database, i collegamenti tornano.",
   "twoWayEnds": "Anche il database correlato smette di sincronizzare questa relazione in entrambe le direzioni",
   "twoWayContinue": "Continua",
   "changedToast": "Tipo di proprietà modificato",

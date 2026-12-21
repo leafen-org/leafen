@@ -346,7 +346,7 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 	}
 	pageTitlesAsRead(app, readerID, titles, true)
 	pagesTitleSpansAsRead(app, readerID, listed)
-	return errors.Join(nameUntitledDatabasesBySources(app, listed), markDatabaseCopyNaming(app, listed), markPagesSitePath(app, listed),
+	return errors.Join(nameUntitledDatabasesBySources(app, readerCloser(app, readerID), listed), markDatabaseCopyNaming(app, listed), markPagesSitePath(app, listed),
 		markTrashedPagesRestoreClosed(app, readerID, response.Pages[first:]))
 }
 

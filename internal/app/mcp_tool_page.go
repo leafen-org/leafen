@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -182,25 +181,8 @@ func registerMCPPageTools(
 			Description: "Fetch one page of a workspace this connection was given, its body in Leafen page Markdown (" + notionPageMarkdownSpecURI + "), the words discussions were left on in <span discussion-urls>; keep those spans when writing it back, or the discussions lose their place.",
 			Annotations: readOnly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPFetchInput) (*mcp.CallToolResult, mcpFetchOutput, error) {
-			// A page's address, as a person opens it, names it as its ID does.
-			local := mcpLocalID(app, input.ID)
-			result, output, err := fetchMCPPage(ctx, app, mcpFetchInput{ID: local, WorkspaceID: input.WorkspaceID})
-			if errors.Is(err, errMCPCantRead) && (strings.HasPrefix(local, mcpDataSourceURLPrefix) || mcpDatabaseContainerExistsToRead(app, local)) {
-				return nil, mcpFetchOutput{}, mcpInvalid("that is a database's address: leafen_fetch reads pages, notion-fetch reads databases")
-			}
-			if err != nil {
-				return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.ID))
-			}
-			authority, err := mcpAuthorityFromContext(ctx)
-			if err != nil {
-				return nil, mcpFetchOutput{}, err
-			}
-			output.Notice = mcpMaterialNotice
-			if output.Properties, err = mcpFetchedPageProperties(app, authority, output.ID); err != nil {
-				return nil, mcpFetchOutput{}, failedBecause(errMCPToolFailed, err)
-			}
-			output.FileVersions, err = mcpFetchFileVersions(ctx, app, output.Content, output.ID)
-			return result, output, err
+			output, err := fetchLeafenPage(ctx, app, input)
+			return nil, output, err
 		})
 		mcp.AddTool(server, &mcp.Tool{
 			Name: "leafen_update_page", Title: "Update Leafen page",
@@ -232,66 +214,6 @@ func registerMCPPageTools(
 
 func notionPageOutputFromMutation(output mcpPageMutationOutput) notionMCPPageOutput {
 	return notionMCPPageOutput{PageID: output.Page.ID, Warnings: output.Warnings}
-}
-
-func fetchMCPPage(
-	ctx context.Context,
-	app core.App,
-	input mcpFetchInput,
-) (*mcp.CallToolResult, mcpFetchOutput, error) {
-	authority, err := mcpAuthorityFromContext(ctx)
-	if err != nil {
-		return nil, mcpFetchOutput{}, err
-	}
-	pageID := strings.TrimSpace(input.ID)
-	if pageID == "" {
-		return nil, mcpFetchOutput{}, mcpInvalid("id names the page: its ID or address")
-	}
-	authorization, err := authorizeMCPPageRead(app, authority.PrincipalID, pageID)
-	if err != nil {
-		return nil, mcpFetchOutput{}, mcpPageReadRefusal(app, authority, pageID, err)
-	}
-	if !mcpAuthorityReachesPage(app, authority, authorization.Page) {
-		return nil, mcpFetchOutput{}, errMCPOutsideTokenPages
-	}
-	workspaceID := strings.TrimSpace(input.WorkspaceID)
-	if !mcpInWorkspace(app, workspaceID, authorization.Workspace.WorkspaceID) {
-		return nil, mcpFetchOutput{}, mcpDenied("that page isn't in workspace_id's workspace")
-	}
-	workspace, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true,
-		WorkspaceID: authorization.Workspace.WorkspaceID,
-	}, permissionWorkspaceRead)
-	if err != nil || authorization.Workspace.WorkspaceID != workspace.WorkspaceID {
-		return nil, mcpFetchOutput{}, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
-	}
-	page, err := mcpPageRecordResponse(app, authorization.Page)
-	if err != nil {
-		return nil, mcpFetchOutput{}, failedBecause(errMCPToolFailed, err)
-	}
-	content, truncated, cursor, err := mcpFetchedPageBody(ctx, app, authority, authorization.Page, authorization.Workspace.OwnerID, input.Discussions)
-	if err != nil {
-		return nil, mcpFetchOutput{}, failedBecause(errMCPToolFailed, err)
-	}
-	// A template without a title of its own reads as its name in the menu.
-	if isDatabaseTemplatePageRecord(authorization.Page) {
-		// dropped read: the heading's words only; unread, it reads untitled.
-		_, _ = queryRow(app.DB().NewQuery(`
-			SELECT COALESCE(NULLIF([[title]], ''), [[name]]) FROM {{leafen_database_templates}} WHERE [[id]] = {:id}
-		`).Bind(dbx.Params{"id": page.ID}), &page.Title)
-	}
-	kind := "page"
-	if isDatabaseRowPageRecord(authorization.Page) {
-		kind = "row"
-		// Its title cell's mention of a page closed to the agent reads
-		// "Untitled" (mcp_reader_mentions.go).
-		page.Title = mcpRowTitleAsRead(app, mcpReaderCloses(app, authority), page.ID, page.Title)
-	}
-	recordMCPReads(app, authority, workspace.WorkspaceID, []contentRead{{Kind: kind, ID: page.ID, How: contentReadOpen}})
-	return nil, mcpFetchOutput{
-		ID: page.ID, WorkspaceID: page.WorkspaceID, Title: page.Title,
-		Content: content, URL: mcpPageAddress(app, authority, page.ID),
-		Revision: page.Revision, Cursor: cursor, Truncated: truncated, InTrash: page.InTrash,
-	}, nil
 }
 
 // mcpPageBodyMarkdown reads a page's body as Markdown for someone, as the

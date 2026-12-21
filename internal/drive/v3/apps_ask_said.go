@@ -59,7 +59,7 @@ func (asking *asking) opens(request *http.Request) error {
 // was: keeping it, its name and publishing it no more ask nothing.
 func (asking *asking) publishes(request *http.Request) error {
 	ctx := request.Context()
-	wanted, err := body[publishInput](request)
+	wanted, err := body[revisionChangeWire](request)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (asking *asking) publishes(request *http.Request) error {
 		if err != nil {
 			return err
 		}
-		if now == nil || !now.live || was != nil && was.live && (was.outside || !now.outside) {
+		if now == nil || !now.live || was != nil && was.live && (was.outside || !now.outside) && was.holdsSheets(now) {
 			return account.ErrAppUnasked
 		}
 		asking.title("publishes", item.Name)
@@ -248,7 +248,7 @@ func (asking *asking) endsShare(request *http.Request) error {
 
 func (asking *asking) answersAccess(request *http.Request) error {
 	ctx := request.Context()
-	wanted, err := body[resolution](request)
+	wanted, err := body[resolveAccessProposalRequestWire](request)
 	if err != nil {
 		return err
 	}
@@ -289,7 +289,7 @@ func (asking *asking) answersApproval(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	_, method, _ := strings.Cut(request.PathValue("approval"), ":")
+	_, method, _ := strings.Cut(request.PathValue("approvalId"), ":")
 	word := "approval." + method
 	if asking.words[word] == "" {
 		word = "approval"
@@ -299,7 +299,7 @@ func (asking *asking) answersApproval(request *http.Request) error {
 }
 
 func (asking *asking) writes(request *http.Request) error {
-	wanted, err := body[letterInput](request)
+	wanted, err := body[letterWire](request)
 	if err != nil {
 		return err
 	}
@@ -334,7 +334,7 @@ func (asking *asking) writes(request *http.Request) error {
 }
 
 func (asking *asking) asksToSign(request *http.Request) error {
-	wanted, err := body[signatureInput](request)
+	wanted, err := body[signatureAskWire](request)
 	if err != nil {
 		return err
 	}
@@ -369,7 +369,7 @@ func (asking *asking) asksToSign(request *http.Request) error {
 }
 
 func (asking *asking) changesDrive(request *http.Request) error {
-	wanted, err := body[driveInput](request)
+	wanted, err := body[driveChangeWire](request)
 	if err != nil {
 		return err
 	}
@@ -412,7 +412,7 @@ func (asking *asking) changesDrive(request *http.Request) error {
 }
 
 func (asking *asking) deletesDrive(request *http.Request) error {
-	if err := asking.api.driveDeletable(request.Context(), asking.person, request.PathValue("driveId"), false); err != nil {
+	if err := asking.api.driveDeletable(request.Context(), asking.person, drivePathID(request), false); err != nil {
 		return err
 	}
 	row, err := asking.drive(request)
@@ -426,7 +426,7 @@ func (asking *asking) deletesDrive(request *http.Request) error {
 
 // drive is the shared drive a request is about, where the person is in it.
 func (asking *asking) drive(request *http.Request) (*driveRow, error) {
-	row, err := asking.api.loadDrive(request.Context(), asking.api.store.DB(), asking.person, request.PathValue("driveId"))
+	row, err := asking.api.loadDrive(request.Context(), asking.api.store.DB(), asking.person, drivePathID(request))
 	if err != nil || row.role == "" {
 		return nil, refusedAs(errNotFound)
 	}

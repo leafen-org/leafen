@@ -14,6 +14,8 @@ import { useKnown } from "./context";
 import { called, filled, type Button, type Field, type Question, type Value } from "./model";
 import { QuestionsField } from "./Questions";
 import { Said, useMark } from "./required";
+import { shapedKind, useChipShapes } from "./shapes";
+import { SheetCells, SheetFilePick, SheetTabPick } from "./SheetFields";
 import { Values, VariableMenu, VarText } from "./Variables";
 
 /** A name a value goes by in what is kept. */
@@ -84,8 +86,9 @@ function named(blocks: unknown, values: Value[]): RichBlock[] {
     if (Array.isArray(node)) return node.map(relabel);
     if (!node || typeof node !== "object") return node;
     const one = node as Record<string, unknown>;
-    if (one.type === "variable") return { ...one, label: values.find((value) => value.name === one.name)?.label ?? one.label };
-    return Object.fromEntries(Object.entries(one).map(([key, inner]) => [key, relabel(inner)]));
+    if (one.type !== "variable") return Object.fromEntries(Object.entries(one).map(([key, inner]) => [key, relabel(inner)]));
+    const value = values.find((each) => each.name === one.name);
+    return { ...one, label: value?.label ?? one.label, kind: value && shapedKind(value.type) };
   };
   return relabel(richBlocks(blocks)) as RichBlock[];
 }
@@ -95,8 +98,11 @@ function MessageField(props: { label: string; value: unknown; onChange: (blocks:
   const { values } = useContext(Values);
   // What the box opens with; it keeps its own words after.
   const start = useMemo(() => named(props.value, values), []);
+  // Each value's chip opens the shapes it may be written in at its ⌄.
+  const shapes = useChipShapes(known.t);
+  const chip = (value: Value) => variableSpan(value.name, value.label, { kind: shapedKind(value.type) });
   return (
-    <div className="m-wf-message">
+    <div className="m-wf-message" onMouseDown={shapes.onMouseDown} onClick={shapes.onClick}>
       <Composer
         t={known.t}
         language={known.language}
@@ -106,8 +112,9 @@ function MessageField(props: { label: string; value: unknown; onChange: (blocks:
         takeRef={{ current: null }}
         draft={start}
         onDraft={(_, blocks) => void props.onChange(blocks ? JSON.parse(blocks) : [])}
-        tools={(insert) => <VariableMenu onPick={(value) => insert(variableSpan(value.name, value.label))} onPickAll={(all) => insert(all.map((value) => variableSpan(value.name, value.label)))} />}
+        tools={(insert) => <VariableMenu onPick={(value) => insert(chip(value))} onPickAll={(all) => insert(all.map(chip))} />}
       />
+      {shapes.menu}
     </div>
   );
 }
@@ -280,6 +287,14 @@ export function StepField(props: { field: Field; inputs: Record<string, unknown>
         return <FromField label={label} of={field.of ?? []} value={words} none={t(field.of?.includes("message") ? "wfNoMessages" : "wfNoCollections")} onPick={set} />;
       case "cells":
         return <CellsField list={list} value={(value as Record<string, string>) ?? {}} onChange={set} />;
+      case "sheetFile":
+        return <SheetFilePick label={label} file={words} name={typeof inputs.name === "string" ? inputs.name : ""}
+          onPick={(file, name) => props.onChange({ file, name, sheet: "", cells: {} })} />;
+      case "sheetTab":
+        return <SheetTabPick label={label} file={typeof inputs.file === "string" ? inputs.file : ""} sheet={words} onPick={(sheet) => props.onChange({ sheet, cells: {} })} />;
+      case "sheetCells":
+        return <SheetCells file={typeof inputs.file === "string" ? inputs.file : ""} sheet={typeof inputs.sheet === "string" ? inputs.sheet : ""}
+          value={(value as Record<string, string>) ?? {}} onChange={set} />;
       case "column":
         return (
           <select value={words} aria-label={label} onChange={(event) => set(event.target.value)}>

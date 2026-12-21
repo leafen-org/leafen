@@ -43,26 +43,22 @@ func (api *API) listQueries(response http.ResponseWriter, request *http.Request,
 		return
 	}
 	defer rows.Close()
-	saved := []map[string]any{}
+	saved := []savedQueryWire{}
 	for rows.Next() {
 		var id, name, query, created string
 		if err := rows.Scan(&id, &name, &query, &created); err != nil {
 			writeBackendError(response)
 			return
 		}
-		saved = append(saved, map[string]any{"savedQueryId": id, "displayName": name, "query": json.RawMessage(query), "createTime": created})
+		saved = append(saved, savedQueryWire{ID: id, Name: name, Query: json.RawMessage(query), Created: created})
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"savedQueries": saved})
+	writeJSON(response, http.StatusOK, written(savedQueryListWire{SavedQueries: saved}))
 }
 
 // namedQuery reads a query sent with a name, for saving it or exporting what
 // it finds.
 func (api *API) namedQuery(ctx context.Context, request *http.Request) (matter matterOut, name string, query vaultQuery, search vaultSearch, err error) {
-	var wanted struct {
-		Name    string     `json:"name"`
-		Display string     `json:"displayName"`
-		Query   vaultQuery `json:"query"`
-	}
+	var wanted namedQueryWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		return matter, "", query, search, invalid("Invalid JSON payload received.")
 	}
@@ -80,15 +76,15 @@ func (api *API) saveQuery(response http.ResponseWriter, request *http.Request, _
 	ctx := request.Context()
 	matter, name, query, _, err := api.namedQuery(ctx, request)
 	id, now := NewID(), Now()
+	text, _ := json.Marshal(query)
 	if err == nil {
-		text, _ := json.Marshal(query)
 		_, err = api.store.DB().ExecContext(ctx, `INSERT INTO vault_queries (id, matter_id, name, query, created_time) VALUES (?, ?, ?, ?, ?)`, id, matter.ID, name, string(text), now)
 	}
 	if err != nil {
 		writeFailure(response, err)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"savedQueryId": id, "displayName": name, "query": query, "createTime": now})
+	writeJSON(response, http.StatusOK, written(savedQueryWire{ID: id, Name: name, Query: text, Created: now}))
 }
 
 func (api *API) deleteQuery(response http.ResponseWriter, request *http.Request, _ member) {

@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Faili",
+      "newTab": "Kichupo Kipya",
+      "reopenTab": "Fungua tena kichupo kilichofungwa",
+      "closeTab": "Funga kichupo",
       "closeWindow": "Funga dirisha",
       "switchService": "Badilisha huduma",
       "openOnWeb": "Fungua kwenye wavuti",
@@ -53,6 +56,8 @@
       "title": "Dirisha",
       "minimize": "Punguza",
       "zoom": "Kuza",
+      "nextTab": "Kichupo kifuatacho",
+      "previousTab": "Kichupo kilichotangulia",
       "bringAllToFront": "Leta Zote Mbele"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Utatuzi wa Matatizo",
       "showLogsInFinder": "Onyesha Kumbukumbu katika Finder",
       "showLogsInExplorer": "Onyesha Kumbukumbu katika Explorer",
+      "showLogsInFiles": "Onyesha logi kwenye kidhibiti cha faili",
       "openConsole": "Fungua Konsoli",
       "documentation": "Fungua Usaidizi na Nyaraka",
       "whatsNewMac": "Fungua Mambo Mapya katika Leafen kwa macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen iliyofunguliwa kutoka kwenye picha ya diski au mahali ilipopakuliwa haiwezi kujisasisha yenyewe. Ihamishe kwenye folda ya Programu na uifungue tena.",
     "insideZip": "Leafen iliyofunguliwa kutoka ndani ya faili yake ya zip haiwezi kujisasisha yenyewe. Fungua zip, kisha ufungue Leafen kutoka kwenye folda uliyoifungua.",
     "folderLocked": "Mtumiaji huyu hawezi kubadilisha folda ambamo Leafen iko, kwa hivyo programu haiwezi kujisasisha yenyewe. Pakua toleo jipya na ubadilishe Leafen iliyo katika folda ya Applications kwa toleo hilo.",
-    "folderLockedWindows": "Mtumiaji huyu hawezi kubadilisha folda ambayo Leafen iko, kwa hivyo programu haiwezi kujisasisha yenyewe. Pakua zip mpya na uweke folda yake mahali pa ile ya Leafen."
+    "folderLockedWindows": "Mtumiaji huyu hawezi kubadilisha folda ambayo Leafen iko, kwa hivyo programu haiwezi kujisasisha yenyewe. Pakua zip mpya na uweke folda yake mahali pa ile ya Leafen.",
+    "byHand": "Leafen mpya zaidi imetoka. Ipate kwenye ukurasa wa kupakua na uisakinishe.",
+    "openDownload": "Fungua ukurasa wa kupakua"
   },
   "tray": {
     "serving": "Inahudumia nafasi hii ya kazi",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Una uhakika unataka kuondoka kwenye ukurasa huu?",
     "leave": "Ondoka kwenye ukurasa",
-    "stay": "Baki kwenye ukurasa"
+    "stay": "Baki kwenye ukurasa",
+    "useCamera": "Ruhusu {{site}} kutumia kamera yako?",
+    "useMicrophone": "Ruhusu {{site}} kutumia maikrofoni yako?",
+    "useCameraAndMicrophone": "Ruhusu {{site}} kutumia kamera yako na maikrofoni yako?",
+    "shareScreen": "Ruhusu {{site}} kushiriki skrini yako?",
+    "allow": "Ruhusu",
+    "dontAllow": "Usiruhusu"
   },
   "fatal": {
     "windowFailed": "Leafen haikuweza kufungua dirisha lake: {{error}}",
-    "webviewMissing": "Leafen inahitaji Microsoft Edge WebView2 Runtime ili kufungua dirisha lake. Chagua Sawa ili kufungua ukurasa unaoitoa, isakinishe, kisha ufungue Leafen tena."
+    "webviewMissing": "Leafen inahitaji Microsoft Edge WebView2 Runtime ili kufungua dirisha lake. Chagua Sawa ili kufungua ukurasa unaoitoa, isakinishe, kisha ufungue Leafen tena.",
+    "sandboxTitle": "Leafen haiwezi kufungua dirisha lake hapa",
+    "sandboxWhy": "Dirisha la Leafen huonyesha kurasa za wavuti, kama tovuti unazochomeka na programu ambazo watu wengine wametengeneza. Huziweka katika sanduku la usalama, mbali na faili zako. Kompyuta hii hairuhusu Leafen kutengeneza sanduku hilo, kwa hivyo Leafen haikufunguka.",
+    "sandboxDeb": "Sakinisha kifurushi cha .deb kutoka ukurasa wa kupakua badala yake. Kinaandaa sanduku la usalama. Data zako za Leafen zinabaki kama zilivyo.",
+    "sandboxGuide": "Mwongozo wa usakinishaji unaeleza cha kufanya kwenye mfumo huu.",
+    "sandboxMissing": "Dirisha la Leafen huonyesha kurasa za wavuti, kama tovuti unazochomeka na programu ambazo watu wengine wametengeneza. Huziweka katika sanduku la usalama, mbali na faili zako. Sanduku la usalama linahitaji {{programs}}, ambazo kompyuta hii haina, kwa hivyo Leafen haikufunguka.",
+    "sandboxInstall": "Sakinisha {{programs}} kwa kidhibiti cha vifurushi cha mfumo huu, kisha ufungue Leafen tena.",
+    "openInstallGuide": "Fungua mwongozo wa usakinishaji"
   },
   "systemAsk": {
     "location": "Leafen hutumia eneo lako tu unapochagua “Mahali ulipo sasa” kwa ajili ya mahali.",

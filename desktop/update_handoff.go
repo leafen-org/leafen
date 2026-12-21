@@ -80,7 +80,7 @@ func (updater *Updater) letGo(version string) {
 	updater.mu.Unlock()
 	redrawUpdateLine()
 	if desktop != nil {
-		desktop.Event.Emit(updateEventStaged, nil)
+		tellPages(updateEventStaged, nil)
 	}
 }
 

@@ -1,26 +1,40 @@
 import { useLayoutEffect, useRef } from "react";
-import { compareGraphOrder, type ContentGraph, type GraphBlock } from "@/contentGraph";
+import type { ContentGraph, GraphBlock } from "@/contentGraph";
+import { editorBlockById, editorBlockChildren } from "./editorBlockIndex";
 import { localGraphSteps } from "./localGraphChanges";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { simpleTableListedColor } from "./simpleTableColumns";
 
-/** A table's rows in their order. */
-export function orderedTableRows(blocks: readonly GraphBlock[], tableId: string) {
-  const fallback = blocks
-    .filter((candidate) => candidate.parentId === tableId && candidate.type === "table_row")
-    .sort(compareGraphOrder);
-  const remaining = new Map(fallback.map((row) => [row.id, row]));
-  const ordered: GraphBlock[] = [];
-  let afterId: string | null = null;
-  while (remaining.size > 0) {
-    const matches = [...remaining.values()].filter((row) => row.afterId === afterId);
-    if (matches.length !== 1) return fallback;
-    const row = matches[0];
-    ordered.push(row);
-    remaining.delete(row.id);
-    afterId = row.id;
+// Each graph's tables' rows in their order, worked out once for its blocks (a
+// graph's blocks are never changed in place once read; one pushed to while it
+// is made is told by its length). A table read its rows out of the whole
+// page's blocks each time it drew — after every letter typed in one of its
+// cells — and found each next row by walking all those still left, as often
+// again for each of this person's last changes when someone else moved a line
+// of it.
+const orderedByGraph = new WeakMap<readonly GraphBlock[], { length: number; tables: Map<string, readonly GraphBlock[]> }>();
+
+/** A table's rows in their order: each after the row it names, or by their places where they don't name one another so. */
+export function orderedTableRows(blocks: readonly GraphBlock[], tableId: string): readonly GraphBlock[] {
+  let known = orderedByGraph.get(blocks);
+  if (!known || known.length !== blocks.length) orderedByGraph.set(blocks, known = { length: blocks.length, tables: new Map() });
+  let rows = known.tables.get(tableId);
+  if (!rows) known.tables.set(tableId, rows = rowsInOrder(blocks, tableId));
+  return rows;
+}
+
+function rowsInOrder(blocks: readonly GraphBlock[], tableId: string): readonly GraphBlock[] {
+  const fallback = editorBlockChildren({ blocks } as ContentGraph, tableId).filter((candidate) => candidate.type === "table_row");
+  const byId = new Map(fallback.map((row) => [row.id, row]));
+  // Each row by the one it names as before it: two that name the same one stand in no single order.
+  const next = new Map<string | null, GraphBlock>();
+  for (const row of byId.values()) {
+    if (next.has(row.afterId)) return fallback;
+    next.set(row.afterId, row);
   }
-  return ordered;
+  const ordered: GraphBlock[] = [];
+  for (let row = next.get(null); row && ordered.length < byId.size; row = next.get(row.id)) ordered.push(row);
+  return ordered.length === byId.size ? ordered : fallback;
 }
 
 type TableLines = { rows: readonly GraphBlock[]; width: number; colors: unknown };
@@ -113,7 +127,7 @@ export function useSimpleTableLinesMoved({ adapter, block, rows, width }: {
     const { count, steps } = localGraphSteps(document), fresh = count - seen.current;
     seen.current = count;
     const table = (graph: ContentGraph): TableLines => {
-      const { content } = graph.blocks.find((candidate) => candidate.id === block.id) ?? { content: {} as Record<string, unknown> };
+      const { content } = editorBlockById(graph, block.id) ?? { content: {} as Record<string, unknown> };
       return { rows: orderedTableRows(graph.blocks, block.id), width: Number(content.tableWidth) || 1, colors: content.columnColors };
     };
     // This person's own moves since the last drawing, as each left the table. With no page document nobody else writes it.

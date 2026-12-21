@@ -45,7 +45,7 @@ export type TableProps = {
   ownerFace?: (file: DriveFile) => SharedDrive | undefined;
   /** Who changed each last, after its date: a shared drive's list, which has no owners, as the original's. */
   whoModified?: boolean;
-  /** Items in a shared drive marked after their names, as the original's search marks them. */
+  /** Items in a shared drive marked after their names, as the original's search and Home mark them. */
   markDrives?: boolean;
   /** Items dropped on a folder of the list: their IDs. */
   onDropOnto?: (folder: DriveFile, ids: string[]) => void;
@@ -478,7 +478,7 @@ const Row = memo(function Row({ file, use, columns, quiet, bare, inDrive, owner,
           <KindIcon kind={shownKind(file)} size={rowMarkSize(shownKind(file))} color={file.folderColorRgb} shared={file.shared}
             limited={file.inheritedPermissionsDisabled} shortcut={file.mimeType.endsWith(".shortcut")} />
         </span>
-        <span className="file-name" data-tip={nameTip(file)}>{file.name}</span>
+        <span className="file-name" dir="auto" data-tip={nameTip(file)}>{file.name}</span>
         {file.labelInfo && <FileLabels file={file} />}
         {inDrive && <span className="row-mark" data-tip={t("row.sharedDriveMark")}><Icon name="sharedDrive" size={16} label={t("row.sharedDriveMark")} /></span>}
         {file.shared && !isFolder(file) && <span className="row-mark" data-tip={t("row.shared")}><Icon name="people" size={16} label={t("row.shared")} /></span>}

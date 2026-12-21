@@ -160,13 +160,13 @@ func (in *workspaceMoveIn) owned(event *core.RequestEvent) (workspaceAuthorizati
 	return authorization, true
 }
 
-func (in *workspaceMoveIn) project(app core.App, workspaceID string, slot *workspaceMoveInSlot) workspaceMoveInStatus {
+func (in *workspaceMoveIn) project(app core.App, readerID, workspaceID string, slot *workspaceMoveInSlot) workspaceMoveInStatus {
 	if slot == nil {
 		// Whether the workspace is empty, which alone takes a workspace moved here.
 		status := workspaceMoveInStatus{State: "none"}
 		status.Pages, status.Files, status.Comments = workspaceMoveContentsShown(app, workspaceID)
 		if status.Pages > 0 {
-			status.Moved = readWorkspaceMovedSummary(app, workspaceID)
+			status.Moved = readWorkspaceMovedSummary(app, readerID, workspaceID)
 		}
 		return status
 	}
@@ -186,7 +186,7 @@ func (in *workspaceMoveIn) project(app core.App, workspaceID string, slot *works
 	}
 	status.Pages, status.Files, status.Comments = workspaceMoveContentsShown(app, slot.workspaceID)
 	if status.JobStatus == durableJobStatusCompleted {
-		status.Moved = readWorkspaceMovedSummary(app, slot.workspaceID)
+		status.Moved = readWorkspaceMovedSummary(app, readerID, slot.workspaceID)
 	}
 	return status
 }
@@ -199,7 +199,7 @@ func (in *workspaceMoveIn) read(event *core.RequestEvent) error {
 	in.mu.Lock()
 	slot := in.current(authorization.WorkspaceID)
 	in.mu.Unlock()
-	return event.JSON(http.StatusOK, in.project(event.App, authorization.WorkspaceID, slot))
+	return event.JSON(http.StatusOK, in.project(event.App, authorization.PrincipalID, authorization.WorkspaceID, slot))
 }
 
 // open makes the code a workspace is sent to. Only an empty workspace takes
@@ -242,7 +242,7 @@ func (in *workspaceMoveIn) open(event *core.RequestEvent) error {
 	slot := &workspaceMoveInSlot{code: code, encoded: encodeMoveCode(workspaceMoveCodePrefix, code), secretSHA256: workspaceMoveSecretSHA256(code.Secret),
 		workspaceID: authorization.WorkspaceID, ownerID: authorization.PrincipalID, state: workspaceMoveInWaiting}
 	in.slots[authorization.WorkspaceID] = slot
-	return event.JSON(http.StatusOK, in.project(event.App, authorization.WorkspaceID, slot))
+	return event.JSON(http.StatusOK, in.project(event.App, authorization.PrincipalID, authorization.WorkspaceID, slot))
 }
 
 func (in *workspaceMoveIn) close(event *core.RequestEvent) error {
@@ -255,7 +255,7 @@ func (in *workspaceMoveIn) close(event *core.RequestEvent) error {
 	if slot := in.current(authorization.WorkspaceID); slot != nil {
 		in.drop(slot)
 	}
-	return event.JSON(http.StatusOK, in.project(event.App, authorization.WorkspaceID, nil))
+	return event.JSON(http.StatusOK, in.project(event.App, authorization.PrincipalID, authorization.WorkspaceID, nil))
 }
 
 // held is the move a request names when it carries the code's secret.
@@ -471,7 +471,7 @@ func (in *workspaceMoveIn) finish(event *core.RequestEvent) error {
 	if err := keepWorkspaceMoveInSlot(event.App, slot); err != nil {
 		event.App.Logger().Warn("workspace move: couldn't keep the move coming in", "workspaceId", slot.workspaceID, "error", err)
 	}
-	return event.JSON(http.StatusAccepted, in.project(event.App, slot.workspaceID, slot))
+	return event.JSON(http.StatusAccepted, in.project(event.App, slot.ownerID, slot.workspaceID, slot))
 }
 
 // status tells the old server how bringing the workspace in goes.
@@ -482,7 +482,7 @@ func (in *workspaceMoveIn) status(event *core.RequestEvent) error {
 	if slot == nil {
 		return workspaceMoveRefused(event)
 	}
-	return event.JSON(http.StatusOK, in.project(event.App, slot.workspaceID, slot))
+	return event.JSON(http.StatusOK, in.project(event.App, slot.ownerID, slot.workspaceID, slot))
 }
 
 // errWorkspaceMoveCodeRefused is the other server saying the code opens nothing there now.

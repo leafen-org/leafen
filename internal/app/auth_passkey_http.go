@@ -121,7 +121,7 @@ func passkeyAPIError(event *core.RequestEvent, err error) error {
 	case errors.Is(err, errPasskeyLimit):
 		return apiError(event, http.StatusConflict, errorCodePasskeyLimit, "Remove a passkey before adding another.")
 	case errors.Is(err, errSAMLRequired):
-		return apiError(event, http.StatusForbidden, errorCodeSAMLRequired, "This organization requires SAML login.")
+		return apiError(event, http.StatusForbidden, errorCodeSAMLRequired, "This organization requires its single sign-on.")
 	default:
 		if storage, ok := authStorageAPIError(event, err, "account.passkeys", "passkey-authority"); ok {
 			return storage

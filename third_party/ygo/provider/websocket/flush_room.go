@@ -6,7 +6,8 @@ import "context"
 // — its coalesced batch and the updates queued behind it — through the
 // room's persistence, and returns once that write is done. The room and its
 // persistence worker stay as they were; a room that is not resident, still
-// loading, or without persistence has nothing to store. It reports false when
+// loading, or without persistence has nothing to store, but for what CloseRoom
+// left its worker to store. It reports false when
 // the store failed (the batch is kept for the worker's next flush) or when ctx
 // ended first. (Leafen fork: a change the application stores itself, which
 // builds on a peer's edits the room took but has not stored, is stored after
@@ -17,7 +18,17 @@ func (s *Server) FlushRoom(ctx context.Context, room string) bool {
 	}
 	s.rmu.RLock()
 	rm, ok := s.rooms[room]
+	closed := s.retiring[room]
 	s.rmu.RUnlock()
+	if closed != nil {
+		// CloseRoom removed the room before this one with updates its worker
+		// is still storing.
+		select {
+		case <-closed.retired:
+		case <-ctx.Done():
+			return false
+		}
+	}
 	if !ok {
 		return true
 	}

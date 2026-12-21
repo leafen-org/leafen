@@ -363,8 +363,8 @@ func moveStoredNotionCreditAccessAssignment(
 }
 
 // assertNotionCreditAccessSelectorTarget finds a user selector's member and
-// a group selector's permission group in the workspace; either missing is
-// not found, as Notion answers.
+// a group selector's group in the workspace (workspace_groups.go); either
+// missing is not found, as Notion answers.
 func assertNotionCreditAccessSelectorTarget(
 	ctx context.Context,
 	app core.App,
@@ -390,10 +390,9 @@ func assertNotionCreditAccessSelectorTarget(
 			"active": organizationMemberStatusActive, "member": workspaceRoleMember,
 		}).Row(&count)
 	case notionCreditAccessSelectorGroup:
-		err = app.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-			WHERE [[id]] = {:groupId} AND [[workspace_id]] = {:workspaceId} AND [[deleted_at]] IS NULL
-		`).WithContext(ctx).Bind(dbx.Params{"groupId": selector.GroupID, "workspaceId": workspaceID}).Row(&count)
+		// One its owners made, or one of the company's with the workspace's people on it.
+		err = app.DB().NewQuery(`SELECT ` + workspaceGroupSQL("{:workspaceId}", "{:groupId}")).
+			WithContext(ctx).Bind(dbx.Params{"groupId": selector.GroupID, "workspaceId": workspaceID}).Row(&count)
 	default:
 		return nil
 	}

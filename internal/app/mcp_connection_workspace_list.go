@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -44,6 +45,39 @@ func connectionWorkspaceList(app core.App, connectionID string) ([]mcpWorkspaceL
 			Created: strings.Replace(strings.TrimSpace(row.Created), " ", "T", 1)})
 	}
 	return list, nil
+}
+
+// mcpOwnWorkspacesPath is a connection's own workspaces over the API. An app
+// its person let into some of their workspaces had no way to learn which
+// they chose, though a search names one: the app's screen reads them with
+// all the person has, which only a key for all of them may, and an agent by
+// leafen_list_workspaces.
+const mcpOwnWorkspacesPath = mcpOwnConnectionPath + "/workspaces"
+
+// mcpOwnWorkspacesView is the answer.
+type mcpOwnWorkspacesView struct {
+	Workspaces []mcpWorkspaceListItem `json:"workspaces"`
+}
+
+// listOwnConnectionWorkspaces answers GET /mcp/connections/current/workspaces:
+// the workspaces a connection was given, those whose organization's key
+// policy refuses its key left out, as each of their own routes refuses it.
+func listOwnConnectionWorkspaces(event *core.RequestEvent) error {
+	key, answered, err := ownMCPConnectionKey(event)
+	if answered {
+		return err
+	}
+	reached, err := acrossWorkspaceReach(event, key.OwnerID)
+	list := []mcpWorkspaceListItem{}
+	if err == nil {
+		list, err = connectionWorkspaceList(event.App, key.ConnectionID)
+	}
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn't read the connection's workspaces.", err)
+	}
+	return event.JSON(http.StatusOK, mcpOwnWorkspacesView{Workspaces: slices.DeleteFunc(list, func(workspace mcpWorkspaceListItem) bool {
+		return !slices.Contains(reached, workspace.ID)
+	})})
 }
 
 // ownMCPConnectionKey is the key a request about its own connection comes

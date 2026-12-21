@@ -101,6 +101,32 @@ func ReadDesktopRelease(raw []byte, now time.Time) (DesktopRelease, error) {
 	return release, nil
 }
 
+// ReleaseNoticeURL is where the release notice is read, "" while no list
+// address is set: the Linux desktop app, whose files the desktop update list
+// doesn't name, hears of a newer version from it as the servers do.
+func ReleaseNoticeURL() string {
+	base := releaseListURL()
+	if base == "" {
+		return ""
+	}
+	return base + "/" + releaseNoticeFile
+}
+
+// ReadReleaseNotice checks a fetched release notice as the servers do and
+// gives the version it names, with no files.
+func ReadReleaseNotice(raw []byte, now time.Time) (DesktopRelease, error) {
+	_, payload, err := verifyReleaseEnvelope(raw, releaseNoticeEnvelopeFormat, releaseNoticeKeys)
+	if err != nil {
+		return DesktopRelease{}, err
+	}
+	notice, err := parseReleaseNotice(payload, now)
+	if err != nil {
+		return DesktopRelease{}, err
+	}
+	return DesktopRelease{Format: notice.Format, IssuedAt: notice.IssuedAt, Version: notice.Latest.Version,
+		Security: notice.Latest.Security, NotesURL: notice.Latest.NotesURL}, nil
+}
+
 // releaseListTrusted is the time a list already trusted is read at: one this
 // release carries, or one fetched and kept, whose issue time was judged when
 // it came. A clock set back never makes it refused (2026-10-18: a list this
@@ -139,4 +165,20 @@ func ServesOthers(app core.App) (bool, error) {
 		return false, err
 	}
 	return settings.Mode != "" && settings.Mode != serverTunnelOff, nil
+}
+
+// reachedOnlyHere says whether the computer this server runs on alone
+// reaches it: a desktop app's own server, which answers at its own address,
+// with its remote access off. A server run by itself may be reached by its
+// computer's network, or a proxy, whatever its remote access says.
+func reachedOnlyHere(app core.App) bool {
+	if localOwnerOf(app) == nil {
+		return false
+	}
+	serves, err := ServesOthers(app)
+	// dropped read: unread, it is taken for one others reach, whose ports work for this computer too
+	if err != nil {
+		return false
+	}
+	return !serves
 }

@@ -29,6 +29,9 @@ func startAppPlatformUpkeep(core.App) func(context.Context) error {
 
 func registerMCPAppTools(*mcp.Server, core.App) {}
 
+// This build reads no catalogs, whose lists revoke a version.
+func appPackageRevoked(core.App, string) (bool, error) { return false, nil }
+
 // No app has tools whose descriptions could run long (mcp_tool_description_limit.go).
 func appAgentToolDescriptionsRoom() error { return nil }
 

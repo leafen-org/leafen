@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "文件",
+      "newTab": "新建选项卡",
+      "reopenTab": "重新打开已关闭的选项卡",
+      "closeTab": "关闭选项卡",
       "closeWindow": "关闭窗口",
       "switchService": "切换服务",
       "openOnWeb": "在网页中打开",
@@ -53,6 +56,8 @@
       "title": "窗口",
       "minimize": "最小化",
       "zoom": "缩放",
+      "nextTab": "下一个选项卡",
+      "previousTab": "上一个选项卡",
       "bringAllToFront": "全部置于顶层"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "故障排除",
       "showLogsInFinder": "在访达中显示日志",
       "showLogsInExplorer": "在资源管理器中显示日志",
+      "showLogsInFiles": "在文件管理器中显示日志",
       "openConsole": "打开控制台",
       "documentation": "打开帮助和文档",
       "whatsNewMac": "打开 macOS 版 Leafen 的新功能"
@@ -73,7 +79,9 @@
     "moveToApplications": "从磁盘映像或下载位置打开的 Leafen 无法自行更新。请将它移到“应用程序”文件夹，然后重新打开。",
     "insideZip": "从 zip 压缩包内打开的 Leafen 无法自行更新。请解压 zip，然后从解压后的文件夹中打开 Leafen。",
     "folderLocked": "此用户无法更改 Leafen 所在的文件夹，因此应用无法自行更新。请下载新版本，并用它替换“应用程序”文件夹中的 Leafen。",
-    "folderLockedWindows": "此用户无法更改 Leafen 所在的文件夹，因此应用无法自行更新。请下载新的 zip，并用其中的文件夹替换 Leafen 所在的文件夹。"
+    "folderLockedWindows": "此用户无法更改 Leafen 所在的文件夹，因此应用无法自行更新。请下载新的 zip，并用其中的文件夹替换 Leafen 所在的文件夹。",
+    "byHand": "Leafen 有新版本发布。请前往下载页面获取并安装。",
+    "openDownload": "打开下载页面"
   },
   "tray": {
     "serving": "正在服务此工作空间",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "确定要离开此页面吗？",
     "leave": "离开页面",
-    "stay": "留在页面"
+    "stay": "留在页面",
+    "useCamera": "允许 {{site}} 使用你的摄像头吗？",
+    "useMicrophone": "允许 {{site}} 使用你的麦克风吗？",
+    "useCameraAndMicrophone": "允许 {{site}} 使用你的摄像头和麦克风吗？",
+    "shareScreen": "允许 {{site}} 共享你的屏幕吗？",
+    "allow": "允许",
+    "dontAllow": "不允许"
   },
   "fatal": {
     "windowFailed": "Leafen 无法打开窗口：{{error}}",
-    "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 运行时才能打开窗口。选择“确定”可打开提供该运行时的页面，安装后请重新打开 Leafen。"
+    "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 运行时才能打开窗口。选择“确定”可打开提供该运行时的页面，安装后请重新打开 Leafen。",
+    "sandboxTitle": "Leafen 无法在此处打开窗口",
+    "sandboxWhy": "Leafen 窗口会显示网页，例如你嵌入的网站和他人制作的应用。它会将这些网页放在沙盒中，与你的文件隔离。这台计算机不允许 Leafen 创建该沙盒，因此 Leafen 未打开。",
+    "sandboxDeb": "请改为从下载页面安装 .deb。它会设置好沙盒。你的 Leafen 数据保持不变。",
+    "sandboxGuide": "安装指南中说明了在该系统上需要做什么。",
+    "sandboxMissing": "Leafen 窗口会显示网页，例如你嵌入的网站和他人制作的应用。它会将这些网页放在沙盒中，与你的文件隔离。该沙盒需要 {{programs}}，但这台计算机没有，因此 Leafen 未打开。",
+    "sandboxInstall": "请使用该系统的包管理器安装 {{programs}}，然后重新打开 Leafen。",
+    "openInstallGuide": "打开安装指南"
   },
   "systemAsk": {
     "location": "Leafen 仅在你为地点选择“当前位置”时使用你的位置。",

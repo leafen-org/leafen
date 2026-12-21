@@ -33,7 +33,7 @@ type webdavBackupStore struct {
 }
 
 // webdavBackupListLimit is what a listing may hold, so a hostile server can't
-// make one huge.
+// make one huge; a longer one fails with errBackupPlaceListTooLong.
 const webdavBackupListLimit = 16 << 20
 
 var (

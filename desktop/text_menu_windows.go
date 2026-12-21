@@ -214,8 +214,7 @@ func spellingGuesses(checker unsafe.Pointer, word string) []string {
 // written in the word's letters — with its corrections and whether Windows'
 // dictionary takes it, and whether there is anything to paste. Windows'
 // checkers read the word while the web view's verdict on it is awaited.
-func (*TextMenu) Spelling(ctx context.Context, text string, at, length int) TextMenuSpelling {
-	window, _ := ctx.Value(application.WindowKey).(*application.WebviewWindow)
+func (*TextMenu) Spelling(text string, at, length int) TextMenuSpelling {
 	units := utf16.Encode([]rune(text))
 	word := ""
 	if length > 0 && at >= 0 && at+length <= len(units) {
@@ -227,7 +226,7 @@ func (*TextMenu) Spelling(ctx context.Context, text string, at, length int) Text
 	}
 	var underlined, heard bool
 	if length > 0 {
-		underlined, heard = pressSpelling(window)
+		underlined, heard = pressSpelling()
 	}
 	answer := application.InvokeSyncWithResult(func() TextMenuSpelling {
 		return TextMenuSpelling{Checking: textMenuChecking, Guesses: []string{}, Paste: canPaste()}
@@ -272,7 +271,7 @@ func (*TextMenu) Edit(ctx context.Context, action string) error {
 	application.InvokeSync(func() {
 		if action == "spelling" {
 			textMenuChecking = !textMenuChecking
-			application.Get().Event.Emit(spellcheckEvent, map[string]any{"on": textMenuChecking})
+			tellPages(spellcheckEvent, map[string]any{"on": textMenuChecking})
 			return
 		}
 		sendChord(w32.VK_CONTROL, key)

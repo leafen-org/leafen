@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import {
   Bell, ChartIcon, ConnectionsIcon, DeveloperIcon, EnvelopeIcon, GlobeIcon, IdentityIcon, ImportIcon, LayoutIcon, MailIcon,
   McpTokenIcon, SecurityKeyIcon, ServerAuditIcon, ServerDataIcon, ServerMapIcon, ServerRestoreIcon, ServerStandbyIcon,
-  ServerProvidersIcon, ServerUpdatesIcon, ServerUsersIcon, ServerAppsIcon, ServerWorkspacesIcon, ServerAccountsIcon, ServerAdminIcon,
+  ServerProvidersIcon, ServerUpdatesIcon, ServerUsersIcon, ServerAppsIcon, ServerAccountsIcon, ServerAdminIcon,
   OrganizationIcon, Settings as Gear, GroupPeopleIcon, SlidersIcon, SmileIcon, TeamspaceIcon, Upload, UserGearIcon, VerifiedIcon,
   Search,
 } from "@/icons/leafen";
@@ -27,6 +27,7 @@ const GROUP_KEYS: Record<SettingsGroupId, string> = {
 export function useSettingsLabels(touchList = false) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const { t: tc } = useTranslation("serverConsole");
+  const { t: td } = useTranslation("desktopLanding");
   return {
     title: t("settingsWindowTitle"),
     close: t("common:actions.close"),
@@ -70,7 +71,7 @@ export function useSettingsLabels(touchList = false) {
         case "server-users": return tc("users.meta");
         case "server-managed": return t("managedUsersDashboardDescription");
         case "server-sso": return t("serverSSO.subtitle");
-        case "server-services": return tc("services.meta");
+        case "server-apps": return td("manageApps.meta");
         case "server-email": return tc("email.meta");
         case "server-providers": return tc("providers.meta");
         case "server-general": return tc("general.meta");
@@ -114,7 +115,6 @@ export function useSettingsLabels(touchList = false) {
         case "server-users": return tc("nav.users");
         case "server-managed": return tc("nav.managed");
         case "server-sso": return t("serverSSO.connectionsTitle");
-        case "server-services": return tc("nav.services");
         case "server-apps": return tc("nav.apps");
         case "server-audit": return t("navAuditLog");
         case "server-email": return tc("nav.email");
@@ -197,7 +197,6 @@ export function SettingsSectionIcon({ section, size = "regular" }: { section: Se
     case "server-users": return <ServerUsersIcon {...props} />;
     case "server-managed": return <IdentityIcon {...props} />;
     case "server-sso": return <SecurityKeyIcon {...props} />;
-    case "server-services": return <ServerWorkspacesIcon {...props} />;
     case "server-apps": return <ServerAppsIcon {...props} />;
     case "server-audit": return <ServerAuditIcon {...props} />;
     case "server-email": return <EnvelopeIcon {...props} />;

@@ -14,14 +14,14 @@ import (
 // one service.
 type keyringStore struct{ service string }
 
-func platformSecretStore() secretStore { return keyringStore{service: credentialService} }
+func systemSecretStore() secretStore { return keyringStore{service: credentialService} }
 
-// sharedSecretStore keeps other servers' sign-ins: Windows' apps share no
+// systemSharedSecretStore keeps other servers' sign-ins: Windows' apps share no
 // store, so they are the app's own as the rest.
-func sharedSecretStore() secretStore { return keyringStore{service: credentialService} }
+func systemSharedSecretStore() secretStore { return keyringStore{service: credentialService} }
 
-// accountListStore keeps the list of other servers' accounts.
-func accountListStore() accountStore { return keyringStore{service: accountListService} }
+// systemAccountListStore keeps the list of other servers' accounts.
+func systemAccountListStore() accountStore { return keyringStore{service: accountListService} }
 
 func (store keyringStore) load(account string) (string, bool, error) {
 	secret, err := keyring.Get(store.service, account)

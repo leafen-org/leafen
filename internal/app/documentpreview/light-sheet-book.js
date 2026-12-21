@@ -1,5 +1,6 @@
-// What the light view of a sheet (light-sheet.js) reads of a workbook that SheetJS doesn't keep: the widest
-// digit of its face, each sheet's part in the file and its own default sizes.
+// A workbook as the light view of a sheet (light-sheet.js) reads it: the book SheetJS makes of the file, or the notice of
+// one it can't, and what SheetJS doesn't keep: the widest digit of its face, each sheet's part in the file and its own
+// default sizes.
 import { partText } from "./light-looks.js";
 
 // digitWidth is the widest digit of a font from the file's styles, in whole pixels. Calibri's digits are
@@ -40,7 +41,8 @@ export function sheetParts(book) {
 }
 
 // sheetFormats reads each sheet's own default column width and row height (its sheetFormatPr), which SheetJS
-// doesn't keep, from the head of its part: sheetFormatPr comes before the sheet's cells.
+// doesn't keep, from the head of its part: sheetFormatPr comes before the sheet's cells; and whether that height was
+// set (customHeight), which keeps a page's embed from growing rows to their words (light-sheet-rows.js).
 export function sheetFormats(book, parts) {
   const formats = new Map();
   for (const [name, part] of parts) {
@@ -49,7 +51,34 @@ export function sheetFormats(book, parts) {
       const said = Number(format.match(new RegExp(`\\s${key}="([^"]*)"`))?.[1] ?? NaN);
       return Number.isFinite(said) && said >= 0 ? said : otherwise;
     };
-    formats.set(name, { columnWidth: number("defaultColWidth", null), rowPoints: number("defaultRowHeight", null) });
+    formats.set(name, { columnWidth: number("defaultColWidth", null), rowPoints: number("defaultRowHeight", null), rowsFixed: /\scustomHeight="(?:1|true)"/.test(format) });
   }
   return formats;
+}
+
+// readBook reads an Excel or CSV file with SheetJS, or null when it can't be read as one. An Excel file must be a
+// ZIP package: SheetJS would draw any other bytes as words in a sheet, where a person expects to be told the file
+// can't be shown (a cut-off or a random-byte .xlsx file).
+export function readBook(XLSX, data, csv) {
+  const bytes = new Uint8Array(data);
+  if (!csv && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return null;
+  try {
+    // Stubs keep a formula cell whose file holds no value, its formula shown with nothing in the cell;
+    // cellStyles keeps the file's column widths and row heights, and bookFiles its parts for sheetFormats.
+    return XLSX.read(bytes, { type: "array", dense: true, cellFormula: true, sheetStubs: true, cellStyles: true, bookFiles: !csv, raw: csv });
+  } catch {
+    return null;
+  }
+}
+
+// showUnreadable puts the notice of a sheet that can't be drawn in its grid, in an embed and the preview window
+// alike, in any theme: on #f7f7f8, a red ⚠ 32% down, the words 46% down and the reason under them, each sized and
+// placed from the grid's shorter side (light.css .grid.unreadable).
+export function showUnreadable(grid, say) {
+  const line = (className, text) => Object.assign(document.createElement("p"), { className, textContent: text });
+  // In its text form (U+FE0E), so a phone draws it in the notice's red rather than as a yellow emoji.
+  const mark = line("mark", "⚠\uFE0E");
+  mark.setAttribute("aria-hidden", "true");
+  grid.replaceChildren(mark, line("title", say.unreadable), line("why", say.unreadableWhy));
+  grid.classList.add("unreadable");
 }

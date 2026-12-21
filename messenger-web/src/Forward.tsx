@@ -15,14 +15,18 @@ import { CustomTime } from "./CustomTime";
 import { scheduleChoices } from "./schedule";
 import type { Channel, Conversation, Group, Person } from "./Frame";
 import * as I from "./icons";
-import { when, type ShownMessage } from "./Message";
+import { when, type SharedContact, type ShownMessage } from "./Message";
 import { MrkdwnText, RichBlocks } from "./MessageText";
 import { richBlocks } from "./richtext";
 import { peopleNames } from "./sidebar";
 import { Avatar } from "./ui";
 import type { Words } from "./words";
 import { clockShape } from "./myPrefs";
+import { kindOf, markOf } from "./fileKinds";
+import { broadcast, useLive } from "./liveBus";
 import { KEPT, mayShare } from "./askShare";
+import { ContactCard } from "./ContactCard";
+import { useCovered } from "./hidePeople";
 
 /** Where a forwarded message goes: a channel, a person's direct message, or
  * a group's — one there already, or the people picked one after another
@@ -54,10 +58,22 @@ function cardWhen(t: Words, language: string, ts: string): string {
   return new Intl.DateTimeFormat(language, { month: "long", day: "numeric" }).format(at);
 }
 
-/** The original a forwarded message carries, or the one being forwarded. */
+/** The original a forwarded message carries, or the one being forwarded;
+ * one of a person the reader hid covered as their message is, until asked
+ * for, its writer never named. */
 export function SharedCard(props: { t: Words; language: string; shared: Original; names: Record<string, string>; me: string }) {
   const { t, shared } = props;
-  const name = props.names[shared.author] || shared.authorName;
+  const covered = useCovered(props.me)(shared.author);
+  const [seen, setSeen] = useState(false);
+  if (covered && !seen) {
+    return (
+      <div className="m-shared-card m-covered">
+        <span className="m-dim">{t("hiddenPersonMessage")}</span>{" "}
+        <button type="button" className="m-link-button" onClick={() => setSeen(true)}>{t("showAnyway")}</button>
+      </div>
+    );
+  }
+  const name = covered ? t("hiddenPerson") : props.names[shared.author] || shared.authorName;
   const blocks = richBlocks(shared.blocks);
   return (
     <div className="m-shared-card">
@@ -83,8 +99,13 @@ export function SharedCard(props: { t: Words; language: string; shared: Original
 export function ForwardDialog(props: {
   t: Words;
   language: string;
-  message: ShownMessage;
-  from: Conversation;
+  // What goes: a message, or a file on its own with who sent it and when.
+  message?: ShownMessage;
+  file?: { file: ShownFile; sender: string; at?: Date };
+  // Or someone's contact (Slack's profile ⋮ › "연락처 공유").
+  contact?: SharedContact;
+  // Where it is, offered first; none for a file from the Files tab.
+  from?: Conversation;
   // Whether it is from a private channel, a direct message or a group's.
   privately: boolean;
   channels: Channel[];
@@ -97,7 +118,7 @@ export function ForwardDialog(props: {
   // Copying the message's link.
   onCopyLink: () => void;
 }) {
-  const { t, from } = props;
+  const { t, from, message } = props;
   const [query, setQuery] = useState("");
   const [listing, setListing] = useState(false);
   const [chosen, setChosen] = useState(0);
@@ -115,7 +136,7 @@ export function ForwardDialog(props: {
   // and people; once a person is picked, only more people (their chips
   // merge into a group's), as Slack's, and nothing more after a channel.
   const here: ForwardTarget | null =
-    from.kind === "channel" ? { kind: "channel", id: from.id, name: from.name } : from.kind === "dm" ? { kind: "dm", person: from.person } : null;
+    from?.kind === "channel" ? { kind: "channel", id: from.id, name: from.name } : from?.kind === "dm" ? { kind: "dm", person: from.person } : null;
   const picked = target?.kind === "dm" ? [target.person] : target?.kind === "group" ? target.people : [];
   const everyone = props.people.map((person): ForwardTarget => ({ kind: "dm", person }));
   const all: ForwardTarget[] =
@@ -125,9 +146,9 @@ export function ForwardDialog(props: {
         ? everyone.filter((one) => one.kind === "dm" && !picked.some((person) => person.id === one.person.id))
         : [
             ...(here ? [here] : []),
-            ...props.channels.filter((channel) => channel.id !== from.id).map((channel): ForwardTarget => ({ kind: "channel", id: channel.id, name: channel.name, place: channel.placeName })),
-            ...props.groups.filter((group) => group.id !== from.id).map((group): ForwardTarget => ({ kind: "group", id: group.id, people: group.people, name: group.name })),
-            ...everyone.filter((one) => !(one.kind === "dm" && from.kind === "dm" && from.person.id === one.person.id)),
+            ...props.channels.filter((channel) => channel.id !== from?.id).map((channel): ForwardTarget => ({ kind: "channel", id: channel.id, name: channel.name, place: channel.placeName })),
+            ...props.groups.filter((group) => group.id !== from?.id).map((group): ForwardTarget => ({ kind: "group", id: group.id, people: group.people, name: group.name })),
+            ...everyone.filter((one) => !(one.kind === "dm" && from?.kind === "dm" && from.person.id === one.person.id)),
           ];
   const label = (one: ForwardTarget) => (one.kind === "channel" ? one.name : one.kind === "dm" ? one.person.name : one.name || peopleNames(one.people));
   const shown = all.filter((one) => label(one).toLowerCase().includes(query.trim().toLowerCase()));
@@ -163,7 +184,7 @@ export function ForwardDialog(props: {
     if (going) return "going";
     // Its files go along.
     const to = target.kind === "dm" ? { people: [target.person.id] } : { channels: target.id ? [target.id] : [], people: target.kind === "group" ? target.people.map((one) => one.id) : [] };
-    if ((props.message.files?.length || props.message.shared?.files?.length) && !(await mayShare("file", to))) return KEPT;
+    if ((props.file || props.message?.files?.length || props.message?.shared?.files?.length) && !(await mayShare("file", to))) return KEPT;
     const taken = note ?? take.current?.() ?? "empty";
     if (taken === "refused") return null;
     setGoing(true);
@@ -174,7 +195,7 @@ export function ForwardDialog(props: {
     if (why && typeof taken === "object" && "restore" in taken) (taken as Exclude<Taken, string>).restore(why);
     return why;
   };
-  const title = props.privately ? t("forwardPrivateTitle") : t("forwardTitle");
+  const title = props.contact ? t("shareContact") : props.file ? t("shareFileTitle") : props.privately ? t("forwardPrivateTitle") : t("forwardTitle");
   return (
     <div className="m-modal-back" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && props.onClose()}>
       <div className="m-modal m-forward" role="dialog" aria-label={title} onKeyDown={(event) => event.key === "Escape" && !listing && props.onClose()}>
@@ -184,6 +205,7 @@ export function ForwardDialog(props: {
             <I.Close size={20} />
           </button>
         </div>
+        {props.contact && <p className="m-forward-why">{t("shareContactWhy", { name: props.contact.name })}</p>}
         <div className="m-forward-to">
           <div className={`m-forward-field${listing ? " m-forward-open" : ""}`} onClick={() => { field.current?.focus(); setListing(true); }}>
             {target && (
@@ -242,35 +264,51 @@ export function ForwardDialog(props: {
           takeRef={take}
           onSend={(text, _also, blocks) => forward({ text, blocks })}
         />
-        <SharedCard
-          t={t}
-          language={props.language}
-          shared={{
-            author: props.message.user,
-            authorName: props.message.name,
-            ts: props.message.ts,
-            channelName: from.kind === "channel" ? from.name : undefined,
-            text: props.message.text,
-            blocks: props.message.blocks,
-            files: props.message.files,
-            carried: props.message.shared,
-          }}
-          names={props.names}
-          me={props.me.id}
-        />
+        {props.file && (
+          <div className="m-file-card m-file-shared">
+            <span className="m-file-mark" data-kind={kindOf(props.file.file)}>{markOf(props.file.file.name)}</span>
+            <span className="m-attached-words">
+              <strong>{props.file.file.title || props.file.file.name}</strong>
+              <small>{[props.file.sender, props.file.at && new Intl.DateTimeFormat(props.language, { month: "long", day: "numeric", ...clockShape() }).format(props.file.at)].filter(Boolean).join("  ")}</small>
+            </span>
+          </div>
+        )}
+        {props.contact && <ContactCard t={t} contact={props.contact} preview />}
+        {message && (
+          <SharedCard
+            t={t}
+            language={props.language}
+            shared={{
+              author: message.user,
+              authorName: message.name,
+              ts: message.ts,
+              channelName: from?.kind === "channel" ? from.name : undefined,
+              text: message.text,
+              blocks: message.blocks,
+              files: message.files,
+              carried: message.shared,
+            }}
+            names={props.names}
+            me={props.me.id}
+          />
+        )}
         {failed && <p className="m-field-error" role="alert">{t("forwardFailed")} {whyWords(t, failed)}</p>}
         <div className="m-dialog-foot">
-          <button type="button" className="m-outline" onClick={props.onCopyLink}>
-            <I.LinkIcon size={16} />
-            {t("copyLink")}
-          </button>
-          <div className="m-menu-holder m-join-split">
+          {props.contact ? <span /> : (
+            <button type="button" className="m-outline" onClick={props.onCopyLink}>
+              <I.LinkIcon size={16} />
+              {t("copyLink")}
+            </button>
+          )}
+          <div className={message ? "m-menu-holder m-join-split" : "m-menu-holder"}>
             <button type="button" className="m-green" disabled={!target || going} onClick={() => void forward()}>
-              {t("forwardButton")}
+              {t(props.contact ? "share" : "forwardButton")}
             </button>
-            <button type="button" className="m-green" disabled={!target || going} aria-label={t("schedule")} aria-expanded={later} onClick={() => setLater(!later)}>
-              <I.Caret size={12} />
-            </button>
+            {message && (
+              <button type="button" className="m-green" disabled={!target || going} aria-label={t("schedule")} aria-expanded={later} onClick={() => setLater(!later)}>
+                <I.Caret size={12} />
+              </button>
+            )}
             {later && (
               <>
                 <div className="m-menu-catch" role="presentation" onClick={() => setLater(false)} />
@@ -308,26 +346,45 @@ export function useForward(o: {
   groups: Group[];
   people: Person[];
   isPrivate: (channel: string) => boolean;
+  // The conversation on the screen, offered first to a file shared there.
+  current: () => Conversation | null;
   goTo: (channel: string, ts: string) => void;
+  placeOf: (channel: string) => Conversation | null;
   copyLink: (ts: string, channel: string) => void;
   scheduled: (channel: string) => void;
 }) {
-  const [forwarding, setForwarding] = useState<{ message: ShownMessage; from: Conversation } | null>(null);
+  type Going =
+    | { message: ShownMessage; from: Conversation; file?: undefined; contact?: undefined }
+    | { file: { file: ShownFile; sender: string; at?: Date }; from?: Conversation; message?: undefined; contact?: undefined }
+    | { contact: SharedContact; from?: Conversation; message?: undefined; file?: undefined };
+  const [forwarding, setForwarding] = useState<Going | null>(null);
+  useLive((event) => {
+    if (event.type !== "share_file" || !event.file) return;
+    setForwarding({ file: { file: event.file as ShownFile, sender: String(event.sender ?? ""), at: typeof event.at === "number" ? new Date(event.at) : undefined }, from: o.current() ?? undefined });
+  });
+  // Someone's contact, from their profile or a card of it.
+  useLive((event) => {
+    if (event.type === "share_contact" && typeof event.user === "string") {
+      setForwarding({ contact: { id: event.user, name: String(event.name ?? ""), org: String(event.org ?? "") }, from: o.current() ?? undefined });
+    }
+  });
   const dialog =
     forwarding && o.me ? (
       <ForwardDialog
         t={o.t}
         language={o.language}
         message={forwarding.message}
+        file={forwarding.file}
+        contact={forwarding.contact}
         from={forwarding.from}
-        privately={o.isPrivate(forwarding.from.id)}
+        privately={Boolean(forwarding.from && o.isPrivate(forwarding.from.id))}
         channels={o.channels}
         groups={o.groups}
         people={o.people}
         me={o.me}
         names={o.names}
         onClose={() => setForwarding(null)}
-        onCopyLink={() => o.copyLink(forwarding.message.ts, forwarding.from.id)}
+        onCopyLink={() => (forwarding.message ? o.copyLink(forwarding.message.ts, forwarding.from.id) : forwarding.file && broadcast({ type: "copy_file_link", file: forwarding.file.file.id }))}
         onForward={async (target, text, blocks, at) => {
           let channel = target.kind === "channel" ? target.id : target.kind === "group" ? (target.id ?? "") : "";
           if (target.kind === "dm" || (target.kind === "group" && !target.id)) {
@@ -336,14 +393,18 @@ export function useForward(o: {
             channel = opened.ok ? (opened.channel?.id ?? "") : "";
             if (!channel) return opened.ok ? "channel_not_found" : opened.error;
           }
-          const answer = await callMethod("chat.shareMessage", {
-            channel: forwarding.from.id,
-            timestamp: forwarding.message.ts,
-            share_channel: channel,
-            text,
-            ...(blocks ? { blocks } : {}),
-            ...(at ? { post_at: String(Math.floor(at.getTime() / 1000)) } : {}),
-          });
+          const said = { text, ...(blocks ? { blocks } : {}) };
+          const answer = forwarding.contact
+            ? await callMethod("users.shareContact", { user: forwarding.contact.id ?? "", channel, ...said })
+            : forwarding.message
+            ? await callMethod("chat.shareMessage", {
+              channel: forwarding.from.id,
+              timestamp: forwarding.message.ts,
+              share_channel: channel,
+              ...said,
+              ...(at ? { post_at: String(Math.floor(at.getTime() / 1000)) } : {}),
+            })
+            : await callMethod("files.share", { file: forwarding.file!.file.id, channel, ...said });
           if (!answer.ok) return answer.error;
           setForwarding(null);
           // Sent later: the conversation it goes to, its box saying when.
@@ -353,5 +414,14 @@ export function useForward(o: {
         }}
       />
     ) : null;
-  return { dialog, start: (message: ShownMessage, from: Conversation) => setForwarding({ message, from }) };
+  const start = (message: ShownMessage, from: Conversation) => setForwarding({ message, from });
+  return {
+    dialog,
+    start,
+    /** A message shown outside its conversation (a search's result, the activity's item), by where it is. */
+    from: (message: ShownMessage, channel: string) => {
+      const place = o.placeOf(channel);
+      if (place) start(message, place);
+    },
+  };
 }

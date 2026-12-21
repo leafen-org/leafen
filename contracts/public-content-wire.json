@@ -165,7 +165,8 @@
         { "goName": "CustomEmoji", "jsonName": "customEmoji", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
         { "goName": "PageLayout", "jsonName": "pageLayout", "goType": "*databasePageLayout", "tsType": "DatabasePageLayout", "optional": true },
         { "goName": "People", "jsonName": "people", "goType": "[]commentActorProfile", "tsType": "CommentActorProfile[]", "optional": true },
-        { "goName": "WorkdayCalendar", "jsonName": "workdayCalendar", "goType": "*string", "tsType": "string", "optional": true }
+        { "goName": "WorkdayCalendar", "jsonName": "workdayCalendar", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
     },
     {
@@ -177,7 +178,8 @@
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" },
         { "goName": "SourceRevision", "jsonName": "sourceRevision", "goType": "int", "tsType": "number" },
         { "goName": "CustomEmoji", "jsonName": "customEmoji", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
-        { "goName": "Hits", "jsonName": "hits", "goType": "[]publicContentSearchHit", "tsType": "PublicContentSearchHit[]", "optional": true }
+        { "goName": "Hits", "jsonName": "hits", "goType": "[]publicContentSearchHit", "tsType": "PublicContentSearchHit[]", "optional": true },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
     },
     {
@@ -243,7 +245,8 @@
         { "goName": "Items", "jsonName": "items", "goType": "[]publicDiscussionComment", "tsType": "PublicDiscussionComment[]" },
         { "goName": "People", "jsonName": "people", "goType": "[]commentActorProfile", "tsType": "CommentActorProfile[]" },
         { "goName": "SourceRevision", "jsonName": "sourceRevision", "goType": "int", "tsType": "number" },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
     }
   ],

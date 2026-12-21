@@ -30,7 +30,8 @@ export type RuntimeConfigLoadResult = {
 // A packaged app keeps each server's apart.
 const RUNTIME_CONFIG_KEPT_KEY = "leafen:runtime-config";
 
-function keptRuntimeConfig(): PublicRuntimeConfig | null {
+/** The settings the active server last said here; null where none were kept. */
+export function keptRuntimeConfig(): PublicRuntimeConfig | null {
   try {
     const raw = window.localStorage.getItem(serverScopedName(RUNTIME_CONFIG_KEPT_KEY));
     return raw ? normalizeRuntimeConfig(JSON.parse(raw)) : null;

@@ -27,18 +27,51 @@
 //   false or 0 where it is written at all is a pointer, as these services'
 //   answers are written by encoding/json, whose omitempty leaves a false out.
 //   A list or map written wherever it is set, empty too, is keepsEmpty: left
-//   out only when nil (omitzero).
+//   out only when nil (omitzero). A number written as a string, as Google's
+//   APIs write an int64 ("size": "512"), is asString: the Go keeps the number
+//   and writes it so (,string).
 // - bounds and errors, as the page contracts have them; about, a record's or
 //   a field's note, which both sides carry as a comment.
 //
-// Where a service's server and screens are is below (services); a contract
+// Where a service's server and screens are is below (services) — the
+// office's server, for its own routes beside the drive's API (its editors'
+// files, the WOPI host they save through), the drive's package that serves
+// it (internal/drive); the directory among them, the organization's units, people and settings that
+// the drive's admin console reads as Google's Directory API and policies
+// (internal/directory/v1, which the drive mounts); a contract
 // whose resource the screens of another service read too names them in
-// screens. A record may hold another contract's of the same service (a
+// screens, and one the drive's and the office's screens read through the
+// code they share (shared-web) names drive-shared — the documents' screens
+// read it there too. A record may take type
+// parameters (typeParameters), the TypeScript's alone, for what its screens
+// ask of what they stand for — a change's file, with the fields a list
+// shows — each unknown where none is given; the Go has each field's own
+// type. A record may hold another contract's of the same service (a
 // conversation its newest message): the Go shares one package, and the
 // TypeScript imports it from that contract's file, which every screen of
 // this contract must have too. A Go type of a package (json.RawMessage) has
-// the package imported. --check says which written file is not what its
-// contract makes, and which a contract no longer there left behind.
+// the package imported. A record whose Go is a package's own type, which
+// writes itself in that shape (a data protection rule's condition, the
+// expression package's), names it in goType: only its TypeScript is
+// written, and the Go fields that hold it name that type.
+//
+// A contract's Go goes into the service's package, or into one inside its
+// server code that it names by its folder (goPackage) — the messenger's live
+// line, realtime, tells what it is told from there. Code beside the service
+// that reads its answers as any client does, through its API and not its
+// package (the documents asking the drive for room), names the records it
+// reads in readers, or those it asks with (the drive's agent tools, which
+// change the directory through its API): each reader's folder and package
+// get those records, and those they hold, in a file of their own — of another
+// contract's records, those it writes into that package itself, by its own
+// reader there or as its service's. A client names the routes it asks at
+// too (methods, by their names), or those alone, as the drive's agent tools
+// do, and has their paths to put its values in. A reader that answers in the
+// same shape itself, as the service's beside it (the directory, whose
+// administrators' log and refusals are the drive's in shape), says so
+// (answers), and gets the routes of the methods it answers in the same way. --check says which written file
+// is not what its contract makes, and which a contract no longer there left
+// behind.
 
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -55,14 +88,17 @@ const self = 'scripts/generate-service-wire.mjs'
 export const services = {
   messenger: { goDir: 'internal/messenger', goPackage: 'messenger', tsDir: 'messenger-web/src' },
   drive: { goDir: 'internal/drive/v3', goPackage: 'v3', tsDir: 'drive-web/src' },
-  office: { goDir: 'internal/drive/v3', goPackage: 'v3', tsDir: 'office-web/src' },
+  office: { goDir: 'internal/drive', goPackage: 'drive', tsDir: 'office-web/src' },
+  'drive-shared': { goDir: 'internal/drive/v3', goPackage: 'v3', tsDir: 'shared-web/src' },
+  directory: { goDir: 'internal/directory/v1', goPackage: 'v1', tsDir: 'drive-web/src' },
 }
 
-const contractName = /^(messenger|drive|office)-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-wire\.json$/u
+const contractName = /^(messenger|drive|office|directory)-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-wire\.json$/u
 const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/u
+const packageName = /^[a-z][a-z0-9]*$/u
 
 /** The packages a record's Go types may name, by the name they are used by. */
-const goPackages = { json: 'encoding/json', time: 'time' }
+const goPackages = { directory: 'leafen.org/leafen/internal/directory', dlp: 'leafen.org/leafen/internal/drive/dlp', json: 'encoding/json', time: 'time' }
 
 const camel = (words) => words.replace(/-([a-z0-9])/gu, (_, letter) => letter.toUpperCase())
 const pascal = (words) => camel(words).replace(/^[a-z]/u, (letter) => letter.toUpperCase())
@@ -134,6 +170,14 @@ function readContract(name) {
   }
   for (const record of records) {
     if (!Array.isArray(record.fields)) fail(name, `record ${record.tsName} needs fields`)
+    if ('goType' in record && !(typeof record.goType === 'string' && goPackages[record.goType.split('.')[0]] && /^[a-z][a-z0-9]*\.[A-Z][A-Za-z0-9]*$/u.test(record.goType))) {
+      fail(name, `record ${record.tsName}'s goType names a type of a known package`)
+    }
+    const parameters = record.typeParameters ?? []
+    if (!Array.isArray(parameters) || parameters.some((one) => typeof one !== 'string' || !identifier.test(one) || recordNames.has(one))) {
+      fail(name, `record ${record.tsName}'s typeParameters must be names of no record`)
+    }
+    unique(name, parameters, `${record.tsName} type parameter`)
     for (const field of record.fields) {
       for (const key of ['goName', 'jsonName', 'goType', 'tsType']) {
         if (typeof field[key] !== 'string' || !field[key]) fail(name, `a field of ${record.tsName} has no ${key}`)
@@ -144,6 +188,9 @@ function readContract(name) {
       if (field.keepsEmpty && (!field.optional || !/^(\[\]|map\[)/u.test(field.goType))) {
         fail(name, `${record.tsName}.${field.jsonName}: keepsEmpty is for an optional list or map`)
       }
+      if (field.asString && !(/^u?int(8|16|32|64)?$/u.test(field.goType) && field.tsType === 'string')) {
+        fail(name, `${record.tsName}.${field.jsonName}: asString is for a Go number the TypeScript reads as a string`)
+      }
     }
     unique(name, record.fields.map(({ jsonName }) => jsonName), `${record.tsName} field`)
     unique(name, record.fields.map(({ goName }) => goName), `${record.tsName} Go field`)
@@ -153,16 +200,61 @@ function readContract(name) {
     fail(name, `screens must name ${service} and other services`)
   }
   const at = services[service]
+  const goPackage = contract.goPackage ?? at.goPackage
+  if (contract.goPackage !== undefined && (!packageName.test(goPackage) || goPackage === at.goPackage)) {
+    fail(name, 'goPackage names a package inside the service\'s server code, by its folder')
+  }
+  const goDir = contract.goPackage === undefined ? at.goDir : join(at.goDir, goPackage)
+  const readers = list(name, contract, 'readers').map((reader) => {
+    if (typeof reader?.goDir !== 'string' || !reader.goDir || reader.goDir.startsWith(at.goDir) || !packageName.test(reader.goPackage ?? '')) {
+      fail(name, 'a reader names a folder outside the service\'s server code and its package')
+    }
+    const wanted = Array.isArray(reader.records) ? reader.records : []
+    if ('answers' in reader && reader.answers !== true) fail(name, `a reader in ${reader.goDir} answers, or says nothing of it`)
+    const routes = reader.methods ?? []
+    if ('methods' in reader && (!Array.isArray(routes) || routes.length === 0
+      || routes.some((one) => !methods.some((method) => method.name === one && method.http)))) {
+      fail(name, `a reader in ${reader.goDir} names methods of this contract that have routes`)
+    }
+    // A client may name the routes it asks at alone.
+    if ((wanted.length === 0 && (reader.answers === true || routes.length === 0)) || wanted.some((one) => !recordNames.has(one))) {
+      fail(name, `a reader in ${reader.goDir} names records of this contract`)
+    }
+    // A reader that names only what methods ask with sends those.
+    const asks = wanted.every((one) => methods.some((method) => method.request === one))
+    return { goDir: reader.goDir, goPackage: reader.goPackage, records: held(records, wanted), answers: reader.answers === true, asks,
+      methods: methods.filter((method) => routes.includes(method.name)),
+      goPath: join(reader.goDir, `${service}_${resource.replaceAll('-', '_')}_wire.generated.go`) }
+  })
   return {
     file: name,
     service,
     resource,
     contract,
     digest: createHash('sha256').update(source).digest('hex'),
-    goPackage: at.goPackage,
-    goPath: join(at.goDir, `${resource.replaceAll('-', '_')}_wire.generated.go`),
+    goPackage,
+    goDir,
+    goPath: join(goDir, `${resource.replaceAll('-', '_')}_wire.generated.go`),
+    readers,
     tsPaths: screens.map((one) => join(services[one].tsDir, `${camel(resource)}Wire.generated.ts`)),
   }
+}
+
+/** The records named, and those they hold of the same contract, in the contract's order. */
+function held(records, wanted) {
+  const byName = new Map(records.map((record) => [record.goName, record]))
+  const kept = new Set()
+  const take = (record) => {
+    if (kept.has(record)) return
+    kept.add(record)
+    for (const field of record.fields) {
+      for (const [type] of field.goType.matchAll(/\b[A-Za-z_][A-Za-z0-9_]*\b/gu)) {
+        if (byName.has(type)) take(byName.get(type))
+      }
+    }
+  }
+  for (const one of wanted) take(records.find(({ tsName }) => tsName === one))
+  return records.filter((record) => kept.has(record))
 }
 
 function comment(lines, about, indent) {
@@ -170,17 +262,24 @@ function comment(lines, about, indent) {
   for (const line of about.split('\n')) lines.push(`${indent}// ${line}`.trimEnd())
 }
 
-function renderGo(read) {
-  const { contract } = read
+function renderGo(read, reader) {
+  const contract = reader ? { records: reader.records, methods: reader.methods } : read.contract
   const lines = [
     `// Code generated by ${self}. DO NOT EDIT.`,
     `// Contract: contracts/${read.file}`,
     `// Contract SHA-256: ${read.digest}`,
     '',
-    `package ${read.goPackage}`,
+    `package ${reader ? reader.goPackage : read.goPackage}`,
     '',
   ]
-  const used = new Set((contract.records ?? []).flatMap((record) => record.fields
+  if (reader) {
+    const client = reader.records.length === 0 ? '' : reader.asks ? 'the records it asks with' : 'the records it reads of its answers'
+    lines.splice(3, 0, reader.answers ? `// The records ${reader.goDir} answers in too, in the service's shape.`
+      : reader.methods.length > 0 ? `// The routes ${reader.goDir} asks the service at${client ? `, and ${client}` : ''}, as a client.`
+        : reader.asks ? `// The records ${reader.goDir} asks the service with, as a client.`
+          : `// The records ${reader.goDir} reads of the service's answers, as a client.`)
+  }
+  const used = new Set((contract.records ?? []).filter((record) => !record.goType).flatMap((record) => record.fields
     .flatMap((field) => [...field.goType.matchAll(/\b([a-z][a-z0-9]*)\.[A-Z]/gu)].map((match) => match[1]))))
   for (const name of used) {
     if (!goPackages[name]) throw new Error(`${read.file}: no package is known by ${name}`)
@@ -200,11 +299,13 @@ function renderGo(read) {
   constants('Bounds.', (contract.bounds ?? []).map((bound) => [bound.goName, String(bound.value)]))
   constants('Error codes.', (contract.errors ?? []).map((error) => [error.goName, JSON.stringify(error.value)]))
   for (const record of contract.records ?? []) {
+    // A package's own type is that package's to write.
+    if (record.goType) continue
     comment(lines, record.about, '')
     lines.push(`type ${record.goName} struct {`)
     for (const field of record.fields) {
       comment(lines, field.about, '\t')
-      lines.push(`\t${field.goName} ${field.goType} \`json:"${field.jsonName}${field.keepsEmpty ? ',omitzero' : wireOptionalTag(field)}"\``)
+      lines.push(`\t${field.goName} ${field.goType} \`json:"${field.jsonName}${field.keepsEmpty ? ',omitzero' : wireOptionalTag(field)}${field.asString ? ',string' : ''}"\``)
     }
     lines.push('}', '')
   }
@@ -239,10 +340,11 @@ function renderTypeScript(read, imported) {
   block(`export const ${prefix}ErrorCodes = {`, (contract.errors ?? []).map((error) => `${error.tsName}: ${JSON.stringify(error.value)},`), '} as const;')
   for (const record of contract.records ?? []) {
     if (record.about) lines.push(`/** ${record.about.replaceAll('\n', '\n * ')} */`)
-    lines.push(`export type ${record.tsName} = {`)
+    const parameters = (record.typeParameters ?? []).map((one) => `${one} = unknown`)
+    lines.push(`export type ${record.tsName}${parameters.length > 0 ? `<${parameters.join(', ')}>` : ''} = {`)
     for (const field of record.fields) {
       if (field.about) lines.push(`  /** ${field.about.replaceAll('\n', '\n   * ')} */`)
-      lines.push(`  ${field.jsonName}${field.optional ? '?' : ''}: ${field.tsType};`)
+      lines.push(`  ${typeScriptKey(field.jsonName)}${field.optional ? '?' : ''}: ${field.tsType};`)
     }
     lines.push('};', '')
   }
@@ -256,8 +358,12 @@ function renderTypeScript(read, imported) {
   return `${lines.join('\n').trimEnd()}\n`
 }
 
+/** A field's name as a TypeScript key: quoted where it isn't a name (an
+ * operation's "@type"). */
+const typeScriptKey = (name) => (/^[A-Za-z_$][A-Za-z0-9_$]*$/u.test(name) ? name : JSON.stringify(name))
+
 /** TypeScript's own names a field's type may use. */
-const typeScriptNames = new Set(['Array', 'Partial', 'ReadonlyArray', 'Record'])
+const typeScriptNames = new Set(['Array', 'Omit', 'Partial', 'ReadonlyArray', 'Record'])
 
 /** The records of other contracts a contract's TypeScript uses, by the file
  * each is imported from (without its extension). Each must be of a contract
@@ -267,13 +373,16 @@ function importedBy(read, reads) {
   const own = new Set((read.contract.records ?? []).map(({ tsName }) => tsName))
   const imported = new Map()
   for (const record of read.contract.records ?? []) {
+    const parameters = new Set(record.typeParameters ?? [])
     for (const field of record.fields) {
       // A name inside a string literal ("PENDING") is a value, not a record.
       for (const [name] of field.tsType.replace(/"[^"]*"|'[^']*'/gu, '').matchAll(/\b[A-Z][A-Za-z0-9_]*\b/gu)) {
-        if (own.has(name) || typeScriptNames.has(name)) continue
-        const from = reads.find((other) => other !== read && (other.contract.records ?? []).some(({ tsName }) => tsName === name))
+        if (own.has(name) || typeScriptNames.has(name) || parameters.has(name)) continue
+        // Of contracts of more than one package with the name, this package's.
+        const having = reads.filter((other) => other !== read && (other.contract.records ?? []).some(({ tsName }) => tsName === name))
+        const from = having.find((other) => other.goDir === read.goDir) ?? having[0]
         if (!from) fail(read.file, `${record.tsName}.${field.jsonName}: no contract has ${name}`)
-        if (services[from.service].goDir !== services[read.service].goDir) fail(read.file, `${name} of ${from.file} is of another Go package`)
+        if (from.goDir !== read.goDir) fail(read.file, `${name} of ${from.file} is of another Go package`)
         const folders = new Set(from.tsPaths.map(dirname))
         if (read.tsPaths.some((path) => !folders.has(dirname(path)))) fail(read.file, `${name} of ${from.file} isn't written for every screen of this`)
         const file = `${camel(from.resource)}Wire.generated`
@@ -300,7 +409,7 @@ function emit(path, expected, check) {
 
 /** The files this wrote before that no contract makes now. */
 function leftBehind(made) {
-  const folders = new Set(Object.values(services).flatMap(({ goDir, tsDir }) => [goDir, tsDir]))
+  const folders = new Set([...Object.values(services).flatMap(({ goDir, tsDir }) => [goDir, tsDir]), ...[...made].map(dirname)])
   const found = []
   for (const folder of folders) {
     const full = join(productRoot, folder)
@@ -325,19 +434,42 @@ try {
   const byPackage = new Map()
   const paths = new Map()
   for (const read of reads) {
-    for (const path of [read.goPath, ...read.tsPaths]) {
+    for (const path of [read.goPath, ...read.tsPaths, ...read.readers.map(({ goPath }) => goPath)]) {
       if (paths.has(path)) throw new Error(`${read.file} and ${paths.get(path)} both write ${path}`)
       paths.set(path, read.file)
     }
-    const at = services[read.service].goDir
+    const at = read.goDir
     const names = byPackage.get(at) ?? new Map()
     const { contract } = read
+    for (const reader of read.readers) {
+      // What a reader gets is this contract's alone: a record of another isn't written beside it,
+      // but may be held where that contract writes it into the same package itself.
+      const others = new Set(reads.filter((other) => other !== read).flatMap((other) => (other.contract.records ?? []).map(({ goName }) => goName)))
+      const there = new Set(reads.filter((other) => other !== read).flatMap((other) => [
+        ...(other.goDir === reader.goDir ? (other.contract.records ?? []).filter((record) => !record.goType) : []),
+        ...other.readers.filter((theirs) => theirs.goDir === reader.goDir).flatMap((theirs) => theirs.records),
+      ]).map(({ goName }) => goName))
+      for (const record of reader.records) {
+        for (const field of record.fields) {
+          for (const [type] of field.goType.matchAll(/\b[A-Za-z_][A-Za-z0-9_]*\b/gu)) {
+            if (others.has(type) && !there.has(type)) throw new Error(`${read.file}: ${record.tsName}.${field.jsonName}, read in ${reader.goDir}, holds another contract's ${type}`)
+          }
+        }
+      }
+      const theirs = byPackage.get(reader.goDir) ?? new Map()
+      const routes = reader.methods.flatMap((method) => [`${method.goName}Method`, ...(method.http ? [`${method.goName}HTTPMethod`, `${method.goName}Path`] : [])])
+      for (const goName of [...routes, ...reader.records.map((record) => record.goName)]) {
+        if (theirs.has(goName)) throw new Error(`${read.file} and ${theirs.get(goName)} both declare ${goName} in ${reader.goDir}`)
+        theirs.set(goName, read.file)
+      }
+      byPackage.set(reader.goDir, theirs)
+    }
     const declared = [
       ...(contract.methods ?? []).flatMap((method) => [`${method.goName}Method`, ...(method.http ? [`${method.goName}HTTPMethod`, `${method.goName}Path`] : [])]),
       ...(contract.events ?? []).map((event) => `${event.goName}Event`),
       ...(contract.bounds ?? []).map((bound) => bound.goName),
       ...(contract.errors ?? []).map((error) => error.goName),
-      ...(contract.records ?? []).map((record) => record.goName),
+      ...(contract.records ?? []).filter((record) => !record.goType).map((record) => record.goName),
     ]
     for (const goName of declared) {
       if (names.has(goName)) throw new Error(`${read.file} and ${names.get(goName)} both declare ${goName} in ${at}`)
@@ -347,6 +479,7 @@ try {
   }
   for (const read of reads) {
     emit(read.goPath, renderGo(read), check)
+    for (const reader of read.readers) emit(reader.goPath, renderGo(read, reader), check)
     const typescript = renderTypeScript(read, importedBy(read, reads))
     for (const path of read.tsPaths) emit(path, typescript, check)
   }

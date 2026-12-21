@@ -21,9 +21,9 @@ import (
 // inline and a full-page database moved to the trash since count among the
 // databases to restore). A linked view is named Linked: the restore
 // neither counts nor names it among the databases, and leaves it as it is
-// now without them.
+// now without them. Each is named as readerID reads its name.
 func pageHistoryVersionDatabases(
-	app core.App, pageID string, versionCursor int, at int64,
+	app core.App, readerID, pageID string, versionCursor int, at int64,
 ) ([]pageHistoryDatabaseWire, error) {
 	// The structure and databases alone: the text isn't read.
 	state, err := materializePageHistoryParts(app, pageID, versionCursor, pageHistoryReplayStructure)
@@ -131,14 +131,36 @@ func pageHistoryVersionDatabases(
 	}
 	// The databases the page holds now that the version doesn't, which the
 	// restore keeps or, with the databases restored too, removes.
-	if !found {
-		return databases, nil
+	if found {
+		later, err := pageHistoryLaterDatabases(app, current, now, metadata)
+		if err != nil {
+			return nil, err
+		}
+		databases = append(databases, later...)
 	}
-	later, err := pageHistoryLaterDatabases(app, current, now, metadata)
-	if err != nil {
-		return nil, err
+	names, closer := newListedNames(), readerCloser(app, readerID)
+	for index := range databases {
+		database := &databases[index]
+		entry, held := metadata[database.BlockID]
+		if !held {
+			entry = now[database.BlockID]
+		}
+		if database.FullPage {
+			names.page(mapString(entry.Content, "childPageId"), &database.Title)
+			continue
+		}
+		sourceID := mapString(entry.Content, "dataSourceId")
+		names.source(sourceID, &database.Title)
+		for position := range database.Sources {
+			names.source(database.Sources[position].DataSourceID, &database.Sources[position].Title)
+		}
+		// Its name then, by the formatting it had then.
+		if source := state.Databases[sourceID].Source; source != nil && database.VersionTitle != "" {
+			database.VersionTitle = databaseNameAsRead(closer, source.Title, decodeStoredTextSpans(source.TitleSpans))
+		}
 	}
-	return append(databases, later...), nil
+	names.asRead(app, readerID)
+	return databases, nil
 }
 
 // pageHistoryDatabaseUnchanged is whether an inline database's source reads

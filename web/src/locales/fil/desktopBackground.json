@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Kailangang may Option, Control o Command ang shortcut.",
   "shortcutModifierWindows": "Kailangang may Control o Alt ang shortcut.",
   "shortcutTaken": "Ginagamit na ang {{shortcut}}",
+  "shortcutRefusedLinux": "Hindi magagamit ang {{shortcut}}: may ibang app nang gumagamit nito, o hindi pa ito ibinigay ng desktop na ito sa Leafen. Pumili ng ibang shortcut, o buksan ang paghahanap mula sa icon ng Leafen sa tray.",
   "failed": "Hindi nabago ang setting. Subukan muli.",
   "finishSkipped": "Tapusin ang mga na-skip noong pag-install",
   "finishSkippedSection": "Mag-install",

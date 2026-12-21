@@ -67,7 +67,7 @@ export function SetupCards() {
   const { about } = useDrive();
   const state = useSetupState();
   const [short, setShort] = useState(false);
-  const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [menu, setMenu] = useState<{ end: number; y: number; id: string } | null>(null);
   const office = useServiceAnswers("office");
   const who = { drives: about.canCreateDrives !== false, administrator: about.leafenOrganization?.administrator === true, office };
   const all: Card[] = [
@@ -108,9 +108,10 @@ export function SetupCards() {
             className="icon-button"
             aria-label={t("setup.more")}
             aria-haspopup="menu"
+            aria-expanded={menu?.id === card.id}
             onClick={(event) => {
               const box = event.currentTarget.getBoundingClientRect();
-              setMenu({ x: box.right - 112, y: box.bottom, id: card.id });
+              setMenu({ end: box.right, y: box.bottom, id: card.id });
             }}
           >
             <Icon name="more" size={24} />
@@ -127,7 +128,7 @@ export function SetupCards() {
       {menu && (
         <Menu
           items={[{ label: t("setup.dismiss"), onSelect: () => save({ ...state, closed: [...state.closed, menu.id] }) }]}
-          x={menu.x} y={menu.y} onClose={() => setMenu(null)} label={t("setup.more")} className="setup-menu"
+          end={menu.end} y={menu.y} onClose={() => setMenu(null)} label={t("setup.more")} className="setup-menu"
         />
       )}
     </section>

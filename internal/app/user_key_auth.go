@@ -41,10 +41,10 @@ type userKeyAuthority struct {
 	WorkspaceIDs []string
 	// AllWorkspaces marks a key made for all of its person's workspaces,
 	// reaching those they come to be in later too (user_key_reach_gained.go);
-	// Agent, an agent connection's rather than an MCP token's (connection_person_rights.go).
-	AllWorkspaces, Agent bool
-	Created              int64
-	ExpiresAt            int64
+	// Agent, an agent connection's rather than an MCP token's (connection_person_rights.go);
+	// OutsideApp, one an app outside Leafen was granted (oauthAgentConnection).
+	AllWorkspaces, Agent, OutsideApp bool
+	Created, ExpiresAt               int64
 	// LastUsedAt is when the key's use was last recorded (mcp_connection_last_used.go).
 	LastUsedAt int64
 	// AppInstallID names the installed app whose screen holds the key, for a
@@ -407,10 +407,10 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 		scoped = append(scoped, mcpGovernanceWorkspace{ID: row.WorkspaceID, OrganizationID: row.OrganizationID, Name: row.Name})
 		ids = append(ids, row.WorkspaceID)
 	}
-	if len(ids) == 0 {
+	if len(ids) == 0 && !agentReachesWithoutWorkspace(app, stored.Agent && stored.All == 1, stored.OwnerID) {
 		return userKeyAuthority{}, false, nil
 	}
-	if err := authorizeConnectionWorkspaces(app, stored.OwnerID, ids); err != nil {
+	if err := authorizeAgentWorkspaces(app, stored.OwnerID, ids); err != nil {
 		if isPermissionDenied(err) {
 			return userKeyAuthority{}, false, nil
 		}
@@ -438,8 +438,8 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 	return userKeyAuthority{
 		ConnectionID: stored.ID, Name: stored.Name, OwnerID: acting, Scope: scope,
 		WorkspaceIDs: approvedIDs, AllWorkspaces: stored.All == 1, Agent: stored.Agent, Created: stored.Created, ExpiresAt: stored.ExpiresAt,
-		LastUsedAt: stored.LastUsed, connectionNarrowing: connectionNarrowingOf(stored.Agent, stored.Disabled, stored.Pages, stored.AllPages),
-		presentedHash: presented,
+		OutsideApp: stored.ClientID != "" && !oauthAgentConnection(stored.ClientID, stored.Resource), LastUsedAt: stored.LastUsed,
+		connectionNarrowing: connectionNarrowingOf(stored.Agent, stored.Disabled, stored.Pages, stored.AllPages), presentedHash: presented,
 	}, true, nil
 }
 

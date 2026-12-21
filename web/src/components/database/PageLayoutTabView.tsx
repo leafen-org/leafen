@@ -23,7 +23,7 @@ import {
 } from "./pageLayoutTabEnvironment";
 import { currentPageFilterValue, isCurrentPageFilterValue } from "./query";
 import { FilterThisPageContext } from "./filterThisPage";
-import { plainTitleOf } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import { lazyScreen } from "@/lib/lazyScreen";
 
 // The page editing a holder's read brings stays out of a published page's code.
@@ -238,7 +238,7 @@ function TabViewIn({ tab, rowId, title, mode, onSaveView, actions = null, previe
   const relation = tab.relationPropertyId;
   const relationProperty = relation && !relation.startsWith("subitems-") ? graph?.properties.find((candidate) => candidate.id === relation) : undefined;
   const ownSource = current ? environment.dataSources.find((candidate) => candidate.id === current.dataSourceId) : undefined;
-  const databaseName = plainTitleOf(ownSource) || environment.title?.trim() || "";
+  const databaseName = plainTitleOf(ownSource) || titleWithClosedMentions(environment.title ?? "").trim() || "";
   // A one-way relation's pages, which no filter of its view can name, show as the layout's own pill.
   const filterLabel = !pair && relationProperty && databaseName
     ? { viewId, label: i18next.t("databaseView:layoutTabRelatedTo", { database: databaseName, property: relationProperty.name }) } : null;
@@ -265,7 +265,7 @@ function TabViewIn({ tab, rowId, title, mode, onSaveView, actions = null, previe
         <DatabaseOwnPageContext.Provider value={false}>
           <NewPageExtraContext.Provider value={link ? linkBy : null}>
           <DatabasePreviewColumnsContext.Provider value={mode === "builder" && !environment.readOnly}>
-          <NativeDatabaseViewMount block={block} source={source} displayTitle={tab.name || source.title} dataSources={environment.dataSources}
+          <NativeDatabaseViewMount block={block} source={source} displayTitle={tab.name || titleWithClosedMentions(source.title)} dataSources={environment.dataSources}
             filterGraph={environment.filterGraph} views={[view]} activeView={view} properties={properties} rows={rows}
             tableAdapter={adapters.table} boardAdapter={adapters.board} timelineAdapter={adapters.timeline}
             databaseViewAdapter={adapters.view} pageId={environment.pageId} workspaceId={environment.workspaceId}

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"leafen.org/leafen/internal/messenger/fillbound"
 )
 
 // The kinds of values a workflow's steps hand on.
@@ -30,6 +32,8 @@ const (
 	Time     = "time"
 	Group    = "group"
 	Values   = "values"
+	// Raw is a value of an app's workflow: whatever the app gave, as it is.
+	Raw = "raw"
 )
 
 // Value is one value: its kind, and what it is — words, an ID, a list of
@@ -54,9 +58,12 @@ func (vars Vars) One(word string) Value {
 	return Value{Type: Text, Is: vars.Fill(word)}
 }
 
-// Fill is words with the values they name in their places.
+// Fill is words with the values they name in their places, cut where what
+// it makes passes fillbound.Most (a step whose inputs would is refused
+// first, Fits).
 func (vars Vars) Fill(words string) string {
-	return named.ReplaceAllStringFunc(words, func(name string) string { return vars[name[2:len(name)-2]].Words() })
+	filled, _ := vars.fill(words, &fillbound.Budget{})
+	return filled
 }
 
 // Words are a value as plain words, people and channels as Slack writes
@@ -241,68 +248,6 @@ func Named(raw json.RawMessage) []string {
 	}
 	look(blocks)
 	return names
-}
-
-// FillBlocks puts a run's values in rich text blocks: each variable in them
-// ({"type":"variable","name":…}) becomes what it holds — a person a mention,
-// a channel its link, rich text its own words — and the words named in plain
-// text are filled in too.
-func (vars Vars) FillBlocks(raw json.RawMessage) (json.RawMessage, error) {
-	blocks := []any{}
-	if err := json.Unmarshal(raw, &blocks); err != nil {
-		return nil, err
-	}
-	return json.Marshal(vars.fillNode(blocks))
-}
-
-func (vars Vars) fillNode(node any) any {
-	switch is := node.(type) {
-	case []any:
-		filled := []any{}
-		for _, one := range is {
-			if inner, ok := one.(map[string]any); ok && inner["type"] == "variable" {
-				name, _ := inner["name"].(string)
-				filled = append(filled, vars[name].elements(inner["style"])...)
-				continue
-			} else if ok && inner["type"] == "text" {
-				if text, _ := inner["text"].(string); named.MatchString(text) {
-					filled = append(filled, vars.split(text, inner["style"])...)
-					continue
-				}
-			}
-			filled = append(filled, vars.fillNode(one))
-		}
-		return filled
-	case map[string]any:
-		filled := map[string]any{}
-		for key, one := range is {
-			filled[key] = vars.fillNode(one)
-		}
-		return filled
-	}
-	return node
-}
-
-// split is a part of a line that names values, as the parts around them and
-// theirs.
-func (vars Vars) split(text string, style any) []any {
-	parts, done := []any{}, 0
-	plain := func(words string) {
-		if words != "" {
-			part := map[string]any{"type": "text", "text": words}
-			if style != nil {
-				part["style"] = style
-			}
-			parts = append(parts, part)
-		}
-	}
-	for _, at := range named.FindAllStringSubmatchIndex(text, -1) {
-		plain(text[done:at[0]])
-		parts = append(parts, vars[text[at[2]:at[3]]].elements(style)...)
-		done = at[1]
-	}
-	plain(text[done:])
-	return parts
 }
 
 // elements are a value as parts of a line of rich text.

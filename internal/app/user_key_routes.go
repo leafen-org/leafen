@@ -376,6 +376,8 @@ var userKeyPublicRules = []userKeyRule{
 	userKeyRoute(userKeyAll, "/server-identity", userKeyScopeRead, userKeyPlacePublic, ""),
 	// A tab's question to an address it was given: its sign-in's claims in the body decide (server_address_proof.go).
 	userKeyRoute("POST", "/auth/address-proof", userKeyScopeRead, userKeyPlacePublic, ""),
+	// A sign-out's end the server didn't hear: the half of its token's signature in the body decides (auth_sign_in_end.go).
+	userKeyRoute("POST", "/auth/sessions/end", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content/{source}/{key}/files/{fileId}", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content/{source}/{key}/files/{fileId}/html-frame", userKeyScopeRead, userKeyPlacePublic, ""),

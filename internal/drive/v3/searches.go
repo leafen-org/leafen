@@ -9,17 +9,12 @@ import (
 // What a person searched for lately, which the search box offers again as
 // the original's does: kept with the person, not in the browser, so it is
 // there on their other devices and leaves nothing behind where they log out.
-
-const (
-	searchesShown = 10
-	searchesKept  = 50
-	searchMost    = 500 // letters of one kept
-)
+// How many it shows, keeps and how long one may be are the contract's bounds.
 
 func (api *API) searchesRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+Root+"searches", api.listSearches)
-	handle("POST "+Root+"searches", api.keepSearch)
-	handle("DELETE "+Root+"searches", api.forgetSearches)
+	handle(searchesListHTTPMethod+" "+searchesListPath, api.listSearches)
+	handle(searchesKeepHTTPMethod+" "+searchesKeepPath, api.keepSearch)
+	handle(searchesForgetHTTPMethod+" "+searchesForgetPath, api.forgetSearches)
 }
 
 func (api *API) listSearches(response http.ResponseWriter, request *http.Request, person member) {
@@ -32,13 +27,11 @@ func (api *API) listSearches(response http.ResponseWriter, request *http.Request
 	if texts == nil {
 		texts = []string{}
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"searches": texts})
+	writeJSON(response, http.StatusOK, written(searchListWire{Searches: texts}))
 }
 
 func (api *API) keepSearch(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted struct {
-		Text string `json:"text"`
-	}
+	var wanted searchWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

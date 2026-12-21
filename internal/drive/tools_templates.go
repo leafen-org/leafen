@@ -8,16 +8,11 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // templateTools are the drive's tools on the organization's template
 // gallery: the files its people start new ones from.
 func templateTools() []agenttools.Tool {
-	template := func(arguments json.RawMessage) (string, error) {
-		id, err := fileID(arguments)
-		return v3.Root + "templates/" + url.PathEscape(id), err
-	}
 	return []agenttools.Tool{
 		{
 			Name: "drive-list-templates", Title: "List the organization's templates", Reads: true,
@@ -26,7 +21,7 @@ func templateTools() []agenttools.Tool {
 				"file from one, copy it with drive-copy-file. One whose status is PENDING waits for an administrator.",
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 				fields := "enabled,submission,canSubmit,canManage,categories,templates(fileId,categoryId,status,submittedTime,submitter,capabilities,file(" + toolFileFields + "))"
-				return toolRequest(ctx, http.MethodGet, v3.Root+"templates", url.Values{"fields": {fields}}, nil, "")
+				return toolRequest(ctx, templatesListHTTPMethod, templatesListPath, url.Values{"fields": {fields}}, nil, "")
 			},
 		},
 		{
@@ -50,11 +45,11 @@ func templateTools() []agenttools.Tool {
 				if in.FileID == "" {
 					return nil, errors.New("give fileId, the file's id")
 				}
-				body := map[string]any{"fileId": in.FileID, "copy": in.Copy}
+				body := templateChangeWire{FileID: in.FileID, Copy: in.Copy}
 				if in.CategoryID != "" {
-					body["categoryId"] = in.CategoryID
+					body.CategoryID = &in.CategoryID
 				}
-				return toolRequest(ctx, http.MethodPost, v3.Root+"templates", url.Values{}, body, "")
+				return toolRequest(ctx, templatesSubmitHTTPMethod, templatesSubmitPath, url.Values{}, inOrder{body}, "")
 			},
 		},
 		{
@@ -67,7 +62,7 @@ func templateTools() []agenttools.Tool {
 				"status":     text("APPROVED or DECLINED, an administrator's to give."),
 			}, "fileId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := template(arguments)
+				id, err := fileID(arguments)
 				if err != nil {
 					return nil, err
 				}
@@ -78,17 +73,10 @@ func templateTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				body := map[string]any{}
-				if in.CategoryID != nil {
-					body["categoryId"] = *in.CategoryID
-				}
-				if in.Status != "" {
-					body["status"] = in.Status
-				}
-				if len(body) == 0 {
+				if in.CategoryID == nil && in.Status == "" {
 					return nil, errors.New("give what to change: categoryId or status")
 				}
-				return toolRequest(ctx, http.MethodPatch, path, url.Values{}, body, "")
+				return toolRequest(ctx, templatesUpdateHTTPMethod, routed(templatesUpdatePath, id), url.Values{}, inOrder{templateChangeWire{CategoryID: in.CategoryID, Status: in.Status}}, "")
 			},
 		},
 		{
@@ -96,11 +84,11 @@ func templateTools() []agenttools.Tool {
 			Description: "Takes a template out of the organization's gallery in Leafen Drive. Its file stays where it is, shared as it was.",
 			Input:       schema(map[string]any{"fileId": text("The template's file id (drive-list-templates).")}, "fileId"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				path, err := template(arguments)
+				id, err := fileID(arguments)
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodDelete, path, url.Values{}, nil, "")
+				return toolRequest(ctx, templatesRemoveHTTPMethod, routed(templatesRemovePath, id), url.Values{}, nil, "")
 			},
 		},
 	}
@@ -108,7 +96,6 @@ func templateTools() []agenttools.Tool {
 
 // templateCategoryTools keep the gallery's categories, an administrator's work.
 func templateCategoryTools() []agenttools.Tool {
-	root := v3.Root + "templateCategories"
 	read := func(arguments json.RawMessage) (in struct{ CategoryID, Name, MoveTo string }, err error) {
 		return in, decode(arguments, &in)
 	}
@@ -123,7 +110,7 @@ func templateCategoryTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPost, root, url.Values{}, map[string]any{"name": in.Name}, "")
+				return toolRequest(ctx, templateCategoriesCreateHTTPMethod, templateCategoriesCreatePath, url.Values{}, inOrder{templateCategoryNameWire{Name: in.Name}}, "")
 			},
 		},
 		{
@@ -135,7 +122,8 @@ func templateCategoryTools() []agenttools.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodPatch, root+"/"+url.PathEscape(in.CategoryID), url.Values{}, map[string]any{"name": in.Name}, "")
+				return toolRequest(ctx, templateCategoriesRenameHTTPMethod, routed(templateCategoriesRenamePath, in.CategoryID), url.Values{},
+					inOrder{templateCategoryNameWire{Name: in.Name}}, "")
 			},
 		},
 		{
@@ -150,7 +138,7 @@ func templateCategoryTools() []agenttools.Tool {
 				}
 				query := url.Values{}
 				set(query, "moveTo", in.MoveTo)
-				return toolRequest(ctx, http.MethodDelete, root+"/"+url.PathEscape(in.CategoryID), query, nil, "")
+				return toolRequest(ctx, templateCategoriesDeleteHTTPMethod, routed(templateCategoriesDeletePath, in.CategoryID), query, nil, "")
 			},
 		},
 	}

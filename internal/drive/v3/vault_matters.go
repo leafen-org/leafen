@@ -14,51 +14,42 @@ import (
 
 // The administrators' legal matters, as Google's Vault API (v1) has them for
 // Drive: a matter holds people's files, searches what the drive has of them —
-// what they deleted too, while it is kept — and exports what it found.
+// what they deleted too, while it is kept — and exports what it found. The
+// routes and what they carry are contracts/drive-vault-wire.json's.
 
 // VaultRoot is where the matters are.
 const (
 	VaultRoot = "/drive/admin/vault/v1/"
 	// MatterSearchPath is a matter's search, and MatterDownloadPath asks for
 	// the address an export is downloaded from: both read, by POST.
-	MatterSearchPath   = VaultRoot + "matters/{matter}/search"
-	MatterDownloadPath = VaultRoot + "matters/{matter}/exports/{export}/download"
+	MatterSearchPath   = mattersSearchPath
+	MatterDownloadPath = exportsDownloadPath
 )
 
 func (api *API) vaultRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	matter := VaultRoot + "matters/{matter}"
-	handle("GET "+VaultRoot+"matters", api.admin(api.listMatters))
-	handle("POST "+VaultRoot+"matters", api.admin(api.createMatter))
-	handle("GET "+matter, api.admin(api.getMatter))
-	handle("PUT "+matter, api.admin(api.updateMatter))
-	handle("DELETE "+matter, api.admin(api.deleteMatter))
+	handle(mattersListHTTPMethod+" "+mattersListPath, api.admin(api.listMatters))
+	handle(mattersCreateHTTPMethod+" "+mattersCreatePath, api.admin(api.createMatter))
+	handle(mattersGetHTTPMethod+" "+mattersGetPath, api.admin(api.getMatter))
+	handle(mattersUpdateHTTPMethod+" "+mattersUpdatePath, api.admin(api.updateMatter))
+	handle(mattersDeleteHTTPMethod+" "+mattersDeletePath, api.admin(api.deleteMatter))
 	// A matter's own methods are named after a colon: close, reopen and
-	// undelete. A search, which only reads, has a path of its own.
-	handle("POST "+matter, api.admin(api.matterMethod))
-	handle("POST "+MatterSearchPath, api.admin(api.searchMatter))
-	handle("GET "+matter+"/holds", api.admin(api.listHolds))
-	handle("POST "+matter+"/holds", api.admin(api.saveHold))
-	handle("PUT "+matter+"/holds/{hold}", api.admin(api.saveHold))
-	handle("DELETE "+matter+"/holds/{hold}", api.admin(api.deleteHold))
-	handle("GET "+matter+"/savedQueries", api.admin(api.listQueries))
-	handle("POST "+matter+"/savedQueries", api.admin(api.saveQuery))
-	handle("DELETE "+matter+"/savedQueries/{query}", api.admin(api.deleteQuery))
-	handle("GET "+matter+"/exports", api.admin(api.listExports))
-	handle("POST "+matter+"/exports", api.admin(api.createExport))
-	handle("DELETE "+matter+"/exports/{export}", api.admin(api.deleteExport))
-	handle("POST "+MatterDownloadPath, api.admin(api.prepareExport))
-	handle("GET "+matter+"/files/{fileId}", api.admin(api.readFound))
-	handle("POST "+matter+"/files/{fileId}/link", api.admin(api.linkFound))
-}
-
-type matterOut struct {
-	ID          string `json:"matterId"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	State       string `json:"state"`
-	Created     string `json:"createTime"`
-	Creator     string `json:"createdBy"`
-	Holds       int    `json:"holdCount"`
+	// undelete, each matched by its segment whole. A search, which only
+	// reads, has a path of its own.
+	handle(mattersCloseHTTPMethod+" "+strings.TrimSuffix(mattersClosePath, ":close"), api.admin(api.matterMethod))
+	handle(mattersSearchHTTPMethod+" "+MatterSearchPath, api.admin(api.searchMatter))
+	handle(holdsListHTTPMethod+" "+holdsListPath, api.admin(api.listHolds))
+	handle(holdsCreateHTTPMethod+" "+holdsCreatePath, api.admin(api.saveHold))
+	handle(holdsUpdateHTTPMethod+" "+holdsUpdatePath, api.admin(api.saveHold))
+	handle(holdsDeleteHTTPMethod+" "+holdsDeletePath, api.admin(api.deleteHold))
+	handle(savedQueriesListHTTPMethod+" "+savedQueriesListPath, api.admin(api.listQueries))
+	handle(savedQueriesCreateHTTPMethod+" "+savedQueriesCreatePath, api.admin(api.saveQuery))
+	handle(savedQueriesDeleteHTTPMethod+" "+savedQueriesDeletePath, api.admin(api.deleteQuery))
+	handle(exportsListHTTPMethod+" "+exportsListPath, api.admin(api.listExports))
+	handle(exportsCreateHTTPMethod+" "+exportsCreatePath, api.admin(api.createExport))
+	handle(exportsDeleteHTTPMethod+" "+exportsDeletePath, api.admin(api.deleteExport))
+	handle(exportsDownloadHTTPMethod+" "+MatterDownloadPath, api.admin(api.prepareExport))
+	handle(foundGetHTTPMethod+" "+foundGetPath, api.admin(api.readFound))
+	handle(foundLinkHTTPMethod+" "+foundLinkPath, api.admin(api.linkFound))
 }
 
 const matterSelect = `SELECT m.id, m.name, m.description, m.state, m.created_time, COALESCE((SELECT COALESCE(NULLIF(p.email_address, ''), p.display_name)
@@ -100,12 +91,12 @@ func (api *API) listMatters(response http.ResponseWriter, request *http.Request,
 		}
 		matters = append(matters, one)
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"matters": matters})
+	writeJSON(response, http.StatusOK, matterListWire{Matters: matters})
 }
 
 // matterInput reads a matter's name and description as they are sent.
 func matterInput(request *http.Request) (name, description string, err error) {
-	var wanted struct{ Name, Description string }
+	var wanted matterChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		return "", "", invalid("Invalid JSON payload received.")
 	}
@@ -224,33 +215,6 @@ func (api *API) forgetMatters(ctx context.Context, now time.Time) error {
 	return err
 }
 
-// holdOut is a hold as Google's API writes one, for Drive alone.
-type holdOut struct {
-	ID       string        `json:"holdId"`
-	Name     string        `json:"name"`
-	Corpus   string        `json:"corpus"`
-	Accounts []heldAccount `json:"accounts,omitempty"`
-	Unit     *heldUnit     `json:"orgUnit,omitempty"`
-	Query    holdQuery     `json:"query"`
-	Updated  string        `json:"updateTime"`
-}
-
-type heldAccount struct {
-	ID    string `json:"accountId"`
-	Email string `json:"email"`
-	Name  string `json:"displayName,omitempty"`
-}
-
-type heldUnit struct {
-	ID string `json:"orgUnitId"`
-}
-
-type holdQuery struct {
-	Drive struct {
-		Shared bool `json:"includeSharedDriveFiles"`
-	} `json:"driveQuery"`
-}
-
 func (api *API) listHolds(response http.ResponseWriter, request *http.Request, person member) {
 	ctx, db := request.Context(), api.store.DB()
 	rows, err := db.QueryContext(ctx, `SELECT id, name, accounts, unit_id, shared, updated_time FROM vault_holds WHERE matter_id = ? ORDER BY created_time`, request.PathValue("matter"))
@@ -277,13 +241,11 @@ func (api *API) listHolds(response http.ResponseWriter, request *http.Request, p
 	rows.Close()
 	for at, ids := range named {
 		for _, id := range ids {
-			known := api.userByID(ctx, db, id, person)
-			email, _ := known["emailAddress"].(string)
-			name, _ := known["displayName"].(string)
-			holds[at].Accounts = append(holds[at].Accounts, heldAccount{ID: id, Email: email, Name: name})
+			known := api.userRecordByID(ctx, db, id, person)
+			holds[at].Accounts = append(holds[at].Accounts, heldAccount{ID: id, Email: known.EmailAddress, Name: known.DisplayName})
 		}
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"holds": holds})
+	writeJSON(response, http.StatusOK, holdListWire{Holds: holds})
 }
 
 // saveHold places a hold, or puts one as it is sent: on people by their

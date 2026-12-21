@@ -54,6 +54,13 @@ function rangesIn(root: Element, sought: string): Range[] {
 
 /** What the box found and shows; null once it is closed. */
 let marks: { sought: string; now: Range | null; deck: boolean } | null = null;
+/**
+ * The matches of what is drawn, by the piece of the page they are in — the document read, or a slide of a deck —:
+ * found as the piece is first painted and kept till it is drawn anew, so that a scroll paints them again without
+ * reading the words again.
+ */
+let held = new WeakMap<Element, Range[]>();
+let watched: MutationObserver | null = null;
 
 /** Paints the matches drawn — in a deck, those of the slides drawn —, the one shown darker. */
 function paint(): void {
@@ -67,27 +74,40 @@ function paint(): void {
   }
   const { sought, now } = marks;
   const roots = marks.deck ? [...read.querySelectorAll("[data-slide-index]")] : [read];
-  const ranges = roots.flatMap((root) => rangesIn(root, sought));
+  const ranges = roots.flatMap((root) => held.get(root) ?? (held.set(root, rangesIn(root, sought)), held.get(root)!));
   painted.set("leafen-found", new Painted(...ranges.filter((range) => !now || range.compareBoundaryPoints(Range.START_TO_START, now) !== 0)));
   if (now) painted.set("leafen-found-now", new Painted(now));
   else painted.delete("leafen-found-now");
 }
 
 let painting = 0;
-/** Paints again as a deck draws more of itself, scrolled. */
-const drawn = () => {
+/** Paints again once what is drawn has changed — a deck drawing more of itself as it is scrolled —, the pieces changed read again. */
+const drawn = (changes: MutationRecord[]) => {
+  for (const { target } of changes) {
+    const at = target instanceof Element ? target : target.parentElement;
+    const piece = marks?.deck ? at?.closest("[data-slide-index]") : shown();
+    if (piece) held.delete(piece);
+  }
   window.cancelAnimationFrame(painting);
   painting = window.requestAnimationFrame(paint);
 };
+/** Watches what is read for what is drawn anew while the box is open. */
+function watch(read: HTMLElement | null): void {
+  watched?.disconnect();
+  held = new WeakMap();
+  watched = read ? new MutationObserver(drawn) : null;
+  watched?.observe(read!, { childList: true, subtree: true, characterData: true });
+}
 
 const frame = () => new Promise((next) => window.requestAnimationFrame(next));
 
 /** ⌘F's search in the document or the deck read: how many matches, and how the one at an index is shown. */
 export async function findInText(text: string, deck: Uint8Array | null): Promise<Found> {
   const read = shown();
-  read?.addEventListener("scroll", drawn, { passive: true });
+  watch(read);
   if (!deck) {
     const ranges = read && text ? rangesIn(read, text) : [];
+    if (read) held.set(read, ranges);
     marks = { sought: text, now: null, deck: false };
     paint();
     return {
@@ -125,7 +145,7 @@ export async function findInText(text: string, deck: Uint8Array | null): Promise
 /** The box is closed: the match shown is chosen, as the original's, and nothing stays painted. */
 export function stopTextFinding(): void {
   const now = marks?.now;
-  shown()?.removeEventListener("scroll", drawn);
+  watch(null);
   marks = null;
   paint();
   if (!now) return;

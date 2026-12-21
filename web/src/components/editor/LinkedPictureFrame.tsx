@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { AddressPicture } from "@/components/AddressPicture";
 import type { useImageLoadFailure } from "@/lib/imageLoadFailure";
+import { pictureShownAt } from "@/lib/outsidePictures";
 import type { Session } from "@/types";
 import { ImageLoadFailure } from "./ImageLoadFailure";
 import { blockTypeForPastedAssetUrl } from "./mediaEmbeds";
@@ -14,7 +16,7 @@ import styles from "./editorStyles.generated.module.css";
  * link that opens the address in a new tab ("base target _blank"), where a
  * page's address is framed as the page (a 284 × 200 frame in a 300 × 216
  * block for "dummyimage.com/300x200", 84 × 100 for "httpbin.org/image/png").
- * The picture loads from its own address. An embed whose link no one read —
+ * The picture loads as any other site's does (lib/outsidePictures.ts). An embed whose link no one read —
  * page Markdown's or an import's, across the column 320 high — frames an
  * address with no file ending as the page it is, whatever it answers with:
  * a picture shows as the browser shows one in a frame, one whose site
@@ -31,17 +33,18 @@ const reading = new Map<string, Promise<FramedKind>>();
 // picture that loads later still takes its frame.
 const READ_WAIT_MS = 3000;
 
-/** Tries the address once as a picture, as the page would load it. */
+/** Tries the address once as a picture, as the page would load it: another site's where the server shows it. */
 function readFramedKind(url: string) {
   let pending = reading.get(url);
   if (!pending) {
-    pending = new Promise<FramedKind>((resolve) => {
+    pending = pictureShownAt(url).then((shown) => new Promise<FramedKind>((resolve) => {
+      if (!shown) { resolve("page"); return; }
       const image = new Image();
       image.onload = () => resolve(image.naturalWidth > 0 && image.naturalHeight > 0 ? "picture" : "page");
       image.onerror = () => resolve("page");
       image.referrerPolicy = "no-referrer";
-      image.src = url;
-    }).then((kind) => {
+      image.src = shown;
+    })).then((kind) => {
       known.set(url, kind);
       reading.delete(url);
       return kind;
@@ -90,7 +93,7 @@ export function LinkedPictureFrame({ url, label }: { url: string; label: string 
   return (
     <a className={styles.linkedPicture} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}
       draggable={false}>
-      <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} />
+      <AddressPicture src={url} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} />
     </a>
   );
 }
@@ -121,5 +124,5 @@ export const ownSizeFrameClass = pictureStyles.ownSize;
 export function LinkedPictureOwnSize({ url, session, failure }: { url: string; session?: Session | null;
   failure: ReturnType<typeof useImageLoadFailure> }) {
   if (failure.failed) return <ImageLoadFailure url={url} session={session} />;
-  return <img className={pictureStyles.picture} src={url} alt="" referrerPolicy="no-referrer" draggable={false} onError={failure.fail} />;
+  return <AddressPicture className={pictureStyles.picture} src={url} alt="" referrerPolicy="no-referrer" draggable={false} onFail={failure.fail} />;
 }

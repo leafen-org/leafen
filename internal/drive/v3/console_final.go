@@ -1,11 +1,8 @@
 package v3
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
-	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -63,41 +60,34 @@ var finalRoutes = func() *http.ServeMux {
 
 // finalAction is the action a request of the console that can't be undone
 // names for its proof — "drive.console.deletesUnit:id:03ph8a2z" —, "" for
-// one that can be. An ID that a name can't hold goes by its digest.
-func finalAction(request *http.Request) string {
+// one that can be. An ID that a name can't hold goes by its digest. One told
+// by what it sends (finalWhen) is told as its route will read it
+// (sent_body.go), or refused where it can't be.
+func finalAction(request *http.Request) (string, error) {
 	probe := &finalProbe{}
 	// The router marks the request it routes: a copy keeps the route's own.
 	finalRoutes.ServeHTTP(probe, request.Clone(request.Context()))
-	if !probe.routed || probe.ask.finalWhen != nil && !probe.ask.finalWhen(peekJSON(request)) {
-		return ""
+	if !probe.routed {
+		return "", nil
+	}
+	if probe.ask.finalWhen != nil {
+		sent, err := peekSent(request)
+		if err != nil {
+			return "", err
+		}
+		if !probe.ask.finalWhen(sent) {
+			return "", nil
+		}
 	}
 	action := "drive.console." + strings.TrimPrefix(probe.ask.word, "org.")
 	if probe.id == "" {
-		return action
+		return action, nil
 	}
 	if named := action + ":" + probe.id; reauthActionForm.MatchString(named) {
-		return named
+		return named, nil
 	}
 	sum := sha256.Sum256([]byte(probe.id))
-	return action + ":" + hex.EncodeToString(sum[:12])
-}
-
-// peekJSON is what a request's JSON body sends, which stays to be read;
-// nil where it is none, or more than the drive reads.
-func peekJSON(request *http.Request) map[string]any {
-	if request.Body == nil || request.Body == http.NoBody {
-		return nil
-	}
-	read, err := io.ReadAll(io.LimitReader(request.Body, bodyMost+1))
-	request.Body = struct {
-		io.Reader
-		io.Closer
-	}{io.MultiReader(bytes.NewReader(read), request.Body), request.Body}
-	sent := map[string]any{}
-	if err != nil || len(read) > bodyMost || json.Unmarshal(read, &sent) != nil {
-		return nil
-	}
-	return sent
+	return action + ":" + hex.EncodeToString(sum[:12]), nil
 }
 
 // ConsoleLets says whether a request of the console goes on, and answers it
@@ -109,8 +99,8 @@ func (api *API) ConsoleLets(response http.ResponseWriter, request *http.Request)
 	if !api.ConsoleOpen(response, request) {
 		return false
 	}
-	action := finalAction(request)
-	if action == "" || api.checks.TakeReauth == nil {
+	action, unread := finalAction(request)
+	if unread == nil && action == "" || api.checks.TakeReauth == nil {
 		return true
 	}
 	// Whoever doesn't run the organization is told so by the route, not asked.
@@ -118,13 +108,17 @@ func (api *API) ConsoleLets(response http.ResponseWriter, request *http.Request)
 	if runs, err := api.administers(request.Context(), identity.UserID); err != nil || !runs {
 		return true
 	}
+	if unread != nil {
+		writeFailure(response, unread)
+		return false
+	}
 	if err := api.checks.TakeReauth(request, action); err != nil {
 		const message = "Confirm it's you to do this: it can't be undone."
-		writeJSON(response, http.StatusForbidden, map[string]any{"error": map[string]any{
-			"code": http.StatusForbidden, "message": message,
-			"errors":             []any{map[string]any{"domain": "global", "reason": account.ReauthRequired, "message": message}},
-			"leafenReauthAction": action,
-		}})
+		writeJSON(response, http.StatusForbidden, written(errorResponseWire{Error: errorBodyWire{
+			Code: http.StatusForbidden, Message: message,
+			Errors:             []errorItemWire{{Domain: "global", Reason: account.ReauthRequired, Message: message}},
+			LeafenReauthAction: action,
+		}}))
 		return false
 	}
 	return true

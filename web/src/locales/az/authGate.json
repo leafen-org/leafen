@@ -160,6 +160,7 @@
     "access": "Seçilmiş iş sahələrində o, sizin adınızdan sizin edə bildiyiniz hər şeyi edə bilər: oxumaq, redaktə etmək və administratorsunuzsa, idarə etmək. Seçmədiyiniz iş sahələri gizli qalır.",
     "agentAccess": "O, sizin adınızdan işləyir: Leafendə edə biləcəyiniz hər şeyi bütün iş sahələrinizdə edir — oxuyur, redaktə edir və administratorsunuzsa, idarə edir — dəyişdiyi hər şeydə isə adınız görünür. Onun bağlantısını istənilən vaxt Leafenin parametrlərindən kəsə bilərsiniz.",
     "agentAccessGuest": "O, sizin adınızdan, burada qonaq kimi işləyir: yalnız sizinlə paylaşılan səhifələrdə, icazə verdiyiniz qədər oxuyur və redaktə edir, dəyişdikləri üzərində sizin adınız olur. Onu istənilən vaxt Leafen-in parametrlərindən ayıra bilərsiniz.",
+    "agentAccessNoWorkspace": "O, sizin adınızdan, Leafen-də edə biləcəklərinizlə işləyir. Hələ heç bir iş sahəsində deyilsiniz, ona görə də heç bir səhifəyə çatmır: diskdə və messencerdə yalnız sizin görə bildiklərinizi oxuyur və redaktə edir, dəyişdirdiklərinə sizin adınız yazılır. Onun bağlantısını Leafen parametrlərində istənilən vaxt kəsə bilərsiniz.",
     "agentMessenger": "Messenger-də agent sizin adınızdan yazır, qonaqların olduğu və ya Slack-ə qoşulmuş kanallar da daxil olmaqla.",
     "agentRefusedGuest": "Siz burada qonaqsınız və sizinlə səhifə paylaşan təşkilat qonaqların agentlərini söndürüb, ona görə agentiniz qoşula bilmir. Oradakı administrator onları yenidən aktivləşdirə bilər.",
     "workspacesLegend": "Qoşulacaq iş sahələri",
@@ -175,7 +176,7 @@
     "waitingFull": "Təsdiqlənmiş çox sayda bağlantı hələ də öz agentlərini gözləyir. Bir neçə dəqiqə sonra yenidən cəhd edin.",
     "appTitle": "Tətbiqin təsdiqi",
     "appAccess": {
-      "read": "Seçilmiş iş sahələrində səhifələri, verilənlər bazalarını və şərhləri sizin adınızdan oxuya bilər.",
+      "read": "Seçilmiş iş sahələrindəki səhifələri, verilənlər bazalarını, şərhləri və faylları sizin adınızdan oxuya bilər.",
       "content": "Seçilmiş iş sahələrində səhifələri, blokları, şərhləri, faylları və verilənlər bazası sətirlərini sizin adınızdan oxuya və redaktə edə bilər.",
       "structure": "Həmçinin seçilmiş iş sahələrində verilənlər bazalarını, görünüşləri, avtomatlaşdırmaları, yan paneli və paylaşmanı sizin adınızdan dəyişə bilər.",
       "admin": "Həmçinin seçilmiş iş sahələrinin üzvlərini və parametrlərini sizin adınızdan idarə edə bilər."
@@ -307,6 +308,8 @@
   "invitationWorking": "Qoşulur…",
   "invitationHaveAccount": "Artıq burada hesabım var",
   "invitationSignIn": "Bu dəvətin e-poçt ünvanı ilə artıq burada hesab var. Daxil olun, dəvət sizin olacaq.",
+  "invitationAddressUsed": "Burada artıq bu e-poçtu istifadə edən bir hesab var. Sizindirsə, daxil olun.",
+  "invitationJoinAsNew": "Hesabım deyil — yeni kimi qoşul",
   "deviceOwnerButton": "Bu cihazın sahibi kimi daxil olun",
   "deviceOwnerHelp": "Touch ID, Face ID və ya cihazın parolu bu cihazın sahibi olduğunuzu təsdiqləyir.",
   "deviceOwnerHelpWindows": "Windows Hello və ya Windows parolunuz bu cihazın sahibi olduğunuzu təsdiqləyir.",
@@ -384,6 +387,9 @@
     "deviceTitle": "Bu link cihazı daxil edir",
     "deviceBody": "Bu, bir cihazı hesaba daxil edən birdəfəlik linkdir. Bu brauzer artıq {{account}} hesabı ilə daxil olub, ona görə burada istifadə olunmadı. Onu daxil olacaq cihazda, başqa brauzerdə və ya gizli pəncərədə açın.",
     "deviceBodyApp": "Bu, bir cihazı hesaba daxil edən birdəfəlik linkdir. Bu tətbiq artıq {{account}} hesabı ilə daxil olub, ona görə burada istifadə olunmadı. Onu daxil olacaq cihazda və ya brauzerin gizli pəncərəsində açın.",
+    "addressUsedTitle": "Bu dəvətin e-poçtunu başqa hesab istifadə edir",
+    "addressUsedBody": "Əgər o hesab sizindirsə, dəvəti qəbul etmək üçün ona daxil olun. Əgər deyilsə, dəvəti hazırda burada daxil olduğunuz {{account}} hesabı ilə qəbul edə bilərsiniz.",
+    "takeHere": "Bu hesabla qəbul edin",
     "copy": "Linki kopyala",
     "close": "Bağla",
     "copied": "Link kopyalandı"

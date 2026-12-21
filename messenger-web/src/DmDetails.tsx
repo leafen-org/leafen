@@ -137,9 +137,7 @@ export function DmDetails(props: {
         </div>
       </Over>
       {editing && (
-        <Over onClose={() => setEditing(false)}>
-          <TopicDialog t={t} id={props.id} topic={topic ?? ""} onClose={() => setEditing(false)} onSaved={(value) => (setTopic(value), setEditing(false))} />
-        </Over>
+        <TopicDialog t={t} id={props.id} topic={topic ?? ""} onClose={() => setEditing(false)} onDrawn={setTopic} />
       )}
       {adding && (
         <AddPeople t={t} channel={{ id: props.id, name: person.name }} people={props.everyone} members={[person.id]} title={t("dmAddPeople")}

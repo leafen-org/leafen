@@ -11,6 +11,7 @@
   "unreachableSave": "Modificarea nu a putut fi salvată: serverul nu poate fi accesat.",
   "backend": {
     "groupNameTaken": "Un alt grup are deja acest nume.",
+    "groupCompanyKept": "Acesta este un grup de companie, gestionat de directorul companiei sau de un administrator de server. Nu poate fi modificat dintr-un spațiu de lucru.",
     "workspaceAdminRequired": "Este necesar accesul de administrator al spațiului de lucru.",
     "workspaceOwnerRequired": "Este necesar accesul de proprietar al spațiului de lucru.",
     "onlyOwnersAssignAdmin": "Doar proprietarii spațiului de lucru pot atribui rolul de administrator.",

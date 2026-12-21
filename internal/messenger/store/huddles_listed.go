@@ -24,7 +24,8 @@ type HuddlesWanted struct {
 }
 
 // ListedHuddle is a huddle as the view lists it: whether the reader missed
-// it, and how many replies its thread holds.
+// it, and how many replies its thread holds — the thread it began in, if
+// one.
 type ListedHuddle struct {
 	Huddle
 	Missed  bool
@@ -72,7 +73,7 @@ func (store *Store) HuddlesListed(ctx context.Context, user int64, wanted Huddle
 		FROM calls AS c
 		JOIN conversation_members AS cm ON cm.conversation = c.conversation AND cm.user = ?1
 		JOIN conversations AS v ON v.pk = c.conversation
-		LEFT JOIN messages AS m ON m.conversation = c.conversation AND m.ts = c.ts
+		LEFT JOIN messages AS m ON m.conversation = c.conversation AND m.ts = ifnull(c.thread_ts, c.ts)
 		WHERE `+strings.Join(where, ` AND `)+` ORDER BY c.started_at DESC LIMIT ?`, args...)
 	if err != nil {
 		return nil, err
@@ -81,7 +82,7 @@ func (store *Store) HuddlesListed(ctx context.Context, user int64, wanted Huddle
 	list := []ListedHuddle{}
 	for rows.Next() {
 		one := ListedHuddle{}
-		if err := rows.Scan(&one.ID, &one.Conversation, &one.TS, &one.CreatedBy, &one.Topic, &one.StartedAt, &one.EndedAt, &one.Missed, &one.Replies); err != nil {
+		if err := rows.Scan(append(one.huddleFields(), &one.Missed, &one.Replies)...); err != nil {
 			return nil, err
 		}
 		list = append(list, one)

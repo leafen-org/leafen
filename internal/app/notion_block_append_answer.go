@@ -48,11 +48,12 @@ func serveNotionBlockAppendAnswer(
 		}, addedIDs[0], notionBlockDefaultPageSize, fileIssuer)
 		results, hasMore, next = snapshot.Results, snapshot.HasMore, snapshot.NextCursor
 	}
-	if isPermissionDenied(err) || errors.Is(err, errNotionBlockCursorInvalid) {
-		return notionBlockAppendList(event, added, false, nil)
-	}
 	if err != nil {
-		return notionBlockProjectionError(event, err)
+		// Added, they are answered as they were written (notion_kept_write.go).
+		if !isPermissionDenied(err) && !errors.Is(err, errNotionBlockCursorInvalid) {
+			logKeptWriteStep(event.App, "answer", err, diagnosticSourcePosition(0))
+		}
+		return notionBlockAppendList(event, added, false, nil)
 	}
 	written := make(map[any]map[string]any, len(added))
 	for _, block := range added {

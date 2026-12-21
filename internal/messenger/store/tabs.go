@@ -33,11 +33,12 @@ CREATE INDEX conversation_tabs_file ON conversation_tabs(target) WHERE target IS
 
 // Tabs are a conversation's tabs in their order.
 func (store *Store) Tabs(ctx context.Context, conversation int64) ([]Tab, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT t.id, t.kind, ifnull(t.target, ''), t.label, ifnull(f.title, ''),
-			ifnull(f.filetype = '`+CanvasFiletype+`' AND ifnull(c.words, '') = '', 0), t.no_updates, t.hidden
+	rows, err := store.db.QueryContext(ctx, `SELECT t.id, t.kind, ifnull(t.target, ''), t.label, ifnull(f.title, ifnull(b.title, '')),
+			ifnull(f.filetype = '`+CanvasFiletype+`' AND c.file IS NOT NULL AND ifnull(c.words, '') = '', 0), t.no_updates, t.hidden
 		FROM conversation_tabs AS t
 		LEFT JOIN files AS f ON f.id = t.target AND f.deleted_at IS NULL LEFT JOIN canvases AS c ON c.file = f.pk
-		WHERE t.conversation = ? AND (t.kind IN ('pins', 'files', 'workflows') OR f.id IS NOT NULL) ORDER BY t.position, t.created_at`, conversation)
+		LEFT JOIN bookmarks AS b ON t.kind = 'bookmarks' AND b.id = t.target
+		WHERE t.conversation = ? AND (t.kind IN ('pins', 'files', 'workflows') OR f.id IS NOT NULL OR b.id IS NOT NULL) ORDER BY t.position, t.created_at`, conversation)
 	if err != nil {
 		return nil, err
 	}
@@ -71,8 +72,15 @@ func (w *Writer) AddTab(id string, conversation int64, kind, target, label strin
 	return id, err
 }
 
-// RemoveTab takes a tab off a conversation's top; the file stays.
+// RemoveTab takes a tab off a conversation's top; the file stays, a folder
+// goes with what it holds.
 func (w *Writer) RemoveTab(conversation int64, id string) error {
+	var folder string
+	if err := w.row(`SELECT target FROM conversation_tabs WHERE conversation = ? AND id = ? AND kind = 'bookmarks'`, conversation, id).Scan(&folder); err == nil {
+		return w.RemoveFolder(conversation, folder)
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
 	result, err := w.exec(`DELETE FROM conversation_tabs WHERE conversation = ? AND id = ?`, conversation, id)
 	if err != nil {
 		return err

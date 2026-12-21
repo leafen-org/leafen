@@ -24,6 +24,11 @@ type query struct {
 	incomplete bool   // fullText found more than it could list (incompleteSearch)
 	loose      string // the items My Drive shows besides its own, when it lists My Drive: their IDs as JSON
 	facts      facts
+	// suggested says that some term asks for suggested edits (suggestions.go);
+	// unknownAt are where in args each such term has its argument that takes
+	// the files not known to hold them or not as well.
+	suggested bool
+	unknownAt []int
 }
 
 // facts are what every item a query selects has in common — terms joined at
@@ -145,7 +150,8 @@ func parseQuery(text string, person member, find textFinder, who func(address st
 	if parser.at < len(tokens) {
 		return query{}, errQuery
 	}
-	read := query{sql: condition, args: parser.args, parent: parser.topParent(), loose: parser.looseIDs, facts: parser.facts}
+	read := query{sql: condition, args: parser.args, parent: parser.topParent(), loose: parser.looseIDs, facts: parser.facts, suggested: parser.suggested,
+		unknownAt: parser.unknownAt}
 	if parser.topOr {
 		read.facts = facts{}
 	}
@@ -225,18 +231,20 @@ func tokenize(text string) ([]token, error) {
 }
 
 type queryParser struct {
-	tokens []token
-	at     int
-	args   []any
-	person member
-	depth  int      // how deep in parentheses or a not the parser is
-	topIn  []string // folders named by "in parents" terms at the top
-	topOr  bool     // whether the top joins terms by or
-	terms  int      // the terms read so far
-	find   textFinder
-	texts  []pendingText
-	who    func(address string) (string, error)
-	loose  func() ([]string, error)
+	tokens    []token
+	at        int
+	args      []any
+	person    member
+	depth     int      // how deep in parentheses or a not the parser is
+	topIn     []string // folders named by "in parents" terms at the top
+	suggested bool     // whether a term asks for suggested edits
+	unknownAt []int    // where each such term's argument is (query.unknownAt)
+	topOr     bool     // whether the top joins terms by or
+	terms     int      // the terms read so far
+	find      textFinder
+	texts     []pendingText
+	who       func(address string) (string, error)
+	loose     func() ([]string, error)
 	// looseIDs are the IDs loose answered, as JSON, once asked.
 	looseIDs string
 	// groups are what the person is in as labels are given to them (labelWho),

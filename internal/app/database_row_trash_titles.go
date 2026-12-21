@@ -55,3 +55,15 @@ func readDatabaseRowTrashTitles(app core.App, ids []string) (map[string]string, 
 	}
 	return titles, nil
 }
+
+// databaseRowTrashItemsAsRead names the lines, and the sources they went with,
+// as readerID reads the names, all together.
+func databaseRowTrashItemsAsRead(app core.App, readerID string, items []databaseRowTrashItem) []databaseRowTrashItem {
+	names := newListedNames()
+	for index := range items {
+		names.page(items[index].RowID, &items[index].Title)
+		names.source(items[index].DataSourceID, &items[index].SourceTitle)
+	}
+	names.asRead(app, readerID)
+	return items
+}

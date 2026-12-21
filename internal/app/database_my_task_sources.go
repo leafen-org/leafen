@@ -146,7 +146,7 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 		} else if !listed {
 			continue
 		}
-		path, err := myTaskSourcePath(app, workspace.WorkspaceID, database.PageID)
+		path, err := myTaskSourcePath(app, workspace.PrincipalID, workspace.WorkspaceID, database.PageID)
 		if err != nil {
 			return nil, err
 		}
@@ -196,7 +196,7 @@ func (status myTaskStatus) wire() []databaseMyTaskStatusOptionWire {
 // myTaskSourcePath names the pages a database sits under, top first ("" for
 // an untitled one, which the screen names): its own page too when it is a
 // database inside one.
-func myTaskSourcePath(app core.App, workspaceID, pageID string) ([]string, error) {
+func myTaskSourcePath(app core.App, readerID, workspaceID, pageID string) ([]string, error) {
 	ids, err := loadPageAccessAncestorIDs(app, workspaceID, pageID)
 	if isPermissionDenied(err) {
 		return []string{}, nil
@@ -216,10 +216,12 @@ func myTaskSourcePath(app core.App, workspaceID, pageID string) ([]string, error
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&pages); err != nil {
 		return nil, err
 	}
-	byID := map[string]int{}
+	byID, read := map[string]int{}, newListedNames()
 	for index, page := range pages {
 		byID[page.ID] = index
+		read.page(page.ID, &pages[index].Title)
 	}
+	read.asRead(app, readerID)
 	names := []string{}
 	for index := len(ids) - 1; index >= 0; index-- {
 		at, ok := byID[ids[index]]

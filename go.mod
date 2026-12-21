@@ -8,7 +8,7 @@ require (
 	ganigeorgiev.com/pocketbase/dbx v1.13.0
 	ganigeorgiev.com/pocketbase/ozzo-validation/v4 v4.4.1
 	ganigeorgiev.com/pocketbase/pocketbase v0.42.3
-	github.com/benbjohnson/litestream v0.5.18
+	github.com/benbjohnson/litestream v0.5.20
 	github.com/caddyserver/certmagic v0.25.6
 	github.com/crewjam/saml v0.6.3
 	github.com/dlclark/regexp2/v2 v2.13.2
@@ -31,7 +31,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/oschwald/maxminddb-golang/v2 v2.9.1
 	github.com/pion/turn/v5 v5.1.3
-	github.com/reearth/ygo v1.57.1
+	github.com/reearth/ygo v1.63.0
 	github.com/scim2/filter-parser/v2 v2.3.1
 	github.com/spf13/cast v1.10.0
 	github.com/spf13/cobra v1.10.2

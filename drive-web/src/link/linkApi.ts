@@ -40,6 +40,12 @@ export async function saveLinked(files: DriveFile[], isFolder: (file: DriveFile)
     failed(t("link.tooMany", { count: PICKED_MOST }));
     return 0;
   }
-  const made = await zipToDownload(files.length, (signal) => api.archive(files.map((file) => file.id), signal), saidOf);
+  // The panel's line says that it failed, and the page why.
+  const why = (error: unknown) => {
+    const said = saidOf(error);
+    failed(said);
+    return said;
+  };
+  const made = await zipToDownload(files.length, (signal) => api.archive(files.map((file) => file.id), signal), why);
   return made?.leftOut ?? 0;
 }

@@ -61,45 +61,46 @@ func normalizeSAMLConfiguration(input leafen.SAMLConfigurationInput) (leafen.SAM
 	if input.Issuer == "" || len(input.Issuer) > 2048 || input.LoginURL == "" ||
 		len(input.LoginURL) > 2048 || input.Certificate == "" || len(input.Certificate) > 65536 ||
 		len(input.EmailAttribute) > 255 || !validSAMLEnforcement(input.Enforcement) {
-		return leafen.SAMLConfigurationInput{}, samlRefused(leafen.ErrorCodeSAMLFieldsRequired,
+		return leafen.SAMLConfigurationInput{}, ssoRefused(leafen.ErrorCodeSAMLFieldsRequired,
 			"Fill in the issuer, the identity provider's login URL and its certificate.")
 	}
 	if !input.Enabled && input.Enforcement != leafen.SAMLEnforcementOptional {
-		return leafen.SAMLConfigurationInput{}, samlRefused(leafen.ErrorCodeSAMLEnforcementNeedsSSO,
-			"Turn SAML SSO on before requiring it.")
+		return leafen.SAMLConfigurationInput{}, ssoRefused(leafen.ErrorCodeSAMLEnforcementNeedsSSO,
+			"Turn single sign-on on before requiring it.")
 	}
 	issuer, err := url.Parse(input.Issuer)
 	if err != nil || issuer.Scheme == "" || issuer.Fragment != "" {
-		return leafen.SAMLConfigurationInput{}, samlRefused(leafen.ErrorCodeSAMLIssuerInvalid,
+		return leafen.SAMLConfigurationInput{}, ssoRefused(leafen.ErrorCodeSAMLIssuerInvalid,
 			"The issuer must be a URL or URN, such as https://idp.example.com/metadata.")
 	}
 	loginURL, err := url.Parse(input.LoginURL)
 	if err != nil || loginURL.Scheme != "https" || loginURL.Host == "" ||
 		loginURL.User != nil || loginURL.Fragment != "" {
-		return leafen.SAMLConfigurationInput{}, samlRefused(leafen.ErrorCodeSAMLLoginURLNotHTTPS,
+		return leafen.SAMLConfigurationInput{}, ssoRefused(leafen.ErrorCodeSAMLLoginURLNotHTTPS,
 			"The identity provider's login URL must start with https://.")
 	}
 	block, rest := pem.Decode([]byte(input.Certificate))
 	if block == nil || block.Type != "CERTIFICATE" || len(strings.TrimSpace(string(rest))) != 0 {
-		return leafen.SAMLConfigurationInput{}, samlRefused(leafen.ErrorCodeSAMLCertificateInvalid,
+		return leafen.SAMLConfigurationInput{}, ssoRefused(leafen.ErrorCodeSAMLCertificateInvalid,
 			"The certificate must be one X.509 certificate in PEM form, starting with -----BEGIN CERTIFICATE-----.")
 	}
 	if _, err := x509.ParseCertificate(block.Bytes); err != nil {
-		return leafen.SAMLConfigurationInput{}, samlRefused(leafen.ErrorCodeSAMLCertificateInvalid,
+		return leafen.SAMLConfigurationInput{}, ssoRefused(leafen.ErrorCodeSAMLCertificateInvalid,
 			"The certificate must be one X.509 certificate in PEM form, starting with -----BEGIN CERTIFICATE-----.")
 	}
 	return input, nil
 }
 
-// samlRefusal is why SAML settings are refused, with its own code, so the
-// settings say which field to fix (2026-10-16: an http sign-in URL read
-// only "check the SAML settings"). It is still ErrSAMLConfigurationInvalid.
+// samlRefusal is why a connection's SAML or OIDC settings are refused, with
+// its own code, so the settings say which field to fix (2026-10-16: an http
+// sign-in URL read only "check the SAML settings"). It is still
+// ErrSAMLConfigurationInvalid.
 type samlRefusal struct {
 	code    string
 	message string
 }
 
-func samlRefused(code, message string) error { return &samlRefusal{code: code, message: message} }
+func ssoRefused(code, message string) error { return &samlRefusal{code: code, message: message} }
 
 func (refusal *samlRefusal) Error() string { return refusal.message }
 
@@ -148,7 +149,7 @@ func saveSAMLConfiguration(
 		}
 	}
 	if normalized.AccountCreation != leafen.SAMLAccountCreationAutomatic && normalized.AccountCreation != leafen.SAMLAccountCreationOff {
-		return leafen.SAMLProviderResponse{}, samlRefused(leafen.ErrorCodeSAMLFieldsRequired,
+		return leafen.SAMLProviderResponse{}, ssoRefused(leafen.ErrorCodeSAMLFieldsRequired,
 			"Choose whether SAML login makes accounts.")
 	}
 	response := leafen.SAMLProviderResponse{}
@@ -185,8 +186,12 @@ func saveSAMLConfiguration(
 		if err != nil {
 			return err
 		}
-		if requiresSAMLEnforcementTransition(current, normalized) {
-			if err := endAccessForSAMLEnforcement(txApp, access.ConnectionID, normalized.Enforcement); err != nil {
+		required, err := connectionSSOEnforcement(txApp, access.ConnectionID)
+		if err != nil {
+			return err
+		}
+		if normalized.Enabled {
+			if err := turnOffConnectionLogin(txApp, access, "leafen_oidc_providers", "organization.oidc.updated", "oidc_provider"); err != nil {
 				return err
 			}
 		}
@@ -229,6 +234,9 @@ func saveSAMLConfiguration(
 		if err := recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID, "organization.saml.updated",
 			"saml_provider", providerID+":"+strconv.Itoa(revision),
 			map[string]any{"changes": changes, "name": normalized.Issuer}); err != nil {
+			return err
+		}
+		if err := endAccessForNewEnforcement(txApp, access.ConnectionID, required); err != nil {
 			return err
 		}
 		response = publicSAMLProviderResponse(storedSAMLProvider{
@@ -281,11 +289,6 @@ func publicSAMLProviderResponse(provider storedSAMLProvider) leafen.SAMLProvider
 		AllowIDPInitiated: provider.AllowIDPInitiated == 1, Enforcement: provider.Enforcement,
 		EmailAttribute: provider.EmailAttribute, AccountCreation: provider.AccountCreation, Revision: provider.Revision,
 	}
-}
-
-func requiresSAMLEnforcementTransition(current storedSAMLProvider, next leafen.SAMLConfigurationInput) bool {
-	return next.Enabled && next.Enforcement != leafen.SAMLEnforcementOptional &&
-		(current.Enabled == 0 || current.Enforcement != next.Enforcement)
 }
 
 func loadStoredSAMLProviderByConnection(app core.App, connectionID string) (storedSAMLProvider, error) {

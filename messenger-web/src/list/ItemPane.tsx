@@ -8,7 +8,7 @@ import * as I from "../icons";
 import { CellEditor, CellView, editable, pressed, useList } from "./Cell";
 import { ItemTalk } from "./ItemTalk";
 import { takeTalk } from "./talkAsk";
-import { ItemMenu } from "./ListTable";
+import { ItemMenu } from "./ItemMenu";
 import { HOLDS, isTask, primaryOf, type Column, type Item } from "./model";
 import type { ListEdits } from "./useListData";
 

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "name": "messenger-dnd",
+  "methods": [
+    { "goName": "dndInfo", "tsName": "info", "name": "dnd.info", "answer": "DndStatus" },
+    { "goName": "dndTeamInfo", "tsName": "teamInfo", "name": "dnd.teamInfo", "answer": "DndTeamInfoAnswer" },
+    { "goName": "dndSetSnooze", "tsName": "setSnooze", "name": "dnd.setSnooze", "answer": "DndSnoozeAnswer" },
+    { "goName": "dndEndSnooze", "tsName": "endSnooze", "name": "dnd.endSnooze", "answer": "DndStatus" },
+    { "goName": "dndEndDnd", "tsName": "endDnd", "name": "dnd.endDnd" }
+  ],
+  "events": [
+    { "goName": "dndUpdated", "type": "dnd_updated", "record": "DndUpdatedEvent" },
+    { "goName": "dndUpdatedUser", "type": "dnd_updated_user", "record": "DndUpdatedEvent" }
+  ],
+  "records": [
+    {
+      "goName": "dndStatusWire",
+      "tsName": "DndStatus",
+      "about": "Where a person's Do Not Disturb stands, as Slack's dnd.info: their\nworking hours' pause, scheduled in their time zone, and a snooze — said\nof the reader's own always, of another's while they are snoozed.",
+      "fields": [
+        { "goName": "DNDEnabled", "jsonName": "dnd_enabled", "goType": "bool", "tsType": "boolean", "about": "Whether they pause notifications outside their working hours." },
+        { "goName": "NextDNDStartTS", "jsonName": "next_dnd_start_ts", "goType": "int64", "tsType": "number", "about": "Unix seconds; 0 for none." },
+        { "goName": "NextDNDEndTS", "jsonName": "next_dnd_end_ts", "goType": "int64", "tsType": "number" },
+        { "goName": "IsPaused", "jsonName": "is_paused", "goType": "bool", "tsType": "boolean", "about": "Whether notifications are paused now, by the schedule or a snooze." },
+        { "goName": "InScheduledPause", "jsonName": "in_scheduled_pause", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SnoozeEnabled", "jsonName": "snooze_enabled", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "SnoozeEndtime", "jsonName": "snooze_endtime", "goType": "*int64", "tsType": "number", "optional": true },
+        { "goName": "SnoozeRemaining", "jsonName": "snooze_remaining", "goType": "*int64", "tsType": "number", "optional": true, "about": "Seconds." },
+        { "goName": "SnoozeIsIndefinite", "jsonName": "snooze_is_indefinite", "goType": "*bool", "tsType": "boolean", "optional": true }
+      ]
+    },
+    {
+      "goName": "dndTeamInfoAnswer",
+      "tsName": "DndTeamInfoAnswer",
+      "about": "The Do Not Disturb of those asked of the reader sees, by their IDs.",
+      "fields": [
+        { "goName": "Users", "jsonName": "users", "goType": "map[string]map[string]any", "tsType": "Record<string, DndStatus>", "about": "Each a DndStatus record's fields." }
+      ]
+    },
+    {
+      "goName": "dndSnoozeAnswer",
+      "tsName": "DndSnoozeAnswer",
+      "about": "A snooze begun, as Slack's dnd.setSnooze answers it, and whether\nnotifications are paused now.",
+      "fields": [
+        { "goName": "SnoozeEnabled", "jsonName": "snooze_enabled", "goType": "bool", "tsType": "true" },
+        { "goName": "SnoozeEndtime", "jsonName": "snooze_endtime", "goType": "int64", "tsType": "number" },
+        { "goName": "SnoozeRemaining", "jsonName": "snooze_remaining", "goType": "int", "tsType": "number" },
+        { "goName": "SnoozeIsIndefinite", "jsonName": "snooze_is_indefinite", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IsPaused", "jsonName": "is_paused", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "dndUpdatedEventWire",
+      "tsName": "DndUpdatedEvent",
+      "about": "The live line's word that a person's Do Not Disturb changed: to their\nown windows (dnd_updated, with their snooze), and to their workspace\n(dnd_updated_user).",
+      "fields": [
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"dnd_updated\" | \"dnd_updated_user\"" },
+        { "goName": "User", "jsonName": "user", "goType": "string", "tsType": "string" },
+        { "goName": "DNDStatus", "jsonName": "dnd_status", "goType": "dndStatusWire", "tsType": "DndStatus" }
+      ]
+    }
+  ]
+}

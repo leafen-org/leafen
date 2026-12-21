@@ -15,10 +15,11 @@ import { printSlides } from "./printSlides";
 import { t } from "./i18n";
 import { Menu, type MenuItem } from "./Menu";
 import { keptView } from "./menus/viewKept";
+import { OutlinePane } from "./OutlinePane";
+import "./version-pages.css";
 import { placeRead, sideOf } from "./pagePlace";
 import { showEdits, type Shown } from "./showEdits";
 import { colourOf, VersionList } from "./VersionList";
-import { VersionTabs } from "./VersionTabs";
 import { allVersions, nameVersion, versionBefore, versionReader, whenOf, type Version } from "./versions";
 import type { Content } from "./wopi";
 import { saidOf } from "./refusals";
@@ -31,6 +32,10 @@ const homeOfReading: Record<Reading["kind"], HomeKind> = { docx: "document", xls
 
 /** Whether the changes are highlighted, kept while the page is open as the original keeps it from one opening of the history to the next. */
 let highlighting = true;
+/** Whether a workbook's version shows the rows nothing changed in, kept the same way. */
+let everyRow = false;
+/** How long a workbook waits to be compared before it is shown whole, so that one compared at once isn't seen to fold. */
+const compareFirst = 400;
 
 export function VersionHistory({ fileId, name, parent, reading, held, language, canRestore, onRestore, onClose }: {
   fileId: string;
@@ -55,8 +60,9 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
   const [drawing, setDrawing] = useState(true);
   const [failed, setFailed] = useState("");
   const stage = useRef<HTMLDivElement>(null);
-  // How large the version is read, and what is drawn of it before it is printed.
-  const [zoom, setZoom] = useState(100);
+  // How large the version is read — till the person picks a size, a presentation as wide as the room, the others at their own size, as the original's —, and what is drawn of it before it is printed.
+  const [picked, setZoom] = useState<number | "fit" | null>(null);
+  const zoom = picked ?? (reading?.kind === "pptx" ? "fit" : 100);
   // A Word file's sidebar beside the version, open as the document's own is.
   const [tabsShown, setTabsShown] = useState(() => keptView("docx").outline ?? true);
   const drawAll = useRef<() => void>(() => undefined);
@@ -65,6 +71,7 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
   const [edits, setEdits] = useState<Shown | null>(null);
   const [highlight, setHighlight] = useState(highlighting);
   const [at, setAt] = useState(-1);
+  const [unchanged, setUnchanged] = useState(everyRow);
   const all = useRef<Version[]>([]);
   all.current = versions ?? [];
   const reader = useMemo(() => versionReader(fileId, held), [fileId, held]);
@@ -109,16 +116,24 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
       if (reading.kind === "hwp") drawAll.current = await readPages(reading.base, bytes, into);
       else await readInLight(reading.base, reading.kind, bytes, name, language, into, sheets);
       if (given.signal.aborted) return;
-      setDrawing(false);
       const before = versionBefore(all.current, chosen);
-      if (!before || reading.kind === "hwp") return;
+      if (reading.kind !== "xlsx") setDrawing(false);
+      if (reading.kind === "hwp" || (!before && reading.kind !== "xlsx")) return;
+      if (reading.kind === "xlsx") {
+        into.style.visibility = "hidden";
+        window.setTimeout(() => (into.style.removeProperty("visibility"), given.signal.aborted || setDrawing(false)), compareFirst);
+      }
       const by = all.current.find((version) => version.id === chosen)?.lastModifyingUser;
       into.style.setProperty("--edit-by", colourOf(by?.displayName || by?.emailAddress || ""));
-      const older = await reader(before.id, given.signal);
+      const older = before ? await reader(before.id, given.signal) : null;
       if (given.signal.aborted) return;
       // What can't be compared is read as it is.
       const shown = await showEdits(reading.kind, reading.base, name, language, { bytes, into, sheets }, older).catch(() => null);
-      if (!given.signal.aborted) setEdits(shown);
+      if (!everyRow) await shown?.rows?.(false);
+      if (given.signal.aborted) return;
+      into.style.removeProperty("visibility");
+      setDrawing(false);
+      setEdits(shown);
     }).catch((error: unknown) => {
       if (given.signal.aborted) return;
       setDrawing(false);
@@ -138,6 +153,7 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
       const pages = [...room.querySelectorAll<HTMLElement>("section.docx")];
       if (!wrapper || !pages.length) return;
       const placed = placeRead(room.clientWidth, Math.max(...pages.map((page) => page.offsetWidth)), sideOf(tabsShown), zoom);
+      room.style.setProperty("--reading-zoom", String(placed.zoom));
       wrapper.style.setProperty("margin-inline-start", `${placed.left / placed.zoom}px`);
     };
     const along = () => around.style.setProperty("--outline-x", `${-Math.abs(room.scrollLeft)}px`);
@@ -155,6 +171,12 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
       around.style.removeProperty("--outline-x");
     };
   }, [docx, drawing, zoom, tabsShown, chosen]);
+  // A deck's slides at a size picked are that much of their own: the light view draws each at its own and scales it to the width it is given.
+  useLayoutEffect(() => {
+    const deck = reading?.kind === "pptx" && !drawing ? stage.current?.querySelector<HTMLElement>(":scope > main.light.pptx") : null;
+    const slide = deck?.querySelector<HTMLElement>("[data-slide-index] > div > div");
+    if (deck && slide?.offsetWidth) deck.style.setProperty("--slide-own", `${slide.offsetWidth}px`);
+  }, [reading, drawing, chosen]);
   const go = (by: number) => {
     if (!edits?.count) return;
     const next = (at + by + edits.count) % edits.count;
@@ -208,7 +230,9 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
           <div className="versions-tools">
             {/* A workbook's view has its own zoom under its sheets: here, as the original's, print and the zoom are greyed. */}
             <button className="round small" aria-label={t("versions.print")} title={t("versions.print")} disabled={drawing || reading.kind === "xlsx"} onClick={print}><PrintIcon /></button>
-            <select value={zoom} aria-label={t("versions.zoom")} title={t("versions.zoom")} disabled={reading.kind === "xlsx"} onChange={(event) => setZoom(Number(event.target.value))}>
+            <select value={zoom} aria-label={t("versions.zoom")} title={t("versions.zoom")} disabled={reading.kind === "xlsx"} onChange={(event) => setZoom(event.target.value === "fit" ? "fit" : Number(event.target.value))}>
+              <option value="fit">{t("view.fit")}</option>
+              <hr />
               {[50, 75, 90, 100, 125, 150, 200].map((percent) => <option key={percent} value={percent}>{percent}%</option>)}
             </select>
             {/* The original's input tools after a rule, greyed where none are turned on, as they are here. */}
@@ -216,9 +240,10 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
             <span className="versions-input" aria-disabled="true" title={t("versions.inputTools")}>
               <KeyboardIcon size={20} /><span aria-hidden>▾</span>
             </span>
-            {edits && highlight && (
+            {/* Where the arrows came to among the changes is said, as the original's says it; a workbook's are counted whether they are highlighted or not. */}
+            {edits && (highlight || edits.rows) && (
               <span className="versions-count" role="status">
-                {t("versions.edits", { count: edits.count })}
+                {at >= 0 ? t("versions.editAt", { at: at + 1, count: edits.count }) : t("versions.edits", { count: edits.count })}
                 <button className="round small" disabled={!edits.count} aria-label={t("versions.editBefore")} title={t("versions.editBefore")} onClick={() => go(-1)}><CaretUpIcon size={16} /></button>
                 <button className="round small" disabled={!edits.count} aria-label={t("versions.editAfter")} title={t("versions.editAfter")} onClick={() => go(1)}><CaretDownIcon size={16} /></button>
               </span>
@@ -226,12 +251,13 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
           </div>
         ) : <div />}
         <div className="versions-reading" aria-busy={drawing || busy}>
-          {docx && !failed && <VersionTabs shown={tabsShown} onToggle={() => setTabsShown((was) => !was)} />}
+          {docx && !failed && <OutlinePane shown={tabsShown} onToggle={() => setTabsShown((was) => !was)} />}
           {(drawing || busy) && !failed && <div className="versions-wait" role="status">{t("app.loading")}</div>}
-          <div className={`versions-stage${highlight ? "" : " plain"}`} ref={stage} style={{ "--reading-zoom": zoom / 100 } as React.CSSProperties} />
+          <div className={`versions-stage${highlight ? "" : " plain"}`} data-zoom={zoom} ref={stage} style={zoom === "fit" ? undefined : ({ "--reading-zoom": zoom / 100 } as React.CSSProperties)} />
         </div>
       </div>
-      <VersionList fileId={fileId} versions={versions} chosen={chosen} naming={naming} language={language} highlight={highlight} onHighlight={(on) => setHighlight((highlighting = on))} onChoose={setChosen}
+      <VersionList fileId={fileId} versions={versions} chosen={chosen} naming={naming} language={language} highlight={highlight} onHighlight={(on) => setHighlight((highlighting = on))}
+        unchanged={reading?.kind === "xlsx" ? unchanged : undefined} onUnchanged={(on) => (setUnchanged((everyRow = on)), void edits?.rows?.(on))} onChoose={setChosen}
         onMenu={(version, x, y) => setMenu({ items: itemsOf(version), x, y })} onName={(version, written) => void rename(version, written)} onFailed={told} />
       {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
       {asking && (
@@ -241,8 +267,8 @@ export function VersionHistory({ fileId, name, parent, reading, held, language, 
             <h2 id="restore-title">{t("versions.restoreTitle")}</h2>
             <p>{t("versions.restoreBody", { when: whenOf(asking.modifiedTime, language, true) })}</p>
             <div className="dialog-buttons">
-              <button className="pill" onClick={() => setAsking(null)}>{t("home.cancel")}</button>
-              <button className="pill primary" autoFocus onClick={() => void restore(asking)}>{t("versions.restoreYes")}</button>
+              <button className="pill text" onClick={() => setAsking(null)}>{t("home.cancel")}</button>
+              <button className="pill text" autoFocus onClick={() => void restore(asking)}>{t("versions.restoreYes")}</button>
             </div>
           </div>
         </div>

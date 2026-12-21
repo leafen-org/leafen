@@ -4,37 +4,62 @@
 // first script that hears the start's files fail (shared-web/classic/
 // app-files-again.js). Run by node as the apps build (their vite
 // configurations and the documents' web/scripts/generate-sw-precache.mjs).
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { zstdDecompressSync } from "node:zlib";
 
 const FIRST_SCRIPT = readFileSync(new URL("../classic/app-files-again.js", import.meta.url), "utf8");
+const ASSETS_PLACE = '/*__LEAFEN_ASSETS__*/ "/assets/"';
+const DRAWN_PLACE = '/*__LEAFEN_DRAWN__*/ "#root:not(:empty)"';
 // The build list a service's screens measure against, beside their page.
 const LIST = "app-files.json";
 
 /**
  * Every file a build wrote under its assets/ folder, kept or not, by the
  * address it is served at under `base` ("/", "/messenger/"), with its size
- * in bytes: what a browser read of it is measured against.
+ * in bytes: what a browser read of it is measured against. One kept
+ * zstd-compressed (keptZstd.mjs) is served at its name without ".zst", and
+ * read unpacked: its size is the unpacked one.
  */
 export function buildFileSizes(dist, base) {
+  const sized = (name) => {
+    const file = resolve(dist, "assets", name);
+    return name.endsWith(".zst") ? [name.slice(0, -4), zstdDecompressSync(readFileSync(file)).length] : [name, statSync(file).size];
+  };
   return Object.fromEntries(readdirSync(resolve(dist, "assets"), { withFileTypes: true })
-    .filter((entry) => entry.isFile()).map((entry) => entry.name).sort()
-    .map((name) => [`${base}assets/${name}`, statSync(resolve(dist, "assets", name)).size]));
+    .filter((entry) => entry.isFile()).map((entry) => sized(entry.name)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, size]) => [`${base}assets/${name}`, size]));
 }
 
 /**
- * A service's screens' build: the first script, a build file of their own
- * named by its bytes (assets/app-files-again-<hash>.js, so a device that
- * keeps the build files for opening without the server keeps it too), at the
- * head of the page before any of their code; and their build list,
+ * A classic script as a page holds it: what the build knows put in its
+ * places, and its words for whoever reads the source left out.
+ *
+ * @param {string} source
+ * @param {Record<string, string>} places What stands in the source, by what it stands for.
+ */
+export function inPage(source, places) {
+  let script = source;
+  for (const [place, value] of Object.entries(places)) {
+    if (script.split(place).length !== 2) throw new Error(`inPage: the script should hold ${place} once`);
+    script = script.replace(place, () => value);
+  }
+  script = script.split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("//") && !/^\/\*.*\*\/$/u.test(line)).join("\n");
+  if (script.includes("</script")) throw new Error("inPage: a page's own script can't hold </script");
+  return script;
+}
+
+/**
+ * A service's screens' build: the first script, in the page itself at its
+ * head before any of their code — the server lets a page's own script run by
+ * its hash (internal/webscreens), and as a file asked for it held the page
+ * blank a round trip to the server longer —; and their build list,
  * app-files.json beside the page, naming every build file's size. `drawn` is
  * a selector of what the page holds once its app drew, for one that draws
  * elsewhere than in #root: until then a start file that failed loads the page
  * again, and after it never, as the person may be at work in it.
  */
 export function appFilesAgain({ drawn } = {}) {
-  const fileName = `assets/app-files-again-${createHash("sha256").update(FIRST_SCRIPT).digest("hex").slice(0, 10)}.js`;
   let base = "/";
   return {
     name: "leafen-app-files-again",
@@ -42,10 +67,11 @@ export function appFilesAgain({ drawn } = {}) {
     configResolved(config) {
       base = config.base;
     },
-    buildStart() {
-      this.emitFile({ type: "asset", fileName, source: FIRST_SCRIPT });
-    },
-    transformIndexHtml: () => [{ tag: "script", attrs: { src: `${base}${fileName}`, ...(drawn ? { "data-drawn": drawn } : {}) }, injectTo: "head-prepend" }],
+    transformIndexHtml: () => [{
+      tag: "script",
+      children: inPage(FIRST_SCRIPT, { [ASSETS_PLACE]: JSON.stringify(`${base}assets/`), [DRAWN_PLACE]: JSON.stringify(drawn || "#root:not(:empty)") }),
+      injectTo: "head-prepend",
+    }],
     writeBundle(options) {
       if (!options.dir) return;
       writeFileSync(resolve(options.dir, LIST), JSON.stringify({ sizes: buildFileSizes(options.dir, base) }) + "\n");

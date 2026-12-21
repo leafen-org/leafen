@@ -1,0 +1,28 @@
+/* The window that asks for what a menu's line needs (menus/AskWindow.tsx), as the original's: its corners 28, its title 24 on a line of
+   32, as wide as what it holds from 280 to 560, its field 40 high with a 2 edge while written in, its buttons round and 40 high — the
+   one that does it filled, and greyed while a field it needs is empty. */
+.dialog.ask { width: max-content; min-width: min(280px, calc(100% - 32px)); max-width: min(560px, calc(100% - 32px)); box-sizing: border-box; border-radius: 28px; background: var(--home); }
+.dialog.ask h2 { font-size: 24px; line-height: 32px; }
+.dialog.ask .dialog-said { margin: 0; font-size: 14px; line-height: 20px; }
+.dialog.ask .field { gap: 10px; }
+.dialog.ask .field:not(.check-line) > span { font-size: 14px; line-height: 20px; }
+.dialog.ask .field > input:not([type="checkbox"]) { box-sizing: border-box; padding: 0 16px; border-color: var(--outline); background: transparent; font-size: 16px; }
+.dialog.ask .field > input:not([type="checkbox"]):focus { padding: 0 15px; border: 2px solid var(--accent); outline: none; }
+.dialog.ask .dialog-buttons { margin-block-start: 8px; }
+.dialog.ask .dialog-buttons > .pill { height: 40px; padding: 0 24px; border-color: transparent; font-size: 14px; font-weight: 500; }
+.dialog.ask .dialog-buttons > .pill:not(.primary) { padding: 0 12px; color: var(--accent); }
+.dialog.ask .dialog-buttons > .pill.primary:disabled { background: color-mix(in srgb, var(--text) 12%, transparent); color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }
+/* At work after its press, as the original's Import: its buttons greyed and a turning arc of 24 before them, till it is done. */
+.dialog.ask .dialog-buttons > .pill:not(.primary):disabled { color: color-mix(in srgb, var(--text) 38%, transparent); cursor: default; }
+.dialog.ask .ask-busy { align-self: center; inline-size: 24px; block-size: 24px; margin-inline-end: 12px; box-sizing: border-box; border: 3px solid var(--accent);
+  border-block-start-color: transparent; border-inline-end-color: transparent; border-radius: 50%; animation: ask-busy-turn 1s linear infinite; }
+@keyframes ask-busy-turn { to { transform: rotate(1turn); } }
+/* A box with what it is for under it: the box 13 in, its name 21 after it on a line of 20, the words 4 further in, 12 on a line of 20,
+   a ? after them; a link to read more under them all. */
+.dialog.ask .check-about { margin-block-start: 26px; }
+.dialog.ask .check-about > .check-line { display: flex; gap: 21px; min-height: 20px; padding-inline-start: 13px; }
+.dialog.ask .check-about > .check-line > input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.dialog.ask .check-about > .check-line > span { color: var(--text); font-size: 14px; line-height: 20px; }
+.dialog.ask .check-about > p { display: flex; align-items: center; gap: 6px; margin: 1px 0 0; padding-inline-start: 56px; color: var(--muted); font-size: 12px; line-height: 20px; }
+.dialog.ask .check-about > p > a { display: flex; flex: none; border-radius: 50%; color: inherit; }
+.dialog.ask .ask-further { justify-self: start; margin-block-start: 3px; color: var(--accent); font-size: 14px; line-height: 20px; text-decoration: underline; }

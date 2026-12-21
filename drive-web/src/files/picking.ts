@@ -7,17 +7,24 @@ import { useDrive } from "../state";
 
 // What the person just made here (a new folder) is picked once a list shows
 // it, as the original picks it: its row selected and holding the keyboard.
-let madeNext: string | null = null;
+// It is the list's of the place it was made in or gone to, and of no other:
+// left without it, it is let go.
+let madeNext: { id: string; where: string } | null = null;
 let block: ScrollLogicalPosition = "nearest";
-/** `center`: an item gone to where it is, shown in the list's middle. */
-export const pickWhenListed = (id: string, at: ScrollLogicalPosition = "nearest") => {
-  madeNext = id;
+/** `where`: the folder's ID, or the place's name, whose list shows it; `center`: an item gone to where it is, shown in the list's middle. */
+export const pickWhenListed = (id: string, where: string, at: ScrollLogicalPosition = "nearest") => {
+  madeNext = { id, where };
   block = at;
 };
-/** The item still to be picked, so that a list goes on to the page it is on. */
-export const stillToPick = () => madeNext;
+/** The item still to be picked in the list of a place, so that the list goes on to the page it is on. */
+export const stillToPick = (where: string) => (madeNext?.where === where ? madeNext.id : null);
+/** A place's list left: its item to pick, if it never showed, is let go rather than looked for in another list. */
+export const letGoOfPick = (where: string) => {
+  if (madeNext?.where === where) madeNext = null;
+};
 
-export function usePicking(files: DriveFile[] | null) {
+/** What is picked in a list; `where`, the place it lists, for the item to pick that is that place's alone. */
+export function usePicking(files: DriveFile[] | null, where?: string) {
   const { setFocused, setPicked } = useDrive();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -52,7 +59,7 @@ export function usePicking(files: DriveFile[] | null) {
     [files, anchor, selected],
   );
   useEffect(() => {
-    const id = madeNext;
+    const id = madeNext && (where === undefined || madeNext.where === where) ? madeNext.id : null;
     if (!id || !(files ?? []).some((file) => file.id === id)) return;
     madeNext = null;
     setSelected(new Set([id]));
@@ -63,6 +70,6 @@ export function usePicking(files: DriveFile[] | null) {
       row?.focus({ preventScroll: true });
       row?.scrollIntoView({ block });
     });
-  }, [files]);
+  }, [files, where]);
   return { selected, setSelected, clear, picked, select, anchor, setAnchor, cursor, setCursor };
 }

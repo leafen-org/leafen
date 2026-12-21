@@ -21,8 +21,9 @@ export function Uploads() {
   // As the original's: "항목 1개 업로드 중" for one, "2개 항목 업로드 중" for more.
   const title = running.length === 1 ? t("upload.title.runningOne") : running.length ? t("upload.title.running", { count: running.length }) : failed.length ? t("upload.title.failed", { count: failed.length }) : t("upload.title.done", { count: done });
   const again = failed.filter((item) => item.again);
-  // Why they failed is said over them when it is one thing, and by each on its own line.
+  // Why they failed is said over them when it is one thing, where they may be tried again, and by each on its own line otherwise.
   const why = new Set(failed.map((item) => item.error || t("upload.someFailed")));
+  const saidOver = !running.length && again.length > 0 && why.size === 1;
   return (
     <section className="uploads" aria-label={title} role="dialog">
       <div className="uploads-head">
@@ -36,7 +37,7 @@ export function Uploads() {
       </div>
       {!small && (running.length > 0 || again.length > 0) && (
         <div className="uploads-strip">
-          <span className="grow">{running.length ? left : why.size === 1 ? [...why][0] : t("upload.someFailed")}</span>
+          <span className="grow">{running.length ? left : saidOver ? [...why][0] : t("upload.someFailed")}</span>
           {running.length > 0 ? (
             <button className="text-button" aria-label={t("upload.cancelAll")} onClick={cancelUploads}>
               {t("dialog.cancel")}
@@ -51,7 +52,7 @@ export function Uploads() {
       {!small && (
         <div className="uploads-list">
           {uploads.map((item) => (
-            <Line key={item.id} item={item} />
+            <Line key={item.id} item={item} why={!saidOver} />
           ))}
         </div>
       )}
@@ -59,14 +60,17 @@ export function Uploads() {
   );
 }
 
-function Line({ item }: { item: Upload }) {
+function Line({ item, why }: { item: Upload; /** Says why it failed. */ why: boolean }) {
   const { about, refresh, fail } = useDrive();
   const there = () => go(folderPath(item.folder ? (item.file?.id ?? about.rootFolderId) : (item.file?.parents?.[0] ?? about.rootFolderId), about.rootFolderId));
   const part = item.size ? item.sent / item.size : item.folder?.total ? item.folder.landed / item.folder.total : 0;
   return (
     <div className={`upload-row ${item.state}`} role="group" aria-label={item.name}>
       <KindIcon kind={item.folder ? "folder" : item.file ? shownKind(item.file) : kindOf("")} />
-      <span className="file-name">{item.name}</span>
+      <span className="upload-said">
+        <span className="file-name">{item.name}</span>
+        {why && item.state === "failed" && item.error && <span className="upload-why">{item.error}</span>}
+      </span>
       {item.folder && <span className="upload-count">{t("upload.count", { landed: item.folder.landed, total: item.folder.total })}</span>}
       {item.version && <span className="upload-count">{t("upload.version", { number: item.version })}</span>}
       <span className="grow" />
@@ -86,9 +90,7 @@ function Line({ item }: { item: Upload }) {
         </button>
       )}
       {(item.state === "failed" || item.state === "cancelled") && (
-        <span className="error-text" title={item.error}>
-          {t(item.state === "failed" ? "upload.failed" : "upload.cancelled")}
-        </span>
+        <span className="error-text">{t(item.state === "failed" ? "upload.failed" : "upload.cancelled")}</span>
       )}
       {item.again && item.state === "failed" && (
         <button className="icon-button small" aria-label={t("upload.retry")} title={t("upload.retry")} onClick={item.again}>

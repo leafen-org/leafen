@@ -195,11 +195,15 @@ func (w *web) openView(ctx context.Context, call *slackapi.Call, push bool) (sla
 	if err != nil {
 		return nil, err
 	}
-	did, err := w.apps.takeTrigger(arg(call, "trigger_id"), me.installation.ID)
+	did, err := w.apps.takeTrigger(cmpOr(arg(call, "trigger_id"), arg(call, "interactivity_pointer")), me.installation.ID)
 	if err != nil {
 		return nil, err
 	}
 	object, err := w.placeView(ctx, me, view, did.user, did.account, did.over, did.screen, push)
+	if id, _ := object["id"].(string); err == nil && id != "" && me.function != "" {
+		// Opened by a step's function, what is done in it goes to that function.
+		err = me.data.Write(ctx, func(writer *store.Writer) error { return writer.ViewOfStep(id, me.function) })
+	}
 	return slackapi.Result{"view": object}, err
 }
 

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "name": "page-markdown",
+  "operations": [
+    { "goName": "pageMarkdownRead", "tsName": "read", "method": "GET", "path": "/pages/{pageId}/markdown" }
+  ],
+  "errors": [
+    { "goName": "errorCodePageMarkdownChanged", "tsName": "changed", "value": "LEAFEN_PAGE_MARKDOWN_CHANGED" },
+    { "goName": "errorCodePageMarkdownFailed", "tsName": "failed", "value": "LEAFEN_PAGE_MARKDOWN_FAILED" }
+  ],
+  "records": [
+    {
+      "goName": "pageMarkdownFileVersion",
+      "tsName": "PageMarkdownFileVersion",
+      "description": "One stored file the read holds: a block's, by blockId, or one in a database page's files property, by pageId, property and fileId. GET /files/{id} downloads it by its fileId.",
+      "fields": [
+        { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Property", "jsonName": "property", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string" },
+        { "goName": "Filename", "jsonName": "filename", "goType": "string", "tsType": "string" },
+        { "goName": "BaseVersion", "jsonName": "baseVersion", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "pageMarkdownResponse",
+      "tsName": "PageMarkdownResponse",
+      "description": "A page as whoever asks may read it, its body in Leafen page Markdown: what leafen_fetch gives an agent.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" },
+        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
+        { "goName": "Content", "jsonName": "content", "goType": "string", "tsType": "string", "description": "The page's body, in Leafen page Markdown." },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" },
+        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number", "description": "The page record's revision, as GET /pages/{id} gives it." },
+        { "goName": "Version", "jsonName": "version", "goType": "int", "tsType": "number", "description": "A name for the page as read, not an order: any change to the page gives it another. It is leafen_fetch's cursor, not GET /pages/{id}'s." },
+        { "goName": "Truncated", "jsonName": "truncated", "goType": "bool", "tsType": "boolean", "description": "The content stops before the page's end: the page holds more blocks than one read gives." },
+        { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean", "description": "The page is in the trash; its content stays until it is deleted." },
+        { "goName": "Properties", "jsonName": "properties", "goType": "map[string]any", "tsType": "Record<string, unknown>", "optional": true, "description": "A database page's values by property, formulas and rollups as their values, a date's and a place's parts in entries of their own; empty values are left out." },
+        { "goName": "FileVersions", "jsonName": "fileVersions", "goType": "[]pageMarkdownFileVersion", "tsType": "PageMarkdownFileVersion[]", "optional": true, "description": "The stored files the content and the page's files properties name." }
+      ]
+    }
+  ]
+}

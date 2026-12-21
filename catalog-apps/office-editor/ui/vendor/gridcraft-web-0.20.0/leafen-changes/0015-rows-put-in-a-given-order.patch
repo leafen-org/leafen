@@ -1,0 +1,129 @@
+diff --git a/crates/engine/src/cmd/data.rs b/crates/engine/src/cmd/data.rs
+index b53db3d..ff07388 100644
+--- a/crates/engine/src/cmd/data.rs
++++ b/crates/engine/src/cmd/data.rs
+@@ -52,7 +52,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Sort…",
+             ["Data", "Sort & Filter"],
+             None,
+-            "{range?, header?: bool, keys: [{column: \"B\", order: asc|desc, by?: values|cellColor|fontColor, customList?: [..]}], orientation?: rows|columns, matchCase?}",
++            "{range?, header?: bool, keys: [{column: \"B\", order: asc|desc, by?: values|cellColor|fontColor, customList?: [..]}], or order: [3, 1, 2] (the lines of the range by their number in it from 1, each once, in the order they are to have), orientation?: rows|columns, matchCase?}",
+             has_doc,
+             sort
+         ),
+diff --git a/crates/engine/src/cmd/data/sort.rs b/crates/engine/src/cmd/data/sort.rs
+index 1ee8504..8b861c3 100644
+--- a/crates/engine/src/cmd/data/sort.rs
++++ b/crates/engine/src/cmd/data/sort.rs
+@@ -49,7 +49,7 @@ pub(super) fn quick_sort(s: &mut Session, p: &Json, asc: bool) -> Result<Json> {
+     let d = s.doc()?;
+     let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+     let header = guess_header(&d.wb, sh, r);
+-    do_sort(s, sheet, r, header, vec![SortKey { col, desc: !asc, by: "values".into(), list: None }], false, false)
++    do_sort(s, sheet, r, header, vec![SortKey { col, desc: !asc, by: "values".into(), list: None }], None, false, false)
+ }
+ 
+ pub(super) fn sort(s: &mut Session, p: &Json) -> Result<Json> {
+@@ -59,6 +59,15 @@ pub(super) fn sort(s: &mut Session, p: &Json) -> Result<Json> {
+     let header = bool_param(p, "header").unwrap_or_else(|| guess_header(&d.wb, sh, r));
+     let by_cols = str_param(p, "orientation") == Some("columns");
+     let case = bool_param(p, "matchCase").unwrap_or(false);
++    // The order itself, from a caller that worked it out (a shuffle, an order kept elsewhere).
++    if let Some(order) = p.get("order").filter(|o| !o.is_null()) {
++        if p.get("keys").is_some() {
++            return Err(bad("data.sort", "`order` takes the place of `keys`"));
++        }
++        let given = order.as_array().and_then(|o| o.iter().map(|n| u32::try_from(n.as_u64()?).ok()?.checked_sub(1)).collect::<Option<Vec<u32>>>());
++        let given = given.ok_or_else(|| bad("data.sort", "`order` is a list of line numbers from 1"))?;
++        return do_sort(s, sheet, r, bool_param(p, "header").unwrap_or(false), vec![], Some(given), by_cols, case);
++    }
+     let mut keys: Vec<SortKey> = Vec::new();
+     for k in p.get("keys").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default() {
+         let col = if by_cols {
+@@ -91,10 +100,21 @@ pub(super) fn sort(s: &mut Session, p: &Json) -> Result<Json> {
+     if keys.len() > 64 {
+         return Err(bad("data.sort", "too many sort levels (64 max)"));
+     }
+-    do_sort(s, sheet, r, header, keys, by_cols, case)
++    do_sort(s, sheet, r, header, keys, None, by_cols, case)
+ }
+ 
+-fn do_sort(s: &mut Session, sheet: usize, r: RangeRef, header: bool, keys: Vec<SortKey>, by_cols: bool, case: bool) -> Result<Json> {
++/// Sorts the lines of `r` by `keys`, or puts them in the order `given`: the line that comes first, the second, ….
++#[allow(clippy::too_many_arguments)]
++fn do_sort(
++    s: &mut Session,
++    sheet: usize,
++    r: RangeRef,
++    header: bool,
++    keys: Vec<SortKey>,
++    given: Option<Vec<u32>>,
++    by_cols: bool,
++    case: bool,
++) -> Result<Json> {
+     // Protect Sheet ▸ Sort. Both Sort… and the A-to-Z buttons come through here.
+     crate::cmd::refuse_unless_allowed(s, sheet, "Sorting", |p| p.sort)?;
+     let body = if by_cols {
+@@ -107,6 +127,14 @@ fn do_sort(s: &mut Session, sheet: usize, r: RangeRef, header: bool, keys: Vec<S
+     if body.count() > 20_000_000 {
+         return Err(bad("data.sort", "range too large"));
+     }
++    if let Some(given) = &given {
++        let lines = if by_cols { body.width() } else { body.height() };
++        let mut seen = vec![false; lines as usize];
++        let each = given.iter().all(|&i| seen.get_mut(i as usize).is_some_and(|seen| !std::mem::replace(seen, true)));
++        if !each || given.len() != seen.len() {
++            return Err(bad("data.sort", format!("`order` names each of the {lines} lines of {} once", body.a1())));
++        }
++    }
+     edit(s, |cx| {
+         let Some(sh) = cx.wb.sheet(sheet) else { return Ok(Json::Null) };
+         if sh.merges.iter().any(|m| m.intersects(&body) && !m.is_single()) {
+@@ -168,6 +196,9 @@ fn do_sort(s: &mut Session, sheet: usize, r: RangeRef, header: bool, keys: Vec<S
+             }
+             Ordering::Equal
+         });
++        if let Some(given) = given {
++            order = given;
++        }
+         if order.iter().enumerate().all(|(i, &o)| i as u32 == o) {
+             return Ok(Json::Null);
+         }
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index a86f34f..fa84acf 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -5206,6 +5206,33 @@ fn sort_and_remove_duplicates_move_the_rows_notes_and_links() {
+     assert!(notes.iter().all(Option::is_none), "a note on a removed row goes with it: {notes:?}");
+ }
+ 
++/// `data.sort` takes the order itself: the rows go there whole, formatting, note and all, whatever
++/// their values (equal numbers too), and one undo brings them back.
++#[test]
++fn rows_are_put_in_a_given_order_with_what_is_in_them() {
++    let mut s = s();
++    s.execute("range.setValues", json!({"range": "A1", "values": [[7, "=A1*2"], [7, "=A2*3"], [5, "=A3*4"], [9, "x"]]})).unwrap();
++    s.execute("home.bold", json!({"range": "A3"})).unwrap();
++    s.execute("review.newNote", json!({"cell": "A3", "text": "third", "author": "Example"})).unwrap();
++    s.execute("data.sort", json!({"range": "A1:B4", "order": [3, 4, 2, 1]})).unwrap();
++    assert_eq!(["A1", "A2", "A3", "A4"].map(|c| v(&s, c)), [5.0, 9.0, 7.0, 7.0].map(Value::from));
++    // Formulas go on reading their own row.
++    assert_eq!([v(&s, "B1"), v(&s, "B3"), v(&s, "B4")], [20.0, 21.0, 14.0].map(Value::from));
++    let bold = |s: &Session| {
++        let d = s.doc().unwrap();
++        let sh = d.wb.active().unwrap();
++        ["A1", "A2", "A3", "A4"].map(|c| d.wb.styles.get(sh.style_id(CellRef::parse(c).unwrap())).font.bold)
++    };
++    assert_eq!(bold(&s), [true, false, false, false]);
++    assert!(s.doc().unwrap().wb.active().unwrap().comments.contains_key(&CellRef::parse("A1").unwrap()));
++    s.execute("edit.undo", json!({})).unwrap();
++    assert_eq!((v(&s, "A3"), bold(&s)), (Value::from(5.0), [false, false, true, false]));
++    for order in [json!([1, 2, 3]), json!([1, 1, 2, 3]), json!([0, 1, 2, 3]), json!([2, 3, 4, 5]), json!("1")] {
++        assert!(s.execute("data.sort", json!({"range": "A1:B4", "order": order})).is_err(), "{order}");
++    }
++    assert_eq!(v(&s, "A1"), Value::from(7.0));
++}
++
+ /// Insert › Link sorts a target as Excel's dialog does: a sheet reference, a defined name or `#…` is
+ /// a place in this document, anything else an existing file or web page. A file saved as a
+ /// `location` opens nothing in Excel (#800).

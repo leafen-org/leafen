@@ -389,7 +389,8 @@ func (reader accountHistoryReader) title(pageID string) *string {
 	var title *string
 	// dropped read: the item's words only; unread, it reads as a page gone
 	if page, err := reader.app.FindRecordById(pagesCollection, pageID); err == nil {
-		name, _ := workspaceActivityPageName(reader.app, page) // dropped read: the item's words only; unread, it reads untitled
+		// Read by whoever reads the history, not the person it is of.
+		name := pageTitleAsRead(reader.app, reader.viewerID, page)
 		title = &name
 	}
 	reader.titles[pageID] = title

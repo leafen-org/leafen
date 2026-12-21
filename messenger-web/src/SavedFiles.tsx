@@ -5,47 +5,68 @@
 import { useSyncExternalStore } from "react";
 
 import { act } from "./act";
-import { callMethod } from "./api";
+import { callMethod, nextCursor } from "./api";
 import { EmojiWords } from "./EmojiFace";
 import { ReadFailed } from "./FailedLine";
 import * as I from "./icons";
 import { broadcast, listen, useLive } from "./liveBus";
+import type { SavedItem, StarEvent } from "./starsWire.generated";
 import { useRead } from "./useRead";
 import type { Words } from "./words";
 
 type Saved = { id: string; title: string; kind: "canvas" | "list" | "file" };
 
 async function readSaved() {
-  const answer = await callMethod("stars.list");
-  if (!answer.ok) return { why: answer.error };
-  const items = (answer.items as { type: string; file?: { id: string; title?: string; name?: string; filetype?: string } }[]) ?? [];
-  return {
-    items: items.flatMap((item): Saved[] => (item.type === "file" && item.file
+  const items: Saved[] = [];
+  // A file saved is as files.info has it; all of them, a page at a time.
+  for (let cursor = ""; ; ) {
+    const answer = await callMethod("stars.list", { types: "file", limit: "1000", ...(cursor ? { cursor } : {}) });
+    if (!answer.ok) return { why: answer.error };
+    const page = (answer.items as (Omit<SavedItem, "file"> & { file?: { id: string; title?: string; name?: string; filetype?: string } })[]) ?? [];
+    items.push(...page.flatMap((item): Saved[] => (item.type === "file" && item.file
       ? [{ id: item.file.id, title: item.file.title || item.file.name || "", kind: item.file.filetype === "list" ? "list" : item.file.filetype === "quip" ? "canvas" : "file" }]
-      : [])),
-    next: "",
-  };
+      : [])));
+    if (!(cursor = nextCursor(answer))) return { items, next: "" };
+  }
 }
 
-// How many files are saved: told by every read of the saved items, and read
+/** Reads which files are saved anew, as the saved messages are. */
+export function readSavedFiles() {
+  void readSaved().then((answer) => answer.items && tellSavedFiles(answer.items.map((one) => one.id)));
+}
+
+// Which files are saved: told by every read of the saved items, and read
 // again as one is saved or taken out on any of the reader's screens.
-let count = 0;
+let saved = new Set<string>();
 let following = false;
 const told = new Set<() => void>();
-export function tellSavedFiles(files: number) {
-  count = files;
+export function tellSavedFiles(files: string[]) {
+  saved = new Set(files);
   told.forEach((one) => one());
 }
-const isFile = (event: Record<string, unknown>) => (event.item as { type?: string } | undefined)?.type === "file";
+const isFile = (event: Record<string, unknown>) => (event.item as Partial<StarEvent["item"]> | undefined)?.type === "file";
 export function useSavedFileCount(): number {
   if (!following) {
     following = true;
     listen((event) => {
       if ((event.type === "star_added" || event.type === "star_removed") && isFile(event))
-        void readSaved().then((answer) => answer.items && tellSavedFiles(answer.items.length));
+        readSavedFiles();
     });
   }
-  return useSyncExternalStore((change) => (told.add(change), () => told.delete(change)), () => count);
+  return useSyncExternalStore((change) => (told.add(change), () => told.delete(change)), () => saved.size);
+}
+
+/** Whether a file is saved, for a menu as it opens. */
+export const isFileSaved = (id: string) => saved.has(id);
+
+/** Saves a file for later or takes it out, as its menu's line says. */
+export function saveFile(t: Words, id: string, say: (text: string) => void) {
+  const on = !saved.has(id);
+  void act(on ? "stars.add" : "stars.remove", { file: id }).then((went) => {
+    if (!went) return;
+    tellSavedFiles(on ? [...saved, id] : [...saved].filter((one) => one !== id));
+    if (on) say(t("savedForLater"));
+  });
 }
 
 export function SavedFiles({ t, none }: { t: Words; none: boolean }) {

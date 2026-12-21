@@ -3,6 +3,8 @@ package app
 import (
 	"encoding/json"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -12,18 +14,84 @@ import (
 // reader with the words of a mention they can't open in marks and a closed
 // page link without its title (content_graph_reader_mentions.go). A change
 // they write keeps what the page holds for everyone else: a mention written
-// with marks for words takes its target's name again ("Untitled" for one
-// nothing answers to), the marks aren't stored, and a page link takes back
-// the title and icon its block keeps. A database's name and description, a
+// with marks for words takes the words its block keeps for it, or its target's
+// name now ("Untitled" for one nothing answers to) where its block holds none,
+// the marks aren't stored, and a page link takes back the title and icon its
+// block keeps. What the writer says they read before the change is put back the
+// same way, as the change is merged with what is stored by it
+// (resolveGraphBlockContentUpdates, mergeGraphPropertyBases). A database's name and description, a
 // linked one's own name, and the name a page-named database's block keeps
-// are put back as a block's text is.
+// are put back as a block's text is, and so are the words of a button's steps.
 
 // restoredNames are the names of mentions' targets one write read, by
 // target, and the first read of one that failed: a change isn't saved with
 // "Untitled" or a page link without its title for what couldn't be read.
+// written and links are what the block or property being put back keeps: its
+// mentions' words, by target and length, and its page links' titles and icons,
+// by page.
 type restoredNames struct {
 	byTarget map[string]string
+	written  map[writtenMention]string
+	links    map[string]map[string]any
 	failed   error
+}
+
+// writtenMention is a mention as its marks tell of it: its target, and how
+// many characters its words have.
+type writtenMention struct {
+	target string
+	length int
+}
+
+// takeWritten takes what content or settings as stored keep of the mentions
+// and page links in them, in place of what was taken before.
+func (names *restoredNames) takeWritten(stored string) {
+	names.written, names.links = map[writtenMention]string{}, map[string]map[string]any{}
+	var content any
+	if json.Unmarshal([]byte(stored), &content) == nil {
+		names.keepWritten(content)
+	}
+}
+
+func (names *restoredNames) keepWritten(value any) {
+	switch typed := value.(type) {
+	case []any:
+		for _, item := range typed {
+			names.keepWritten(item)
+		}
+	case map[string]any:
+		if mention := stringField(typed, "mention"); searchMentionHasNoWords(mention) {
+			words := stringField(typed, "text")
+			names.written[writtenMention{
+				target: restoredNameKey(mention, stringField(typed, "pageId"), stringField(typed, "blockId"), stringField(typed, "databaseId")),
+				length: len(utf16.Encode([]rune(words))),
+			}] = words
+			return
+		}
+		if target := pageLinkContentTarget(typed); target != "" {
+			link := map[string]any{}
+			for _, key := range graphReaderPageLinkKeys {
+				if kept, ok := typed[key]; ok {
+					link[key] = kept
+				}
+			}
+			// A step that opens a page names it too, and keeps no title of it.
+			if len(link) > 0 || stringField(typed, "childPageId") != "" {
+				names.links[target] = link
+			}
+		}
+		for _, item := range typed {
+			names.keepWritten(item)
+		}
+	}
+}
+
+// pageLinkContentTarget is the page a page link's or sub-page block's content names.
+func pageLinkContentTarget(content map[string]any) string {
+	if target := stringField(content, "childPageId"); target != "" {
+		return target
+	}
+	return stringField(content, "pageId")
 }
 
 func newRestoredNames() *restoredNames {
@@ -52,6 +120,8 @@ func restoreGraphWriteAsStored(app core.App, input *graphMutationInput) error {
 		if operation.Row != nil {
 			for propertyID, value := range operation.Row.Values {
 				if !restoreClosedMentionSpans(app, names, value.Spans) {
+					// Words alone (content_graph_writer_cells.go).
+					operation.Row.Values[propertyID] = restoreCellWordsAsStored(app, names, operation.Row.ID, propertyID, value)
 					continue
 				}
 				var words strings.Builder
@@ -65,7 +135,15 @@ func restoreGraphWriteAsStored(app core.App, input *graphMutationInput) error {
 			}
 		}
 		if operation.Kind == graphOperationKindUpsertBlock && operation.Block != nil {
-			operation.Block.Content = restoreBlockContentAsStored(app, names, respelled, operation.Block.ID, operation.Block.Content)
+			block := operation.Block
+			if holdsReadersMarks(string(block.Content)) || holdsReadersMarks(string(block.BaseContent)) {
+				names.readWritten(app, `SELECT [[content]] FROM {{leafen_blocks}} WHERE [[id]] = {:id} LIMIT 1`, block.ID)
+				block.Content = restoreBlockContentAsStored(app, names, respelled, block.Content)
+				block.BaseContent = restoreBlockContentAsStored(app, names, map[string]string{}, block.BaseContent)
+			}
+		}
+		if property := operation.Property; property != nil && property.Type == graphValueTypeButton {
+			restorePropertyAsStored(app, names, property)
 		}
 		if source := operation.DataSource; source != nil {
 			if !source.TitleOmitted {
@@ -87,6 +165,15 @@ func restoreGraphWriteAsStored(app core.App, input *graphMutationInput) error {
 		}
 	}
 	return names.failed
+}
+
+// readWritten is takeWritten of what a query reads of the block or property
+// with an ID, nothing for one that isn't stored yet.
+func (names *restoredNames) readWritten(app core.App, query, id string) {
+	stored := ""
+	_, err := queryRow(app.DB().NewQuery(query).Bind(dbx.Params{"id": id}), &stored)
+	names.fail(err)
+	names.takeWritten(stored)
 }
 
 // restoreNameAsStored puts back the mentions of a database's name or
@@ -165,45 +252,78 @@ func restoreClosedMentionSpans(app core.App, names *restoredNames, spans []graph
 // restoreBlockContentAsStored is a block's content as written, less the
 // marks its writer's reading carried and with a page link's title and icon
 // as its block keeps them.
-func restoreBlockContentAsStored(app core.App, names *restoredNames, respelled map[string]string, blockID string, raw json.RawMessage) json.RawMessage {
-	text := string(raw)
-	if !strings.Contains(text, string(closedMentionMark)) && !strings.Contains(text, string(missingMentionMark)) &&
-		!strings.Contains(text, `"`+publicPageLinkUnavailableKey+`"`) &&
-		!strings.Contains(text, `"`+publicMentionUnavailableKey+`"`) {
+func restoreBlockContentAsStored(app core.App, names *restoredNames, respelled map[string]string, raw json.RawMessage) json.RawMessage {
+	if !holdsReadersMarks(string(raw)) {
 		return raw
 	}
 	content := map[string]any{}
 	if json.Unmarshal(raw, &content) != nil {
 		return raw
 	}
+	restoreContentAsStored(app, names, respelled, content, false)
+	encoded, err := json.Marshal(content)
+	if err != nil {
+		return raw
+	}
+	return encoded
+}
+
+// holdsReadersMarks reports whether content a writer sends back holds what a
+// reading puts in it for what its reader can't open.
+func holdsReadersMarks(raw string) bool {
+	return holdsMentionMarks(raw) ||
+		strings.Contains(raw, `"`+publicPageLinkUnavailableKey+`"`) || strings.Contains(raw, `"`+publicMentionUnavailableKey+`"`)
+}
+
+// restoreContentSpans puts back the mentions of a content's spans, and takes
+// the reading's own key out of them.
+func restoreContentSpans(app core.App, names *restoredNames, spans []any) {
+	for _, entry := range spans {
+		span, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		delete(span, publicMentionUnavailableKey)
+		mention := stringField(span, "mention")
+		if searchMentionHasNoWords(mention) && closedMentionText(stringField(span, "text")) {
+			span["text"] = names.markedWords(app, span)
+		}
+	}
+}
+
+// markedWords is the words of a mention written in marks: those its block or
+// property keeps for it, or else its target's name now.
+func (names *restoredNames) markedWords(app core.App, span map[string]any) string {
+	return names.wordsOfMarks(app, stringField(span, "text"),
+		stringField(span, "mention"), stringField(span, "pageId"), stringField(span, "blockId"), stringField(span, "databaseId"))
+}
+
+// wordsOfMarks is markedWords of the marks of a mention of a target.
+func (names *restoredNames) wordsOfMarks(app core.App, marks, mention, pageID, blockID, databaseID string) string {
+	if words, kept := names.written[writtenMention{
+		target: restoredNameKey(mention, pageID, blockID, databaseID), length: utf8.RuneCountInString(marks),
+	}]; kept {
+		return words
+	}
+	return closedMentionTargetName(app, names, mention, pageID, blockID, databaseID)
+}
+
+// restoreContentAsStored is restoreBlockContentAsStored in place. A page link
+// in a block a button's step puts in (inStep) takes its page's title now where
+// the button keeps none for it.
+func restoreContentAsStored(app core.App, names *restoredNames, respelled map[string]string, content map[string]any, inStep bool) {
 	if _, closed := content[publicPageLinkUnavailableKey]; closed {
 		delete(content, publicPageLinkUnavailableKey)
-		stored := ""
-		_, err := queryRow(app.DB().NewQuery(`SELECT [[content]] FROM {{leafen_blocks}} WHERE [[id]] = {:id} LIMIT 1`).
-			Bind(dbx.Params{"id": blockID}), &stored)
-		names.fail(err)
-		kept := map[string]any{}
-		_ = json.Unmarshal([]byte(stored), &kept)
-		for _, key := range graphReaderPageLinkKeys {
-			if value, ok := kept[key]; ok {
-				content[key] = value
-			}
+		target := pageLinkContentTarget(content)
+		link, kept := names.links[target]
+		for key, value := range link {
+			content[key] = value
+		}
+		if !kept && inStep && target != "" {
+			content["childPageTitle"] = closedMentionTargetName(app, names, "page", target, "", "")
 		}
 	}
-	restore := func(spans []any) {
-		for _, entry := range spans {
-			span, ok := entry.(map[string]any)
-			if !ok {
-				continue
-			}
-			delete(span, publicMentionUnavailableKey)
-			mention := stringField(span, "mention")
-			if searchMentionHasNoWords(mention) && closedMentionText(stringField(span, "text")) {
-				span["text"] = closedMentionTargetName(app, names, mention, stringField(span, "pageId"),
-					stringField(span, "blockId"), stringField(span, "databaseId"))
-			}
-		}
-	}
+	restore := func(spans []any) { restoreContentSpans(app, names, spans) }
 	for _, field := range graphReaderSpanFields {
 		if spans, ok := content[field].([]any); ok {
 			restore(spans)
@@ -234,11 +354,15 @@ func restoreBlockContentAsStored(app core.App, names *restoredNames, respelled m
 		restore(spans)
 		respelled[spelled] = graphSpansWords(spans)
 	}
-	encoded, err := json.Marshal(content)
-	if err != nil {
-		return raw
+	// The name a linked database's page is made with, its title the same.
+	if made, ok := content["generatedPageTitle"].(string); ok && holdsMentionMarks(made) {
+		respelled[made] = madeNameAsStored(app, names, stringField(content, "dataSourceId"), made)
+		content["generatedPageTitle"] = respelled[made]
 	}
-	return encoded
+	// A button's steps (content_graph_step_mentions.go).
+	if steps, ok := content[buttonBlockStepsKey]; ok {
+		stepsAsStored(app, names, steps)
+	}
 }
 
 // closedMentionText reports words that are only a mention's marks of one
@@ -248,11 +372,16 @@ func closedMentionText(text string) bool {
 		strings.Trim(text, string(missingMentionMark)) == "")
 }
 
+// restoredNameKey names a mention's target among those a write puts back.
+func restoredNameKey(mention, pageID, blockID, databaseID string) string {
+	return mention + ":" + pageID + "#" + blockID + databaseID
+}
+
 // closedMentionTargetName is a mention's target's name now: a page's title,
 // or a database's, read from the page holding it; a block's words for a
 // mention of a block on a page (page_mention_block_anchor.go).
 func closedMentionTargetName(app core.App, names *restoredNames, mention, pageID, blockID, databaseID string) string {
-	key := mention + ":" + pageID + "#" + blockID + databaseID
+	key := restoredNameKey(mention, pageID, blockID, databaseID)
 	if name, known := names.byTarget[key]; known {
 		return name
 	}

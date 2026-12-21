@@ -1,13 +1,8 @@
 package app
 
 import (
-	"context"
-	"errors"
 	"fmt"
-	"os/exec"
 	"strings"
-
-	"leafen.org/leafen/internal/commandline"
 )
 
 // Leafen goes into an agent's settings beside any entry there already, never
@@ -41,34 +36,6 @@ const agentEntryTidyAsk = "Look at the earlier one: if Leafen refuses its key, o
 	"then take it out of your settings (claude mcp remove <its name> --scope user; Codex: its [mcp_servers.<its name>] table). " +
 	"Another person's connection, or another Leafen's, that works stays as it is: it is not your person's to remove."
 
-// freeClaudeCodeEntryName is the first of names Claude Code holds no server
-// under, in any scope it reads in folder (`claude mcp get` finds one by
-// name in the folder's, the project's and the user's settings alike), with
-// the names before it, which are taken. Every name taken is an error, before
-// anything is made.
-func freeClaudeCodeEntryName(program, folder string, names []string) (string, []string, error) {
-	for at, name := range names {
-		ctx, cancel := context.WithTimeout(context.Background(), claudeCodeCommandWait)
-		command := exec.CommandContext(ctx, program, "mcp", "get", name)
-		command.Dir = folder
-		commandline.NoConsoleWindow(command)
-		err := command.Run()
-		timedOut := ctx.Err() != nil
-		cancel()
-		var exit *exec.ExitError
-		switch {
-		case err == nil:
-			continue
-		case errors.As(err, &exit) && !timedOut:
-			return name, names[:at], nil
-		}
-		return "", nil, fmt.Errorf("Claude Code didn't say whether it holds a server named %s (%s); nothing was connected", name, err)
-	}
-	return "", nil, fmt.Errorf("Claude Code holds servers named %s already, and Leafen removes or overwrites none of them: nothing "+
-		"was connected. Don't remove one on your own: which of them goes is your person's to decide. %s Then run this again",
-		strings.Join(names, ", "), agentEntryTidyAsk)
-}
-
 // claudeCodeAddLine is the shell line that adds Leafen's entry, which source
 // prints, to Claude Code in scope under the first name it doesn't hold yet,
 // as the connection text's script does — unless an entry it holds at this Leafen works
@@ -78,7 +45,7 @@ func freeClaudeCodeEntryName(program, folder string, names []string) (string, []
 func claudeCodeAddLine(scope string, names []string, reach agentEntryReach, source, kept string) string {
 	return `C="${CLAUDE_CODE_EXECPATH:-claude}"; S=` + scope + `; W=""; R=""; ` + claudeCodeHeldLine(reach) + claudeCodeMoveLine(reach) +
 		`if [ -n "$W" ]; then ` + kept + `echo "Claude Code is connected to this Leafen already as $W, which works: nothing was made"; ` +
-		`else for N in ` + strings.Join(names, " ") + ` ""; do [ -z "$N" ] || ! "$C" mcp get "$N" >/dev/null 2>&1 && break; done; ` +
+		`else ` + claudeCodeFreeNameLine(names) +
 		`if [ -z "$N" ]; then echo "Claude Code has ` + strings.Join(names, ", ") + ` already: nothing was made"; ` +
 		`else E="$(` + source + `)" && "$C" mcp add-json --scope "$S" "$N" "$E" && { [ -z "$R" ] || echo "Leafen refuses the key of:$R"; }; fi; fi`
 }

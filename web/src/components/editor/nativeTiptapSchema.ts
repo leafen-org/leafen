@@ -18,7 +18,9 @@ import { NativeTiptapClipboardSelection } from "./nativeTiptapClipboardSelection
 import { NativeTiptapTypedLines } from "./nativeTiptapTypedLines";
 import { NativeTiptapPressFocus } from "./nativeTiptapPressFocus";
 import { NativeTiptapChosenAtoms } from "./nativeTiptapChosenAtoms";
+import { FieldTypedRuns } from "./fieldTypedRuns";
 import { FieldTypedSpaces } from "./fieldTypedSpaces";
+import { TEXT_UNDO_CAPTURE_MS } from "@/lib/blockTextEditing";
 import { NativeTiptapCaptionBound } from "./nativeTiptapCaptionBound";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { readNativeInlineMetadata } from "./nativeTiptapInline";
@@ -319,7 +321,7 @@ function nativeInlineExtensions(history: boolean, linkHref: (href: string) => st
       document: false, paragraph: false, heading: false, codeBlock: false,
       blockquote: false, bulletList: false, listItem: false, listKeymap: false,
       orderedList: false, horizontalRule: false, trailingNode: false,
-      undoRedo: history ? {} : false, code: false,
+      undoRedo: history ? { newGroupDelay: TEXT_UNDO_CAPTURE_MS, depth: 500 } : false, code: false,
       // No caret between blocks; one there took typing as a new block part.
       gapcursor: false,
       // The body's own paste links chosen words, the caret after them (nativeTiptapClipboard).
@@ -349,7 +351,7 @@ const NativeFieldShownWords = Extension.create({
 export function nativeInlineFieldExtensions(atomView?: NodeViewRenderer): Extensions {
   // A field's mentions a selection passes over show its highlight, as the
   // page's do (2026-11-10: a rename box's ⌘A).
-  return [NativeTiptapChosenAtoms, NativeFieldShownWords, FieldTypedSpaces, Node.create({ name: "doc", topNode: true, content: "nativePropertyText" }),
+  return [NativeTiptapChosenAtoms, NativeFieldShownWords, FieldTypedRuns, FieldTypedSpaces, Node.create({ name: "doc", topNode: true, content: "nativePropertyText" }),
     Node.create({ name: "nativePropertyText", content: "inline*", group: "block", defining: true,
       parseHTML: () => [{ tag: "span[data-native-property-text]" }, { tag: "p" }],
       renderHTML: () => ["span", { "data-native-property-text": "true", style: "display:block;white-space:inherit" }, 0],

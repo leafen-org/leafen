@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"sort"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -22,9 +23,16 @@ func sortedReadIDs(kind, how string, ids []string) []contentRead {
 	return reads
 }
 
-// recordAPIReads records what the Notion-compatible API gave a connection.
+// recordAPIReads records what the Notion-compatible API gave a connection,
+// or a personal access token, by the name it has as the records are written
+// (readLogConnectionNames).
 func recordAPIReads(app core.App, identity notionOAuthBearerIdentity, reads []contentRead) {
-	recordContentReads(app, identity.WorkspaceID, contentReader{UserID: identity.PrincipalID, Via: contentReadViaAPI, Client: identity.ClientID}, reads)
+	connection := "pat:" + identity.GrantID
+	if notionConnectionGrant(identity) != "" {
+		connection = "notion:" + identity.GrantID
+	}
+	recordContentReads(app, identity.WorkspaceID,
+		contentReader{UserID: identity.PrincipalID, Via: contentReadViaAPI, Client: identity.ClientID, Connection: connection}, reads)
 }
 
 // contentReadOfPage is a page record read on its own: a database item's
@@ -106,5 +114,41 @@ func recordExportReads(app core.App, userID string, job workspaceExportJob) {
 
 // recordMCPReads records what an agent's connection was given.
 func recordMCPReads(app core.App, authority mcpAuthority, workspaceID string, reads []contentRead) {
-	recordContentReads(app, workspaceID, contentReader{UserID: authority.PrincipalID, Via: contentReadViaMCP, Client: authority.ClientName}, reads)
+	recordContentReads(app, workspaceID, contentReader{UserID: authority.PrincipalID, Via: contentReadViaMCP, Client: authority.ClientName, Connection: "mcp:" + authority.ConnectionID}, reads)
+}
+
+// readLogConnectionNames are the names of the connections and tokens of the
+// Notion-compatible API that a flush's records name, each read once: a read
+// there knows its connection by ID alone.
+type readLogConnectionNames struct {
+	app   core.App
+	names map[string]string
+}
+
+// of is the name a record keeps of a connection: client, as given, but for
+// one of the Notion-compatible API, whose name is read here; where it can't
+// be, client stays.
+func (connections readLogConnectionNames) of(connection, client string) string {
+	table, id := "", ""
+	if grant, found := strings.CutPrefix(connection, "notion:"); found {
+		table, id = "SELECT [[client_name]] FROM {{leafen_notion_oauth_grants}}", grant
+	} else if token, found := strings.CutPrefix(connection, "pat:"); found {
+		table, id = "SELECT [[name]] FROM {{leafen_notion_personal_access_tokens}}", token
+	}
+	if table == "" {
+		return client
+	}
+	if name, read := connections.names[connection]; read {
+		return cmpOr(name, client)
+	}
+	name := ""
+	// dropped read: the record's label only; unread, the connection is named as the read gave it
+	if _, err := queryRow(connections.app.DB().NewQuery(table+` WHERE [[id]] = {:id}`).Bind(dbx.Params{"id": id}), &name); err != nil {
+		return client
+	}
+	if name = strings.TrimSpace(name); name != "" {
+		name = pageHistoryConnectionLabel(name, "")
+	}
+	connections.names[connection] = name
+	return cmpOr(name, client)
 }

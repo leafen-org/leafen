@@ -6,13 +6,13 @@ import { useState } from "react";
 
 import { act } from "./act";
 import { AddPeople } from "./AddPeople";
-import { mayAddAndLeave, useGuest } from "./guest";
+import { mayAddAndLeave, useFrontline, useGuest } from "./guest";
 import * as I from "./icons";
 import { broadcast } from "./liveBus";
 import { Avatar } from "./ui";
 import { Catch } from "./Under";
 import type { Words } from "./words";
-import { useFeatured } from "./workflow/ChannelWorkflows";
+import { useChannelList } from "./workflow/channelLists";
 
 export function ChannelApps(o: {
   t: Words;
@@ -28,6 +28,7 @@ export function ChannelApps(o: {
   const { t } = o;
   // An app comes in as its people do: a guest adds one where they add people (guest.ts).
   const guest = useGuest();
+  const frontline = useFrontline();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState("");
   const [adding, setAdding] = useState(false);
@@ -40,7 +41,7 @@ export function ChannelApps(o: {
           <input autoFocus value={query} placeholder={t("findApps")} onChange={(event) => setQuery(event.target.value)} />
         </label>
       </div>
-      {mayAddAndLeave(guest, o.channel) && (
+      {mayAddAndLeave(guest, o.channel, frontline) && (
         <button type="button" className="m-member-row" onClick={() => setAdding(true)}>
           <span className="m-add-person"><I.PersonPlus size={20} /></span>
           <strong>{t("addApps")}</strong>
@@ -81,12 +82,15 @@ export function ChannelApps(o: {
 
 export function ChannelAutomation(o: { t: Words; channel: string; onClose: () => void }) {
   const { t } = o;
-  const featured = useFeatured(o.channel);
-  if (featured.length > 0) {
+  // The channel's workflows, featured or bookmarked, each once.
+  const featured = useChannelList("featured", o.channel).items, bookmarked = useChannelList("bookmarked", o.channel).items;
+  const listed = [...featured, ...bookmarked.filter((one) => !featured.some((other) => other.workflow_id === one.workflow_id))];
+  if (listed.length > 0) {
     return (
       <div className="m-card m-settings-list">
-        {featured.map((one) => (
-          <button key={one.id} type="button" className="m-settings-row" onClick={() => (o.onClose(), broadcast({ type: "open_tools", open: one.id }))}>
+        {listed.map((one) => (
+          <button key={`${one.origin ?? ""}${one.id}`} type="button" className="m-settings-row"
+            onClick={() => (o.onClose(), broadcast({ type: "open_workflow", link: one.id, origin: one.origin ?? "" }))}>
             <I.Workflow size={18} />
             {one.title}
           </button>

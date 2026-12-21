@@ -6,63 +6,55 @@ import { useCardFile } from "../cardFile";
 import { MonthPicker, startOfDay } from "../Calendar";
 import { GivenPick } from "../GivenPick";
 import { callMethod } from "../api";
+import { channelWords } from "../channelNames";
 import { broadcast } from "../liveBus";
 import * as I from "../icons";
 import { RichBlocks } from "../MessageText";
+import { fileTarget, linkTarget, useNamesInLines } from "../mrkdwn";
 import { EmojiFace } from "../EmojiFace";
 import { emojiOf } from "../Presence";
 import { richBlocks, type RichBlock } from "../richtext";
 import { Avatar } from "../ui";
 import { Under } from "../Under";
-import { markOf, upload } from "../useAttachments";
+import { kindOf, markOf } from "../fileKinds";
+import { upload } from "../useAttachments";
 import type { Words } from "../words";
+import { dayWords } from "./days";
 import { HOLDS, many, textOf, valueOf, words, type Choice, type Column, type Item, type Named } from "./model";
-import type { CellValue } from "./useListData";
+import type { CellChange, CellValue } from "./useListData";
 import { clockShape } from "../myPrefs";
 import { calledBy } from "../peopleNames";
+import { handleOf } from "../usergroups";
+import { unseenName } from "../UserMention";
+import { MessageCell } from "./MessageCell";
 
 export type ListContextValue = {
+  // The list's ID.
+  id: string;
   t: Words;
   language: string;
   me: string;
   named: Named;
   channels: { id: string; name: string }[];
   writes: boolean;
+  // Its link, the workspace everyone with it is of, and saying what was done.
+  link: string;
+  workspace: string;
+  say: (text: string) => void;
   openPerson: (id: string) => void;
   openChannel: (id: string) => void;
   openAddress: (address: string) => void;
   openCanvas: (id: string) => void;
   save: (item: Item, column: Column, given: CellValue, shown: unknown) => Promise<boolean>;
+  // Several cells at once, drawn together and sent together.
+  saveCells: (changes: CellChange[]) => Promise<boolean>;
   addChoice: (column: Column, label: string) => Promise<Choice | null>;
+  // An item's sharing window and its history at the list's right.
+  shareItem: (item: Item) => void;
+  historyOf: (item: Item) => void;
 };
 export const ListContext = createContext<ListContextValue | null>(null);
 export const useList = () => useContext(ListContext)!;
-
-/** A day as a column shows it ("2026-12-13", or the first and last of several). */
-export function dayWords(language: string, day: string, format?: string): string {
-  return day
-    .split(":")
-    .map((one) => {
-      const [year, month, date] = one.split("-").map(Number);
-      if (!year || !month || !date) return one;
-      const at = new Date(year, month - 1, date);
-      const two = (n: number) => String(n).padStart(2, "0");
-      switch (format) {
-        case "DD/MM/YYYY":
-          return `${two(date)}/${two(month)}/${year}`;
-        case "MM/DD/YYYY":
-          return `${two(month)}/${two(date)}/${year}`;
-        case "YYYY/MM/DD":
-          return `${year}/${two(month)}/${two(date)}`;
-        case "MMMM DD, YYYY":
-        case "DD MMMM YYYY":
-          return new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(at);
-        default:
-          return new Intl.DateTimeFormat(language, { month: "short", day: "numeric", ...(year === new Date().getFullYear() ? {} : { year: "numeric" }) }).format(at);
-      }
-    })
-    .join(" – ");
-}
 
 /** What a choice is shown as. */
 export const ChoiceChip = ({ choice }: { choice: Choice }) => <span className="m-choice" data-color={choice.color ?? "gray"}>{choice.label}</span>;
@@ -74,11 +66,11 @@ function FileMark({ id }: { id: string }) {
   const open = (event: React.MouseEvent) => {
     event.stopPropagation();
     if (file.canvas) openCanvas(id);
-    else window.open(file.url, "_blank", "noopener");
+    else if (fileTarget(file.url)) window.open(fileTarget(file.url)!, "_blank", "noopener");
   };
   return (
     <button type="button" className="m-cell-file" title={file.title} onClick={open}>
-      {file.canvas ? <I.Canvas size={14} /> : file.mimetype.startsWith("image/") ? <img src={file.url} alt="" /> : <span className="m-file-mark">{markOf(file.name)}</span>}
+      {file.canvas ? <I.Canvas size={14} /> : file.mimetype.startsWith("image/") ? <img src={file.url} alt="" /> : <span className="m-file-mark" data-kind={kindOf(file)}>{markOf(file.name)}</span>}
       <span>{file.title}</span>
     </button>
   );
@@ -87,6 +79,7 @@ function FileMark({ id }: { id: string }) {
 /** A cell's value as it is read. */
 export function CellView({ column, item, whole }: { column: Column; item: Item; whole?: boolean }): ReactNode {
   const list = useList();
+  useNamesInLines();
   const value = valueOf(column, item);
   const holds = HOLDS[column.type];
   if (holds === "vote") return <Vote column={column} item={item} />;
@@ -130,11 +123,13 @@ export function CellView({ column, item, whole }: { column: Column; item: Item; 
       return <a href={`tel:${words(value)[0]}`} onClick={(event) => event.stopPropagation()}>{words(value)[0]}</a>;
     case "link":
       return (value as { originalUrl: string; displayName?: string }[]).map((link) => (
-        <a key={link.originalUrl} href={link.originalUrl} target="_blank" rel="noreferrer noopener" onClick={(event) => event.stopPropagation()}>{link.displayName || link.originalUrl.replace(/^https?:\/\//, "")}</a>
+        linkTarget(link.originalUrl) ? (
+          <a key={link.originalUrl} href={linkTarget(link.originalUrl)!} target="_blank" rel="noreferrer noopener" onClick={(event) => event.stopPropagation()}>{link.displayName || link.originalUrl.replace(/^https?:\/\//, "")}</a>
+        ) : <span key={link.originalUrl}>{link.displayName || link.originalUrl}</span>
       ));
     case "message":
       return (value as { value: string }[]).map((message) => (
-        <button key={message.value} type="button" className="m-cell-link" onClick={(event) => (event.stopPropagation(), list.openAddress(message.value))}>{list.t("openMessage")}</button>
+        <MessageCell key={message.value} link={message.value} names={list.named.users} fallback={list.t("openMessage")} onOpen={() => list.openAddress(message.value)} />
       ));
     case "":
       return <span>{new Intl.DateTimeFormat(list.language, { month: "short", day: "numeric", ...clockShape() }).format(new Date(((value as number[])[0] ?? 0) * 1000))}</span>;
@@ -143,7 +138,7 @@ export function CellView({ column, item, whole }: { column: Column; item: Item; 
   }
 }
 
-/** Rich text as one line of words, its people by name. */
+/** Rich text as one line of words: its people, groups and channels by name. */
 function plain(value: unknown, names: Record<string, string>): string {
   const parts: string[] = [];
   const walk = (node: unknown) => {
@@ -151,7 +146,10 @@ function plain(value: unknown, names: Record<string, string>): string {
     if (!node || typeof node !== "object") return;
     const one = node as Record<string, unknown>;
     if (one.type === "text" || one.type === "link") parts.push(String(one.text ?? one.url ?? ""));
-    else if (one.type === "user") parts.push(`@${names[String(one.user_id)] ?? one.user_id}`);
+    else if (one.type === "user") parts.push(`@${names[String(one.user_id)] ?? unseenName()}`);
+    else if (one.type === "channel") parts.push(channelWords(String(one.channel_id)));
+    else if (one.type === "usergroup") parts.push(`@${handleOf(String(one.usergroup_id))}`);
+    else if (one.type === "broadcast") parts.push(`@${String(one.range)}`);
     else if (one.type === "emoji") parts.push(emojiOf(`:${String(one.name)}:`));
     walk(one.elements);
   };

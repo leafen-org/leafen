@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -30,7 +30,7 @@ type trayWanted struct {
 // 모음에 리펜 표시, on Windows 환경설정…, the update line, 시작 설정 ▸ and
 // 트러블슈팅 ▸, and 리펜 종료.
 func (background *Background) showTray(wanted trayWanted) {
-	show := wanted.serving || (wanted.commandSearch && wanted.menuBarIcon) || runtime.GOOS == "windows"
+	show := wanted.serving || (wanted.commandSearch && wanted.menuBarIcon) || runtime.GOOS != "darwin"
 	if !show {
 		if background.tray != nil {
 			background.tray.Destroy()
@@ -40,7 +40,7 @@ func (background *Background) showTray(wanted trayWanted) {
 	}
 	// One icon, its menu made anew when what it lists changes.
 	key := fmt.Sprint(wanted.serving, wanted.commandSearch, wanted.menuBarIcon, wanted.language, wanted.key, wanted.keyRefused)
-	if runtime.GOOS == "windows" {
+	if runtime.GOOS != "darwin" {
 		update, percent := updateLine()
 		key += fmt.Sprint(wanted.openAtLogin, wanted.keepRunning, update, percent)
 	}
@@ -85,7 +85,7 @@ func (background *Background) showTray(wanted trayWanted) {
 // right press opens the menu either way.
 func (background *Background) trayPress(wanted trayWanted) func() {
 	switch {
-	case wanted.commandSearch && runtime.GOOS == "windows":
+	case wanted.commandSearch && runtime.GOOS != "darwin":
 		return func() {
 			if !appWindowOpen() {
 				background.Open()
@@ -95,7 +95,7 @@ func (background *Background) trayPress(wanted trayWanted) func() {
 		}
 	case wanted.commandSearch:
 		return func() { commandSearchPressed(true) }
-	case runtime.GOOS == "windows":
+	case runtime.GOOS != "darwin":
 		return background.Open
 	}
 	return nil
@@ -136,7 +136,7 @@ func (background *Background) trayMenu(wanted trayWanted) *application.Menu {
 			})
 		}
 	}
-	if runtime.GOOS == "windows" {
+	if runtime.GOOS != "darwin" {
 		// What the Mac's app menu holds: the app's preferences and its update line.
 		menu.Add(language.say("menu.app.preferences")).OnClick(func(*application.Context) { background.openPreferences() })
 		switch update, percent := updateLine(); update {

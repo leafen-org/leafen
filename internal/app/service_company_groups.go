@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -14,16 +15,43 @@ import (
 // organization's groups (organization/company_groups.go).
 
 func serviceCompanyGroups(ctx context.Context, app core.App) ([]account.CompanyGroup, error) {
+	return readServiceCompanyGroups(app.DB().NewQuery(`SELECT [[group]].[[id]], [[group]].[[display_name]] AS [[name]],
+			(SELECT COUNT(*) FROM {{leafen_company_group_members}} [[member]] WHERE [[member]].[[group_id]] = [[group]].[[id]]
+				AND ` + companyGroupMemberNowSQL("[[member]]", "[[group]]") + `) AS [[members]]
+		FROM {{leafen_company_groups}} [[group]]
+		WHERE [[group]].[[deleted_at]] = 0 ORDER BY [[group]].[[normalized_name]], [[group]].[[id]]`).WithContext(ctx))
+}
+
+// serviceCompanyGroupsAmong are the groups at least one of the people named
+// is in, each with how many of them are: what an organization of those people
+// may show (account.Checks.CompanyGroupsAmong). It starts from the people and
+// looks each up in the groups' index by person, so it costs what the people's
+// own groups do, not what the server's do.
+func serviceCompanyGroupsAmong(ctx context.Context, app core.App, people []string) ([]account.CompanyGroup, error) {
+	if len(people) == 0 {
+		return []account.CompanyGroup{}, nil
+	}
+	named, err := json.Marshal(people)
+	if err != nil {
+		return nil, err
+	}
+	return readServiceCompanyGroups(app.DB().NewQuery(`SELECT [[group]].[[id]], [[group]].[[display_name]] AS [[name]],
+			COUNT(*) AS [[members]]
+		FROM (SELECT DISTINCT [[value]] AS [[user_id]] FROM json_each({:people})) [[person]]
+		CROSS JOIN {{leafen_company_group_members}} [[member]] ON [[member]].[[user_id]] = [[person]].[[user_id]]
+		JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]] = [[member]].[[group_id]]
+			AND [[group]].[[deleted_at]] = 0 AND ` + companyGroupMemberNowSQL("[[member]]", "[[group]]") + `
+		GROUP BY [[group]].[[id]] ORDER BY [[group]].[[normalized_name]], [[group]].[[id]]`).
+		Bind(dbx.Params{"people": string(named)}).WithContext(ctx))
+}
+
+func readServiceCompanyGroups(query *dbx.Query) ([]account.CompanyGroup, error) {
 	rows := []struct {
 		ID      string `db:"id"`
-		Name    string `db:"display_name"`
+		Name    string `db:"name"`
 		Members int    `db:"members"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[group]].[[id]], [[group]].[[display_name]],
-			(SELECT COUNT(*) FROM {{leafen_company_group_members}} [[member]] WHERE [[member]].[[group_id]] = [[group]].[[id]]
-				AND [[member]].[[generation]] = [[group]].[[active_generation]]) AS [[members]]
-		FROM {{leafen_company_groups}} [[group]]
-		WHERE [[group]].[[deleted_at]] = 0 ORDER BY [[group]].[[normalized_name]], [[group]].[[id]]`).WithContext(ctx).All(&rows); err != nil {
+	if err := query.All(&rows); err != nil {
 		return nil, err
 	}
 	groups := make([]account.CompanyGroup, 0, len(rows))
@@ -37,7 +65,7 @@ func serviceInCompanyGroups(ctx context.Context, app core.App, userID string) ([
 	ids := []string{}
 	err := app.DB().NewQuery(`SELECT [[group]].[[id]] FROM {{leafen_company_groups}} [[group]]
 		JOIN {{leafen_company_group_members}} [[member]] ON [[member]].[[group_id]] = [[group]].[[id]]
-			AND [[member]].[[generation]] = [[group]].[[active_generation]]
+			AND ` + companyGroupMemberNowSQL("[[member]]", "[[group]]") + `
 		WHERE [[group]].[[deleted_at]] = 0 AND [[member]].[[user_id]] = {:userId}`).
 		Bind(dbx.Params{"userId": userID}).WithContext(ctx).Column(&ids)
 	return ids, err

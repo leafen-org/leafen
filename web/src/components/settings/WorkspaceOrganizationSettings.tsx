@@ -153,6 +153,8 @@ export function WorkspaceOrganizationSettings({
           members={snapshot.members}
           membersWhole={membersWhole}
           holders={snapshot.adminRoleMembers}
+          groups={snapshot.adminGroups}
+          companyGroups={snapshot.groups.filter((group) => group.managedBy === "scim")}
           findMembers={findMembers}
           userId={userId}
           disabled={mutating}

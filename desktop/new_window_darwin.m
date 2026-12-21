@@ -10,12 +10,9 @@ enum { LeafenNewWindowRefused, LeafenNewWindowOutside, LeafenNewWindowAppPage, L
 
 extern int leafenNewWindowKind(char *address);
 extern int leafenOpenNewWindow(char *address, int active);
-extern int leafenVisitGoes(void *window, char *address, bool link, bool newTab);
 extern bool leafenPageLeaves(char *address);
-extern void leafenHearFailedNavigations(id navigation);
+extern int leafenTabAsksWindowOf(WKWebView *page, NSURL *url, bool pressed);
 
-// What leafenVisitGoes says (service_visit.go).
-enum { LeafenVisitLeaves, LeafenVisitGoesOn, LeafenVisitStops };
 
 // leafenAsk asks the app's rule what an address is and, when open is set,
 // has it open an address outside the app or one of the app's pages, both in
@@ -31,12 +28,25 @@ static WKWebView *leafenNewWindow(WKWebView *opener, WKWebViewConfiguration *con
 		WKNavigationAction *action, WKWindowFeatures *features);
 
 // A window the page fills itself: a plain window of the app, as a browser's
-// pop-up, with the page's title. Whatever it then goes to outside what the
-// page made goes by the rule, and the window closes if it showed nothing yet.
+// pop-up, with the page's title. It may go to the server of the page that
+// opened it — a tab's, signed in there as the tab is: the office's presenter
+// view beside its show, which stays full screen —, and whatever else it then
+// goes to outside what the page made goes by the rule, the window closing if
+// it showed nothing yet.
 @interface LeafenPopup : NSObject <WKUIDelegate, WKNavigationDelegate, NSWindowDelegate>
 @property(nonatomic, strong) NSWindow *window;
 @property(nonatomic, strong) WKWebView *webView;
+@property(nonatomic, strong) NSURL *server;
+@property(nonatomic) BOOL committed;
 @end
+
+// leafenSameServer says whether an address is on a web server's, by scheme, host and port.
+static BOOL leafenSameServer(NSURL *server, NSURL *url) {
+	NSString *scheme = server.scheme.lowercaseString;
+	if (!server || !url || !([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"])) return NO;
+	return [scheme isEqualToString:url.scheme.lowercaseString] && [server.host.lowercaseString isEqualToString:url.host.lowercaseString] &&
+		((server.port == nil && url.port == nil) || [server.port isEqual:url.port]);
+}
 
 static NSMutableSet<LeafenPopup *> *leafenPopups;
 
@@ -56,14 +66,18 @@ static NSMutableSet<LeafenPopup *> *leafenPopups;
 		decisionHandler(WKNavigationActionPolicyDownload);
 		return;
 	}
-	if (!action.targetFrame.isMainFrame || leafenAsk(action.request.URL, NO) == LeafenNewWindowPageMade) {
+	if (!action.targetFrame.isMainFrame || leafenAsk(action.request.URL, NO) == LeafenNewWindowPageMade || leafenSameServer(self.server, action.request.URL)) {
 		decisionHandler(WKNavigationActionPolicyAllow);
 		return;
 	}
 	decisionHandler(WKNavigationActionPolicyCancel);
 	leafenAsk(action.request.URL, YES);
 	NSString *shown = webView.URL.absoluteString;
-	if (shown.length == 0 || [shown isEqualToString:@"about:blank"]) [self.window close];
+	if (!self.committed || shown.length == 0 || [shown isEqualToString:@"about:blank"]) [self.window close];
+}
+
+- (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation {
+	self.committed = YES;
 }
 
 - (void)windowWillClose:(NSNotification *)notification {
@@ -91,6 +105,7 @@ static WKWebView *leafenNewWindow(WKWebView *opener, WKWebViewConfiguration *con
 	LeafenPopup *popup = [LeafenPopup new];
 	popup.window = window;
 	popup.webView = view;
+	popup.server = opener.URL;
 	view.UIDelegate = popup;
 	view.navigationDelegate = popup;
 	window.delegate = popup;
@@ -111,7 +126,18 @@ static WKWebView *leafenNewWindow(WKWebView *opener, WKWebViewConfiguration *con
 // The window's delegate (Wails'), answering WebKit's request for a new window.
 static WKWebView *leafenWindowCreateWebView(id delegate, SEL command, WKWebView *webView,
 		WKWebViewConfiguration *configuration, WKNavigationAction *action, WKWindowFeatures *features) {
+	// A tab's page asks for a tab beside its own (window_tab_goes.go). WebKit lets a page on a Mac open windows by itself,
+	// and says whether a press of the person's asks: one that doesn't say is taken for none.
+	BOOL pressed = [action respondsToSelector:NSSelectorFromString(@"_isUserInitiated")] && [[action valueForKey:@"_isUserInitiated"] boolValue];
+	if (leafenTabAsksWindowOf(webView, action.request.URL, pressed) == 1) return nil;
 	return leafenNewWindow(webView, configuration, action, features);
+}
+
+// leafenAnswerNewWindows gives the window's delegate's class its answer before the first web view takes it.
+void leafenAnswerNewWindows(Class delegate) {
+	if (!delegate) return;
+	class_addMethod(delegate, @selector(webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:),
+		(IMP)leafenWindowCreateWebView, "@@:@@@@");
 }
 
 // WKNavigationAction's buttonNumber for the middle button (WebKit gives the
@@ -144,14 +170,6 @@ static void leafenWindowDecidePolicy(id delegate, SEL command, WKWebView *webVie
 	if (!action.targetFrame.isMainFrame) {
 		decisionHandler(WKNavigationActionPolicyAllow);
 		return;
-	}
-	// The app's window on a visit to a service goes by the visit's rule first.
-	if (webView.window) {
-		int goes = leafenVisitGoes((__bridge void *)webView.window, address, link, newTab);
-		if (goes != LeafenVisitLeaves) {
-			decisionHandler(goes == LeafenVisitGoesOn ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
-			return;
-		}
 	}
 	if (link || fromFrame) {
 		int kind = leafenAsk(action.request.URL, NO);
@@ -201,11 +219,8 @@ void leafenRouteNewWindows(void *native) {
 		id ui = webView.UIDelegate;
 		id navigation = webView.navigationDelegate;
 		if (!ui || !navigation) return;
-		class_addMethod(object_getClass(ui), @selector(webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:),
-			(IMP)leafenWindowCreateWebView, "@@:@@@@");
 		class_addMethod(object_getClass(navigation), @selector(webView:decidePolicyForNavigationAction:decisionHandler:),
 			(IMP)leafenWindowDecidePolicy, "v@:@@@?");
-		leafenHearFailedNavigations(navigation);
 		webView.UIDelegate = nil;
 		webView.UIDelegate = ui;
 		webView.navigationDelegate = nil;

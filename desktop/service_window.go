@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -32,8 +32,8 @@ import (
 //
 // The pages are the window's own page (the packaged client at its own
 // address), which keeps its sign-in, its copies and its unsent changes apart
-// from the browser's; a service beside them is the server's own page, which
-// the window goes to (service_visit.go).
+// from the browser's; a service beside them is the server's own page, in
+// a tab (window_tabs.go).
 
 // What the title bar's buttons ask the window's page.
 const (
@@ -79,7 +79,10 @@ var serviceBar = &ServiceBar{}
 // Show names the service the window shows and gives its title bar its
 // buttons.
 func (bar *ServiceBar) Show(ctx context.Context, words ServiceBarWords) {
-	if window := serviceWindowCalling(ctx); window != nil && !visit.visiting() {
+	if windowHasTabs {
+		return
+	}
+	if window := serviceWindowCalling(ctx); window != nil {
 		bar.say(true)
 		onMain(func() { showBar(window, &words) })
 	}
@@ -87,7 +90,10 @@ func (bar *ServiceBar) Show(ctx context.Context, words ServiceBarWords) {
 
 // Hide makes the title bar the plain one: the start screen, a sign-in.
 func (bar *ServiceBar) Hide(ctx context.Context) {
-	if window := serviceWindowCalling(ctx); window != nil && !visit.visiting() {
+	if windowHasTabs {
+		return
+	}
+	if window := serviceWindowCalling(ctx); window != nil {
 		bar.say(false)
 		onMain(func() { showBar(window, nil) })
 	}
@@ -149,14 +155,9 @@ func serviceWindowCalling(ctx context.Context) *application.WebviewWindow {
 	return window
 }
 
-// pressBar takes a press of one of the title bar's buttons: the app's own on
-// a visit to a service (service_visit_press.go), else the window's page's.
+// pressBar takes a press of one of the title bar's buttons, which the window's
+// page does.
 func pressBar(button int) {
-	window := links.appWindow()
-	if window != nil && visit.visiting() {
-		visit.pressed(window, button)
-		return
-	}
 	switch button {
 	case barToServices:
 		askWindow(toServicesEvent)
@@ -179,6 +180,10 @@ func showBar(window *application.WebviewWindow, words *ServiceBarWords) {
 // askWindow asks the app window's page for what a title bar's button or a
 // menu's item is.
 func askWindow(event string) {
+	if windowHasTabs {
+		tellShown(event)
+		return
+	}
 	if window := links.appWindow(); window != nil {
 		application.Get().Event.Emit(event, window.Name())
 	}
@@ -194,7 +199,7 @@ func askWindow(event string) {
 // the browser, logged in (openNoticePage).
 func windowTakesPlaces() bool {
 	window := links.appWindow()
-	if window == nil || !(serviceBar.showsService() || visit.visiting()) {
+	if windowHasTabs || window == nil || !serviceBar.showsService() {
 		return false
 	}
 	return window.IsVisible() && !window.IsMinimised()
@@ -202,10 +207,7 @@ func windowTakesPlaces() bool {
 
 // openInAppWindow has the app's window show a place of a server's — its
 // address, on a profile's server, as an account there (user, "" for the one
-// used last), a service's place too (service_visit.go) — and says whether
-// the window takes it. On a visit, a service of the visit's server is gone
-// to at once, and anything else waits for the window's own page to come
-// back.
+// used last) — and says whether the window takes it.
 func openInAppWindow(profile, user, address string) bool {
 	parsed, err := url.Parse(address)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || len(address) > maxLinkLength {
@@ -215,12 +217,7 @@ func openInAppWindow(profile, user, address string) bool {
 	if parsed.Fragment != "" {
 		path += "#" + parsed.EscapedFragment()
 	}
-	place := WindowPlace{Profile: profile, User: user, Path: path}
-	if window := links.appWindow(); window != nil && visit.placeAsked(window, &place) {
-		showWindowForLink(window)
-		return true
-	}
-	return links.openPlace(place)
+	return links.openPlace(WindowPlace{Profile: profile, User: user, Path: path})
 }
 
 // setSystemBars draws the app window's title bar light or dark as its page

@@ -76,6 +76,7 @@ func (w *web) allowed(ctx context.Context, me caller, admin bool, rule func(rule
 func (w *web) registerAdmin(api *slackapi.API) {
 	api.Handle("admin.rules.get", reading(w.rulesGet))
 	api.Handle("admin.accountTypes.list", reading(w.accountTypesList))
+	api.Handle("admin.accountTypes.set", changing(w.accountTypesSet))
 	api.Handle("admin.rules.set", changing(w.rulesSet))
 	w.registerSettings(api)
 	w.registerConversationRetention(api)
@@ -83,7 +84,7 @@ func (w *web) registerAdmin(api *slackapi.API) {
 	api.Handle("admin.teams.settings.info", reading(w.teamSettings))
 	api.Handle("admin.teams.settings.setName", changing(w.teamNamed))
 	api.Handle("admin.teams.settings.setDescription", changing(w.teamNamed))
-	api.Handle("admin.teams.settings.setIcon", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.teamIconSet})
+	api.Handle(adminTeamsSettingsSetIconMethod, slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: photoMost + 1<<20, Run: w.teamIconSet})
 	api.Handle("admin.users.list", reading(w.adminUsers))
 	api.Handle("admin.users.setAdmin", changing(w.roleSet("admin")))
 	api.Handle("admin.users.setOwner", changing(w.roleSet("owner")))
@@ -102,6 +103,11 @@ func (w *web) registerAdmin(api *slackapi.API) {
 
 func (w *web) rulesGet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
+	// Another workspace's (team_id) are read by those who look after it, as
+	// they are set (rulesSet).
+	if team := arg(call, "team_id"); err == nil && team != "" && team != me.workspace.ID {
+		me, err = w.adminOf(ctx, call)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -223,8 +229,12 @@ func (w *web) logsList(ctx context.Context, call *slackapi.Call) (slackapi.Resul
 	return slackapi.Result{"entries": entries, "has_more": next != 0, "response_metadata": map[string]any{"next_cursor": cursorWords(next)}}, err
 }
 
+// The admin.teams.settings methods are about the workspace a call names
+// (team_id), as Slack's: looked after by its administrators or its
+// organization's (adminIn), one of no such ID team_not_found.
+
 func (w *web) teamSettings(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.adminIn(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -238,22 +248,19 @@ func (w *web) teamSettings(ctx context.Context, call *slackapi.Call) (slackapi.R
 }
 
 // teamIcon is a workspace's picture as Slack says one: one size here.
-func teamIcon(workspace store.Workspace) map[string]any {
+func teamIcon(workspace store.Workspace) teamIconWire {
 	address := photoURL(store.Profile{PhotoKey: workspace.Icon})
 	if address == "" {
-		return map[string]any{"image_default": true}
+		return teamIconWire{ImageDefault: true}
 	}
-	icon := map[string]any{}
-	for _, size := range []string{"34", "44", "68", "88", "102", "132", "230", "original"} {
-		icon["image_"+size] = address
-	}
-	return icon
+	return teamIconWire{Image34: address, Image44: address, Image68: address, Image88: address, Image102: address, Image132: address,
+		Image230: address, ImageOriginal: address}
 }
 
 // teamIconSet gives the workspace the picture a call uploads, or with none
 // takes it away.
 func (w *web) teamIconSet(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.adminIn(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -276,13 +283,13 @@ func (w *web) teamIconSet(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	w.dropPhoto(ctx, me.data, me.workspace.Icon)
 	w.people.forgetAll()
 	me.workspace.Icon = key
-	w.sendToWorkspace(ctx, me, realtime.Event{"type": "team_icon_change", "icon": teamIcon(me.workspace)})
-	return slackapi.Result{"icon": teamIcon(me.workspace)}, nil
+	w.sendToWorkspace(ctx, me, realtime.Event(slackapi.Fields(teamIconChangeEventWire{Type: teamIconChangeEvent, Icon: teamIcon(me.workspace)})))
+	return slackapi.Answer(teamIconAnswer{Icon: teamIcon(me.workspace)}), nil
 }
 
 // teamNamed changes a workspace's name, or what it says of itself.
 func (w *web) teamNamed(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
+	me, err := w.adminIn(ctx, call)
 	if err != nil {
 		return nil, err
 	}

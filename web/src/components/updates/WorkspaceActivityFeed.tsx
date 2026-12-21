@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Trans, useTranslation } from "react-i18next";
@@ -85,7 +86,7 @@ function ActivityPlace({ place, userId, untitled, onOpen }: {
       {/* A page's teamspace leads by name alone, no link (workspace_activity_location.go). */}
       {!piece ? <span>...</span> : piece.kind === "teamspace" ? <span className={rowStyles.placeTeamspace} {...ownWords()}>{piece.title}</span>
         : <a className={styles.activityPlacePiece} href={pagePathPlaceHref(piece as PagePathPlace, userId)} onClick={followActivityLink(pagePathPlaceHref(piece as PagePathPlace, userId), onOpen)}>
-          {pagePathPlaceTitle(piece as PagePathPlace) || untitled(piece)}</a>}
+          {titleWithClosedMentions(pagePathPlaceTitle(piece as PagePathPlace)) || untitled(piece)}</a>}
     </Fragment>)}
   </span>;
 }
@@ -174,9 +175,9 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         const untitled = item.entityType === "block" && !pageBlock ? t(`updatesPanel:inbox.activity.kinds.${item.kind}`,{defaultValue:t("common:labels.untitled")})
           : item.untitledName?.trim() || untitledActivityName(pageBlock ? "page" : item.entityType, item.kind, linePage,
             listedPageNameKind(item));
-        const title = item.name || untitled;
+        const title = titleWithClosedMentions(item.name) || untitled;
         // A thing named when it had no name was renamed from what it was called then.
-        const previousName = item.previousName || untitled;
+        const previousName = titleWithClosedMentions(item.previousName ?? "") || untitled;
         // Where it is, a piece with no name named as its kind — a database's page as its path names it (`untitledName`, page_path_route.go).
         const untitledPlace = (piece: WorkspaceActivityPlace) => piece.kind === "database"
           ? untitledActivityName("dataSource", "") : piece.untitledName?.trim() || untitledPageName(pageMap.get(piece.id));
@@ -193,7 +194,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         // "워크스페이스에" (workspace_activity_page_scope.go).
         const sentence = item.scope && item.entityType === "page" && (action === "create" || action === "delete") ? `${item.scope}${action === "create" ? "Create" : "Delete"}` : action;
         const database = databaseEntities.has(item.entityType);
-        const databaseName = item.databaseName?.trim() || untitledActivityName("dataSource", "");
+        const databaseName = titleWithClosedMentions(item.databaseName ?? "").trim() || untitledActivityName("dataSource", "");
         const databaseVerb = t(`updatesPanel:inbox.activity.database.verbs.${databaseVerbs.has(action) ? action : "edit"}`);
         // What the sentence names is its link: the page, the database, a view
         // with its database showing it — an inline

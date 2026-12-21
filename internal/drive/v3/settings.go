@@ -10,32 +10,9 @@ import (
 	"strings"
 )
 
-// settings is a person's drive settings as the API writes them: Leafen's
-// resource beside Google's, for what Google Drive's settings page keeps.
-type settings struct {
-	StartPage          *string `json:"startPage"`
-	Appearance         *string `json:"appearance"`
-	Density            *string `json:"density"`
-	OpenPdfs           *string `json:"openPdfs"`
-	ShowWorkspaces     *bool   `json:"showWorkspaces"`
-	HoverCards         *bool   `json:"hoverCards"`
-	Sounds             *bool   `json:"sounds"`
-	SharingSuggestions *bool   `json:"sharingSuggestions"`
-	FoldersFirst       *bool   `json:"foldersFirst"`
-	NotifyBrowser      *bool   `json:"notifyBrowser"`
-	NotifyEmail        *bool   `json:"notifyEmail"`
-	NotifyDigest       *bool   `json:"notifyDigest"`
-	HangulFiles        *bool   `json:"hangulFiles"`
-	ViewHistory        *bool   `json:"viewHistory"`
-	// DefaultApps are the installed apps the person uses by default (installed_apps.go).
-	DefaultApps *[]string `json:"defaultApps"`
-	// DocumentStyles are the person's own default styles for documents, as the
-	// document editor writes them (Format › Paragraph styles › Options): an
-	// object, or null to forget them.
-	DocumentStyles json.RawMessage `json:"documentStyles"`
-	// OfficeView is the office editors' View toggles the person keeps (office_view.go).
-	OfficeView *json.RawMessage `json:"officeView"`
-}
+// A person's drive settings are Leafen's resource beside Google's, for what
+// Google Drive's settings page keeps; contracts/drive-settings-wire.json
+// writes what settings.get answers and what settings.update takes.
 
 // documentStylesMost is the most a person's document styles take, written.
 const documentStylesMost = 16 << 10
@@ -47,6 +24,7 @@ var settingChoices = map[string]map[string]bool{
 	"open_pdfs":  {"new-tab": true, "preview": true},
 }
 
+// getSettings answers settings.get, and settings.update with what it left.
 func (api *API) getSettings(response http.ResponseWriter, request *http.Request, person member) {
 	resource, err := api.readSettings(request, person)
 	if err != nil {
@@ -60,7 +38,7 @@ func (api *API) getSettings(response http.ResponseWriter, request *http.Request,
 	writeFields(response, fields, resource)
 }
 
-func (api *API) readSettings(request *http.Request, person member) (map[string]any, error) {
+func (api *API) readSettings(request *http.Request, person member) (settingsWire, error) {
 	var startPage, appearance, density, openPdfs string
 	var workspaces, hoverCards, sounds, suggestions, foldersFirst, browser, mail, digest, views bool
 	var hangul sql.NullBool
@@ -77,41 +55,39 @@ func (api *API) readSettings(request *http.Request, person member) (map[string]a
 		startPage, appearance, density, openPdfs = "home", "system", "comfortable", "new-tab"
 		workspaces, hoverCards, suggestions, foldersFirst, browser, mail, digest, views = true, true, true, true, true, true, true, true
 	} else if err != nil {
-		return nil, err
+		return settingsWire{}, err
 	}
 	// Making Hangul files is offered to a person whose screens are in Korean,
 	// and stays offered once it was; to anyone else when they turn it on.
 	// Opening the Hangul files there are is everyone's, whatever this says.
-	var offered any = hangul.Bool
-	if !hangul.Valid {
-		offered = nil
-		if strings.HasPrefix(api.languageOf(ctx, person.UserID), "ko") {
-			if err := api.offerHangul(ctx, person.UserID); err != nil {
-				return nil, err
-			}
-			offered = true
+	var offered *bool
+	if hangul.Valid {
+		offered = &hangul.Bool
+	} else if strings.HasPrefix(api.languageOf(ctx, person.UserID), "ko") {
+		if err := api.offerHangul(ctx, person.UserID); err != nil {
+			return settingsWire{}, err
 		}
+		offered = new(true)
 	}
 	lets, err := api.organizationLets(ctx, person.UserID)
 	if err != nil {
-		return nil, err
+		return settingsWire{}, err
 	}
 	defaults, err := api.defaultAppsOf(ctx, api.store.DB(), person.UserID)
 	if err != nil {
-		return nil, err
+		return settingsWire{}, err
 	}
-	// Suggestions are the person's to turn off, and the organization's to turn on.
-	suggestions = suggestions && lets["sharingSuggestions"] == true
-	return map[string]any{"kind": "drive#settings", "organization": lets, "startPage": startPage, "appearance": appearance,
-		"density": density, "openPdfs": openPdfs, "showWorkspaces": workspaces, "hoverCards": hoverCards,
-		"sounds": sounds, "sharingSuggestions": suggestions, "foldersFirst": foldersFirst,
-		"notifyBrowser": browser, "notifyEmail": mail, "notifyDigest": digest, "hangulFiles": offered,
-		"viewHistory": views && lets["viewHistory"] == true, "defaultApps": defaults, "documentStyles": documentStylesOf(styles),
-		"officeView": officeViewRead(office)}, nil
+	return settingsWire{Kind: "drive#settings", Organization: lets, StartPage: startPage, Appearance: appearance,
+		Density: density, OpenPdfs: openPdfs, ShowWorkspaces: workspaces, HoverCards: hoverCards, Sounds: sounds,
+		// Suggestions are the person's to turn off, and the organization's to turn on.
+		SharingSuggestions: suggestions && lets.SharingSuggestions, FoldersFirst: foldersFirst,
+		NotifyBrowser: browser, NotifyEmail: mail, NotifyDigest: digest, HangulFiles: offered,
+		ViewHistory: views && lets.ViewHistory, DefaultApps: defaults, DocumentStyles: documentStylesOf(styles),
+		OfficeView: officeViewRead(office)}, nil
 }
 
-// documentStylesOf is the person's document styles as kept, or nil for none.
-func documentStylesOf(kept string) any {
+// documentStylesOf is the person's document styles as kept, or nil (null) for none.
+func documentStylesOf(kept string) json.RawMessage {
 	if kept == "" {
 		return nil
 	}
@@ -119,7 +95,7 @@ func documentStylesOf(kept string) any {
 }
 
 func (api *API) updateSettings(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted settings
+	var wanted settingsChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return

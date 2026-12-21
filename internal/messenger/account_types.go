@@ -2,6 +2,7 @@ package messenger
 
 import (
 	"context"
+	"slices"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
 )
@@ -13,7 +14,8 @@ import (
 // (guests.go) —, so the table says what is so. A row the administrators
 // change names the rule or setting it changes (written by admin.rules.set
 // and admin.settings.set, as on the Permissions tab) and the kinds whose
-// box it is; the workspace's primary owner keeps every right. Rows for
+// box it is, or is edited on its own (admin.accountTypes.set); the
+// workspace's primary owner keeps every right. Rows for
 // what Leafen has not — moving to Grid, Slackbot's skills, a channel's
 // email address — are left out.
 
@@ -39,8 +41,26 @@ var (
 	allKinds  = accountKinds
 )
 
-// accountRows are the table as the workspace's rules and settings have it.
-func accountRows(set rules, settled settings) []accountRow {
+// accountRows are the table as the workspace's rules and settings have it,
+// and its permissions as they were edited (account_permissions.go).
+func accountRows(set rules, settled settings, edited map[string][]string) []accountRow {
+	rows := firstAccountRows(set, settled)
+	for at, row := range rows {
+		if _, does := accountDoings[row.Key]; !does || row.Rule != "" || row.Setting != "" {
+			continue
+		}
+		// Its kinds are edited among those it begins with; the primary
+		// owner's stays.
+		rows[at].Kinds = slices.DeleteFunc(slices.Clone(row.Allowed), func(kind string) bool { return kind == "primary_owner" })
+		if kinds, ok := edited[row.Key]; ok {
+			rows[at].Allowed = slices.DeleteFunc(slices.Clone(row.Allowed), func(kind string) bool { return kind != "primary_owner" && !slices.Contains(kinds, kind) })
+		}
+	}
+	return rows
+}
+
+// firstAccountRows are the table as it begins, by the rules and settings.
+func firstAccountRows(set rules, settled settings) []accountRow {
 	// who is the kinds a rule of "all" (full members) or "admins" lets.
 	who := func(rule string) []string {
 		if rule == "admins" {
@@ -114,5 +134,9 @@ func (w *web) accountTypesList(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	return slackapi.Result{"kinds": accountKinds, "permissions": accountRows(set, settled)}, nil
+	edited, err := accountPermissionsOf(ctx, me.data, me.workspace.ID)
+	if err != nil {
+		return nil, err
+	}
+	return slackapi.Result{"kinds": accountKinds, "permissions": accountRows(set, settled, edited)}, nil
 }

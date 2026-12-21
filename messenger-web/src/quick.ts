@@ -18,6 +18,7 @@ export function setQuick(names: unknown) {
 
 export async function loadQuick() {
   const answer = await callMethod("team.prefs.get");
+  // quiet: the usual quick reactions stay until the workspace's are read.
   if (!answer.ok) return;
   const prefs = answer.prefs as { quick_reactions?: string[]; disallow_public_file_urls?: boolean };
   setQuick(prefs.quick_reactions);
@@ -61,11 +62,15 @@ export type NameRules = {
   profileHidden: string;
   // The channels the sign-up made, as JSON: "first" and "social".
   starters: string;
+  // Whether a group with people of other organizations may be made a private channel.
+  externalGroupsPrivate: boolean;
+  // Whether a workflow's builder may let connected organizations run it.
+  workflowsOutside: boolean;
 };
 let nameRules: NameRules = {
   realNames: false, realNamesInMentions: false, emails: "everyone", pronouns: false, guidelines: "", statsAdminsOnly: false, workflowExport: true, answers: true,
   canvasVersions: true, canvasPrinting: true, canvasOwnerShares: false, listsMade: true, listOwnerShares: false, startChannel: "", altReminder: "user",
-  theme: null, guestPrivate: true, profileHidden: "", starters: "",
+  theme: null, guestPrivate: true, profileHidden: "", starters: "", externalGroupsPrivate: true, workflowsOutside: true,
 };
 const watchingNames = new Set<() => void>();
 const NAME_PREFS: Record<string, keyof NameRules> = {
@@ -88,6 +93,8 @@ const NAME_PREFS: Record<string, keyof NameRules> = {
   guests_create_private_channels: "guestPrivate",
   profile_hidden: "profileHidden",
   starter_channels: "starters",
+  external_group_to_private: "externalGroupsPrivate",
+  workflows_outside: "workflowsOutside",
 };
 
 /** Takes what team.prefs.get or a team_pref_change says of them; true when
@@ -108,10 +115,13 @@ export const nameRulesNow = () => nameRules;
 export const useNameRules = () =>
   useSyncExternalStore((look: () => void) => (watchingNames.add(look), () => void watchingNames.delete(look)), () => nameRules);
 
-type Named = { id: string; name?: string; real_name?: string };
+type Named = { id: string; name?: string; real_name?: string; is_bot?: boolean };
 
-/** A person's name as the workspace shows an author's, or a mention's. */
+/** A person's name as the workspace shows an author's, or a mention's; an
+ * app's bot by its display name (its real name), as Slack shows one — its
+ * name is the username its answers give. */
 export function shownName(user: Named, mention = false): string {
+  if (user.is_bot) return user.real_name || user.name || user.id;
   // The reader's own choice (환경설정 › 메시지 및 미디어 › 이름) over the workspace's.
   const own = prefNow(mention ? "names_mention" : "names_author");
   const real = own === "real" ? true : own === "display" ? false : mention ? nameRules.realNamesInMentions : nameRules.realNames;

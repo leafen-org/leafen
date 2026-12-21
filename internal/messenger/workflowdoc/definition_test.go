@@ -102,7 +102,7 @@ func TestValues(t *testing.T) {
 			t.Errorf("%+v: %v", one.condition, got)
 		}
 	}
-	raw, err := vars.FillBlocks(json.RawMessage(`[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Hi {{trigger.user}}!"}]}]}]`))
+	raw, err := vars.FillBlocks(json.RawMessage(`[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Hi {{trigger.user}}!"}]}]}]`), Shape{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestValues(t *testing.T) {
 // and leaves what the workflow's maker wrote as it is.
 func TestTextNames(t *testing.T) {
 	vars := Vars{"app.greeting": {Type: Text, Is: "Hi <@U1>, see <#C2|plans> &amp; <https://a.test/x|this>"}}
-	raw, err := vars.FillBlocks(json.RawMessage(`[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"<@U9> {{app.greeting}}"}]}]}]`))
+	raw, err := vars.FillBlocks(json.RawMessage(`[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"<@U9> {{app.greeting}}"}]}]}]`), Shape{})
 	if err != nil {
 		t.Fatal(err)
 	}

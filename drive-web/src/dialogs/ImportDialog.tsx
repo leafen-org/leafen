@@ -6,6 +6,7 @@
 // goes on there, bringing only what changed, or into a new one — another
 // account's files go in a folder of their own. The dialog only starts it:
 // the panel at the page's foot (shell/Imports.tsx) follows it.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { saidOf } from "../refusals";
@@ -80,13 +81,13 @@ export function ImportDialog({ source, folder }: { source: ImportSource; folder:
           )}
         </li>
         <li>
-          {t("import.where", { folder: folderName })}
+          {t("import.where", { folder: fileNameInLine(folderName) })}
           {earlier.length > 0 && (
             <div className="import-into" role="radiogroup" aria-label={t("import.where", { folder: folderName })}>
               {earlier.map((one) => (
                 <label key={one.id}>
                   <input type="radio" name="import-into" checked={into === one.id} onChange={() => setInto(one.id)} />
-                  <span>{t("import.intoEarlier", { name: one.name })}</span>
+                  <span>{t("import.intoEarlier", { name: fileNameInLine(one.name) })}</span>
                 </label>
               ))}
               <label>

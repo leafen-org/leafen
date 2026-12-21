@@ -57,9 +57,9 @@ type RelayResponse struct {
 	BodyBase64 bool              `json:"bodyBase64"`
 }
 
-// KVRequest is one command on the app's temporary store (GET, SET, INCR,
-// DEL, EXPIRE, TTL, HGET, HGETALL, HSET, HDEL, LPUSH, RPUSH, LPOP, RPOP,
-// LRANGE, ZADD, ZSCORE, ZREM, ZRANGE).
+// KVRequest is one command on the app's temporary store.
+// Its commands are GET, SET, INCR, DEL, EXISTS, EXPIRE, TTL, HGET, HGETALL, HSET, HDEL, LPUSH,
+// RPUSH, LPOP, RPOP, LRANGE, LLEN, ZADD, ZSCORE, ZREM, ZRANGE.
 type KVRequest struct {
 	Command string  `json:"command"`
 	Key     string  `json:"key"`

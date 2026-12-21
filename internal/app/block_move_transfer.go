@@ -78,8 +78,10 @@ func transferBlockMoveItems(
 			return err
 		}
 	}
+	documents := map[string]*blockMoveDocument{
+		job.SourcePageID: sourceDocument, job.DestinationPageID: destinationDocument,
+	}
 	for pageID, parents := range affected {
-		batch := structures.batches[pageID]
 		for parentID := range parents {
 			// Blocks moving back from inside a block that already went back
 			// keep their places until they go: no one reads them there, and
@@ -91,9 +93,7 @@ func transferBlockMoveItems(
 					continue
 				}
 			}
-			if err := publishStructuralOrderProjection(
-				app, batch.doc, job.OwnerID, pageID, parentID, job.ActorID,
-			); err != nil {
+			if err := documents[pageID].publishOrder(app, job.OwnerID, pageID, parentID); err != nil {
 				return err
 			}
 		}
@@ -103,8 +103,9 @@ func transferBlockMoveItems(
 	}
 	// Both pages' changes say their blocks alone unless the window moved a
 	// block reaching past them (block_move_graph_change.go).
-	blocksOnly := !sourceDocument.reachesPastPage && !destinationDocument.reachesPastPage
-	if err := saveBlockMoveStructuralBatches(app, job, structures, rollback, len(items), blocksOnly); err != nil {
+	reaches := sourceDocument.blocks.reachesPastPage || destinationDocument.blocks.reachesPastPage
+	sourceDocument.blocks.reachesPastPage, destinationDocument.blocks.reachesPastPage = reaches, reaches
+	if err := saveBlockMoveStructuralBatches(app, job, structures, rollback, len(items), documents); err != nil {
 		return err
 	}
 	if err := replaceYgoSnapshot(
@@ -412,7 +413,7 @@ func saveBlockMoveStructuralBatches(
 	structures *blockMoveStructures,
 	rollback bool,
 	count int,
-	blocksOnly bool,
+	documents map[string]*blockMoveDocument,
 ) error {
 	pageIDs := []string{job.SourcePageID, job.DestinationPageID}
 	sort.Strings(pageIDs)
@@ -428,7 +429,7 @@ func saveBlockMoveStructuralBatches(
 		if err := structures.keep(app, pageID, update); err != nil {
 			return err
 		}
-		if err := recordBlockMoveStructuralChange(app, job, pageID, update, rollback, count, blocksOnly); err != nil {
+		if err := recordBlockMoveStructuralChange(app, job, pageID, update, rollback, count, &documents[pageID].blocks); err != nil {
 			return err
 		}
 		if err := markSearchDirtyByPageID(app, pageID); err != nil {

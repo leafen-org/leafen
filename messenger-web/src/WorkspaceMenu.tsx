@@ -13,6 +13,7 @@ import { serverAdminFromHere, useServerAdministrator } from "@leafen/shared-web/
 import { showsStartScreenLine, START_SCREEN_PATH } from "@leafen/shared-web/startScreen";
 
 import type { AdminPart } from "./admin/AdminPage";
+import { AdminPlaceDialog } from "./AdminPlaceDialog";
 import * as I from "./icons";
 import { broadcast, useLive } from "./liveBus";
 import { focusFirstItem } from "./menuKeys";
@@ -25,7 +26,7 @@ import type { Word, Words } from "./words";
 import { Submenu, SubmenuRow } from "./Submenu";
 import { useSignOut } from "./useSignOut";
 
-const go = (part: AdminPart) => () => broadcast({ type: "open_admin", part });
+const go = (part: AdminPart, place?: string) => () => broadcast({ type: "open_admin", part, ...(place && { place }) });
 const tools = (open: string) => () => broadcast({ type: "open_tools", open });
 // The Leafen app on this computer, opening the place shown here; it asks
 // for the browser's sign-in where it isn't signed in (web/src/lib/openInApp.ts).
@@ -53,6 +54,8 @@ export function WorkspaceMenu({ t, workspace, admin, guest, analytics, org, plac
   const [deep, setDeep] = useState(false);
   const [which, setWhich] = useState(false);
   const [mobile, setMobile] = useState(false);
+  // A Grid's workspace page asked for: the workspace it is of, picked first.
+  const [asking, setAsking] = useState<{ part: AdminPart; title: Word } | null>(null);
   // The switcher opened by its key, its first row to take the focus.
   const [switching, setSwitching] = useState(false);
   const leaving = useSignOut(t);
@@ -147,8 +150,8 @@ export function WorkspaceMenu({ t, workspace, admin, guest, analytics, org, plac
                       <div className="m-menu-group">{t("adminSettings")}</div>
                       {/* A Grid's organization first, as Slack's "조직 – <name>": its workspaces, made there. */}
                       {several && <button type="button" role="menuitem" onClick={() => (close(), go("workspaces")())}><span>{t("orgSettingsRow", { org: owner })}</span></button>}
-                      {item("workspaceSettings", go("rules"))}
-                      {item("editWorkspaceDetails", go("about"))}
+                      {item("workspaceSettings", several ? () => setAsking({ part: "rules", title: "workspaceSettings" }) : go("rules"))}
+                      {item("editWorkspaceDetails", several ? () => setAsking({ part: "about", title: "editWorkspaceDetails" }) : go("about"))}
                     </div>
                   )}
                   {admin && <div className="m-menu-line" role="separator" />}
@@ -182,6 +185,10 @@ export function WorkspaceMenu({ t, workspace, admin, guest, analytics, org, plac
         </>
       )}
       {mobile && <MobileApp t={t} workspace={owner} onClose={() => setMobile(false)} />}
+      {asking && (
+        <AdminPlaceDialog t={t} title={t(asking.title)} places={allPlaces ?? places ?? []} onClose={() => setAsking(null)}
+          onOpen={(place) => (setAsking(null), go(asking.part, place)())} />
+      )}
       {leaving.asking}
     </span>
   );

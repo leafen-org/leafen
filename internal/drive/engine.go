@@ -176,7 +176,7 @@ func addressed(key []byte, part, hash string) string {
 // (office-web/src/hangulFrame.ts).
 func (service *Service) serveEngine(response http.ResponseWriter, request *http.Request) {
 	rest := strings.TrimPrefix(request.URL.Path, engineRoot)
-	if rest == "info" {
+	if request.URL.Path == engineInfoPath {
 		name := request.URL.Query().Get("for")
 		if name == "" {
 			name = "office"
@@ -193,20 +193,20 @@ func (service *Service) serveEngine(response http.ResponseWriter, request *http.
 		}
 		response.Header().Set("Content-Type", "application/json; charset=utf-8")
 		response.Header().Set("Cache-Control", "no-store")
-		answer := map[string]any{"available": found}
+		answer := engineInfoWire{Available: found}
 		if found {
 			key, err := service.engineKey(request.Context())
 			if err != nil {
 				http.Error(response, "the editors can't be read now", http.StatusServiceUnavailable)
 				return
 			}
-			answer["base"] = engineRoot + pkg.Hash + "/" + engineAddress(key, reader, pkg.Hash) + "/"
-			answer["version"] = pkg.Version
+			answer.Base = engineRoot + pkg.Hash + "/" + engineAddress(key, reader, pkg.Hash) + "/"
+			answer.Version = &pkg.Version
 		}
 		_ = json.NewEncoder(response).Encode(answer)
 		return
 	}
-	if rest == "files" {
+	if request.URL.Path == engineFileListPath {
 		service.serveEngineFiles(response, request)
 		return
 	}
@@ -244,7 +244,18 @@ func (service *Service) serveEngine(response http.ResponseWriter, request *http.
 		http.NotFound(response, request)
 		return
 	}
-	if _, err := fs.Stat(pkg.Files, name); errors.Is(err, fs.ErrNotExist) {
+	// Only a file answers, by its own name: the file server would answer a
+	// folder with the index.html in it, or a list of what it holds.
+	info, err := fs.Stat(pkg.Files, name)
+	if err == nil && info.IsDir() {
+		http.NotFound(response, request)
+		return
+	}
+	// So whatever way a page of the package's goes below, it goes by this name, with its policy.
+	if strings.HasSuffix(name, ".html") {
+		enginePagePolicy(response.Header())
+	}
+	if errors.Is(err, fs.ErrNotExist) {
 		// One the package keeps compressed (engine_zstd.go), or one it draws with and doesn't carry, read from its
 		// maker by the server (engine_fetched.go).
 		if !service.serveEngineKept(response, request, pkg, name) {
@@ -254,9 +265,6 @@ func (service *Service) serveEngine(response http.ResponseWriter, request *http.
 	}
 	response.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	webscreens.AnswerEveryOrigin(response.Header())
-	if strings.HasSuffix(name, ".html") {
-		enginePagePolicy(response.Header())
-	}
 	if service.serveEngineGzipped(response, request, pkg, name) {
 		return
 	}

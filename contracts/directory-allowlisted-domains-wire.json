@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "directory-allowlisted-domains",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["AllowlistedDomains"], "methods": ["allowlistedDomains.get", "allowlistedDomains.put"] }
+  ],
+  "methods": [
+    { "goName": "allowlistedDomainsGet", "tsName": "get", "name": "allowlistedDomains.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/allowlistedDomains" }, "answer": "AllowlistedDomains" },
+    { "goName": "allowlistedDomainsPut", "tsName": "put", "name": "allowlistedDomains.put", "http": { "method": "PUT", "path": "/drive/admin/leafen/v1/allowlistedDomains" }, "request": "AllowlistedDomains", "answer": "AllowlistedDomains" }
+  ],
+  "records": [
+    {
+      "goName": "allowlistedDomainsWire",
+      "tsName": "AllowlistedDomains",
+      "about": "Leafen's beside Google's, whose API sets them in the admin console alone: the\nmail domains the organization allowlists, which a setting that lets files be\nshared outside only to them names. They are written whole, and answered as\nkept, in lower case and by name.",
+      "fields": [
+        { "goName": "Domains", "jsonName": "domains", "goType": "[]string", "tsType": "string[]" }
+      ]
+    }
+  ]
+}

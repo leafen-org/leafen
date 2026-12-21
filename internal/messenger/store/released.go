@@ -19,7 +19,7 @@ var stepReleasedKeys = releasedKeysSQL(releasedPlaces)
 // keep the keys of bytes of its area in: Holds asks each, so the clean-up
 // never lets go of bytes one of them points to. A place added later takes a
 // step of its own making its triggers (releasedKeysSQL's) and joins these.
-var heldPlaces = releasedPlaces
+var heldPlaces = append(append([][2]string{}, releasedPlaces...), outsidePhotoPlace...)
 
 // releasedPlaces are the places step 86 made the triggers of, as it made
 // them: never changed, as a step once made isn't.
@@ -39,11 +39,17 @@ var releasedPlaces = [][2]string{
 }
 
 func releasedKeysSQL(held [][2]string) string {
-	statements := []string{`
+	return `
 CREATE TABLE released_keys (
 	seq INTEGER PRIMARY KEY AUTOINCREMENT,
 	key TEXT NOT NULL
-) STRICT;`}
+) STRICT;` + releaseTriggersSQL(held) + "\n"
+}
+
+// releaseTriggersSQL are the triggers that write down the keys some places
+// let go of.
+func releaseTriggersSQL(held [][2]string) string {
+	statements := []string{""}
 	for _, place := range held {
 		table, column := place[0], place[1]
 		name := table + "_" + column
@@ -55,7 +61,7 @@ CREATE TRIGGER released_`+name+`_changed AFTER UPDATE OF `+column+` ON `+table+`
 	WHEN OLD.`+column+` IS NOT NULL AND OLD.`+column+` <> '' AND OLD.`+column+` IS NOT NEW.`+column+`
 	BEGIN INSERT INTO released_keys (key) VALUES (OLD.`+column+`); END;`)
 	}
-	return strings.Join(statements, "\n") + "\n"
+	return strings.Join(statements, "\n")
 }
 
 // Released is a key the messenger's records let go of, as its file wrote
@@ -90,6 +96,6 @@ func (store *Store) ForgetReleased(ctx context.Context, seqs []int64) error {
 	if err != nil {
 		return err
 	}
-	_, err = store.db.ExecContext(ctx, `DELETE FROM released_keys WHERE seq IN (SELECT value FROM json_each(?))`, string(encoded))
+	_, err = store.exec(ctx, `DELETE FROM released_keys WHERE seq IN (SELECT value FROM json_each(?))`, string(encoded))
 	return err
 }

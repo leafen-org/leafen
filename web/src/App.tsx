@@ -33,8 +33,10 @@ import { isSignOutAddress, openSignOut, signInAddress } from "@/components/auth/
 import { goOnSignedInToService, servicePlaceAhead, signInStanding } from "@/components/auth/signInGoesOn";
 import { useFirstSteps } from "@/components/auth/useFirstSteps";
 import { endedSignIn, markEndedByServer, signedOutByHand, signedOutByServer, type SessionEndedBy } from "@/lib/signOutMarks";
+import { followTabSignInsRefused, tabsWaitFor } from "@/lib/windowTab";
+import { activeProfileId } from "@/lib/profileRegistry";
 import { resetDocumentChrome } from "@/lib/documentChrome";
-import { addingAccount, endAddingAccount, subscribeServerAccounts } from "@/lib/serverAccounts";
+import { addingAccount, checkOtherAccount, endAddingAccount, subscribeServerAccounts } from "@/lib/serverAccounts";
 import { onSignedOutResponse } from "@/lib/signedOutResponse";
 import { takeOtherAccountSessionNotice } from "@/lib/productSignOut";
 import { forgetOwnServerSignOut } from "@/lib/ownServerSignOut";
@@ -242,6 +244,15 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
     setSession(next);
   }), []);
 
+  // The server refused the sign-in the app keeps for an account of this server as a tab of it signed in again: a
+  // request of this page's learns whether its own is over, which then goes as below — another account's, with that
+  // account's own sign-in, as its list is read (serverAccounts.ts).
+  useEffect(() => (session ? followTabSignInsRefused((profile, userId) => {
+    if (profile !== activeProfileId()) return;
+    if (userId === session.user.id) void api.listAuthSessions(session).catch(() => undefined);
+    else void checkOtherAccount(userId);
+  }) : undefined), [session]);
+
   // The server no longer takes this browser's sign-in: the sign-in screen
   // says so, and signing in as the same person opens this place again. The
   // changes this device holds for the account stay to be sent then, and the
@@ -254,8 +265,9 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
     return onSignedOutResponse((token) => { void (async () => {
       if (token !== session.token) return;
       const byHand = signedOutByHand(session);
-      // One that ended with the server's data says so (lib/dataEpoch.ts).
+      // One that ended with the server's data says so (lib/dataEpoch.ts). The account's tabs wait for it too.
       if (!byHand) rememberReauthReturnPath(session.user.id);
+      if (!byHand) await tabsWaitFor(session.user.id);
       const ended = byHand ? false : await markEndedByServer(session);
       await clearSessionIfCurrent(session, true);
       if (heldSession.current?.token !== session.token) return;

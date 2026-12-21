@@ -13,10 +13,14 @@ import (
 type ChannelRules struct {
 	Post   *Who `json:"who_can_post,omitempty"`
 	Thread *Who `json:"can_thread,omitempty"`
-	// Huddle, Here and Channel turn huddles, @here and @channel off there.
+	// Huddle, Here and Channel turn huddles, @here and @channel off there;
+	// Tabs off leaves its tabs to those who manage it, and Guests off lets no
+	// guest in.
 	Huddle  *Switch `json:"can_huddle,omitempty"`
 	Here    *Switch `json:"enable_at_here,omitempty"`
 	Channel *Switch `json:"enable_at_channel,omitempty"`
+	Tabs    *Switch `json:"can_change_tabs,omitempty"`
+	Guests  *Switch `json:"guest_access,omitempty"`
 }
 
 // Who are the people a rule lets: kinds of them ("admin", "ra" for every
@@ -71,25 +75,39 @@ func (store *Store) AnyChannel(ctx context.Context, viewer int64, org, id string
 // all (-1), and those quiet since a time with at most some people.
 type ChannelSearch struct {
 	Words, Kind string
-	Archived    int
-	QuietSince  int64
-	MostMembers int
-	// Sort is "name", "members", "created" or "latest", the most first when
-	// Down.
+	// OrgWide keeps to the channels the whole organization shares; Shared,
+	// to those shared with another server's organization (Slack Connect's).
+	OrgWide, Shared bool
+	Archived        int
+	QuietSince      int64
+	MostMembers     int
+	// Sort is "name", "members", "created", "latest", "outside" (those from
+	// other servers) or "managers", the most first when Down.
 	Sort string
 	Down bool
+	// Workspaces keeps to the channels of some workspaces (those shared with
+	// the whole organization, or placed nowhere, are in each); none, all.
+	Workspaces []string
 }
 
 // channelOrders are what channels are put in order by.
-var channelOrders = map[string]string{"name": "c.name", "created": "c.created_at", "latest": "ifnull(c.latest_ts, 0)", "members": "(SELECT count(*) FROM conversation_members WHERE conversation = c.pk)"}
+var channelOrders = map[string]string{"name": "c.name", "created": "c.created_at", "latest": "ifnull(c.latest_ts, 0)", "members": "(SELECT count(*) FROM conversation_members WHERE conversation = c.pk)",
+	"outside": outsideCount, "managers": managersCount}
 
 // SearchChannels are an organization's channels, some after some, and how
 // many there are in all.
 func (store *Store) SearchChannels(ctx context.Context, viewer int64, org string, what ChannelSearch, after, limit int) ([]Channel, int, error) {
 	where := `c.org = ?2 AND c.kind IN ('public', 'private') AND c.erased_at IS NULL AND (?3 = '' OR instr(c.name, ?3) > 0) AND (?4 = '' OR c.kind = ?4)
 		AND (?5 = 0 OR (c.archived_at IS NOT NULL) = (?5 = 1)) AND (?6 = 0 OR ifnull(c.latest_ts, c.created_at * 1000000) < ?6)
-		AND (?7 = 0 OR (SELECT count(*) FROM conversation_members WHERE conversation = c.pk) <= ?7)`
-	args := []any{viewer, org, strings.ToLower(what.Words), what.Kind, what.Archived, what.QuietSince, what.MostMembers}
+		AND (?7 = 0 OR (SELECT count(*) FROM conversation_members WHERE conversation = c.pk) <= ?7) AND (?9 = 0 OR c.org_wide = 1)
+		AND (?10 = 0 OR c.host_server IS NOT NULL OR EXISTS (SELECT 1 FROM connect_invites WHERE conversation = c.pk AND status = 'approved' AND direction = 'outgoing'))
+		AND (?8 = '[]' OR c.org_wide = 1 OR NOT EXISTS (SELECT 1 FROM conversation_workspaces AS cw WHERE cw.conversation = c.pk)
+			OR EXISTS (SELECT 1 FROM conversation_workspaces AS cw WHERE cw.conversation = c.pk AND cw.workspace IN (SELECT value FROM json_each(?8))))`
+	places, err := json.Marshal(append([]string{}, what.Workspaces...))
+	if err != nil {
+		return nil, 0, err
+	}
+	args := []any{viewer, org, strings.ToLower(what.Words), what.Kind, what.Archived, what.QuietSince, what.MostMembers, string(places), what.OrgWide, what.Shared}
 	count := 0
 	if err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM conversations AS c WHERE ?1 = ?1 AND `+where, args...).Scan(&count); err != nil {
 		return nil, 0, err
@@ -103,7 +121,7 @@ func (store *Store) SearchChannels(ctx context.Context, viewer int64, org string
 	}
 	rows, err := store.db.QueryContext(ctx, `SELECT `+channelColumns+` FROM conversations AS c
 		LEFT JOIN conversation_members AS mine ON mine.conversation = c.pk AND mine.user = ?1
-		WHERE `+where+` ORDER BY `+order+`, c.pk LIMIT ?8 OFFSET ?9`, append(args, limit, after)...)
+		WHERE `+where+` ORDER BY `+order+`, c.pk LIMIT ?11 OFFSET ?12`, append(args, limit, after)...)
 	if err != nil {
 		return nil, 0, err
 	}

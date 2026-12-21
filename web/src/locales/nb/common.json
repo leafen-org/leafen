@@ -134,7 +134,7 @@
       "trashedManager": "Dette programtillegget ligger i papirkurven (slettet for godt den {{date}}). Du kan gjenopprette det i Serveradmin → Apper → Installert.",
       "revoked": "En appkatalog trakk tilbake denne versjonen, så programtillegget stoppet. Be en administrator om å oppdatere det til en annen versjon.",
       "platformRevoked": "En appkatalog trakk tilbake denne versjonen, så appen stoppet. Be en administrator om å oppdatere den til en annen versjon.",
-      "revokedManager": "En appkatalog trakk tilbake denne versjonen, så programtillegget stoppet. Oppdater det til en annen versjon i Serveradmin → Apper → Installert for å bruke det igjen.",
+      "revokedManager": "En appkatalog har trukket tilbake denne versjonen, så plugin-en stoppet. Oppdater den til en annen versjon i Serveradministrasjon → Apper → Installert, og slå den på for å bruke den igjen.",
       "notGranted": "Du er ikke blant personene som kan bruke dette programtillegget. Spør en administrator.",
       "platformNotGranted": "Du er ikke blant personene som kan bruke denne appen. Spør en administrator.",
       "notGrantedManager": "Du er ikke blant personene som kan bruke dette programtillegget ennå. En organisasjonseier eller IT-administrator slår det på i Innstillinger → Organisasjon → Sideprogramtillegg; for arbeidsområder utenfor en organisasjon ligger det i Serveradmin → Apper → Installert.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Denne appen er slått av på denne organisasjonens sider. Organisasjonens eier eller en IT-administrator kan slå den på igjen i Innstillinger → Organisasjon → Sideplugins.",
       "openOrganizationApps": "Åpne organisasjonens sideplugins",
       "platformStoppedManager": "Denne appen er stoppet. Du kan slå den på igjen i Serveradministrasjon → Apper → Installert.",
-      "platformRevokedManager": "En appkatalog trakk tilbake denne versjonen, så appen stoppet. Installer en annen versjon i Serveradministrasjon → Apper for å bruke den igjen.",
+      "platformRevokedManager": "En appkatalog har trukket tilbake denne versjonen, så appen stoppet. Installer en annen versjon i Serveradministrasjon → Apper, og slå den på for å bruke den igjen.",
       "platformNotGrantedManager": "Du er ikke blant dem som kan bruke denne appen ennå. Hvem som kan bruke den, bestemmes i Serveradministrasjon → Apper → Installert."
     },
     "unreachableTitle": "Kunne ikke åpne programtillegget",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Tilbake til {{name}}",
     "loading": "Åpner appen …",
     "serviceLoading": "Åpner redigeringsprogrammet …",
     "consent": "Du må først godta hva denne appen kan gjøre, på appens egen skjerm.",

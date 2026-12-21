@@ -48,6 +48,12 @@
 // an administrator getting back in once every sign-in is gone
 // (TestFirstSetup, TestAdministratorGetsBackIn).
 //
+// TestFrameHeadersPassAProxy opens every frame Leafen serves a sandboxed
+// screen in — the built-in page plugins', an installed page plugin's, the
+// file preview's, an HTML file's and an app platform app's — at two of the
+// server's addresses, and holds each answer's headers under 3 KB, so a
+// reverse proxy with nginx's default 4 KB buffer passes them.
+//
 //	go test ./internal/smoke
 //
 // builds the program from this checkout first (the web build in web/dist

@@ -63,7 +63,8 @@ func listMCPSidebarSection(
 			return nil, notionMCPPageListOutput{}, err
 		}
 		for _, page := range sortSidebarSection(pages, sidebarLayoutSectionSort(layout, section)) {
-			if !mcpAuthorityReachesPageID(app, authority, page.ID) {
+			// A draft is listed once kept (page_drafts.go).
+			if !mcpAuthorityReachesPageID(app, authority, page.ID) || pageIsDraft(app, page.ID) {
 				continue
 			}
 			// Its title reads as its backlinks name it (mcpTitleAsShown).

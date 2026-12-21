@@ -27,6 +27,7 @@
     "appOpen": "Mở trong ứng dụng",
     "appList": "Hiển thị trong danh sách của ứng dụng",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Trợ lý",
     "mcpClient": "Trợ lý · {{client}}",
     "share": "Liên kết chia sẻ",

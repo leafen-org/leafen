@@ -11,6 +11,7 @@
   "unreachableSave": "Tidak dapat menyimpan perubahan: server tidak dapat dihubungi.",
   "backend": {
     "groupNameTaken": "Grup lain sudah memakai nama ini.",
+    "groupCompanyKept": "Ini adalah grup perusahaan yang dikelola oleh direktori perusahaan atau administrator server. Grup ini tidak dapat diubah di ruang kerja.",
     "workspaceAdminRequired": "Akses admin ruang kerja diperlukan.",
     "workspaceOwnerRequired": "Akses pemilik ruang kerja diperlukan.",
     "onlyOwnersAssignAdmin": "Hanya pemilik ruang kerja yang dapat menetapkan peran admin.",

@@ -8,7 +8,7 @@ import { Book, type Edge, type Sheet } from "./workbook";
 
 const asLine = (edge: Edge) => `${edge.width}px ${edge.style} ${edge.colour}`;
 
-function dress(book: Book, sheet: Sheet, cell: HTMLTableCellElement) {
+function dress(book: Book, sheet: Sheet, cell: HTMLTableCellElement, pixels: boolean) {
   const [row, column] = [Number(cell.dataset.r), Number(cell.dataset.c)];
   const look = book.look(sheet, row, column);
   const under = book.table(sheet, row, column);
@@ -40,6 +40,8 @@ function dress(book: Book, sheet: Sheet, cell: HTMLTableCellElement) {
     drawn.append(...runs.map(({ text, css }) => {
       const part = Object.assign(document.createElement("span"), { textContent: text });
       Object.assign(part.style, css);
+      // A drive's preview sets a point of the file's letters as a pixel, as the light view does its cells' (light-sheet-rows.js).
+      if (pixels && part.style.fontSize.endsWith("pt")) part.style.fontSize = `${part.style.fontSize.slice(0, -2)}px`;
       return part;
     }));
     words.replaceChildren(drawn);
@@ -59,12 +61,12 @@ export async function dressSheets(bytes: Uint8Array, root: HTMLElement, tabs: HT
   const dressAll = async (cells: HTMLTableCellElement[]) => {
     const name = tabs.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? "";
     const sheet = await book.sheet(name).catch(() => null);
-    if (sheet) for (const cell of cells) if (cell.isConnected) dress(book, sheet, cell);
+    if (sheet) for (const cell of cells) if (cell.isConnected) dress(book, sheet, cell, root.dataset.extent === "used");
   };
   new MutationObserver((changes) => {
     const cells = changes.flatMap(({ addedNodes }) => Array.from(addedNodes)).filter((node): node is HTMLElement => node instanceof HTMLElement)
-      .flatMap((node) => (node.matches("td") ? [node as HTMLTableCellElement] : Array.from(node.querySelectorAll<HTMLTableCellElement>("td"))));
+      .flatMap((node) => (node.matches("td[data-r]") ? [node as HTMLTableCellElement] : Array.from(node.querySelectorAll<HTMLTableCellElement>("td[data-r]"))));
     if (cells.length) void dressAll(cells);
   }).observe(grid, { childList: true, subtree: true });
-  await dressAll(Array.from(grid.querySelectorAll<HTMLTableCellElement>("td")));
+  await dressAll(Array.from(grid.querySelectorAll<HTMLTableCellElement>("td[data-r]")));
 }

@@ -139,12 +139,44 @@ const settingsValueKeys: Record<string, string> = {
   commercial_license_revoked: "auditDetailRevoked",
 };
 
+// What a line of an SSO connection says was done (organization/enterprise_scim_*.go, company_groups.go, internal/app/company_group_changes.go).
+const ssoChanges: Record<string, string> = {
+  "scim.user.created": "auditDirectoryPersonSent",
+  "scim.user.updated": "auditDirectoryPersonChanged",
+  "account_email.scim": "auditDirectoryPersonChanged",
+  "scim.user.updated.deactivated": "auditDirectoryPersonOff",
+  "scim.user.updated.active": "auditDirectoryPersonOn",
+  "scim.group.updated": "auditCompanyGroupByDirectory",
+  "scim.group.deleted": "auditCompanyGroupByDirectory",
+  "claim.groups": "auditCompanyGroupByLogin",
+  "claim.groups.expired": "auditCompanyGroupExpired",
+  "company_group.made": "auditCompanyGroupMade",
+  "company_group.renamed": "auditCompanyGroupChanged",
+  "company_group.members": "auditCompanyGroupChanged",
+  "company_group.deleted": "auditCompanyGroupDeleted",
+  "scim.configuration.updated": "auditScimSettings",
+  "scim.token.created": "auditScimSettings",
+  "scim.token.revoked": "auditScimSettings",
+  "claim.configuration.updated": "auditGroupsClaimSettings",
+};
+
+/** Whom or which group such a line is of, and how many came on the group and went: "company_group:<id> <name> (+3 -1)". */
+function ssoChangeDetails(event: AdministratorAuditEvent, target: string, t: TFunction): AdministratorAuditDetail[] {
+  const group = /^company_group:\S+ (.*?)(?: \(\+\d+ -\d+\))?$/u.exec(event.toValue)?.[1];
+  const counts = / \(\+(\d+) -(\d+)\)$/u.exec(event.toValue);
+  const named = target || group || (ssoChanges[event.action.slice("sso.".length)] ? "" : event.action.slice("sso.".length));
+  return [
+    ...(named ? [["auditDetailTarget", named] as AdministratorAuditDetail] : []),
+    ...(counts ? [["auditDetailChange", t("auditCompanyGroupCounts", { came: counts[1], went: counts[2] })] as AdministratorAuditDetail] : []),
+  ];
+}
+
 /** The catalog key that names what an audit event records. */
 export function administratorAuditLabelKey(event: AdministratorAuditEvent): string {
   if (event.kind === "sign_in") return "auditLoginAttempt";
   if (event.kind === "settings" && event.action === "administrator_change") return administratorChangeKey(event.toValue) ?? "auditAdministratorChange";
-  // What was done in an SSO connection or to its people, by its directory or its administrators (sso_connections.go).
-  if (event.kind === "settings" && event.action.startsWith("sso.")) return "auditChangeSSO";
+  // What was done in an SSO connection or to its people, by its directory, its logins or its administrators (sso_connections.go).
+  if (event.kind === "settings" && event.action.startsWith("sso.")) return ssoChanges[event.action.slice("sso.".length)] ?? "auditChangeSSO";
   if (event.kind === "settings") return settingsFields[event.action] ?? "auditSettingsUpdate";
   if (event.action === "state") {
     return event.toValue === "disabled" ? "auditInstanceUserDisable" : "auditInstanceUserRestore";
@@ -177,7 +209,9 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     if (event.ip) details.push(["auditDetailPrincipal", shownAddress(t, event.ip, event.addressHidden)]);
     return details;
   }
-  if (actor) details.push(["auditDetailActor", actor]);
+  // A connection's directory did it, not a person.
+  if (event.actorId === "scim") details.push(["auditDetailActor", t("ssoDirectory.byScim")]);
+  else if (actor) details.push(["auditDetailActor", actor]);
   if (event.kind === "settings" && event.action === "administrator_change") return details;
   if (event.kind === "settings" && event.action.startsWith("workspace_") && settingsFields[event.action]) {
     if (event.fromValue) details.push(["auditDetailWorkspace", event.fromValue]);
@@ -185,7 +219,7 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     return details;
   }
   if (event.kind === "settings" && event.action.startsWith("sso.")) {
-    details.push(["auditDetailTarget", event.action.slice("sso.".length)]);
+    details.push(...ssoChangeDetails(event, target, t));
     return details;
   }
   if (event.kind === "settings" && event.action === "administrator_agent_connection") {

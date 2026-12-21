@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import {
   useCallback,
   useContext,
@@ -283,7 +284,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
   function startRename(file: FileAttachment) {
     setFileMenuId(null);
     setRenamingFileId(file.id);
-    setRenameDraft(file.name);
+    setRenameDraft(shownFileName(file.name));
   }
 
   // A tile's rename keeps the file's extension on what is written (tileFileName); the list's field opens with it left out.
@@ -312,7 +313,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
         <strong>{uploadProgress.waiting ? null : <UploadProgressValue progress={uploadBarProgress(uploadProgress)} />}</strong>
       </div>
       <div className={styles.filesUploadProgressName} {...ownWords()}>{uploadProgress.fileName}</div>
-      <UploadProgressBar className={styles.filesUploadProgressTrack} label={t("propertyCell:uploadingFile", { name: uploadProgress.fileName })} progress={uploadBarProgress(uploadProgress)} />
+      <UploadProgressBar className={styles.filesUploadProgressTrack} label={t("propertyCell:uploadingFile", { name: fileNameInLine(uploadProgress.fileName) })} progress={uploadBarProgress(uploadProgress)} />
     </div>
   );
   const fileMenuStyle = { position: "fixed" as const, right: "auto", bottom: "auto", ...popoverPlacementStyle(filePlace) };
@@ -346,15 +347,15 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
       >
         {files.map((file) => isImageAttachment(file) ? (
           <span key={file.id} className={styles.fileImageChip}>
-            <PropertyFileOpenLink file={file} className={styles.fileChipLink} ariaLabel={t("propertyCell:open", { name: file.name })} place={place}>
+            <PropertyFileOpenLink file={file} className={styles.fileChipLink} ariaLabel={t("propertyCell:open", { name: fileNameInLine(file.name) })} place={place}>
               <FileImagePreview file={file} />
             </PropertyFileOpenLink>
           </span>
         ) : (
           <span key={file.id} className={styles.fileChip}>
-            <PropertyFileOpenLink file={file} className={styles.fileChipLink} ariaLabel={t("propertyCell:open", { name: file.name })} place={place}>
+            <PropertyFileOpenLink file={file} className={styles.fileChipLink} ariaLabel={t("propertyCell:open", { name: fileNameInLine(file.name) })} place={place}>
               <FileThumb file={file} className={styles.fileThumb} iconSize="regular" />
-              <span className={styles.fileName} {...ownWords()}>{file.name}</span>
+              <span className={styles.fileName} {...ownWords()}>{shownFileName(file.name)}</span>
             </PropertyFileOpenLink>
           </span>
         ))}

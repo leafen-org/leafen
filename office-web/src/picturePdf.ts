@@ -1,7 +1,7 @@
 // A PDF of pictures, a page each: what a Hangul file's pages are given to the
 // drive as, for someone who may see the file and not take it. Its words are
 // in the pictures alone.
-export type PicturedPage = { jpeg: Uint8Array; /** The picture's, in pixels. */ width: number; height: number };
+export type PicturedPage = { jpeg: Uint8Array; /** The picture's, in pixels. */ width: number; height: number; /** Pixels to a 96th of an inch, where it isn't the others'. */ scale?: number };
 
 /** A page's sides in points, for one drawn at `scale` pixels to a 96th of an inch. */
 const points = (pixels: number, scale: number) => Math.round((pixels / scale) * 75) / 100;
@@ -30,9 +30,9 @@ export function pdfOfPictures(pages: PicturedPage[], scale: number): Uint8Array<
   put("%PDF-1.7\n%âã\n");
   object(1, "<< /Type /Catalog /Pages 2 0 R >>");
   object(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, at) => `${first(at)} 0 R`).join(" ")}] >>`);
-  pages.forEach(({ jpeg, width, height }, at) => {
+  pages.forEach(({ jpeg, width, height, scale: own = scale }, at) => {
     const number = first(at);
-    const [across, down] = [points(width, scale), points(height, scale)];
+    const [across, down] = [points(width, own), points(height, own)];
     const drawn = `q ${across} 0 0 ${down} 0 0 cm /P Do Q`;
     object(number, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${across} ${down}] /Contents ${number + 1} 0 R /Resources << /XObject << /P ${number + 2} 0 R >> >> >>`);
     object(number + 1, `<< /Length ${drawn.length} >>`, drawn);

@@ -385,6 +385,8 @@ export type PageHistoryComparedVersion = {
   blocks: PageHistoryBlock[];
   databases: PageHistoryDatabase[];
   complete: boolean;
+  /** Where its blocks read on from, when not whole. */
+  nextCursor?: string | null;
   title?: string;
   /** A database page's property values in that version. */
   values?: PageHistorySnapshotResponse["values"];

@@ -7,6 +7,7 @@ import { copySelected, printPreview, slideJpeg, slidesText } from "./slideFiles"
 import { stopZooming, zooming, zoomToolButton } from "./zoomTool";
 import { newLayout } from "./slideFiles";
 import { accessibilityLine } from "./accessibilitySettings";
+import { deckModeLine } from "./deckModeLines";
 import type { Built } from "./here";
 import { arrowheadSizes, arrowLine, characterSpacing, paragraphSpace, preferences, shapeGalleries, slideListOptions, slideMoves, spelling, textColours } from "./slidesMore";
 import { named, runs, under, type Do, type Doing, type Here, type Line, type Menu, type Picture, type Tool } from "./types";
@@ -21,7 +22,7 @@ const themeChosen = (here: Here) => building(here) && (here.view.built as Built 
 
 const put = (doing: Doing) => ({ base64, name }: Picture) => doing.run("insert.picture", { data: base64, name });
 const image: Do = (doing) => doing.picture(put(doing));
-const imageFromDrive: Do = (doing) => doing.drivePicture?.(put(doing));
+export const imageFromDrive: Do = (doing) => doing.drivePicture?.(put(doing));
 const imageFromCamera: Do = (doing) => doing.cameraPicture?.(put(doing));
 const imageFromUrl: Do = (doing) => doing.urlPicture?.(put(doing));
 const link: Do = (doing) => doing.link();
@@ -159,6 +160,7 @@ export const tableLines: Line[] = [
   "line",
   runs("table.split", "table.split"), runs("table.evenRows", "table.distributeRows"), runs("table.evenColumns", "table.distributeColumns"),
 ];
+const instead = (doing: Doing) => ({ base64, name }: Picture) => doing.run("picture.change", { data: base64, name });
 /** Format › Image, on a picture picked: cropping, another picture in its place, the picture as it came, its alt text. */
 export const imageLines: Line[] = [
   {
@@ -170,10 +172,11 @@ export const imageLines: Line[] = [
       then: (sides) => doing.run("picture.crop", Object.fromEntries(Object.entries(sides).map(([side, percent]) => [side, Number(percent) / 100]))),
     }),
   },
-  { label: "image.replace", do: (doing) => doing.picture(({ base64, name }) => doing.run("picture.change", { data: base64, name })) },
+  under("image.replace", [{ label: "insert.imageUpload", do: (doing) => doing.picture(instead(doing)) }, { label: "insert.imageDrive", do: (doing) => doing.drivePicture?.(instead(doing)) },
+    { label: "insert.imageCamera", do: (doing) => doing.cameraPicture?.(instead(doing)) }, { label: "insert.imageUrl", do: (doing) => doing.urlPicture?.(instead(doing)) }]),
   runs("image.reset", "picture.reset"),
   {
-    label: "image.altText",
+    label: "image.altText", own: true, alsoKeys: "Mod+Alt+Y", ownWhen: is("picked"),
     do: (doing) => doing.ask({ title: "image.altText", fields: [{ name: "text", label: "ask.altText", kind: "lines" }], press: "ask.apply", then: ({ text }) => doing.run("shape.altText", { text }) }),
   },
 ];
@@ -224,6 +227,8 @@ export const slideMenus: Menu[] = [
   {
     label: "menu.view",
     lines: [
+      deckModeLine("editing"),
+      "line",
       // As the original's: the slideshow, motion and the sorter on its keys, guides and snapping each a list.
       { label: "editor.present", do: ({ page }) => page.present(), keys: "Mod+Enter", own: true },
       // The theme builder greys the motion, the speaker notes and the slides' list, as the original's.

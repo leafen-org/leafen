@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api } from "@/api";
 import { useTranslation } from "react-i18next";
@@ -138,7 +139,7 @@ export function RowPeekAddTo({ snapshot, title, containerTitle, session, addTo, 
   // database's several, as a source is anywhere (useDataSourceName; the page list says them, sourceTitles).
   const naming = source ? pages?.find((page) => page.id === source.pageId)?.sourceTitles?.length ?? 1 : 1;
   const name = wikiPage ? wikiPage.title || untitledPageDisplayTitle(wikiPage)
-    : source?.id === dataSourceId ? dataSourceDisplayTitle(source.title, naming) : containerTitle?.trim();
+    : source?.id === dataSourceId ? dataSourceDisplayTitle(source.title, naming) : titleWithClosedMentions(containerTitle ?? "").trim();
   const popover = anchor !== undefined ? (
     <DatabaseRowMovePopover subject={databaseRowMoveSubject(snapshot, title)} anchor={anchor} addTo={addTo} anchorGap={onPage ? 0 : undefined}
       onMoved={addTo ? () => keepFreshPage(snapshot.row.id) : undefined} onClose={() => setAnchor(undefined)} />

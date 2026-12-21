@@ -11,6 +11,7 @@
   "unreachableSave": "Det gick inte att spara ändringen: det går inte att nå servern.",
   "backend": {
     "groupNameTaken": "Det finns redan en grupp med det här namnet.",
+    "groupCompanyKept": "Det här är en företagsgrupp som hanteras av företagets katalog eller en serveradministratör. Den kan inte ändras i en arbetsyta.",
     "workspaceAdminRequired": "Behörighet som administratör i arbetsytan krävs.",
     "workspaceOwnerRequired": "Behörighet som ägare till arbetsytan krävs.",
     "onlyOwnersAssignAdmin": "Endast arbetsytans ägare kan tilldela administratörsrollen.",

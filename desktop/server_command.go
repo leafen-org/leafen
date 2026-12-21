@@ -48,19 +48,21 @@ func runServerCommand(args []string) (int, bool) {
 	// `mcp call` too, the app commands' next steps), on whichever data they
 	// work; a server it serves names it as a terminal in any folder types
 	// it, as the app's own server does.
-	if args[0] == "serve" {
+	if commandline.Command(args) == "serve" {
 		app.UseDesktopProgram(typedProgramAnywhere())
 	} else {
 		app.UseDesktopProgram(typedProgram())
 	}
 	// The app platform's commands first (internal/platformmount); the page plugins' take the rest of app.
-	// What they print to run next names this program as typed, as the page plugins' commands do.
+	// What they print to run next names this program as typed, as the page plugins' commands do. Both read
+	// the line without the program's own flags (commandline.Words).
+	words := commandline.Words(args)
 	program := platformmount.Program{Command: app.TypedCommand, Word: app.TypedWord}
-	if code, ran := platformmount.RunCommand(program, args, os.Stdout, os.Stderr); ran {
+	if code, ran := platformmount.RunCommand(program, words, os.Stdout, os.Stderr); ran {
 		return code, true
 	}
-	if args[0] == "app" {
-		return app.RunAppCommand(desktopProgram, args[1:]), true
+	if len(words) > 0 && words[0] == "app" {
+		return app.RunAppCommand(desktopProgram, words[1:]), true
 	}
 	if !dirGiven(args) {
 		return runOwnDataCommand(args), true

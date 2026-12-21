@@ -23,6 +23,8 @@ export interface PageAnalyticsBrowserRuntimeOptions {
   subscribeMemberGenerationReset(listener: () => void): () => void;
   /** Whether a refused send is to go again later: a page an operation holds (lib/pageBusy.ts). */
   sendsAgainLater?(error: unknown): boolean;
+  /** Runs `again` once the hold of one of the pages is over, `wait` ms on at the soonest (lib/pageBusy.ts afterPageHold); returns what calls it off. */
+  afterHold?(pageIds: readonly string[], wait: number, again: () => void): () => void;
   transport(
     request: PageAnalyticsTransportRequest,
     options?: { signal?: AbortSignal },
@@ -89,8 +91,9 @@ function observeRuntimeError(error: unknown, stage: string): void {
 
 // A visit to a page an operation holds for a while — its databases being
 // copied into it — is answered as busy (page_busy.go): the batch stays at the
-// head of the queue and goes again after a wait, longer each time, until the
-// operation is done, rather than waiting for the next visit to be sent.
+// head of the queue, the visits after it behind it, and goes again once the
+// page shown is held no more, or, no page here telling, after a wait, longer
+// each time.
 const BUSY_RETRY_FIRST_MS = 2_000;
 const BUSY_RETRY_LONGEST_MS = 30_000;
 
@@ -156,25 +159,34 @@ export function createPageAnalyticsBrowserRuntime(
 
   let collector: ReturnType<typeof createPageAnalyticsCollector>;
   let busyWait = 0;
-  let busyTimer: ReturnType<typeof setTimeout> | null = null;
+  let stopBusy: (() => void) | null = null;
+  let sentPages: readonly string[] = [];
+  const afterHold = options.afterHold ?? ((_pageIds, wait, again) => {
+    const timer = setTimeout(again, wait);
+    return () => clearTimeout(timer);
+  });
   const undelivered = (error: unknown, stage: string) => {
     if (!options.sendsAgainLater?.(error)) {
       observeRuntimeError(error, stage);
       return;
     }
-    if (disposed || busyTimer !== null) return;
+    if (disposed || stopBusy) return;
     busyWait = Math.min(busyWait ? busyWait * 2 : BUSY_RETRY_FIRST_MS, BUSY_RETRY_LONGEST_MS);
-    busyTimer = setTimeout(() => {
-      busyTimer = null;
+    stopBusy = afterHold(sentPages, busyWait, () => {
+      stopBusy = null;
       if (disposed) return;
       void collector.flush().then(() => { busyWait = 0; }, (next: unknown) => undelivered(next, "analytics.delivery.busy"));
-    }, busyWait);
+    });
   };
   try {
     collector = createPageAnalyticsCollector({
       storage: serverScopedStorage(sessionStorage),
-      transport: options.transport,
+      transport: (request, sending) => {
+        sentPages = request.observations.map((observation) => ("rowId" in observation && observation.rowId) || observation.pageId);
+        return options.transport(request, sending);
+      },
       refusedForGood,
+      waiting: () => stopBusy !== null,
       ...(options.randomId ? { randomId: options.randomId } : {}),
       ...(options.schedule ? { schedule: options.schedule } : {}),
       onBackgroundError: (error) => {
@@ -251,7 +263,7 @@ export function createPageAnalyticsBrowserRuntime(
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (busyTimer !== null) clearTimeout(busyTimer);
+      stopBusy?.();
       try {
         host.removeEventListener("online", onOnline);
       } catch (error) {

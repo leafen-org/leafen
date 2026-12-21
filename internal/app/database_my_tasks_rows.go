@@ -195,5 +195,10 @@ func myTasksOfRows(ctx context.Context, app core.App, principalID, owner string,
 		}
 		tasks = append(tasks, task)
 	}
+	names := newListedNames()
+	for index := range tasks {
+		names.page(tasks[index].RowID, &tasks[index].Title)
+	}
+	names.asRead(app, principalID)
 	return tasks, nil
 }

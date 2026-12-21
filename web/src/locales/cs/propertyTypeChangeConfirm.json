@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Tento typ nelze bezpečně změnit",
   "unsupportedMessage": "Leafen nemůže tuto vlastnost bezpečně převést na {{typeLabel}} bez migrace hodnot na serveru. Vytvořte místo toho vlastnost {{typeLabel}} a přesuňte do ní hodnoty z „{{propName}}“.",
+  "linksGo": "Každý řádek přijde o stránky propojené v této vlastnosti.",
+  "linksComeBack": "Pokud ji do 30 dnů změníte zpět na relaci ke stejné databázi, propojení se vrátí.",
   "twoWayEnds": "Související databáze přestane tuto relaci synchronizovat oběma směry",
   "twoWayContinue": "Pokračovat",
   "changedToast": "Typ vlastnosti byl změněn",

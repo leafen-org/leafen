@@ -99,7 +99,7 @@ export function MoveTeamspaceGlyph({ place }: { place: { icon?: string; label: s
  * have none (onToggle left out), the databases it found among its pages
  * (rankedAmongPages, drawn by `database`); each group under its heading.
  */
-export function MoveListRows<T, D = never>({ rows, state, owner, onToggle, heading, database }: {
+export function MoveListRows<T, D = never>({ rows, state, owner, onToggle, heading, database, searching = true }: {
   rows: readonly (MoveListRow | MoveListDatabaseRow<D>)[];
   state: ListState<T>;
   owner?: { id: string; name: string };
@@ -108,7 +108,10 @@ export function MoveListRows<T, D = never>({ rows, state, owner, onToggle, headi
   heading: (group: MoveGroup) => string;
   /** A database the search found, among the pages. */
   database?: (row: MoveListDatabaseRow<D>) => ReactNode;
+  /** Whether a search found them. Before one, with nowhere to suggest — a page alone at the top, no other visited —, "추천" stands over an empty list, which is no search that found nothing. */
+  searching?: boolean;
 }) {
+  if (!searching && !rows.length) return <MoveGroupHeading group="suggested">{heading("suggested")}</MoveGroupHeading>;
   return rows.flatMap((row, index) => {
     const item = row.kind === "database" ? database?.(row) ?? null : row.kind === "empty" ? <MoveTreeEmptyRow key={row.key} depth={row.depth} /> : (
       <MoveDestinationRow key={row.key} owner={owner} destination={row.destination} state={state} itemKey={row.key}

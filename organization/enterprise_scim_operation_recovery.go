@@ -75,6 +75,9 @@ func continueSCIMOperationDiscard(
 			if len(members) > 0 {
 				return deleteSCIMDiscardGenerationTurn(ctx, txApp, current, members)
 			}
+			if forgotten, err := forgetSCIMGroupArrivals(txApp, current.ID); err != nil || forgotten > 0 {
+				return err
+			}
 		}
 		if err := leafen.ForgetSCIMOperationOrganizations(ctx, txApp, current.ID); err != nil {
 			return err

@@ -43,14 +43,14 @@ func notificationInboxItemsNow(app core.App, readerID, workspaceID string, items
 		}
 	}
 	notificationInboxItemsAsRead(app, readerID, items)
-	notificationInboxItemKinds(app, items)
+	notificationInboxItemKinds(app, readerID, items)
 }
 
 // notificationInboxItemKinds says the kind of the page each notice names —
 // its database item, else its page — which names it while untitled where
 // the reader's list doesn't hold it (page_name_kind.go): a full-page
 // database "새 데이터베이스".
-func notificationInboxItemKinds(app core.App, items []notificationInboxRecord) {
+func notificationInboxItemKinds(app core.App, readerID string, items []notificationInboxRecord) {
 	named := func(item notificationInboxRecord) string {
 		if item.ItemID != "" {
 			return item.ItemID
@@ -63,7 +63,7 @@ func notificationInboxItemKinds(app core.App, items []notificationInboxRecord) {
 			ids = append(ids, id)
 		}
 	}
-	kinds, err := loadPageNameKinds(app, ids)
+	kinds, err := loadPageNameKinds(app, readerCloser(app, readerID), ids)
 	// dropped read: words of a notice only; unread, the lines keep their kept words
 	if err != nil {
 		return

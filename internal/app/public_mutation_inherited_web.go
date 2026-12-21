@@ -15,18 +15,18 @@ import (
 // link's page graph, public_share_graph_upkeep.go), and its share window
 // says so: general access reads "링크가 있는 웹의 모든 사용자" with the role
 // the nearest such page above gives.
-func populatePublicMutationInheritedWebLink(ctx context.Context, app core.App, state *publicMutationState) error {
+func populatePublicMutationInheritedWebLink(ctx context.Context, app core.App, readerID string, state *publicMutationState) error {
 	if state.WebSharingEnabled {
 		return nil
 	}
-	link, err := loadInheritedWebLink(ctx, app, state.WorkspaceID, state.PageID)
+	link, err := loadInheritedWebLink(ctx, app, readerID, state.WorkspaceID, state.PageID)
 	state.InheritedWebLink = link
 	return err
 }
 
 // loadInheritedWebLink is the web link of the nearest page above whose link
 // is on, unexpired and opens this page, or nil.
-func loadInheritedWebLink(ctx context.Context, app core.App, workspaceID, pageID string) (*publicMutationInheritedWebLink, error) {
+func loadInheritedWebLink(ctx context.Context, app core.App, readerID, workspaceID, pageID string) (*publicMutationInheritedWebLink, error) {
 	ids, err := loadPageAccessAncestorIDs(app, workspaceID, pageID)
 	if err != nil || len(ids) < 2 {
 		return nil, err
@@ -59,7 +59,7 @@ func loadInheritedWebLink(ctx context.Context, app core.App, workspaceID, pageID
 			if row.PageID != ancestor || publicVisibilityExpired(row.ExpiresAt, now) {
 				continue
 			}
-			titles, err := loadPageTitles(ctx, app, workspaceID, []string{ancestor})
+			titles, err := loadPageTitles(ctx, app, readerID, workspaceID, []string{ancestor})
 			if err != nil {
 				return nil, err
 			}
@@ -78,7 +78,7 @@ func loadInheritedWebLink(ctx context.Context, app core.App, workspaceID, pageID
 // (publicShareGraphLiveChildrenSQL), so it would close otherwise.
 func copyInheritedWebLink(app core.App, authorization pageAuthorization, now time.Time) error {
 	workspaceID, pageID := authorization.Workspace.WorkspaceID, authorization.Page.Id
-	above, err := loadInheritedWebLink(context.Background(), app, workspaceID, pageID)
+	above, err := loadInheritedWebLink(context.Background(), app, authorization.Workspace.PrincipalID, workspaceID, pageID)
 	if err != nil || above == nil {
 		return err
 	}

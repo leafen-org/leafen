@@ -166,6 +166,46 @@
   flex-direction: column;
   gap: 4px;
 }
+/* A video file's ▶ and length stay under the pointer until it plays, its
+   line of controls once it has begun, as Slack's. */
+.m-video-file:not(.m-begun):hover .m-clip-start {
+  display: flex;
+}
+.m-video-file:not(.m-begun):is(:hover, :focus-within) .m-clip-line {
+  display: none;
+}
+.m-clip-corner .m-menu-holder > .m-icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--m-clip-ground);
+  color: var(--m-on-tip);
+}
+/* Opened large it fills the view, its line of controls along its foot. */
+.m-viewer-stage > .m-video-spot {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.m-viewer-stage .m-video-clip {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0;
+  background: none;
+}
+.m-viewer-stage .m-video-clip video {
+  block-size: 100%;
+  aspect-ratio: auto;
+  background: none;
+}
+.m-viewer-stage .m-video-clip .m-clip-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.m-viewer-stage .m-video-clip .m-clip-start {
+  display: none;
+}
 .m-clip-line > div {
   display: flex;
   align-items: center;

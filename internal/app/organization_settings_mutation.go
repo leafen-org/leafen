@@ -101,6 +101,8 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 			organizationSettingsActionAdminRoleAdd,
 			organizationSettingsActionAdminRoleRemove:
 			response.Members, response.DeletedID, revocations, err = mutateOrganizationMember(txApp, authorization, input)
+		case organizationSettingsActionAdminGroupAdd, organizationSettingsActionAdminGroupRemove:
+			response.AdminGroups, err = mutateOrganizationAdminGroup(txApp, authorization, input)
 		default:
 			err = errOrganizationSettingsInvalid
 		}

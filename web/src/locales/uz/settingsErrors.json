@@ -11,6 +11,7 @@
   "unreachableSave": "O‘zgarishni saqlab bo‘lmadi: serverga ulanib bo‘lmayapti.",
   "backend": {
     "groupNameTaken": "Bu nomni boshqa guruh allaqachon ishlatmoqda.",
+    "groupCompanyKept": "Bu kompaniya guruhi bo‘lib, uni kompaniya katalogi yoki server administratori boshqaradi. Uni ish maydonida o‘zgartirib bo‘lmaydi.",
     "workspaceAdminRequired": "Ish maydoni administratori huquqi talab qilinadi.",
     "workspaceOwnerRequired": "Ish maydoni egasi huquqi talab qilinadi.",
     "onlyOwnersAssignAdmin": "Administrator rolini faqat ish maydoni egalari tayinlashi mumkin.",

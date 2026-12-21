@@ -20,7 +20,9 @@ const loudness = (piece: Float32Array) => {
 
 export class Sounds {
   private context = new AudioContext({ sampleRate: RATE, latencyHint: "interactive" });
-  private ready = this.context.audioWorklet.addModule(worklet);
+  // Whether the worklet is there: a voice may come before it is.
+  private loaded = false;
+  private ready = this.context.audioWorklet.addModule(worklet).then(() => void (this.loaded = true));
   private people = new Map<string, { decoder: AudioDecoder; out: AudioWorkletNode; heard: number }>();
   private takers = new Map<number, () => void>();
   /** Whether what the microphone takes goes out. */
@@ -30,7 +32,9 @@ export class Sounds {
     private lines: Lines,
     // Someone's loudness now: 0 for this person's own microphone.
     private loud: (from: number, level: number) => void,
-  ) {}
+  ) {
+    navigator.mediaDevices.addEventListener("devicechange", this.looked);
+  }
 
   /** Starts the sound: a browser lets it only after a press. */
   async wake() {
@@ -78,7 +82,7 @@ export class Sounds {
     const key = `${frame.from}:${frame.kind}`;
     let one = this.people.get(key);
     if (!one) {
-      if (this.context.state !== "running") return;
+      if (!this.loaded || this.context.state !== "running") return;
       const out = new AudioWorkletNode(this.context, "huddle-voice", { numberOfInputs: 0, outputChannelCount: [1] });
       out.connect(this.context.destination);
       const decoder = new AudioDecoder({
@@ -110,10 +114,25 @@ export class Sounds {
 
   /** Plays through another speaker, where the browser can. */
   async through(speaker: string) {
+    this.speaker = speaker;
+    await this.play(speaker);
+  }
+  private speaker = "";
+  private async play(speaker: string) {
     await (this.context as AudioContext & { setSinkId?: (id: string) => Promise<void> }).setSinkId?.(speaker);
   }
 
+  // The speaker picked was pulled out: the computer's own plays until it is
+  // back.
+  private looked = async () => {
+    if (!this.speaker) return;
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    const here = devices.some((one) => one.kind === "audiooutput" && one.deviceId === this.speaker);
+    await this.play(here ? this.speaker : "").catch(() => undefined);
+  };
+
   close() {
+    navigator.mediaDevices.removeEventListener("devicechange", this.looked);
     for (const stop of this.takers.values()) stop();
     this.keep(new Set());
     void this.context.close();

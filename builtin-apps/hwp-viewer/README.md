@@ -16,10 +16,15 @@ screen. Before 0.10.0 it was a built-in page plugin, installed at first.
   sends the handshake without naming an origin, and `studio-bridge.js`, the
   studio page's first script (`leafen-bridge.js`), hands it on with the page's
   address and hides IndexedDB; everything after travels on the handshake's
-  ports. The bridge also tells the app each press that may change the
+  ports. What was typed over the pages while the studio came it writes where
+  they were pressed. The bridge also tells the app each press that may change the
   document as it comes, so closing right after typing asks about it, and
   after the app's Save it focuses again what was typed in when the app's bar
-  took the focus, so the next key lands at the caret. The studio's windows
+  took the focus, so the next key lands at the caret; as the file opens,
+  Leafen's word that the frame has the focus (`ui/frame-keys.js`) has the
+  first key land there too. What is written in a box of the studio's own,
+  Find's say, is told as no edit. An Enter pressed within a Korean letter
+  makes its line, which the studio dropped. The studio's windows
   (its dialogs, Find, the document's history) have the keys while they are
   up — what is typed goes into them, not the document behind, and Escape
   closes them — and give them back to the document as the last one goes. Saving

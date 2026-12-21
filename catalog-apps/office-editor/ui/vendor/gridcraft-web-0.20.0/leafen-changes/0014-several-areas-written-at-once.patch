@@ -1,0 +1,128 @@
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 5d7889a..fbf605c 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -46,7 +46,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Set Values",
+             [],
+             None,
+-            "{range?: \"A1\", values: [[...]] (rows of numbers/strings/bools/null; strings starting with = are formulas), parse?: bool (default true: a string goes through typed input, so \"05.04.2026\" becomes a date and \"2.500\" a number, by en-US rules; false stores every other string as the text it is, so a dd.mm.yyyy date or a thousands separator survives, a leading ' is kept and an empty string clears the cell)} → {cells, convertedCount, converted: [{cell, input, stored}] (up to 20 of the strings typed input read as a number, date, time, boolean or error, so a script can notice)}",
++            "{range?: \"A1\", values: [[...]], or areas: [{range, values, parse?}, ..] (several blocks of one sheet, written as one undo step), sheet?; values are (rows of numbers/strings/bools/null; strings starting with = are formulas), parse?: bool (default true: a string goes through typed input, so \"05.04.2026\" becomes a date and \"2.500\" a number, by en-US rules; false stores every other string as the text it is, so a dd.mm.yyyy date or a thousands separator survives, a leading ' is kept and an empty string clears the cell)} → {cells, convertedCount, converted: [{cell, input, stored}] (up to 20 of the strings typed input read as a number, date, time, boolean or error, so a script can notice)}",
+             has_doc,
+             range_set_values
+         ),
+diff --git a/crates/engine/src/cmd/edit/cell.rs b/crates/engine/src/cmd/edit/cell.rs
+index b27955a..c8a81d7 100644
+--- a/crates/engine/src/cmd/edit/cell.rs
++++ b/crates/engine/src/cmd/edit/cell.rs
+@@ -1,6 +1,6 @@
+ use super::{
+     Cell, CellRef, EngineError, Formula, Json, MAX_ROWS, RangeRef, Result, Session, StyleId, Value, bad, bool_param, cell_param_on, edit, json,
+-    locked_cell_error, str_param, target_range, target_ranges, target_sheet,
++    locked_cell_error, split_sheet, str_param, target_range, target_ranges, target_sheet,
+ };
+ 
+ // ---------------------------------------------------------------- entry
+@@ -261,8 +261,9 @@ fn clipped(text: &str) -> String {
+     out
+ }
+ 
+-pub(super) fn range_set_values(s: &mut Session, p: &Json) -> Result<Json> {
+-    let sheet = target_sheet(s, p)?;
++/// One block of `range.setValues`: its first cell, its rows, and whether its strings go through
++/// typed input (`default` where it doesn't say).
++fn values_block<'a>(s: &Session, p: &'a Json, default: bool) -> Result<(CellRef, &'a Vec<Json>, bool)> {
+     let start = target_range(s, p)?.start;
+     let Some(rows) = p.get("values").and_then(Json::as_array) else { return Err(bad("range.setValues", "missing `values` (array of rows)")) };
+     // A string is run through typed input by default, which reads it with en-US rules: a caller
+@@ -270,20 +271,42 @@ pub(super) fn range_set_values(s: &mut Session, p: &Json) -> Result<Json> {
+     // (#2255). `parse: false` stores a string as the text it is; numbers, booleans and formulas
+     // are unaffected either way.
+     let parse = match p.get("parse") {
+-        None | Some(Json::Null) => true,
++        None | Some(Json::Null) => default,
+         Some(Json::Bool(b)) => *b,
+         Some(other) => return Err(bad("range.setValues", format!("parse {other}: true or false"))),
+     };
+     if rows.len() > MAX_ROWS as usize {
+         return Err(bad("range.setValues", "too many rows"));
+     }
++    Ok((start, rows, parse))
++}
++
++pub(super) fn range_set_values(s: &mut Session, p: &Json) -> Result<Json> {
++    let sheet = target_sheet(s, p)?;
++    // Several blocks, wherever they are on the sheet, are written as one change: one undo step.
++    let blocks = match p.get("areas") {
++        None | Some(Json::Null) => vec![values_block(s, p, true)?],
++        Some(areas) => {
++            let parse = p.get("parse").and_then(Json::as_bool).unwrap_or(true);
++            let areas = areas.as_array().ok_or_else(|| bad("range.setValues", "`areas` is a list of {range, values, parse?}"))?;
++            let blocks = areas.iter().map(|area| {
++                let range = str_param(area, "range").ok_or_else(|| bad("range.setValues", "an area needs `range`"))?;
++                if split_sheet(range).0.is_some() {
++                    return Err(bad("range.setValues", "the areas are on one sheet, named in `sheet`"));
++                }
++                values_block(s, area, parse)
++            });
++            blocks.collect::<Result<_>>()?
++        }
++    };
+     let mut count = 0;
+     // The strings typed input read as something other than the text given, for the result: a
+     // caller can notice a "05.04.2026" that became a date without reading the file back (#2255).
+     let mut converted: Vec<(CellRef, String)> = Vec::new();
+     let mut converted_count = 0;
+     edit(s, |cx| {
+-        for (ri, row) in rows.iter().enumerate() {
++        let rows = blocks.iter().flat_map(|(start, rows, parse)| rows.iter().enumerate().map(move |(ri, row)| (*start, *parse, ri, row)));
++        for (start, parse, ri, row) in rows {
+             let cols: Vec<&Json> = match row.as_array() {
+                 Some(a) => a.iter().collect(),
+                 None => vec![row],
+diff --git a/crates/engine/src/cmd/edit/tests.rs b/crates/engine/src/cmd/edit/tests.rs
+index 9154f98..0fe55d4 100644
+--- a/crates/engine/src/cmd/edit/tests.rs
++++ b/crates/engine/src/cmd/edit/tests.rs
+@@ -270,6 +270,41 @@ fn set_values_reports_the_strings_typed_input_read() {
+     assert_eq!(verbatim["converted"], json!([]), "{verbatim}");
+ }
+ 
++/// Blocks apart from each other are written as one change: one undo takes all of them back, and
++/// a block that can't be written leaves the others unwritten too.
++#[test]
++fn set_values_writes_several_areas_as_one_undo_step() {
++    let mut s = Session::new();
++    s.new_workbook();
++    s.execute("range.setValues", json!({"range": "A1", "values": [[" a ", 1, " b "], ["kept", 2, "kept"], [" c ", 3, "kept"]]})).unwrap();
++    let get = |s: &mut Session, a: &str| s.execute("cell.get", json!({"cell": a})).unwrap()["text"].clone();
++    let areas = json!([
++        {"range": "A1", "values": [["a"], [], ["c"]]},
++        {"range": "C1", "values": [["b"]]},
++        {"range": "E1", "values": [["'=1+1", "2.500"]], "parse": true}
++    ]);
++    let wrote = s.execute("range.setValues", json!({"areas": areas, "parse": false})).unwrap();
++    assert_eq!((&wrote["cells"], &wrote["convertedCount"]), (&json!(5), &json!(1)), "{wrote}");
++    for (cell, want) in [("A1", "a"), ("A2", "kept"), ("A3", "c"), ("C1", "b"), ("E1", "=1+1"), ("F1", "2.5")] {
++        assert_eq!(get(&mut s, cell), want, "{cell}");
++    }
++    s.execute("edit.undo", json!({})).unwrap();
++    for (cell, want) in [("A1", " a "), ("A3", " c "), ("C1", " b "), ("E1", "")] {
++        assert_eq!(get(&mut s, cell), want, "{cell}, undone");
++    }
++    s.execute("edit.redo", json!({})).unwrap();
++    assert_eq!((get(&mut s, "A1"), get(&mut s, "C1")), (json!("a"), json!("b")));
++
++    for bad in [
++        json!([{"values": [["x"]]}]),
++        json!([{"range": "Sheet1!A9", "values": [["x"]]}]),
++        json!([{"range": "A9", "values": [["x"]]}, {"range": "B9"}]),
++    ] {
++        assert!(s.execute("range.setValues", json!({"areas": bad})).is_err(), "{bad}");
++        assert_eq!(get(&mut s, "A9"), "");
++    }
++}
++
+ /// An empty string clears the cell with `parse: false` too, as `null` and the default path do: a
+ /// script clearing cells with "" must not leave cells `COUNTA` counts.
+ #[test]

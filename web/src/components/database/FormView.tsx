@@ -10,10 +10,7 @@ import { MonitorIcon } from "@/icons/leafen/deviceIcons";
 import { confirmAction } from "../ConfirmActionDialog";
 import type { GraphDataSource, GraphProperty, GraphView } from "@/contentGraph";
 import { useCopyNotice } from "@/lib/copyNotice";
-import {
-  createDefaultFormViewConfig,
-  formRequiresWorkspaceAudience,
-} from "@/lib/formViewProjection";
+import { createDefaultFormViewConfig, formRequiresWorkspaceAudience } from "@/lib/formViewProjection";
 import {
   createExistingFormQuestion,
   createFormQuestion,
@@ -60,6 +57,7 @@ import type { FormSurfaceBounds } from "../forms/formSurfaceBudget";
 import styles from "./FormView.module.css";
 import { disambiguatePropertyLabels } from "./propertyOptionLabels";
 import { propertyAfterTypeChange } from "./propertyEditModel";
+import { relationTypeChangeAgreed } from "./PropertyTypeChangeConfirm";
 import { inPublicOrder, publicOrderOf } from "./propertyPublicOrder";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
@@ -338,7 +336,8 @@ export function FormView({
       if (!made) return;
       moved = { propertyId: made.id, label, syncWithPropertyName: false };
       setRetypedQuestionId(question.id);
-    } else onUpdateProperty(propertyAfterTypeChange(graph, type as GraphProperty["type"], dataSource.id));
+    } else if (!await relationTypeChangeAgreed(graph, type)) return;
+    else onUpdateProperty(propertyAfterTypeChange(graph, type as GraphProperty["type"], dataSource.id));
     if (type === "title") propertyEditing?.onDeleteProperty?.(graph.id);
     changeTree((tree) => formTreeWithKind(tree, question.id, moved, type === "checkbox" || type === "multi_select"));
   }

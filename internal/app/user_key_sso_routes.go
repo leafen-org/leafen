@@ -18,6 +18,9 @@ var userKeySSORules = slices.Concat(
 		"POST /admin/sso/domains", "PATCH /admin/sso/domains/{domain}", "POST /admin/sso/domains/{domain}/verify",
 		"POST /admin/sso/notices/{noticeId}/dismiss",
 		"POST /admin/sso/connections/{connectionId}/saml/return",
+		"POST /admin/sso/connections/{connectionId}/oidc/return",
+		"POST /admin/sso/connections/{connectionId}/oidc/trials",
+		"GET /admin/sso/connections/{connectionId}/oidc/trials/{trialId}",
 		"POST /admin/sso/connections/{connectionId}/scim/tokens",
 		"POST /admin/sso/connections/{connectionId}/company-groups",
 		"PATCH /admin/sso/company-groups/{groupId}", "PUT /admin/sso/company-groups/{groupId}/members",
@@ -28,7 +31,9 @@ var userKeySSORules = slices.Concat(
 		return userKeyRoute(methods, path, userKeyScopeAdmin, userKeyPlacePerson, "").crossing().
 			askedEveryTime().askedWhereItActs()
 	},
-		"PUT /admin/sso/connections/{connectionId}/saml", "PUT /admin/sso/connections/{connectionId}/scim",
+		"PUT /admin/sso/connections/{connectionId}/saml", "PUT /admin/sso/connections/{connectionId}/oidc",
+		"PUT /admin/sso/connections/{connectionId}/scim",
+		"PUT /admin/sso/connections/{connectionId}/groups-claim",
 		"PATCH /admin/sso/connections/{connectionId}/managed-user-policies",
 		"PUT /admin/sso/connections/{connectionId}/administrators",
 	),

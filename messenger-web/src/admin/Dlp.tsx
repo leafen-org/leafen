@@ -2,7 +2,8 @@
 // the rules themselves.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayCant, sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { Confirm, Over } from "../Confirm";
 import { whyWords } from "../FailedLine";
 import * as I from "../icons";
@@ -13,17 +14,24 @@ import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
 
 type Conditions = { kinds?: string[]; words?: string[]; patterns?: string[]; direct?: boolean };
-type Rule = { id: string; name: string; conditions: Conditions; action: "alert" | "tombstone"; is_enabled: boolean; alerts: number };
+type Rule = { id: string; name: string; conditions: Conditions; action: "alert" | "warn" | "tombstone"; notice?: string; is_enabled: boolean; alerts: number };
+// What each action is called, as Slack's.
+const ACTIONS: Record<Rule["action"], Word> = { alert: "dlpAlertOnly", warn: "dlpWarn", tombstone: "dlpHide" };
 type Alert = {
   id: string; rule: string; user?: string; found: string; text?: string; action: string;
   channel?: string; channel_name?: string; channel_kind?: string; date_created: number; date_resolved: number;
+  // The file or the canvas it was found in, and where a hidden file opens for administrators.
+  file?: { id: string; title: string; name: string; kind: "file" | "canvas"; url_private_download?: string };
 };
 
 const KINDS: [string, Word][] = [["card", "dlpCard"], ["korean_id", "dlpKoreanId"], ["us_ssn", "dlpSsn"], ["iban", "dlpIban"], ["email", "dlpEmail"], ["aws_key", "dlpAws"], ["secret_key", "dlpSecret"]];
+// What an alert is of: how it is seen while hidden, and deleted.
+const SEEN: Record<string, Word> = { message: "dlpSeeWhole", file: "dlpSeeFile", canvas: "dlpSeeCanvas" };
+const DROP: Record<string, Word> = { message: "dlpDelete", file: "dlpDeleteFile", canvas: "dlpDeleteCanvas" };
 const DONE: Record<string, Word> = { restore: "dlpRestored", delete: "dlpDeleted", dismiss: "dlpDismissed" };
 
 export default function Dlp(props: AdminShared) {
-  const { t, names, say } = props;
+  const { t, names } = props;
   const [tab, setTab] = useState<"alerts" | "rules">("alerts");
   const [editing, setEditing] = useState<Rule | "new" | null>(null);
   const [dropping, setDropping] = useState<Rule | null>(null);
@@ -41,7 +49,8 @@ export default function Dlp(props: AdminShared) {
   const day = (at: number) => new Intl.DateTimeFormat(props.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at * 1000));
   const run = async (method: string, args: Record<string, string>) => {
     const answer = await callMethod(method, args);
-    if (!answer.ok) say(answer.error === "alerts_waiting" ? t("dlpAlertsWaiting") : whyWords(t, answer.error));
+    if (!answer.ok && answer.error === "alerts_waiting") sayCant(t("dlpAlertsWaiting"));
+    else if (!answer.ok) sayWhy(answer.error);
     (alerts.reload(), rules.reload());
     return answer.ok;
   };
@@ -63,12 +72,17 @@ export default function Dlp(props: AdminShared) {
                   <td>{one.rule}</td>
                   <td>{one.user ? (names[one.user] ?? one.user) : ""}</td>
                   <td>{one.channel_kind === "im" || one.channel_kind === "mpim" ? t("directMessages") : one.channel_name ? `#${one.channel_name}` : ""}</td>
-                  <td>{one.found}{one.text && <details><summary>{t("dlpSeeWhole")}</summary>{one.text}</details>}</td>
+                  <td>
+                    {one.found}
+                    {one.file && <div className="m-dim">{one.file.title || one.file.name}</div>}
+                    {one.text && <details><summary>{t(SEEN[one.file?.kind ?? "message"]!)}</summary>{one.text}</details>}
+                    {one.file?.url_private_download && <div><a href={one.file.url_private_download} download={one.file.name}>{t("dlpSeeFile")}</a></div>}
+                  </td>
                   <td>
                     {one.date_resolved ? t(DONE[one.action] ?? "dlpDismissed") : (
                       <span className="m-app-buttons">
                         {one.action === "tombstone" ? answer(one, "restore", "dlpRestore") : answer(one, "dismiss", "dlpDismiss")}
-                        {answer(one, "delete", "dlpDelete")}
+                        {answer(one, "delete", DROP[one.file?.kind ?? "message"]!)}
                       </span>
                     )}
                   </td>
@@ -83,7 +97,7 @@ export default function Dlp(props: AdminShared) {
               {rules.items.map((one) => (
                 <tr key={one.id} className={one.is_enabled ? undefined : "m-admin-gone"}>
                   <td>{one.name}{!one.is_enabled && <small className="m-dim"> {t("dlpOff")}</small>}</td>
-                  <td>{t(one.action === "alert" ? "dlpAlertOnly" : "dlpHide")}</td>
+                  <td>{t(ACTIONS[one.action] ?? "dlpAlertOnly")}</td>
                   <td>{one.alerts || ""}</td>
                   <td>
                     <span className="m-app-buttons">
@@ -96,7 +110,7 @@ export default function Dlp(props: AdminShared) {
             </tbody>
           </table>
         )}
-        <ReadEnd t={t} read={tab === "alerts" ? alerts : rules} />
+        <ReadEnd t={t} read={tab === "alerts" ? alerts : rules} words={t(tab === "alerts" ? "dlpAlertsFailed" : "dlpRulesFailed")} />
         {tab === "alerts" && alerts.known && alerts.items.length === 0 && <p className="m-empty">{t("dlpNoAlerts")}</p>}
         {tab === "rules" && rules.known && rules.items.length === 0 && <p className="m-empty">{t("dlpNoRules")}</p>}
       </div>
@@ -117,13 +131,15 @@ function RuleWindow(props: AdminShared & { rule?: Rule; onClose: () => void; onS
   const [words, setWords] = useState((was.words ?? []).join("\n"));
   const [patterns, setPatterns] = useState((was.patterns ?? []).join("\n"));
   const [direct, setDirect] = useState(Boolean(was.direct));
-  const [action, setAction] = useState(rule?.action ?? "alert");
+  const [action, setAction] = useState<Rule["action"]>(rule?.action ?? "alert");
+  const [notice, setNotice] = useState(rule?.notice ?? "");
   const [on, setOn] = useState(rule?.is_enabled ?? true);
   const [why, setWhy] = useState("");
   const ready = name.trim() && (kinds.length > 0 || lines(words).length > 0 || lines(patterns).length > 0);
   const save = async () => {
     const answer = await callMethod("admin.dlp.rules.set", {
-      ...(rule ? { rule_id: rule.id } : {}), name: name.trim(), action, is_enabled: String(on), conditions: JSON.stringify({ kinds, words: lines(words), patterns: lines(patterns), direct }),
+      ...(rule ? { rule_id: rule.id } : {}), name: name.trim(), action, ...(action === "warn" ? { notice: notice.trim() } : {}), is_enabled: String(on),
+      conditions: JSON.stringify({ kinds, words: lines(words), patterns: lines(patterns), direct }),
     });
     if (answer.ok) props.onSaved();
     else setWhy(answer.error === "invalid_conditions" ? t("dlpBadPattern") : whyWords(t, answer.error));
@@ -152,8 +168,15 @@ function RuleWindow(props: AdminShared & { rule?: Rule; onClose: () => void; onS
         <fieldset className="m-kit-options">
           <legend>{t("dlpWhen")}</legend>
           <label><input type="radio" name="action" checked={action === "alert"} onChange={() => setAction("alert")} /><span>{t("dlpAlertOnly")}</span></label>
+          <label><input type="radio" name="action" checked={action === "warn"} onChange={() => setAction("warn")} /><span>{t("dlpWarn")}<small>{t("dlpWarnHelp")}</small></span></label>
           <label><input type="radio" name="action" checked={action === "tombstone"} onChange={() => setAction("tombstone")} /><span>{t("dlpHide")}<small>{t("dlpHideHelp")}</small></span></label>
         </fieldset>
+        {action === "warn" && (
+          <label className="m-app-field">
+            <span>{t("dlpNotice")}</span>
+            <textarea className="m-app-manifest" rows={3} maxLength={1000} placeholder={t("dlpNoticeDefault")} value={notice} onChange={(event) => setNotice(event.target.value)} />
+          </label>
+        )}
         <div className="m-kit-options">
           <label><input type="checkbox" checked={direct} onChange={(event) => setDirect(event.target.checked)} /><span>{t("dlpDirect")}</span></label>
           <label><input type="checkbox" checked={on} onChange={(event) => setOn(event.target.checked)} /><span>{t("dlpOn")}</span></label>

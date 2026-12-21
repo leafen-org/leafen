@@ -120,7 +120,7 @@ export function ServiceDataRestore({ services, snapshots, locked, serviceName, n
   );
 }
 
-// Whether its file opened at this start, and why not; then its last restore alone, and
+// Whether its file opened at this start, and why not, or was found damaged after; then its last restore alone, and
 // why it can't be restored now — said in the line, as a turned-off button shows no hint.
 function ServiceState({ service, nameOf, held }: { service: DataService; nameOf: (snapshot: string) => string; held: boolean }) {
   const { t } = useTranslation("serverConsole");
@@ -129,7 +129,8 @@ function ServiceState({ service, nameOf, held }: { service: DataService; nameOf:
     <>
       {service.maintenance
         ? t("serviceData.maintenance", { reason: t(`serviceData.reason.${service.maintenance}`, { defaultValue: t("serviceData.reason.step") }) })
-        : t("serviceData.open")}
+        : service.damaged ? t("serviceData.damaged") : t("serviceData.open")}
+      {service.damaged && service.damageFound ? <><br />{t("damage.found", { found: service.damageFound })}</> : null}
       {service.maintenance && service.maintenanceError ? <><br />{t("schedule.failureReason", { reason: service.maintenanceError })}</> : null}
       {restoredAt ? <><br />{service.lastRestoreFailed
         ? t("serviceData.restoreFailed", { time: restoredAt, name: nameOf(service.lastRestoreSnapshot ?? "") })

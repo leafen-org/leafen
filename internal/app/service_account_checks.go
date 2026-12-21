@@ -39,6 +39,9 @@ func accountChecks(app core.App) account.Checks {
 		SecondFactor: func(_ context.Context, userID string) (bool, error) {
 			return appEntryAllowed(app, userID, appEntryRule{SecondFactor: true})
 		},
+		SignInWays: func(ctx context.Context, userIDs []string) (map[string]account.SignInWay, error) {
+			return serviceSignInWays(ctx, app, userIDs)
+		},
 		Administrator: func(_ context.Context, userID string) (bool, error) { return isAdministrator(app, userID) },
 		AccountByEmail: func(ctx context.Context, email string) (string, bool, error) {
 			return accountNamedByEmail(ctx, app, email)
@@ -50,9 +53,18 @@ func accountChecks(app core.App) account.Checks {
 		InviteAddress: func(ctx context.Context, invitation account.AddressInvitation) (string, error) {
 			return inviteServiceAddress(ctx, app, invitation, time.Now())
 		},
+		OnlyHere: func() bool { return reachedOnlyHere(app) },
+		Memory: func() int64 {
+			limit, _ := serverMemoryLimit()
+			return limit
+		},
 		PublicOrigin: publicServerOrigin,
+		FrameOrigins: framingOrigins,
 		Language: func(ctx context.Context, userID string) (string, error) {
 			return accountLanguageCodeIn(ctx, app, userID)
+		},
+		Languages: func(ctx context.Context, userIDs []string) (map[string]string, error) {
+			return serviceLanguages(ctx, app, userIDs)
 		},
 		EmailNotices: func(_ context.Context, userID string) (bool, bool, error) {
 			settings, err := loadNotificationSettings(app, userID)
@@ -81,6 +93,9 @@ func accountChecks(app core.App) account.Checks {
 		Apps:          personApps(app),
 		AppTables:     platformAppTables(app),
 		CompanyGroups: func(ctx context.Context) ([]account.CompanyGroup, error) { return serviceCompanyGroups(ctx, app) },
+		CompanyGroupsAmong: func(ctx context.Context, people []string) ([]account.CompanyGroup, error) {
+			return serviceCompanyGroupsAmong(ctx, app, people)
+		},
 		InCompanyGroups: func(ctx context.Context, userID string) ([]string, error) {
 			return serviceInCompanyGroups(ctx, app, userID)
 		},
@@ -99,8 +114,8 @@ func accountChecks(app core.App) account.Checks {
 			settings, err := loadAppPlatformSettings(app)
 			return settings.StrictNetwork, err
 		},
-		ClientAddress: requestClientAddress,
-		Revocations:   func(context.Context) (account.AppRevocations, error) { return serviceAppRevocations(app) },
+		PublicCaller: requestPublicCaller,
+		Revocations:  func(context.Context) (account.AppRevocations, error) { return serviceAppRevocations(app) },
 		CatalogPackage: func(ctx context.Context, catalogID, appID string) (account.CatalogPackage, error) {
 			return serviceCatalogPackage(ctx, app, catalogID, appID)
 		},

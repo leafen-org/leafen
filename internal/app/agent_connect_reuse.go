@@ -105,9 +105,9 @@ func agentEntryCheckLine(reach agentEntryReach, header, kept string) string {
 
 // claudeCodeHeldLine is the shell that checks each entry Claude Code lists
 // at an address of the reach (`claude mcp list`: "<name>: <url> (HTTP) - …"),
-// reading its URL and header from `claude mcp get` and keeping one in the
-// settings S names (its Scope line: "User config" for user, "Local config"
-// for local).
+// reading its URL from `claude mcp get` and its header as Leafen's program
+// does (shClaudeCodeHeader), and keeping one in the settings S names (its
+// Scope line: "User config" for user, "Local config" for local).
 func claudeCodeHeldLine(reach agentEntryReach) string {
 	if len(reach.Addresses) == 0 {
 		return ""
@@ -121,8 +121,7 @@ func claudeCodeHeldLine(reach agentEntryReach) string {
 	}
 	return `for M in $("$C" mcp list 2>/dev/null | grep -F ` + strings.Join(listed, " ") + ` | sed -n -E 's/^ *(.*): [^ ]+ \(HTTP\).*$/\1/p'); ` +
 		`do G="$("$C" mcp get "$M" 2>/dev/null)" || continue; A="$(printf '%s\n' "$G" | sed -n 's/^ *URL: *//p')"; ` +
-		agentEntryCheckLine(reach, `printf '%s\n' "$G" | sed -n 's/^ *\(Authorization: .*\)$/\1/p'`,
-			`printf '%s\n' "$G" | grep -qi "^ *Scope: $S "`) + `done; `
+		agentEntryCheckLine(reach, shClaudeCodeHeader, `printf '%s\n' "$G" | grep -qi "^ *Scope: $S "`) + `done; `
 }
 
 // claudeCodeEntriesHere are the entries Claude Code holds in folder at an
@@ -140,7 +139,7 @@ func claudeCodeEntriesHere(program, folder, scope string, reach agentEntryReach)
 		if err != nil {
 			continue
 		}
-		switch status, header, inScope := checkClaudeCodeEntry(said, reach, scope); {
+		switch status, header, inScope := checkClaudeCodeEntry(said, name, reach, scope); {
 		case status == http.StatusNoContent && inScope:
 			return name, header, refused
 		case status == http.StatusUnauthorized:
@@ -176,28 +175,19 @@ func claudeCodeListedAt(listed string, addresses []string) []string {
 	return names
 }
 
-// checkClaudeCodeEntry checks the entry `claude mcp get` said, by its URL
-// and header lines, and reads whether it is in scope by its Scope line
-// ("Scope: User config …" for user, "Local config" for local): the check's
-// status, 0 for an entry at no address of this Leafen or without a header,
-// and the header it sent.
-func checkClaudeCodeEntry(said string, reach agentEntryReach, scope string) (int, string, bool) {
-	address, header, inScope := "", "", false
-	for _, line := range strings.Split(said, "\n") {
-		line = strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(line, "URL:"):
-			address = strings.TrimRight(strings.TrimSpace(strings.TrimPrefix(line, "URL:")), "/")
-		case strings.HasPrefix(line, "Authorization:"):
-			header = strings.TrimSpace(strings.TrimPrefix(line, "Authorization:"))
-		case strings.HasPrefix(line, "Scope:"):
-			inScope = strings.HasPrefix(strings.ToLower(strings.TrimSpace(strings.TrimPrefix(line, "Scope:"))), scope+" ")
-		}
-	}
+// checkClaudeCodeEntry checks the entry name that `claude mcp get` said, by
+// its URL and the header Claude Code keeps for it (claudeCodeEntryHeader),
+// and reads whether it is in scope by its Scope line ("Scope: User config …"
+// for user, "Local config" for local): the check's status, 0 for an entry at
+// no address of this Leafen or without a header that can be read, and the
+// header it sent.
+func checkClaudeCodeEntry(said, name string, reach agentEntryReach, scope string) (int, string, bool) {
+	got := readClaudeCodeMCPGet(said)
+	address, header := strings.TrimRight(got.URL, "/"), claudeCodeEntryHeader(got, name)
 	if header == "" || !slices.Contains(reach.Addresses, address) {
 		return 0, "", false
 	}
-	return checkAgentEntry(address, header, reach.Query), header, inScope
+	return checkAgentEntry(address, header, reach.Query), header, got.Scope == scope
 }
 
 // checkAgentEntry asks the Leafen at the MCP address whether the key in

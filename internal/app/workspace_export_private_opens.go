@@ -38,12 +38,9 @@ func workspaceExportJoinedTeamspacePageSQL(alias string) string {
 						AND [[joined_member]].[[deleted_at]] = 0 AND [[joined_member]].[[principal_type]] = 'user'
 						AND [[joined_member]].[[principal_id]] = {:actorId})
 				OR EXISTS (SELECT 1 FROM {{leafen_teamspace_members}} [[joined_group]]
-					JOIN {{leafen_workspace_permission_groups}} [[joined_group_row]] ON [[joined_group_row]].[[id]] = [[joined_group]].[[principal_id]]
-						AND [[joined_group_row]].[[workspace_id]] = [[joined]].[[workspace_id]] AND [[joined_group_row]].[[deleted_at]] IS NULL
-					JOIN {{leafen_workspace_permission_group_members}} [[joined_group_user]] ON [[joined_group_user]].[[group_id]] = [[joined_group_row]].[[id]]
-						AND [[joined_group_user]].[[user_id]] = {:actorId}
 					WHERE [[joined_group]].[[workspace_id]] = [[joined]].[[workspace_id]] AND [[joined_group]].[[teamspace_id]] = [[joined]].[[id]]
-						AND [[joined_group]].[[deleted_at]] = 0 AND [[joined_group]].[[principal_type]] = 'group')
+						AND [[joined_group]].[[deleted_at]] = 0 AND [[joined_group]].[[principal_type]] = 'group'
+						AND [[joined_group]].[[principal_id]] IN (` + workspaceGroupsOfSQL("{:workspaceId}", "{:actorId}") + `))
 				OR ([[joined]].[[archived_at]] = 0 AND ` + teamspaceDefaultSQL("[[joined]].[[workspace_id]]", "[[joined]].[[id]]", "joined_default") + `))))`
 }
 

@@ -2,20 +2,23 @@
 // each is, and changing it, taking them out or having them back.
 import { useState } from "react";
 
-import { callMethod, list } from "../api";
+import { sayWhy } from "./adminCalls";
+import { callMethod, list } from "./adminCalls";
 import { dayField, fromDayField } from "../Calendar";
 import { Confirm, Over } from "../Confirm";
-import { whyWords } from "../FailedLine";
+import { ReadFailed } from "../FailedLine";
 import * as I from "../icons";
 import { broadcast, useLive } from "../liveBus";
 import { PeoplePicker } from "../PeoplePicker";
 import { ReadEnd } from "../ReadEnd";
+import { saveAsCsv } from "../saveAsFile";
 import { Avatar } from "../ui";
 import { Under } from "../Under";
 import { useRead } from "../useRead";
 import type { Word } from "../words";
 import { AdminHead, type AdminShared } from "./AdminPage";
 import { MemberProfile } from "./MemberProfile";
+import { FilterGroup, SortHead, TableFilter, type Order } from "./TableTools";
 import { useFrontline } from "./useFrontline";
 
 export type Member = {
@@ -29,7 +32,8 @@ export type Member = {
   expiration_ts?: number;
   is_frontline?: boolean;
   access_paused_ts?: number;
-  has_2fa?: boolean;
+  // How their account signs in, as the server says it.
+  sign_in?: string;
   // Invited by address, not come yet: Slack's "초대된 멤버".
   is_invited_user?: boolean;
 };
@@ -42,6 +46,7 @@ const ROLES: Record<string, Word> = {
   multi_channel_guest: "roleGuest",
   single_channel_guest: "roleSingleGuest",
 };
+const SIGN_IN: Record<string, Word> = { password: "adminSignInPassword", two_factor: "adminSignIn2fa", sso: "adminSignInSso", device: "adminSignInDevice" };
 // What a member may be made, and the method that makes them so.
 const KINDS: [string, Word, Word][] = [
   ["admin.users.setOwner", "roleOwner", "roleOwnerAbout"],
@@ -54,7 +59,11 @@ const KINDS: [string, Word, Word][] = [
 export default function Members(props: AdminShared) {
   const { t, say } = props;
   const [find, setFind] = useState("");
-  const [only, setOnly] = useState("");
+  // Slack's filter: account types, sign-in ways, deactivated accounts hidden; and the order.
+  const [kinds, setKinds] = useState(new Set<string>());
+  const [ways, setWays] = useState(new Set<string>());
+  const [hidden, setHidden] = useState(new Set<string>());
+  const [order, setOrder] = useState<Order>({ by: "name", down: false });
   const [menu, setMenu] = useState("");
   const [changing, setChanging] = useState<Member | null>(null);
   const [ending, setEnding] = useState<Member | null>(null);
@@ -66,28 +75,30 @@ export default function Members(props: AdminShared) {
   useLive((event) => {
     if (event.type === "user_change" || event.type === "team_join" || event.type === "workspace_changed") read.reload();
   });
-  const [frontline] = useFrontline();
+  const [frontline, , frontlineRead] = useFrontline();
   const wanted = find.trim().toLowerCase();
   const nameOf = (one: Member) => one.full_name || one.username || one.id;
-  const shown = read.items.filter((one) => {
-    if (only === "frontline" ? !one.is_active || !one.is_frontline : only === "gone" ? one.is_active : only && (!one.is_active || one.role !== only)) return false;
-    return [nameOf(one), one.username, one.email, one.id].some((word) => word?.toLowerCase().includes(wanted));
-  });
+  const kindOf = (one: Member) => [one.role === "primary_owner" ? "owner" : one.role, ...(one.is_invited_user ? ["invited"] : []), ...(one.is_frontline ? ["frontline"] : [])];
+  const filters = kinds.size + ways.size + hidden.size;
+  const shown = read.items
+    .filter((one) => {
+      if (kinds.size > 0 && !kindOf(one).some((kind) => kinds.has(kind))) return false;
+      if (ways.size > 0 && !ways.has(one.sign_in ?? "")) return false;
+      if (hidden.has("gone") && !one.is_active) return false;
+      return [nameOf(one), one.username, one.email, one.id].some((word) => word?.toLowerCase().includes(wanted));
+    })
+    .sort((a, b) => (order.down ? -1 : 1) * (order.by === "joined" ? a.date_created - b.date_created : nameOf(a).localeCompare(nameOf(b), props.language, { sensitivity: "base" })));
   const day = (at: number) => new Intl.DateTimeFormat(props.language, { dateStyle: "medium" }).format(new Date(at * 1000));
   const run = async (method: string, args: Record<string, string>, said: Word) => {
     const answer = await callMethod(method, args);
-    say(answer.ok ? t(said) : whyWords(t, answer.error));
-    if (answer.ok) read.reload();
-    return answer.ok;
+    if (!answer.ok) return sayWhy(answer.error), false;
+    say(t(said));
+    read.reload();
+    return true;
   };
   const save = () => {
     const rows = [["name", "email", "id", "role", "active", "joined"], ...shown.map((one) => [nameOf(one), one.email ?? "", one.id, one.role, String(one.is_active), new Date(one.date_created * 1000).toISOString()])];
-    const cell = (word: string) => `"${word.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([`﻿${rows.map((row) => row.map(cell).join(",")).join("\r\n")}`], { type: "text/csv" }));
-    link.download = "members.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    saveAsCsv("members.csv", rows);
   };
   return (
     <>
@@ -95,22 +106,25 @@ export default function Members(props: AdminShared) {
         <button type="button" className="m-green" onClick={() => broadcast({ type: "open_invite" })}>{t("invitePeople")}</button>
       </AdminHead>
       <div className="m-admin-bar">
-        <span>{t("memberCount", { count: shown.length })}</span>
+        <span>{t(filters > 0 || wanted ? "filteredCount" : "memberCount", { count: shown.length })}</span>
         <button type="button" className="m-marker-link" disabled={!read.known} onClick={save}>{t("adminSaveMembers")}</button>
-        <select aria-label={t("adminFilter")} value={only} onChange={(event) => setOnly(event.target.value)}>
-          <option value="">{t("adminEveryone")}</option>
-          {Object.entries(ROLES).map(([role, word]) => <option key={role} value={role}>{t(word)}</option>)}
-          {frontline.on && <option value="frontline">{t("frontlineWord")}</option>}
-          <option value="gone">{t("adminGone")}</option>
-        </select>
+        <span className="m-admin-bar-gap" />
+        <TableFilter t={t} count={filters} onReset={() => (setKinds(new Set()), setWays(new Set()), setHidden(new Set()))}>
+          <FilterGroup title={t("adminRole")} chosen={kinds} onChange={setKinds}
+            choices={[["owner", t("roleOwner")], ["admin", t("roleAdmin")], ["member", t("filterRegular")], ["multi_channel_guest", t("filterMultiGuest")],
+              ["single_channel_guest", t("roleSingleGuest")], ["invited", t("filterInvited")], ...(frontline.on ? [["frontline", t("frontlineWord")] as [string, string]] : [])]} />
+          <FilterGroup title={t("adminSignIn")} chosen={ways} onChange={setWays} choices={(["two_factor", "sso", "password", "device"] as const).map((way) => [way, t(SIGN_IN[way]!)])} />
+          <FilterGroup title={t("filterShowOptions")} chosen={hidden} onChange={setHidden} choices={[["gone", t("filterHideDeactivated")]]} />
+        </TableFilter>
         <input value={find} placeholder={t("adminFindMember")} aria-label={t("adminFindMember")} onChange={(event) => setFind(event.target.value)} />
       </div>
+      {frontlineRead.why && <ReadFailed t={t} why={frontlineRead.why} words={t("frontlineFailed")} onRetry={frontlineRead.again} />}
       <div className="m-admin-table">
         <table>
           <thead>
             <tr>
-              <th>{t("adminName")}</th><th /><th>{t("adminMemberId")}</th><th>{t("adminDisplayName")}</th><th>{t("adminEmail")}</th><th>{t("adminRole")}</th>
-              <th>{t("adminSignIn")}</th><th>{t("adminUntil")}</th><th>{t("adminJoined")}</th>
+              <SortHead t={t} id="name" words={t("adminName")} order={order} onOrder={setOrder} /><th /><th>{t("adminMemberId")}</th><th>{t("adminDisplayName")}</th><th>{t("adminEmail")}</th><th>{t("adminRole")}</th>
+              <th>{t("adminSignIn")}</th><th>{t("adminUntil")}</th><SortHead t={t} id="joined" words={t("adminJoined")} order={order} onOrder={setOrder} />
             </tr>
           </thead>
           <tbody>
@@ -145,14 +159,14 @@ export default function Members(props: AdminShared) {
                   {!one.is_active ? t("adminGone") : one.is_invited_user ? t("invitedMember") : t(frontline.on && one.is_frontline ? "frontlineWord" : (ROLES[one.role] ?? "roleMember"))}
                   {frontline.on && one.is_active && Boolean(one.access_paused_ts) && <small className="m-dim"> {t("frontlinePausedWord")}</small>}
                 </td>
-                <td>{t(one.has_2fa ? "adminSignIn2fa" : "adminSignInPassword")}</td>
+                <td>{one.sign_in && SIGN_IN[one.sign_in] ? t(SIGN_IN[one.sign_in]) : ""}</td>
                 <td>{one.expiration_ts ? day(one.expiration_ts) : ""}</td>
                 <td>{day(one.date_created)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <ReadEnd t={t} read={read} />
+        <ReadEnd t={t} read={read} words={t("membersFailed")} />
         {read.known && shown.length === 0 && <p className="m-empty">{t("kitNone")}</p>}
       </div>
       {changing && (

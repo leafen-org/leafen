@@ -1,6 +1,20 @@
 // The message box's editing: its lines (one <div> a line, its kind in
 // data-kind) and the caret among them. Composer.tsx uses these.
+import { keyboardAnew } from "@leafen/shared-web/keyboardAnew";
+
 import { prefNow } from "./myPrefs";
+
+/** Makes a range what is chosen (the caret, where it is empty), in one move.
+ * Never by letting go of what is chosen and choosing anew: for that moment no
+ * field has the caret, the browser takes the input method off the page, and
+ * the first letter typed right after Enter is lost or comes out as the bare
+ * key (하나 as gㅏ나). What is chosen already is left alone. */
+export function choose(range: Range) {
+  const now = window.getSelection();
+  const { startContainer: from, startOffset: at, endContainer: to, endOffset: end } = range;
+  if (!now || (now.anchorNode === from && now.anchorOffset === at && now.focusNode === to && now.focusOffset === end)) return;
+  now.setBaseAndExtent(from, at, to, end);
+}
 
 // Selects the `length` characters before the caret in its text node, for
 // the next command to replace; false when the caret isn't in one.
@@ -11,8 +25,7 @@ export function selectBefore(box: HTMLElement, length: number): boolean {
   const range = document.createRange();
   range.setStart(node, selection.anchorOffset - length);
   range.setEnd(node, selection.anchorOffset);
-  selection.removeAllRanges();
-  selection.addRange(range);
+  choose(range);
   return true;
 }
 
@@ -53,8 +66,7 @@ export function ensureLines(box: HTMLElement) {
     const range = document.createRange();
     range.setStart(anchor, Math.min(offset, anchor.nodeType === Node.TEXT_NODE ? (anchor.textContent ?? "").length : anchor.childNodes.length));
     range.collapse(true);
-    selection?.removeAllRanges();
-    selection?.addRange(range);
+    choose(range);
   }
 }
 
@@ -94,8 +106,26 @@ export function caretInto(line: HTMLElement, atEnd = true) {
     range.setStartBefore(line.lastChild);
     range.collapse(true);
   }
-  window.getSelection()?.removeAllRanges();
-  window.getSelection()?.addRange(range);
+  choose(range);
+}
+
+/** Empties a box to one plain, empty line: the very line the caret is in, so
+ * the caret stays where it is and is put nowhere anew. What is typed the
+ * moment after finds the box as it was. */
+export function emptyBox(box: HTMLElement) {
+  const line = lineAt(box);
+  if (!line || kindOf(line) === "divider") {
+    box.innerHTML = '<div data-kind="p"><br></div>';
+    // Into the empty line, not beside it: words typed beside it would be moved into a line as they are typed.
+    if (document.activeElement === box) caretInto(box.firstChild as HTMLElement);
+    return;
+  }
+  for (const other of [...box.childNodes]) if (other !== line) other.remove();
+  for (const name of line.getAttributeNames()) if (name !== "data-kind") line.removeAttribute(name);
+  if (kindOf(line) !== "p") line.dataset.kind = "p";
+  line.replaceChildren(document.createElement("br"));
+  // Where a browser hasn't moved the caret with the words gone from under it.
+  if (document.activeElement === box) caretInto(line);
 }
 
 // The kind of the line the caret is in ("p" when the box is empty).
@@ -142,17 +172,43 @@ export function insertWhole(thing: HTMLElement | string) {
   const caret = document.createRange();
   caret.setStart(after, 1);
   caret.collapse(true);
-  selection.removeAllRanges();
-  selection.addRange(caret);
+  choose(caret);
+  keyboardAnew(after.parentElement?.closest<HTMLElement>('[contenteditable="true"]') ?? null);
 }
 
-/** The text before the caret in an editable box. */
+/** Backspace right after a thing that is gone as one (a link's chip, an
+ * emoji, a value): it goes at once, and what held the caret after it with it;
+ * whether there was one. */
+export function removeWholeBefore(box: HTMLElement): boolean {
+  const selection = window.getSelection();
+  const node = selection?.anchorNode;
+  if (!selection?.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE || !box.contains(node)) return false;
+  const whole = node.previousSibling;
+  if (!(whole instanceof HTMLElement) || whole.contentEditable !== "false" || (node.textContent ?? "").slice(0, selection.anchorOffset) !== "\u200b") return false;
+  const range = document.createRange();
+  range.setStartBefore(whole);
+  range.setEnd(node, selection.anchorOffset);
+  choose(range);
+  return document.execCommand("delete");
+}
+
+/** The words of a part of the box with its breaks as "\n", where a range's own
+ * words have none for a <br>. */
+export function wordsWithBreaks(part: Node): string {
+  if (part instanceof HTMLBRElement) return part.nextSibling || !part.parentElement?.dataset.kind ? "\n" : "";
+  if (part.nodeType === Node.TEXT_NODE) return part.textContent ?? "";
+  return [...part.childNodes].map(wordsWithBreaks).join("");
+}
+
+/** The text before the caret in an editable box, its lines apart. */
 export function textBeforeCaret(box: HTMLElement): string {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || !box.contains(selection.anchorNode)) return box.innerText;
   const range = selection.getRangeAt(0).cloneRange();
-  range.setStart(box, 0);
-  return range.toString();
+  const line = lineAt(box);
+  range.setStart(line ?? box, 0);
+  const above = line ? [...box.children].slice(0, [...box.children].indexOf(line)) : [];
+  return [...above.map(wordsWithBreaks), wordsWithBreaks(range.cloneContents())].join("\n");
 }
 
 // As the closing mark of *bold*, _italic_, ~struck~ or `code` is typed,

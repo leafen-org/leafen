@@ -240,6 +240,7 @@ func loadDatabaseToolbarConfigMetadata(
 		if hasMore {
 			templates = templates[:limit]
 		}
+		databaseTemplatesAsRead(txApp, principalID, templates)
 		SnapshotIdentity := databaseToolbarSnapshotIdentity(
 			authority, WorkspaceContentRevision, task.Revision,
 		)
@@ -458,8 +459,8 @@ func loadDatabaseToolbarTemplateBody(
 		if template.AuthorityRevision != expectedRevision {
 			return errDatabaseToolbarConfigRevisionChanged
 		}
-		// The body is the template page's.
-		blocks, err := loadDatabaseTemplatePageBody(txApp, templateID, false)
+		// The body is the template page's, as its reader reads it.
+		blocks, err := databaseTemplateBodyAsRead(txApp, principalID, templateID)
 		if err != nil {
 			return err
 		}

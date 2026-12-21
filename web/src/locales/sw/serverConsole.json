@@ -21,8 +21,7 @@
     "tunnel": "Ufikiaji kutoka nje",
     "general": "Jumla",
     "standby": "Seva mbadala",
-    "restore": "Rejesha na uhamishe",
-    "services": "Huduma"
+    "restore": "Rejesha na uhamishe"
   },
   "page": {
     "title": "Msimamizi wa seva",
@@ -98,7 +97,11 @@
     "oidcClientIdRequired": "Weka kitambulisho cha mteja kutoka kwa mtoa huduma wako",
     "oidcSecretRequired": "Weka siri ya mteja kutoka kwa mtoa huduma wako",
     "oidcScopesRequired": "Jumuisha openid kwenye scopes, zikitenganishwa kwa nafasi",
-    "issuerRequired": "Weka anwani ya mtoa huduma wako, kama https://login.example.com."
+    "issuerRequired": "Weka anwani ya mtoa huduma wako, kama https://login.example.com.",
+    "connections": "Kuingia kwa kampuni",
+    "connectionsRow": "Kuingia kwa OIDC na SAML",
+    "connectionsHelp": "Kuingia kupitia mtoa huduma wa utambulisho wa kampuni yenyewe husanidiwa kwenye muunganisho wa SSO.",
+    "connectionsOpen": "Fungua miunganisho ya SSO"
   },
   "users": {
     "title": "Watumiaji wa seva",
@@ -311,6 +314,8 @@
     "appAutoUpdate": "Sasisha programu ya Leafen kiotomatiki",
     "appAutoUpdateHelp": "Hupakua toleo jipya chinichini, huthibitisha aliyelitengeneza, na hulitumia programu inapoanzishwa upya. Nakala ya data huhifadhiwa, na toleo linaloshindwa kuanza hurudi kwenye toleo lililopita.",
     "appAutoUpdateManaged": "Shirika lako limezimisha usasishaji wa programu hii (LEAFEN_DESKTOP_AUTO_UPDATE=off).",
+    "appUpdateNotice": "Nijulishe kuhusu matoleo mapya",
+    "appUpdateNoticeHelp": "Hukuambia toleo jipya linapotoka. Unalisakinisha mwenyewe.",
     "meta": "Toleo la seva hii na ukaguzi wa matoleo mapya.",
     "currentTitle": "Toleo la sasa",
     "securityBand": "Sasisho la usalama {{version}} limetolewa. Sasisha seva hii.",
@@ -624,6 +629,7 @@
     "title": "Data ya huduma",
     "meta": "Kila huduma huweka data yake katika faili yake yenyewe. Data ya huduma moja inaweza kurejeshwa peke yake kutoka kwenye nakala rudufu, huku sehemu nyingine za seva zikibaki kama zilivyo.",
     "open": "Ilifunguliwa kawaida seva ilipoanza.",
+    "damaged": "Data imefunguliwa, lakini ukaguzi baada ya seva kuanza uligundua kuwa imeharibika. Kilichomo katika sehemu yake iliyoharibika hakiwezi kufunguliwa wala kuhifadhiwa. Irejeshe kutoka nakala rudufu iliyofanywa kabla ya uharibifu.",
     "maintenance": "Iko katika matengenezo; sehemu nyingine za seva zinafanya kazi kama kawaida. {{reason}}",
     "reason": {
       "no-room": "Nafasi kwenye diski ya seva haikutosha kuleta data yake hadi toleo hili.",
@@ -645,20 +651,29 @@
       "app": "programu ya {{app}}"
     }
   },
+  "damage": {
+    "title": "Faili za data zilizoharibika",
+    "notice": "Faili moja ya data ya seva imeharibika: {{files}}. Kilichomo katika sehemu yake iliyoharibika hakiwezi kufunguliwa wala kuhifadhiwa.",
+    "open": "Rejesha na uhamishe",
+    "documents": "Faili iliyo na akaunti, mipangilio na kurasa za seva. Kilichomo katika sehemu yake iliyoharibika hakiwezi kufunguliwa wala kuhifadhiwa; sehemu iliyobaki inafanya kazi kama awali. Rejesha seva kutoka nakala rudufu iliyofanywa kabla ya uharibifu.",
+    "service": "Faili iliyo na data ya {{service}}. Kilichomo katika sehemu yake iliyoharibika hakiwezi kufunguliwa wala kuhifadhiwa; sehemu iliyobaki inafanya kazi kama awali. Data ya huduma hii peke yake inaweza kurudi kwenye nakala rudufu iliyofanywa kabla ya uharibifu (Data ya huduma).",
+    "log": "Faili hii ina logi ya maombi ya seva. Haina kurasa wala data ya huduma, na nakala rudufu hazijumuishi. Seva ikisimamishwa, ukihamisha faili hii nje ya folda ya data, seva itaunda jipya inapowashwa tena.",
+    "found": "Ukaguzi wa SQLite ulipata: {{found}}"
+  },
   "apps": {
     "title": "Programu",
-    "meta": "Vinjari na usakinishe programu kutoka Leafen na katalogi ambazo seva hii inaziamini, na usimamie programu zilizosakinishwa kwenye seva hii mahali pamoja. Programu hufikia data ya watu na anwani za nje tu ndani ya ruhusa unazoidhinisha.",
     "installFile": "Sakinisha kutoka faili",
-    "empty": "Hakuna programu zilizosakinishwa",
     "loading": "Inapakia programu…",
     "more": "Onyesha zaidi",
     "readFailed": "Imeshindwa kusoma programu",
+    "readFailed_plugin": "Imeshindwa kusoma programu-jalizi",
     "uploadFailed": "Imeshindwa kusoma faili ya programu.",
     "unsignedRefused": "Seva hii husakinisha programu zilizosainiwa pekee, kwa hiyo haikupokea faili hii. Ili kuisakinisha, washa “Ruhusu faili za programu zisizo na sahihi” katika sera za programu hapa chini.",
     "packageTooLarge": "Faili hii ya programu ni kubwa kuliko faili kubwa zaidi ya programu ambayo seva hii inakubali.",
-    "workerModuleTooLarge": "Moja ya moduli za kazi za programu hii ni kubwa kuliko {{limit}}, kikomo cha juu zaidi ambacho Leafen huendesha. Aliyetengeneza programu hii lazima aipunguze kabla ya kusakinishwa.",
+    "workerModuleTooLarge": "Moja ya moduli za wafanyakazi za programu-jalizi hii ni kubwa kuliko {{limit}}, kiwango cha juu zaidi ambacho Leafen huendesha. Aliyetengeneza programu-jalizi hii lazima aifanye ndogo kabla ya kusakinishwa.",
     "uploadRefused": "Leafen ilikataa faili ya programu: kuna kitu ndani yake si sahihi. Endesha leafen app validate katika folda yake ili uone ni nini.",
     "changeFailed": "Imeshindwa kubadilisha programu",
+    "changeFailed_plugin": "Imeshindwa kubadilisha programu-jalizi",
     "saved": "Imehifadhiwa.",
     "version": "Toleo {{version}}",
     "by": "Na {{developer}}",
@@ -685,6 +700,7 @@
     "serverTenancy": "nafasi za kazi nje ya shirika",
     "remove": "Ondoa",
     "removeConfirmTitle": "Ondoa {{name}}?",
+    "removeConfirmTitle_plugin": "Ondoa {{name}}?",
     "removeConfirmBody": "Inakoma kufanya kazi kwenye seva hii na kuondolewa kwenye orodha.",
     "review": {
       "title": "Sakinisha {{name}}",
@@ -854,7 +870,7 @@
       "fullscreen": "skrini nzima"
     },
     "removal": {
-      "intro": "Data ya programu:",
+      "intro": "Data ya programu-jalizi:",
       "workspace": "{{tenancy}}: {{pagesText}}, {{databasesText}}, {{peopleText}}",
       "pagesCount_one": "ukurasa {{count}}",
       "pagesCount_other": "kurasa {{count}}",
@@ -864,8 +880,8 @@
       "peopleCount_other": "watu {{count}}",
       "held": "chini ya zuio la kisheria",
       "legalHold": "Zuio la kisheria huhifadhi data hii, kwa hivyo haiwezi kuhamishwa hadi Tupio; itahifadhiwa kama nafasi za kazi za kawaida.",
-      "trash_one": "Hamisha programu na data yake kwenda Tupio (itafutwa kabisa baada ya siku {{count}})",
-      "trash_other": "Hamisha programu na data yake kwenda Tupio (itafutwa kabisa baada ya siku {{count}})",
+      "trash_one": "Hamishia programu-jalizi na data yake kwenye Takataka (itafutwa kabisa baada ya siku {{count}})",
+      "trash_other": "Hamishia programu-jalizi na data yake kwenye Takataka (itafutwa kabisa baada ya siku {{count}})",
       "keep": "Hifadhi data kama nafasi za kazi za kawaida",
       "exportButton": "Hamisha"
     },
@@ -888,6 +904,7 @@
       "needsEntry": "Seva hii haiwezi kufungua thamani iliyohifadhiwa (ilisimbwa kwa ufunguo mwingine, kama baada ya kurejeshwa mahali pengine). Ingiza tena.",
       "open": "Siri",
       "meta": "Programu inapounganishwa na anwani zilizo hapa chini, seva hii hujaza thamani. Programu haiwezi kuiona, na herufi nne za mwisho pekee zinaonekana hapa.",
+      "meta_plugin": "Programu-jalizi inapounganisha kwenye anwani zilizo hapa chini, seva hii hujaza thamani. Programu-jalizi haiwezi kuiona, na hapa huonyeshwa herufi nne za mwisho zake tu.",
       "set": "Imewekwa · mwisho {{last4}}",
       "empty": "Haijawekwa",
       "usedBy": "kwa {{hosts}}",
@@ -909,6 +926,10 @@
       "empty": "Hakuna siri bado: tengeneza moja ili kupokea miito",
       "waiting_one": "mwito {{count}} unasubiri",
       "waiting_other": "miito {{count}} inayosubiri",
+      "waitingStopped_one": "Mwito {{count}} unasubiri programu iwashwe tena",
+      "waitingStopped_other": "Miito {{count}} inasubiri programu iwashwe tena",
+      "failed_one": "Mwito {{count}} umeshindwa katika siku 7 zilizopita: {{reason}}",
+      "failed_other": "Miito {{count}} imeshindwa katika siku 7 zilizopita. Mwito wa mwisho: {{reason}}",
       "last": "mwisho {{date}}",
       "make": "Tengeneza siri",
       "remake": "Badilisha siri",
@@ -939,7 +960,7 @@
       "events": "Hufanya kazi kwenye mabadiliko",
       "whereEmpty": "{{property}} ni tupu",
       "whereNotEmpty": "{{property}} si tupu",
-      "none": "Programu hii haina ratiba wala vichocheo vya mabadiliko",
+      "none": "Programu-jalizi hii haina ratiba wala vichocheo vya mabadiliko",
       "runs": "Utekelezaji wa hivi karibuni",
       "noRuns": "Bado hakuna utekelezaji.",
       "duration": "{{ms}} ms",
@@ -960,18 +981,23 @@
         "ok": "imekamilika",
         "failed": "imeshindwa",
         "running": "inaendelea",
-        "halted": "iliisha wakati programu ilisimamishwa"
+        "halted": "Ilikoma wakati programu-jalizi iliposimamishwa"
       },
       "failure": {
         "serverRestarted": "Iliisha wakati seva ilipowashwa upya",
         "pastLimit": "Iliendelea zaidi ya kikomo cha muda cha {{limit}}",
         "busy": "Programu ilikuwa na shughuli nyingi kufanya hivi",
+        "busy_plugin": "Programu-jalizi ilikuwa na shughuli nyingi hivyo haikuweza kufanya hili",
         "outputTooLarge_one": "Matokeo yamezidi baiti {{bytes}}",
         "outputTooLarge_other": "Matokeo yamezidi baiti {{bytes}}",
         "workerStopped": "Kitekelezaji cha programu kilisimama kabla ya kumaliza",
+        "workerStopped_plugin": "Mwendeshaji wa programu-jalizi alisimama kabla ya kumaliza",
         "moduleTooLarge": "Moduli ya kazi ya programu ni kubwa kuliko {{limit}}, kikomo cha juu zaidi ambacho Leafen huendesha",
+        "moduleTooLarge_plugin": "Moduli ya mfanyakazi ya programu-jalizi ni kubwa kuliko {{limit}}, kiwango cha juu zaidi ambacho Leafen huendesha",
         "moduleNotLoaded": "Leafen haikuweza kufungua moduli ya kifanyakazi ya programu.",
-        "other": "Programu haikuweza kukamilisha hili"
+        "moduleNotLoaded_plugin": "Leafen imeshindwa kufungua moduli ya mfanyakazi ya programu-jalizi",
+        "other": "Programu haikuweza kukamilisha hili",
+        "other_plugin": "Programu-jalizi haikuweza kumaliza hili"
       },
       "longRuns": "Wafanyakazi wa muda mrefu",
       "longStatus": {
@@ -984,7 +1010,7 @@
       "restarts_one": "kushindwa {{count}} mfululizo",
       "restarts_other": "kushindwa {{count}} mfululizo",
       "approvals": "Idhini",
-      "screen": "skrini ya programu",
+      "screen": "skrini ya programu-jalizi",
       "forHour": "kwa saa moja",
       "allowance": "{{person}} ameruhusu {{action}} kwenye {{way}} hadi {{date}}",
       "approval": {
@@ -999,7 +1025,7 @@
       "optedOut_other": "{{count}} wamezima",
       "zone": {
         "label": "Eneo la saa",
-        "default": "Chaguo-msingi la programu ({{zone}})",
+        "default": "Chaguo-msingi la programu-jalizi ({{zone}})",
         "server": "Saa za seva ({{offset}})",
         "eachPerson": "eneo la saa la kila mtu"
       },
@@ -1010,8 +1036,8 @@
     "guests": {
       "open": "Wageni",
       "title": "Wageni wa {{name}}",
-      "body_one": "Watu wanaotumia programu wanaweza kutengeneza kiungo kinachomruhusu mtu yeyote kuingia bila kuwa na akaunti. Kila chumba kinaweza kuchukua mgeni {{count}}. Wageni hutumia chumba hicho pekee na hifadhi ya muda ya programu, na hawaoni data yoyote.",
-      "body_other": "Watu wanaotumia programu wanaweza kutengeneza kiungo kinachomruhusu mtu yeyote kuingia bila kuwa na akaunti. Kila chumba kinaweza kuchukua wageni {{count}}. Wageni hutumia chumba hicho pekee na hifadhi ya muda ya programu, na hawaoni data yoyote.",
+      "body_one": "Watu wanaotumia programu-jalizi wanaweza kutengeneza kiungo kinachomruhusu mtu yeyote kuingia bila kuingia kwenye akaunti. Kila chumba hubeba hadi mgeni {{count}}. Wageni hutumia chumba hicho na hifadhi ya muda ya programu-jalizi tu, na hawaoni data yoyote.",
+      "body_other": "Watu wanaotumia programu-jalizi wanaweza kutengeneza kiungo kinachomruhusu mtu yeyote kuingia bila kuingia kwenye akaunti. Kila chumba hubeba hadi wageni {{count}}. Wageni hutumia chumba hicho na hifadhi ya muda ya programu-jalizi tu, na hawaoni data yoyote.",
       "enabled": "Ruhusu watu kutengeneza viungo vya wageni",
       "enabledBody": "Imezimwa kwa chaguo-msingi. Kuizima hukomesha kipindi cha kila mgeni papo hapo.",
       "links": "Viungo vilivyo wazi",
@@ -1060,7 +1086,7 @@
         "installed": "Imesakinishwa",
         "needsLeafen": "Inahitaji Leafen {{version}}"
       },
-      "fetchFailed": "Imeshindwa kupata programu kutoka kwenye katalogi yake"
+      "fetchFailed": "Imeshindwa kuleta programu-jalizi kutoka katalogi yake"
     },
     "catalogs": {
       "title": "Katalogi za programu",
@@ -1097,18 +1123,18 @@
       "invalid": "Katalogi hiyo haiwezi kusomwa au hailingani na ufunguo. Angalia ufunguo na anwani.",
       "refreshFailed": "Imeshindwa kusasisha katalogi"
     },
-    "pausedBudget": "Imesimamishwa kwa kuita Leafen mara nyingi mno kwa muda mrefu. Iwashe tena baada ya programu kurekebishwa.",
+    "pausedBudget": "Imesimamishwa kwa kuita Leafen mara nyingi mno kwa muda mrefu mno. Iwashe tena programu-jalizi ikisharekebishwa.",
     "usage": {
       "open": "Matumizi",
       "title": "Matumizi ya {{name}}",
-      "body": "Saa 24 zilizopita. Miito kwa Leafen hutoka kwenye skrini ya programu, wafanyakazi wake na mawakala wanaotumia zana zake.",
+      "body": "Saa 24 zilizopita. Miito kwa Leafen hutoka kwenye skrini ya programu-jalizi, wafanyakazi wake na mawakala wanaotumia zana zake.",
       "calls": "Miito kwa Leafen",
       "reads": "Usomaji",
       "writes": "Uandishi",
       "delayed": "Kasi imepunguzwa",
       "refused": "Imekataliwa kwa kuzidi kikomo",
       "limit": "Kikomo",
-      "limitValue": "{{callsText}} na {{writesText}} kwa dakika kwa kila mtu, na kiasi hicho hicho kwa programu yenyewe",
+      "limitValue": "{{callsText}} na {{writesText}} kwa dakika kwa kila mtu, na kiasi hicho hicho kwa programu-jalizi yenyewe",
       "callsCount_one": "mwito {{count}}",
       "callsCount_other": "miito {{count}}",
       "writesCount_one": "uandishi {{count}}",
@@ -1142,12 +1168,12 @@
       "endpointPerMinute": "Maombi kwa dakika, kwa kila mtu",
       "endpointConcurrent": "Maombi kwa wakati mmoja",
       "endpointPersonStorage": "Hifadhi kwa kila mtu (MiB, 0 ikiwa hana yake)",
-      "endpointLimitsNote": "Kwa chaguo-msingi {{perMinute}} kwa dakika na {{concurrent}} kwa wakati mmoja, bila kikomo cha hifadhi cha programu yenyewe; kikomo cha hifadhi cha shirika hutumika kila wakati.",
+      "endpointLimitsNote": "Kwa chaguo-msingi {{perMinute}} kwa dakika na {{concurrent}} kwa wakati mmoja, bila kikomo cha hifadhi cha programu-jalizi yenyewe; kikomo cha hifadhi cha shirika hutumika kila wakati.",
       "endpointLimitsSave": "Hifadhi mipaka",
       "endpointLimitsSaved": "Imehifadhiwa.",
       "endpointLimitsFailed": "Imeshindwa kuhifadhi mipaka",
       "endpointPublic": "Wazi bila kuingia",
-      "endpointPublicNote": "Programu inatangaza endpoint hii kuwa ya umma. Ikifunguliwa, mtu yeyote anaweza kufikia programu kwenye anwani hii bila kuingia; sasisho linalobadilisha ruhusa za programu huifunga tena.",
+      "endpointPublicNote": "Programu jalizi hutangaza kituo hiki kuwa cha umma. Kikifunguliwa, mtu yeyote anaweza kufikia programu jalizi kwenye anwani hii bila kuingia; sasisho linalobadilisha ruhusa za programu jalizi hukifunga tena.",
       "endpointPublicFailed": "Imeshindwa kubadilisha endpointi"
     },
     "revokedNote": "Imebatilishwa na katalogi yake: {{reason}}",
@@ -1155,15 +1181,19 @@
       "open": "Mipangilio",
       "title": "Mipangilio ya {{name}}",
       "meta": "Programu huunganisha na anwani hizi pekee, na tu baada ya kuziweka. Ongeza port baada ya nukta mbili ikiwa si ya kawaida.",
+      "meta_plugin": "Programu jalizi hujiunga na anwani hizi pekee, na tu baada ya kuziweka. Ongeza bandari baada ya nukta mbili ikiwa si ya kawaida.",
       "set": "Imewekwa",
       "empty": "Haijawekwa — programu bado haiwezi kuunganisha",
+      "empty_plugin": "Haijawekwa — programu jalizi bado haiwezi kuungana",
       "placeholder": "mail.example.com:{{port}}",
       "invalid": "Weka jina la hosti au anwani ya IP, na port baada ya nukta mbili ikiwa inahitajika."
     },
     "credentials": {
       "title": "Vitambulisho vya watu",
-      "enabled": "Ruhusu watu watoe vitambulisho vyao kwa programu jalizi hii",
-      "meta": "Kila mtu huingiza vyake kwenye dirisha la Leafen; programu jalizi haiwezi kuiona kamwe. Watu wanaweza kuondoa vyao wakati wowote.",
+      "enabled": "Ruhusu watu watoe taarifa zao za akaunti kwa programu hii.",
+      "enabled_plugin": "Ruhusu watu watoe taarifa zao za akaunti kwa programu jalizi hii.",
+      "meta": "Kila mtu huingiza taarifa zake kwenye dirisha la Leafen; programu haiziona kamwe. Watu wanaweza kuziondoa wakati wowote.",
+      "meta_plugin": "Kila mtu huingiza taarifa zake kwenye dirisha la Leafen; programu jalizi haiziona kamwe. Watu wanaweza kuziondoa wakati wowote.",
       "people_one": "mtu {{count}} ameweka vitambulisho vyake",
       "people_other": "watu {{count}} wameweka vitambulisho vyao",
       "revoke": "Futa vyote",
@@ -1171,16 +1201,16 @@
       "revokeConfirmDetail": "Watalazimika kuviingiza tena"
     },
     "data": {
-      "title": "Sasisho hubadilisha nini katika data ya programu",
+      "title": "Mabadiliko ya sasisho kwenye data ya programu jalizi",
       "add": "Inaongeza {{name}}",
       "remove": "Inahamisha {{name}} kwenda Tupio",
       "kept": "{{name}}: mipangilio iliyobadilishwa haitumiki — huenda watu waliibadilisha",
       "columnsAdded": "inaongeza {{names}}",
       "columnsConverted": "inabadilisha {{names}}",
       "columnsRemoved": "inahamisha {{names}} kwenda Tupio",
-      "accept": "Kinachokwenda Tupio hutoka kwenye data ya programu katika kila shirika; watu wanaweza kukirejesha kutoka Tupio. Nimeelewa.",
+      "accept": "Kile kinachoenda kwenye Tupio huondoka kwenye data ya programu jalizi katika kila shirika; watu wanaweza kukirejesha kutoka Tupio. Nimeelewa.",
       "left": "{{name}}: imeachwa kama ilivyo — toleo jipya halitumii tena",
-      "leftRows": "Safu ambazo programu iliweka katika {{name}}: zimeachwa kama zilivyo",
+      "leftRows": "Safu ambazo programu jalizi iliweka katika {{name}}: zimeachwa kama zilivyo",
       "behind": "{{line}} — ambapo sasisho la awali halikukamilika"
     },
     "agentWords": {
@@ -1192,7 +1222,7 @@
         "description": "{{name}}: maelezo",
         "input": "{{name}}: ingizo"
       },
-      "summary": "Muhtasari wa programu",
+      "summary": "Muhtasari wa programu jalizi",
       "instructions": "Maelekezo kwa mawakala",
       "resource": {
         "add": "Rasilimali mpya: {{name}}",
@@ -1248,30 +1278,36 @@
     "packageLimit": {
       "title": "Faili kubwa zaidi ya programu"
     },
-    "dataFailure": "Imeshindwa kumaliza kutengeneza data ya programu hii. Itaendelea mtu anapofungua programu. Sababu: {{reason}}",
-    "dataUpdateFailure": "Imeshindwa kukamilisha kusasisha data ya programu hii hadi toleo jipya. Itaendelea wakati mwingine mtu atakapofungua programu. Sababu: {{reason}}",
-    "personDataFailure_one": "Imeshindwa kukamilisha kutengeneza data ya mtu mmoja kwa ajili ya programu hii. Itaendelea mtu huyo anapotumia programu. Sababu: {{reason}}",
-    "personDataFailure_other": "Imeshindwa kukamilisha kutengeneza data ya watu {{count}} kwa ajili ya programu hii. Itaendelea kila mmoja wao anapotumia programu. Sababu: {{reason}}",
+    "dataFailure": "Imeshindikana kukamilisha kutengeneza data ya programu jalizi hii. Itaendelea wakati mtu atakapofungua programu jalizi. Sababu: {{reason}}",
+    "dataUpdateFailure": "Imeshindikana kukamilisha kupeleka data ya programu jalizi hii kwenye toleo jipya. Itaendelea wakati mtu atakapofungua programu jalizi. Sababu: {{reason}}",
+    "personDataFailure_one": "Imeshindikana kukamilisha kutengeneza data ya mtu mmoja kwa programu jalizi hii. Itaendelea wakati huyo mtu anapotumia programu jalizi. Sababu: {{reason}}",
+    "personDataFailure_other": "Imeshindikana kukamilisha kutengeneza data ya watu {{count}} kwa programu jalizi hii. Itaendelea wakati kila mmoja wao anapotumia programu jalizi. Sababu: {{reason}}",
     "policiesTitle": "Sera za programu",
     "nobodyYet": "Bado hakuna anayeweza kuitumia.",
     "statusHint": {
       "active": "Watu wanaweza kutumia programu.",
-      "stopped": "Kazi inayoendelea inakamilika, kisha programu inasimama.",
-      "emergency": "Kazi inayoendelea inakatizwa na programu inasimama mara moja."
+      "active_plugin": "Watu wanaweza kuitumia programu jalizi.",
+      "stopped": "Kazi inayoendelea inaisha, kisha programu jalizi husimama.",
+      "emergency": "Kazi inayoendelea inakatishwa, na programu jalizi husimama mara moja."
     },
     "rowMenu": "Zaidi kwa {{name}}",
     "installedToast": "{{name}} imesakinishwa",
+    "installedToast_plugin": "{{name}} imesakinishwa",
     "updatedToast": "{{name}} imesasishwa hadi toleo {{version}}",
+    "updatedToast_plugin": "{{name}} imesasishwa hadi toleo {{version}}",
     "reinstalledToast": "{{name}} imesakinishwa upya",
+    "reinstalledToast_plugin": "{{name}} imesakinishwa upya",
     "downgradedToast": "{{name}} imebadilishwa kurudi kwenye toleo {{version}}",
+    "downgradedToast_plugin": "{{name}} imerudishwa hadi toleo {{version}}",
     "removedToast": "{{name}} imeondolewa.",
+    "removedToast_plugin": "{{name}} imeondolewa.",
     "trashedToast": "{{name}} imehamishwa kwenye Tupio",
     "restoredToast": "{{name}} imerejeshwa. Iwashe ili kuitumia tena.",
     "updateTo": "Sasisha hadi {{version}}",
-    "removeConfirmTrash_one": "Programu itasimama na kuhamishwa hadi Takataka. Unaweza kuirejesha ndani ya siku {{count}}.",
-    "removeConfirmTrash_other": "Programu itasimama na kuhamishwa hadi Takataka. Unaweza kuirejesha ndani ya siku {{count}}.",
+    "removeConfirmTrash_one": "Programu jalizi itasimama na kuhamia Tupio. Unaweza kuirejesha ndani ya siku {{count}}.",
+    "removeConfirmTrash_other": "Programu jalizi itasimama na kuhamia Tupio. Unaweza kuirejesha ndani ya siku {{count}}.",
     "reachOpen": "Wanachama wa kila shirika (si wageni). Mmiliki au msimamizi wa IT wa kila shirika anaweza kuizima katika Mipangilio → Shirika → Viendelezi vya ukurasa.",
-    "reachChosen": "Mashirika yaliyoiwasha tu: ilisakinishwa kabla programu mpya kufungukia mashirika yote. Mmiliki au msimamizi wa IT wa shirika huiwasha katika Mipangilio → Shirika → Viendelezi vya ukurasa.",
+    "reachChosen": "Mashirika yaliyoiwasha pekee: ilisakinishwa kabla ya programu jalizi mpya kufunguliwa kwa kila shirika. Mmiliki au msimamizi wa IT wa shirika huiwasha katika Mipangilio → Shirika → Programu jalizi za ukurasa.",
     "kind": {
       "service-app": "Programu",
       "page-plugin": "Kiongezi cha ukurasa"
@@ -1308,6 +1344,7 @@
       "pausedByYou": "Imesimamishwa: haiendeshi chochote, na watu wake wanaona kwamba imesimamishwa. Data yake na wale wanaoruhusiwa kuitumia wanasalia.",
       "pausedForRefusals": "Imesimamishwa na seva: kwa dakika kumi mfululizo ilikataliwa zaidi ya mara 100 kwa dakika. Data yake na wale wanaoruhusiwa kuitumia wanasalia.",
       "pausedRevoked": "Imesimamishwa: katalogi ambayo seva hii inaiamini imebatilisha ufunguo wa kusaini au kifurushi cha programu hii. {{reason}}",
+      "pausedSinceRevoked": "Imesimamishwa: orodha ambayo seva hii inaiamini iliifuta hapo awali. Toleo hili halijafutwa, kwa hivyo unaweza kuiwasha tena.",
       "unavailable": "Data ya programu hii haiwezi kutumika sasa, kwa hivyo programu haiendeshi.",
       "failedRun": "Utekelezaji uliopangwa kwa wakati maalum umeshindwa: {{name}} · {{date}}",
       "trouble": "{{name}} katika siku iliyopita: {{skipped}} zilizorukwa, {{failed}} zilizoshindwa",
@@ -1322,9 +1359,7 @@
       "callBy": "Nani",
       "callWhat": "Ombi",
       "callAnswer": "Jibu",
-      "removeAsk": "Programu inaondoka pamoja na ruhusa watu waliyoipa. Data yake inabaki hadi uifute, na kusakinisha programu hiyo hiyo tena kutaichukua.",
       "removedNote": "Imeondolewa {{date}} · data iliyobaki {{size}}",
-      "empty": "Futa data",
       "emptyTitle": "Futa data iliyoachwa na {{name}}?",
       "emptyAsk": "Kila kitu ambacho programu hii ilihifadhi kitafutwa, na hakiwezi kurejeshwa.",
       "audienceLabel": "Wanaoweza kutumia {{name}}",
@@ -1428,7 +1463,8 @@
       "reviewDevice": "Skrini yake inaweza kuomba kwa kivinjari: {{names}}",
       "reviewWebRTC": "Skrini yake hudumisha miunganisho ya rika (WebRTC), ambayo hupita nje ya seva hii",
       "reviewGuests_one": "Huwapa watu wasio na akaunti kuingia vyumba vyake kwa kiungo, hadi mtu {{count}} kwa chumba, ukishaikubali kupokea wageni.",
-      "reviewGuests_other": "Huwapa watu wasio na akaunti kuingia vyumba vyake kwa kiungo, hadi watu {{count}} kwa chumba, ukishaikubali kupokea wageni."
+      "reviewGuests_other": "Huwapa watu wasio na akaunti kuingia vyumba vyake kwa kiungo, hadi watu {{count}} kwa chumba, ukishaikubali kupokea wageni.",
+      "gone": "Programu hii haijasakinishwa kwenye seva hii."
     },
     "market": {
       "title": "Ongeza programu",
@@ -1471,7 +1507,7 @@
         "mayRead": "Kusoma",
         "mayChange": "Kusoma · kubadilisha",
         "pluginUses": "Kwenye kurasa, ndani ya ruhusa zilizokaguliwa wakati inaposakinishwa.",
-        "license": "Leseni ya chanzo huria: {{license}}",
+        "license": "Leseni: {{license}}",
         "desktopOnly": "Kompyuta pekee",
         "reviewed": "Imekaguliwa na Leafen",
         "shot_one": "Skrini {{count}} ya {{name}}",
@@ -1535,17 +1571,24 @@
         "stillUnread": "Imejaribiwa tena, lakini bado haijasomwa."
       },
       "sample": "Sampuli",
+      "englishApps": "Onyesha programu za Kiingereza pia",
+      "inEnglish": "Kwa Kiingereza",
       "publish": {
         "title": "Kuchapisha programu kwa seva zingine za Leafen",
         "lead": "Programu hii ilitengenezwa kwa seva hii na imesakinishwa hapa. Ikishakuwa kwenye orodha ya programu ya Leafen, wasimamizi wa seva zingine za Leafen wataipata kwenye Ongeza programu na kuisakinisha pia.",
-        "openSource": "Orodha hupokea programu za chanzo huria ambazo watu wanaweza kusoma msimbo wake.",
+        "openSource": "Orodha hupokea programu ambazo chanzo chake mtu yeyote anaweza kusoma, chini ya leseni yoyote: chanzo huria, au leseni yako mwenyewe, hata ya kibiashara.",
         "english": "Programu pia ina jina na maelezo kwa Kiingereza, pamoja na picha za skrini mbili au zaidi kwa kila kifaa.",
-        "reviewed": "Leafen hukagua kila toleo kabla ya orodha kuonyesha toleo hilo.",
+        "reviewed": "Leafen ina wakala anayekagua kila toleo kutoka kwenye chanzo chake kabla ya orodha kuonyesha toleo hilo, ndiyo sababu chanzo lazima kiwe hadharani.",
+        "copies": "Kuomba nafasi kwenye orodha humpa Leafen ruhusa ya kuijenga programu ili kuikagua, kuweka nakala za kifurushi chake na picha za skrini, na kuzitoa kwa seva nyingine za Leafen.",
+        "versions": "Kila toleo huja kwenye orodha kama pull request: la kwanza huongeza mstari wa programu, na kila linalofuata hubadilisha lebo ya toleo ya mstari huo tu. Kutoa toleo peke yake, au kufungua issue, hakuweki programu kwenye orodha.",
         "copy": "Mwambie wakala aiandae",
         "copyHint": "Inakili maneno ya kubandika kwenye gumzo la wakala wa AI aliyetengeneza programu",
         "guide": "Jinsi programu hujiunga na orodha (mwongozo wa msanidi programu)"
       }
-    }
+    },
+    "pluginsHeading": "Jalizi za ukurasa",
+    "pluginsMeta": "Jalizi zinazofanya kazi ndani ya kurasa. Hufikia data za watu na anwani za umma tu ndani ya ruhusa unazoidhinisha.",
+    "pluginsEmpty": "Hakuna jalizi za ukurasa zilizosakinishwa"
   },
   "placeSearch": {
     "title": "Utafutaji wa mahali",
@@ -1567,6 +1610,7 @@
     "apiKeyIdRequired": "Weka kitambulisho cha ufunguo wa API kutoka kwa mtoa huduma wako."
   },
   "tunnel": {
+    "plainAddress": "Anwani ya seva hii {{address}} ni http isiyosimbwa, kwa hiyo haiungani na seva za mashirika mengine: kile seva zinazotumiana kinaweza kusomwa njiani. Washa anwani ya https ya Leafen yenyewe hapa chini (tunnel ya haraka au Tailscale) nayo itaungana.",
     "configuredUnreached": "Anwani {{address}} haifikii tena seva hii, kwa hivyo viungo, mialiko na misimbo ya QR vinavyotengenezwa kwayo haviwezi kutumika. Badilisha LEAFEN_PUBLIC_URL iwe anwani unayofungua sasa mahali seva inapoanzishwa (kwenye Railway, Variables za huduma), kisha usambaze upya.",
     "title": "Ufikiaji kutoka nje",
     "meta": "Ruhusu watu na mawakala walio nje ya mtandao wako (kama ChatGPT au Claude kwenye wavuti) kufikia seva hii bila kikoa, uelekezaji wa bandari au cheti. Ni wasimamizi pekee wanaoweza kuiwasha.",
@@ -2170,33 +2214,15 @@
     "unreachableOff": "Orodha ya leseni zilizobatilishwa haiwezi kusomwa hapa: miunganisho ya nje imezimwa, au toleo hili halitaji anwani yake. Leseni ni halali kwa sahihi yake."
   },
   "services": {
-    "meta": "Huduma ambazo seva hii inaendesha, kila moja kwenye mstari wake. Msengeri, hifadhi na ofisi huwashwa au huzimwa kwa kila mtu kwenye seva. Yaliyomo ndani ya huduma husimamiwa na wasimamizi wa huduma hiyo wenyewe, ndani ya huduma.",
-    "state": {
-      "running": "Inafanya kazi",
-      "other": "Haifanyi kazi",
-      "off": "Imezimwa"
-    },
     "people_one": "mtu {{count}}",
     "people_other": "watu {{count}}",
     "storage": "{{size}} imehifadhiwa",
-    "open": "Fungua",
-    "openNamed": "Fungua {{name}}",
     "readFailed": "Imeshindwa kupakia huduma.",
-    "platform": "Dhibiti programu",
     "switch": {
-      "named": "Hali ya huduma ya {{name}}",
       "locked": "Kipangilio LEAFEN_SERVICES cha seva, kinachotolewa wakati wa kuanzisha, huamua huduma zipi zimewashwa. Ili kuzibadilisha, badilisha kipangilio hicho na uanzishe seva upya.",
-      "needs": "Inapatikana tu ikiwa {{needs}} imewashwa.",
       "offTitle": "Zima {{name}} kwa kila mtu?",
-      "offBody": "{{name}} huondoka kwa kila mtu kwenye seva: huondolewa kwenye skrini ya kuanza na programu ya kompyuta, na kurasa zake, API, WebDAV na zana za wakala na MCP hujibu kana kwamba haipo. Data yake hubaki kama ilivyo na hurudi ukiiwasha tena.",
-      "officeFiles": "Faili za Word, Excel na PowerPoint zilizoambatishwa kwenye kurasa hufunguka kwenye onyesho la awali, na faili za Hangul hupakuliwa.",
-      "driveOffice": "Ofisi huzimwa pamoja nayo.",
       "onTitle": "Washa {{name}} kwa kila mtu?",
-      "onBody": "{{name}} hurudi kwa kila mtu kwenye seva, pamoja na data iliyohifadhiwa wakati huduma ilipokuwa imezimwa.",
-      "restartManual": "Hubadilika Leafen inapoanzisha seva yake upya. Baada ya hapo, bonyeza Anzisha upya sasa, au funga programu na uifungue tena.",
       "waiting": "Hali mpya ya huduma itaanza kutumika wakati seva au programu itakapoanzishwa tena.",
-      "turnOff": "Zima",
-      "turnOn": "Washa",
       "failed": "Imeshindikana kubadilisha hali ya huduma."
     }
   },

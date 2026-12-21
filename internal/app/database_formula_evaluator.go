@@ -11,11 +11,12 @@ import (
 // are read in.
 type databaseFormulaEnvironment struct {
 	property func(string) (any, error)
-	// related reads a property of a related page, for .prop() on it; left
-	// out, related pages read as empty.
-	related  func(databaseFormulaReference, string) (any, error)
-	location *time.Location
-	now      time.Time
+	// related reads a property of a related page, for .prop() on it; left out, related pages read as empty.
+	related func(databaseFormulaReference, string) (any, error)
+	// listItems is the most a list read of a property held (readList).
+	listItems int
+	location  *time.Location
+	now       time.Time
 	// language is the language dates read as text in, "" English
 	// (database_formula_locale.go).
 	language string
@@ -68,7 +69,7 @@ func evaluateDatabaseFormulaInScope(
 	if err != nil {
 		return nil, err
 	}
-	if err := databaseFormulaBudget(value); err != nil {
+	if err := environment.budget(value); err != nil {
 		return nil, err
 	}
 	return value, nil
@@ -106,7 +107,7 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 			}
 			items = append(items, value)
 		}
-		return items, databaseFormulaBudget(items)
+		return items, environment.budget(items)
 	case databaseFormulaNodeUnary:
 		value, err := environment.evaluate(node.children[0], scope)
 		if err != nil {
@@ -137,7 +138,7 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 		if err != nil {
 			return nil, err
 		}
-		return value, databaseFormulaBudget(value)
+		return value, environment.budget(value)
 	case databaseFormulaNodeMethod:
 		receiver, err := environment.evaluate(node.children[0], scope)
 		if err != nil {
@@ -150,7 +151,7 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 		if err != nil {
 			return nil, err
 		}
-		return value, databaseFormulaBudget(value)
+		return value, environment.budget(value)
 	}
 	return nil, errDatabaseFormulaInvalid
 }
@@ -180,7 +181,7 @@ func (environment *databaseFormulaEnvironment) relatedProperty(
 	if err != nil {
 		return nil, err
 	}
-	return databaseFormulaPropertyValue(value), nil
+	return environment.readList(databaseFormulaPropertyValue(value)), nil
 }
 
 func (environment *databaseFormulaEnvironment) binary(node *databaseFormulaNode, scope databaseFormulaScope) (any, error) {
@@ -435,7 +436,7 @@ func (environment *databaseFormulaEnvironment) call(
 		if err != nil {
 			return nil, err
 		}
-		return databaseFormulaPropertyValue(value), nil
+		return environment.readList(databaseFormulaPropertyValue(value)), nil
 	case "id":
 		if len(values) == 0 {
 			return databaseFormulaID(environment.pageID), nil

@@ -68,6 +68,10 @@ func todoObject(todo store.Todo, origin string, now time.Time) map[string]any {
 	if todo.File != "" {
 		object["source_type"], object["file_id"], object["file_type"] = "file", todo.File, todo.FileType
 	}
+	// A list's item's (its right-click "이에 대한 리마인더 받기"), the messenger's own.
+	if todo.Record != "" {
+		object["source_type"], object["record_id"], object["file_title"] = "list_record", todo.Record, todo.FileTitle
+	}
 	if todo.ChannelID != "" {
 		ts := store.TS(todo.TS)
 		object["source_type"], object["channel_id"], object["message_ts"] = "message", todo.ChannelID, ts
@@ -77,6 +81,11 @@ func todoObject(todo store.Todo, origin string, now time.Time) map[string]any {
 		object["text"] = todo.Text
 		if todo.MessageGone {
 			object["message_deleted"] = true
+		}
+		// Who wrote it (the messenger's own): one the reader hid has their
+		// words covered in the to-do's row, as everywhere.
+		if todo.Writer != "" {
+			object["message_user"] = todo.Writer
 		}
 	}
 	return object
@@ -118,6 +127,10 @@ func (w *web) todosCreate(ctx context.Context, call *slackapi.Call) (slackapi.Re
 	if id := arg(call, "file_id"); id != "" {
 		if channelID != "" {
 			return nil, slackapi.Refuse("invalid_arguments")
+		}
+		// A list's item's (record_id), due when given.
+		if record := arg(call, "record_id"); record != "" {
+			return w.itemTodo(ctx, call, id, record, due)
 		}
 		return w.fileTodo(ctx, me, call, id)
 	}

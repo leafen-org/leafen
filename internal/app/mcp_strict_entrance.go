@@ -19,12 +19,18 @@ import (
 // mcpStrictEntranceLine is what the Notion-compatible address's guide says
 // first: what this address offers, and where the tools the guide names are.
 func mcpStrictEntranceLine(authority mcpAuthority) string {
-	native := nativeMCPPath
-	if address, err := mcpServerURL(authority.Resource, nativeMCPPath); err == nil {
-		native = address
-	}
+	native := mcpNativeAddress(authority)
 	return "This connection came in at Leafen's Notion-compatible MCP address, which offers the notion-* tools alone; the leafen_* tools " +
 		"the lines below name are at Leafen's own MCP address, " + native + ", under the same key."
+}
+
+// mcpNativeAddress is Leafen's own MCP address, where the connection reached
+// the server.
+func mcpNativeAddress(authority mcpAuthority) string {
+	if address, err := mcpServerURL(authority.Resource, nativeMCPPath); err == nil {
+		return address
+	}
+	return nativeMCPPath
 }
 
 // mcpStrictEntranceTools answers a call of one of Leafen's own tools on the
@@ -44,10 +50,7 @@ func mcpStrictEntranceTools() mcp.Middleware {
 			if authorityErr != nil {
 				return result, err
 			}
-			native := nativeMCPPath
-			if address, addressErr := mcpServerURL(authority.Resource, nativeMCPPath); addressErr == nil {
-				native = address
-			}
+			native := mcpNativeAddress(authority)
 			return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: errorCodeMCPToolInvalid + ": " +
 				call.Params.Name + " is one of Leafen's own tools, at its own MCP address, " + native + ", under the same key: " +
 				"this Notion-compatible address offers the notion-* tools alone."}}}, nil

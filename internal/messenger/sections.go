@@ -16,8 +16,8 @@ import (
 // (users.channelSections.* — the Web API documents none, so the names and
 // arguments are guesses): their list, making one of their own (a name, an
 // emoji, how it sorts), changing one (its name and emoji; how any sorts,
-// filters and folds — the built-in channels and direct messages too, by
-// those names), deleting one of their own (its conversations go back), and
+// filters and folds — the sidebar's own too, Starred, the channels, the
+// direct messages and the apps, by their kinds' names), deleting one of their own (its conversations go back), and
 // moving conversations into one. Each change is said to the person's own
 // windows.
 func (w *web) registerSections(api *slackapi.API) {
@@ -31,8 +31,12 @@ func (w *web) registerSections(api *slackapi.API) {
 var (
 	sectionSorts   = map[string]bool{"alphabetical": true, "recent": true, "priority": true}
 	sectionFilters = map[string]bool{"active": true, "unread": true, "mentions": true, "all": true}
-	sectionTypes   = map[string]string{"custom": "standard", "channels": "channels", "direct_messages": "direct_messages", "stars": "stars"}
-	builtInSort    = map[string]string{"channels": "alphabetical", "direct_messages": "recent"}
+	sectionTypes   = map[string]string{"custom": "standard", "channels": "channels", "direct_messages": "direct_messages", "stars": "stars", "recent_apps": "recent_apps"}
+	// builtInSections are the sidebar's own, as they list, and how each sorts
+	// before the person changes it: direct messages by recent activity, as
+	// Slack's.
+	builtInSections = []string{"stars", "channels", "direct_messages", "recent_apps"}
+	builtInSort     = map[string]string{"stars": "alphabetical", "channels": "alphabetical", "direct_messages": "recent", "recent_apps": "alphabetical"}
 )
 
 func sectionObject(section store.Section) map[string]any {
@@ -58,9 +62,8 @@ func (w *web) sectionsList(ctx context.Context, call *slackapi.Call) (slackapi.R
 		has[section.Kind] = true
 		listed = append(listed, sectionObject(section))
 	}
-	// The built-in ones are there before the person changes them: direct
-	// messages by recent activity, as Slack's.
-	for _, kind := range []string{"channels", "direct_messages"} {
+	// The built-in ones are there before the person changes them.
+	for _, kind := range builtInSections {
 		if !has[kind] {
 			listed = append(listed, sectionObject(store.Section{ID: kind, Kind: kind, Sort: builtInSort[kind], Filter: "active", Conversations: []string{}}))
 		}
@@ -109,7 +112,7 @@ func (w *web) sectionsCreate(ctx context.Context, call *slackapi.Call) (slackapi
 // sectionArg is a section named, the person's own: a built-in one by its
 // kind's name (made to keep its settings).
 func (w *web) sectionArg(writer *store.Writer, me caller, id string) (string, string, error) {
-	if id == "channels" || id == "direct_messages" {
+	if builtInSort[id] != "" {
 		made, err := writer.BuiltInSection(me.user.PK, me.workspace.Org, id, w.now())
 		return made, id, err
 	}
@@ -239,9 +242,7 @@ func (w *web) sectionsMove(ctx context.Context, call *slackapi.Call) (slackapi.R
 			for _, channel := range one.channels {
 				pks = append(pks, channel.PK)
 				if channel.Starred != (kind == "stars") {
-					event := map[bool]string{true: "star_added", false: "star_removed"}[kind == "stars"]
-					stars = append(stars, realtime.Event{"type": event, "user": me.user.ID, "event_ts": store.TS(w.now().UnixMicro()), selfKey: me.user.ID,
-						"item": map[string]any{"type": channelType(channel.Kind), "channel": channel.ID}})
+					stars = append(stars, starEvent(kind == "stars", me.user.ID, starEventItemWire{Type: channelType(channel.Kind), Channel: channel.ID}, w.now()))
 				}
 			}
 			if err := writer.MoveToSection(me.user.PK, me.workspace.Org, id, pks); err != nil {

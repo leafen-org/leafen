@@ -10,12 +10,15 @@ import { ReadFailed } from "../ReadFailed";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import {
   makePlatformHookSecret, readPlatformRelay, setPlatformCredentials, setPlatformEndpointOpen, setPlatformGuests, setPlatformSecret,
-  setPlatformSetting, startPlatformLogin,
+  reaches, setPlatformSetting, startPlatformLogin,
   type PlatformApp, type PlatformHook, type PlatformRelayCalls,
 } from "./platformAppsApi";
 import { platformRefusalText } from "./platformRefusals";
+import { appEventLabel } from "./appPermissionWords";
+import { runFailure } from "./appRunWords";
 import styles from "./AdministratorApps.module.css";
 import own from "./PlatformAppRows.module.css";
+import hookStyles from "./AppHookOrganizations.module.css";
 
 /** A host and path for a line, its scheme and port as given when they aren't https's. */
 function where(address: string) {
@@ -43,6 +46,9 @@ function hostOf(address: string) {
  * empty and shown back only by its last four characters, as a page plugin's
  * are (AppSecretsDialog); and its calls outside, the latest first, kept 30
  * days. Leafen fills a secret into the app's requests; the app never sees it.
+ * The changes in its places that run it are under its webhooks, each with
+ * those it lost, as a webhook's failed calls; an app that only hears changes
+ * reaches nothing outside, and its window shows them alone.
  */
 export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
   session: Session;
@@ -69,14 +75,16 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(); }, initialFocus: closeRef,
   });
+  const outside = reaches(app);
   useEffect(() => {
+    if (!outside) return;
     const controller = new AbortController();
     setRecordFailed("");
     readPlatformRelay(session, app.id, undefined, controller.signal).then(setRecord, (failure: unknown) => {
       if (!controller.signal.aborted) setRecordFailed(platformRefusalText(failure, t, t("apps.platform.relayFailed")));
     });
     return () => controller.abort();
-  }, [app.id, session, t, turn]);
+  }, [app.id, outside, session, t, turn]);
 
   // Each secret once, with the hosts whose addresses carry it.
   const secrets = new Map<string, { set: boolean; last4?: string; unread?: boolean; hosts: string[] }>();
@@ -179,7 +187,7 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-platform-app-network>
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
-        <h2 id={titleId} className={styles.dialogTitle}>{t("apps.platform.networkTitle", { name: app.name })}</h2>
+        <h2 id={titleId} className={styles.dialogTitle}>{t(outside ? "apps.platform.networkTitle" : "apps.jobs.title", { name: app.name })}</h2>
         <ul className={styles.permissions}>
           {network.map((relay) => (
             <li key={relay.url} data-platform-app-relay={relay.url}>
@@ -307,9 +315,10 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
               <strong>{hook.name || hook.key}</strong>
               <span>{[t(hook.verify === "token" ? "apps.hooks.verifyToken" : "apps.hooks.verifyHmac"),
                 hook.made ? t("apps.platform.hookMade") : t("apps.hooks.empty"),
-                ...(hook.waiting ? [t("apps.hooks.waiting", { count: hook.waiting })] : []),
+                ...(hook.waiting ? [t(app.paused ? "apps.hooks.waitingStopped" : "apps.hooks.waiting", { count: hook.waiting })] : []),
                 ...(hook.last ? [t("apps.hooks.last", { date: displayDateTime(hook.last) })] : []),
               ].join(" · ")}</span>
+              {hook.failed ? <span className={hookStyles.failed} data-platform-app-hook-failed>{t("apps.hooks.failed", { count: hook.failed, reason: runFailure(hook.lastError ?? "", t) })}</span> : null}
               <code className={styles.callback}>{hook.address}</code>
             </span>
             <button type="button" className={hook.made ? styles.secondary : styles.primary} disabled={busy} data-platform-app-hook-make
@@ -323,8 +332,18 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
             ) : null}
           </div>
         ))}
+        {app.events?.length ? <h3 className={styles.permissionsTitle}>{t("apps.jobs.events")}</h3> : null}
+        {app.events?.map((event) => (
+          <div key={event.key} className={styles.jobRow} data-platform-app-event={event.key}>
+            <span className={styles.secretName}>
+              <strong>{event.types.map((type) => appEventLabel(type, t)).join(" · ")}</strong>
+              <span {...ownWords()}>{[event.key, event.table].filter(Boolean).join(" · ")}</span>
+              {event.failed ? <span className={hookStyles.failed} data-platform-app-event-failed>{t("apps.hooks.failed", { count: event.failed, reason: runFailure(event.lastError ?? "", t) })}</span> : null}
+            </span>
+          </div>
+        ))}
         {failed ? <p className={styles.error} role="alert">{failed}</p> : null}
-        <h3 className={styles.permissionsTitle}>{t("apps.platform.relayTitle")}</h3>
+        {outside ? <h3 className={styles.permissionsTitle}>{t("apps.platform.relayTitle")}</h3> : null}
         {recordFailed && !record ? <ReadFailed message={recordFailed} onRetry={() => setTurn((value) => value + 1)} />
           : record && !record.calls.length ? <p className={styles.note}>{t("apps.platform.relayNone")}</p>
             : record ? (

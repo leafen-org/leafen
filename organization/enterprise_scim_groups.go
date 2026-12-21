@@ -51,14 +51,20 @@ func (handler *enterpriseSCIMGroupHandler) Create(
 	if err != nil {
 		return scim.Resource{}, err
 	}
-	if exists, err := handler.groupNameExists(payload.DisplayName, ""); err != nil {
+	// A group the sign-ins' claim filled goes on as this one (makeSCIMGroup).
+	groupID, err := handler.claimedGroup(payload)
+	if err != nil {
+		return scim.Resource{}, handler.storageError("group-claimed", err)
+	}
+	if exists, err := handler.groupNameExists(payload.DisplayName, groupID); err != nil {
 		return scim.Resource{}, err
 	} else if exists {
 		return scim.Resource{}, scimRefusal(scimErrors.ScimErrorUniqueness, "Another group already has this displayName.")
 	}
-	groupID, err := newSCIMRecordID("lsg_")
-	if err != nil {
-		return scim.Resource{}, handler.storageError("group-id", err)
+	if groupID == "" {
+		if groupID, err = newSCIMRecordID("lsg_"); err != nil {
+			return scim.Resource{}, handler.storageError("group-id", err)
+		}
 	}
 	operationID, err := beginEnterpriseSCIMGroupOperation(
 		handler.app, handler.connectionID, groupID, payload, true,
@@ -364,9 +370,7 @@ func removeSCIMMemberIDs(current []string, removed []string) []string {
 	return result
 }
 
-func normalizeSCIMGroupName(value string) string {
-	return strings.ToLower(strings.Join(strings.Fields(value), " "))
-}
+func normalizeSCIMGroupName(value string) string { return leafen.NormalizedCompanyGroupName(value) }
 
 func (handler *enterpriseSCIMGroupHandler) storageError(stage string, err error) error {
 	return normalizeSCIMStorageError(handler.app, handler.diagnosticReference, stage, err)

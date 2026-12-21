@@ -15,6 +15,9 @@
     },
     "file": {
       "title": "Datoteka",
+      "newTab": "Nova kartica",
+      "reopenTab": "Ponovno otvori zatvorenu karticu",
+      "closeTab": "Zatvori karticu",
       "closeWindow": "Zatvori prozor",
       "switchService": "Promijeni uslugu",
       "openOnWeb": "Otvori na webu",
@@ -53,6 +56,8 @@
       "title": "Prozor",
       "minimize": "Minimiziraj",
       "zoom": "Zumiraj",
+      "nextTab": "Sljedeća kartica",
+      "previousTab": "Prethodna kartica",
       "bringAllToFront": "Donesi sve u prvi plan"
     },
     "help": {
@@ -60,6 +65,7 @@
       "troubleshooting": "Rješavanje problema",
       "showLogsInFinder": "Prikaži zapisnike u Finderu",
       "showLogsInExplorer": "Prikaži zapisnike u Exploreru",
+      "showLogsInFiles": "Prikaži zapisnike u upravitelju datoteka",
       "openConsole": "Otvori konzolu",
       "documentation": "Otvori pomoć i dokumentaciju",
       "whatsNewMac": "Otvori novosti u aplikaciji Leafen za macOS"
@@ -73,7 +79,9 @@
     "moveToApplications": "Leafen pokrenut s disk slike ili iz mjesta preuzimanja ne može se sam ažurirati. Premjestite ga u mapu Aplikacije i ponovno ga otvorite.",
     "insideZip": "Leafen otvoren izravno iz svoje zip datoteke ne može se sam ažurirati. Raspakirajte zip, zatim otvorite Leafen iz raspakirane mape.",
     "folderLocked": "Ovaj korisnik ne može promijeniti mapu u kojoj se Leafen nalazi pa se aplikacija ne može sama ažurirati. Preuzmite novu verziju i njome zamijenite Leafen u mapi Aplikacije.",
-    "folderLockedWindows": "Ovaj korisnik ne može mijenjati mapu u kojoj je Leafen pa se aplikacija ne može sama ažurirati. Preuzmite novi zip i stavite njegovu mapu na mjesto Leafenove."
+    "folderLockedWindows": "Ovaj korisnik ne može mijenjati mapu u kojoj je Leafen pa se aplikacija ne može sama ažurirati. Preuzmite novi zip i stavite njegovu mapu na mjesto Leafenove.",
+    "byHand": "Izašla je novija verzija Leafena. Preuzmite je sa stranice za preuzimanje i instalirajte je.",
+    "openDownload": "Otvori stranicu za preuzimanje"
   },
   "tray": {
     "serving": "Poslužuje ovaj radni prostor",
@@ -119,11 +127,24 @@
   "page": {
     "leaveAsk": "Jeste li sigurni da želite napustiti ovu stranicu?",
     "leave": "Napusti stranicu",
-    "stay": "Ostani na stranici"
+    "stay": "Ostani na stranici",
+    "useCamera": "Dopustiti da {{site}} koristi vašu kameru?",
+    "useMicrophone": "Dopustiti da {{site}} koristi vaš mikrofon?",
+    "useCameraAndMicrophone": "Dopustiti da {{site}} koristi vašu kameru i mikrofon?",
+    "shareScreen": "Dopustiti da {{site}} dijeli vaš zaslon?",
+    "allow": "Dopusti",
+    "dontAllow": "Ne dopusti"
   },
   "fatal": {
     "windowFailed": "Leafen nije mogao otvoriti svoj prozor: {{error}}",
-    "webviewMissing": "Leafen treba Microsoft Edge WebView2 Runtime da bi otvorio svoj prozor. Odaberite U redu da biste otvorili stranicu na kojoj ga možete preuzeti, instalirajte ga i ponovno otvorite Leafen."
+    "webviewMissing": "Leafen treba Microsoft Edge WebView2 Runtime da bi otvorio svoj prozor. Odaberite U redu da biste otvorili stranicu na kojoj ga možete preuzeti, instalirajte ga i ponovno otvorite Leafen.",
+    "sandboxTitle": "Leafen ovdje ne može otvoriti svoj prozor",
+    "sandboxWhy": "Leafenov prozor prikazuje web-stranice, poput web-lokacija koje ugrađujete i aplikacija koje su izradili drugi ljudi. Drži ih u sandboxu, odvojeno od vaših datoteka. Ovo računalo ne dopušta Leafenu da stvori taj sandbox pa se Leafen nije otvorio.",
+    "sandboxDeb": "Umjesto toga instalirajte .deb sa stranice za preuzimanje. On priprema sandbox. Vaši Leafenovi podaci ostaju kakvi jesu.",
+    "sandboxGuide": "Vodič za instalaciju objašnjava što učiniti na ovom sustavu.",
+    "sandboxMissing": "Leafenov prozor prikazuje web-stranice, poput web-lokacija koje ugrađujete i aplikacija koje su izradili drugi ljudi. Drži ih u sandboxu, odvojeno od vaših datoteka. Sandbox treba {{programs}}, a ovo računalo ih nema, pa se Leafen nije otvorio.",
+    "sandboxInstall": "Instalirajte {{programs}} pomoću upravitelja paketima ovog sustava, a zatim ponovno otvorite Leafen.",
+    "openInstallGuide": "Otvori vodič za instalaciju"
   },
   "systemAsk": {
     "location": "Leafen upotrebljava vašu lokaciju samo kada za neko mjesto odaberete „Trenutačna lokacija”.",

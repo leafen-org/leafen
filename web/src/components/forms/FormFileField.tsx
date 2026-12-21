@@ -1,3 +1,4 @@
+import { fileNameInLine, shownFileName } from "../../../../shared-web/src/fileNames";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileUploadIcon, X } from "@/icons/leafen";
@@ -68,7 +69,7 @@ export function FormFileField({ id, label, value, disabled, upload, onChange }: 
       onChange(latest.current);
       return true;
     } catch (error) {
-      setFailed(uploadRefusalReason(error) ?? t("fileUploadFailed", { name: file.name }));
+      setFailed(uploadRefusalReason(error) ?? t("fileUploadFailed", { name: fileNameInLine(file.name) }));
       return false;
     } finally {
       setSending((count) => count - 1);
@@ -84,7 +85,7 @@ export function FormFileField({ id, label, value, disabled, upload, onChange }: 
     }
     const run = (async () => {
       for (const file of Array.from(chosen)) {
-        if (file.size > FORM_FILE_BYTES) { setFailed(t("fileTooLarge", { name: file.name })); continue; }
+        if (file.size > FORM_FILE_BYTES) { setFailed(t("fileTooLarge", { name: fileNameInLine(file.name) })); continue; }
         if (!await sendOne(file)) keepRefused([...refusedNow.current, { key: newId(), file }]);
       }
     })();
@@ -123,15 +124,15 @@ export function FormFileField({ id, label, value, disabled, upload, onChange }: 
       </span>
       {files.length || refused.length ? <span className={styles.fileList}>
         {files.map((file) => <span key={file.fileId} className={styles.fileChip} data-form-file={file.fileId}>
-          <span>{file.name}</span>
-          <button type="button" aria-label={t("removeFile", { name: file.name })} disabled={disabled}
+          <span>{shownFileName(file.name)}</span>
+          <button type="button" aria-label={t("removeFile", { name: fileNameInLine(file.name) })} disabled={disabled}
             onClick={() => onChange(latest.current.filter((candidate) => candidate.fileId !== file.fileId))}>
             <X size="tiny" aria-hidden="true" />
           </button>
         </span>)}
         {refused.map(({ key, file }) => <span key={key} className={styles.fileChip} data-form-file-refused>
-          <span>{file.name}</span>
-          <button type="button" aria-label={t("removeFile", { name: file.name })} disabled={disabled}
+          <span>{shownFileName(file.name)}</span>
+          <button type="button" aria-label={t("removeFile", { name: fileNameInLine(file.name) })} disabled={disabled}
             onClick={() => keepRefused(refusedNow.current.filter((entry) => entry.key !== key))}>
             <X size="tiny" aria-hidden="true" />
           </button>

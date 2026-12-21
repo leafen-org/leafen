@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -36,16 +36,29 @@ type noticeSignIns struct {
 	// read are the profiles the menu bar read itself once already.
 	secrets map[string]string
 	read    map[string]bool
+	// unread are the profiles whose sign-ins couldn't be read — the secret
+	// storage locked, or a prompt refused —: what is kept there isn't known,
+	// which is not that nothing is.
+	unread map[string]bool
+	// reading are those being read now, and failed those whose last read
+	// failed: the app's pages hear of it as it succeeds (signInsReadEvent).
+	reading, failed map[string]bool
 	// changed wakes the menu bar to ask at once.
 	changed chan struct{}
 }
 
-var menuBarSignIns = &noticeSignIns{secrets: map[string]string{}, read: map[string]bool{}, changed: make(chan struct{}, 1)}
+var menuBarSignIns = &noticeSignIns{
+	secrets: map[string]string{}, read: map[string]bool{}, unread: map[string]bool{},
+	reading: map[string]bool{}, failed: map[string]bool{}, changed: make(chan struct{}, 1),
+}
 
 // noticeSignInKept tells the menu bar what the app keeps for a profile now,
 // "" for nothing (credentials.go).
 func noticeSignInKept(profile, secret string) {
 	menuBarSignIns.kept(profile, secret)
+	if windowHasTabs {
+		go tellTabsServers(false)
+	}
 }
 
 func noticeSignInsPath() string {
@@ -101,11 +114,13 @@ func (signIns *noticeSignIns) kept(profile, secret string) {
 	}
 	signIns.mu.Lock()
 	signIns.load()
-	if signIns.secrets[profile] == secret && signIns.read[profile] {
+	if signIns.secrets[profile] == secret && signIns.read[profile] && !signIns.unread[profile] {
 		signIns.mu.Unlock()
 		return
 	}
 	signIns.secrets[profile], signIns.read[profile] = secret, true
+	delete(signIns.unread, profile)
+	signIns.readAtLast(profile)
 	listed := slices.Contains(signIns.file.Profiles, profile)
 	switch {
 	case secret != "" && !listed:
@@ -154,8 +169,13 @@ func (signIns *noticeSignIns) secret(profile string) string {
 		defer signIns.mu.Unlock()
 		return signIns.secrets[profile]
 	}
-	signIns.read[profile] = true
+	signIns.read[profile], signIns.unread[profile], signIns.reading[profile] = true, true, true
 	signIns.mu.Unlock()
+	defer func() {
+		signIns.mu.Lock()
+		delete(signIns.reading, profile)
+		signIns.mu.Unlock()
+	}()
 	account, err := profileAccount(profile)
 	// Where the broker keeps it (CredentialBroker.storeFor).
 	store := sharedSecretStore()
@@ -163,19 +183,72 @@ func (signIns *noticeSignIns) secret(profile string) string {
 		store = platformSecretStore()
 	}
 	if err != nil || store == nil {
+		// None can be kept there, which is known.
+		signIns.mu.Lock()
+		delete(signIns.unread, profile)
+		signIns.mu.Unlock()
 		return ""
 	}
 	secret, found, err := store.load(account)
 	if err != nil {
+		signIns.mu.Lock()
+		signIns.failed[profile] = true
+		signIns.mu.Unlock()
 		return ""
 	}
 	if !found {
 		secret = ""
 	}
 	signIns.mu.Lock()
+	if !signIns.unread[profile] {
+		// The window read or kept it meanwhile.
+		secret = signIns.secrets[profile]
+	}
 	signIns.secrets[profile] = secret
+	delete(signIns.unread, profile)
+	signIns.readAtLast(profile)
 	signIns.mu.Unlock()
+	if windowHasTabs {
+		// The row may have been told meanwhile that this one wasn't read.
+		go tellTabsServers(false)
+	}
 	return secret
+}
+
+// signInsReadEvent tells the app's pages that what it keeps for a profile, its
+// data, can be read now: they take the accounts there, and put beside them
+// those signed in to meanwhile (web/src/lib/keptSignIns.ts followKeptSignIn).
+const signInsReadEvent = "leafen:kept-sign-ins-read"
+
+// readAtLast tells them once a read succeeded after one that failed; held
+// under mu.
+func (signIns *noticeSignIns) readAtLast(profile string) {
+	if signIns.failed[profile] {
+		delete(signIns.failed, profile)
+		go tellPages(signInsReadEvent, map[string]string{"profile": profile})
+	}
+}
+
+// readAgain has a profile whose sign-ins couldn't be read read once more, as
+// the person opens something of its: the secret storage may be unlocked since.
+func (signIns *noticeSignIns) readAgain(profile string) {
+	signIns.mu.Lock()
+	if signIns.unread[profile] && !signIns.reading[profile] {
+		signIns.read[profile] = false
+	}
+	signIns.mu.Unlock()
+	signIns.secret(profile)
+}
+
+// accounts are the accounts the app keeps a sign-in of on a server, and
+// whether that is known: what can't be read, or isn't what the window writes,
+// says nothing of who is signed in.
+func (signIns *noticeSignIns) accounts(profile string) ([]keptAccount, bool) {
+	secret := signIns.secret(profile)
+	accounts := keptAccounts(secret)
+	signIns.mu.Lock()
+	defer signIns.mu.Unlock()
+	return accounts, !signIns.unread[profile] && (secret == "" || len(accounts) > 0)
 }
 
 func quietKey(profile, userID string) string { return profile + " " + userID }

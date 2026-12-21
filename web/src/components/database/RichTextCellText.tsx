@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import type { MouseEvent, ReactNode } from "react";
 import type { Page, TextSpan } from "@/lib/types";
 import { openPageMention, usePublicRichtextLinks } from "../editor/publicRichtext";
@@ -88,7 +89,7 @@ export function RichTextCellText({ spans, className, interactive = false, linksA
  * as the line is a link or a picture of its own.
  */
 export function RichTextLine({ text, spans }: { text: string; spans?: readonly TextSpan[] }) {
-  return spans?.length ? <RichTextCellText spans={spans} linksAsText /> : <>{text}</>;
+  return spans?.length ? <RichTextCellText spans={spans} linksAsText /> : <>{titleWithClosedMentions(text)}</>;
 }
 
 /** A row's title on a card or list, with its formatting when it has any. */

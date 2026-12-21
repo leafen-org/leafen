@@ -1,6 +1,7 @@
 // A file's versions, as the original's "manage versions" window: what is
 // kept and for how long, a new version to upload, and each version with its
 // time and who put it in — downloaded, kept forever or deleted from its menu.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, downloadFrom, readAll, type DriveFile, type Revision } from "../api";
 import { Dialog } from "../dialogs/Dialog";
@@ -14,7 +15,7 @@ import { useDrive } from "../state";
 export function Versions({ file }: { file: DriveFile }) {
   const { closeDialog, fail, refresh } = useDrive();
   const [revisions, setRevisions] = useState<Revision[] | null>(null);
-  const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ items: MenuItem[]; end: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const load = useCallback(
@@ -77,7 +78,7 @@ export function Versions({ file }: { file: DriveFile }) {
       }
     >
       <p className="dialog-text versions-said">
-        {t("versions.bodyBefore", { name: file.name })}
+        {t("versions.bodyBefore", { name: fileNameInLine(file.name) })}
         <b>{t("versions.keepForever")}</b>
         {t("versions.bodyAfter")}{" "}
         <a href={guideUrl()} target="_blank" rel="noreferrer" aria-label={t("versions.learnMore")}>{t("share.learnMore")}</a>
@@ -104,13 +105,13 @@ export function Versions({ file }: { file: DriveFile }) {
               </span>
             </span>
             {/* Its menu hangs 8 under the button's foot, as the original's. */}
-            <button className="icon-button version-more" aria-label={t("row.more")} onClick={(event) => (({ right, bottom }) => setMenu({ items: rowMenu(revision), x: right - 320, y: bottom + 8 }))(event.currentTarget.getBoundingClientRect())}>
+            <button className="icon-button version-more" aria-label={t("row.more")} onClick={(event) => (({ right, bottom }) => setMenu({ items: rowMenu(revision), end: right, y: bottom + 8 }))(event.currentTarget.getBoundingClientRect())}>
               <Icon name="more" size={24} />
             </button>
           </div>
         ))}
       </div>
-      {menu && <Menu className="item-menu" items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
+      {menu && <Menu className="item-menu" items={menu.items} end={menu.end} y={menu.y} onClose={() => setMenu(null)} />}
     </Dialog>
   );
 }

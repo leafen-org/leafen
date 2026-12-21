@@ -36,6 +36,69 @@
   background: var(--m-send);
   color: var(--m-on-accent);
 }
+/* A huddle begun in a thread: its reply there, where it stands in the
+   conversation above its line, all green while it goes on; and its line in
+   the conversation, green too until it is over. */
+.m-huddle-reply > .m-broadcast {
+  margin-block: 0;
+  padding-block-start: 4px;
+  padding-inline: 20px;
+}
+.m-huddle-reply:has(.m-huddle-on) {
+  background: color-mix(in srgb, var(--m-send) 16%, var(--m-clear));
+}
+.m-huddle-reply .m-huddle-line {
+  margin-block: 0;
+  background: none;
+}
+/* Its reply in the thread, as Slack's: the mark at the middle of where a
+   picture stands, its head with "라이브" while it goes on and the time, who
+   is or was in it, the way in under them. */
+.m-huddle-reply-line {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 1px 20px 8px;
+  color: var(--m-text);
+}
+.m-huddle-reply-icon {
+  grid-row: 1;
+  justify-self: center;
+  padding-block-start: 3px;
+  color: var(--m-text-dim);
+}
+.m-huddle-reply-line.m-huddle-on .m-huddle-reply-icon {
+  color: var(--m-send);
+}
+.m-huddle-reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  font-size: 15px;
+  line-height: 22.5px;
+}
+.m-huddle-reply-head .m-time {
+  margin-inline-start: 2px;
+}
+.m-huddle-reply-said,
+.m-huddle-reply-line > button {
+  grid-column: 2;
+}
+.m-huddle-reply-line > button {
+  justify-self: start;
+  margin-block-start: 8px;
+}
+.m-huddle-live {
+  padding: 0 8px;
+  border-radius: 9px;
+  background: var(--m-huddle-live);
+  color: var(--m-huddle-live-text);
+  font: 700 12px/18px var(--m-font);
+}
+.m-system.m-huddle-thread-line.m-huddle-on {
+  background: color-mix(in srgb, var(--m-send) 16%, var(--m-clear));
+}
 .m-huddle-message .m-thread-link {
   margin-left: 64px;
 }
@@ -454,4 +517,14 @@
   z-index: 40;
   width: 320px;
   box-shadow: 0 4px 16px var(--m-shadow);
+}
+/* The first huddle begun in a thread: its window's picture. */
+.m-huddle-intro-art {
+  display: grid;
+  place-items: center;
+  height: 120px;
+  margin-block: 4px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--m-send) 16%, var(--m-clear));
+  color: var(--m-send);
 }

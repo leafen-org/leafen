@@ -11,6 +11,7 @@ import { LeafenApiError } from "@/apiTransport";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { isPageBusyRefusal } from "@/lib/pageBusy";
 import { usePageNames } from "@/lib/pageNames";
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { serverUrl } from "@/lib/serverOrigin";
 import { userErrorText } from "@/lib/settingsErrors";
@@ -184,7 +185,7 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
       <span className={own.linkText}>
         <span>{[sharePermissionLabel(link.role, t), t("guestLinkUntil", { date: until(link.expiresAt) }),
           link.reusable ? t("guestLinkJoined", { count: link.uses ?? 0 }) : t("guestLinkOnceMark")].join(" · ")}</span>
-        <span className={own.linkPages}>{link.pages.map((page) => page.title || untitledPageDisplayTitle("page")).join(", ")}</span>
+        <span className={own.linkPages}>{link.pages.map((page) => titleWithClosedMentions(page.title) || untitledPageDisplayTitle("page")).join(", ")}</span>
       </span>
       {/* Wherever the server lets the reader turn it off: their own, or any as the workspace's owner (page_guest_link_turn_off.go). */}
       {link.revocable ? <button type="button" className={own.secondary} disabled={disabled} data-share-guest-link-off

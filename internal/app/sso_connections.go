@@ -155,12 +155,14 @@ func serverVerifiedDomainsSQL() string {
 // someone on its list who is an active member there. A connection points at
 // no organization, so the documents read its groups through their own
 // memberships, and each organization sees on a group only its own members.
+// A guest brings none: someone from another company a page was shared with
+// would show the organization what their company calls its groups.
 func organizationCompanyGroupSQL(group, organization string) string {
 	return `EXISTS (SELECT 1 FROM {{leafen_company_group_members}} [[used_link]]
 		JOIN {{leafen_company_groups}} [[used_group]] ON [[used_group]].[[id]] = [[used_link]].[[group_id]]
-			AND [[used_link]].[[generation]] = [[used_group]].[[active_generation]] AND [[used_group]].[[deleted_at]] = 0
+			AND [[used_group]].[[deleted_at]] = 0 AND ` + companyGroupMemberNowSQL("[[used_link]]", "[[used_group]]") + `
 		JOIN {{leafen_organization_memberships}} [[used_membership]] ON [[used_membership]].[[user]] = [[used_link]].[[user_id]]
-			AND [[used_membership]].[[status]] = 'active'
+			AND [[used_membership]].[[status]] = 'active' AND [[used_membership]].[[role]] != 'guest'
 		WHERE [[used_link]].[[group_id]] = ` + group + ` AND [[used_membership]].[[organization]] = ` + organization + `)`
 }
 
@@ -168,8 +170,12 @@ func organizationCompanyGroupSQL(group, organization string) string {
 // members of that what a connection keeps of them changed — a directory
 // turned one off or a company group's list moved: its policy's version moves
 // on, so open screens read their access again, and an app given to a group
-// follows who is in it.
-func companyPeopleChanged(app core.App, userIDs []string, now int64) error {
+// follows who is in it. groups are the company groups the change put them on
+// or took them off, or took away with them on it: the databases those
+// groups' shares and rules reach in the accounts' workspaces read again.
+// A change of what someone is called or where their mail goes names none,
+// as it changes no one's access there.
+func companyPeopleChanged(app core.App, userIDs, groups []string, now int64) error {
 	if len(userIDs) == 0 {
 		return nil
 	}
@@ -184,9 +190,29 @@ func companyPeopleChanged(app core.App, userIDs []string, now int64) error {
 		if err := bumpOrganizationPolicy(app, organizationID, now); err != nil {
 			return err
 		}
+		if err := announceCompanyGroupsChange(app, organizationID, groups, userIDs); err != nil {
+			return err
+		}
 		appsChangedWithPeople(app, organizationID)
 	}
 	return nil
+}
+
+// companyGroupsOfPeople are the company groups whose lists in use have the
+// accounts on them: those a change of their own standing — a directory
+// turning one off or on — moves them in, wherever they are.
+func companyGroupsOfPeople(app core.App, userIDs []string) ([]string, error) {
+	groups := []string{}
+	encoded, err := json.Marshal(userIDs)
+	if err != nil || len(userIDs) == 0 {
+		return groups, err
+	}
+	err = app.DB().NewQuery(`SELECT DISTINCT [[seat]].[[group_id]] FROM {{leafen_company_group_members}} [[seat]]
+		JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]] = [[seat]].[[group_id]]
+			AND [[group]].[[active_generation]] = [[seat]].[[generation]] AND [[group]].[[deleted_at]] = 0
+		WHERE [[seat]].[[user_id]] IN (SELECT [[value]] FROM json_each({:users}))
+		ORDER BY 1`).Bind(dbx.Params{"users": string(encoded)}).Column(&groups)
+	return groups, err
 }
 
 // createSSOConnection makes a connection by name. It points at no app's

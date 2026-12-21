@@ -19,6 +19,10 @@ var channelIDRule = regexp.MustCompile(`^[CGD][A-Z0-9]{2,30}$`)
 // userIDRule is a person's (or a bot's) ID as a preference names one.
 var userIDRule = regexp.MustCompile(`^[UWB][A-Z0-9]{2,30}$`)
 
+// vipIDRule is a VIP's ID: a person's, a bot's, or a workflow's (Wf…), as
+// Slack's VIP list takes people, apps and workflows.
+var vipIDRule = regexp.MustCompile(`^(?:[UWB][A-Z0-9]{2,30}|Wf[A-Z0-9]{2,30})$`)
+
 // fileIDRule is a file's ID as a preference names one.
 var fileIDRule = regexp.MustCompile(`^F[A-Z0-9]{2,30}$`)
 
@@ -27,7 +31,7 @@ var fileIDRule = regexp.MustCompile(`^F[A-Z0-9]{2,30}$`)
 // many as mostListed holds. starred_files are the files the person starred
 // (☆ — the Files tab's Starred).
 var listPrefs = map[string]*regexp.Regexp{
-	"vip_users": userIDRule, "hidden_users": userIDRule, "search_exclude": channelIDRule, "alone_channels": channelIDRule, "starred_files": fileIDRule,
+	"vip_users": vipIDRule, "hidden_users": userIDRule, "search_exclude": channelIDRule, "alone_channels": channelIDRule, "unsuggested_channels": channelIDRule, "starred_files": fileIDRule,
 }
 
 // mostListed is how long a list may be, written: some thousands in it.
@@ -68,17 +72,21 @@ var prefRules = map[string]func(string) bool{
 	prefOffHours:    trueOrFalse,
 	// Asked for a picture's words as one is uploaded ("" as by default, not).
 	"alt_text_reminder": trueOrFalse,
-	// VIPs: the people (and apps) put first, comma separated; whether they
-	// are heard of while notifications are paused ("" as by default, not);
-	// and the sidebar's section of their unread messages ("" as by default, on).
-	"vip_users": listIn(userIDRule),
+	// VIPs: the people, apps and workflows put first, comma separated;
+	// whether they are heard of while notifications are paused ("" as by
+	// default, not); and the sidebar's section of their unread messages (""
+	// as by default, on).
+	"vip_users": listIn(vipIDRule),
 	// 비공개 및 가시성: people hidden — their messages not shown, their
 	// mentions and direct messages heard of nowhere; who may find one by
 	// email from another organization.
 	"hidden_users":         listIn(userIDRule),
 	"connect_discoverable": func(value string) bool { return value == "" || value == "anyone" || value == "nobody" },
-	"vip_always":           trueOrFalse,
-	"vip_section":          trueOrFalse,
+	// Who may share one's contact (contact_share.go): anyone, those of one's
+	// own organization ("org"), no one.
+	contactPref:   func(value string) bool { return value == "" || value == "org" || value == "nobody" },
+	"vip_always":  trueOrFalse,
+	"vip_section": trueOrFalse,
 	// The rail's tabs shown, in their order ("" every one as it comes), and
 	// whether they show as icons alone.
 	"nav_tabs":       railTabs,
@@ -139,6 +147,11 @@ var prefRules = map[string]func(string) bool{
 	"sidebar_online_first":  trueOrFalse,
 	"sidebar_dm_photos":     trueOrFalse,
 	"home_dot":              trueOrFalse,
+	// The temporary channels' section: how it sorts and what it shows (""
+	// A–Z, active only), as the sidebar's other sections keep theirs
+	// (sections.go).
+	"temporary_section_sort":   func(value string) bool { return value == "" || sectionSorts[value] },
+	"temporary_section_filter": func(value string) bool { return value == "" || sectionFilters[value] },
 	// 오디오 및 비디오: the microphone's gain and noise kept ("" on), and
 	// joining a huddle muted ("" off).
 	"huddle_auto_gain":  trueOrFalse,
@@ -180,7 +193,11 @@ var prefRules = map[string]func(string) bool{
 	"search_exclude": listIn(channelIDRule),
 	// The channels the reader said are just for them (Slackbot's word to one alone).
 	"alone_channels": listIn(channelIDRule),
-	"starred_files":  listIn(fileIDRule),
+	// The channels the reader wants no word in of people mentioned who aren't there.
+	"unsuggested_channels": listIn(channelIDRule),
+	"starred_files":        listIn(fileIDRule),
+	// The sections they made of files in the Files tab (file_sections.go).
+	"file_sections": fileSectionsOK,
 	"search_sort": func(value string) bool {
 		return value == "" || value == "newest" || value == "oldest" || value == "last"
 	},
@@ -195,7 +212,7 @@ var prefRules = map[string]func(string) bool{
 		return value == "" || value == "all" || value == "mentions" || value == "nothing"
 	},
 	// 모양: the theme one chose (themes.go), "" as the workspace's.
-	"theme": themeName,
+	"theme": ownTheme,
 	// A new workspace's maker (teams.go): the list of what is left to set up
 	// ("setup"), "" once that is done — "welcome", where a maker stood while
 	// Slack's two welcome questions were still asked first, is read as
@@ -292,6 +309,13 @@ func (w *web) usersPrefsGet(ctx context.Context, call *slackapi.Call) (slackapi.
 	prefs := map[string]any{"all_notifications_prefs": notifications}
 	for name, value := range kept {
 		prefs[name] = value
+	}
+	// Whether they are a frontline member, for their screens to offer what
+	// they may do (frontline_limits.go).
+	if frontline, err := w.isFrontline(ctx, me); err != nil {
+		return nil, err
+	} else if frontline {
+		prefs[frontlinePref] = "true"
 	}
 	return slackapi.Result{"prefs": prefs}, nil
 }

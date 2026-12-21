@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/filesystem"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
+
+	"leafen.org/leafen/internal/filenames"
 )
 
 func (r *durableJobRunner) discoverNotionFileChunk(
@@ -263,10 +266,12 @@ func notionImportFileMadeBefore(app core.App, job storedJob, payload notionImpor
 
 // notionImportFileName is the name Notion shows for a file, cut to what a file
 // name holds; a hosted file's address spells it its own way, spaces as "_".
+// It keeps what shows of either, by the rule every file name is kept by
+// (filenames.Kept), as a name uploaded here is kept.
 func notionImportFileName(task storedNotionFileTask, fetched notionFetchedFile) string {
-	name := []rune(strings.TrimSpace(task.Name))
+	name := []rune(filenames.Kept(task.Name))
 	if len(name) == 0 {
-		return fetched.Name
+		return cmp.Or(filenames.Kept(fetched.Name), fetched.Name)
 	}
 	return string(name[:min(len(name), maxGraphExternalFileNameRunes)])
 }

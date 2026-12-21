@@ -12,15 +12,16 @@ import (
 )
 
 // Where the administrators keep the retention rules (vault_keep.go) and
-// whether the rules of those a file is shared with lengthen its owner's.
+// whether the rules of those a file is shared with lengthen its owner's; the
+// routes and what they carry are contracts/drive-retention-wire.json's.
 const RetentionRoot = "/drive/admin/leafen/v1/retention/"
 
 func (api *API) retentionRoutes(handle func(string, func(http.ResponseWriter, *http.Request, member))) {
-	handle("GET "+RetentionRoot+"rules", api.admin(api.listRetention))
-	handle("POST "+RetentionRoot+"rules", api.admin(api.saveRetention))
-	handle("PUT "+RetentionRoot+"rules/{id}", api.admin(api.saveRetention))
-	handle("DELETE "+RetentionRoot+"rules/{id}", api.admin(api.deleteRetention))
-	handle("PATCH "+RetentionRoot+"settings", api.admin(api.setRetention))
+	handle(retentionRulesListHTTPMethod+" "+retentionRulesListPath, api.admin(api.listRetention))
+	handle(retentionRulesCreateHTTPMethod+" "+retentionRulesCreatePath, api.admin(api.saveRetention))
+	handle(retentionRulesUpdateHTTPMethod+" "+retentionRulesUpdatePath, api.admin(api.saveRetention))
+	handle(retentionRulesDeleteHTTPMethod+" "+retentionRulesDeletePath, api.admin(api.deleteRetention))
+	handle(retentionSettingsUpdateHTTPMethod+" "+retentionSettingsUpdatePath, api.admin(api.setRetention))
 }
 
 func (api *API) listRetention(response http.ResponseWriter, request *http.Request, _ member) {
@@ -34,7 +35,7 @@ func (api *API) listRetention(response http.ResponseWriter, request *http.Reques
 		writeBackendError(response)
 		return
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"rules": rules, "useCollaboratorsRules": collaborators})
+	writeJSON(response, http.StatusOK, retentionRuleListWire{Rules: rules, Collaborators: collaborators})
 }
 
 // saveRetention makes a rule, or puts one as it is sent. The default rule is
@@ -115,9 +116,7 @@ func (api *API) deleteRetention(response http.ResponseWriter, request *http.Requ
 }
 
 func (api *API) setRetention(response http.ResponseWriter, request *http.Request, _ member) {
-	var wanted struct {
-		Collaborators *bool `json:"useCollaboratorsRules"`
-	}
+	var wanted retentionSettingsChangeWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -135,7 +134,7 @@ func (api *API) setRetention(response http.ResponseWriter, request *http.Request
 		return
 	}
 	api.tellLog(ctx, "CHANGE_RETENTION_SETTING", "SETTING_NAME", "useCollaboratorsRules", "NEW_VALUE", map[bool]string{true: "true", false: "false"}[*wanted.Collaborators])
-	writeJSON(response, http.StatusOK, map[string]any{"useCollaboratorsRules": *wanted.Collaborators})
+	writeJSON(response, http.StatusOK, retentionSettingsWire{Collaborators: *wanted.Collaborators})
 }
 
 // changeVault changes the holds or the rules, and has what they keep asked

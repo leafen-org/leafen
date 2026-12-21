@@ -39,7 +39,7 @@ export function AppRemovalDialog({ session, name, preview, busy, error, onRemove
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-removal>
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
       <section ref={dialogRef} className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
-        <h2 id={titleId} className={styles.dialogTitle}>{t("apps.removeConfirmTitle", { name })}</h2>
+        <h2 id={titleId} className={styles.dialogTitle}>{t("apps.removeConfirmTitle", { context: "plugin", name })}</h2>
         <p className={styles.note}>{t("apps.removal.intro")}</p>
         <ul className={styles.permissions} data-app-removal-workspaces>
           {preview.workspaces.map((workspace) => (

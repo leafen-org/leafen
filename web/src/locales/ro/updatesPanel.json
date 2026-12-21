@@ -181,6 +181,9 @@
     "acknowledge": "Confirmă",
     "deadlineAcknowledged": "Confirmat",
     "acknowledgeFailed": "Nu s-a putut confirma. Încearcă din nou.",
+    "appCallsLost_one": "{{count}} apel nu s-a executat",
+    "appCallsLost_few": "{{count}} apeluri nu s-au executat",
+    "appCallsLost_other": "{{count}} de apeluri nu s-au executat",
     "addressFixes": "Rămâi conectat. Actualizează la noua adresă: {{list}}",
     "quickAddressCut": "Nu mai funcționează: dispozitivele și telefoanele autentificate la adresa veche, invitațiile și linkurile de pagini trimise cu ea și agenții externi. Trimite oamenilor adresa nouă și, celor fără parolă, un cod de dispozitiv din Server → Utilizatori; agenții se reconectează. O adresă fixă aleasă în Server → Acces din exterior rămâne neschimbată la reporniri.",
     "permissionRoles": {
@@ -295,6 +298,7 @@
       "signInReturn": "Autentificarea cu <page>{{title}}</page> necesită adăugarea noului URI de redirecționare al serverului la furnizor: până atunci, autentificările trec prin adresa veche",
       "appRevoked": "<page>{{title}}</page> a fost revocată de catalogul său și a fost oprită",
       "appStopped": "<page>{{title}}</page> a depășit în mod repetat bugetul și a fost oprită",
+      "appCallsLost": "<page>{{title}}</page> a fost oprit timp de o săptămână, așa că apelurile webhook pe care le primise nu s-au executat și au fost șterse",
       "appNotice": "<page>{{title}}</page> ți-a trimis o notificare",
       "system": "<page>{{title}}</page>",
       "appRequest": "Cineva a solicitat aplicația <page>{{title}}</page>",

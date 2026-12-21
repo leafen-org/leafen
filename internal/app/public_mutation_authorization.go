@@ -393,7 +393,7 @@ func readPublicMutationState(
 			return publicMutationState{}, err
 		}
 	}
-	if err := populatePublicMutationInheritedWebLink(ctx, app, &state); err != nil {
+	if err := populatePublicMutationInheritedWebLink(ctx, app, authorization.Workspace.PrincipalID, &state); err != nil {
 		return publicMutationState{}, err
 	}
 	state.ViewerRole = publicMutationRoleFor(authorization.AccessRole)

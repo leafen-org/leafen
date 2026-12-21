@@ -15,7 +15,7 @@ import (
 // An organization's several workspaces, as Slack's Grid administers them:
 // the workspace a call is about (team_id), its workspaces listed and how
 // each is found, a person put in one, channels moved to one, and a user
-// group made available in some.
+// group filled from a file.
 
 func (w *web) registerAdminPlaces(api *slackapi.API) {
 	api.Handle("admin.teams.settings.setDiscoverability", changing(w.adminDiscoverability))
@@ -25,8 +25,6 @@ func (w *web) registerAdminPlaces(api *slackapi.API) {
 	api.Handle("admin.workspace.deletion", reading(w.workspaceDeletion))
 	api.Handle("admin.workspace.delete", changing(w.workspaceDelete))
 	api.Handle("admin.conversations.bulkMove", changing(w.adminBulkMove))
-	api.Handle("admin.usergroups.addTeams", changing(w.adminGroupTeams))
-	api.Handle("admin.usergroups.removeTeams", changing(w.adminGroupTeamsOff))
 	api.Handle("admin.usergroups.uploadUsers", slackapi.Method{Authed: true, Effect: slackapi.Changing, MaxBody: groupFileMost + 1<<20, Run: w.adminGroupUpload})
 	// The messenger's own, for its screens: the organization's workspaces a
 	// person may find, and joining an open one (Slack's workspace directory).
@@ -277,9 +275,12 @@ func (w *web) adminGroupUpload(ctx context.Context, call *slackapi.Call) (slacka
 	if err != nil {
 		return nil, err
 	}
-	group, err := me.data.Usergroup(ctx, me.workspace.Org, arg(call, "id"))
+	group, err := w.administeredGroup(ctx, me, arg(call, "id"))
 	if err != nil {
 		return nil, found(err, "invalid_usergroup")
+	}
+	if group.Company != "" {
+		return nil, slackapi.Refuse("restricted_action")
 	}
 	raw, err := uploadedText(call, "file", groupFileMost)
 	if err != nil {
@@ -357,67 +358,4 @@ func uploadedText(call *slackapi.Call, field string, most int64) (string, error)
 		return words, nil
 	}
 	return "", slackapi.Refuse("unable_to_parse_csv")
-}
-
-// adminGroupTeamsOff makes a user group one of some workspaces no longer, as
-// Slack's admin.usergroups.removeTeams: those that aren't the
-// organization's are named back (invalid_team_ids).
-func (w *web) adminGroupTeamsOff(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	group, err := me.data.Usergroup(ctx, me.workspace.Org, arg(call, "usergroup_id"))
-	if err != nil {
-		return nil, found(err, "usergroup_not_found")
-	}
-	given := listed(call, "team_ids")
-	if len(given) == 0 {
-		return nil, slackapi.Refuse("no_team_ids_given")
-	}
-	places, wrong := []string{}, []string{}
-	for _, id := range given {
-		if place, err := w.orgWorkspace(ctx, me, id); err != nil {
-			wrong = append(wrong, id)
-		} else {
-			places = append(places, place.ID)
-		}
-	}
-	if len(wrong) > 0 {
-		return slackapi.Result{"errors": wrong}, slackapi.Refuse("invalid_team_ids")
-	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.GroupOutOfWorkspaces(group.ID, places) }); err != nil {
-		return nil, err
-	}
-	w.sendToOrg(ctx, me, realtime.Event{"type": "subteam_updated", "subteam": map[string]any{"id": group.ID}})
-	return slackapi.Result{}, nil
-}
-
-// adminGroupTeams makes a user group of the organization one of some of its
-// workspaces too, as Slack's admin.usergroups.addTeams.
-func (w *web) adminGroupTeams(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.adminOf(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	group, err := me.data.Usergroup(ctx, me.workspace.Org, arg(call, "usergroup_id"))
-	if err != nil {
-		return nil, found(err, "invalid_usergroup")
-	}
-	var places []string
-	for _, id := range listed(call, "team_ids") {
-		place, err := w.orgWorkspace(ctx, me, id)
-		if err != nil {
-			return nil, slackapi.Refuse("invalid_team")
-		}
-		places = append(places, place.ID)
-	}
-	if len(places) == 0 {
-		return nil, slackapi.Refuse("missing_argument")
-	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error { return writer.GroupInWorkspaces(group.ID, places) }); err != nil {
-		return nil, err
-	}
-	w.sendToOrg(ctx, me, realtime.Event{"type": "subteam_updated", "subteam": map[string]any{"id": group.ID}})
-	return slackapi.Result{}, nil
 }

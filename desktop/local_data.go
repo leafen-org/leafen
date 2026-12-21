@@ -33,23 +33,41 @@ func localDataDir() (string, error) {
 
 // localDataPath is where the app keeps its local workspace: the person's
 // own application data, closed to other users of the machine; on a phone,
-// the app's own storage.
+// the app's own storage; a development build's or a test's own folder
+// (otherDataFolder).
 func localDataPath() (string, error) {
-	if dir := os.Getenv(localDataDirEnvironment); dir != "" {
+	if dir := otherDataFolder(); dir != "" {
 		return dir, nil
 	}
 	if storage := application.Mobile.StoragePath(); storage != "" {
 		return filepath.Join(storage, "local"), nil
 	}
-	base, err := os.UserConfigDir()
+	base, err := applicationDataFolder()
 	if err != nil {
 		return "", err
 	}
 	return filepath.Join(base, "Leafen", "local"), nil
 }
 
+// otherDataFolder is a data folder kept apart from the person's own app's:
+// the one a development build was pointed at (LEAFEN_DESKTOP_DATA_DIR), else,
+// in a test, the test run's own (tests_kept_apart.go); "" for the person's
+// own app. Everything the app keeps by its data folder — the files beside it,
+// the update's copy, its one running app — follows.
+func otherDataFolder() string {
+	if dir := os.Getenv(localDataDirEnvironment); dir != "" {
+		return dir
+	}
+	if run := testRunFolder(); run != "" {
+		return filepath.Join(run, "local")
+	}
+	return ""
+}
+
 // dataDigest tells a development build's data folder (LEAFEN_DESKTOP_DATA_DIR)
-// from another's; "" for the person's own app, which sets none.
+// from another's; "" for the person's own app, which sets none. A test that
+// names none keeps the plain names too: its folder is its own and its secret
+// items are in its own memory (tests_kept_apart.go).
 func dataDigest() string {
 	dir := os.Getenv(localDataDirEnvironment)
 	if dir == "" {

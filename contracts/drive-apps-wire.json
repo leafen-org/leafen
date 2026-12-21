@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-apps",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["apps.list", "apps.installed"] }
+  ],
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "appsList", "tsName": "list", "name": "apps.list", "http": { "method": "GET", "path": "/drive/v3/apps" }, "answer": "AppList" },
+    { "goName": "appsGet", "tsName": "get", "name": "apps.get", "http": { "method": "GET", "path": "/drive/v3/apps/{appId}" }, "answer": "App" },
+    { "goName": "appsInstalled", "tsName": "installed", "name": "apps.installed", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/apps" }, "answer": "ServerAppList" }
+  ],
+  "records": [
+    {
+      "goName": "appWire",
+      "tsName": "App",
+      "about": "An app a person opens and makes files with, Google's apps resource:\nLeafen's own editors where the person has their package, the outside\neditors the organization gave its people, and the apps installed on the\nserver that open or make files in the drive.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#app\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "ObjectType", "jsonName": "objectType", "goType": "string", "tsType": "string", "optional": true, "about": "The kind of file it makes." },
+        { "goName": "ShortDescription", "jsonName": "shortDescription", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Installed", "jsonName": "installed", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Authorized", "jsonName": "authorized", "goType": "bool", "tsType": "boolean", "about": "Whether the person let it use the drive." },
+        { "goName": "HasDriveWideScope", "jsonName": "hasDriveWideScope", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsCreate", "jsonName": "supportsCreate", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsImport", "jsonName": "supportsImport", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsMultiOpen", "jsonName": "supportsMultiOpen", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SupportsOfflineCreate", "jsonName": "supportsOfflineCreate", "goType": "bool", "tsType": "boolean" },
+        { "goName": "UseByDefault", "jsonName": "useByDefault", "goType": "bool", "tsType": "boolean", "about": "Whether a file it opens first opens in it." },
+        { "goName": "ProductURL", "jsonName": "productUrl", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "OpenURLTemplate", "jsonName": "openUrlTemplate", "goType": "string", "tsType": "string", "optional": true, "about": "Where a file opens in it, {ids} its ID." },
+        { "goName": "CreateURL", "jsonName": "createUrl", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CreateInFolderTemplate", "jsonName": "createInFolderTemplate", "goType": "string", "tsType": "string", "optional": true, "about": "Where it makes a file in a folder, {folderId} its ID." },
+        { "goName": "PrimaryMimeTypes", "jsonName": "primaryMimeTypes", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "SecondaryMimeTypes", "jsonName": "secondaryMimeTypes", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "PrimaryFileExtensions", "jsonName": "primaryFileExtensions", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "SecondaryFileExtensions", "jsonName": "secondaryFileExtensions", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Icons", "jsonName": "icons", "goType": "[]appIconWire", "tsType": "AppIcon[]" },
+        { "goName": "LeafenMakes", "jsonName": "leafenMakes", "goType": "[]appMakeWire", "tsType": "AppMake[]", "optional": true, "about": "The kinds of file it makes, for New › More: Google's resource has one." },
+        { "goName": "LeafenSharedDrives", "jsonName": "leafenSharedDrives", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Whether it opens the files of shared drives." }
+      ]
+    },
+    {
+      "goName": "appIconWire",
+      "tsName": "AppIcon",
+      "fields": [
+        { "goName": "Category", "jsonName": "category", "goType": "string", "tsType": "string" },
+        { "goName": "IconURL", "jsonName": "iconUrl", "goType": "string", "tsType": "string" },
+        { "goName": "Size", "jsonName": "size", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "appMakeWire",
+      "tsName": "AppMake",
+      "about": "A kind of file an installed app makes.",
+      "fields": [
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "MimeType", "jsonName": "mimeType", "goType": "string", "tsType": "string" },
+        { "goName": "FileExtension", "jsonName": "fileExtension", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "appListWire",
+      "tsName": "AppList",
+      "about": "The apps that open the types or endings asked of, or all, and those\nthe person opens them in first.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#appList\"" },
+        { "goName": "SelfLink", "jsonName": "selfLink", "goType": "string", "tsType": "string" },
+        { "goName": "Items", "jsonName": "items", "goType": "[]appWire", "tsType": "App[]" },
+        { "goName": "DefaultAppIDs", "jsonName": "defaultAppIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "serverAppWire",
+      "tsName": "ServerApp",
+      "about": "An app installed on the server that uses the drive, as the admin\nconsole lists it, whatever any unit lets it: Leafen's.",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "May", "jsonName": "may", "goType": "string", "tsType": "\"read\" | \"change\" | \"\"", "about": "What it may do with the files: read them, change them, or nothing yet." },
+        { "goName": "OpensFiles", "jsonName": "opensFiles", "goType": "bool", "tsType": "boolean" },
+        { "goName": "IconURL", "jsonName": "iconUrl", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "serverAppListWire",
+      "tsName": "ServerAppList",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"leafen#driveApps\"" },
+        { "goName": "Apps", "jsonName": "apps", "goType": "[]serverAppWire", "tsType": "ServerApp[]" }
+      ]
+    }
+  ]
+}

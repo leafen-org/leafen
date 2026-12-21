@@ -29,8 +29,8 @@ func (api *API) checkImport(response http.ResponseWriter, request *http.Request,
 		writeBackendError(response)
 		return
 	}
-	answer := map[string]any{"kind": "drive#importCheck", "importId": one.id, "state": one.state, "filesAsTheyCame": same, "folders": folders,
-		"changedHereSince": changedSince, "deletedHereSince": deletedSince}
+	answer := importCheckWire{Kind: "drive#importCheck", ImportID: one.id, State: one.state, FilesAsTheyCame: same, Folders: folders,
+		ChangedHereSince: changedSince, DeletedHereSince: deletedSince}
 	if one.door {
 		rows, err := api.store.DB().QueryContext(ctx, `SELECT l.target, l.size, l.sign, r.size, COALESCE(r.md5_checksum, ''), COALESCE(r.sha256_checksum, '')
 			FROM import_listed l LEFT JOIN import_items i ON i.place = l.place AND i.origin = l.target LEFT JOIN revisions r ON r.id = i.revision_id
@@ -41,7 +41,7 @@ func (api *API) checkImport(response http.ResponseWriter, request *http.Request,
 		}
 		defer rows.Close()
 		var listed, matched, hashed, differs int64
-		different := []any{}
+		different := []importDifferenceWire{}
 		for rows.Next() {
 			var at, sign, md5, sha256 string
 			var size int64
@@ -68,10 +68,10 @@ func (api *API) checkImport(response http.ResponseWriter, request *http.Request,
 				continue
 			}
 			if differs++; len(different) < checkedShown {
-				different = append(different, map[string]any{"path": at, "why": why})
+				different = append(different, importDifferenceWire{Path: at, Why: why})
 			}
 		}
-		answer["listed"], answer["matching"], answer["matchingByHash"], answer["different"], answer["differences"] = listed, matched, hashed, differs, different
+		answer.Listed, answer.Matching, answer.MatchingByHash, answer.Different, answer.Differences = &listed, &matched, &hashed, &differs, different
 	}
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, written(answer))
 }

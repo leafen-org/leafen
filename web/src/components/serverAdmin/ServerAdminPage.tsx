@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { AdministratorSettingsContent, type AdministratorSettingsSection } from "@/components/admin/AdministratorSettingsPage";
+import { PersonSteps } from "@/components/admin/PersonSteps";
 import { noteUpdatesSeen } from "@/components/admin/updatesSeen";
 import { useAdministratorAccess } from "@/components/product/useAdministratorAccess";
 import { useFoundSettingsRow, type FoundSettingsRow } from "@/components/settings/settingsFoundRow";
@@ -21,18 +22,18 @@ import { afterNextPaint } from "@/lib/afterPress";
 import { coverDocumentChrome, resetDocumentChrome } from "@/lib/documentChrome";
 import { rememberedWorkspace } from "@/lib/landingWorkspace";
 import { pageMarkSource } from "@/lib/pageMark";
-import { pushRoute, usePathname, useSearchParams } from "@/lib/router";
+import { pushRoute, replaceRoute, usePathname, useSearchParams } from "@/lib/router";
 import { userFailureText } from "@/lib/settingsErrors";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
 import { organizationModule } from "@/lib/organizationModule";
 import { scrollStartBeforePaint } from "@/lib/scrollStartBeforePaint";
 import { serverDisplayName } from "@/lib/serverName";
 import type { Session, Workspace } from "@/types";
-import { serverAdminHref, serverAdminPlaceAt, serverAdminSections, serverAdminWayBack, takeArrivingLit, type ServerAdminSection } from "./serverAdminModel";
+import { manageAppsPlaceOf, serverAdminHref, serverAdminPlaceAt, serverAdminSections, serverAdminWayBack, takeArrivingLit, type ServerAdminSection } from "./serverAdminModel";
 import { useServerSettingsFollow } from "./useServerSettingsFollow";
 import { useServerAdminStart } from "./useServerAdminStart";
 import { ServerMovedWorkspaces } from "./ServerMovedWorkspaces";
-import { appsTabNamed } from "@/components/admin/AdministratorAppsTabs";
+import type { ManageAppsPlace } from "@/components/manageApps/ManageApps";
 import styles from "./ServerAdminPage.module.css";
 
 // Stands in while no workspace of the person's is known: its settings are read only for one.
@@ -74,6 +75,8 @@ export function ServerAdminPage({ session }: { session: Session }) {
   const [workspace, setWorkspace] = useState<Workspace | null | undefined>(undefined);
   const [workspaceFailure, setWorkspaceFailure] = useState<unknown>(null);
   const [workspaceReads, setWorkspaceReads] = useState(0);
+  // What an agent left to the person on the SSO connections and they finished: the connections are read again.
+  const [ssoStepsDone, setSsoStepsDone] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     void api.bootstrap(session, null, controller.signal, { pageLimit: 1 }).then((answer) => {
@@ -84,15 +87,14 @@ export function ServerAdminPage({ session }: { session: Session }) {
     }, (cause: unknown) => { if (!controller.signal.aborted) setWorkspaceFailure(cause ?? new Error("The workspaces weren't read.")); });
     return () => controller.abort();
   }, [session, workspaceReads]);
-  useServerSettingsFollow(session, workspace?.id ?? null);
+  useServerSettingsFollow(session, workspace === undefined && !workspaceFailure ? undefined : workspace?.id ?? null);
   const { ManagedUsers, ServerSSO, serverSignInReach } = organizationModule() ?? {};
-  // What the page reads before it knows its sections — the app platform
-  // (a certified build has none, and the App Store edition says why there) and one's SSO connections — and what a failed or
+  // What the page reads before it knows its sections — one's administration and SSO connections — and what a failed or
   // unanswered read says (useServerAdminStart.ts).
   const start = useServerAdminStart(session, administrator, serverSignInReach);
-  const { appPlatform, ssoAdministrator, ready } = start;
-  const sections = serverAdminSections({ administrator: administrator.settings !== null, appPlatform: appPlatform === true,
-    managedUsers: ManagedUsers !== undefined, ssoConnections: ServerSSO !== undefined, ssoAdministrator: ssoAdministrator === true });
+  const { ssoAdministrator, ready } = start;
+  const sections = serverAdminSections({ administrator: administrator.settings !== null, managedUsers: ManagedUsers !== undefined,
+    ssoConnections: ServerSSO !== undefined, ssoAdministrator: ssoAdministrator === true });
   const section: ServerAdminSection = sections.includes(place.section) ? place.section : "server-general";
   const workspaceAccess = useWorkspaceSettingsAccess({
     section: workspace && section === "server-audit" ? "organization" : "account", session, workspace: workspace ?? NO_WORKSPACE, workspaces: workspace ? [workspace] : [],
@@ -141,6 +143,9 @@ export function ServerAdminPage({ session }: { session: Session }) {
     if (next === section && !part) return;
     void mayLeaveSettings(next).then((leave) => { if (leave) pushRoute(serverAdminHref({ section: next, part })); });
   };
+  // "앱 관리" names the tab or the app it shows in the address, for a page opened again and a link of it.
+  const showApps = useCallback((shown: ManageAppsPlace) => replaceRoute(serverAdminHref({ section: "server-apps",
+    ...(shown.app ? { appRow: shown.app } : shown.tab && shown.tab !== "installed" ? { part: shown.tab } : {}) })), []);
   const leave = () => void mayLeaveSettings().then((go) => { if (go) pushRoute(serverAdminWayBack()); });
   const serverName = administrator.settings ? serverDisplayName({ name: administrator.settings.serverName, alias: administrator.settings.serverAlias }) : "";
   const back = (
@@ -220,8 +225,11 @@ export function ServerAdminPage({ session }: { session: Session }) {
             <h2 id="server-admin-section-title" className={windowStyles.title}>{labels.section(section)}</h2>
             {labels.subtitle(section, NO_WORKSPACE_ACCESS) ? <p className={windowStyles.subtitle}>{labels.subtitle(section, NO_WORKSPACE_ACCESS)}</p> : null}
             {section === "server-sso" && ServerSSO ? (
-              <ServerSSO session={session} part={place.part}
+              <>
+              {administrator.settings ? <PersonSteps session={session} section="sso" onDone={() => setSsoStepsDone((done) => done + 1)} /> : null}
+              <ServerSSO key={ssoStepsDone} session={session} part={place.part}
                 onOpenManagedPeople={sections.includes("server-managed") ? () => open("server-managed") : undefined} />
+              </>
             ) : section === "server-managed" && !administrator.settings && ManagedUsers ? (
               <ManagedUsers session={session} organizationId={workspace?.organizationId ?? ""} place="server" account={place.account} />
             ) : administrator.settings ? (
@@ -233,11 +241,11 @@ export function ServerAdminPage({ session }: { session: Session }) {
                     session={session}
                     initialSettings={administrator.settings}
                     onSettingsChange={administrator.setSettings}
-                    appInstall={section === "server-apps" ? place.appInstall : undefined}
-                    appRow={section === "server-apps" ? place.appRow : undefined}
-                    appTab={section === "server-apps" ? appsTabNamed(place.part) : undefined}
+                    apps={section === "server-apps" ? manageAppsPlaceOf(place) : undefined}
+                    onAppsPlace={showApps}
                     heldMove={place.heldMove}
                     onSelectSection={(next) => open(`server-${next}` as ServerAdminSection)}
+                    onOpenConnections={sections.includes("server-sso") ? () => open("server-sso") : undefined}
                     onOpenOrganizationAudit={organizationAudit}
                     managed={ManagedUsers ? (
                       <ManagedUsers session={session} organizationId={workspace?.organizationId ?? ""} place="server" account={place.account} />

@@ -50,7 +50,7 @@ func serviceAccounts(ctx context.Context, app core.App, wanted account.AccountsW
 	if len(wanted.Groups) > 0 {
 		filter += ` AND EXISTS (SELECT 1 FROM {{leafen_company_group_members}} [[member]]
 			JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]] = [[member]].[[group_id]]
-				AND [[group]].[[active_generation]] = [[member]].[[generation]] AND [[group]].[[deleted_at]] = 0
+				AND [[group]].[[deleted_at]] = 0 AND ` + companyGroupMemberNowSQL("[[member]]", "[[group]]") + `
 			WHERE [[member]].[[user_id]] = [[user]].[[id]] AND [[member]].[[group_id]] IN (` + among("group", wanted.Groups) + `))`
 	}
 	if find := strings.ToLower(strings.TrimSpace(wanted.Find)); find != "" {
@@ -131,33 +131,21 @@ func accountPicturePath(avatar string) string {
 // serviceAccountsVersion changes with any change to what serviceAccounts
 // reads or to who is in the company's groups: the accounts' own revision
 // (their names, addresses and states, the administrators, and whose each
-// workspace and organization is), their pictures', how many places in the
-// company, groups and people an organization suspended there are and when the
-// last of each changed, and so the members of workspaces and organizations
-// and the verified domains, with the services' own word of their people,
-// which tell a guest (service_account_guests.go). A connection's administrator is let in
-// though its directory turned them off (accountMayActSQL), so they count too.
-// The addresses beside the accounts' own, and those the server hasn't proven
-// yet, keep no time of their change: their rows' numbers and lengths are
-// summed as well as counted, so one address put in another's place, or one
-// proven as another is claimed, shows.
+// workspace and organization is), and the number the tables beside them move
+// as a row comes, changes or goes (service_accounts_version_schema.go) —
+// their pictures, places in the company, groups and the people on them,
+// people an organization suspended, the members of workspaces and
+// organizations, the addresses beside the accounts' own and those not proven
+// yet, and the verified domains —, with the services' own word of their
+// people, which tell a guest (service_account_guests.go). A place on a group
+// that runs out changes nothing in a table: the last one run out is read by
+// its index, so the number moves as one does.
 func serviceAccountsVersion(ctx context.Context, app core.App) (string, error) {
 	var version string
 	err := app.DB().NewQuery(`SELECT (SELECT [[revision]] FROM {{leafen_administrator_account_directory_authority}} WHERE [[id]] = 'default')
-			|| '.' || (SELECT COALESCE(SUM([[revision]]), 0) FROM {{leafen_account_profile_state}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[updated_at]]), 0) FROM {{leafen_sso_people}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[updated_at]]), 0) || '.' || COALESCE(SUM([[active_generation]]), 0) FROM {{leafen_company_groups}})
-			|| '.' || (SELECT COUNT(*) FROM {{leafen_company_group_members}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[suspended_at]]), 0) FROM {{leafen_managed_user_suspensions}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[created_at]]), 0) FROM {{leafen_sso_connection_administrators}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(SUM([[rowid]]), 0) || '.' || COALESCE(SUM(length([[email]])), 0)
-				FROM {{leafen_account_emails}} WHERE [[verified]] = 1)
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(SUM([[rowid]]), 0) || '.' || COALESCE(SUM(length([[email]])), 0)
-				FROM {{leafen_unproven_account_emails}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[updated]]), 0) || '.' || COALESCE(SUM([[rowid]]), 0) FROM {{leafen_workspace_memberships}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[updated]]), '') || '.' || COALESCE(SUM([[rowid]]), 0) FROM {{leafen_organization_memberships}})
-			|| '.' || (SELECT COUNT(*) || '.' || COALESCE(MAX([[updated_at]]), 0) || '.' || COALESCE(SUM([[rowid]]), 0)
-				FROM {{leafen_server_domains}} WHERE [[status]] = 'verified')`).WithContext(ctx).Row(&version)
+			|| '.' || (SELECT [[revision]] FROM {{` + serviceAccountsVersionTable + `}} WHERE [[id]] = 1)
+			|| '.' || (SELECT COALESCE(MAX([[expires_at]]), 0) FROM {{leafen_company_group_members}}
+				WHERE [[expires_at]] > 0 AND [[expires_at]] <= ` + sqlNowMilliseconds + `)`).WithContext(ctx).Row(&version)
 	if err == nil {
 		if said := serviceStandingsVersion(ctx); said != "" {
 			version += "." + said

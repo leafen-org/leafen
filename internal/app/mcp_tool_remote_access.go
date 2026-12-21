@@ -123,6 +123,7 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 		published = status.URL
 	}
 	output.Instructions = withClaudeConnectorPortNote(output.Instructions, published)
+	output.Instructions = withPlainAddressNote(output.Instructions, published, mcpScreen(mcpCallScreenLanguage(ctx, app), "serverAdmin", "serverRemoteAccess"))
 	return nil, output, nil
 }
 

@@ -109,7 +109,8 @@ func stageWorkspaceImportArchiveBytes(directory, storageKey string, body io.Read
 	}
 	defer os.Remove(temporaryPath)
 	hasher := sha256.New()
-	written, copyErr := io.CopyBuffer(io.MultiWriter(file, hasher), body, make([]byte, workspaceExportReaderWindowBytes))
+	written, copyErr := io.CopyBuffer(io.MultiWriter(&workspaceImportSyncedFile{file: file}, hasher), body,
+		make([]byte, workspaceExportReaderWindowBytes))
 	closeErr := errors.Join(file.Sync(), file.Close())
 	if copyErr != nil || closeErr != nil || written < 1 {
 		return "", 0, workspaceImportStorageError(errors.Join(copyErr, closeErr))
@@ -122,6 +123,28 @@ func stageWorkspaceImportArchiveBytes(directory, storageKey string, body io.Read
 		return "", 0, workspaceImportStorageError(err)
 	}
 	return hex.EncodeToString(hasher.Sum(nil)), written, nil
+}
+
+// workspaceImportSyncedFile writes a received file out a piece at a time.
+// Until it is written a file's pages are counted in a container's memory:
+// written to the end and only then, a moved workspace's 350 MB history ended
+// a 512 MiB container twice while it came in.
+type workspaceImportSyncedFile struct {
+	file    *os.File
+	pending int
+}
+
+// workspaceImportSyncedPieceBytes is how much is written before it is
+// written out.
+const workspaceImportSyncedPieceBytes = 8 << 20
+
+func (synced *workspaceImportSyncedFile) Write(part []byte) (int, error) {
+	written, err := synced.file.Write(part)
+	if synced.pending += written; err == nil && synced.pending >= workspaceImportSyncedPieceBytes {
+		synced.pending = 0
+		err = synced.file.Sync()
+	}
+	return written, err
 }
 
 // workspaceImportArchiveViewContainer is a staged view's container: the

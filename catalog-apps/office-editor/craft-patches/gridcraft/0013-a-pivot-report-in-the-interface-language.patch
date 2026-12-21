@@ -1,0 +1,782 @@
+diff --git a/crates/engine/src/cmd/pivot.rs b/crates/engine/src/cmd/pivot.rs
+index 8af8be0..296566c 100644
+--- a/crates/engine/src/cmd/pivot.rs
++++ b/crates/engine/src/cmd/pivot.rs
+@@ -38,7 +38,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "PivotTable",
+             ["Insert", "Tables"],
+             None,
+-            "{source?: \"Sheet1!$A$1:$E$200\" | table name (default: the table or current region of the selection), destination?: \"new\" (default: new sheet before the current one, report at A3) | \"Sheet1!H3\", name?, rows?: [field | {field, group?: years|quarters|months|days}], columns?: [..], values?: [field | {field, func?, name?}], filters?: [field], replace?: bool} → {id, name, sheet, anchor, fields}",
++            "{source?: \"Sheet1!$A$1:$E$200\" | table name (default: the table or current region of the selection), destination?: \"new\" (default: new sheet before the current one, report at A3) | \"Sheet1!H3\", name?, rows?: [field | {field, group?: years|quarters|months|days}], columns?: [..], values?: [field | {field, func?, name?}], filters?: [field], replace?: bool, language?: \"ko\" (the language the report is written in, kept in the file with it; English without it, or where it has no words of its own)} → {id, name, sheet, anchor, fields}",
+             has_doc,
+             insert_pivot
+         ),
+@@ -47,7 +47,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Recommended PivotTables",
+             ["Insert", "Tables"],
+             None,
+-            "{source?, apply?: index, destination?} → suggestions [{index, title, rows, columns, values}]; with apply, creates that one",
++            "{source?, apply?: index, destination?, language?} → suggestions [{index, title, rows, columns, values}]; with apply, creates that one",
+             has_doc,
+             recommended
+         ),
+@@ -56,7 +56,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Summarize with PivotTable",
+             ["Table Design", "Tools"],
+             None,
+-            "{table?, destination?} creates a PivotTable from the table",
++            "{table?, destination?, language?} creates a PivotTable from the table",
+             has_doc,
+             summarize_table
+         ),
+diff --git a/crates/engine/src/cmd/pivot/charts.rs b/crates/engine/src/cmd/pivot/charts.rs
+index 5551c4d..c931431 100644
+--- a/crates/engine/src/cmd/pivot/charts.rs
++++ b/crates/engine/src/cmd/pivot/charts.rs
+@@ -44,7 +44,7 @@ pub(super) fn insert_pivot_chart(s: &mut Session, p: &Json) -> Result<Json> {
+     let title = match p.get("title") {
+         Some(Json::String(t)) => Some(t.clone()),
+         Some(Json::Null) => None,
+-        _ => Some(if series.len() == 1 { "Total".to_string() } else { "Chart Title".to_string() }),
++        _ => Some(if series.len() == 1 { pv::PivotWords::of(pt).total.to_string() } else { "Chart Title".to_string() }),
+     };
+     let id = d.wb.next_object_id();
+     let link = pv::chart_link(&sh.name, &pt.name);
+@@ -169,8 +169,10 @@ pub(super) fn recommended(s: &mut Session, p: &Json) -> Result<Json> {
+     if let (Some(m), Some(d)) = (q.as_object_mut(), p.get("destination")) {
+         m.insert("destination".into(), d.clone());
+     }
+-    if let (Some(m), Some(r)) = (q.as_object_mut(), p.get("replace")) {
+-        m.insert("replace".into(), r.clone());
++    for key in ["replace", "language"] {
++        if let (Some(m), Some(v)) = (q.as_object_mut(), p.get(key)) {
++            m.insert(key.into(), v.clone());
++        }
+     }
+     let mut res = insert_pivot(s, &q)?;
+     if let Some(m) = res.as_object_mut() {
+diff --git a/crates/engine/src/cmd/pivot/create.rs b/crates/engine/src/cmd/pivot/create.rs
+index ca53c9e..c356716 100644
+--- a/crates/engine/src/cmd/pivot/create.rs
++++ b/crates/engine/src/cmd/pivot/create.rs
+@@ -100,6 +100,8 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+         return Err(other("The workbook is protected and cannot be changed."));
+     }
+     let replace = bool_param(p, "replace").unwrap_or(false);
++    // A language without words of its own writes its reports in English.
++    let words = str_param(p, "language").and_then(pv::PivotWords::in_language);
+     let rows = field_list(p.get("rows"));
+     let columns = field_list(p.get("columns"));
+     let values = field_list(p.get("values"));
+@@ -116,6 +118,9 @@ pub(super) fn insert_pivot(s: &mut Session, p: &Json) -> Result<Json> {
+             }
+         };
+         let mut pt = PivotTable { id, name: name.clone(), source: source.clone(), anchor, ..Default::default() };
++        if let Some(words) = words {
++            words.give(&mut pt);
++        }
+         let add = |pt: &mut PivotTable, list: &[Json], area: &str| -> Result<()> {
+             for f in list {
+                 match f {
+diff --git a/crates/engine/src/cmd/pivot/fields.rs b/crates/engine/src/cmd/pivot/fields.rs
+index 70d6f99..0a65182 100644
+--- a/crates/engine/src/cmd/pivot/fields.rs
++++ b/crates/engine/src/cmd/pivot/fields.rs
+@@ -102,8 +102,9 @@ fn unique_value_name(pt: &PivotTable, base: &str, except: Option<usize>) -> Stri
+     (2..10_000).map(|k| format!("{base}{k}")).find(|n| !taken(n)).unwrap_or_else(|| base.to_string())
+ }
+ 
+-fn auto_name(f: PivotFunc, field: &str) -> String {
+-    format!("{} of {field}", pv::func_caption(f))
++/// A value field's automatic caption, in the words its report is written in.
++fn auto_name(pt: &PivotTable, f: PivotFunc, field: &str) -> String {
++    pv::PivotWords::of(pt).value_name(f, field)
+ }
+ 
+ /// A calculated field is evaluated on the report's totals, not per source record, so there is
+@@ -154,7 +155,7 @@ pub(super) fn add_to_area(pt: &mut PivotTable, src: &pv::Source, placement: Area
+                     }
+                     n.to_string()
+                 }
+-                _ => auto_name(f, &field),
++                _ => auto_name(pt, f, &field),
+             };
+             let nm = unique_value_name(pt, &base, None);
+             let v = PivotValue { source_col: field, func: f, name: nm, show_as: PivotShowAs::Normal, number_format: None };
+@@ -523,8 +524,8 @@ pub(super) fn value_settings(s: &mut Session, p: &Json) -> Result<Json> {
+                 cur.name.eq_ignore_ascii_case(base) || cur.name.strip_prefix(base).is_some_and(|r| r.chars().all(|c| c.is_ascii_digit()))
+             };
+             let legacy = cur.func == PivotFunc::CountNumbers && is_auto(&format!("Count Numbers of {}", cur.source_col));
+-            if is_auto(&auto_name(cur.func, &cur.source_col)) || legacy {
+-                v.name = unique_value_name(pt, &auto_name(f, &cur.source_col), Some(i));
++            if pv::PivotWords::is_value_name(&cur.name, cur.func, &cur.source_col) || legacy {
++                v.name = unique_value_name(pt, &auto_name(pt, f, &cur.source_col), Some(i));
+             }
+         }
+         if let Some(n) = &name {
+diff --git a/crates/engine/src/cmd/pivot/tests.rs b/crates/engine/src/cmd/pivot/tests.rs
+index 5dfac1d..6acc0fb 100644
+--- a/crates/engine/src/cmd/pivot/tests.rs
++++ b/crates/engine/src/cmd/pivot/tests.rs
+@@ -2087,3 +2087,57 @@ fn renaming_a_defined_name_leaves_a_table_source_on_its_table() {
+     let gt = find_row(&s, "Grand Total").unwrap();
+     assert_eq!(val(&s, &CellRef::new(gt, 1).a1()), Value::Number(72.0));
+ }
++
++/// A report made in a language with words of its own is written in them, keeps them through a
++/// refresh and the saved file, and later fields take their captions in them; one made before, or
++/// in a language without words, stays English whatever made it.
++#[test]
++fn a_report_keeps_the_language_it_was_made_in() {
++    let mut s = sales();
++    s.execute("cell.set", json!({"cell": "A3", "input": ""})).unwrap();
++    s.execute(
++        "insert.pivotTable",
++        json!({"source": "Sheet1!A1:E13", "rows": ["Region", "Product"], "columns": [{"field": "Date", "group": "quarters"}], "values": ["Sales"],
++               "filters": ["Units"], "language": "ko"}),
++    )
++    .unwrap();
++    s.execute("pivot.layout", json!({"subtotals": "bottom"})).unwrap();
++    let shown = |s: &Session| -> Vec<String> {
++        let (d, p) = (s.doc().unwrap(), pt(s));
++        let sh = d.wb.active().unwrap();
++        p.last_range.unwrap().iter().map(|c| sh.value(c).display()).filter(|t| !t.is_empty()).collect()
++    };
++    let has = |cells: &[String], word: &str| assert!(cells.iter().any(|c| c == word), "{word:?} is in {cells:?}");
++    let first = shown(&s);
++    for word in ["(모든 항목)", "Sales의 SUM", "Region / Product", "Date", "Q1", "East 총계", "(공백) 총계", "총계"] {
++        has(&first, word);
++    }
++    for english in ["Total", "Labels", "Sum of", "Qtr", "(All)", "(blank)"] {
++        assert!(!first.iter().any(|c| c.contains(english)), "no {english:?} in {first:?}");
++    }
++    // Added, summarized otherwise and refreshed after the file was saved and opened: the same words.
++    let bytes = crate::io::save_bytes(&s.doc().unwrap().wb, "pivot.xlsx").unwrap();
++    let mut back = Session::new();
++    let (wb, _) = crate::io::open_bytes("pivot.xlsx", &bytes).unwrap();
++    back.add_document(crate::DocState::from_saved(wb, None, "pivot".into(), crate::Trust::FromFile));
++    back.execute("pivot.refresh", json!({})).unwrap();
++    assert_eq!(shown(&back), first);
++    back.execute("pivot.addField", json!({"field": "Units", "area": "values"})).unwrap();
++    assert_eq!(pt(&back).values[1].name, "Units의 SUM");
++    back.execute("pivot.valueSettings", json!({"field": "Units의 SUM", "func": "countNumbers"})).unwrap();
++    assert_eq!(pt(&back).values[1].name, "Units의 COUNT");
++    let two = shown(&back);
++    for word in ["Sales의 SUM 총계", "Units의 COUNT 총계"] {
++        has(&two, word);
++    }
++    // A filter goes on naming a blank by its English label.
++    back.execute("pivot.filter", json!({"field": "Region", "selected": [null, "East"]})).unwrap();
++    has(&shown(&back), "(공백)");
++
++    let mut s = sales();
++    s.execute("insert.pivotTable", json!({"source": "Sheet1!A1:E13", "rows": ["Region"], "values": ["Sales"], "language": "xx"})).unwrap();
++    for word in ["Row Labels", "Sum of Sales", "Grand Total"] {
++        has(&shown(&s), word);
++    }
++    assert_eq!(pt(&s).grand_total_caption, None);
++}
+diff --git a/crates/engine/src/pivot.rs b/crates/engine/src/pivot.rs
+index 2a71cb9..a4ee8cf 100644
+--- a/crates/engine/src/pivot.rs
++++ b/crates/engine/src/pivot.rs
+@@ -22,16 +22,18 @@ mod charts;
+ mod compute;
+ mod items;
+ mod output;
++mod words;
+ 
+ use charts::rebind_charts;
+ pub use charts::{chart_link, chart_series, clear_output, links_to, parse_chart_link};
+ use compute::compute_from;
+ pub use compute::{NOT_A_VALUE_CELL, detail_cells, detail_records};
+-pub use items::{distinct_labels, func_caption, item_label};
++pub use items::{distinct_labels, item_label};
+ #[cfg(test)]
+ use output::data_cols_exceed_sheet;
+ pub use output::{CellKind, OutCell, Output, RowKind};
+ use output::{cell_style, look};
++pub use words::PivotWords;
+ /// Largest source block read (cells).
+ pub const MAX_SOURCE_CELLS: u64 = 10_000_000;
+ /// Largest report written (cells).
+@@ -44,8 +46,6 @@ pub const MAX_VALUE_FIELDS: usize = 256;
+ /// reports are rejected).
+ pub const MAX_INDEXED_CELLS: usize = 1_000_000;
+ 
+-const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+-
+ // ---------------------------------------------------------------- source
+ 
+ /// The source list: header names, per-column number formats and the records.
+diff --git a/crates/engine/src/pivot/compute.rs b/crates/engine/src/pivot/compute.rs
+index ff60655..1e76db1 100644
+--- a/crates/engine/src/pivot/compute.rs
++++ b/crates/engine/src/pivot/compute.rs
+@@ -2,6 +2,7 @@ use super::items::{Acc, ByValue, FieldItems, build_tree, collect_siblings, date_
+ use super::output::{
+     AggMap, CellKind, ColKind, ColSpec, Ctx, Grid, Line, LineKind, Output, RowKind, ValSrc, caption, data_cols_exceed_sheet, flatten_cols,
+ };
++use super::words::PivotWords;
+ use super::{
+     CalcSet, CellError, CellRef, HashMap, HashSet, MAX_AXIS_FIELDS, MAX_COLS, MAX_INDEXED_CELLS, MAX_VALUE_FIELDS, PivotDataCell, PivotDateGroup,
+     PivotField, PivotFilter, PivotFunc, PivotItemRef, PivotLayout, PivotShowAs, PivotTable, PivotValue, Source, Value, Workbook, read_source,
+@@ -175,9 +176,10 @@ fn aggregate_record(
+ }
+ 
+ fn aggregate_source(input: AggregateInput<'_>, probe: &mut Option<&mut Probe>) -> Result<AggregateData, String> {
++    let words = PivotWords::of(input.pt);
+     let mut data = AggregateData {
+-        row_items: input.rows.iter().map(|_| FieldItems::default()).collect(),
+-        col_items: input.cols.iter().map(|_| FieldItems::default()).collect(),
++        row_items: input.rows.iter().map(|_| FieldItems::new(words)).collect(),
++        col_items: input.cols.iter().map(|_| FieldItems::new(words)).collect(),
+         ..AggregateData::default()
+     };
+     for (ri, record) in input.src.rows.iter().enumerate() {
+@@ -187,6 +189,7 @@ fn aggregate_source(input: AggregateInput<'_>, probe: &mut Option<&mut Probe>) -
+ }
+ 
+ struct HeaderInput<'a> {
++    words: &'static PivotWords,
+     vals: &'a [(ValSrc, &'a PivotValue)],
+     row_fields: &'a [&'a PivotField],
+     col_fields: &'a [&'a PivotField],
+@@ -211,6 +214,7 @@ struct HeaderInput<'a> {
+ 
+ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
+     let HeaderInput {
++        words,
+         vals,
+         row_fields,
+         col_fields,
+@@ -238,12 +242,13 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
+             return;
+         }
+         if compact {
+-            g.set(r, 0, Value::text(row_caption.unwrap_or("Row Labels")), CellKind::Header, 0, None);
++            let header = row_caption.map_or_else(|| words.row_header(row_fields.iter().map(|f| f.header())), str::to_string);
++            g.set(r, 0, Value::text(header), CellKind::Header, 0, None);
+         } else {
+             // One column per row field, Σ Values (its caption, "Values" by default) at its place.
+             let mut names: Vec<&str> = row_fields.iter().map(|f| f.header()).collect();
+             if let Some(p) = vpos {
+-                names.insert(p.min(names.len()), data_caption.unwrap_or("Values"));
++                names.insert(p.min(names.len()), data_caption.unwrap_or(words.values));
+             }
+             for (i, name) in names.into_iter().enumerate() {
+                 g.set(r, i, Value::text(name), CellKind::Header, 0, None);
+@@ -260,17 +265,17 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
+         }
+         if !compact && k > 1 && !on_rows && show_values_row && headers_on {
+             let r = g.push_row(RowKind::Header)?;
+-            g.set(r, l, Value::text(data_caption.unwrap_or("Values")), CellKind::Header, 0, None);
++            g.set(r, l, Value::text(data_caption.unwrap_or(words.values)), CellKind::Header, 0, None);
+         }
+         let r = g.push_row(RowKind::Header)?;
+         row_header(g, r);
+         for (j, (_, vi)) in data_cols.iter().enumerate() {
+             match vi {
+                 Some(vi) => {
+-                    let caption = if classic { "Total".to_string() } else { val_name(*vi) };
++                    let caption = if classic { words.total.to_string() } else { val_name(*vi) };
+                     g.set(r, l + j, Value::text(caption), CellKind::Header, 0, None);
+                 }
+-                None if on_rows => g.set(r, l + j, Value::text("Total"), CellKind::Header, 0, None),
++                None if on_rows => g.set(r, l + j, Value::text(words.total), CellKind::Header, 0, None),
+                 None => {}
+             }
+         }
+@@ -281,7 +286,7 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
+         }
+         if headers_on {
+             let caption = if compact {
+-                col_caption.unwrap_or("Column Labels").to_string()
++                col_caption.map_or_else(|| words.column_header(col_fields.iter().map(|f| f.header())), str::to_string)
+             } else {
+                 col_fields.first().map(|f| f.header().to_string()).unwrap_or_default()
+             };
+@@ -317,13 +322,13 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
+                     let label = spec.path.last().and_then(|it| col_items.get(lv).map(|fi| fi.shown_label(*it))).unwrap_or_default();
+                     let text = match vi {
+                         Some(vi) if k > 1 => caption(&label, &val_name(*vi)),
+-                        _ => caption(&label, "Total"),
++                        _ => caption(&label, words.total),
+                     };
+                     g.set(first_level + lv, c, Value::text(text), CellKind::ColLabel, 0, None);
+                 }
+                 ColKind::Grand => {
+                     let text = match vi {
+-                        Some(vi) if k > 1 => format!("Total {}", val_name(*vi)),
++                        Some(vi) if k > 1 => words.total_of(&val_name(*vi)),
+                         _ => grand_caption.to_string(),
+                     };
+                     g.set(first_level, c, Value::text(text), CellKind::ColLabel, 0, None);
+@@ -669,8 +674,9 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+     let level0: Vec<u32> = row_tree.iter().map(|n| n.item).collect();
+ 
+     let val_names: Vec<String> = vals.iter().map(|(_, v)| v.name.clone()).collect();
+-    let grand_caption = pt.grand_total_caption.as_deref().unwrap_or("Grand Total");
+-    let ctx = Ctx { pt, rows: row_fields.clone(), row_items, row_fmts: row_fmts.clone(), vpos, val_names: val_names.clone() };
++    let words = PivotWords::of(pt);
++    let grand_caption = pt.grand_total_caption.as_deref().unwrap_or(words.grand_total);
++    let ctx = Ctx { pt, words, rows: row_fields.clone(), row_items, row_fmts: row_fmts.clone(), vpos, val_names: val_names.clone() };
+     let mut lines: Vec<Line> = Vec::new();
+     if row_levels == 0 {
+         lines.push(Line { kind: LineKind::Item(false), leaf: true, path: vec![], values: true, labels: vec![], vi: None });
+@@ -691,7 +697,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+                 vi,
+             };
+             if on_rows {
+-                lines.extend(val_names.iter().enumerate().map(|(vi, name)| grand(format!("Total {name}"), Some(vi))));
++                lines.extend(val_names.iter().enumerate().map(|(vi, name)| grand(words.total_of(name), Some(vi))));
+             } else {
+                 lines.push(grand(grand_caption.into(), None));
+             }
+@@ -731,9 +737,9 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+         let r = g.push_row(RowKind::Filter)?;
+         let name = src.headers.get(*c).cloned().unwrap_or_default();
+         let shown = match &f.selected {
+-            None => "(All)".to_string(),
++            None => words.all.to_string(),
+             Some(v) if v.len() == 1 => v.first().cloned().unwrap_or_default(),
+-            Some(_) => "(Multiple Items)".to_string(),
++            Some(_) => words.multiple.to_string(),
+         };
+         g.set(r, 0, Value::text(name), CellKind::Filter, 0, None);
+         g.set(r, 1, Value::text(shown), CellKind::Filter, 0, None);
+@@ -745,7 +751,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+ 
+     if empty {
+         let r = g.push_row(RowKind::Placeholder)?;
+-        g.set(r, 0, Value::text(format!("{} — choose fields", pt.name)), CellKind::Placeholder, 0, None);
++        g.set(r, 0, Value::text(words.choose_fields(&pt.name)), CellKind::Placeholder, 0, None);
+         return Ok(Output {
+             width: g.width as u32,
+             grid: g.rows,
+@@ -761,6 +767,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+     write_headers(
+         &mut g,
+         HeaderInput {
++            words,
+             vals: &vals,
+             row_fields: &row_fields,
+             col_fields: &col_fields,
+@@ -778,7 +785,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+             row_caption: pt.row_header_caption.as_deref(),
+             data_caption: pt.data_caption.as_deref(),
+             col_caption: pt.col_header_caption.as_deref(),
+-            grand_caption: pt.grand_total_caption.as_deref().unwrap_or("Grand Total"),
++            grand_caption,
+             classic: pt.classic_layout,
+             show_values_row: pt.show_values_row,
+         },
+@@ -823,7 +830,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
+             {
+                 parts.push(val_name(*vi));
+             } else if parts.is_empty() {
+-                parts.push("Total".into());
++                parts.push(words.total.into());
+             }
+             Some(((l + j) as u32, parts.join(" - ")))
+         })
+diff --git a/crates/engine/src/pivot/items.rs b/crates/engine/src/pivot/items.rs
+index a984dc5..26309a6 100644
+--- a/crates/engine/src/pivot/items.rs
++++ b/crates/engine/src/pivot/items.rs
+@@ -1,8 +1,8 @@
+ use std::collections::HashSet;
+ 
++use super::words::{ENGLISH, PivotWords};
+ use super::{
+-    CellError, HashMap, MONTHS, Ordering, PivotDateGroup, PivotField, PivotFunc, PivotSort, Source, Value, Workbook, datetime_from_serial,
+-    number_to_text,
++    CellError, HashMap, Ordering, PivotDateGroup, PivotField, PivotFunc, PivotSort, Source, Value, Workbook, datetime_from_serial, number_to_text,
+ };
+ 
+ // ---------------------------------------------------------------- items
+@@ -10,7 +10,10 @@ use super::{
+ #[derive(Clone, Debug)]
+ pub(super) struct Item {
+     pub(super) value: Value,
++    /// Names the item in settings and lookups: in English for a blank and a date group.
+     pub(super) label: String,
++    /// What the report shows for an item it has a word for, in the report's language.
++    word: Option<String>,
+     class: u8,
+     num: f64,
+     text: String,
+@@ -26,17 +29,17 @@ pub(super) struct Item {
+ impl Item {
+     /// The value shown: the custom name, else the item's value.
+     pub(super) fn shown_value(&self) -> Value {
+-        self.caption.as_deref().map(Value::text).unwrap_or_else(|| self.value.clone())
++        self.caption.as_deref().or(self.word.as_deref()).map(Value::text).unwrap_or_else(|| self.value.clone())
+     }
+     pub(super) fn shown_label(&self) -> &str {
+-        self.caption.as_deref().unwrap_or(&self.label)
++        self.caption.as_deref().or(self.word.as_deref()).unwrap_or(&self.label)
+     }
+ }
+ 
+-#[derive(Default)]
+ pub(super) struct FieldItems {
+     items: Vec<Item>,
+     index: HashMap<String, u32>,
++    words: &'static PivotWords,
+ }
+ 
+ /// Sort classes: numbers, text, logicals, errors, dates (a number whose own cell has a date
+@@ -46,12 +49,13 @@ fn cmp_items(a: &Item, b: &Item) -> Ordering {
+ }
+ 
+ /// (identity key, item) for a source value under a field's date grouping; `date` marks a number
+-/// whose cell has a date format.
+-fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: bool, first: usize) -> (String, Item) {
++/// whose cell has a date format. A blank and a date group are shown in `words`.
++fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: bool, first: usize, words: &PivotWords) -> (String, Item) {
+     let it = |value: Value, label: String, class: u8, num: f64, formatted: bool| Item {
+         text: label.to_lowercase(),
+         value,
+         label,
++        word: None,
+         class,
+         num,
+         first,
+@@ -60,22 +64,23 @@ fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: b
+         rank: None,
+     };
+     match v {
+-        Value::Empty => ("b".into(), it(Value::text("(blank)"), "(blank)".into(), 5, 0.0, false)),
++        Value::Empty => {
++            let item = it(Value::text(ENGLISH.blank), ENGLISH.blank.into(), 5, 0.0, false);
++            ("b".into(), Item { word: (!std::ptr::eq(words, &ENGLISH)).then(|| words.blank.into()), ..item })
++        }
+         Value::Number(n) => {
+             if group != PivotDateGroup::None
+                 && let Some(dt) = datetime_from_serial(wb.date_system, *n)
+             {
+-                let mon = MONTHS.get(dt.month.saturating_sub(1) as usize).copied().unwrap_or("Jan");
+-                let (label, key) = match group {
+-                    PivotDateGroup::Years => (dt.year.to_string(), dt.year as f64),
+-                    PivotDateGroup::Quarters => {
+-                        let q = (dt.month.saturating_sub(1)) / 3 + 1;
+-                        (format!("Qtr{q}"), q as f64)
+-                    }
+-                    PivotDateGroup::Months => (mon.to_string(), dt.month as f64),
+-                    _ => (format!("{}-{mon}", dt.day), (dt.month * 100 + dt.day) as f64),
++                let key = match group {
++                    PivotDateGroup::Years => dt.year as f64,
++                    PivotDateGroup::Quarters => (dt.month.saturating_sub(1) / 3 + 1) as f64,
++                    PivotDateGroup::Months => dt.month as f64,
++                    _ => (dt.month * 100 + dt.day) as f64,
+                 };
+-                return (format!("g{key}"), it(Value::text(label.as_str()), label, 0, key, false));
++                let label = ENGLISH.date_group(group, dt.year, dt.month, dt.day);
++                let word = (!std::ptr::eq(words, &ENGLISH)).then(|| words.date_group(group, dt.year, dt.month, dt.day));
++                return (format!("g{key}"), Item { word, ..it(Value::text(label.as_str()), label, 0, key, false) });
+             }
+             let shown = crate::display::format(v, fmt, wb);
+             let class = if date { 4 } else { 0 };
+@@ -87,13 +92,16 @@ fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: b
+             (format!("l{l}"), it(Value::Bool(*b), l.into(), 2, *b as u8 as f64, false))
+         }
+         Value::Error(e) => (format!("e{}", e.as_str()), it(v.clone(), e.as_str().into(), 3, 0.0, false)),
+-        Value::Array(_) => make_item(wb, &v.scalar(), group, fmt, date, first),
++        Value::Array(_) => make_item(wb, &v.scalar(), group, fmt, date, first, words),
+     }
+ }
+ 
+ impl FieldItems {
++    pub(super) fn new(words: &'static PivotWords) -> Self {
++        Self { items: Vec::new(), index: HashMap::new(), words }
++    }
+     pub(super) fn intern(&mut self, wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: bool, first: usize) -> u32 {
+-        let (key, item) = make_item(wb, v, group, fmt, date, first);
++        let (key, item) = make_item(wb, v, group, fmt, date, first, self.words);
+         if let Some(i) = self.index.get(&key) {
+             return *i;
+         }
+@@ -141,12 +149,12 @@ impl FieldItems {
+ 
+ /// The label of a source value under a date grouping (for filters and field lists).
+ pub fn item_label(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str) -> String {
+-    make_item(wb, v, group, fmt, false, 0).1.label
++    make_item(wb, v, group, fmt, false, 0, &ENGLISH).1.label
+ }
+ 
+ /// Distinct item labels of a source column, sorted like the field list shows them.
+ pub fn distinct_labels(wb: &Workbook, src: &Source, col: usize, group: PivotDateGroup, limit: usize) -> Vec<String> {
+-    let mut fi = FieldItems::default();
++    let mut fi = FieldItems::new(&ENGLISH);
+     let fmt = src.formats.get(col).map(String::as_str).unwrap_or("General");
+     let dates = date_flags(wb, src, col, group);
+     for (i, r) in src.rows.iter().enumerate() {
+@@ -283,25 +291,6 @@ impl Acc {
+     }
+ }
+ 
+-/// Excel's caption verb for a function ("Sum of Sales"). Count Numbers is captioned "Count of
+-/// Sales", as Excel names it and as the XLSX reader names a value field saved without a name.
+-pub fn func_caption(f: PivotFunc) -> &'static str {
+-    match f {
+-        PivotFunc::Sum => "Sum",
+-        PivotFunc::Count => "Count",
+-        PivotFunc::Average => "Average",
+-        PivotFunc::Max => "Max",
+-        PivotFunc::Min => "Min",
+-        PivotFunc::Product => "Product",
+-        PivotFunc::CountNumbers => "Count",
+-        PivotFunc::DistinctCount => "Distinct Count",
+-        PivotFunc::StdDev => "StdDev",
+-        PivotFunc::StdDevP => "StdDevp",
+-        PivotFunc::Var => "Var",
+-        PivotFunc::VarP => "Varp",
+-    }
+-}
+-
+ // ---------------------------------------------------------------- trees
+ 
+ #[derive(Clone, Debug)]
+diff --git a/crates/engine/src/pivot/output.rs b/crates/engine/src/pivot/output.rs
+index 56dbf52..1e7b5dc 100644
+--- a/crates/engine/src/pivot/output.rs
++++ b/crates/engine/src/pivot/output.rs
+@@ -1,4 +1,5 @@
+ use super::items::{Acc, FieldItems, Node, is_collapsed};
++use super::words::PivotWords;
+ use super::{
+     BorderLine, BorderStyle, Color, Fill, HAlign, HashMap, MAX_COLS, MAX_OUTPUT_CELLS, MAX_ROWS, NumFmt, PivotDataCell, PivotField, PivotLayout,
+     PivotTable, Style, Value,
+@@ -142,6 +143,7 @@ pub(super) struct ColSpec {
+ 
+ pub(super) struct Ctx<'a> {
+     pub(super) pt: &'a PivotTable,
++    pub(super) words: &'static PivotWords,
+     pub(super) rows: Vec<&'a PivotField>,
+     pub(super) row_items: Vec<FieldItems>,
+     pub(super) row_fmts: Vec<String>,
+@@ -275,7 +277,7 @@ impl Ctx<'_> {
+                         leaf: false,
+                         path: prefix.clone(),
+                         values: true,
+-                        labels: vec![(col, Value::text(caption(&shown, "Total")), indent, None)],
++                        labels: vec![(col, Value::text(caption(&shown, self.words.total)), indent, None)],
+                         vi,
+                     });
+                 }
+@@ -356,7 +358,7 @@ impl Ctx<'_> {
+                         leaf: false,
+                         path: prefix.clone(),
+                         values: true,
+-                        labels: vec![(col, Value::text(caption(&shown, "Total")), 0, None)],
++                        labels: vec![(col, Value::text(caption(&shown, self.words.total)), 0, None)],
+                         vi,
+                     });
+                 }
+diff --git a/crates/engine/src/pivot/words.rs b/crates/engine/src/pivot/words.rs
+new file mode 100644
+index 0000000..3000c44
+--- /dev/null
++++ b/crates/engine/src/pivot/words.rs
+@@ -0,0 +1,169 @@
++//! The words a report writes into its cells: its totals, the captions of its value fields, the
++//! headers of its labels, its months. They are part of the workbook, so a report keeps the
++//! language it was made in whatever the language of the interface that opens it: a PivotTable made
++//! in a language with words here keeps them as its own captions (`grandTotalCaption`,
++//! `dataCaption`), which the file holds, and [`PivotWords::of`] reads the language back from them.
++//! A PivotTable without such captions is in English, as every one saved before was.
++//!
++//! Only what is shown is in these words: settings and lookups (a filter's items, collapsed items,
++//! GETPIVOTDATA) name a blank or a date group by its English label in every language.
++
++use gridcraft_model::{PivotDateGroup, PivotFunc, PivotTable};
++
++/// What a report writes in one language.
++#[derive(Debug, PartialEq, Eq)]
++pub struct PivotWords {
++    /// The interface language's code (`ko`).
++    pub code: &'static str,
++    /// The grand totals' caption; names the language in a saved report, so no two share one.
++    pub grand_total: &'static str,
++    /// The Values field's caption.
++    pub values: &'static str,
++    /// Headers of the row and column labels in Compact layout; `None`: the fields' own names.
++    row_labels: Option<&'static str>,
++    column_labels: Option<&'static str>,
++    /// After an item's label on its subtotal line, and alone where a column holds only totals.
++    pub total: &'static str,
++    /// A value field's grand total line; `{value}` is the field's caption.
++    total_of: &'static str,
++    /// A value field's caption; `{func}` is one of `functions`, `{field}` its source field.
++    value_of: &'static str,
++    /// Sum, Count, Average, Max, Min, Product, Count Numbers, Distinct Count, StdDev, StdDevp, Var, Varp.
++    functions: [&'static str; 12],
++    /// An item without a value.
++    pub blank: &'static str,
++    /// A report filter that shows every item, and one that shows several.
++    pub all: &'static str,
++    pub multiple: &'static str,
++    /// Date groups: January to December, a quarter by its number `{n}`, a day of a month.
++    months: [&'static str; 12],
++    quarter: &'static str,
++    day: &'static str,
++    /// A report without fields; `{name}` is the PivotTable's.
++    choose: &'static str,
++}
++
++pub(super) static ENGLISH: PivotWords = PivotWords {
++    code: "en",
++    grand_total: "Grand Total",
++    values: "Values",
++    row_labels: Some("Row Labels"),
++    column_labels: Some("Column Labels"),
++    total: "Total",
++    total_of: "Total {value}",
++    value_of: "{func} of {field}",
++    functions: ["Sum", "Count", "Average", "Max", "Min", "Product", "Count", "Distinct Count", "StdDev", "StdDevp", "Var", "Varp"],
++    blank: "(blank)",
++    all: "(All)",
++    multiple: "(Multiple Items)",
++    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
++    quarter: "Qtr{n}",
++    day: "{day}-{month}",
++    choose: "{name} — choose fields",
++};
++
++static OTHERS: [PivotWords; 1] = [PivotWords {
++    code: "ko",
++    grand_total: "총계",
++    values: "값",
++    row_labels: None,
++    column_labels: None,
++    total: "총계",
++    total_of: "{value} 총계",
++    value_of: "{field}의 {func}",
++    functions: ["SUM", "COUNTA", "AVERAGE", "MAX", "MIN", "PRODUCT", "COUNT", "COUNTUNIQUE", "STDEV", "STDEVP", "VAR", "VARP"],
++    blank: "(공백)",
++    all: "(모든 항목)",
++    multiple: "(여러 항목)",
++    months: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
++    quarter: "Q{n}",
++    day: "{month} {day}일",
++    choose: "{name} — 필드를 선택하세요",
++}];
++
++impl PivotWords {
++    /// The words of an interface language, `None` for English and for one that has none here yet,
++    /// whose reports are in English.
++    pub fn in_language(code: &str) -> Option<&'static PivotWords> {
++        OTHERS.iter().find(|w| w.code.eq_ignore_ascii_case(code))
++    }
++
++    /// The words `pt` is written in, as its own captions tell.
++    pub fn of(pt: &PivotTable) -> &'static PivotWords {
++        let caption = pt.grand_total_caption.as_deref();
++        OTHERS.iter().find(|w| caption == Some(w.grand_total)).unwrap_or(&ENGLISH)
++    }
++
++    /// Gives a new PivotTable these words.
++    pub fn give(&self, pt: &mut PivotTable) {
++        pt.grand_total_caption = Some(self.grand_total.into());
++        pt.data_caption = Some(self.values.into());
++    }
++
++    /// The automatic caption of a value field.
++    pub fn value_name(&self, func: PivotFunc, field: &str) -> String {
++        self.value_of.replace("{func}", self.function(func)).replace("{field}", field)
++    }
++
++    /// Whether `name` is the automatic caption of a value field in some language, numbered
++    /// (`Sum of Sales2`) or not.
++    pub fn is_value_name(name: &str, func: PivotFunc, field: &str) -> bool {
++        std::iter::once(&ENGLISH).chain(&OTHERS).any(|words| {
++            let auto = words.value_name(func, field);
++            name.eq_ignore_ascii_case(&auto) || name.strip_prefix(auto.as_str()).is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
++        })
++    }
++
++    /// The caption of a value field's grand total line.
++    pub fn total_of(&self, value: &str) -> String {
++        self.total_of.replace("{value}", value)
++    }
++
++    /// The header over the row labels in Compact layout, and over the column labels: the
++    /// language's word, or the names of the fields whose items stand under it.
++    pub fn row_header<'a>(&self, fields: impl Iterator<Item = &'a str>) -> String {
++        Self::header(self.row_labels, fields)
++    }
++    pub fn column_header<'a>(&self, fields: impl Iterator<Item = &'a str>) -> String {
++        Self::header(self.column_labels, fields)
++    }
++    fn header<'a>(word: Option<&str>, fields: impl Iterator<Item = &'a str>) -> String {
++        word.map_or_else(|| fields.collect::<Vec<_>>().join(" / "), str::to_string)
++    }
++
++    /// The label of a date's group.
++    pub fn date_group(&self, group: PivotDateGroup, year: i32, month: u32, day: u32) -> String {
++        let name = self.months.get(month.saturating_sub(1) as usize).copied().unwrap_or(self.months[0]);
++        match group {
++            PivotDateGroup::Years => year.to_string(),
++            PivotDateGroup::Quarters => self.quarter.replace("{n}", &(month.saturating_sub(1) / 3 + 1).to_string()),
++            PivotDateGroup::Months => name.to_string(),
++            PivotDateGroup::Days | PivotDateGroup::None => self.day.replace("{month}", name).replace("{day}", &day.to_string()),
++        }
++    }
++
++    /// What a report without fields says in its place.
++    pub fn choose_fields(&self, name: &str) -> String {
++        self.choose.replace("{name}", name)
++    }
++
++    fn function(&self, func: PivotFunc) -> &'static str {
++        let [sum, count, average, max, min, product, numbers, distinct, std_dev, std_dev_p, var, var_p] = self.functions;
++        match func {
++            PivotFunc::Sum => sum,
++            PivotFunc::Count => count,
++            PivotFunc::Average => average,
++            PivotFunc::Max => max,
++            PivotFunc::Min => min,
++            PivotFunc::Product => product,
++            // Captioned "Count of Sales", as Excel names it and as the XLSX reader names a value
++            // field saved without a name.
++            PivotFunc::CountNumbers => numbers,
++            PivotFunc::DistinctCount => distinct,
++            PivotFunc::StdDev => std_dev,
++            PivotFunc::StdDevP => std_dev_p,
++            PivotFunc::Var => var,
++            PivotFunc::VarP => var_p,
++        }
++    }
++}
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index 4153060..3f75cc9 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -37,6 +37,18 @@ impl SheetApp {
+         params
+     }
+ 
++    /// A new PivotTable is written in the interface language, as Google Sheets writes it (총계); the
++    /// engine's own words are English (Grand Total).
++    fn pivot_in_language(&self, id: &str, mut params: Json) -> Json {
++        if self.ui.language != i18n::Language::En
++            && matches!(id, "insert.pivotTable" | "insert.recommendedPivotTables" | "table.summarizePivot")
++            && let Some(o) = params.as_object_mut()
++        {
++            o.entry("language").or_insert_with(|| json!(self.ui.language.code()));
++        }
++        params
++    }
++
+     pub(super) fn run_command(&mut self, id: &str, params: Json) -> Result<Json, String> {
+         let switches_window = id.starts_with("window.")
+             || matches!(id, "view.newWindow" | "view.hideWindow" | "view.unhideWindow")
+@@ -70,6 +82,7 @@ impl SheetApp {
+         // A new sheet is named in the interface language (시트2), as Google Sheets names it; the
+         // engine's own name is English (Sheet2).
+         let params = if id == "home.insertSheet" { self.new_sheet_named(params) } else { params };
++        let params = self.pivot_in_language(id, params);
+         if let Some(r) = self.run_ui_command(id, &params) {
+             return r;
+         }

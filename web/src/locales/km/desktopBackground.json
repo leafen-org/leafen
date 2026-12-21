@@ -24,6 +24,7 @@
   "shortcutModifierMac": "ផ្លូវកាត់ត្រូវតែមាន Option, Control ឬ Command នៅក្នុងវា",
   "shortcutModifierWindows": "គ្រាប់ចុចផ្លូវកាត់ត្រូវតែមាន Control ឬ Alt",
   "shortcutTaken": "{{shortcut}} ត្រូវបានប្រើរួចហើយ",
+  "shortcutRefusedLinux": "{{shortcut}} មិនអាចប្រើបានទេ៖ កម្មវិធីផ្សេងប្រើវាហើយ ឬផ្ទៃតុនេះមិនបានផ្តល់វាឱ្យ Leafen ទេ។ សូមជ្រើសរើសផ្លូវកាត់ផ្សេង ឬបើកការស្វែងរកពីរូបតំណាង Leafen ក្នុងថាស។",
   "failed": "មិនអាចផ្លាស់ប្ដូរការកំណត់បានទេ។ សូមព្យាយាមម្ដងទៀត។",
   "finishSkipped": "បញ្ចប់អ្វីដែលត្រូវបានរំលងពេលដំឡើង",
   "finishSkippedSection": "ការដំឡើង",

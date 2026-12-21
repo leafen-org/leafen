@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-outside-editors",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["OutsideEditorChange"], "methods": ["outsideEditors.list", "outsideEditors.create", "outsideEditors.update", "outsideEditors.delete"] }
+  ],
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "outsideEditorsList", "tsName": "list", "name": "outsideEditors.list", "http": { "method": "GET", "path": "/drive/v3/outsideEditors" }, "answer": "OutsideEditorList" },
+    { "goName": "outsideEditorsCreate", "tsName": "create", "name": "outsideEditors.create", "http": { "method": "POST", "path": "/drive/v3/outsideEditors" }, "request": "OutsideEditorChange", "answer": "OutsideEditor" },
+    { "goName": "outsideEditorsUpdate", "tsName": "update", "name": "outsideEditors.update", "http": { "method": "PATCH", "path": "/drive/v3/outsideEditors/{editorId}" }, "request": "OutsideEditorChange", "answer": "OutsideEditor" },
+    { "goName": "outsideEditorsDelete", "tsName": "delete", "name": "outsideEditors.delete", "http": { "method": "DELETE", "path": "/drive/v3/outsideEditors/{editorId}" } }
+  ],
+  "records": [
+    {
+      "goName": "outsideEditorWire",
+      "tsName": "OutsideEditor",
+      "about": "An editor outside Leafen that files open in under Open with, Leafen's\nresource: the server of one that speaks WOPI, which an administrator adds.\nTo anyone, what it is called and the endings of the files it opens; to an\nadministrator, its server and whether it answers too.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#outsideEditor\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "FileExtensions", "jsonName": "fileExtensions", "goType": "[]string", "tsType": "string[]", "about": "The endings of the files it opens: those of its kinds its server has a page for." },
+        { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string", "optional": true, "about": "Its server's address. An administrator's alone, as are the fields after it." },
+        { "goName": "ServerAddress", "jsonName": "serverAddress", "goType": "*string", "tsType": "string", "optional": true, "about": "This server's address as the editor's server reaches it; empty where it is the people's." },
+        { "goName": "Kinds", "jsonName": "kinds", "goType": "[]string", "tsType": "string[]", "optional": true, "about": "The kinds of files it is given: document, spreadsheets, presentation or hwp." },
+        { "goName": "Reachable", "jsonName": "reachable", "goType": "*bool", "tsType": "boolean", "optional": true, "about": "Whether its server said what it opens when last asked." },
+        { "goName": "Problem", "jsonName": "problem", "goType": "string", "tsType": "string", "optional": true, "about": "What went wrong asking it, where it didn't." }
+      ]
+    },
+    {
+      "goName": "outsideEditorListWire",
+      "tsName": "OutsideEditorList",
+      "about": "The outside editors, the first added first.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#outsideEditorList\"" },
+        { "goName": "OutsideEditors", "jsonName": "outsideEditors", "goType": "[]outsideEditorWire", "tsType": "OutsideEditor[]" }
+      ]
+    },
+    {
+      "goName": "outsideEditorChangeWire",
+      "tsName": "OutsideEditorChange",
+      "about": "What an administrator gives of an editor: each field changes it where it\nis there. A new one needs a name, its server's address and its kinds.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Address", "jsonName": "address", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "ServerAddress", "jsonName": "serverAddress", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Kinds", "jsonName": "kinds", "goType": "*[]string", "tsType": "string[]", "optional": true }
+      ]
+    }
+  ]
+}

@@ -66,7 +66,7 @@ export function RunLog(props: { t: Words; language: string; id: string; definiti
               ))}
             </tbody>
           </table>
-          <ReadEnd t={t} read={read} />
+          <ReadEnd t={t} read={read} words={t("wfRunsFailed")} />
           {read.known && !read.left && !read.why && shown.length === 0 && <p className="m-empty">{t("wfNoRuns")}</p>}
         </div>
       </div>

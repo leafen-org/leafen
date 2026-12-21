@@ -171,6 +171,8 @@
     "acknowledge": "አረጋግጥ",
     "deadlineAcknowledged": "ተረጋግጧል",
     "acknowledgeFailed": "ማረጋገጥ አልተቻለም። እንደገና ይሞክሩ።",
+    "appCallsLost_one": "{{count}} ጥሪ ፈጽሞ አልተፈጸመም",
+    "appCallsLost_other": "{{count}} ጥሪዎች ፈጽሞ አልተፈጸሙም",
     "addressFixes": "ገብተው ይቀጥላሉ። ወደ አዲሱ አድራሻ ያሻሽሉ፦ {{list}}",
     "quickAddressCut": "የተቋረጠው፦ በአሮጌው አድራሻ የገቡ መሣሪያዎችና ስልኮች፣ በእሱ የተላኩ ግብዣዎችና የገጽ አገናኞች፣ እንዲሁም የውጭ ወኪሎች። ሰዎችን አዲሱን አድራሻ ይላኩላቸው፤ የይለፍ ቃል ለሌላቸው ደግሞ ከአገልጋይ → ተጠቃሚዎች የመሣሪያ ኮድ ይስጡ፤ ወኪሎች እንደገና ይገናኛሉ። ከአገልጋይ → ከውጭ መዳረሻ የተመረጠ ቋሚ አድራሻ በዳግም ማስጀመር አይቀየርም።",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "በ<page>{{title}}</page> መግቢያ አቅራቢው ላይ የአገልጋዩ አዲስ የማዞሪያ URI መጨመር ይፈልጋል፦ እስከዚያው ድረስ መግቢያዎች በአሮጌው አድራሻ ያልፋሉ",
       "appRevoked": "<page>{{title}}</page> በካታሎግው ተሰርዞ ቆመ",
       "appStopped": "<page>{{title}}</page> በጀቱን መብለጡን ስለቀጠለ ተቆመ",
+      "appCallsLost": "<page>{{title}}</page> ለአንድ ሳምንት ስለቆመ፣ የተቀበላቸው የዌብሁክ ጥሪዎች ፈጽሞ አልተፈጸሙም እና ተሰርዘዋል",
       "appNotice": "<page>{{title}}</page> ማሳወቂያ ላከልዎት",
       "system": "<page>{{title}}</page>",
       "appRequest": "አንድ ሰው የ<page>{{title}}</page> መተግበሪያን ጠይቋል",

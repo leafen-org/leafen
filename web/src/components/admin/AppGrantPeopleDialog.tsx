@@ -96,7 +96,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
     try {
       await onSave({ tenancyKey: tenancy.key, everyone: false, userIds: [...chosen], groupIds: [...groups] });
     } catch (failure) {
-      setError(settingsErrorMessage(failure, t("apps.changeFailed")));
+      setError(settingsErrorMessage(failure, t("apps.changeFailed", { context: "plugin" })));
       setBusy(false);
     }
   }

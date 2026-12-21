@@ -37,6 +37,34 @@ type Roots struct {
 	Directory, Reports, Policies, Domains, Custom, Audiences, Overview, Priorities, Effective string
 }
 
+// Contracted are the roots the directory's contracts write
+// (contracts/directory-*-wire.json), where the drive mounts it.
+var Contracted = Roots{
+	Directory:  strings.TrimSuffix(customersGetPath, "customers/{customerKey}"),
+	Reports:    strings.TrimSuffix(activitiesListPath, "users/{userKey}/applications/{applicationName}"),
+	Policies:   policiesListPath,
+	Domains:    allowlistedDomainsGetPath,
+	Custom:     customDirectoriesListPath,
+	Audiences:  targetAudiencesListPath,
+	Overview:   overviewGetPath,
+	Priorities: groupPrioritiesPutPath,
+	Effective:  effectiveSettingsGetPath,
+}
+
+// route is a contract's route (its HTTP method and path) under roots: the
+// path with the root of Contracted it is under put for the one roots give.
+func (roots Roots) route(method, path string) string {
+	for _, root := range [][2]string{{Contracted.Directory, roots.Directory}, {Contracted.Reports, roots.Reports},
+		{Contracted.Policies, roots.Policies}, {Contracted.Domains, roots.Domains}, {Contracted.Custom, roots.Custom},
+		{Contracted.Audiences, roots.Audiences}, {Contracted.Overview, roots.Overview}, {Contracted.Priorities, roots.Priorities},
+		{Contracted.Effective, roots.Effective}} {
+		if rest, under := strings.CutPrefix(path, root[0]); under {
+			return method + " " + root[1] + rest
+		}
+	}
+	panic("directory: a contract's path under no root: " + path)
+}
+
 // Hold says whether a path is the directory's to answer.
 func (roots Roots) Hold(path string) bool {
 	for _, whole := range []string{roots.Policies, roots.Domains, roots.Custom, roots.Audiences, roots.Overview, roots.Priorities, roots.Effective} {
@@ -67,49 +95,53 @@ func New(shared *directory.Directory, checks account.Checks, roots Roots) *API {
 	handle := func(method, path string, answer http.HandlerFunc) {
 		api.mux.HandleFunc(method+" "+path, api.administered(answer))
 	}
-	units := roots.Directory + "customer/{customer}/orgunits"
-	handle("GET", roots.Directory+"customers/{customer}", api.getCustomer)
-	handle("GET", roots.Directory+"customer/{customer}/domains", api.listOwnDomains)
-	handle("GET", units, api.listUnits)
-	handle("GET", units+"/{path...}", api.getUnit)
-	handle("GET", roots.Directory+"users", api.listUsers)
-	handle("GET", roots.Directory+"users/{userKey}", api.getUser)
-	handle("GET", roots.Directory+"groups", api.listGroups)
-	handle("GET", roots.Directory+"groups/{groupKey}", api.getGroup)
-	handle("GET", roots.Directory+"groups/{groupKey}/members", api.listMembers)
-	handle("GET", roots.Directory+"groups/{groupKey}/members/{memberKey}", api.getMember)
-	handle("GET", roots.Directory+"groups/{groupKey}/hasMember/{memberKey}", api.hasMember)
-	handle("PATCH", roots.Directory+"customers/{customer}", api.patchCustomer)
-	handle("PUT", roots.Directory+"customers/{customer}", api.patchCustomer)
-	handle("POST", units, api.insertUnit)
-	handle("PATCH", units+"/{path...}", api.patchUnit)
-	handle("PUT", units+"/{path...}", api.patchUnit)
-	handle("DELETE", units+"/{path...}", api.deleteUnit)
-	handle("PATCH", roots.Directory+"users/{userKey}", api.patchUser)
-	handle("PUT", roots.Directory+"users/{userKey}", api.patchUser)
-	handle("PATCH", roots.Directory+"groups/{groupKey}", api.patchGroup)
+	contracted := func(method, path string, answer http.HandlerFunc) {
+		api.mux.HandleFunc(roots.route(method, path), api.administered(answer))
+	}
+	contracted(customersGetHTTPMethod, customersGetPath, api.getCustomer)
+	contracted(domainsListHTTPMethod, domainsListPath, api.listOwnDomains)
+	contracted(orgunitsListHTTPMethod, orgunitsListPath, api.listUnits)
+	contracted(orgunitsGetHTTPMethod, orgunitsGetPath, api.getUnit)
+	contracted(usersListHTTPMethod, usersListPath, api.listUsers)
+	contracted(usersGetHTTPMethod, usersGetPath, api.getUser)
+	contracted(groupsListHTTPMethod, groupsListPath, api.listGroups)
+	contracted(groupsGetHTTPMethod, groupsGetPath, api.getGroup)
+	contracted(membersListHTTPMethod, membersListPath, api.listMembers)
+	contracted(membersGetHTTPMethod, membersGetPath, api.getMember)
+	contracted(membersHasMemberHTTPMethod, membersHasMemberPath, api.hasMember)
+	contracted(customersPatchHTTPMethod, customersPatchPath, api.patchCustomer)
+	contracted(customersUpdateHTTPMethod, customersUpdatePath, api.patchCustomer)
+	contracted(orgunitsInsertHTTPMethod, orgunitsInsertPath, api.insertUnit)
+	contracted(orgunitsPatchHTTPMethod, orgunitsPatchPath, api.patchUnit)
+	contracted(orgunitsUpdateHTTPMethod, orgunitsUpdatePath, api.patchUnit)
+	contracted(orgunitsDeleteHTTPMethod, orgunitsDeletePath, api.deleteUnit)
+	contracted(usersPatchHTTPMethod, usersPatchPath, api.patchUser)
+	contracted(usersUpdateHTTPMethod, usersUpdatePath, api.patchUser)
+	contracted(groupsPatchHTTPMethod, groupsPatchPath, api.patchGroup)
+	// A group is made, changed and deleted elsewhere, and its members too
+	// (groups.insert, update, delete and members.*): refused, saying where.
 	for _, method := range []string{"POST", "PUT", "PATCH", "DELETE"} {
 		handle(method, roots.Directory+"groups", api.groupsElsewhere)
 		handle(method, roots.Directory+"groups/{rest...}", api.groupsElsewhere)
 	}
-	handle("GET", roots.Policies, api.listPolicies)
-	handle("POST", roots.Policies, api.setPolicy)
-	handle("DELETE", roots.Policies+"/{name}", api.deletePolicy)
-	handle("PUT", roots.Priorities, api.putPriorities)
-	handle("GET", roots.Effective, api.getEffective)
-	handle("GET", roots.Domains, api.getDomains)
-	handle("PUT", roots.Domains, api.putDomains)
-	handle("GET", roots.Reports+"users/{userKey}/applications/{application}", api.listActivities)
-	handle("GET", roots.Overview, api.getOverview)
-	handle("GET", roots.Custom, api.listCustom)
-	handle("POST", roots.Custom, api.putCustom)
-	handle("PUT", roots.Custom+"/{id}", api.putCustom)
-	handle("DELETE", roots.Custom+"/{id}", api.deleteCustom)
-	handle("GET", roots.Audiences, api.listAudiences)
-	handle("GET", roots.Audiences+"/{id}", api.getAudience)
-	handle("POST", roots.Audiences, api.putAudience)
-	handle("PUT", roots.Audiences+"/{id}", api.putAudience)
-	handle("DELETE", roots.Audiences+"/{id}", api.deleteAudience)
+	contracted(policiesListHTTPMethod, policiesListPath, api.listPolicies)
+	contracted(policiesSetHTTPMethod, policiesSetPath, api.setPolicy)
+	contracted(policiesDeleteHTTPMethod, policiesDeletePath, api.deletePolicy)
+	contracted(groupPrioritiesPutHTTPMethod, groupPrioritiesPutPath, api.putPriorities)
+	contracted(effectiveSettingsGetHTTPMethod, effectiveSettingsGetPath, api.getEffective)
+	contracted(allowlistedDomainsGetHTTPMethod, allowlistedDomainsGetPath, api.getDomains)
+	contracted(allowlistedDomainsPutHTTPMethod, allowlistedDomainsPutPath, api.putDomains)
+	contracted(activitiesListHTTPMethod, activitiesListPath, api.listActivities)
+	contracted(overviewGetHTTPMethod, overviewGetPath, api.getOverview)
+	contracted(customDirectoriesListHTTPMethod, customDirectoriesListPath, api.listCustom)
+	contracted(customDirectoriesInsertHTTPMethod, customDirectoriesInsertPath, api.putCustom)
+	contracted(customDirectoriesUpdateHTTPMethod, customDirectoriesUpdatePath, api.putCustom)
+	contracted(customDirectoriesDeleteHTTPMethod, customDirectoriesDeletePath, api.deleteCustom)
+	contracted(targetAudiencesListHTTPMethod, targetAudiencesListPath, api.listAudiences)
+	contracted(targetAudiencesGetHTTPMethod, targetAudiencesGetPath, api.getAudience)
+	contracted(targetAudiencesInsertHTTPMethod, targetAudiencesInsertPath, api.putAudience)
+	contracted(targetAudiencesUpdateHTTPMethod, targetAudiencesUpdatePath, api.putAudience)
+	contracted(targetAudiencesDeleteHTTPMethod, targetAudiencesDeletePath, api.deleteAudience)
 	notFound := func(response http.ResponseWriter, _ *http.Request) {
 		writeError(response, http.StatusNotFound, "notFound", "Not Found")
 	}

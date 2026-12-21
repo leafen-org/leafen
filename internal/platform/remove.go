@@ -89,10 +89,42 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 			return err
 		}
 	}
-	if err := errors.Join(service.dropAsks(ctx, actorID(app.manifest.ID), ""), service.dropNotices(ctx, actorID(app.manifest.ID), ""),
-		service.dropSchedules(ctx, actorID(app.manifest.ID), "")); err != nil {
+	// Who turned its notices off is forgotten with it; its notices go behind the answer (dropRemovedAppsCalls).
+	_, offErr := service.records().ExecContext(ctx, `DELETE FROM notices_off WHERE app_id = ?`, actorID(app.manifest.ID))
+	if err := errors.Join(service.dropAsks(ctx, actorID(app.manifest.ID), ""), offErr, service.dropSchedules(ctx, actorID(app.manifest.ID), "")); err != nil {
 		return err
 	}
+	if _, err := service.change(slug, func(now *installed) (*installed, error) {
+		return nil, service.keepRemoved(ctx, now, by)
+	}); err != nil {
+		return err
+	}
+	// Its notices and its hooks' calls, which may be many, go once it is gone, a piece at a time behind the
+	// answer (pieces.go): no one is shown those of an app no longer there. Those from before it went alone go,
+	// should it be installed again meanwhile; what a stop leaves, their days clear (notices, clearHooks).
+	go service.dropRemovedAppsCalls(context.WithoutCancel(ctx), app.manifest.ID, stamp(time.Now()))
+	// It hears nothing more of its places, and no one is let in them; they stay, for it installed again (tables.go).
+	service.stopTables(app.manifest.ID)
+	if end := service.checks.AppTables.End; end != nil && app.manifest.keepsPlaces() {
+		_ = end(context.WithoutCancel(ctx), actorID(app.manifest.ID), true)
+	}
+	// What it kept in memory goes with it; its long run stops at the next tick.
+	appkv.Default.Forget(app.manifest.ID)
+	service.closeRooms(app.manifest.ID)
+	if app.data != nil {
+		// A statement running now ends first; the action it belongs to ends at its next one.
+		if app.data.take(context.WithoutCancel(ctx)) == nil {
+			app.data.close()
+			app.data.give()
+		}
+	}
+	return nil
+}
+
+// keepRemoved writes an installed app to platform.db as one removed, whose
+// data and who could use it are kept.
+func (service *Service) keepRemoved(ctx context.Context, app *installed, by string) error {
+	slug := app.manifest.Slug
 	names, _ := json.Marshal(app.manifest.Name)
 	tx, err := service.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -113,28 +145,7 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 		dropEndpoints(ctx, tx, app.manifest.ID)); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	service.mu.Lock()
-	delete(service.apps, slug)
-	service.mu.Unlock()
-	// It hears nothing more of its places, and no one is let in them; they stay, for it installed again (tables.go).
-	service.stopTables(app.manifest.ID)
-	if end := service.checks.AppTables.End; end != nil && app.manifest.keepsPlaces() {
-		_ = end(context.WithoutCancel(ctx), actorID(app.manifest.ID), true)
-	}
-	// What it kept in memory goes with it; its long run stops at the next tick.
-	appkv.Default.Forget(app.manifest.ID)
-	service.closeRooms(app.manifest.ID)
-	if app.data != nil {
-		// A statement running now ends first; the action it belongs to ends at its next one.
-		if app.data.take(context.WithoutCancel(ctx)) == nil {
-			app.data.close()
-			app.data.give()
-		}
-	}
-	return nil
+	return tx.Commit()
 }
 
 // empty takes everything out of a removed app's file; the slug is free then.

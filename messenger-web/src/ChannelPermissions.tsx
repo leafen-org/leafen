@@ -8,6 +8,8 @@ import { act } from "./act";
 import { useCopied } from "./copy";
 import { broadcast } from "./liveBus";
 import { Over } from "./Confirm";
+import { useFrontline } from "./guest";
+import { GuestAccess } from "./GuestAccess";
 import type { ChannelRules, Prefs } from "./channelRules";
 import * as I from "./icons";
 import { PeoplePicker, type Choice } from "./PeoplePicker";
@@ -18,11 +20,17 @@ const KINDS: [Kind, Word][] = [["everyone", "postEveryone"], ["members", "postMe
 
 const kindOf = ({ who_can_post: who }: Prefs): Kind => (!who ? "everyone" : who.user?.length || who.subteam?.length ? "some" : who.type?.includes("ra") ? "members" : "admins");
 
-export function ChannelPermissions(props: { t: Words; channel: string; rules: ChannelRules; manages: boolean; people: Choice[]; archived?: boolean }) {
+export function ChannelPermissions(props: {
+  t: Words; channel: string; rules: ChannelRules; manages: boolean; people: Choice[]; archived?: boolean;
+  // The channel's name, where it says whether guests come in.
+  guests?: string;
+}) {
   const { t, rules } = props;
   const { prefs } = rules;
   const [editing, setEditing] = useState<"" | "post" | "huddle">("");
   const copied = useCopied();
+  // A frontline member begins no huddle (guest.ts).
+  const frontline = useFrontline();
   const kind = kindOf(prefs);
   const everyone = prefs.enable_at_channel?.enabled !== false;
   const huddles = prefs.can_huddle?.enabled !== false;
@@ -40,15 +48,18 @@ export function ChannelPermissions(props: { t: Words; channel: string; rules: Ch
         </div>
         {edit("post")}
       </div>
+      {props.guests && <GuestAccess t={t} channel={{ id: props.channel, name: props.guests }} allowed={prefs.guest_access?.enabled !== false} manages={props.manages} />}
       <div className="m-card-row">
         <div>
           <strong>{t("huddle")}</strong>
           <p>{t(huddles ? "huddleAllowed" : "huddleNotAllowed")}</p>
           {huddles && !props.archived && (
             <div className="m-card-buttons">
-              <button type="button" className="m-plain m-small" onClick={() => broadcast({ type: "open_huddle", channel: props.channel })}>
-                <I.Headphones size={14} /> {t("huddleStartPlain")}
-              </button>
+              {!frontline && (
+                <button type="button" className="m-plain m-small" onClick={() => broadcast({ type: "open_huddle", channel: props.channel })}>
+                  <I.Headphones size={14} /> {t("huddleStartPlain")}
+                </button>
+              )}
               <button type="button" className="m-plain m-small" onClick={() => void copied.copy("huddle", `${linkOrigin()}/messenger/huddle/${props.channel}`)}>
                 <I.LinkIcon size={14} /> {t(copied.said === "huddle" ? "copied" : "huddleCopyLink")}
               </button>
@@ -84,6 +95,11 @@ function Window(props: { t: Words; title: string; ready?: boolean; onClose: () =
       </form>
     </Over>
   );
+}
+
+/** The posting window alone, as the admin pages' channel list opens it from a channel's ⋯. */
+export function PostingWindow(props: { t: Words; channel: string; rules: ChannelRules; people: Choice[]; onClose: () => void }) {
+  return <PostWindow {...props} kind={kindOf(props.rules.prefs)} everyone={props.rules.prefs.enable_at_channel?.enabled !== false} />;
 }
 
 function PostWindow(props: { t: Words; channel: string; rules: ChannelRules; people: Choice[]; kind: Kind; everyone: boolean; onClose: () => void }) {

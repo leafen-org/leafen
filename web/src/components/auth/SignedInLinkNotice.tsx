@@ -3,10 +3,11 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
+import { authErrorLine, sayAuthLine } from "@/lib/authErrorPresentation";
 import { copyText } from "@/lib/copyText";
 import { useProductToast } from "@/lib/productToast";
 import { serverUrl } from "@/lib/serverOrigin";
-import { dropSignupInvitationFromAddress, guestLinkHeldText, invitationEndedText, invitationServiceAwayText } from "@/lib/signupInvitation";
+import { dropSignupInvitationFromAddress, guestLinkHeldText, invitationEndedText, invitationServiceAwayText, invitedAddressSaid } from "@/lib/signupInvitation";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { useAfterTyping } from "@/lib/typingHold";
 import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
@@ -27,7 +28,9 @@ import { openTakenInvitation, takeSignupInvitation } from "./takeSignupInvitatio
  * server says, with nothing to copy (2026-11-23: it had the card of an
  * invitation that makes a new account). A service's own invitation goes on at
  * the service's place once taken; one it doesn't say waits or not, the
- * service away, is kept to open again. In Leafen's own app the card says
+ * service away, is kept to open again. One whose address another account only
+ * says is its own asks first: an account with no address may take it here,
+ * once its person says that account isn't theirs. In Leafen's own app the card says
  * the app stays signed in, not "this browser".
  */
 export function SignedInLinkNotice({ session, link, onClose }: {
@@ -43,6 +46,9 @@ export function SignedInLinkNotice({ session, link, onClose }: {
   const [ended, setEnded] = useState("");
   // A service's place the invitation leads to, which its copied link names again.
   const [place, setPlace] = useState("");
+  // Its address is one another account uses, which the person is asked about before it is taken here.
+  const [used, setUsed] = useState(false);
+  const [taking, setTaking] = useState(false);
   // What the product opens by itself meanwhile, as the window asking someone
   // without a workspace to make one, waits for it, so it isn't hidden under it.
   useWindowBesideProduct(true);
@@ -55,9 +61,13 @@ export function SignedInLinkNotice({ session, link, onClose }: {
     // again where it leads, with what it let the account into.
     // A guest invite link one of whose pages is held a while isn't taken, and says so (lib/signupInvitation.ts),
     // nor one whose service doesn't answer.
-    let held = "";
-    void takeSignupInvitation(session, link.token, (caught) => { held = guestLinkHeldText(caught, t) || invitationServiceAwayText(caught, t); }).then((taken) => {
+    let held = "", said = false;
+    void takeSignupInvitation(session, link.token, (caught) => {
+      held = guestLinkHeldText(caught, t) || invitationServiceAwayText(caught, t);
+      said = invitedAddressSaid(caught);
+    }).then((taken) => {
       if (!current) return;
+      setUsed(said);
       if (taken) {
         openTakenInvitation(taken);
         return;
@@ -84,20 +94,30 @@ export function SignedInLinkNotice({ session, link, onClose }: {
   const guestLink = link.kind === "invitation" && link.token.startsWith("pgl_");
   // Only a link another account or device may still use is offered to copy.
   const closeOnly = invited === null || guestLink;
-  const message = t(link.kind === "device" ? "signedInLink.deviceTitle" : guestLink ? "signedInLink.guestLinkTitle" : "signedInLink.invitationTitle");
+  const message = t(link.kind === "device" ? "signedInLink.deviceTitle" : used ? "signedInLink.addressUsedTitle" : guestLink ? "signedInLink.guestLinkTitle" : "signedInLink.invitationTitle");
   // What stays signed in is the window it shows in: this browser, or Leafen's own app (lib/thisWindowWords.ts).
   const ofWindow = (key: "deviceBody" | "stillSignedIn" | "invitationUnusable" | "invitationBodyFor" | "invitationBody", values: Record<string, string>) =>
     t(thisWindowKey(`signedInLink.${key}`, `signedInLink.${key}App`), values);
   const detail = link.kind === "device" ? ofWindow("deviceBody", { account })
+    : used ? t("signedInLink.addressUsedBody", { account })
     : invited === null ? ended ? `${ended} ${ofWindow("stillSignedIn", { account })}` : ofWindow("invitationUnusable", { account })
       : guestLink ? t("signedInLink.guestLinkNotTaken", { account })
         : invited ? ofWindow("invitationBodyFor", { account, invited }) : ofWindow("invitationBody", { account });
+  const takeHere = () => {
+    if (link.kind !== "invitation") return;
+    setTaking(true);
+    void takeSignupInvitation(session, link.token, (caught) => notify(sayAuthLine(authErrorLine(caught, "auth.signUp"))), true).then((taken) => {
+      onClose();
+      if (taken) openTakenInvitation(taken);
+    });
+  };
   return createPortal((
-    <ConfirmCard message={message} detail={detail}
-      confirmLabel={closeOnly ? t("signedInLink.close") : t("signedInLink.copy")}
-      cancelLabel={closeOnly ? null : t("signedInLink.close")}
+    <ConfirmCard message={message} detail={detail} busy={taking}
+      confirmLabel={used ? t("signedInLink.takeHere") : closeOnly ? t("signedInLink.close") : t("signedInLink.copy")}
+      cancelLabel={closeOnly && !used ? null : t("signedInLink.close")}
       markers={{ dialog: { "data-signed-in-link": link.kind } }}
       onAnswer={(answer) => {
+        if (used && answer !== null) return takeHere();
         onClose();
         if (answer === null || closeOnly) return;
         void copyText(address).then((copied) => { if (copied) notify(t("signedInLink.copied")); });

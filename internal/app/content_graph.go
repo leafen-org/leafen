@@ -166,10 +166,11 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		// The copies of a deleted original left on pages the person can't
 		// change, which the editor tells them of.
 		receipt.KeptSyncedCopies = keptCopies
-		// The page's title as its writer reads it (page_name_mentions.go).
+		// The page's title and the text the change wrote, as its writer reads them (page_name_mentions.go).
 		if receipt.Page != nil {
 			receipt.Page.Title = rowTitleAsRead(p.app, user.Id, pageID, receipt.Page.Title)
 		}
+		receipt.TextUpdate = changeTextAsRead(p.app, user.Id, pageID, receipt.TextUpdate)
 		taken = taken || !receipt.Duplicate
 		answered = receipt
 	}
@@ -418,6 +419,13 @@ func readContentGraph(event *core.RequestEvent) error {
 	}
 	// What it gave, for the read log (read_log_requests.go).
 	recordGraphReads(event, workspaceID, user.Id, response.Items, opened)
+	// A draft's body read on another sign-in than its maker's keeps it when
+	// left (page_drafts.go), as its room's opening there does.
+	if opened != nil {
+		if err := notePageDraftOpened(event.App, pageID, currentBrowserSessionID(event)); err != nil {
+			event.App.Logger().Warn("page drafts: a draft's opening not noted", "error", err)
+		}
+	}
 	response.Words = words
 	return event.JSON(http.StatusOK, response)
 }

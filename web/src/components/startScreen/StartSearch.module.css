@@ -1,0 +1,98 @@
+/* The start screen's search (StartSearch.tsx): over the middle of the foot's
+   line, as wide as the room the line leaves it (--start-search), what it
+   found standing over it in the middle (StartFound.module.css). */
+.place {
+  position: absolute;
+  inset-block-end: calc(7.5px + env(safe-area-inset-bottom, 0px));
+  inset-inline: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin-inline: auto;
+  width: var(--start-search);
+}
+
+.search {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--start-field);
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--start-field-ink);
+  cursor: text;
+}
+
+/* In use: pressed, come to by the Tab key, or typed in. Resting with the
+   screen's focus it is drawn as it is without it, caret and all. */
+.search[data-awake],
+.place[data-typed] > .search {
+  box-shadow: inset 0 0 0 1.5px var(--start-field-used);
+}
+
+.place:not([data-typed]) > .search:not([data-awake]) > input {
+  caret-color: transparent;
+}
+
+.search > svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.search > input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.search > input::placeholder {
+  color: var(--start-field-ink);
+  opacity: 1;
+}
+
+@container (max-width: 519px) {
+  .place {
+    inset-block-end: max(calc(16px + env(safe-area-inset-bottom, 0px)), var(--phone-tools-room, 0px));
+    width: 148px;
+  }
+
+  .search {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+  }
+
+  /* Pressed, come to by the Tab key or holding words, it takes the line up to "⋯". */
+  .place:has(> .search[data-awake]),
+  .place[data-typed] {
+    inset-inline: 12px 68px;
+    width: auto;
+    margin-inline: 0;
+  }
+
+  .search[data-awake],
+  .place[data-typed] > .search {
+    background: var(--bg-elevated);
+  }
+
+  /* A field smaller than 16px zooms an iPhone's page as it takes the focus. */
+  .search > input {
+    font-size: 16px;
+  }
+}

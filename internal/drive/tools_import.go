@@ -8,7 +8,6 @@ import (
 	"net/url"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // importTools are the tools an agent moves a person's files in from another
@@ -18,13 +17,14 @@ import (
 // for the person's yes (tools.go).
 func importTools() []agenttools.Tool {
 	one := map[string]any{"importId": text("The import's id.")}
-	onImport := func(method, rest string) func(context.Context, json.RawMessage) (*http.Request, error) {
+	// onImport asks at a route of one import, the contract's, by its id.
+	onImport := func(method, path string) func(context.Context, json.RawMessage) (*http.Request, error) {
 		return func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 			id, err := importID(arguments)
 			if err != nil {
 				return nil, err
 			}
-			return toolRequest(ctx, method, v3.ImportPath+"imports/"+url.PathEscape(id)+rest, nil, nil, "")
+			return toolRequest(ctx, method, routed(path, id), nil, nil, "")
 		}
 	}
 	return []agenttools.Tool{
@@ -39,7 +39,7 @@ func importTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				return toolRequest(ctx, http.MethodGet, v3.ImportPath+"guide", url.Values{"source": {in.Source}}, nil, "")
+				return toolRequest(ctx, importsGuideHTTPMethod, importsGuidePath, url.Values{"source": {in.Source}}, nil, "")
 			},
 		},
 		{
@@ -60,15 +60,12 @@ func importTools() []agenttools.Tool {
 						"size": number("Its size in bytes."), "fileId": text("Instead of both: a ZIP already in the drive.")}}},
 			}, "source"),
 			Request: func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
-				var in map[string]any
-				if err := decode(arguments, &in); err != nil {
+				var in importCreateWire
+				if err := decodeRecord(arguments, &in); err != nil {
 					return nil, err
 				}
-				if in == nil {
-					in = map[string]any{}
-				}
-				in["door"] = true
-				return toolRequest(ctx, http.MethodPost, v3.ImportPath+"imports", nil, in, "")
+				in.Door = true
+				return toolRequest(ctx, importsCreateHTTPMethod, importsCreatePath, nil, inOrder{in}, "")
 			},
 		},
 		{
@@ -81,11 +78,10 @@ func importTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				path := v3.ImportPath + "imports"
 				if in.ImportID != "" {
-					path += "/" + url.PathEscape(in.ImportID)
+					return toolRequest(ctx, importsGetHTTPMethod, routed(importsGetPath, in.ImportID), nil, nil, "")
 				}
-				return toolRequest(ctx, http.MethodGet, path, nil, nil, "")
+				return toolRequest(ctx, importsListHTTPMethod, importsListPath, nil, nil, "")
 			},
 		},
 		{
@@ -102,41 +98,41 @@ func importTools() []agenttools.Tool {
 				}
 				query := url.Values{}
 				set(query, "pageToken", in.PageToken)
-				return toolRequest(ctx, http.MethodGet, v3.ImportPath+"imports/"+url.PathEscape(in.ImportID)+"/failures", query, nil, "")
+				return toolRequest(ctx, importsFailuresHTTPMethod, routed(importsFailuresPath, in.ImportID), query, nil, "")
 			},
 		},
 		{
 			Name: "drive-import-finish", Title: "End an import by list",
 			Description: "Ends an import whose files were sent by a list: call it once no file is needed any more, or the rest can't come. " +
 				"The drive then writes the items' times, owners and empty folders, and names what never came. One of ZIPs ends by itself.",
-			Input: schema(one, "importId"), Request: onImport(http.MethodPost, "/finish"),
+			Input: schema(one, "importId"), Request: onImport(importsFinishHTTPMethod, importsFinishPath),
 		},
 		{
 			Name: "drive-import-check", Title: "Check an import against its source", Reads: true,
 			Description: "Compares what an import brought with what its source listed, by size and hash, and says what was changed or deleted " +
 				"here since. A ZIP's files were checked as they were unpacked.",
-			Input: schema(one, "importId"), Request: onImport(http.MethodGet, "/check"),
+			Input: schema(one, "importId"), Request: onImport(importsCheckHTTPMethod, importsCheckPath),
 		},
 		{
 			Name: "drive-import-stop", Title: "Stop an import",
 			Description: "Stops an import where it is; what came stays, and drive-import-resume goes on.",
-			Input:       schema(one, "importId"), Request: onImport(http.MethodPost, "/stop"),
+			Input:       schema(one, "importId"), Request: onImport(importsStopHTTPMethod, importsStopPath),
 		},
 		{
 			Name: "drive-import-resume", Title: "Go on with a stopped import",
 			Description: "Goes on with an import that was stopped, or that stopped itself (its reason says why), from where it was.",
-			Input:       schema(one, "importId"), Request: onImport(http.MethodPost, "/resume"),
+			Input:       schema(one, "importId"), Request: onImport(importsResumeHTTPMethod, importsResumePath),
 		},
 		{
 			Name: "drive-import-new-door", Title: "Get an import a new address",
 			Description: "Gives an import that goes on a new doorLogin for its door, when the one it had is lost; that one no longer works.",
-			Input:       schema(one, "importId"), Request: onImport(http.MethodPost, "/door"),
+			Input:       schema(one, "importId"), Request: onImport(importsDoorHTTPMethod, importsDoorPath),
 		},
 		{
 			Name: "drive-import-list-shares", Title: "List whom imported items were shared with", Reads: true,
 			Description: "Whom an import's items were shared with at their source, with how many items and in what roles, and the member of " +
 				"the organization here who has the same address (match; with proven false they only gave it, so ask the person whether it is them). Nothing is shared by an import itself.",
-			Input: schema(one, "importId"), Request: onImport(http.MethodGet, "/shares"),
+			Input: schema(one, "importId"), Request: onImport(importsSharesHTTPMethod, importsSharesPath),
 		},
 		{
 			Name: "drive-import-share", Title: "Share imported items as they were", RouteAsks: true,
@@ -167,8 +163,8 @@ func importTools() []agenttools.Tool {
 				for _, each := range in.People {
 					people[each.Source] = each.Here
 				}
-				return toolRequest(ctx, http.MethodPost, v3.ImportPath+"imports/"+url.PathEscape(in.ImportID)+"/shares", nil,
-					map[string]any{"people": people, "links": in.Links, "organization": in.Organization}, "")
+				return toolRequest(ctx, importsShareHTTPMethod, routed(importsSharePath, in.ImportID), nil,
+					inOrder{importSharesWantedWire{People: people, Links: in.Links, Organization: in.Organization}}, "")
 			},
 		},
 	}

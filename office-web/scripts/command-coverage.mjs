@@ -127,7 +127,8 @@ const inEngineMenus = {
 }
 // The shared screens' code as the build finds it (vite.config.ts): the menus read the signed-in requests' module.
 const server = await createServer({ configFile: false, root, server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] },
-  resolve: { alias: { '@leafen/shared-web': `${root}/../shared-web/src` } } })
+  // What the shared code imports is this folder's, as the build has it.
+  resolve: { alias: { '@leafen/shared-web': `${root}/../shared-web/src` }, dedupe: ['react', '@phosphor-icons/react'] } })
 try {
   const { reachOf } = await server.ssrLoadModule('/src/menus/reach.ts')
   const word = await server.ssrLoadModule('/src/menus/word.ts')

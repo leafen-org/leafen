@@ -45,6 +45,10 @@ export function lockName(fileId: string, until: Promise<void>): Promise<string> 
   });
 }
 
+/** Whether an editor in this browser has the file. */
+export const openHere = async (fileId: string): Promise<boolean> =>
+  Boolean((await navigator.locks?.query().catch(() => null))?.held?.some(({ name }) => name === editorOf(fileId)));
+
 /** Does something with a file that no editor in this browser has, by the name it was last locked by here; null where one has it. */
 export async function whereFree<T>(fileId: string, work: (lock: string) => Promise<T>): Promise<T | null> {
   if (!navigator.locks) return work(newId());

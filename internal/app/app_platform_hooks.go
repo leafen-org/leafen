@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -58,7 +57,7 @@ func appHookAddress(origin string, install storedAppInstall, key string) string 
 }
 
 // listAppHooks shows each hook with its address, whether it has a secret,
-// what waits and when the last arrived.
+// what waits, what failed and when the last arrived.
 func listAppHooks(app core.App, install storedAppInstall, manifest appManifest, origin string) ([]appHookWire, error) {
 	hooks := []appHookWire{}
 	for _, declared := range manifest.Webhooks {
@@ -74,11 +73,11 @@ func listAppHooks(app core.App, install storedAppInstall, manifest appManifest, 
 			_, openErr := decryptAdministratorSetting(app, sealed)
 			hook.NeedsNewSecret = openErr != nil
 		}
-		if err := app.DB().NewQuery(`SELECT COUNT(*) FILTER (WHERE [[status]] = 'waiting'), COALESCE(MAX([[received_at]]), 0)
-			FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[hook]] = {:hook} AND [[kind]] = 'hook' AND [[topic]] = ''`).
-			Bind(dbx.Params{"install": install.ID, "hook": declared.Key}).Row(&hook.Waiting, &hook.LastReceivedAt); err != nil {
+		calls, err := appHookCallsOf(app, install.ID, declared.Key, "")
+		if err != nil {
 			return nil, err
 		}
+		hook.Waiting, hook.Failed, hook.LastError, hook.LastReceivedAt = calls.waiting, calls.failed, calls.lastError, calls.lastReceivedAt
 		if hook.EarlierAddress, err = appHookEarlierAddress(app, install.ID, declared.Key, ""); err != nil {
 			return nil, err
 		}
@@ -88,6 +87,31 @@ func listAppHooks(app core.App, install storedAppInstall, manifest appManifest, 
 		hooks = append(hooks, hook)
 	}
 	return hooks, nil
+}
+
+// appHookCalls is how the calls to one of a hook's addresses went, as long
+// as they are kept.
+type appHookCalls struct {
+	waiting, failed int
+	lastReceivedAt  int64
+	// lastError is why the last of the failed did (appCallFailure).
+	lastError string
+}
+
+// appHookCallsOf reads how the calls to a hook's address went: its own, or
+// the one made for an organization.
+func appHookCallsOf(app core.App, installID, key, tenancy string) (appHookCalls, error) {
+	calls, address := appHookCalls{}, dbx.Params{"install": installID, "hook": key, "tenancy": tenancy}
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FILTER (WHERE [[status]] = 'waiting'), COUNT(*) FILTER (WHERE [[status]] = 'failed'),
+			COALESCE(MAX([[received_at]]), 0)
+		FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[hook]] = {:hook} AND [[kind]] = 'hook' AND [[topic]] = {:tenancy}`).
+		Bind(address).Row(&calls.waiting, &calls.failed, &calls.lastReceivedAt); err != nil || calls.failed == 0 {
+		return calls, err
+	}
+	_, err := queryRow(app.DB().NewQuery(`SELECT [[error]] FROM {{leafen_app_hook_events}} WHERE [[install_id]] = {:install} AND [[hook]] = {:hook}
+		AND [[kind]] = 'hook' AND [[topic]] = {:tenancy} AND [[status]] = 'failed' ORDER BY [[finished_at]] DESC, [[id]] LIMIT 1`).
+		Bind(address), &calls.lastError)
+	return calls, err
 }
 
 // makeAppHookSecret makes a hook's secret anew, sealed — the hook's own, or
@@ -240,11 +264,17 @@ func receiveAppHook(app core.App, slug, key string, request *http.Request, body 
 	}).Execute(); err != nil {
 		return appHookReceipt{}, err
 	}
+	wakeAppCalls()
+	return appHookReceipt{ID: id}, nil
+}
+
+// wakeAppCalls has the worker executor look at what waits now rather than at
+// its next tick.
+func wakeAppCalls() {
 	select {
 	case appHookWake <- struct{}{}:
 	default:
 	}
-	return appHookReceipt{ID: id}, nil
 }
 
 // appHookSignatureValid checks Leafen's timestamped signature or the common
@@ -285,10 +315,4 @@ func firstHeader(request *http.Request, names ...string) string {
 		}
 	}
 	return ""
-}
-
-// pruneAppHookEvents keeps a week of deliveries.
-func pruneAppHookEvents(app core.App, now time.Time) error {
-	return retireLogRows(context.Background(), app, retiredLog{Table: appHookEventsTable, Time: "received_at",
-		Before: now.Add(-appHookKeepDays * 24 * time.Hour).UnixMilli()})
 }

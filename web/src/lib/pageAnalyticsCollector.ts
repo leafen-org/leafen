@@ -31,6 +31,8 @@ type CollectorOptions = {
   now?: () => number;
   randomId?: () => string;
   schedule?: (callback: () => void) => void;
+  /** Whether a batch refused for now waits its turn: a visit observed meanwhile goes behind it, not now. */
+  waiting?(): boolean;
 };
 
 function memberLaneId(workspaceId: string) {
@@ -59,6 +61,7 @@ export function createPageAnalyticsCollector(options: CollectorOptions) {
     scheduled = true;
     schedule(() => {
       scheduled = false;
+      if (options.waiting?.()) return;
       void flush().catch((error) => options.onBackgroundError(error));
     });
   };

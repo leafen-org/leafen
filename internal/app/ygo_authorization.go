@@ -10,7 +10,10 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/gorilla/websocket"
 	ygowebsocket "github.com/reearth/ygo/provider/websocket"
+
+	"leafen.org/leafen/internal/roomclosing"
 )
 
 const errorCodeYgoRoomInvalidationFailed = "LEAFEN_YGO_ROOM_INVALIDATION_FAILED"
@@ -74,12 +77,17 @@ func newYgoRoomAuthorization(app core.App, server *ygowebsocket.Server) *ygoRoom
 	}
 }
 
-func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.ConnectionConfig, bool) {
+// admit decides whether a socket may join its page's room, and how, or how
+// it is refused (collaboration_room_refusal.go).
+func (a *ygoRoomAuthorization) admit(request *http.Request) (ygowebsocket.ConnectionConfig, *collaborationRoomRefusal) {
 	token := socketToken(request)
 	user, connection, err := a.socketPerson(token)
 	if err != nil {
 		a.refusals.note(a.app, request, "", http.StatusUnauthorized, errorCodeUnauthorized, "session")
-		return ygowebsocket.ConnectionConfig{}, false
+		if storageFailure(err) {
+			return ygowebsocket.ConnectionConfig{}, collaborationRoomTryAgain
+		}
+		return ygowebsocket.ConnectionConfig{}, collaborationRoomLoggedOut
 	}
 	// The socket carries its token outside the HTTP session middleware
 	// (socket_sign_in.go), so it admits the token through the same
@@ -91,16 +99,22 @@ func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.Co
 	// dropped read: noted as the server's failure above (500); the socket asks again
 	if err != nil {
 		a.refusals.note(a.app, request, user.Id, http.StatusInternalServerError, errorCodeUnauthorized, "access_revision")
-		return ygowebsocket.ConnectionConfig{}, false
+		return ygowebsocket.ConnectionConfig{}, collaborationRoomTryAgain
 	}
 	access, ok := a.evaluateRoomAccess(user.Id, token, room)
 	if !ok {
 		a.refusals.note(a.app, request, user.Id, http.StatusUnauthorized, errorCodePermissionDenied, "room_access")
-		return ygowebsocket.ConnectionConfig{}, false
+		return ygowebsocket.ConnectionConfig{}, collaborationRoomRefused
+	}
+	// A draft opened on a sign-in other than its maker's is kept when left
+	// (page_drafts.go); unnoted, the socket asks again.
+	if err := notePageDraftOpened(a.app, room, access.SessionID); err != nil {
+		a.refusals.note(a.app, request, user.Id, http.StatusInternalServerError, errorCodePageUpdateFailed, "draft_open")
+		return ygowebsocket.ConnectionConfig{}, collaborationRoomTryAgain
 	}
 	if !a.trackAuthorizedRequest(request, room, access.WorkspaceID) {
 		a.refusals.note(a.app, request, user.Id, http.StatusUnauthorized, errorCodePermissionDenied, "room_closing")
-		return ygowebsocket.ConnectionConfig{}, false
+		return ygowebsocket.ConnectionConfig{}, collaborationRoomTryAgain
 	}
 	a.admitSocket(request, token, room, access, revision)
 	// Opening a page or an item is a read for the read log (read_log.go).
@@ -108,11 +122,7 @@ func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.Co
 	if access.RowPage {
 		kind = "row"
 	}
-	via := contentReadViaApp
-	if connection.ID != "" {
-		via = contentReadViaAPI
-	}
-	recordContentReads(a.app, access.WorkspaceID, contentReader{UserID: user.Id, Via: via},
+	recordContentReads(a.app, access.WorkspaceID, connectionContentReader(user.Id, connection),
 		[]contentRead{{Kind: kind, ID: room, How: contentReadOpen}})
 	// Opening a page themselves reads the discussions they have now been in (comment_discussions_seen.go).
 	if connection.ID == "" && !strings.HasPrefix(access.SessionID, "key:") {
@@ -136,6 +146,9 @@ func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.Co
 		PersistenceMetadata: ygoPersistenceActor{ActorID: user.Id, Connection: connection},
 		OutboundUpdate:      collaborationReaderUpdates(a.app, user.Id),
 		Name:                name,
+		// What waits for their connections is bounded for them all together
+		// (collaboration_resource.go).
+		WriteQueueKey: user.Id,
 	}
 	if access.ViewOnly {
 		config.AwarenessState = readerPresenceState
@@ -143,7 +156,7 @@ func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.Co
 	if !access.ReadOnly {
 		config.WriteGate = a.writeGate(request)
 	}
-	return config, true
+	return config, nil
 }
 
 func (a *ygoRoomAuthorization) ServeHTTP(response http.ResponseWriter, request *http.Request) {
@@ -157,6 +170,10 @@ func (a *ygoRoomAuthorization) ServeHTTP(response http.ResponseWriter, request *
 	releasePerson, person, admitted := a.admitPersonSocket(request)
 	if !admitted {
 		a.refusals.note(a.app, request, person, http.StatusTooManyRequests, errorCodeRateLimited, "person_limit")
+		if websocket.IsWebSocketUpgrade(request) {
+			collaborationRoomCrowded.refuse(response, request)
+			return
+		}
 		response.Header().Set("Content-Type", "application/json")
 		response.Header().Set("Retry-After", collaborationSocketRetryAfter)
 		response.WriteHeader(http.StatusTooManyRequests)
@@ -167,7 +184,12 @@ func (a *ygoRoomAuthorization) ServeHTTP(response http.ResponseWriter, request *
 	request, closeSocket := a.openSocket(request)
 	defer closeSocket()
 	defer a.finishRequest(request)
-	a.server.ServeHTTP(response, request)
+	config, refusal := a.admit(request)
+	if refusal != nil {
+		refusal.refuse(response, request)
+		return
+	}
+	a.serveAdmitted(response, admittedRoom(request, config))
 }
 
 // collaborationSocketsPerPerson is how many live page connections one person
@@ -353,7 +375,7 @@ func (a *ygoRoomAuthorization) drainWorkspace(workspaceID string) error {
 			}
 			continue
 		}
-		if err := a.server.CloseRoom(roomID, true); err != nil && !errors.Is(err, ygowebsocket.ErrRoomNotFound) {
+		if err := roomclosing.Close(a.server, roomID); err != nil {
 			failures = errors.Join(failures, fmt.Errorf("room %s: %w", roomID, err))
 			a.closeRoomSockets(roomID)
 		}
@@ -428,5 +450,5 @@ func (a *ygoRoomAuthorization) socketPerson(token string) (*core.Record, pageHis
 		return nil, pageHistoryConnection{}, err
 	}
 	user, err := a.app.FindRecordById("users", key.OwnerID)
-	return user, pageHistoryConnection{Name: pageHistoryConnectionLabel(key.Name, "API"), ID: "mcp:" + key.ConnectionID}, err
+	return user, pageHistoryConnection{Name: pageHistoryConnectionLabel(key.Name, "API"), ID: "mcp:" + key.ConnectionID, App: key.ofApp()}, err
 }

@@ -17,8 +17,11 @@ import (
 )
 
 // A workspace taken away: an export in the form Slack makes its own —
-// users.json, channels.json, integration_logs.json and a folder of days for
-// each public channel —, so whatever reads a Slack export reads this one. An
+// users.json, channels.json, integration_logs.json, its canvases
+// (export_canvases.go) and a folder of days for each public channel —, so
+// whatever reads a Slack export reads this one. Slack's .slack-manifest.json
+// is left out: its checksum and signature are Slack's own to make, and
+// Slack's import marks an export whose manifest doesn't hold as edited. An
 // administrator asks for it and gets its address, which downloads it as it
 // is read.
 
@@ -181,6 +184,9 @@ func (w *web) writeExport(ctx context.Context, archive *zip.Writer, data *store.
 		}
 	}
 	if err := put("integration_logs.json", logs); err != nil {
+		return err
+	}
+	if err := w.writeCanvases(ctx, archive, data, workspace, public, put); err != nil {
 		return err
 	}
 	until := to * 1_000_000

@@ -5,11 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/url"
 	"strconv"
 
 	"leafen.org/leafen/internal/agenttools"
-	"leafen.org/leafen/internal/drive/v3"
 )
 
 // migrationTools are the tools an administrator's agent moves a whole
@@ -20,13 +18,13 @@ func migrationTools() []agenttools.Tool {
 	who := map[string]any{"type": "array", "description": "Who people at the source are here, for sharing again.", "items": map[string]any{"type": "object",
 		"properties": map[string]any{"source": text("Their address at the source."), "here": text("Their address here, or their permissionId.")},
 		"required":   []string{"source", "here"}}}
-	on := func(method, rest string) func(context.Context, json.RawMessage) (*http.Request, error) {
+	on := func(method, path string) func(context.Context, json.RawMessage) (*http.Request, error) {
 		return func(ctx context.Context, arguments json.RawMessage) (*http.Request, error) {
 			var in struct{ MigrationID string }
 			if err := decode(arguments, &in); err != nil {
 				return nil, err
 			}
-			return migrationRequest(ctx, method, in.MigrationID, rest, nil)
+			return migrationRequest(ctx, method, path, nil, in.MigrationID)
 		}
 	}
 	return []agenttools.Tool{
@@ -35,14 +33,14 @@ func migrationTools() []agenttools.Tool {
 			Description: "The organization's moves from other drives, newest first, with how far each is. For administrators.",
 			Input:       schema(map[string]any{}),
 			Request: func(ctx context.Context, _ json.RawMessage) (*http.Request, error) {
-				return toolRequest(ctx, http.MethodGet, v3.MigrationsPath, nil, nil, "")
+				return toolRequest(ctx, migrationsListHTTPMethod, migrationsListPath, nil, nil, "")
 			},
 		},
 		{
 			Name: "drive-get-data-migration", Title: "Follow a data migration", Reads: true,
 			Description: "A move's lines, each with whom it goes to, its state and the import that brought it (its importId works with the " +
 				"drive-import tools: what it left out, its check, stopping it and going on), and who the people at the source are here.",
-			Input: schema(map[string]any{"migrationId": id}, "migrationId"), Request: on(http.MethodGet, ""),
+			Input: schema(map[string]any{"migrationId": id}, "migrationId"), Request: on(migrationsGetHTTPMethod, migrationsGetPath),
 		},
 		{
 			Name: "drive-save-data-migration", Title: "Make or add to a data migration",
@@ -79,32 +77,32 @@ func migrationTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				lines := []map[string]string{}
+				var body migrationInput
 				for _, each := range in.Lines {
-					lines = append(lines, map[string]string{"source": each.Source, "target": each.Target})
+					body.Lines = append(body.Lines, migrationTarget{Source: each.Source, Target: each.Target})
 				}
-				body := map[string]any{"lines": lines}
-				if len(in.Settings) > 0 && string(in.Settings) != "null" {
-					body["settings"] = in.Settings
+				if len(in.Settings) > 0 {
+					if err := json.Unmarshal(in.Settings, &body.Settings); err != nil {
+						return nil, errors.New("give settings as the admin console's fourth step has them: unmapped, domain, since, sinceBy, skip and largest")
+					}
 				}
 				if in.Name != "" {
-					body["name"] = in.Name
+					body.Name = &in.Name
 				}
 				if in.People != nil {
-					people := map[string]string{}
+					body.People = map[string]string{}
 					for _, each := range in.People {
-						people[each.Source] = each.Here
+						body.People[each.Source] = each.Here
 					}
-					body["people"] = people
 				}
 				if in.MigrationID != "" {
-					return migrationRequest(ctx, http.MethodPatch, in.MigrationID, "", body)
+					return migrationRequest(ctx, migrationsUpdateHTTPMethod, migrationsUpdatePath, inOrder{body}, in.MigrationID)
 				}
-				if in.Source == "" || len(lines) == 0 {
+				if in.Source == "" || len(body.Lines) == 0 {
 					return nil, errors.New("give source, the drive the files are in now, and lines, or migrationId to add to a move")
 				}
-				body["source"] = in.Source
-				return toolRequest(ctx, http.MethodPost, v3.MigrationsPath, nil, body, "")
+				body.Source = in.Source
+				return toolRequest(ctx, migrationsCreateHTTPMethod, migrationsCreatePath, nil, inOrder{body}, "")
 			},
 		},
 		{
@@ -123,16 +121,14 @@ func migrationTools() []agenttools.Tool {
 					MigrationID string
 					Line        int
 					List        bool
-					Archives    []struct {
-						Name string `json:"name"`
-						Size int64  `json:"size"`
-					}
+					Archives    []importArchiveInputWire
 				}
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				return migrationRequest(ctx, http.MethodPost, in.MigrationID, "/lines/"+strconv.Itoa(in.Line)+"/start",
-					map[string]any{"list": in.List, "archives": in.Archives})
+				// The line's source is the move's.
+				return migrationRequest(ctx, migrationsStartLineHTTPMethod, migrationsStartLinePath,
+					without{importCreateWire{List: in.List, Archives: in.Archives}, []string{"source"}}, in.MigrationID, strconv.Itoa(in.Line))
 			},
 		},
 		{
@@ -150,20 +146,24 @@ func migrationTools() []agenttools.Tool {
 				if err := decode(arguments, &in); err != nil {
 					return nil, err
 				}
-				return migrationRequest(ctx, http.MethodPost, in.MigrationID, "/shares", map[string]any{"links": in.Links, "organization": in.Organization})
+				// Whom to share with are the move's people.
+				return migrationRequest(ctx, migrationsShareHTTPMethod, migrationsSharePath,
+					without{importSharesWantedWire{Links: in.Links, Organization: in.Organization}, []string{"people"}}, in.MigrationID)
 			},
 		},
 		{
 			Name: "drive-end-data-migration", Title: "End a data migration",
 			Description: "Puts a move away with its report: the lines still coming stop, and every file that came stays with whom it went to. For administrators.",
-			Input:       schema(map[string]any{"migrationId": id}, "migrationId"), Request: on(http.MethodDelete, ""),
+			Input:       schema(map[string]any{"migrationId": id}, "migrationId"), Request: on(migrationsDeleteHTTPMethod, migrationsDeletePath),
 		},
 	}
 }
 
-func migrationRequest(ctx context.Context, method, id, rest string, body any) (*http.Request, error) {
+// migrationRequest asks at a route of one migration, the contract's, by its
+// id and what else the route names.
+func migrationRequest(ctx context.Context, method, path string, body any, id string, more ...string) (*http.Request, error) {
 	if id == "" {
 		return nil, errors.New("give migrationId, the migration's id")
 	}
-	return toolRequest(ctx, method, v3.MigrationsPath+"/"+url.PathEscape(id)+rest, nil, body, "")
+	return toolRequest(ctx, method, routed(path, append([]string{id}, more...)...), nil, body, "")
 }

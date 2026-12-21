@@ -12,11 +12,14 @@ import {
   BoardIcon,
   BoldIcon,
   BookmarkIcon,
+  BrokenPictureIcon,
+  PictureIcon,
   BroomIcon,
   BulletListIcon,
   CalendarIcon,
   CanvasIcon,
   CaretDownIcon,
+  BracesIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CaretUpIcon,
@@ -43,6 +46,9 @@ import {
   FilterIcon,
   FolderIcon,
   FormattingIcon,
+  GiftIcon,
+  ManyChecksIcon,
+  SparkleIcon,
   ForwardIcon,
   HelpIcon,
   HistoryIcon,
@@ -93,8 +99,14 @@ import {
   ZoomOutIcon,
   EnvelopeIcon,
   FileIcon,
+  PdfIcon,
+  UndoIcon,
+  HeadingOneIcon,
+  HeadingTwoIcon,
+  HeadingThreeIcon,
   PhoneIcon,
   UploadIcon,
+  CloudUploadIcon,
   EyeIcon,
   EyeSlashIcon,
   WorkflowIcon,
@@ -106,6 +118,8 @@ import {
   TextFieldIcon,
   NumberFieldIcon,
   PickOneIcon,
+  RotateIcon,
+  SidePaneIcon,
 } from "@leafen/shared-web/icons";
 
 export const ArrowLeft = ArrowLeftIcon;
@@ -127,6 +141,12 @@ export const BellOff = ({ size = 18 }: { size?: number }) => (
   </span>
 );
 export const Files = FilesIcon;
+export const Pdf = PdfIcon;
+export const File = FileIcon;
+export const Undo = UndoIcon;
+export const HeadingOne = HeadingOneIcon;
+export const HeadingTwo = HeadingTwoIcon;
+export const HeadingThree = HeadingThreeIcon;
 export const Dots = MoreIcon;
 export const Kebab = MoreVerticalIcon;
 export const Plus = PlusIcon;
@@ -157,6 +177,7 @@ export const Paragraph = ParagraphIcon;
 export const OrderedList = NumberedListIcon;
 export const BulletList = BulletListIcon;
 export const Quote = QuoteIcon;
+export const Braces = BracesIcon;
 export const Code = CodeIcon;
 export const CodeBlock = CodeBlockIcon;
 export const Divider = DividerIcon;
@@ -201,6 +222,9 @@ export const NumberField = NumberFieldIcon;
 export const PickOne = PickOneIcon;
 export const Canvas = CanvasIcon;
 export const Checklist = ChecklistIcon;
+export const ManyChecks = ManyChecksIcon;
+export const Gift = GiftIcon;
+export const Sparkle = SparkleIcon;
 export const ListTable = ListTableIcon;
 export const Info = InfoIcon;
 export const Calendar = CalendarIcon;
@@ -213,6 +237,7 @@ export const Phone = PhoneIcon;
 export const Computer = ComputerIcon;
 export const CheckBox = ChecklistIcon;
 export const Upload = UploadIcon;
+export const CloudUpload = CloudUploadIcon;
 export const Eye = EyeIcon;
 export const EyeOff = EyeSlashIcon;
 // A list's views ("모든 항목") and its "보기 편집".
@@ -220,6 +245,10 @@ export const Folder = FolderIcon;
 export const Sliders = SearchOptionsIcon;
 export const Vip = VipIcon;
 export const Warning = WarningIcon;
+export const Rotate = RotateIcon;
+export const SidePane = SidePaneIcon;
+export const BrokenPicture = BrokenPictureIcon;
+export const Picture = PictureIcon;
 export const Workflow = WorkflowIcon;
 export const Apps = AppsIcon;
 export const Robot = RobotIcon;

@@ -17,14 +17,12 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"io"
-	"runtime"
 	"strings"
 
 	_ "golang.org/x/image/bmp"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
-	"golang.org/x/sync/semaphore"
 )
 
 const (
@@ -40,22 +38,11 @@ const (
 	coverHeight = 424
 	keptSide    = 1120
 
-	// memory is what the pictures being drawn may hold at once; a picture
-	// that would take more than all of it isn't drawn.
-	memory = 192 << 20
-
 	// headRead is how much of a file its size and turn are read from.
 	headRead = 256 << 10
 
 	quality = 82
 )
-
-var held = semaphore.NewWeighted(memory)
-
-// share is the least of the memory each picture being drawn takes, so no
-// more are drawn at once than half the processors, four at most: a folder of
-// photos opened leaves the server its others.
-var share = int64(memory / min(4, max(1, runtime.NumCPU()/2)))
 
 // ErrNone is a file no small picture can be drawn of, now or later: not a
 // picture after all, broken, or too large.
@@ -130,15 +117,15 @@ func drawn(ctx context.Context, source io.ReadSeeker, size int64, shrink func(im
 	if format == "jpeg" {
 		turn = orientation(head)
 	}
-	cost := costOf(config, format, head)
-	if cost > memory {
+	cost, room := costOf(config, format, head), drawing.Load()
+	if cost > room.memory {
 		return Picture{}, ErrNone
 	}
-	cost = max(cost, share)
-	if err := held.Acquire(ctx, cost); err != nil {
+	cost = max(cost, room.share)
+	if err := room.held.Acquire(ctx, cost); err != nil {
 		return Picture{}, err
 	}
-	defer held.Release(cost)
+	defer room.held.Release(cost)
 	if _, err := source.Seek(0, io.SeekStart); err != nil {
 		return Picture{}, err
 	}

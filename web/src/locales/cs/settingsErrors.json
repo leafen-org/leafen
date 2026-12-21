@@ -11,6 +11,7 @@
   "unreachableSave": "Změnu se nepodařilo uložit: nelze se připojit k serveru.",
   "backend": {
     "groupNameTaken": "Tento název už používá jiná skupina.",
+    "groupCompanyKept": "Toto je firemní skupina, kterou spravuje firemní adresář nebo správce serveru. Nelze ji změnit v pracovním prostoru.",
     "workspaceAdminRequired": "Je vyžadováno oprávnění správce pracovního prostoru.",
     "workspaceOwnerRequired": "Je vyžadováno oprávnění vlastníka pracovního prostoru.",
     "onlyOwnersAssignAdmin": "Role správce mohou přiřazovat pouze vlastníci pracovního prostoru.",

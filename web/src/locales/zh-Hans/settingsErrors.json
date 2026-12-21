@@ -11,6 +11,7 @@
   "unreachableSave": "无法保存更改：无法连接服务器。",
   "backend": {
     "groupNameTaken": "同名群组已存在。",
+    "groupCompanyKept": "这是一个公司群组，由公司目录或服务器管理员维护，无法在工作空间中更改。",
     "workspaceAdminRequired": "需要工作空间管理员权限。",
     "workspaceOwnerRequired": "需要工作空间所有者权限。",
     "onlyOwnersAssignAdmin": "只有工作空间所有者才能分配管理员角色。",

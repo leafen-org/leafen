@@ -82,7 +82,11 @@ app's own login stay as they are.
 Logging out is one way for every app as well: an app's own **Log out** does
 what the one in the pages does, then shows the login that comes back to that
 app. The server's address followed by `/logout` does the same; opened from a
-link or typed, it first asks **Log out on this device?**
+link or typed, it first asks **Log out on this device?** A log out that
+can't reach the server — the device offline, or the server down — still logs
+out on the device at once, and the next page of the server's opened on it ends
+that login on the server too: until then the device keeps only what can end
+it, never what logs in.
 
 In the desktop app, the login page of the app's own server first offers
 **Log in as this device's owner** (Touch ID, Windows Hello or the computer's
@@ -100,7 +104,14 @@ password), as the
    screen reads the QR code instead with the browser's camera, on an https
    address. A phone's own camera app can open the QR code too.
 3. The new device is logged in, and the first device says **The new device is
-   logged in**.
+   logged in**. The new device says once, in a corner, whose account it is
+   logged in as.
+
+The link in the QR code logs in whoever opens it first, as you: don't send it
+to someone else. A person who was sent one sees your name and email in that
+corner, and **Not my account** there logs that browser out and removes what it
+kept of your account. You can also log a device out yourself, under
+**Devices**.
 
 A code works only on the server that made it, and every server's codes look
 alike. **Add a device** shows that server's address under its QR code, and

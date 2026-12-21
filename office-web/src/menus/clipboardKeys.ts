@@ -17,8 +17,11 @@ export function tableOf(text: string): string {
   return `<table>${text.replace(/\n$/u, "").split("\n").map((row) => `<tr>${row.split("\t").map((cell) => `<td>${shown(cell)}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 
-/** Watches the keys; `here` is where the person is now, `copied` the menus' Copy and Cut. Answers how to stop. */
-export function watchCopyKeys(kind: Kind, here: () => Here, copied: (cut: boolean) => void): () => void {
+/**
+ * Watches the keys; `here` is where the person is now, `copied` the menus' Copy and Cut, `unread` whether a key came
+ * since `here` was read (here.ts watchHere). Answers how to stop.
+ */
+export function watchCopyKeys(kind: Kind, here: () => Here, copied: (cut: boolean) => void, unread: () => boolean = () => false): () => void {
   const isItsOwn = (target: EventTarget | null) => target instanceof Element && target.matches(".office-stage canvas, .office-stage > input");
   /** Ours to do, or nothing to do ("none"): with a caret alone, or nothing chosen on a slide, nothing is copied and the clipboard stays. Else the engine's: in one of its boxes, or the slides chosen down the side. */
   const ours = (): "copy" | "none" | false => {
@@ -31,7 +34,10 @@ export function watchCopyKeys(kind: Kind, here: () => Here, copied: (cut: boolea
     const { code, key, shiftKey, altKey, metaKey, ctrlKey } = event;
     if (kind === "pptx" && ["Delete", "Backspace", "Enter"].includes(key) && isItsOwn(event.target)) {
       const { boxed, nothing, picked } = here();
-      if (boxed || picked || !nothing) return;
+      // Nothing chosen is known only as of a reading after the person's last key: one typed or a shape chosen by Tab
+      // faster than that leaves it behind, and the key is the engine's then — its Enter going into the shape Tab chose,
+      // or on to a new line.
+      if (boxed || picked || !nothing || unread()) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       return;

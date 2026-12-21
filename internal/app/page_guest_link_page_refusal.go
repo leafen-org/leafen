@@ -48,7 +48,7 @@ func pageGuestLinkPageRefusal(app core.App, actorID, pageID, needing, instead st
 	}
 	return pageGuestLinkRefused{kind: pageGuestLinkPageKind, id: pageID, cause: err, said: fmt.Sprintf(
 		"You have %s access to page %s (%q), and %s needs full access to it: someone with full access can %s, or give you full access.",
-		pageAccessRoleName(role), pageID, page.GetString("title"), needing, instead)}
+		pageAccessRoleName(role), pageID, closedMentionsInTitle(pageTitleAsRead(app, actorID, page), accountLanguageEn), needing, instead)}
 }
 
 // pageGuestLinkDatabaseNamed says what to give for an ID that names a
@@ -73,6 +73,7 @@ func pageGuestLinkDatabaseNamed(app core.App, actorID, id string) (string, error
 	if err != nil || holder.PageID == "" {
 		return "", nil
 	}
+	holder.Title = closedMentionsInTitle(rowTitleAsRead(app, actorID, holder.PageID, holder.Title), accountLanguageEn)
 	if role, err := pageAccessRoleOf(app, actorID, holder.PageID); err != nil || role == pageAccessRoleNone {
 		return "", err
 	}

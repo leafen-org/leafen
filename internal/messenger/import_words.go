@@ -22,6 +22,9 @@ type carrier struct {
 	// place is the workspace they come into, whose name and icon its
 	// automatic answers go under.
 	place store.Workspace
+	// canvases are the titles of the export's canvases, by their IDs;
+	// canvasIDs what those brought are here.
+	canvases, canvasIDs map[string]string
 }
 
 var (

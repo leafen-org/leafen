@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-workspaces",
+  "readers": [
+    { "goDir": "internal/drive", "goPackage": "drive", "records": ["WorkspaceChange"], "methods": ["workspaces.list", "workspaces.create", "workspaces.update", "workspaces.delete", "workspaces.files.list", "workspaces.files.add", "workspaces.files.remove"] }
+  ],
+  "screens": ["drive"],
+  "methods": [
+    { "goName": "workspacesList", "tsName": "list", "name": "workspaces.list", "http": { "method": "GET", "path": "/drive/v3/workspaces" }, "answer": "WorkspaceList" },
+    { "goName": "workspacesCreate", "tsName": "create", "name": "workspaces.create", "http": { "method": "POST", "path": "/drive/v3/workspaces" }, "request": "WorkspaceChange", "answer": "Workspace" },
+    { "goName": "workspacesUpdate", "tsName": "update", "name": "workspaces.update", "http": { "method": "PATCH", "path": "/drive/v3/workspaces/{workspaceId}" }, "request": "WorkspaceChange", "answer": "Workspace" },
+    { "goName": "workspacesDelete", "tsName": "delete", "name": "workspaces.delete", "http": { "method": "DELETE", "path": "/drive/v3/workspaces/{workspaceId}" } },
+    { "goName": "workspacesListFiles", "tsName": "listFiles", "name": "workspaces.files.list", "http": { "method": "GET", "path": "/drive/v3/workspaces/{workspaceId}/files" } },
+    { "goName": "workspacesAddFile", "tsName": "addFile", "name": "workspaces.files.add", "http": { "method": "POST", "path": "/drive/v3/workspaces/{workspaceId}/files" }, "request": "WorkspaceChange", "answer": "Workspace" },
+    { "goName": "workspacesRemoveFile", "tsName": "removeFile", "name": "workspaces.files.remove", "http": { "method": "DELETE", "path": "/drive/v3/workspaces/{workspaceId}/files/{fileId}" } }
+  ],
+  "records": [
+    {
+      "goName": "workspaceWire",
+      "tsName": "Workspace",
+      "about": "A set of files a person is working on, Leafen's resource beside Google's\n(Google Drive has them, its API doesn't). It points at files; each stays\nin its one place, and one the person may no longer see isn't among them.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#workspace\"" },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Hidden", "jsonName": "hidden", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CreatedTime", "jsonName": "createdTime", "goType": "string", "tsType": "string" },
+        { "goName": "ModifiedTime", "jsonName": "modifiedTime", "goType": "string", "tsType": "string" },
+        { "goName": "FileCount", "jsonName": "fileCount", "goType": "int", "tsType": "number" },
+        { "goName": "FileIDs", "jsonName": "fileIds", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "workspaceListWire",
+      "tsName": "WorkspaceList",
+      "about": "A person's workspaces, the last changed first; the hidden among them\nwhere asked for.",
+      "fields": [
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"drive#workspaceList\"" },
+        { "goName": "Workspaces", "jsonName": "workspaces", "goType": "[]workspaceWire", "tsType": "Workspace[]" }
+      ]
+    },
+    {
+      "goName": "workspaceChangeWire",
+      "tsName": "WorkspaceChange",
+      "about": "What a workspace is made or changed with: its name and whether it is\nhidden, or the file added to it.",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "Hidden", "jsonName": "hidden", "goType": "*bool", "tsType": "boolean", "optional": true },
+        { "goName": "FileID", "jsonName": "fileId", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    }
+  ]
+}

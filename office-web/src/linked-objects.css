@@ -6,7 +6,7 @@
 .linked-words strong { overflow: hidden; font-size: 14px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .linked-words small { color: var(--muted); font-size: 12px; line-height: 16px; }
 .linked-objects .pill { block-size: 40px; border-radius: 20px; font-size: 14px; font-weight: 500; }
-.linked-objects .pill.text { padding-inline: 12px; border-color: transparent; background: transparent; color: var(--accent); }
+.linked-objects .pill.text { padding-inline: 12px; }
 .linked-objects .pill.primary { padding-inline: 24px; }
 .linked-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-start: auto; padding-block-start: 12px; }
 .linked-foot small { color: var(--muted); font-size: 12px; font-weight: 500; }

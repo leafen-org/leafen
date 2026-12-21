@@ -3,6 +3,7 @@
 // studio's commands is docs' Hangul editor table); the studio's commands the
 // original has no line for are found by the menus' search, by the studio's
 // names (hangul-command-coverage.json).
+import { accessibilityLine } from "./accessibilitySettings";
 import { dashboardLine, editLines, emojiLine, fileMenu, helpMenuOf, voiceLine } from "./common";
 import { named, under, type Do, type Here, type Line, type Menu, type Picture } from "./types";
 import { t, type MessageKey } from "../i18n";
@@ -163,6 +164,7 @@ export function hangulMenus({ korean, hwpx }: { korean: boolean; hwpx: boolean }
         ]),
         studio("insert.equation", "insert:equation"),
         "line",
+        { label: "insert.horizontalLine", do: (doing) => doing.run("ext:leafen-line"), off: (here) => Boolean(viewOf(here).boxed) },
         under("insert.break", [
           studio("insert.pageBreak", "page:break"),
           studio("insert.columnBreak", "page:column-break"),
@@ -199,6 +201,9 @@ export function hangulMenus({ korean, hwpx }: { korean: boolean; hwpx: boolean }
           studio("format.subscript", "format:subscript", undefined, { on: is("subscript") }),
           "line",
           under("format.size", [studio("format.larger", "format:font-size-increase"), studio("format.smaller", "format:font-size-decrease")]),
+          under("format.letters", (["lower", "upper", "title"] as const).map((mode): Line => ({
+            label: ({ lower: "format.lower", upper: "format.upper", title: "format.titleCase" } as const)[mode], do: (doing) => doing.run("ext:leafen-case", { mode }), off: (here) => Boolean(viewOf(here).apart),
+          }))),
           "line",
           studio("format.fontWindow", "format:char-shape"),
         ]),
@@ -243,6 +248,7 @@ export function hangulMenus({ korean, hwpx }: { korean: boolean; hwpx: boolean }
         "line",
         { label: "tools.notifications", do: ({ page }) => page.notifications() },
         studio("tools.preferences", "tool:options"),
+        accessibilityLine("hwp"),
         "line",
         dashboardLine,
       ],

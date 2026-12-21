@@ -78,8 +78,8 @@ func (api *API) answerOperation(response http.ResponseWriter, request *http.Requ
 	if fields == "" {
 		fields = "*"
 	}
-	writeFields(response, fields, map[string]any{"name": name, "done": true,
-		"metadata": map[string]any{"@type": "type.googleapis.com/google.apps.drive.v3.DownloadFileMetadata"},
-		"response": map[string]any{"@type": "type.googleapis.com/google.apps.drive.v3.DownloadFileResponse", "downloadUri": address,
-			"partialDownloadAllowed": mimeType != "text/plain" || mimeType == item.MimeType}})
+	writeFields(response, fields, operationWire{Name: name, Done: true,
+		Metadata: operationTypeWire{Type: "type.googleapis.com/google.apps.drive.v3.DownloadFileMetadata"},
+		Response: downloadFileResponseWire{Type: "type.googleapis.com/google.apps.drive.v3.DownloadFileResponse", DownloadURI: address,
+			PartialDownloadAllowed: mimeType != "text/plain" || mimeType == item.MimeType}})
 }

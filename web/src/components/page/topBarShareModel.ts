@@ -1,6 +1,6 @@
 import { personDistinction } from "@/lib/peopleDirectory";
 import { personTextHolds } from "@/lib/peopleSearchAnswer";
-import { plainTitleOf } from "@/lib/closedMentions";
+import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -10,6 +10,7 @@ import { listNames } from "@/lib/listNames";
 import {
   publicMutationPrincipalTypes,
   publicMutationStrings,
+  type PublicMutationPermission,
   type PublicMutationPrincipalOption,
   type PublicMutationPrincipalType,
   type PublicMutationState,
@@ -90,6 +91,16 @@ export function soleRuleProperty<T>(properties: readonly T[]): T | null {
   return properties.length === 1 ? properties[0] : null;
 }
 
+/**
+ * A share as its row names it. A group the workspace doesn't have any more —
+ * deleted, or a company group none of its people are in now — comes with its
+ * ID for a name, and says so instead; the share stays to be taken back.
+ */
+export function namedShare(permission: PublicMutationPermission, t: (key: string) => string): PublicMutationPermission {
+  const gone = permission.principalType === publicMutationPrincipalTypes.group && permission.principalLabel === permission.principalId;
+  return gone ? { ...permission, principalLabel: t("topBar:groupGone") } : permission;
+}
+
 /** The line under a name in the share window: their address. A
  * person without one has just their name; anything else says what it is. */
 export function sharePrincipalNote(principal: { principalType: string; label: string; email: string; principalId?: string | null }, t: (key: string) => string) {
@@ -127,7 +138,7 @@ export function siteHeadTitle(page: SharePage) {
  * what an untitled one of its kind is called — a database item's, its
  * database. */
 export function shareParentTitle(parent: { title: string; database?: boolean }) {
-  return parent.title || untitledPageDisplayTitle(parent.database ? "database" : "page");
+  return titleWithClosedMentions(parent.title) || untitledPageDisplayTitle(parent.database ? "database" : "page");
 }
 
 /**

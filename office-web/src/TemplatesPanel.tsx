@@ -25,10 +25,18 @@ const kinds: [MessageKey, Item[]][] = [
   ["templates.custom", [{ label: "block.custom" }]],
 ];
 
-export function TemplatesPanel({ engine, ran, onClose }: { engine: Engine; ran: () => void; onClose: () => void }) {
+export function TemplatesPanel({ one, ran, onRefused, onClose }: {
+  /** The engine for one template put in, undone at once (oneUndo.ts). */
+  one: () => Engine;
+  ran: () => void;
+  /** Says why the engine wouldn't do what was pressed for. */
+  onRefused: (error: unknown) => void;
+  onClose: () => void;
+}) {
   const [open, setOpen] = useState<MessageKey | null>(kinds[0][0]);
   const put = async (act: Do) => {
-    await Promise.resolve(act({ run: (command: string, params?: object) => engine(command, params ?? {}) } as Doing)).catch(() => undefined);
+    const engine = one();
+    await Promise.resolve(act({ run: (command: string, params?: object) => engine(command, params ?? {}) } as Doing)).catch(onRefused);
     ran();
   };
   return (

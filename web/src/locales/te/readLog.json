@@ -28,6 +28,7 @@
     "appOpen": "యాప్‌లో తెరవబడింది",
     "appList": "యాప్‌లో జాబితాలో చూపబడింది",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "ఏజెంట్",
     "mcpClient": "ఏజెంట్ · {{client}}",
     "share": "షేర్ లింక్",

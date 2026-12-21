@@ -448,6 +448,8 @@ func projectScheduledBackupWithRestore(app core.App, stored storedScheduledBacku
 	projected.TurnOnSuggested = scheduledBackupTurnOnSuggested(app, stored, time.Now())
 	projected.Replication = projectReplication(app, stored)
 	projected.Standby = projectStandby(app, stored)
+	// A file of the data the check found damaged, and the way back (data_damage.go).
+	projected.DamagedFiles = projectDamagedFiles(app)
 	pending, state, err := readRestoreStatus(app.DataDir())
 	if err != nil {
 		return projected

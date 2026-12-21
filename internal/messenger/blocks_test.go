@@ -41,9 +41,10 @@ func TestRichTextBlocks(t *testing.T) {
 		t.Fatalf("the history's blocks: %v", read()["blocks"])
 	}
 	ok(t, call(t, routes, admin, "chat.update", map[string]string{"channel": plans, "ts": ts, "text": "*bold*"}), "chat.update")
-	if got, _ := read()["blocks"].([]any); len(got) != 1 {
-		t.Fatalf("an edit without blocks lost them: %v", read())
+	if got := read(); got["blocks"] != nil || got["text"] != "*bold*" {
+		t.Fatalf("an edit of words alone kept the blocks that hide them: %v", got)
 	}
+	ok(t, call(t, routes, admin, "chat.update", map[string]string{"channel": plans, "ts": ts, "blocks": blocks}), "chat.update")
 	ok(t, call(t, routes, admin, "chat.update", map[string]string{"channel": plans, "ts": ts, "text": "plain", "blocks": "[]"}), "chat.update")
 	if got := read(); got["blocks"] != nil || got["text"] != "plain" {
 		t.Fatalf("an edit with no blocks kept them: %v", got)

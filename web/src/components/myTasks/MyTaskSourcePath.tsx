@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { useHoverTip } from "@/components/IconTipButton";
@@ -41,7 +42,7 @@ export function MyTaskSourceValue({ task, source }: { task: DatabaseMyTask; sour
         <MyTaskSourcePath place={myTaskSourcePlace(task, source, pagesNow()?.pages ?? [])} />);
     }} onPointerLeave={tip.leave}>
       <MyTaskDatabaseIcon icon={task.databaseIcon} iconType={task.databaseIconType} size={20} onlyReader={task.databaseOnlyReader === true} />
-      <span className={styles.sourceName}>{task.databaseTitle}</span>
+      <span className={styles.sourceName}>{titleWithClosedMentions(task.databaseTitle)}</span>
       {tip.tip}
     </a>
   );
@@ -62,11 +63,11 @@ export type MyTaskSourcePlace = { top: { private: true } | { teamspace: string }
  */
 export function myTaskSourcePlace(task: DatabaseMyTask, source: DatabaseMyTaskSource | undefined, pages: readonly Page[]): MyTaskSourcePlace {
   const byId = new Map(pages.map((page) => [page.id, page]));
-  const database: PathPiece = { key: `database:${task.dataSourceId}`, title: task.databaseTitle.trim() || untitledPageDisplayTitle("database"),
+  const database: PathPiece = { key: `database:${task.dataSourceId}`, title: titleWithClosedMentions(task.databaseTitle).trim() || untitledPageDisplayTitle("database"),
     icon: { icon: task.databaseIcon, iconType: task.databaseIconType }, database: true };
   const page = byId.get(task.pageId);
   if (!page) {
-    const above = (source?.path ?? []).map((title, index) => ({ key: `path:${index}`, title: title || untitledPageDisplayTitle("page") }));
+    const above = (source?.path ?? []).map((title, index) => ({ key: `path:${index}`, title: titleWithClosedMentions(title) || untitledPageDisplayTitle("page") }));
     return { top: null, pieces: [...above, database] };
   }
   const chain: Page[] = [];

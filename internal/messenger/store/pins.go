@@ -156,37 +156,3 @@ func (store *Store) SavedIn(ctx context.Context, user, conversation int64) (map[
 	}
 	return saved, rows.Err()
 }
-
-// SavedItem is a message a person saved.
-type SavedItem struct {
-	Conversation string
-	Message      Stored
-	SavedAt      int64
-}
-
-// Saved are the messages a person saved and hasn't finished, the newest
-// saved first.
-func (store *Store) Saved(ctx context.Context, user int64) ([]SavedItem, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT c.id, `+storedColumns+`, s.saved_at
-		FROM saved_items AS s JOIN messages AS m ON m.conversation = s.conversation AND m.ts = s.ts
-		JOIN conversations AS c ON c.pk = s.conversation
-		WHERE s.user = ? AND s.state = 'in_progress' AND m.deleted_at IS NULL ORDER BY s.saved_at DESC, s.id DESC`, user)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []SavedItem{}
-	for rows.Next() {
-		item := SavedItem{}
-		message := &item.Message
-		var repliers string
-		if err := rows.Scan(append(append([]any{&item.Conversation}, storedFields(message, &repliers)...), &item.SavedAt)...); err != nil {
-			return nil, err
-		}
-		if err := keepRepliers(message, repliers); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	return items, rows.Err()
-}

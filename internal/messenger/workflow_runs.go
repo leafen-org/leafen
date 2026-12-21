@@ -1,19 +1,12 @@
 package messenger
 
 import (
-	"cmp"
 	"context"
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
-	"net/http"
-	"net/url"
-	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"leafen.org/leafen/internal/messenger/slackapi"
 	"leafen.org/leafen/internal/messenger/store"
@@ -62,7 +55,7 @@ func (w *web) workflowsRuns(ctx context.Context, call *slackapi.Call) (slackapi.
 }
 
 // workflowsWaiting are the runs that wait for a form of the caller's, as
-// their screen opens.
+// their screen opens, a page at a time.
 func (w *web) workflowsWaiting(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
 	me, err := w.people.member(ctx, call)
 	if err != nil {
@@ -70,29 +63,60 @@ func (w *web) workflowsWaiting(ctx context.Context, call *slackapi.Call) (slacka
 	}
 	most := more(call, 50)
 	before, after := keyset(call)
-	runs, err := me.data.RunsWaitingFor(ctx, me.user.PK, before, after, most+1)
+	runs, err := w.runsWaiting(ctx, me, before, after, most+1)
 	if err != nil {
 		return nil, err
 	}
-	next := ""
-	if len(runs) > most {
-		runs = runs[:most]
-		next = keysetOf(runs[most-1].UpdatedAt, runs[most-1].ID)
+	return waitingPage(runs, most), nil
+}
+
+// waitingRun is a run that waits for someone's form, by its place among
+// them: the latest change first, then its ID. Its object is nil where its
+// workflow is gone; it still holds its place.
+type waitingRun struct {
+	at     int64
+	id     string
+	object map[string]any
+}
+
+// runsWaiting are so many of the runs of this server's workflows that wait
+// for a form of the caller's, after a place among them.
+func (w *web) runsWaiting(ctx context.Context, me caller, before int64, after string, limit int) ([]waitingRun, error) {
+	runs, err := me.data.RunsWaitingFor(ctx, me.user.PK, before, after, limit)
+	if err != nil {
+		return nil, err
 	}
-	objects := []map[string]any{}
+	found := make([]waitingRun, 0, len(runs))
 	for _, run := range runs {
+		one := waitingRun{at: run.UpdatedAt, id: run.ID}
 		workflow, err := me.data.WorkflowByID(ctx, run.Workflow)
-		if errors.Is(err, store.ErrNotFound) {
-			continue
-		} else if err != nil {
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return nil, err
 		}
 		state := runState{}
-		if json.Unmarshal([]byte(run.State), &state) == nil {
-			objects = append(objects, runObject(workflow, run, state))
+		if err == nil && json.Unmarshal([]byte(run.State), &state) == nil {
+			one.object = runObject(workflow, run, state)
+		}
+		found = append(found, one)
+	}
+	return found, nil
+}
+
+// waitingPage is a page of waiting runs, in their order: the first so many,
+// and where the next page begins when there are more.
+func waitingPage(runs []waitingRun, most int) slackapi.Result {
+	next := ""
+	if len(runs) > most {
+		runs = runs[:most]
+		next = keysetOf(runs[most-1].at, runs[most-1].id)
+	}
+	objects := []map[string]any{}
+	for _, run := range runs {
+		if run.object != nil {
+			objects = append(objects, run.object)
 		}
 	}
-	return slackapi.Result{"runs": objects, "response_metadata": map[string]any{"next_cursor": next}}, nil
+	return slackapi.Result{"runs": objects, "response_metadata": map[string]any{"next_cursor": next}}
 }
 
 // workflowsCancel ends a run that waits, as its starter or a manager may.
@@ -151,180 +175,6 @@ func (w *web) workflowsResponses(ctx context.Context, call *slackapi.Call) (slac
 
 func answersSigned(workflow, person string) string { return "answers:" + workflow + ":" + person }
 
-// answersAtOnce is how many answers are read at a time as they are written.
-const answersAtOnce = 500
-
-// serveAnswers writes a workflow's answers as CSV as it reads them, a step's
-// at a time: its columns read first, then its rows.
-func (w *web) serveAnswers(response http.ResponseWriter, request *http.Request) {
-	ctx, query, id := request.Context(), request.URL.Query(), request.PathValue("id")
-	data := w.service.Data()
-	if data == nil || !w.signedOK(ctx, answersSigned(id, query.Get("as")), query) {
-		http.Error(response, "invalid_link", http.StatusForbidden)
-		return
-	}
-	workflow, err := data.WorkflowByID(ctx, id)
-	if err != nil {
-		http.Error(response, "workflow_not_found", http.StatusNotFound)
-		return
-	}
-	if set, err := settingsOf(ctx, data, workflow.Workspace); err != nil || !set.Answers {
-		http.Error(response, "restricted_action", http.StatusForbidden)
-		return
-	}
-	workspaces, err := data.Workspaces(ctx)
-	if err != nil {
-		http.Error(response, "service_unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	at := slices.IndexFunc(workspaces, func(one store.Workspace) bool { return one.ID == workflow.Workspace })
-	person := store.Person{}
-	if at >= 0 {
-		person, err = data.PersonByID(ctx, workspaces[at], query.Get("as"))
-	}
-	me := caller{}
-	if at >= 0 && err == nil {
-		me, err = w.callerOf(ctx, data, workflow.Workspace, person.PK)
-	}
-	// Whoever asked still looks after it.
-	if at < 0 || err != nil {
-		http.Error(response, "restricted_action", http.StatusForbidden)
-		return
-	}
-	if _, role, err := w.workflowByID(ctx, me, id); err != nil || role != "manager" {
-		http.Error(response, "restricted_action", http.StatusForbidden)
-		return
-	}
-	_, steps, err := data.FormAnswerCount(ctx, id)
-	if err != nil {
-		http.Error(response, "service_unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	everyone, err := w.people.named(ctx, me)
-	if err != nil {
-		http.Error(response, "service_unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	names := map[string]string{}
-	for _, one := range everyone {
-		names[one.ID] = one.Name()
-	}
-	definition := workflowdoc.Definition{}
-	_ = json.Unmarshal([]byte(workflow.Draft), &definition)
-	response.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	response.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(request.PathValue("name")))
-	// People's answers: never kept by a browser or guessed at as another kind.
-	response.Header().Set("Cache-Control", "private, no-store")
-	response.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = response.Write([]byte("\ufeff"))
-	writer := csv.NewWriter(response)
-	each := func(step string, do func(store.FormAnswer) bool) error {
-		var afterAt, afterRow int64
-		for {
-			page, err := data.FormAnswersOf(ctx, id, step, afterAt, afterRow, answersAtOnce)
-			if err != nil {
-				return err
-			}
-			for _, one := range page {
-				if !do(one) {
-					return nil
-				}
-			}
-			if len(page) < answersAtOnce {
-				return nil
-			}
-			afterAt, afterRow = page[len(page)-1].At, page[len(page)-1].Row
-		}
-	}
-	for _, step := range onlyStep(steps, query.Get("step")) {
-		columns := formColumnsOf(definition, step)
-		// A read that fails breaks the download off, so it is never taken
-		// for a whole one (as the other downloads do).
-		if each(step, columns.see) != nil {
-			panic(http.ErrAbortHandler)
-		}
-		head := []string{"Submitted at", "Submitted by"}
-		for _, question := range columns.questions {
-			head = append(head, question.Label)
-		}
-		_ = writer.Write(head)
-		users := map[int64]store.Person{}
-		if each(step, func(answer store.FormAnswer) bool {
-			if _, known := users[answer.User]; !known {
-				if found, err := data.PeopleByPK(ctx, me.workspace, []int64{answer.User}); err == nil {
-					users[answer.User] = found[answer.User]
-				}
-			}
-			given := map[string]workflowdoc.Value{}
-			_ = json.Unmarshal([]byte(answer.Answers), &given)
-			line := []string{time.Unix(answer.At, 0).UTC().Format(time.RFC3339), users[answer.User].Name()}
-			for _, question := range columns.questions {
-				value := given[question.ID]
-				words := value.Words()
-				if value.Type == workflowdoc.User || value.Type == workflowdoc.Users {
-					called := []string{}
-					for _, id := range value.IDs() {
-						called = append(called, names[id])
-					}
-					words = strings.Join(called, ", ")
-				}
-				line = append(line, safeCell(words))
-			}
-			_ = writer.Write(line)
-			return writer.Error() == nil
-		}) != nil {
-			panic(http.ErrAbortHandler)
-		}
-		writer.Flush()
-	}
-	writer.Flush()
-}
-
-// formColumns are the questions a step's answers are written under: those
-// it asks now, in their order, then every other the answers answer — a
-// question taken out, a step taken out — by what it was called then.
-type formColumns struct {
-	questions []workflowdoc.Question
-	known     map[string]bool
-}
-
-func formColumnsOf(definition workflowdoc.Definition, step string) *formColumns {
-	columns := &formColumns{known: map[string]bool{}}
-	definition.Walk(func(one workflowdoc.Step, _ []workflowdoc.Step) {
-		if one.ID == step {
-			columns.questions = one.Questions()
-		}
-	})
-	for _, question := range columns.questions {
-		columns.known[question.ID] = true
-	}
-	return columns
-}
-
-// see takes in what an answer answers.
-func (columns *formColumns) see(answer store.FormAnswer) bool {
-	given, labels := map[string]json.RawMessage{}, map[string]string{}
-	_ = json.Unmarshal([]byte(answer.Answers), &given)
-	_ = json.Unmarshal([]byte(answer.Labels), &labels)
-	for _, id := range slices.Sorted(maps.Keys(given)) {
-		if !columns.known[id] {
-			columns.known[id] = true
-			columns.questions = append(columns.questions, workflowdoc.Question{ID: id, Label: cmp.Or(labels[id], id)})
-		}
-	}
-	return true
-}
-
-// safeCell keeps a spreadsheet from running someone's answer as a formula.
-func safeCell(words string) string {
-	if words != "" && strings.ContainsRune("=+-@\t\r", rune(words[0])) {
-		if _, err := strconv.ParseFloat(words, 64); err != nil {
-			return "'" + words
-		}
-	}
-	return words
-}
-
 // workflowsTrip starts a workflow from its link, as whoever pressed it, in
 // the channel they pressed it in.
 func (w *web) workflowsTrip(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
@@ -364,7 +214,18 @@ func (w *web) workflowsTrip(ctx context.Context, call *slackapi.Call) (slackapi.
 			vars["canvas"] = workflowdoc.Value{Type: workflowdoc.Canvas, Is: here.given(workflowdoc.Canvas, file.ID, file.Title)}
 		}
 	}
-	run, err := w.workflows.start(ctx, me.data, workflow, happening{how: workflowdoc.Link, vars: vars, person: me.user.ID, byApp: me.account.App.ID != ""})
+	what := happening{how: workflowdoc.Link, vars: vars, person: me.user.ID, byApp: me.account.App.ID != ""}
+	if definition.App != "" {
+		here, _ := vars["channel"].Is.(string)
+		what.data = linkData(me.user.ID, here, arg(call, "location"), w.now())
+		if what.given, err = givenInputs(call, workflow); err != nil {
+			return nil, err
+		}
+		if err := w.signedInFor(ctx, me, workflow); err != nil {
+			return nil, err
+		}
+	}
+	run, err := w.workflows.start(ctx, me.data, workflow, what)
 	if err != nil {
 		return nil, err
 	}
@@ -442,85 +303,4 @@ func (w *web) formFiles(ctx context.Context, me caller, writer *store.Writer, ru
 		files = append(files, map[string]any{"id": file.ID, "title": file.Title})
 	}
 	return files, nil
-}
-
-// workflowsPress takes a button's press in a workflow's message, as anyone
-// who reads the message may.
-func (w *web) workflowsPress(ctx context.Context, call *slackapi.Call) (slackapi.Result, error) {
-	me, err := w.people.member(ctx, call)
-	if err != nil {
-		return nil, err
-	}
-	parts := strings.Split(arg(call, "value"), "|")
-	if len(parts) != 3 {
-		return nil, slackapi.Refuse("invalid_arguments")
-	}
-	channel, message, err := w.message(ctx, me, call, "ts")
-	if err != nil {
-		return nil, err
-	}
-	if !strings.Contains(message.Blocks, arg(call, "value")) || message.Bot == "" {
-		return nil, slackapi.Refuse("message_not_found")
-	}
-	err = w.workflows.answer(ctx, me, parts[0], parts[1], func(state *runState, at workflowdoc.Step, _ *store.Writer, _ store.Run) error {
-		buttons := at.Buttons()
-		pressed := slices.IndexFunc(buttons, func(button workflowdoc.Button) bool { return button.ID == parts[2] })
-		if pressed < 0 {
-			return store.ErrNotFound
-		}
-		state.Vars[parts[1]+".button"] = workflowdoc.Value{Type: workflowdoc.Text, Is: buttons[pressed].Label}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return slackapi.Result{"channel": channel.ID}, w.pressed(ctx, me, channel, message, parts[2])
-}
-
-// pressed marks a workflow's message as answered: its buttons give way to
-// who pressed which.
-func (w *web) pressed(ctx context.Context, me caller, channel store.Channel, message store.Stored, button string) error {
-	blocks := []map[string]any{}
-	if err := json.Unmarshal([]byte(message.Blocks), &blocks); err != nil {
-		return err
-	}
-	label := ""
-	kept := []map[string]any{}
-	for _, block := range blocks {
-		elements, _ := block["elements"].([]any)
-		if block["type"] != "actions" {
-			kept = append(kept, block)
-			continue
-		}
-		for _, one := range elements {
-			element, _ := one.(map[string]any)
-			value, _ := element["value"].(string)
-			if strings.HasSuffix(value, "|"+button) {
-				words, _ := element["text"].(map[string]any)
-				label, _ = words["text"].(string)
-			}
-		}
-	}
-	kept = append(kept, map[string]any{"type": "context", "elements": []any{map[string]any{"type": "mrkdwn", "text": "<@" + me.user.ID + "> · " + label}}})
-	raw, err := json.Marshal(kept)
-	if err != nil {
-		return err
-	}
-	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		return writer.SetBlocks(channel.PK, message.TS, string(raw))
-	}); err != nil {
-		return err
-	}
-	changed, err := me.data.Message(ctx, channel.PK, message.TS)
-	if err != nil {
-		return err
-	}
-	people, err := me.data.PeopleByPK(ctx, me.workspace, usersOf([]store.Stored{changed}))
-	if err != nil {
-		return err
-	}
-	if accounts, err := me.data.MemberAccounts(ctx, channel.PK); err == nil {
-		w.live.Send(accounts, messageChanged(channel, messageRecord(changed, people, me.workspace.ID), nil, store.TS(w.now().UnixMicro())))
-	}
-	return nil
 }

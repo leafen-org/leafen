@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"path"
 
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -35,7 +36,7 @@ func (service *Service) servePage(response http.ResponseWriter, request *http.Re
 	}
 	header := response.Header()
 	outbound.SealAnswer(header)
-	if outbound.PageHeaders(header, clean) {
+	if outbound.PageHeaders(header, clean, service.pageFolders(request)...) {
 		data = outbound.PageWithShim(data)
 	}
 	header.Set("Cache-Control", "no-cache")
@@ -43,4 +44,20 @@ func (service *Service) servePage(response http.ResponseWriter, request *http.Re
 	if request.Method != http.MethodHead {
 		_, _ = response.Write(data)
 	}
+}
+
+// pageFolders are the endpoint's own address at each of the server's
+// addresses, for its pages' policy (outbound.PagePolicy).
+func (service *Service) pageFolders(request *http.Request) []string {
+	folders := []string{}
+	if service.checks.FrameOrigins == nil {
+		return folders
+	}
+	origins, _ := service.checks.FrameOrigins(request)
+	for _, origin := range origins {
+		if folder := appframe.FolderSource(origin, EndpointsPrefix+request.PathValue("slug")+"/"+request.PathValue("key")+"/"); folder != "" {
+			folders = append(folders, folder)
+		}
+	}
+	return folders
 }

@@ -73,7 +73,7 @@ export function ListVersions(props: { id: string; onClose: () => void }) {
                 <small>{list.named.users[one.user ?? ""] ?? ""}</small>
               </button>
             ))}
-            <ReadEnd t={t} read={read} />
+            <ReadEnd t={t} read={read} words={t("versionsFailed")} />
             {read.known && read.items.length === 0 && <p className="m-empty">{t("noVersions")}</p>}
           </nav>
         </div>

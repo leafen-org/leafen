@@ -1,6 +1,8 @@
 import { savesPdfFile } from "./desktopMenuCommands";
 import { drawPrintedEquations } from "./printExportEquations";
 import { drawPrintedMermaid } from "./printExportMermaid";
+import { withPicturesShown } from "./printOutsidePictures";
+import { appPrintsPdf, openPrintWindowOn, type PrintedSheet, printWindowWait, sizeAsWebKitSheet } from "./webKitPrintWindow";
 
 /**
  * PDF export prints the server's printable HTML export: the page (and its
@@ -15,6 +17,15 @@ export const PRINT_PAPER_FORMATS = ["A4", "A3", "Letter", "Legal", "Tabloid"] as
 export type PrintPaperFormat = (typeof PRINT_PAPER_FORMATS)[number];
 
 export const PRINT_SCALE_BOUNDS = Object.freeze({ min: 10, max: 200, default: 100 });
+
+/** The export's papers in points with an inch of margin, as its own @page has it. */
+function exportSheet(paper: PrintPaperFormat): PrintedSheet {
+  const sizes: Record<PrintPaperFormat, [number, number]> = {
+    A4: [595.28, 841.89], A3: [841.89, 1190.55], Letter: [612, 792], Legal: [612, 1008], Tabloid: [792, 1224],
+  };
+  const [width, height] = sizes[paper] ?? sizes.A4;
+  return { width, height, margin: 72 };
+}
 
 /** The largest printable document the browser reads into memory. */
 const PRINT_DOCUMENT_MAX_BYTES = 96 * 1024 * 1024;
@@ -69,6 +80,7 @@ export async function printExportDocument(
   // A save window closed without saving ends the export as a cancel does,
   // as for every file export (nativeExport.ts).
   if (toFile && !await toFile.choosePdfFile(options.fileName ?? "")) throw new DOMException("The save was canceled.", "AbortError");
+  const shown = await withPicturesShown(html, options.signal);
   options.signal?.throwIfAborted();
   const frame = owner.createElement("iframe");
   frame.setAttribute("sandbox", "allow-same-origin allow-modals");
@@ -77,9 +89,11 @@ export async function printExportDocument(
   Object.assign(frame.style, {
     position: "fixed", insetInlineEnd: "0", insetBlockEnd: "0", width: "0", height: "0", border: "0", visibility: "hidden",
   });
+  const sheet = exportSheet(options.paper);
+  if (!toFile) sizeAsWebKitSheet(frame, sheet);
   // An image that never arrives doesn't hold printing past the wait.
   const loaded = new Promise<void>((resolve) => { frame.addEventListener("load", () => resolve(), { once: true }); setTimeout(resolve, PRINT_LOAD_WAIT_MS); });
-  frame.srcdoc = printableExportHtml(html, options.paper, options.scale, webKit?.WEBKIT_PRINT_ZOOM);
+  frame.srcdoc = printableExportHtml(shown, options.paper, options.scale, webKit?.WEBKIT_PRINT_ZOOM);
   owner.body.append(frame);
   let removed = false;
   const remove = () => {
@@ -105,9 +119,10 @@ export async function printExportDocument(
       remove();
       return;
     }
+    await openPrintWindowOn(sheet);
     view.addEventListener("afterprint", () => window.setTimeout(remove, 0), { once: true });
     printFrameWithoutFocus(view);
-    window.setTimeout(remove, 60_000);
+    window.setTimeout(remove, printWindowWait());
   } catch (error) {
     remove();
     throw error;
@@ -134,6 +149,7 @@ export async function printPdfDocument(bytes: ArrayBuffer, until: AbortSignal, o
   until.throwIfAborted();
   printingPdf?.();
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  if (appPrintsPdf(url, owner)) return;
   const frame = owner.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.setAttribute("data-print-pdf", "");

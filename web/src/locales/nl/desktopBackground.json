@@ -24,6 +24,7 @@
   "shortcutModifierMac": "De sneltoets moet Option, Control of Command bevatten",
   "shortcutModifierWindows": "De sneltoets moet Control of Alt bevatten",
   "shortcutTaken": "{{shortcut}} is al in gebruik",
+  "shortcutRefusedLinux": "{{shortcut}} kan niet worden gebruikt: een andere app gebruikt deze, of deze desktop heeft deze niet aan Leafen gegeven. Kies een andere snelkoppeling of open het zoeken via het Leafen-pictogram in het systeemvak.",
   "failed": "Kan de instelling niet wijzigen. Probeer het opnieuw.",
   "finishSkipped": "Voltooien wat tijdens de installatie is overgeslagen",
   "finishSkippedSection": "Installeren",

@@ -360,10 +360,7 @@ var databaseShareGuestWorkspacesSQL = `
 			JOIN {{leafen_pages}} [[database_page]] ON [[database_page]].[[id]] = [[database_share]].[[page_id]]
 			WHERE (([[database_share]].[[principal_type]] = 'user' AND [[database_share]].[[principal_id]] = {:principalId})
 				OR ([[database_share]].[[principal_type]] = 'group' AND [[database_share]].[[principal_id]] IN (
-					SELECT [[share_group_member]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[share_group_member]]
-					JOIN {{leafen_workspace_permission_groups}} [[share_group]] ON [[share_group]].[[id]] = [[share_group_member]].[[group_id]]
-					WHERE [[share_group_member]].[[user_id]] = {:principalId} AND [[share_group]].[[workspace_id]] = [[reader_workspaces]].[[id]]
-						AND [[share_group]].[[deleted_at]] IS NULL))
+					` + workspaceGroupsOfSQL("[[reader_workspaces]].[[id]]", "{:principalId}") + `))
 				OR ([[database_share]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[database_share]]", "principalId") + `))
 				AND ` + databaseSharedHereSQL("[[database_share]]") + `
 				AND [[database_page]].[[notion_import_staging]] = FALSE AND [[database_page]].[[deletion_job_id]] = ''

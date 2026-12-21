@@ -19,7 +19,9 @@ import (
 // private channel they are in and leaves one —; they
 // delete no message, their own neither; they invite nobody, make no user
 // group, emoji, app, workflow or template for the team, set no channel's
-// topic, call no @everyone (say.go), and send direct messages only to
+// topic, call no @everyone (say.go), share nobody's contact, take no part in
+// another organization's invitations — accepting, declining or ignoring one,
+// or letting a sender they blocked back —, and send direct messages only to
 // people they share a channel with (a group's only as a guest of many).
 // What Slack says nothing of — bookmarks, pins, a channel's tabs, canvases
 // and lists in their channels — they do as anyone there does.
@@ -44,21 +46,22 @@ import (
 const guestsMay = `
 activity.mark agents.conversations.act agents.sessions.rename agents.sessions.setStatus agents.sessions.setTitle agents.sessions.stop
 apps.actions.run apps.commands.run apps.dialogs.cancel apps.dialogs.submit apps.home.open apps.threads.start apps.views.close apps.views.submit auth.revoke
-bookmarks.add bookmarks.edit bookmarks.remove calls.reject
+bookmarks.add bookmarks.edit bookmarks.folders.add bookmarks.folders.remove bookmarks.folders.rename bookmarks.move bookmarks.remove calls.reject
 canvases.access.delete canvases.access.set canvases.copy canvases.create canvases.delete canvases.edit canvases.versions.restore
 chat.deleteAttachment chat.deleteScheduledMessage chat.meMessage chat.notifyAnyway chat.postEphemeral chat.postMessage chat.scheduleMessage
 chat.shareMessage chat.update conversations.canvases.create conversations.close conversations.mark conversations.markAll
 conversations.tabs.add conversations.tabs.remove conversations.tabs.rename conversations.tabs.reorder conversations.tabs.setHidden conversations.tabs.setPostUpdates
 dnd.endDnd dnd.endSnooze dnd.setSnooze drafts.create drafts.delete drafts.update entities.act entities.comment entities.comments entities.edit entities.open
-files.comments.add files.comments.delete files.comments.edit files.comments.resolve files.completeUploadExternal files.delete files.edit
-files.getUploadURLExternal files.upload huddles.invite huddles.join huddles.leave huddles.setTheme huddles.setTopic links.requests.decide links.share pins.add pins.remove
+files.access.request
+files.comments.add files.comments.delete files.comments.edit files.comments.resolve files.completeUploadExternal files.delete files.edit files.restore
+files.getUploadURLExternal files.reactions.add files.reactions.remove files.share files.sharing.limit files.upload huddles.invite huddles.join huddles.leave huddles.setTheme huddles.setTopic links.requests.decide links.share pins.add pins.remove
 reactions.add reactions.remove reminders.complete reminders.delete
 slackLists.access.delete slackLists.access.set slackLists.columns.edit slackLists.create slackLists.delete slackLists.import slackLists.items.archive
 slackLists.items.create slackLists.items.delete slackLists.items.deleteMultiple slackLists.items.move slackLists.items.update slackLists.update
-slackLists.versions.restore slackLists.views.edit stars.add stars.remove subscriptions.thread.add subscriptions.thread.mark subscriptions.thread.remove
-todos.create todos.remove todos.update users.channelSections.channels.bulkUpdate users.channelSections.create users.channelSections.delete
+slackLists.versions.restore slackLists.views.edit stars.add stars.remove subscriptions.listRecord.set subscriptions.thread.add subscriptions.thread.mark
+subscriptions.thread.remove todos.create todos.remove todos.update users.channelSections.channels.bulkUpdate users.channelSections.create users.channelSections.delete
 users.channelSections.update users.deleteNameRecording users.deletePhoto users.endFocus users.prefs.set users.prefs.setNotifications users.profile.set users.scheduledStatus.delete
-users.scheduledStatus.set users.setFocus users.setNameRecording users.setPhoto users.setPresence workflows.runs.cancel workflows.steps.press workflows.steps.submit workflows.triggers.trip`
+users.scheduledStatus.set users.setFocus users.setNameRecording users.setPhoto users.setPresence workflows.runs.cancel workflows.steps.press workflows.steps.submit workflows.triggers.connect workflows.triggers.trip`
 
 // guestsNot are the methods refused to a guest, by the error each answers;
 // a name ending in "." is every method that begins with it and changes
@@ -69,7 +72,8 @@ var guestsNot = map[string]string{
 	"restricted_action": `conversations.archive conversations.unarchive conversations.kick conversations.mpimToPrivate
 		conversations.startOver conversations.inviteShared agents.conversations.create agents.conversations.archive
 		team.autoReplies.save team.autoReplies.remove team.channelPrefixes.add team.channelPrefixes.remove team.channelPrefixes.list
-		workflows.create workflows.update workflows.delete workflows.duplicate workflows.publish workflows.unpublish workflows.setPhoto workflows.featured.
+		workflows.create workflows.update workflows.delete workflows.duplicate workflows.publish workflows.unpublish workflows.setPhoto workflows.featured. workflows.bookmarks.
+		workflows.triggers.create workflows.triggers.update workflows.triggers.delete workflows.triggers.permissions.
 		apps.managedInstall apps.managed.`,
 	"not_authorized":    `conversations.rename`,
 	"permission_denied": `usergroups.create usergroups.update usergroups.disable usergroups.enable usergroups.users.update`,
@@ -78,7 +82,8 @@ var guestsNot = map[string]string{
 	"cant_delete_message": `chat.delete`,
 	"user_is_restricted": `admin. agents.conversations. apps. assistant.threads. bridges. calls. chat.appendStream chat.startStream chat.stopStream chat.unfurl
 		conversations.join conversations.setTopic conversations.setPurpose conversations.retention.set conversations.acceptSharedInvite
-		conversations.approveSharedInvite conversations.declineSharedInvite conversations.externalInvitePermissions.set conversations.inviteSharedDM
+		conversations.approveSharedInvite conversations.declineSharedInvite conversations.ignoreSharedInvite users.blockedInviters.remove
+		conversations.externalInvitePermissions.set conversations.inviteSharedDM users.shareContact
 		conversations.inviteSharedLink conversations.disableSharedInviteLink
 		conversations.requestSharedInvite. dialog.open emoji.add emoji.remove entity. files.remote. files.sharedPublicURL files.revokePublicURL functions. canvases.setTemplate
 		imports. oauth.v2. openid. team.externalTeams.disconnect team.profile.set tooling.tokens.rotate users.invites. views. workspaces.` +
@@ -91,7 +96,7 @@ var guestsNot = map[string]string{
 		admin.conversations.restrictAccess.listGroups admin.conversations.search admin.discovery.list admin.dlp.alerts.list admin.dlp.rules.list
 		admin.emoji.list admin.frontline.get admin.inviteRequests.approved.list admin.inviteRequests.denied.list admin.inviteRequests.list
 		admin.legalHolds.list admin.logs.list admin.roles.listAssignments admin.settings.get admin.teams.admins.list admin.teams.list
-		admin.teams.owners.list admin.teams.settings.info admin.usergroups.fetch admin.usergroups.listChannels admin.users.getExpiration
+		admin.teams.owners.list admin.teams.settings.info admin.usergroups.fetch admin.usergroups.listChannels admin.idpGroups.list admin.idpGroups.members admin.users.getExpiration
 		admin.users.list admin.users.session.getSettings admin.users.session.list admin.workflows.permissions.lookup admin.workflows.search
 		admin.workspace.deletion analytics.members apps.collaborators.list apps.manifest.export bridges.channels bridges.info
 		conversations.requestSharedInvite.list conversations.retention.info imports.info imports.list imports.people.list oauth.v2.ask
@@ -193,24 +198,44 @@ func (w *web) guarded(api *slackapi.API) {
 // are a guest of one channel alone. A caller not yet known is left to the
 // method, which answers what keeps them out.
 func (w *web) guestCalling(ctx context.Context, call *slackapi.Call) (caller, bool, bool, error) {
+	me, role, err := w.roleCalling(ctx, call)
+	if err != nil || !isGuest(role) {
+		return me, false, false, err
+	}
+	return me, role == "single_channel_guest", true, nil
+}
+
+// roleCalling is a call's caller, a person, with their role in the
+// workspace the call names (team_id), else their first; no role for an
+// app's bot, the messenger's own calls, another server's person, and a
+// caller not yet known (the method answers what keeps them out). A method
+// that only reads brings nobody in who never came, as finding their role
+// would: they have none yet, and the method answers them as it does
+// (users.theme.get, which a page asks before it draws).
+func (w *web) roleCalling(ctx context.Context, call *slackapi.Call) (caller, string, error) {
 	var me caller
 	switch as := call.As.(type) {
 	case caller:
 		if as.bot != "" || as.remote != "" || as.itself && call.Token == nil || as.user.PK == 0 {
-			return caller{}, false, false, nil
+			return caller{}, "", nil
 		}
 		me = as
 	case nil:
 		if !call.Authed || call.Person.UserID == "" {
-			return caller{}, false, false, nil
+			return caller{}, "", nil
+		}
+		if reads, _ := w.api.Effect(call.Method); reads {
+			if came, err := w.people.came(ctx, call.Person.UserID); err != nil || !came {
+				return caller{}, "", nil
+			}
 		}
 		found, err := w.people.caller(ctx, call)
 		if err != nil {
-			return caller{}, false, false, nil
+			return caller{}, "", nil
 		}
 		me = found
 	default:
-		return caller{}, false, false, nil
+		return caller{}, "", nil
 	}
 	if team := arg(call, "team_id"); team != "" {
 		if there, ok := me.in(team); ok {
@@ -218,10 +243,7 @@ func (w *web) guestCalling(ctx context.Context, call *slackapi.Call) (caller, bo
 		}
 	}
 	role, err := me.data.RoleIn(ctx, me.workspace.ID, me.user.PK)
-	if err != nil || !isGuest(role) {
-		return me, false, false, err
-	}
-	return me, role == "single_channel_guest", true, nil
+	return me, role, err
 }
 
 // privateForMany lets a guest of many channels add people to a private

@@ -2,15 +2,16 @@
 // theme grays, badges shrink to dots, notifications pause and the status
 // says so — with a card beside it for how long it lasts and the settings it
 // goes by; pressed again, it goes off.
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { act } from "./act";
-import { callMethod } from "./api";
 import { CustomPause } from "./CustomPause";
 import * as I from "./icons";
-import { broadcast, useLive } from "./liveBus";
+import { broadcast } from "./liveBus";
+import { useMyPref } from "./myPrefs";
 import { drawFocus } from "./palette";
 import { untilWords } from "./Presence";
+import { SelectField } from "./SelectField";
 import type { Words } from "./words";
 
 // The end of a focus that lasts until it is turned off.
@@ -18,23 +19,13 @@ const FOR_GOOD = 253370764800;
 
 /** Until when the reader focuses (unix seconds), 0 when they don't. */
 export function useFocus() {
-  const [until, setUntil] = useState(0);
-  const load = useCallback(async () => {
-    const answer = await callMethod("users.prefs.get");
-    if (answer.ok) setUntil(Number((answer.prefs as Record<string, string>).focus_until ?? 0));
-  }, []);
+  const until = Number(useMyPref("focus_until") || 0);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    void load();
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
-  }, [load]);
-  useLive((event) => {
-    if (event.type === "pref_change" && event.name === "focus_until") {
-      setUntil(Number(event.value || 0));
-      setNow(Date.now());
-    }
-  });
+  }, [until]);
   const on = until * 1000 > now;
   useEffect(() => drawFocus(on), [on]);
   return { on, until: on ? until : 0 };
@@ -93,22 +84,24 @@ export function FocusMenu({ t, language }: { t: Words; language: string }) {
               </span>
             </div>
             <label className="m-field-label" htmlFor="m-focus-lasts">{t("focusLasts")}</label>
-            <select
+            <SelectField
               id="m-focus-lasts"
-              className="m-status-lasts"
+              small
+              label={t("focusLasts")}
               value={limited ? "kept" : "0"}
-              onChange={(event) => {
-                if (event.target.value === "custom") setCustom(true);
-                else if (event.target.value !== "kept") start(Number(event.target.value));
+              onChange={(value) => {
+                if (value === "custom") setCustom(true);
+                else if (value !== "kept") start(Number(value));
               }}
-            >
-              {limited && <option value="kept">{untilWords(t, language, focus.until)}</option>}
-              <option value="30">{t("minutes30")}</option>
-              <option value="60">{t("forOneHour")}</option>
-              <option value="120">{t("hours2")}</option>
-              <option value="0">{t("focusStays")}</option>
-              <option value="custom">{t("customPause")}</option>
-            </select>
+              options={[
+                ...(limited ? [{ value: "kept", label: untilWords(t, language, focus.until) }] : []),
+                { value: "30", label: t("minutes30") },
+                { value: "60", label: t("forOneHour") },
+                { value: "120", label: t("hours2") },
+                { value: "0", label: t("focusStays") },
+                { value: "custom", label: t("customPause") },
+              ]}
+            />
           </div>
         </>
       )}

@@ -1,4 +1,4 @@
-import { changeKept, readKept } from "../../../shared-web/src/writtenHere";
+import { changeKept, readKeptAnswered } from "../../../shared-web/src/writtenHere";
 import type { FirstRunStep } from "./firstRunSteps";
 
 // A first run step passed, or the steps ended, goes to the server through a
@@ -86,7 +86,9 @@ const fromDisk = new Map<string, Promise<void>>();
 export function unsentFirstRunWritesFromDisk(userId: string): Promise<void> {
   let taking = fromDisk.get(userId);
   if (!taking) {
-    taking = readKept<FirstRunWrite[]>(ON_DISK, storageKey(userId)).then((entries) => {
+    taking = readKeptAnswered<FirstRunWrite[]>(ON_DISK, storageKey(userId)).then((entries) => {
+      // A disk that didn't answer in time has what it has unknown: nothing is taken, nor written over it.
+      if (!entries) return;
       const disk = Array.isArray(entries.writes) ? entries.writes.filter(isWrite) : [];
       const here = unsentFirstRunWrites(userId);
       const writes: FirstRunWrite[] = [];

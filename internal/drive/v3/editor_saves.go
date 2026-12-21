@@ -266,7 +266,7 @@ func (api *API) RenameFile(ctx context.Context, token, fileID, lock, name string
 			return &wopi.InvalidName{Reason: "The name is empty."}
 		}
 		final = strings.TrimSpace(name) + path.Ext(item.Name)
-		return api.applyUpdate(ctx, tx, person, item, role, metadata{Name: &final}, "", "", nil)
+		return api.applyUpdate(ctx, tx, person, item, role, metadata{fileChangeWire: fileChangeWire{Name: &final}}, "", "", nil)
 	})
 	return strings.TrimSuffix(final, path.Ext(final)), err
 }

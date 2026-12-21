@@ -1,5 +1,5 @@
 "use client";
-
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 
 import {
@@ -238,7 +238,7 @@ export function GalleryView({
   const cardLayout = view.config?.cardLayout === "compact" ? "compact" : undefined;
   const fullLine = useMemo(() => compactFullLineIds(view.config), [view.config]);
   const fitImage = !!view.config?.fitImage;
-  const newPageLabel = t("galleryView:newPageIn", { dbTitle: snapshot.dataSource.title });
+  const newPageLabel = t("galleryView:newPageIn", { dbTitle: titleWithClosedMentions(snapshot.dataSource.title) });
   // What sits under "+ 새 페이지", a relation tab's "↗ 기존 항목 연결", centred under its tile.
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const withExtra = (button: ReactNode) => newPageExtra ? <div className={styles.galleryNewCell}>{button}{newPageExtra}</div> : button;

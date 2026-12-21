@@ -236,7 +236,7 @@ func loadAdministratorContentPages(
 			ids = append(ids, page.ID)
 		}
 	}
-	sources, err := untitledFullPageDatabaseSourceTitles(app, ids)
+	sources, err := untitledFullPageDatabaseSourceTitles(app, readerCloser(app, workspace.OwnerID), ids)
 	for index := range pages {
 		pages[index].SourceTitles = sources[pages[index].ID]
 	}

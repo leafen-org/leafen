@@ -134,7 +134,7 @@
       "trashedManager": "Ez a bővítmény a kukában van ({{date}} napján véglegesen törlődik). A Szerveradminisztráció → Alkalmazások → Telepítve részben visszaállíthatod.",
       "revoked": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért a bővítmény leállt. Kérd meg egy adminisztrátort, hogy frissítse egy másik verzióra.",
       "platformRevoked": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért az alkalmazás leállt. Kérd meg a rendszergazdát, hogy frissítse egy másik verzióra.",
-      "revokedManager": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért a bővítmény leállt. A Szerveradminisztráció → Alkalmazások → Telepítve részben frissítsd egy másik verzióra, hogy újra használhasd.",
+      "revokedManager": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért a bővítmény leállt. Frissítsd egy másik verzióra a Kiszolgáló-adminisztráció → Alkalmazások → Telepítve menüben, majd kapcsold be, hogy újra használhasd.",
       "notGranted": "Nem vagy azok között, akik használhatják ezt a bővítményt. Kérdezz meg egy adminisztrátort.",
       "platformNotGranted": "Nem tartozol azok közé, akik használhatják ezt az alkalmazást. Fordulj a rendszergazdához.",
       "notGrantedManager": "Még nem vagy azok között, akik használhatják ezt a bővítményt. A szervezet tulajdonosa vagy egy IT-adminisztrátor a Beállítások → Szervezet → Oldalbővítmények részben kapcsolja be; a szervezeten kívüli munkaterületeknél ez a Szerveradminisztráció → Alkalmazások → Telepítve részben található.",
@@ -149,7 +149,7 @@
       "turnedOffUnread": "Ez az alkalmazás ki van kapcsolva a szervezet oldalain. A szervezet tulajdonosa vagy egy IT-adminisztrátor a Beállítások → Szervezet → Oldalbővítmények menüben kapcsolhatja vissza.",
       "openOrganizationApps": "A szervezet oldalbővítményeinek megnyitása",
       "platformStoppedManager": "Ez az alkalmazás le van állítva. A Szerverkezelés → Alkalmazások → Telepítve menüpontban újra bekapcsolhatod.",
-      "platformRevokedManager": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért az alkalmazás leállt. A Szerverkezelés → Alkalmazások menüpontban telepíts egy másik verziót, hogy újra használhasd.",
+      "platformRevokedManager": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért az alkalmazás leállt. Telepíts egy másik verziót a Kiszolgáló-adminisztráció → Alkalmazások menüben, majd kapcsold be, hogy újra használhasd.",
       "platformNotGrantedManager": "Még nem tartozol azok közé, akik használhatják ezt az alkalmazást. Azt, hogy ki használhatja, a Szerverkezelés → Alkalmazások → Telepítve menüpontban lehet beállítani."
     },
     "unreachableTitle": "Nem sikerült megnyitni a bővítményt",
@@ -326,6 +326,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Vissza: {{name}}",
     "loading": "Bővítmény megnyitása…",
     "serviceLoading": "A szerkesztő megnyitása…",
     "consent": "Először a bővítmény saját képernyőjén egyezz bele, hogy mit tehet.",

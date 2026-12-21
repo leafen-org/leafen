@@ -425,7 +425,9 @@ const stuckNotices = 10
 // them now and which they weren't told of, the first sent first, a window of
 // them: those told of stay told, so the next morning goes on from there.
 // Whom their requests wait for is asked of them all, each approver of a
-// workspace once, however many wait.
+// workspace once, however many wait — those of the workspaces a morning's
+// looks reach, from the one after where the morning before stopped
+// (stuck_looked).
 func untoldStuck(me string) ([]request, error) {
 	const untold = `requester = ? AND status = 'waiting' AND NOT EXISTS (SELECT 1 FROM stuck_told WHERE request = requests.id AND round = requests.round)`
 	waits := []sentTo{}
@@ -445,9 +447,21 @@ func untoldStuck(me string) ([]request, error) {
 			break
 		}
 	}
-	stuck, err := stuckOf(waits)
-	if err != nil || len(stuck) == 0 {
+	after := ""
+	if looked, err := rows(`SELECT workspace FROM stuck_looked WHERE person = ?`, me); err == nil && len(looked) == 1 {
+		_ = into(looked[0], &after)
+	}
+	stuck, reached, err := stuckOf(waits, after)
+	if err != nil {
 		return nil, err
+	}
+	if reached != after {
+		if err := exec(`INSERT INTO stuck_looked (person, workspace) VALUES (?, ?) ON CONFLICT (person) DO UPDATE SET workspace = excluded.workspace`, me, reached); err != nil {
+			return nil, err
+		}
+	}
+	if len(stuck) == 0 {
+		return nil, nil
 	}
 	pairs, args := []string{}, []any{me}
 	for pair := range stuck {

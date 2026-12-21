@@ -4,10 +4,12 @@
 // of many channels makes private channels where the workspace lets them,
 // adds people to a private channel they are in and leaves one. The
 // server refuses the rest whatever a screen asks (guests.go); these only
-// keep it from being offered.
+// keep it from being offered. A frontline member is kept from what Slack
+// keeps them from (useFrontline) the same way.
 import { useContext } from "react";
 
 import { useSignedInID } from "./kept";
+import { useMyPref } from "./myPrefs";
 import { useNameRules } from "./quick";
 import { PeopleContext } from "./usePeople";
 
@@ -21,10 +23,20 @@ export function useGuest(): Guest {
   return me?.is_ultra_restricted ? "one" : me?.is_restricted ? "many" : "";
 }
 
+/** Whether the reader is a frontline member, as Slack's: they make, join
+ * and leave no channel, add and take out nobody, rename and archive none,
+ * begin no huddle, write to nobody outside their channels and make no
+ * workflow, canvas or list, install no app and let none act for them. The
+ * server says so in their own preferences, and refuses it whatever a screen
+ * asks (frontline_limits.go). */
+export function useFrontline(): boolean {
+  return useMyPref("frontline") === "true";
+}
+
 /** Whether the reader may add people to a channel and leave it, as a guest
- * or not. */
-export function mayAddAndLeave(guest: Guest, channel: { is_private?: boolean }): boolean {
-  return guest === "" || (guest === "many" && Boolean(channel.is_private));
+ * or not; a frontline member neither. */
+export function mayAddAndLeave(guest: Guest, channel: { is_private?: boolean }, frontline: boolean): boolean {
+  return !frontline && (guest === "" || (guest === "many" && Boolean(channel.is_private)));
 }
 
 /** Whether the reader may delete a message, as Slack's account types have
@@ -38,9 +50,11 @@ export function mayDelete(o: { mine: boolean; admin: boolean; guest: Guest; inCh
 
 /** What channels the reader makes: "any" as a member, "private" as a guest
  * of many channels where the workspace's owners let them (Slack's account
- * types, as they begin), "" as a guest otherwise. */
+ * types, as they begin), "" as a guest otherwise and as a frontline member. */
 export function useChannelMaking(): "any" | "private" | "" {
   const guest = useGuest();
+  const frontline = useFrontline();
   const { guestPrivate } = useNameRules();
+  if (frontline) return "";
   return guest === "" ? "any" : guest === "many" && guestPrivate ? "private" : "";
 }

@@ -7,7 +7,7 @@ import { initials } from "../format";
 import { language, t } from "../i18n";
 import { Icon } from "../icons";
 import { Menu, type MenuItem } from "../Menu";
-import { useDrive } from "../state";
+import { useDriveIfAny } from "../state";
 import { CommentField } from "./CommentField";
 import { regionsOfComment, timeOf } from "./comments";
 import { clockOf } from "./MediaView";
@@ -21,6 +21,8 @@ export function commentTime(iso: string): string {
   return `${hour} ${when.toLocaleDateString(language(), when.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" })}`;
 }
 
+/** The comments' column beside what is previewed: a card and the space before it. */
+export const SIDE = 306;
 const GAP = 8;
 
 export type CardsProps = {
@@ -44,7 +46,7 @@ export type CardsProps = {
 
 export function CommentCards(props: CardsProps) {
   const { comments, tops, active, onActive, draft, foot = false } = props;
-  const { about } = useDrive();
+  const about = useDriveIfAny()?.about;
   const column = useRef<HTMLDivElement>(null);
   const [placed, setPlaced] = useState<Map<string, number>>(new Map());
   const [tall, setTall] = useState(0);
@@ -98,7 +100,7 @@ export function CommentCards(props: CardsProps) {
       {comments.map((comment) => (
         <Card key={comment.id} {...props} comment={comment} top={placed.get(comment.id) ?? tops.get(comment.id) ?? 0} open={active === comment.id} onOpen={() => onActive(comment.id)} />
       ))}
-      {draft && (
+      {draft && about && (
         <article className="pv-comment open" data-card="draft" style={{ top: placed.get("draft") ?? draft.top }}>
           {draft.time !== undefined && <p className="pv-at">{clockOf(draft.time)}</p>}
           <Who user={about.user} />
@@ -109,12 +111,14 @@ export function CommentCards(props: CardsProps) {
   );
 }
 
+/** Who wrote it: a person's picture alone where no name is told, as to one who hasn't signed in. */
 function Who({ user, time, children }: { user: DriveUser; time?: string; children?: ReactNode }) {
+  const name = user.displayName || user.emailAddress;
   return (
     <header>
-      <span className="avatar">{initials(user.displayName || user.emailAddress)}</span>
+      <span className="avatar">{name ? initials(name) : <Icon name="person" size={20} filled />}</span>
       <span className="pv-who">
-        <b>{user.displayName || user.emailAddress}</b>
+        {name && <b>{name}</b>}
         {time && <small>{commentTime(time)}</small>}
       </span>
       {children}
@@ -132,7 +136,7 @@ function Words({ text }: { text: string }) {
 }
 
 function Card({ comment, top, open, onOpen, fileId, mayComment, change, onReply, onActive }: CardsProps & { comment: DriveComment; top: number; open: boolean; onOpen: () => void }) {
-  const { notify } = useDrive();
+  const notify = useDriveIfAny()?.notify;
   const [menu, setMenu] = useState<{ items: MenuItem[]; x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const said = comment.replies ?? [];
@@ -152,7 +156,7 @@ function Card({ comment, top, open, onOpen, fileId, mayComment, change, onReply,
   const link: MenuItem = {
     label: t("comment.link"),
     icon: "link",
-    onSelect: () => void copyText(linkTo(`/drive/file/d/${fileId}/view?disco=${encodeURIComponent(comment.id)}`)).then((copied) => copied && notify(t("toast.linkCopied"))),
+    onSelect: () => void copyText(linkTo(`/drive/file/d/${fileId}/view?disco=${encodeURIComponent(comment.id)}`)).then((copied) => copied && notify?.(t("toast.linkCopied"))),
   };
   return (
     <article
@@ -160,7 +164,7 @@ function Card({ comment, top, open, onOpen, fileId, mayComment, change, onReply,
       data-card={comment.id}
       style={{ top }}
       tabIndex={0}
-      aria-label={t("comment.by", { who: comment.author.displayName })}
+      aria-label={comment.author.displayName ? t("comment.by", { who: comment.author.displayName }) : t("comment.comment")}
       onClick={() => !open && onOpen()}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -231,6 +235,7 @@ function Card({ comment, top, open, onOpen, fileId, mayComment, change, onReply,
         <CommentField
           placeholder={t(comment.resolved ? "comment.reopenPlaceholder" : "comment.replyPlaceholder")}
           action={t("comment.reply")}
+          stays
           onSend={(text, assignee) => onReply(comment, text, assignee)}
           onCancel={() => undefined}
         />

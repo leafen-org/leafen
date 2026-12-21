@@ -7,13 +7,16 @@
 // the newer ones then read as the list reaches its bottom; until the
 // newest is shown, new messages are left for that reading. A thread is
 // read to its end, page by page.
-import { useCallback, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 
 import { callMethod, list, nextCursor } from "./api";
+import { keepPage, keptFrom, keptPage, letGoOfPage } from "./keptPages";
 import type { RawMessage, Thread } from "./raw";
 import type { ShownMessage } from "./Message";
 
 const PAGE = "50";
+/** How many messages are read before and after the one gone to. */
+export const HALF = Number(PAGE) / 2;
 
 // How two message timestamps compare: "1700000000.000100" as numbers.
 const at = (ts: string) => Number(ts);
@@ -41,20 +44,40 @@ export function useHistory(shown: (raw: RawMessage) => ShownMessage, openID: () 
   const lastPage = useRef<RawMessage[] | null>(null);
   const [failure, setFailure] = useState<{ why: string; at: "top" | "bottom"; again: () => void } | null>(null);
 
-  /** The conversation's newest page, in place of what was shown; null when
+  // The conversation whose newest messages are shown, "" while they are read
+  // or older ones are: kept as they stand, for when it is opened again.
+  const newestOf = useRef("");
+  useEffect(() => {
+    if (newestOf.current && newestOf.current === openID()) keepPage(newestOf.current, messages);
+  }, [messages]);
+
+  /** The conversation's newest page, in place of what was shown — what it
+   * last showed, if it was open before, until the page comes; null when
    * it didn't come, or another conversation is open by then. */
   const first = useCallback(
     async (channel: string): Promise<RawMessage[] | null> => {
+      newestOf.current = "";
       setMessages([]);
+      // The press draws whose conversation it is first; a whole list of
+      // messages comes right after, and gives way to another press.
+      startTransition(() => setMessages(keptPage(channel)));
+      setBehind(false);
+      setOlder("");
       setLoaded(false);
       setFailure(null);
       const answer = await callMethod("conversations.history", { channel, limit: PAGE });
       if (openID() !== channel) return null;
       if (!answer.ok) {
+        // Not the reader's to read any more: nothing of it stays.
+        if (answer.error === "channel_not_found") {
+          letGoOfPage(channel);
+          setMessages([]);
+        }
         setFailure({ why: answer.error, at: "top", again: () => void first(channel) });
         return null;
       }
       const page = (list<RawMessage>(answer, "messages") ?? []).reverse();
+      newestOf.current = channel;
       setMessages(page.map(shown));
       setOlder(nextCursor(answer));
       setBehind(false);
@@ -65,14 +88,18 @@ export function useHistory(shown: (raw: RawMessage) => ShownMessage, openID: () 
   );
 
   /** The messages up to one (it too) and those after it, in place of what
-   * was shown; whether it was found. */
+   * was shown (meanwhile, what is given); whether it was found. */
   const around = useCallback(
-    async (channel: string, ts: string): Promise<boolean> => {
+    async (channel: string, ts: string, meanwhile: ShownMessage[] = []): Promise<boolean> => {
       lastPage.current = null;
+      newestOf.current = "";
       setMessages([]);
+      if (meanwhile.length > 0) startTransition(() => setMessages(meanwhile));
+      setBehind(false);
+      setOlder("");
       setLoaded(false);
       setFailure(null);
-      const half = String(Number(PAGE) / 2);
+      const half = String(HALF);
       const [upTo, after] = await Promise.all([
         callMethod("conversations.history", { channel, latest: ts, inclusive: "true", limit: half }),
         callMethod("conversations.history", { channel, oldest: ts, limit: half }),
@@ -84,6 +111,7 @@ export function useHistory(shown: (raw: RawMessage) => ShownMessage, openID: () 
       }
       const page = [...(list<RawMessage>(upTo, "messages") ?? []).reverse(), ...(list<RawMessage>(after, "messages") ?? []).reverse()];
       lastPage.current = page;
+      newestOf.current = after.has_more === true ? "" : channel;
       setMessages(page.map(shown));
       setOlder(nextCursor(upTo));
       setBehind(after.has_more === true);
@@ -98,7 +126,7 @@ export function useHistory(shown: (raw: RawMessage) => ShownMessage, openID: () 
    * come or another conversation is open by then. */
   const fromRead = useCallback(
     async (channel: string, read: string): Promise<string | null> => {
-      await around(channel, read);
+      await around(channel, read, keptFrom(channel, read, HALF));
       const page = lastPage.current;
       return page && (page.find((message) => Number(message.ts) > Number(read))?.ts ?? "");
     },
@@ -211,11 +239,13 @@ export function useHistory(shown: (raw: RawMessage) => ShownMessage, openID: () 
 
 /** A thread from its parent to its last reply, page by page — with why it
  * stopped, should a page after the first fail (never shown as the whole
- * thread); null with why when not even its first page could be read. */
+ * thread); null with why when not even its first page could be read. What
+ * was read so far is told page by page while more is left (soFar). */
 export async function readThread(
   channel: string,
   ts: string,
   shown: (raw: RawMessage) => ShownMessage,
+  soFar?: (thread: Thread) => void,
 ): Promise<{ thread: Thread | null; why?: string }> {
   const all: RawMessage[] = [];
   let cursor = "";
@@ -228,6 +258,7 @@ export async function readThread(
     }
     all.push(...(list<RawMessage>(answer, "messages") ?? []).filter((message) => !all.some((known) => known.ts === message.ts)));
     cursor = nextCursor(answer);
+    if (cursor && all.length > 0) soFar?.({ parent: shown(all[0]!), replies: all.slice(1).map(shown), reading: true });
   } while (cursor);
   const page = all.map(shown);
   if (page.length === 0) return { thread: null, why };

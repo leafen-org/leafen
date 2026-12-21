@@ -35,6 +35,40 @@ func (w *Writer) DeleteApp(id string, at time.Time) error {
 			return err
 		}
 	}
+	if err := w.dropAppAuths(id); err != nil {
+		return err
+	}
+	if err := w.dropHosted(id); err != nil {
+		return err
+	}
 	_, err = w.exec(`UPDATE tokens SET revoked_at = ? WHERE app = ? AND revoked_at IS NULL`, at.Unix(), id)
 	return err
+}
+
+// Uninstall ends an installation: its tokens and webhooks stop and its bot
+// leaves the channels it was in.
+func (w *Writer) Uninstall(id string, at time.Time) error {
+	if err := w.stopAppWorkflows(id, at); err != nil {
+		return err
+	}
+	for _, change := range []string{
+		`UPDATE app_installations SET uninstalled_at = ?1 WHERE id = ?2 AND uninstalled_at IS NULL`,
+		`UPDATE tokens SET revoked_at = ?1 WHERE installation = ?2 AND revoked_at IS NULL`,
+		`UPDATE incoming_webhooks SET revoked_at = ?1 WHERE installation = ?2 AND revoked_at IS NULL`,
+		`UPDATE bots SET deleted_at = ?1 WHERE installation = ?2`,
+	} {
+		if _, err := w.exec(change, at.Unix(), id); err != nil {
+			return err
+		}
+	}
+	for _, change := range []string{
+		`DELETE FROM conversation_members WHERE user = (SELECT bot_user FROM app_installations WHERE id = ?) AND conversation IN (SELECT pk FROM conversations WHERE kind IN ('public', 'private'))`,
+		`DELETE FROM event_deliveries WHERE installation = ? AND status = 'pending'`,
+		`DELETE FROM app_installation_teams WHERE installation = ?`,
+	} {
+		if _, err := w.exec(change, id); err != nil {
+			return err
+		}
+	}
+	return w.dropPeoplesAuths(id)
 }

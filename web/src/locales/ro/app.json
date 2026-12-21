@@ -20,6 +20,8 @@
     "moveToApplications": "A apărut Leafen {{version}}. Leafen deschis din imaginea sa de disc sau din locul de descărcare nu se poate actualiza singur: mută-l în folderul Aplicații și deschide-l din nou.",
     "insideZip": "Leafen {{version}} este disponibil. Leafen deschis din interiorul arhivei zip nu se poate actualiza singur: extrage arhiva zip, apoi deschide Leafen din folderul extras.",
     "folderLocked": "A apărut Leafen {{version}}. Acest utilizator nu poate schimba folderul în care se află Leafen, așa că descarcă noua versiune și înlocuiește-o.",
+    "byHand": "A apărut Leafen {{version}}. Ia-l de pe pagina de descărcare și instalează-l.",
+    "byHandSecurity": "A apărut o actualizare de securitate, Leafen {{version}}. Ia-o de pe pagina de descărcare și instalează-o.",
     "update": "Actualizează",
     "serverNewer": "Acest server rulează Leafen {{version}}. Actualizează aplicația pentru a beneficia de noile funcții și linkuri.",
     "serverNewerHere": "Acest server rulează Leafen {{version}}, mai nou decât această aplicație. Actualizarea aplicației poate deschide această adresă.",
@@ -48,7 +50,8 @@
         "otherServer": "{{host}} este un alt server Leafen. Introdu noua adresă a acestui server.",
         "unproven": "{{host}} nu a confirmat că este acest server, așa că această filă nu a trimis nimic acolo. Verifică adresa împreună cu un administrator.",
         "locked": "Modificările blocate cu fraza ta de acces pe acest dispozitiv nu pot merge la {{host}}. Deblochează-le mai întâi ca să le iei cu tine, sau apasă din nou ca să continui fără ele.",
-        "services": "Fișierele modificate offline în acest browser nu sunt încă pe server. Ele rămân la această adresă și nu pot merge la {{host}}. Apasă din nou ca să continui fără ele.",
+        "services": "Ceva lăsat în Messenger, Drive sau Office în acest browser nu este încă pe server. Rămâne la această adresă și nu poate veni cu tine la {{host}}. Apasă din nou pentru a continua fără el.",
+        "servicesUnknown": "Stocarea acestui browser nu a răspuns, așa că nu s-a putut verifica dacă mai e ceva lăsat aici în Messenger, Drive sau Office care nu e încă pe server. Orice astfel de lucru rămâne la această adresă și nu poate veni cu tine la {{host}}. Apasă din nou ca să continui fără el.",
         "unsent": "O parte dintre modificările din această filă nu au ajuns încă la {{host}}. Încearcă din nou; până atunci, rămân în această filă.",
         "failed": "Nu s-a putut deschide această pagină la {{host}}. Încearcă din nou."
       }

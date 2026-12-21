@@ -7,7 +7,7 @@ import {
 } from "react";
 import { api } from "@/api";
 import { loadSession } from "@/lib/authSessionStore";
-import { isPageBusyRefusal } from "@/lib/pageBusy";
+import { afterPageHold, isPageBusyRefusal } from "@/lib/pageBusy";
 import { afterPageShown } from "@/lib/pageSideWork";
 import {
   createPageAnalyticsBrowserRuntime,
@@ -32,6 +32,7 @@ export function PageAnalyticsRuntimeProvider({ children }: { children: ReactNode
       subscribeMemberGenerationReset: subscribeSessionGenerationReset,
       // A visit to a page an operation holds goes again once it's done.
       sendsAgainLater: isPageBusyRefusal,
+      afterHold: afterPageHold,
       transport: (request, options) => api.recordPageAnalytics(
         loadSession(),
         request,

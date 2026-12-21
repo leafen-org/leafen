@@ -164,6 +164,7 @@
     "access": "V izbranih delovnih prostorih lahko počne vse, kar lahko vi, kot vi: bere, ureja in, če ste skrbnik, upravlja. Delovni prostori, ki jih ne izberete, ostanejo skriti.",
     "agentAccess": "Deluje v vašem imenu: v vseh vaših delovnih prostorih lahko počne vse, kar lahko počnete vi – bere, ureja in, če ste skrbnik, upravlja – pri spremembah pa je navedeno vaše ime. Povezavo lahko kadar koli prekinete v nastavitvah Leafna.",
     "agentAccessGuest": "Deluje kot vi, tukajšnji gost: samo na straneh, ki so deljene z vami, bere in ureja, kolikor smete, pri spremembah pa je navedeno vaše ime. Povezavo lahko kadar koli prekinete v nastavitvah Leafen.",
+    "agentAccessNoWorkspace": "Deluje kot vi, s tem, kar lahko storite v Leafenu. Še niste v nobenem delovnem prostoru, zato ne doseže nobene strani: v disku in sporočilniku bere in ureja samo tisto, kar vidite, kar spremeni, pa je podpisano z vašim imenom. V nastavitvah Leafena ga lahko kadar koli odklopite.",
     "agentMessenger": "V Messengerju agent piše v vašem imenu, tudi v kanalih z gosti ali povezanih s Slackom.",
     "agentRefusedGuest": "Tukaj ste gost in organizacija, ki je z vami delila strani, je izklopila agente gostov, zato se vaš agent ne more povezati. Skrbnik tam jih lahko znova vklopi.",
     "workspacesLegend": "Delovni prostori za povezavo",
@@ -181,7 +182,7 @@
     "waitingFull": "Preveč odobrenih povezav še čaka na svoje agente. Poskusite znova čez nekaj minut.",
     "appTitle": "Odobritev aplikacije",
     "appAccess": {
-      "read": "V izbranih delovnih prostorih lahko bere strani, podatkovne zbirke in komentarje kot vi.",
+      "read": "V izbranih delovnih prostorih lahko bere strani, zbirke podatkov, komentarje in datoteke, in sicer kot vi.",
       "content": "V izbranih delovnih prostorih lahko bere in ureja strani, bloke, komentarje, datoteke in vrstice podatkovnih zbirk kot vi.",
       "structure": "Prav tako lahko kot vi v izbranih delovnih prostorih spreminja podatkovne zbirke, poglede, avtomatizacije, stransko vrstico in skupno rabo.",
       "admin": "Prav tako lahko kot vi upravlja člane in nastavitve izbranih delovnih prostorov."
@@ -319,6 +320,8 @@
   "invitationWorking": "Pridruževanje …",
   "invitationHaveAccount": "Tukaj že imam račun",
   "invitationSignIn": "Za e-poštni naslov tega povabila tukaj že obstaja račun. Prijavite se in povabilo bo vaše.",
+  "invitationAddressUsed": "Ta e-poštni naslov že uporablja račun tukaj. Če je vaš, se prijavite.",
+  "invitationJoinAsNew": "Ni moj račun — pridruži se kot nov",
   "deviceOwnerButton": "Prijava kot lastnik te naprave",
   "deviceOwnerHelp": "Touch ID, Face ID ali geslo naprave potrdi, da ste lastnik te naprave.",
   "deviceOwnerHelpWindows": "Windows Hello ali geslo za Windows potrdi, da ste lastnik te naprave.",
@@ -396,6 +399,9 @@
     "deviceTitle": "Ta povezava prijavi napravo",
     "deviceBody": "To je enkratna povezava, ki prijavi eno napravo v račun. Ta brskalnik je že prijavljen kot {{account}}, zato tukaj ni bila uporabljena. Odprite jo v napravi, ki naj se prijavi, ali v drugem brskalniku oziroma zasebnem oknu.",
     "deviceBodyApp": "To je enkratna povezava, ki prijavi eno napravo v račun. Ta aplikacija je že prijavljena kot {{account}}, zato tukaj ni bila uporabljena. Odprite jo v napravi, ki naj se prijavi, ali v zasebnem oknu brskalnika.",
+    "addressUsedTitle": "Drug račun uporablja e-pošto tega povabila",
+    "addressUsedBody": "Če je ta račun vaš, se prijavite vanj, da sprejmete povabilo. Če ni vaš, lahko povabilo sprejmete kot {{account}}, ki je tukaj zdaj prijavljen.",
+    "takeHere": "Sprejmi s tem računom",
     "copy": "Kopiraj povezavo",
     "close": "Zapri",
     "copied": "Povezava kopirana"

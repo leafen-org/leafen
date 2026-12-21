@@ -2,23 +2,33 @@
 // workflows and the commands; ":" and two letters of a name list
 // emoji (a whole ":name:" typed becomes its emoji), "@" lists the
 // workspace's people, its user groups — not to a guest, whom Slack lets
-// mention none (guest.ts) — and @here, @channel in a channel,
+// mention none, and to a frontline member those they are in (guest.ts) —
+// and @here, @channel in a channel, said off where the reader may not call
+// them (a pick then puts their words alone, as Slack's box),
 // "#" the channels one is in (a name two go by with its workspace's after it)
 // under the caret;
 // ↑↓ move, Enter or Tab pick, Esc closes. The names picked are kept for the
 // rich text the box sends (picked: the words shown → the token sent).
+import { keyboardAnew } from "@leafen/shared-web/keyboardAnew";
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
+import { callMethod, list } from "./api";
 import { insertEmoji, selectBefore } from "./editing";
-import { emojiNamed, findEmoji, matchedName, noteUsed } from "./emoji";
+import { emojiNamed, findEmoji, matchedName, noteUsed, skinTone, tonedChar, tonedName } from "./emoji";
+import { useSignedInID } from "./kept";
 import type { Conversation, Person } from "./Frame";
 import type { SlashBox } from "./slash";
-import { channelPicks } from "./sidebar";
+import { archivedPicks, channelPicks } from "./sidebar";
 import { SuggestList, type Suggestion } from "./SuggestList";
-import { useGuest } from "./guest";
+import { useChannelRules } from "./channelRules";
+import { useFrontline, useGuest } from "./guest";
 import { enabledGroups } from "./usergroups";
 import type { Words } from "./words";
-import { begunBy } from "./peopleNames";
+import { callsOn, personCalled } from "./peopleNames";
+
+// The people called on, the best called first, and of those the ones in the channel.
+const inOrder = (people: (readonly [0 | 1 | null, number, Person])[]): Person[] =>
+  people.filter(([called]) => called !== null).sort((a, b) => a[0]! - b[0]! || a[1] - b[1]).map(([, , person]) => person);
 
 export function useSuggestions(o: {
   t: Words;
@@ -35,7 +45,13 @@ export function useSuggestions(o: {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [chosen, setChosen] = useState(0);
   const query = useRef("");
+  // What stands before the caret while somebody is being called on ("" while nobody is), and who the channel has.
+  const calling = useRef("");
+  const inside = useRef<{ channel: string; ids: Set<string> } | null>(null);
   const guest = useGuest();
+  const frontline = useFrontline();
+  const me = useSignedInID();
+  const { mayCall } = useChannelRules(o.current?.kind === "channel" ? o.current.id : undefined);
 
   /** Looks at the words before the caret after the box changed. */
   function look(before: string) {
@@ -52,11 +68,16 @@ export function useSuggestions(o: {
       o.changed();
       return;
     }
-    // ":" and two letters of a name list emoji, as Slack's box.
+    // ":" and two letters of a name list emoji, as Slack's box: each in the
+    // reader's skin tone, which a pick puts in (a whole ":name:" typed stays
+    // without, as Slack's does); its name shown, and noted as used, bare.
     const colon = /(?:^|\s):([a-z0-9_+'-]{2,30})$/.exec(before);
     if (colon) {
       query.current = colon[1];
-      setSuggestions(findEmoji(colon[1], 8).map((emoji) => ({ name: `:${matchedName(emoji, colon[1])}:`, token: emoji.name, emoji })));
+      const { tone } = skinTone();
+      setSuggestions(findEmoji(colon[1], 8).map((emoji) => ({
+        name: `:${matchedName(emoji, colon[1])}:`, token: emoji.name, emoji: { ...emoji, char: tonedChar(emoji, tone), name: tonedName(emoji, tone) },
+      })));
       setChosen(0);
       return;
     }
@@ -78,33 +99,45 @@ export function useSuggestions(o: {
     if (hash) {
       query.current = hash[1]!;
       const wanted = hash[1]!.toLowerCase();
-      setSuggestions(channelPicks().filter((one) => one.name.toLowerCase().includes(wanted)).slice(0, 8).map((channel) => ({ name: channel.name, token: `<#${channel.id}>`, channel })));
+      const called = [...channelPicks(), ...archivedPicks()].filter((one) => one.name.toLowerCase().includes(wanted));
+      setSuggestions(called.slice(0, 8).map((channel) => ({ name: channel.name, token: `<#${channel.id}>`, channel })));
       setChosen(0);
       return;
     }
-    const match = /(?:^|\s)@([^\s@]{0,30})$/.exec(before);
-    if (!match) {
+    // "@" and a name, its words too; one picked already, with what is written after it, isn't called on again.
+    const match = /(?:^|\s)@((?:[^\s@][^@\n]{0,60})?)$/.exec(before);
+    if (!match || Object.keys(picked).some((name) => match[1]!.startsWith(`${name} `))) {
+      calling.current = "";
       setSuggestions([]);
       return;
     }
-    query.current = match[1];
-    const wanted = match[1].toLowerCase();
-    const found: Suggestion[] = o.people
-      .filter((person) => begunBy(person, wanted))
+    if (calling.current === "" && o.current?.kind === "channel") void readInside(o.current.id);
+    calling.current = before;
+    query.current = match[1]!;
+    const wanted = match[1]!.toLowerCase();
+    const found: Suggestion[] = inOrder(o.people.map((person) => [personCalled(person, wanted), outside(person) ? 1 : 0, person] as const))
       .slice(0, 8)
-      .map((person) => ({ name: person.name, token: `<@${person.id}>`, person }));
-    for (const group of guest ? [] : enabledGroups()) {
-      const called = group.handle.startsWith(wanted) || group.name.toLowerCase().split(/\s+/).some((word) => word.startsWith(wanted));
-      if (called && found.length < 8) found.push({ name: group.handle, token: `<!subteam^${group.id}>`, group });
+      .map((person) => ({ name: person.name, token: `<@${person.id}>`, person, outside: outside(person) }));
+    for (const group of guest ? [] : enabledGroups().filter((one) => !frontline || one.users?.includes(me))) {
+      if (callsOn([group.handle, group.name], wanted) !== null && found.length < 8) found.push({ name: group.handle, token: `<!subteam^${group.id}>`, group });
     }
     if (o.current?.kind === "channel") {
-      for (const word of ["here", "channel"]) {
-        if (word.startsWith(wanted)) found.push({ name: word, token: `<!${word}>` });
+      for (const word of ["here", "channel"] as const) {
+        if (callsOn([word], wanted) !== null) found.push({ name: word, token: `<!${word}>`, call: { word, off: mayCall[word] === false } });
       }
     }
     setSuggestions(found);
     setChosen(0);
   }
+
+  // Who is in the channel written to, read as a mention begins there: the list says who isn't, and has them last.
+  async function readInside(channel: string) {
+    const ids = list<string>(await callMethod("conversations.members", { channel }), "members");
+    if (!ids) return;
+    inside.current = { channel, ids: new Set(ids) };
+    if (calling.current) look(calling.current);
+  }
+  const outside = (person: Person) => o.current?.kind === "channel" && inside.current?.channel === o.current.id && !inside.current.ids.has(person.id);
 
   function pick(suggestion: Suggestion) {
     const box = o.editor.current;
@@ -129,15 +162,17 @@ export function useSuggestions(o: {
     // keeps its styles.
     if (suggestion.emoji) {
       if (selectBefore(box, query.current.length + 1)) insertEmoji(suggestion.emoji.char, suggestion.emoji.name, suggestion.emoji.picture);
-      noteUsed(suggestion.emoji.name);
+      noteUsed(suggestion.token);
       setSuggestions([]);
       o.changed();
       return;
     }
-    // A channel is "#name" in the box, a person or a group "@name".
+    // A channel is "#name" in the box, a person or a group "@name"; a call
+    // that is off there its words alone, calling no one.
     const named = suggestion.channel ? `#${suggestion.name}` : suggestion.name;
     if (selectBefore(box, query.current.length + 1)) document.execCommand("insertText", false, `${suggestion.channel ? "" : "@"}${named} `);
-    setPicked((now) => ({ ...now, [named]: suggestion.token }));
+    keyboardAnew(box);
+    if (!suggestion.call?.off) setPicked((now) => ({ ...now, [named]: suggestion.token }));
     setSuggestions([]);
     o.changed();
   }
@@ -170,6 +205,6 @@ export function useSuggestions(o: {
     return false;
   }
 
-  const list = suggestions.length > 0 ? <SuggestList t={o.t} suggestions={suggestions} chosen={chosen} onPick={pick} /> : null;
-  return { picked, setPicked, look, keyDown, clear: () => setSuggestions([]), list };
+  const shown = suggestions.length > 0 ? <SuggestList t={o.t} suggestions={suggestions} chosen={chosen} onPick={pick} /> : null;
+  return { picked, setPicked, look, keyDown, clear: () => setSuggestions([]), list: shown };
 }

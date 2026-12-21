@@ -244,7 +244,7 @@ export function ChannelDialog(props: {
 /** The workspace a channel is made in, as Slack's picker: the chosen one
  * with its icon; open, a search over the reader's workspaces, the chosen
  * one ticked. */
-function PlacePicker({ t, places, place, onPick }: { t: Words; places: Place[]; place: string; onPick: (place: string) => void }) {
+export function PlacePicker({ t, places, place, onPick, placeholder }: { t: Words; places: Place[]; place: string; onPick: (place: string) => void; placeholder?: string }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const chosen = places.find((one) => one.id === place);
@@ -257,7 +257,7 @@ function PlacePicker({ t, places, place, onPick }: { t: Words; places: Place[]; 
           autoFocus
           className="m-place-picker-box"
           value={typed}
-          placeholder={t("selectAWorkspace")}
+          placeholder={placeholder ?? t("selectAWorkspace")}
           onChange={(event) => setTyped(event.target.value)}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           onKeyDown={(event) => {
@@ -268,7 +268,7 @@ function PlacePicker({ t, places, place, onPick }: { t: Words; places: Place[]; 
       ) : (
         <button type="button" className="m-place-picker-box" aria-haspopup="listbox" onClick={() => (setTyped(""), setOpen(true))}>
           {chosen && icon(chosen)}
-          <span>{chosen?.name ?? t("selectAWorkspace")}</span>
+          <span>{chosen?.name ?? placeholder ?? t("selectAWorkspace")}</span>
           <I.Caret size={16} />
         </button>
       )}

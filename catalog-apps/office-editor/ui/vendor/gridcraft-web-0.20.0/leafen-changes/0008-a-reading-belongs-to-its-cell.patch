@@ -1,0 +1,782 @@
+diff --git a/crates/engine/src/cmd/edit/clipboard.rs b/crates/engine/src/cmd/edit/clipboard.rs
+index 9feb380..6b1d0f4 100644
+--- a/crates/engine/src/cmd/edit/clipboard.rs
++++ b/crates/engine/src/cmd/edit/clipboard.rs
+@@ -181,7 +181,7 @@ fn slide_together(wb: &gridcraft_model::Workbook, sheet: usize, areas: &[RangeRe
+         for (c, _) in src.cells.iter_range(*a) {
+             let Some(to) = c.offset(dr, dc) else { continue };
+             let style = src.cell(c).map(|x| x.style).unwrap_or_default();
+-            dst.set_cell(to, Cell { value: src.value(c), formula: None, style, py: None });
++            dst.set_cell(to, Cell { value: src.constant_value(c), formula: None, style, py: None });
+             if let Some(picture) = src.cell_pictures.get(&c) {
+                 dst.cell_pictures.insert(to, picture.clone());
+             }
+@@ -190,7 +190,7 @@ fn slide_together(wb: &gridcraft_model::Workbook, sheet: usize, areas: &[RangeRe
+     for c in src.spill.keys().copied() {
+         let Some(to) = moved(c) else { continue };
+         let style = src.cell(c).map(|x| x.style).unwrap_or_default();
+-        dst.set_cell(to, Cell { value: src.value(c), formula: None, style, py: None });
++        dst.set_cell(to, Cell { value: src.constant_value(c), formula: None, style, py: None });
+         if let Some(picture) = src.cell_pictures.get(&c) {
+             dst.cell_pictures.insert(to, picture.clone());
+         }
+diff --git a/crates/engine/src/cmd/edit/paste_special.rs b/crates/engine/src/cmd/edit/paste_special.rs
+index 45b8472..aeb6135 100644
+--- a/crates/engine/src/cmd/edit/paste_special.rs
++++ b/crates/engine/src/cmd/edit/paste_special.rs
+@@ -307,7 +307,7 @@ pub(super) fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
+                                 new_picture = src_picture.clone();
+                                 new.formula = None;
+                                 new.py = None;
+-                                new.value = src_val.clone();
++                                new.value = src_sheet.constant_value(sc);
+                                 if what == What::ValuesAndNumberFormats {
+                                     let nf = src_wb.styles.get(sc_cell.style).num_fmt.clone();
+                                     new.style = cx.wb.styles.derive(old.style, |s| s.num_fmt = nf);
+diff --git a/crates/engine/src/cmd/pivot/create.rs b/crates/engine/src/cmd/pivot/create.rs
+index 2c29eb5..ca53c9e 100644
+--- a/crates/engine/src/cmd/pivot/create.rs
++++ b/crates/engine/src/cmd/pivot/create.rs
+@@ -268,7 +268,8 @@ pub(super) fn show_details(s: &mut Session, p: &Json) -> Result<Json> {
+                 if v.is_empty() && style == StyleId::default() {
+                     continue;
+                 }
+-                sh.set_cell(CellRef::new(r as u32 + 1, c as u32), Cell { value: v.clone(), formula: None, style, py: None });
++                let value = gridcraft_model::phonetics::result(v.clone());
++                sh.set_cell(CellRef::new(r as u32 + 1, c as u32), Cell { value, formula: None, style, py: None });
+             }
+         }
+         let name = sh.name.clone();
+diff --git a/crates/engine/src/cmd/whatif.rs b/crates/engine/src/cmd/whatif.rs
+index 1a0866e..12265c4 100644
+--- a/crates/engine/src/cmd/whatif.rs
++++ b/crates/engine/src/cmd/whatif.rs
+@@ -423,7 +423,7 @@ fn data_table(s: &mut Session, p: &Json) -> Result<Json> {
+         for (c, v) in out {
+             let sh = cx.sheet_mut(si)?;
+             let style = sh.style_id(c);
+-            sh.set_cell(c, Cell { value: v, formula: None, style, py: None });
++            sh.set_cell(c, Cell { value: gridcraft_model::phonetics::result(v), formula: None, style, py: None });
+             cx.touch(si, c);
+         }
+         Ok(())
+diff --git a/crates/engine/src/cmd/whatif/advanced_filter.rs b/crates/engine/src/cmd/whatif/advanced_filter.rs
+index 21d518a..ece89fe 100644
+--- a/crates/engine/src/cmd/whatif/advanced_filter.rs
++++ b/crates/engine/src/cmd/whatif/advanced_filter.rs
+@@ -193,7 +193,7 @@ pub(super) fn advanced_filter(s: &mut Session, p: &Json) -> Result<Json> {
+                     // The full output footprint was checked above.
+                     let to = CellRef::new(dest.row + i as u32, dest.col + c - list.start.col);
+                     let style = sh.style_id(src);
+-                    (to, Cell { value: sh.value(src), formula: None, style, py: None })
++                    (to, Cell { value: sh.constant_value(src), formula: None, style, py: None })
+                 })
+             })
+             .collect();
+diff --git a/crates/engine/src/io.rs b/crates/engine/src/io.rs
+index 217729c..728582c 100644
+--- a/crates/engine/src/io.rs
++++ b/crates/engine/src/io.rs
+@@ -335,8 +335,9 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook,
+             // The file's band placement and cell count are derived state: rebuild them from the
+             // cells themselves, dropping what is outside the sheet grid (#1008).
+             let dropped: usize = wb.sheets.iter_mut().map(|sh| std::sync::Arc::make_mut(sh).cells.rebuild()).sum();
+-            // The file keeps each cell's text: the cells it placed strings formatted in part at hold them again.
++            // The file keeps each cell's text: the cells it placed strings formatted in part and readings at hold them again.
+             gridcraft_model::RichStrings::link_cells(&mut wb);
++            gridcraft_model::phonetics::link_cells(&mut wb);
+             let mut warnings = Vec::new();
+             if dropped > 0 {
+                 warnings.push(format!("{name}: {dropped} cells outside the 1,048,576 × 16,384 grid were dropped"));
+diff --git a/crates/engine/src/macros/mod.rs b/crates/engine/src/macros/mod.rs
+index 1ae63f6..4b16c02 100644
+--- a/crates/engine/src/macros/mod.rs
++++ b/crates/engine/src/macros/mod.rs
+@@ -213,13 +213,14 @@ pub fn json_bytes(wb: &Workbook) -> crate::Result<Vec<u8>> {
+     for m in &wb.macros {
+         check(m).map_err(crate::EngineError::Other)?;
+     }
+-    // Strings formatted in part go with where the cells that hold them are, as the file keeps a
+-    // cell's text alone.
+-    let placed;
+-    let wb = if wb.rich_strings.is_empty() {
++    // Strings formatted in part and phonetic readings go with where the cells that hold them are,
++    // as the file keeps a cell's text alone.
++    let mut placed;
++    let wb = if wb.rich_strings.is_empty() && wb.phonetics.is_empty() {
+         wb
+     } else {
+         placed = Workbook { rich_strings: wb.rich_strings.placed(&wb.sheets), ..wb.clone() };
++        gridcraft_model::phonetics::place_cells(&mut placed);
+         &placed
+     };
+     craft_gridcraft_format::write_with_kept(wb, "macros", &wb.macros_unread).map_err(|e| crate::EngineError::Other(e.to_string()))
+diff --git a/crates/engine/src/pivot.rs b/crates/engine/src/pivot.rs
+index ea1953d..2a71cb9 100644
+--- a/crates/engine/src/pivot.rs
++++ b/crates/engine/src/pivot.rs
+@@ -324,7 +324,7 @@ pub fn refresh(wb: &mut Workbook, sheet: usize, idx: usize, replace: bool) -> Re
+             }
+             cells.push((
+                 CellRef::new(origin.row + ri as u32, origin.col + ci as u32),
+-                Cell { value: oc.value.clone(), formula: None, style: id, py: None },
++                Cell { value: gridcraft_model::phonetics::result(oc.value.clone()), formula: None, style: id, py: None },
+             ));
+         }
+     }
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 3521ae2..a86f34f 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -7405,6 +7405,7 @@ mod equation;
+ mod json_golden;
+ mod macros;
+ mod objects;
++mod phonetics;
+ mod python_cells;
+ mod python_commands;
+ mod python_files;
+diff --git a/crates/engine/src/tests/phonetics.rs b/crates/engine/src/tests/phonetics.rs
+new file mode 100644
+index 0000000..7b7011d
+--- /dev/null
++++ b/crates/engine/src/tests/phonetics.rs
+@@ -0,0 +1,89 @@
++//! A phonetic (furigana) reading belongs to the cell that holds it: a cell of the same text without
++//! one, text typed in and a formula's result stay without, while a cell that has one is opened,
++//! formatted, moved and saved.
++
++use serde_json::json;
++
++use super::rich_text::{book, item, open, save};
++use super::s;
++use crate::Session;
++
++/// 東京 with a reading (item 0: Jan!A1 and Feb!A1) and without (item 1: Jan!A5), as Excel keeps two
++/// items of one text whose readings differ.
++const SST: &str = r#"<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="3" uniqueCount="2"><si><t>東京</t><rPh sb="0" eb="2"><t>トウキョウ</t></rPh><phoneticPr fontId="1"/></si><si><t>東京</t></si></sst>"#;
++const READ: &str = r#"<t>東京</t><rPh sb="0" eb="2"><t>トウキョウ</t></rPh><phoneticPr fontId="1"/>"#;
++const PLAIN: &str = "<t>東京</t>";
++
++fn tokyo() -> Session {
++    let mut s = s();
++    open(&mut s, "tokyo.xlsx", &book(SST));
++    s
++}
++
++#[test]
++fn a_reading_stays_with_the_cells_that_hold_it() {
++    let mut s = tokyo();
++    s.execute("cell.set", json!({"cell": "Jan!C9", "input": "東京"})).unwrap();
++    for format in ["xlsx", "json"] {
++        let saved = save(&mut s, format);
++        s = super::s();
++        open(&mut s, &format!("tokyo.{format}"), &saved);
++        let saved = save(&mut s, "xlsx");
++        assert_eq!(item(&saved, 1, "A1"), READ, "the cell with a reading keeps it ({format})");
++        assert_eq!(item(&saved, 2, "A1"), READ, "and so does the other cell of its item ({format})");
++        assert_eq!(item(&saved, 1, "A5"), PLAIN, "the cell of the same text without one gets none ({format})");
++        assert_eq!(item(&saved, 1, "C9"), PLAIN, "nor does the text typed in ({format})");
++    }
++}
++
++#[test]
++fn a_cell_keeps_its_reading_where_it_goes() {
++    let mut s = tokyo();
++    s.execute("cell.set", json!({"cell": "Jan!B1", "input": "2"})).unwrap();
++    s.execute("cell.set", json!({"cell": "Jan!B5", "input": "1"})).unwrap();
++    s.execute("data.sortAscending", json!({"range": "Jan!A1:B5", "column": "B"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert_eq!((item(&saved, 1, "A1").as_str(), item(&saved, 1, "A2").as_str()), (PLAIN, READ), "sorted");
++    s.execute("edit.undo", json!({})).unwrap();
++    s.execute("edit.copy", json!({"range": "Jan!A1:A5"})).unwrap();
++    s.execute("edit.paste", json!({"at": "Jan!D1"})).unwrap();
++    s.execute("edit.cut", json!({"range": "Jan!A1"})).unwrap();
++    s.execute("sheet.activate", json!({"sheet": "Feb"})).unwrap();
++    s.execute("edit.paste", json!({"at": "C3"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert_eq!((item(&saved, 1, "D1").as_str(), item(&saved, 1, "D5").as_str()), (READ, PLAIN), "copied");
++    assert_eq!((item(&saved, 2, "C3").as_str(), item(&saved, 1, "A5").as_str()), (READ, PLAIN), "cut and pasted");
++}
++
++#[test]
++fn a_formulas_result_has_no_reading() {
++    let mut s = tokyo();
++    s.execute("cell.set", json!({"cell": "Jan!B1", "input": "=A1"})).unwrap();
++    s.execute("cell.set", json!({"cell": "Jan!B2", "input": "=PHONETIC(A1)"})).unwrap();
++    s.execute("edit.copy", json!({"range": "Jan!A1:B2"})).unwrap();
++    s.execute("edit.pasteSpecial", json!({"at": "Jan!D1", "what": "values"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    assert_eq!(item(&saved, 1, "D1"), READ, "a cell's own string goes with its value");
++    assert_eq!(item(&saved, 1, "E1"), PLAIN, "a result pasted as its value is text of its own");
++    assert_eq!(item(&saved, 1, "E2"), PLAIN);
++}
++
++#[test]
++fn a_tables_results_have_no_reading() {
++    let mut s = tokyo();
++    s.execute("home.insertRows", json!({"rows": "1", "sheet": "Jan"})).unwrap();
++    for (cell, input) in [("A1", "City"), ("B1", "n"), ("B2", "1"), ("H2", "=A2"), ("G3", "5")] {
++        s.execute("cell.set", json!({"cell": cell, "input": input})).unwrap();
++    }
++    s.execute("data.dataTable", json!({"range": "G2:H3", "columnInput": "B2"})).unwrap();
++    s.execute("insert.pivotTable", json!({"source": "Jan!$A$1:$B$2", "destination": "Jan!D3", "rows": ["City"], "values": ["n"]})).unwrap();
++    s.execute("pivot.showDetails", json!({"cell": "E4"})).unwrap();
++    let saved = save(&mut s, "xlsx");
++    let sheets: Vec<usize> = (1..=3).filter(|i| item(&saved, *i, "A1").contains("City")).collect();
++    assert_eq!(sheets.len(), 2, "Jan and the details");
++    let held: Vec<String> = sheets.iter().map(|i| item(&saved, *i, "A2")).collect();
++    assert!(held.contains(&READ.to_string()) && held.contains(&PLAIN.to_string()), "the cell keeps its reading, the details have none: {held:?}");
++    let jan = sheets[held.iter().position(|i| i == READ).unwrap()];
++    assert_eq!(item(&saved, jan, "D4"), PLAIN, "nor has a PivotTable's item");
++    assert_eq!(item(&saved, jan, "H3"), PLAIN, "nor a data table's result");
++}
+diff --git a/crates/engine/src/tests/rich_text.rs b/crates/engine/src/tests/rich_text.rs
+index d407393..1354b95 100644
+--- a/crates/engine/src/tests/rich_text.rs
++++ b/crates/engine/src/tests/rich_text.rs
+@@ -13,6 +13,14 @@ use crate::Session;
+ /// whose runs differ: Jan!A1 and Feb!A1, the head each month's sheet repeats, hold item 0; Jan!A5
+ /// holds item 1.
+ fn months() -> Vec<u8> {
++    book(
++        r#"<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="3" uniqueCount="2"><si><r><t xml:space="preserve">Total </t></r><r><rPr><sz val="11"/><color rgb="FFFF0000"/><rFont val="Calibri"/></rPr><t>due</t></r></si><si><t>Total due</t></si></sst>"#,
++    )
++}
++
++/// A workbook of two sheets with the shared strings `sst`: Jan!A1 and Feb!A1 hold item 0, Jan!A5
++/// item 1.
++pub(super) fn book(sst: &str) -> Vec<u8> {
+     let ns = r#"xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships""#;
+     let rel = |id: &str, kind: &str, target: &str| {
+         format!(r#"<Relationship Id="{id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}" Target="{target}"/>"#)
+@@ -37,10 +45,7 @@ fn months() -> Vec<u8> {
+         ),
+         ("xl/worksheets/sheet1.xml", sheet(r#"<row r="1"><c r="A1" t="s"><v>0</v></c></row><row r="5"><c r="A5" t="s"><v>1</v></c></row>"#)),
+         ("xl/worksheets/sheet2.xml", sheet(r#"<row r="1"><c r="A1" t="s"><v>0</v></c></row>"#)),
+-        (
+-            "xl/sharedStrings.xml",
+-            r#"<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="3" uniqueCount="2"><si><r><t xml:space="preserve">Total </t></r><r><rPr><sz val="11"/><color rgb="FFFF0000"/><rFont val="Calibri"/></rPr><t>due</t></r></si><si><t>Total due</t></si></sst>"#.to_string(),
+-        ),
++        ("xl/sharedStrings.xml", sst.to_string()),
+     ];
+     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+     for (name, xml) in parts {
+@@ -50,17 +55,17 @@ fn months() -> Vec<u8> {
+     zip.finish().unwrap().into_inner()
+ }
+ 
+-fn open(s: &mut Session, name: &str, bytes: &[u8]) {
++pub(super) fn open(s: &mut Session, name: &str, bytes: &[u8]) {
+     s.execute("file.open", json!({"name": name, "base64": crate::io::base64_encode(bytes)})).unwrap();
+ }
+ 
+-fn save(s: &mut Session, format: &str) -> Vec<u8> {
++pub(super) fn save(s: &mut Session, format: &str) -> Vec<u8> {
+     let r = s.execute("file.saveBytes", json!({"format": format})).unwrap();
+     crate::io::base64_decode(r["base64"].as_str().unwrap()).unwrap()
+ }
+ 
+ /// The contents of the string item a cell of a saved workbook holds; `sheet` counts from 1.
+-fn item(bytes: &[u8], sheet: usize, cell: &str) -> String {
++pub(super) fn item(bytes: &[u8], sheet: usize, cell: &str) -> String {
+     let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+     let mut part = |name: &str| {
+         let mut text = String::new();
+diff --git a/crates/model/src/lib.rs b/crates/model/src/lib.rs
+index bcaf24c..5d16432 100644
+--- a/crates/model/src/lib.rs
++++ b/crates/model/src/lib.rs
+@@ -11,6 +11,7 @@ pub mod features;
+ pub mod macros;
+ pub mod paper;
+ pub mod password;
++pub mod phonetics;
+ pub mod preserved;
+ pub mod python;
+ pub mod rich_text;
+diff --git a/crates/model/src/phonetics.rs b/crates/model/src/phonetics.rs
+new file mode 100644
+index 0000000..aa2e1b7
+--- /dev/null
++++ b/crates/model/src/phonetics.rs
+@@ -0,0 +1,185 @@
++//! Whose a phonetic (furigana) reading is.
++//!
++//! A reading belongs to the string its cells hold (the `Arc<str>` of [`Value::Text`]), as the runs
++//! of a string formatted in part do ([`crate::RichStrings`]), and not to its text: the cells of one
++//! string item of a file hold one string and share its reading, and a cell moved, sorted, copied or
++//! kept in an undo step holds it still; another cell of the same text — another item of the file,
++//! text typed in, a formula's result — holds another string, without it. [`Workbook::phonetics`]
++//! holds each of its strings, so no other string takes one's place in memory.
++
++use std::collections::{BTreeMap, HashMap, HashSet};
++use std::sync::Arc;
++
++use gridcraft_core::{CellRef, Value};
++
++use crate::rich_text::key;
++use crate::{Cell, PhoneticString, Sheet, Workbook};
++
++/// The string `cell` holds as a constant: a formula's result has no reading, whatever string it
++/// gives.
++fn constant(cell: &Cell) -> Option<&Arc<str>> {
++    match &cell.value {
++        Value::Text(string) if cell.formula.is_none() && cell.py.is_none() => Some(string),
++        _ => None,
++    }
++}
++
++/// Gives the strings that take others' place (`copies`, by the string each is a copy of) the
++/// readings of those.
++pub(crate) fn follow(wb: &mut Workbook, copies: &BTreeMap<usize, Arc<str>>) {
++    let copied: Vec<PhoneticString> =
++        wb.phonetics.iter().filter_map(|p| Some(PhoneticString { text: copies.get(&key(&p.text))?.clone(), ..p.clone() })).collect();
++    wb.phonetics.extend(copied);
++}
++
++/// Notes where the cells that hold each reading are, for the workbook's own format, which saves a
++/// cell's string by its text; a reading no cell holds any longer is left out.
++pub fn place_cells(wb: &mut Workbook) {
++    let readings = std::mem::take(&mut wb.phonetics);
++    let index: HashMap<usize, usize> = readings.iter().enumerate().map(|(i, p)| (key(&p.text), i)).collect();
++    let mut held: HashMap<usize, Vec<(usize, CellRef)>> = HashMap::new();
++    if !index.is_empty() {
++        for (sheet, sh) in wb.sheets.iter().enumerate() {
++            for (at, cell) in sh.cells.iter() {
++                if let Some(i) = constant(cell).and_then(|string| index.get(&key(string))) {
++                    held.entry(*i).or_default().push((sheet, at));
++                }
++            }
++        }
++    }
++    (wb.phonetics, wb.phonetic_cells) = readings.into_iter().enumerate().filter_map(|(i, p)| Some((p, held.remove(&i)?))).unzip();
++}
++
++/// Gives the cells the workbook's own format placed each reading at ([`place_cells`]) its string
++/// again, where a cell still holds its text. A file that names no cells, from before they were
++/// noted, kept one reading for every cell of its text, and opens so.
++pub fn link_cells(wb: &mut Workbook) {
++    let readings = std::mem::take(&mut wb.phonetics);
++    let mut cells = std::mem::take(&mut wb.phonetic_cells);
++    if readings.is_empty() {
++        return;
++    }
++    if cells.is_empty() {
++        cells = every_cell_of(wb, &readings);
++    }
++    let mut linked: HashSet<usize> = HashSet::new();
++    for (reading, held) in readings.into_iter().zip(cells) {
++        for (sheet, at) in held {
++            let Some(cell) = wb.sheet(sheet).and_then(|sh| sh.cells.get(at)) else { continue };
++            let Some(string) = constant(cell).filter(|string| **string == reading.text) else { continue };
++            // A cell formatted in part keeps the string its runs go with: the reading goes with it too.
++            let string = if wb.rich_strings.of(cell).is_some() { string.clone() } else { reading.text.clone() };
++            if linked.insert(key(&string)) {
++                wb.phonetics.push(PhoneticString { text: string.clone(), ..reading.clone() });
++            }
++            if let Some(cell) = wb.sheet_mut(sheet).and_then(|sh| sh.cells.get_mut(at)) {
++                cell.value = Value::Text(string);
++            }
++        }
++    }
++}
++
++/// The cells that hold each reading's text.
++fn every_cell_of(wb: &Workbook, readings: &[PhoneticString]) -> Vec<Vec<(usize, CellRef)>> {
++    let index: HashMap<&str, usize> = readings.iter().enumerate().rev().map(|(i, p)| (&*p.text, i)).collect();
++    let mut cells = vec![Vec::new(); readings.len()];
++    for (sheet, sh) in wb.sheets.iter().enumerate() {
++        for (at, cell) in sh.cells.iter() {
++            if let Some(held) = constant(cell).and_then(|string| index.get(&**string)).and_then(|i| cells.get_mut(*i)) {
++                held.push((sheet, at));
++            }
++        }
++    }
++    cells
++}
++
++/// `value`, worked out from cells, as a constant of its own: a text is a new string, as one typed in
++/// is, where `=A1` or a PivotTable's item gives the string of the cell it is from, which would take
++/// that cell's reading and runs along.
++pub fn result(value: Value) -> Value {
++    match value {
++        Value::Text(string) => Value::text(&*string),
++        value => value,
++    }
++}
++
++impl Sheet {
++    /// The value at `c` as a constant: a cell's own string goes along, and what goes with it (its
++    /// reading, its runs); a formula's is a [`result`].
++    pub fn constant_value(&self, c: CellRef) -> Value {
++        let value = self.value(c);
++        if self.cell(c).and_then(constant).is_none() { result(value) } else { value }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::style::Font;
++    use crate::{PhoneticRun, RichRun, RichStrings};
++
++    fn reading(text: &Arc<str>) -> PhoneticString {
++        PhoneticString { text: text.clone(), runs: vec![PhoneticRun { start: 0, end: 2, text: "トウキョウ".into() }], props: None }
++    }
++
++    /// The reading of the string `a1` of the first sheet holds.
++    fn read_at<'w>(wb: &'w Workbook, a1: &str) -> Option<&'w PhoneticString> {
++        let string = constant(wb.sheet(0)?.cells.get(CellRef::parse(a1)?)?)?;
++        wb.phonetics.iter().find(|p| Arc::ptr_eq(&p.text, string))
++    }
++
++    /// 東京 in A1 and B1, with a reading; in C1, formatted in part, with one; in A5, without.
++    fn tokyo() -> Workbook {
++        let (read, rich): (Arc<str>, Arc<str>) = ("東京".into(), "東京".into());
++        let mut wb = Workbook::new();
++        wb.phonetics = vec![reading(&read), reading(&rich)];
++        let bold = Some(Font { bold: true, ..Font::default() });
++        wb.rich_strings = RichStrings::from_items([(rich.clone(), vec![RichRun { text: "東京".into(), font: bold }])]);
++        if let Some(sh) = wb.sheet_mut(0) {
++            for (a1, value) in [("A1", Value::Text(read.clone())), ("B1", Value::Text(read)), ("C1", Value::Text(rich)), ("A5", Value::text("東京"))]
++            {
++                sh.cells.set(CellRef::parse(a1).unwrap(), Cell::value(value));
++            }
++        }
++        wb
++    }
++
++    #[test]
++    fn a_whole_cell_format_keeps_the_reading_of_a_cell_formatted_in_part() {
++        let mut wb = tokyo();
++        crate::rich_text::restyle_runs(&mut wb, 0, &[gridcraft_core::RangeRef::parse("C1").unwrap()], |f| f.italic = true);
++        assert!(read_at(&wb, "C1").is_some(), "the string that takes the italic keeps the reading");
++        assert!(read_at(&wb, "A1").is_some() && read_at(&wb, "A5").is_none());
++    }
++
++    #[test]
++    fn readings_round_trip_through_json_with_their_cells() -> Result<(), serde_json::Error> {
++        let mut wb = tokyo();
++        wb.rich_strings = wb.rich_strings.placed(&wb.sheets);
++        place_cells(&mut wb);
++        let open = |json: serde_json::Value| -> Result<Workbook, serde_json::Error> {
++            let mut wb: Workbook = serde_json::from_value(json)?;
++            RichStrings::link_cells(&mut wb);
++            link_cells(&mut wb);
++            Ok(wb)
++        };
++        let mut json = serde_json::to_value(&wb)?;
++        let again = open(json.clone())?;
++        for a1 in ["A1", "B1", "C1"] {
++            assert!(read_at(&again, a1).is_some(), "{a1} holds its reading again");
++        }
++        assert!(read_at(&again, "A5").is_none(), "the cell of the same text without one stays without");
++        assert!(
++            again.rich_strings.of(again.sheet(0).unwrap().cells.get(CellRef::new(0, 2)).unwrap()).is_some(),
++            "C1 keeps its runs with its reading"
++        );
++        assert!(again.phonetic_cells.is_empty() && again.phonetics.len() == 2);
++        // A file from before the cells were noted: one reading for every cell of its text.
++        let older = json.as_object_mut().unwrap();
++        older.remove("phonetic_cells");
++        older.get_mut("phonetics").and_then(|p| p.as_array_mut()).unwrap().truncate(1);
++        let again = open(json)?;
++        assert!(["A1", "B1", "C1", "A5"].iter().all(|a1| read_at(&again, a1).is_some()));
++        Ok(())
++    }
++}
+diff --git a/crates/model/src/rich_text.rs b/crates/model/src/rich_text.rs
+index f1aadfa..f7c1f65 100644
+--- a/crates/model/src/rich_text.rs
++++ b/crates/model/src/rich_text.rs
+@@ -46,7 +46,7 @@ struct RichString {
+ pub struct RichStrings(Arc<BTreeMap<usize, RichString>>);
+ 
+ /// Where `string` is, which tells it from another string of the same text.
+-fn key(string: &Arc<str>) -> usize {
++pub fn key(string: &Arc<str>) -> usize {
+     Arc::as_ptr(string).cast::<u8>().addr()
+ }
+ 
+@@ -222,6 +222,7 @@ pub fn restyle_runs(wb: &mut crate::Workbook, sheet: usize, ranges: &[RangeRef],
+         wb.rich_strings.insert(copy.clone(), runs);
+         copies.insert(key(string), copy);
+     }
++    crate::phonetics::follow(wb, &copies);
+     let Some(sh) = wb.sheet_mut(sheet) else { return };
+     for (at, string) in chosen {
+         if let (Some(cell), Some(copy)) = (sh.cells.get_mut(at), copies.get(&key(&string))) {
+diff --git a/crates/model/src/workbook.rs b/crates/model/src/workbook.rs
+index 9756fbd..f3eb521 100644
+--- a/crates/model/src/workbook.rs
++++ b/crates/model/src/workbook.rs
+@@ -235,11 +235,11 @@ pub struct PhoneticProps {
+ /// The phonetic (furigana) data of one shared string: its `<rPh>` runs, in document order, and its
+ /// `<phoneticPr>` when the file had one.
+ ///
+-/// `text` is the string's base text — the only handle a cell keeps on its shared string — and is
+-/// the key the writer uses to re-emit the runs next to the right `<si>`.
++/// `text` is the very string its cells hold, by which the writer re-emits the runs in the item of
++/// those cells and no other of the same text ([`crate::phonetics`]).
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct PhoneticString {
+-    pub text: String,
++    pub text: Arc<str>,
+     pub runs: Vec<PhoneticRun>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub props: Option<PhoneticProps>,
+@@ -282,16 +282,19 @@ pub struct Workbook {
+     /// Named cell styles (Cell Styles gallery): name → style.
+     pub cell_styles: Vec<(String, crate::style::Style)>,
+     /// Phonetic (furigana) data of shared strings (`xl/sharedStrings.xml`), one entry per string
+-    /// text, so that an open + save keeps a Japanese workbook's readings. Written back next to the
+-    /// `<si>` holding the same text.
++    /// item that has any, so that an open + save keeps a Japanese workbook's readings. Each goes
++    /// with the string its cells hold ([`crate::phonetics`]), and is written back in an item those
++    /// cells alone point at.
+     ///
+-    /// Keyed by text because that is all a cell keeps of its shared string: the saved table holds
+-    /// each text once (the format's `uniqueCount`), so two `<si>` items that share a base text can
+-    /// only keep one reading — the reader keeps the first and warns. Empty for workbooks without
+-    /// phonetic data; not present in older JSON. Modelled data (unlike [`Workbook::preserved`],
+-    /// which holds unmodelled parts), so it is saved to JSON as well as to XLSX.
++    /// Empty for workbooks without phonetic data; not present in older JSON. Modelled data (unlike
++    /// [`Workbook::preserved`], which holds unmodelled parts), so it is saved to JSON as well as to
++    /// XLSX.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub phonetics: Vec<PhoneticString>,
++    /// Where the cells that hold each of `phonetics` are (sheet, cell), in its order: only in the
++    /// workbook's own format, which keeps a cell's text alone ([`crate::phonetics::place_cells`]).
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub phonetic_cells: Vec<Vec<(usize, gridcraft_core::CellRef)>>,
+     /// Strings formatted in part (runs with fonts of their own), each with the string its cells
+     /// hold, so that a cell with one bold or coloured word is drawn and saved so, and another cell
+     /// of the same text isn't.
+@@ -640,6 +643,7 @@ impl Workbook {
+             custom_lists: vec![],
+             cell_styles: vec![],
+             phonetics: vec![],
++            phonetic_cells: vec![],
+             rich_strings: crate::RichStrings::default(),
+             vba_project: None,
+             csv_delimiter: None,
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index 64c0cd9..ed58298 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -18,7 +18,7 @@ pub struct Ctx<'a> {
+     pub pkg: Package<'a>,
+     pub report: ReadReport,
+     pub sst: Vec<Arc<str>>,
+-    /// Phonetic (furigana) data of the shared strings, one entry per base text.
++    /// Phonetic (furigana) data of the shared strings, each with the string its cells hold.
+     pub phonetics: Vec<PhoneticString>,
+     /// Strings formatted in part, read from the shared strings and inline strings: each the
+     /// string its cells hold, with its runs.
+@@ -118,34 +118,6 @@ impl Ctx<'_> {
+     pub fn warn(&mut self, m: impl Into<String>) {
+         self.report.warn(m);
+     }
+-    /// Stores the phonetic data read from `xl/sharedStrings.xml`.
+-    ///
+-    /// One entry per base text: the writer rebuilds the shared string table from the values the
+-    /// sheets use and holds each text once (the format's `uniqueCount`), so only one reading can be
+-    /// written per text. A later `<si>` with a text that is already there is dropped — with a
+-    /// warning when its data differs, so nothing is lost silently.
+-    pub fn keep_phonetics(&mut self, list: Vec<PhoneticString>) {
+-        let mut kept: Vec<PhoneticString> = Vec::new();
+-        let mut index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+-        let mut conflicts = 0usize;
+-        for p in list {
+-            match index.get(p.text.as_str()) {
+-                Some(&i) => {
+-                    if kept.get(i).is_some_and(|k| *k != p) {
+-                        conflicts += 1;
+-                    }
+-                }
+-                None => {
+-                    index.insert(p.text.clone(), kept.len());
+-                    kept.push(p);
+-                }
+-            }
+-        }
+-        if conflicts > 0 {
+-            self.warn(format!("shared strings: {conflicts} phonetic readings were dropped because another <si> with the same text already had one"));
+-        }
+-        self.phonetics = kept;
+-    }
+     /// A fresh id for a chart, picture, shape or table.
+     pub fn next_object_id(&mut self) -> u32 {
+         let id = self.next_id;
+@@ -177,7 +149,7 @@ pub fn find_rel<'r>(rels: &'r [Rel], kind: &str) -> Option<&'r Rel> {
+ }
+ 
+ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError> {
+-    // Shared strings, streamed item by item. Phonetic (furigana) runs are kept next to the text
++    // Shared strings, streamed item by item. Phonetic (furigana) runs are kept with the string
+     // they annotate, so an open + save does not delete them.
+     if let Some(r) = find_rel(wb_rels, "sharedStrings").cloned() {
+         match cx.pkg.read(&r.target)? {
+@@ -189,18 +161,17 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
+                     if sst.len() >= MAX_STRINGS {
+                         return Err(IoError::TooLarge(format!("the workbook has more than {MAX_STRINGS} shared strings")));
+                     }
+-                    let text = xml::rich_text(&si);
++                    let text: Arc<str> = Arc::from(xml::rich_text(&si));
+                     let raw = si.kids("rPh").count();
+                     let (runs, props) = xml::phonetic_data(&si, &text);
+                     dropped += raw.saturating_sub(runs.len());
+                     if !runs.is_empty() || props.is_some() {
+                         phonetics.push(PhoneticString { text: text.clone(), runs, props });
+                     }
+-                    let string: Arc<str> = Arc::from(text);
+                     if let Some(runs) = crate::rich_strings::read_runs(&si, &cx.palette) {
+-                        cx.rich.push((string.clone(), runs));
++                        cx.rich.push((text.clone(), runs));
+                     }
+-                    sst.push(string);
++                    sst.push(text);
+                     Ok(())
+                 });
+                 match res {
+@@ -212,7 +183,7 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
+                     cx.warn(format!("shared strings: {dropped} phonetic runs were dropped (bad sb/eb or no reading)"));
+                 }
+                 cx.sst = sst;
+-                cx.keep_phonetics(phonetics);
++                cx.phonetics = phonetics;
+             }
+             None => cx.warn(format!("missing part {}", r.target)),
+         }
+diff --git a/crates/xlsx/src/tests/phonetic_tests.rs b/crates/xlsx/src/tests/phonetic_tests.rs
+index 43b30b6..cb0a814 100644
+--- a/crates/xlsx/src/tests/phonetic_tests.rs
++++ b/crates/xlsx/src/tests/phonetic_tests.rs
+@@ -133,19 +133,19 @@ fn hostile_phonetic_runs_lose_only_the_runs() {
+ }
+ 
+ #[test]
+-fn identical_text_with_different_readings_keeps_the_first_and_warns() {
+-    let sst = r#"<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="2" uniqueCount="2"><si><t>東</t><rPh sb="0" eb="1"><t>ヒガシ</t></rPh></si><si><t>東</t><rPh sb="0" eb="1"><t>アズマ</t></rPh></si></sst>"#;
+-    let (wb, report) = read_xlsx(&package(sst)).unwrap();
+-    // The saved table holds each text once, so only one reading can be written: the first.
+-    assert_eq!(wb.phonetics.len(), 1);
+-    assert_eq!(wb.phonetics[0].runs.first().map(|r| r.text.as_str()), Some("ヒガシ"));
+-    assert!(report.warnings.iter().any(|w| w.contains("phonetic readings")), "{:?}", report.warnings);
+-
+-    // The same text twice with the same reading is not a conflict.
+-    let same = sst.replace("アズマ", "ヒガシ");
+-    let (wb, report) = read_xlsx(&package(&same)).unwrap();
+-    assert_eq!(wb.phonetics.len(), 1);
+-    assert!(!report.warnings.iter().any(|w| w.contains("phonetic readings")), "{:?}", report.warnings);
++fn items_of_one_text_keep_their_own_readings() {
++    // One text read two ways (items 0 and 1) and without a reading (item 2).
++    let sst = r#"<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="4" uniqueCount="3"><si><t>東</t><rPh sb="0" eb="1"><t>ヒガシ</t></rPh></si><si><t>東</t><rPh sb="0" eb="1"><t>アズマ</t></rPh></si><si><t>東</t></si></sst>"#;
++    let body = r#"<sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>0</v></c></row><row r="5"><c r="A5" t="s"><v>2</v></c></row></sheetData>"#;
++    let (wb, report) = read_xlsx(&minimal(body, &[("xl/sharedStrings.xml", sst)], SST_RELS, "")).unwrap();
++    assert!(!report.warnings.iter().any(|w| w.contains("phonetic")), "{:?}", report.warnings);
++    let bytes = write_xlsx(&wb).unwrap();
++    let out = part(&bytes, "xl/sharedStrings.xml");
++    assert_eq!(out.split_once("<si>").unwrap().1, sst.split_once("<si>").unwrap().1, "each item as it was");
++    let sheet = part(&bytes, "xl/worksheets/sheet1.xml");
++    for (cell, item) in [("A1", 0), ("B1", 1), ("C1", 0), ("A5", 2)] {
++        assert!(sheet.contains(&format!(r#"<c r="{cell}" t="s"><v>{item}</v></c>"#)), "{cell} holds item {item}: {sheet}");
++    }
+ }
+ 
+ #[test]
+diff --git a/crates/xlsx/src/write.rs b/crates/xlsx/src/write.rs
+index 62fd825..caa0204 100644
+--- a/crates/xlsx/src/write.rs
++++ b/crates/xlsx/src/write.rs
+@@ -1,10 +1,12 @@
+ //! Writing a workbook as an XLSX package.
+ 
+-use std::collections::{BTreeMap, HashMap};
++use std::collections::{BTreeMap, HashMap, HashSet};
+ use std::fmt::Write as _;
++use std::sync::Arc;
+ 
+ use gridcraft_core::RangeRef;
+ use gridcraft_formula::quote_sheet;
++use gridcraft_model::rich_text::key;
+ use gridcraft_model::{CalcMode, CalcSettings, PhoneticString, ShowObjects, Style, Visibility, Workbook, WorkbookView};
+ use sha2::Digest as _;
+ 
+@@ -85,31 +87,35 @@ impl Rels {
+ }
+ 
+ /// Shared string table being built: an item for each text, and one for each string formatted in
+-/// part (`runs`, [`gridcraft_model::RichStrings`]), which only the cells that hold that string
+-/// point at — a plain cell of the same text points at the plain item.
++/// part (`runs`, [`gridcraft_model::RichStrings`]) or with a phonetic reading
++/// ([`gridcraft_model::phonetics`]), which only the cells that hold that string point at — a plain
++/// cell of the same text points at the plain item.
+ #[derive(Default)]
+ pub struct Sst {
+-    list: Vec<(String, Option<Vec<gridcraft_model::RichRun>>)>,
+-    map: HashMap<String, u32>,
+-    rich: HashMap<usize, u32>,
++    list: Vec<(Arc<str>, Option<Vec<gridcraft_model::RichRun>>)>,
++    map: HashMap<Arc<str>, u32>,
++    own: HashMap<usize, u32>,
++    /// The strings with a phonetic reading.
++    phonetic: HashSet<usize>,
+     pub count: u64,
+ }
+ 
+ impl Sst {
+-    pub fn index(&mut self, s: &str, runs: Option<&[gridcraft_model::RichRun]>) -> u32 {
++    pub fn index(&mut self, s: &Arc<str>, runs: Option<&[gridcraft_model::RichRun]>) -> u32 {
+         self.count += 1;
+-        let found = match runs {
+-            Some(runs) => self.rich.get(&runs.as_ptr().addr()),
+-            None => self.map.get(s),
++        let own = Some(key(s)).filter(|k| runs.is_some() || self.phonetic.contains(k));
++        let found = match own {
++            Some(k) => self.own.get(&k),
++            None => self.map.get(&**s),
+         };
+         if let Some(&i) = found {
+             return i;
+         }
+         let i = self.list.len() as u32;
+-        self.list.push((s.to_string(), runs.map(<[_]>::to_vec)));
+-        match runs {
+-            Some(runs) => self.rich.insert(runs.as_ptr().addr(), i),
+-            None => self.map.insert(s.to_string(), i),
++        self.list.push((s.clone(), runs.map(<[_]>::to_vec)));
++        match own {
++            Some(k) => self.own.insert(k, i),
++            None => self.map.insert(s.clone(), i),
+         };
+         i
+     }
+@@ -319,7 +325,7 @@ pub fn write_xlsx_named_with(wb: &Workbook, kind: XlsxKind, book_name: Option<&s
+         dxfs: vec![],
+         num_fmts: Default::default(),
+         x14_cf_rules: 0,
+-        sst: Sst::default(),
++        sst: Sst { phonetic: wb.phonetics.iter().map(|p| key(&p.text)).collect(), ..Sst::default() },
+         images: 0,
+         media: HashMap::new(),
+         charts: 0,
+@@ -389,13 +395,12 @@ pub fn write_xlsx_named_with(wb: &Workbook, kind: XlsxKind, book_name: Option<&s
+         crate::theme::write_theme(&wb.theme).into_bytes(),
+     );
+     wb_rels.add("theme", "theme/theme1.xml");
+-    // Phonetic (furigana) data is kept per string text: the table below holds each text once, so
+-    // the runs of the entry with that text are written next to it (`Workbook::phonetics`).
+-    let phonetics: HashMap<&str, &PhoneticString> = wb.phonetics.iter().map(|p| (p.text.as_str(), p)).collect();
++    // Phonetic (furigana) data goes with the string its cells hold: the item of that string gets
++    // it, and no other of the same text (`Workbook::phonetics`).
++    let phonetics: HashMap<usize, &PhoneticString> = wb.phonetics.iter().map(|p| (key(&p.text), p)).collect();
+     let mut sst = format!("{XML_DECL}<sst xmlns=\"{NS_MAIN}\" count=\"{}\" uniqueCount=\"{}\">", out.sst.count, out.sst.list.len());
+     for (t, runs) in &out.sst.list {
+-        let _ =
+-            write!(sst, "<si>{}</si>", crate::rich_strings::si_body(t, runs.as_deref(), phonetics.get(t.as_str()).copied(), &wb.theme.minor_font));
++        let _ = write!(sst, "<si>{}</si>", crate::rich_strings::si_body(t, runs.as_deref(), phonetics.get(&key(t)).copied(), &wb.theme.minor_font));
+     }
+     sst.push_str("</sst>");
+     out.part("xl/sharedStrings.xml", Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"), sst.into_bytes());

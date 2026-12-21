@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { i18next } from "@/i18n";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { askBeforeScreenGoes } from "@/lib/screenLeaveAsks";
+import { losesTab } from "../../../../shared-web/src/tabRest";
 
 // A settings section holding changes it hasn't saved says so here, and the
 // settings window asks before they go — closing it, or moving to a section
@@ -21,6 +22,7 @@ export type SettingsSaveWords = { message: string; save: string; discard: string
 type Unsaved = { stays?: (section: string) => boolean; words?: SettingsUnsavedWords;
   save?: { words: SettingsSaveWords; run: () => Promise<boolean> } };
 const unsaved = new Map<string, Unsaved>();
+losesTab(() => unsaved.size > 0);
 
 /**
  * Marks this section's changes as not saved while `dirty`. `stays` names the

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"encoding/json"
+
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -17,15 +19,15 @@ import (
 // ("geen resultaten" for two who had the page open).
 
 // restrictedVisiblePeopleSQL selects, as user_id, the people a restricted
-// member ({:readerId}) sees in the workspace ({:workspaceId}).
+// member ({:readerId}) sees in the workspace ({:workspaceId}), read alone:
+// a read that keeps them binds them (restrictedPeopleKept).
 func restrictedVisiblePeopleSQL() string {
 	// The pages shared with the reader, by account or a group they are in.
 	mine := `SELECT [[my_share]].[[page_id]] FROM {{leafen_page_permissions}} [[my_share]]
 		WHERE [[my_share]].[[workspace_id]] = {:workspaceId}
 			AND (([[my_share]].[[principal_type]] = 'user' AND [[my_share]].[[principal_id]] = {:readerId})
 				OR ([[my_share]].[[principal_type]] = 'group' AND [[my_share]].[[principal_id]] IN (
-					SELECT [[my_group]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[my_group]]
-					WHERE [[my_group]].[[user_id]] = {:readerId})))`
+					` + workspaceGroupsOfSQL("{:workspaceId}", "{:readerId}") + `)))`
 	return `
 		SELECT [[workspace_owner]] AS [[user_id]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspaceId}
 		UNION SELECT {:readerId}
@@ -35,13 +37,37 @@ func restrictedVisiblePeopleSQL() string {
 		UNION SELECT [[user_id]] FROM (` + pagePeopleReachUsersSQL(mine, "[[workspace]].[[workspace_owner]]") + `)`
 }
 
-// restrictedPeopleFilterSQL narrows workspacePeopleSQL to the people a
-// restricted reader sees; nothing for anyone else.
-func restrictedPeopleFilterSQL(restricted bool) string {
+// restrictedPeopleKept is the condition that keeps, of the people the
+// expression names, those a restricted reader sees; "" for anyone else. The
+// people are read first, alone, and bound to the read in params (which names
+// its workspaceId and readerId) as their IDs: their reach is several
+// recursive steps the database spells out afresh wherever a read names it,
+// and a read naming it in more than one of its parts — the share window's
+// members and colleagues — ran past the bound on one statement's tables
+// ("VIEWs and/or subqueries nested too deep").
+func restrictedPeopleKept(app core.App, params dbx.Params, restricted bool, person string) (string, error) {
 	if !restricted {
-		return ""
+		return "", nil
 	}
-	return ` AND [[user]].[[id]] IN (` + restrictedVisiblePeopleSQL() + `)`
+	ids := []string{}
+	err := app.DB().NewQuery(`SELECT DISTINCT [[user_id]] FROM (` + restrictedVisiblePeopleSQL() + `) WHERE [[user_id]] IS NOT NULL`).
+		Bind(dbx.Params{"workspaceId": params["workspaceId"], "readerId": params["readerId"]}).Column(&ids)
+	if err != nil {
+		return "", err
+	}
+	visible, err := json.Marshal(ids)
+	params["restrictedPeople"] = string(visible)
+	return person + ` IN (SELECT [[value]] FROM json_each({:restrictedPeople}))`, err
+}
+
+// restrictedPeopleFilter narrows workspacePeopleSQL to the people a
+// restricted reader sees (restrictedPeopleKept); nothing for anyone else.
+func restrictedPeopleFilter(app core.App, params dbx.Params, restricted bool) (string, error) {
+	kept, err := restrictedPeopleKept(app, params, restricted, "[[user]].[[id]]")
+	if kept != "" {
+		kept = ` AND ` + kept
+	}
+	return kept, err
 }
 
 // restrictedReaderSees is whether a restricted member shares a place with the person.

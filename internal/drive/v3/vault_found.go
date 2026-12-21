@@ -58,9 +58,9 @@ func (api *API) linkFound(response http.ResponseWriter, request *http.Request, p
 	}
 	api.tellLog(ctx, "VIEW_MATTER_FILE", "MATTER_NAME", matter.Name, "FILE_NAME", name)
 	until := time.Now().Add(takeoutLife).Unix()
-	writeJSON(response, http.StatusOK, map[string]any{"expiresTime": time.Unix(until, 0).UTC().Format(timeLayout),
-		"downloadUrl": VaultFoundPath + strings.Join([]string{matter.ID, id, person.UserID, strconv.FormatInt(until, 10),
-			foundSignature(matter.ID, id, person.UserID, until)}, ".")})
+	writeJSON(response, http.StatusOK, written(downloadLinkWire{Expires: time.Unix(until, 0).UTC().Format(timeLayout),
+		URL: VaultFoundPath + strings.Join([]string{matter.ID, id, person.UserID, strconv.FormatInt(until, 10),
+			foundSignature(matter.ID, id, person.UserID, until)}, ".")}))
 }
 
 // foundByKey answers a found file's signed address: its content, downloaded.

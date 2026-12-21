@@ -1,0 +1,69 @@
+/* The start screen's ground and its leaves (StartWallpaper.tsx).
+   --start-ground is the one colour along its top, which the app window's home
+   goes on into; the whole page knows it (startGround.css). */
+@import "./startGround.css";
+
+.ground {
+  --start-middle: #eef0e5;
+  --start-far: #d3e2d2;
+  --start-leaf: #5f8f6f;
+  --start-leaf-large: 0.36;
+  --start-leaf-small: 0.28;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background:
+    linear-gradient(to bottom, var(--start-ground) 24px, transparent 160px),
+    linear-gradient(to bottom right, var(--start-ground), var(--start-middle) 55%, var(--start-far));
+  pointer-events: none;
+}
+
+:global([data-theme="dark"]) .ground {
+  --start-middle: #1a201d;
+  --start-far: #25382e;
+  --start-leaf: #8fc6a6;
+  --start-leaf-large: 0.26;
+  --start-leaf-small: 0.2;
+}
+
+/* As wide as two fifths of the window, and never so tall in a low one that
+   the leaves reach its top. */
+.leaves {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: min(40cqw, 100cqh);
+  stroke: var(--start-leaf);
+}
+
+.large {
+  opacity: var(--start-leaf-large);
+}
+
+.small {
+  opacity: var(--start-leaf-small);
+}
+
+.blade {
+  fill: var(--start-leaf);
+  fill-opacity: 0.16;
+}
+
+/* On a phone the leaves smaller and fainter at its foot, as the places'
+   names stand over them in a long list; in a low one no taller than above. */
+@container (max-width: 519px) {
+  .leaves {
+    width: min(105cqw, 85cqh);
+  }
+
+  .ground {
+    --start-leaf-large: 0.22;
+    --start-leaf-small: 0.18;
+  }
+
+  :global([data-theme="dark"]) .ground {
+    --start-leaf-large: 0.16;
+    --start-leaf-small: 0.13;
+  }
+}

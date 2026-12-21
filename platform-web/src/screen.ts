@@ -2,12 +2,14 @@
 // channel it has (platform-web/src/main.ts lists the messages). Its page
 // and each place it has in Leafen's pages draw it here.
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { frameReveal } from "@leafen/shared-web/frameReveal";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { Ask } from "./asks";
 import { askCredential } from "./credentials";
 import { followInstalled } from "./newVersion";
 import { pagesPageID } from "./pagesWords";
+import { refusal } from "./refusals";
 import { readScreenWords } from "./screenWords";
 import { keepScreenWhole, type ScreenFiles } from "./whole";
 
@@ -41,7 +43,17 @@ export type ScreenOptions = {
   installed: string | undefined;
   /** Says over the screen that another package of the app was installed since. */
   newer: () => void;
+  /** The line that says the app opens, kept in the screen's place till it is drawn; a place in a page has the page's own. */
+  opening?: HTMLElement;
+  /** Told once the screen is drawn, unseen till then: a block's place tells its page. */
+  shown?: () => void;
 };
+
+/** The language the page reads, which its screen is told refusals in (refusals.ts). */
+const spoken = () => document.documentElement.lang || "en";
+
+/** The most a screen that never finishes loading, or waits for an answer that never comes, stays unseen: what it has by then is shown. */
+const openingMost = 10_000;
 
 /** Draws an app's screen in place and listens to it. */
 export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
@@ -55,7 +67,25 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
   frame.setAttribute("allow", (options.device ?? []).filter((each) => /^[a-z-]+$/u.test(each)).join("; "));
   frame.title = options.name;
   frame.src = address;
-  const say = (message: object) => frame.contentWindow?.postMessage(message, "*");
+  const { opening, shown } = options;
+  const reveal = (opening || shown) && frameReveal(() => {
+    frame.classList.remove("unseen");
+    opening?.remove();
+    shown?.();
+  }, openingMost);
+  if (reveal) {
+    frame.classList.add("unseen");
+    frame.addEventListener("load", reveal.loaded);
+  }
+  // The asks for its words not answered yet: it may have nothing to say before. And those for anything else.
+  const wordsAsked = new Set<unknown>(), othersAsked = new Set<unknown>();
+  const say = (message: object) => {
+    frame.contentWindow?.postMessage(message, "*");
+    const { leafen, id } = message as { leafen?: unknown; id?: unknown };
+    if (leafen !== "result") return;
+    if (wordsAsked.delete(id)) reveal?.answered();
+    else if (othersAsked.delete(id)) reveal?.came();
+  };
   window.addEventListener("message", (event) => {
     // A frame with no origin posts as "null"; only the app's own frame is heard.
     if (event.source !== frame.contentWindow || event.origin !== "null") return;
@@ -63,8 +93,17 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
     if (typeof message !== "object" || message === null || typeof message.leafen !== "string") return;
     if (message.leafen === "hello") {
       const context = options.context();
+      reveal?.opened();
       if (context) say({ leafen: "context", ...context });
+      if (context) reveal?.ready();
       return;
+    }
+    // Leafen's own script in its page tells that something of it is drawn (internal/appframe/drawn.go).
+    if (message.leafen === "draws") return reveal?.draws();
+    if (message.leafen === "drawn") return reveal?.drawn();
+    if (typeof message.id === "number" && message.leafen !== "words" && !othersAsked.has(message.id)) {
+      othersAsked.add(message.id);
+      reveal?.waits();
     }
     if (message.leafen === "action" && typeof message.id === "number" && typeof message.action === "string") {
       void carry(say, message.id, message.action, message.input, options);
@@ -86,20 +125,23 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
     }
     if (message.leafen === "oauth" && typeof message.id === "number") {
       const { id, key } = message as { id: number; key?: unknown };
-      if (typeof key !== "string" || !(navigator.userActivation?.isActive ?? true)) say({ leafen: "result", id, ok: false, error: "oauth_not_pressed", message: "A login starts only as the person presses for it." });
+      if (typeof key !== "string" || !(navigator.userActivation?.isActive ?? true)) say({ leafen: "result", id, ok: false, ...refusal(spoken(), "oauth_not_pressed") });
       else void startLogin(options, key, id, say);
       return;
     }
     if (message.leafen === "room" && typeof message.id === "number") {
       const { id, room } = message as { id: number; room?: unknown };
       if (typeof room !== "string" || !/^[A-Za-z0-9_-]{1,64}$/u.test(room)) {
-        say({ leafen: "result", id, ok: false, error: "room_not_found", message: "A room's name is 1–64 letters, digits, - or _." });
+        say({ leafen: "result", id, ok: false, ...refusal(spoken(), "room_not_found") });
         return;
       }
+      // With the ticket goes what the screen says if the room's server then
+      // doesn't let its socket in, which only the screen sees (unjoined).
       void fetchSignedIn(`/a/${options.slug}/_/rooms/${room}`, { method: "POST" }, options.session)
         .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
-        .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, room: body }
-          : { leafen: "result", id, ok: false, error: body.error, message: body.message }), () => say({ leafen: "result", id, ok: false, error: "room_failed", message: "Leafen didn't answer." }));
+        .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, room: body, unjoined: refusal(spoken(), "room_failed") }
+          : { leafen: "result", id, ok: false, ...refusal(spoken(), body.error, body.message, { otherwise: "room_failed" }) }),
+        () => say({ leafen: "result", id, ok: false, ...refusal(spoken(), "room_failed") }));
       return;
     }
     if (message.leafen === "guestLink" && typeof message.id === "number") {
@@ -107,18 +149,21 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
       void fetchSignedIn(`/a/${options.slug}/_/guests`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room, minutes }) }, options.session)
         .then(async (response) => ({ response, body: (await response.json()) as Record<string, unknown> }))
         .then(({ response, body }) => say(response.ok ? { leafen: "result", id, ok: true, link: body }
-          : { leafen: "result", id, ok: false, error: body.error, message: body.message }), () => say({ leafen: "result", id, ok: false, error: "guest_failed" }));
+          : { leafen: "result", id, ok: false, ...refusal(spoken(), body.error, body.message, { otherwise: "guest_failed" }) }),
+        () => say({ leafen: "result", id, ok: false, ...refusal(spoken(), "guest_failed") }));
       return;
     }
     if (message.leafen === "logins" && typeof message.id === "number") {
       const id = message.id;
       void fetchSignedIn(`/a/${options.slug}/_/oauth`, {}, options.session).then((response) => response.json())
-        .then((body: { logins?: unknown }) => say({ leafen: "result", id, ok: true, logins: body.logins ?? [] }), () => say({ leafen: "result", id, ok: false }));
+        .then((body: { logins?: unknown }) => say({ leafen: "result", id, ok: true, logins: body.logins ?? [] }), () => say({ leafen: "result", id, ok: false, ...refusal(spoken(), "unreachable") }));
       return;
     }
     // The screen's words, in its person's language or the one it names: its frame can't read its own files.
     if (message.leafen === "words" && typeof message.id === "number") {
       const id = message.id, asked = (message as { language?: unknown }).language;
+      wordsAsked.add(id);
+      reveal?.asked();
       const told = (options.context() as { language?: unknown } | undefined)?.language;
       const language = typeof asked === "string" ? asked : typeof told === "string" ? told : document.documentElement.lang || "en";
       void readScreenWords(options.files.folder, language, (file) => Object.hasOwn(options.files.sizes, file))
@@ -138,7 +183,7 @@ export function drawScreen(place: HTMLElement, options: ScreenOptions): Screen {
     options.takes?.(message);
   });
   keepScreenWhole(frame, options.files);
-  place.replaceChildren(frame);
+  place.replaceChildren(frame, ...(opening ? [opening] : []));
   followInstalled(options.slug, options.session, options.installed, options.newer);
   return { frame, say };
 }
@@ -187,7 +232,7 @@ function keepFrameTo(folder: string): void {
 async function carry(say: Screen["say"], id: number, action: string, input: unknown, options: ScreenOptions): Promise<void> {
   const reply = (value: object) => say({ leafen: "result", id, ...value });
   if (!/^[a-z][a-z0-9_]{0,39}$/u.test(action)) {
-    reply({ ok: false, error: "action_not_found", message: "The app has no such action." });
+    reply({ ok: false, ...refusal(spoken(), "action_not_found") });
     return;
   }
   const from = new URLSearchParams(options.from?.() ?? {}).toString();
@@ -198,10 +243,10 @@ async function carry(say: Screen["say"], id: number, action: string, input: unkn
       body: JSON.stringify(input ?? null),
     }, options.session);
     const body = (await response.json()) as { ok: boolean; output?: unknown; error?: string; message?: string; asks?: Ask[] };
-    reply(body.ok ? { ok: true, output: body.output } : { ok: false, error: body.error, message: body.message });
+    reply(body.ok ? { ok: true, output: body.output } : { ok: false, ...refusal(spoken(), body.error, body.message) });
     if (body.asks?.length) options.asks(body.asks);
   } catch {
-    reply({ ok: false, error: "unreachable", message: "The server didn't answer." });
+    reply({ ok: false, ...refusal(spoken(), "unreachable") });
   }
 }
 
@@ -212,7 +257,7 @@ async function carry(say: Screen["say"], id: number, action: string, input: unkn
 async function readFile(options: ScreenOptions, asked: { id: number; file?: unknown; width?: unknown; poster?: unknown }, say: Screen["say"]): Promise<void> {
   const reply = (value: object) => say({ leafen: "result", id: asked.id, ...value });
   if (typeof asked.file !== "string" || !/^[A-Za-z0-9_-]{1,64}$/u.test(asked.file)) {
-    reply({ ok: false, error: "file_not_found", message: "No file has this id." });
+    reply({ ok: false, ...refusal(spoken(), "file_not_found") });
     return;
   }
   const query = new URLSearchParams();
@@ -225,12 +270,12 @@ async function readFile(options: ScreenOptions, asked: { id: number; file?: unkn
       // The platform's refusal ({error, message}) or the pages' ({error: {code, message}}).
       const body = (await response.json().catch(() => ({}))) as { error?: string | { code?: string; message?: string }; message?: string };
       const said = typeof body.error === "object" ? body.error : { code: body.error, message: body.message };
-      reply({ ok: false, error: said?.code ?? "file_unread", message: said?.message ?? "The file couldn't be read.", status: response.status });
+      reply({ ok: false, ...refusal(spoken(), said?.code, said?.message, { otherwise: "file_unread" }), status: response.status });
       return;
     }
     reply({ ok: true, blob: await response.blob() });
   } catch {
-    reply({ ok: false, error: "unreachable", message: "The server didn't answer." });
+    reply({ ok: false, ...refusal(spoken(), "unreachable") });
   }
 }
 
@@ -246,7 +291,7 @@ async function startLogin(options: ScreenOptions, key: string, id: number, say: 
     const body = (await response.json()) as { authorizeUrl?: string; error?: string; message?: string };
     if (!response.ok || !body.authorizeUrl || !/^https:\/\//u.test(body.authorizeUrl)) {
       opened?.close();
-      say({ leafen: "result", id, ok: false, error: body.error ?? "oauth_failed", message: body.message ?? "The login couldn't start." });
+      say({ leafen: "result", id, ok: false, ...refusal(spoken(), response.ok ? "oauth_failed" : body.error, body.message, { otherwise: "oauth_failed" }) });
       return;
     }
     say({ leafen: "result", id, ok: true });
@@ -254,6 +299,6 @@ async function startLogin(options: ScreenOptions, key: string, id: number, say: 
     else window.location.assign(body.authorizeUrl);
   } catch {
     opened?.close();
-    say({ leafen: "result", id, ok: false, error: "oauth_failed", message: "Leafen didn't answer." });
+    say({ leafen: "result", id, ok: false, ...refusal(spoken(), "oauth_failed") });
   }
 }

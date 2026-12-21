@@ -73,15 +73,21 @@ type appView struct {
 	// Logins are its outside logins (oauth.go), and Hooks the webhooks it takes (hooks.go).
 	Logins *loginsView `json:"logins,omitempty"`
 	Hooks  []hookView  `json:"hooks,omitempty"`
+	// Events are the changes in its places it hears of (tables.go), with those it lost.
+	Events []eventView `json:"events,omitempty"`
 	// Endpoints are where programs outside Leafen reach it (endpoints.go).
 	Endpoints []endpointView `json:"endpoints,omitempty"`
 	// TakesGuests says it declares guests, and GuestsOn that the administrator lets it take them (guests.go).
 	TakesGuests bool `json:"takesGuests,omitempty"`
 	GuestsOn    bool `json:"guestsOn,omitempty"`
 	// Source is where the version installed came from, and whether Leafen's
-	// list reviewed it (sources.go); Devices what it is made for.
+	// list reviewed it (sources.go); Devices what it is made for, and
+	// License its source's license, as its manifest names it.
 	Source  source   `json:"source"`
 	Devices []string `json:"devices"`
+	License string   `json:"license,omitempty"`
+	// Ends is what removing it takes away beside it, its data apart (remove_ends.go).
+	Ends []string `json:"ends"`
 }
 
 func (service *Service) adminRoutes(mux *http.ServeMux) {
@@ -123,11 +129,11 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 			Revoked: revoked.Revoked(app.signedBy, app.digest), Uses: service.usesOf(ctx, app.manifest, language),
 			Notices: app.manifest.Notices, Agent: app.manifest.agentMay(language),
 			Schedules: scheduleNames(app.manifest, language), Failed: service.lastFailure(ctx, app, language),
-			Trouble: service.troubles(ctx, app, language), Source: app.source, Devices: app.manifest.devices(),
+			Trouble: service.troubles(ctx, app, language), Source: app.source, Devices: app.manifest.devices(), License: app.manifest.License, Ends: app.manifest.ends(),
 			Network: service.networkOf(ctx, app), Sockets: app.manifest.socketReach(language)})
 		apps[len(apps)-1].Settings, apps[len(apps)-1].Credentials = service.connectionsOf(ctx, app, language)
 		apps[len(apps)-1].Logins, apps[len(apps)-1].Hooks = service.loginsOf(request, app), service.hooksOf(request, app, language)
-		apps[len(apps)-1].Endpoints = service.endpointsOf(request, app, language)
+		apps[len(apps)-1].Events, apps[len(apps)-1].Endpoints = service.eventsOf(ctx, app), service.endpointsOf(request, app, language)
 		apps[len(apps)-1].TakesGuests, apps[len(apps)-1].GuestsOn = app.manifest.Guests != nil, service.guestsOn(ctx, app.manifest.ID)
 	}
 	removed, err := service.removedApps(ctx, language)

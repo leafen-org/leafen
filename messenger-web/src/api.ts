@@ -6,13 +6,38 @@ import { loadSession } from "@leafen/shared-web/authSessionStore";
 import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
 import { REAUTH_HEADER } from "@leafen/shared-web/reauth";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import { readShowingFileNames } from "@leafen/shared-web/fileNames";
 
+import type { BookmarksAnswers } from "./bookmarksWire.generated";
 import type { ChatAnswers } from "./chatWire.generated";
 import type { ConversationsAnswers } from "./conversationsWire.generated";
+import type { DndAnswers } from "./dndWire.generated";
+import type { DraftsAnswers } from "./draftsWire.generated";
+import type { EmojiAnswers } from "./emojiWire.generated";
 import type { MessagesAnswers } from "./messagesWire.generated";
+import type { PinsAnswers } from "./pinsWire.generated";
+import type { PresenceAnswers } from "./presenceWire.generated";
+import type { ReactionsAnswers } from "./reactionsWire.generated";
+import type { StarsAnswers } from "./starsWire.generated";
+import type { TeamAnswers } from "./teamWire.generated";
+import type { UsergroupsAnswers } from "./usergroupsWire.generated";
 import { whenPageStays } from "./pageGoing";
 
 export type SlackAnswer = { ok: true; [field: string]: unknown } | { ok: false; error: string; [field: string]: unknown };
+
+// Whose page this is: who was signed in as it opened. A page is one person's
+// till it goes (main.tsx opens it anew as another signs in), and what it
+// still does as it closes — a box keeping its draft, what was pressed last —
+// is theirs.
+let reader = "";
+
+/** Says whose page this is, as it opens. */
+export function pageIsOf(id: string): void {
+  reader = id;
+}
+
+/** Who reads and writes on this page. */
+export const pageReader = (): string => reader || (loadSession()?.user.id ?? "");
 
 // The calls whose answers haven't come yet.
 const going = new Set<Promise<SlackAnswer>>();
@@ -40,7 +65,8 @@ export function onKeptOut(hear: (why: KeptOut) => void) {
 
 /** What the methods a contract writes answer besides ok, by their names
  * (contracts/messenger-*-wire.json). */
-export type Contracted = ConversationsAnswers & MessagesAnswers & ChatAnswers;
+export type Contracted = ConversationsAnswers & MessagesAnswers & ChatAnswers & PinsAnswers & ReactionsAnswers & StarsAnswers & DndAnswers
+  & PresenceAnswers & UsergroupsAnswers & TeamAnswers & EmojiAnswers & BookmarksAnswers & DraftsAnswers;
 
 /** A contracted method's answer: what it answers when it worked, its
  * refusal when not. */
@@ -75,9 +101,23 @@ export async function settled(): Promise<true> {
   return true;
 }
 
+/**
+ * An answer's or an event's JSON, each file it tells of — any object with a
+ * name and a MIME type — named as its name shows (readShowingFileNames):
+ * a name kept before the rule every file name is kept by is shown and said
+ * by it too, wherever a screen takes it from.
+ */
+export function readMessengerAnswer(text: string): unknown {
+  return readShowingFileNames(text, (one) => typeof one.mimetype === "string" && typeof one.name === "string", MESSENGER_FILE_NAMES);
+}
+const MESSENGER_FILE_NAMES = ["name", "title"] as const;
+
 async function ask(method: string, args: Record<string, string> | FormData, headers: Record<string, string> = {}): Promise<SlackAnswer> {
   let response: Response;
-  const signedIn = loadSession()?.token;
+  const session = loadSession();
+  // Another is signed in here now, in another tab: nothing more of this page's reader is asked, as it would be asked as the other.
+  if (reader && session?.user.id !== reader) return { ok: false, error: "not_authed" };
+  const signedIn = session?.token;
   try {
     // A form with a file (a photo) goes as multipart, the rest as a plain form.
     response = await fetchSignedIn(`/messenger/api/${encodeURIComponent(method)}`, {
@@ -95,7 +135,7 @@ async function ask(method: string, args: Record<string, string> | FormData, head
   }
   if (!response.ok) return { ok: false, error: `http_${response.status}` };
   try {
-    const answer = (await response.json()) as SlackAnswer;
+    const answer = readMessengerAnswer(await response.text()) as SlackAnswer;
     // The call came as no one's: the server doesn't read the sign-in kept
     // here as anyone's, so the person signs in anew and comes back here
     // (signed in again meanwhile, here or in another tab, the page goes on).
@@ -120,19 +160,17 @@ export function list<T>(answer: SlackAnswer, field: string): T[] | null {
   return Array.isArray(answer[field]) ? (answer[field] as T[]) : [];
 }
 
-/** Where the next page of a paged answer starts, "" when it was the last. */
-/** Where a list goes on, as the answer's response_metadata names it ("" at
- * its end), whether or not it says has_more. */
-export function cursorOf(answer: SlackAnswer): string {
+/** Where the next page of a paged answer starts, as its response_metadata
+ * names it, "" after the last — whether or not the answer says has_more
+ * too: Slack's lists (users.list, conversations.list and the admin lists)
+ * never do, and a page left unread shows part of a list as all of it. */
+export function nextCursor(answer: SlackAnswer): string {
   const meta = answer.ok ? (answer.response_metadata as { next_cursor?: string } | undefined) : undefined;
   return meta?.next_cursor ?? "";
 }
 
-export function nextCursor(answer: SlackAnswer): string {
-  if (!answer.ok || answer.has_more !== true) return "";
-  const meta = answer.response_metadata as { next_cursor?: string } | undefined;
-  return meta?.next_cursor ?? "";
-}
+/** nextCursor, by the name some screens know it by. */
+export const cursorOf = nextCursor;
 
 /** What went wrong with a call, null when it worked. */
 export function failure(answer: SlackAnswer): string | null {

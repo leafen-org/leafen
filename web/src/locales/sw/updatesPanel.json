@@ -171,6 +171,8 @@
     "acknowledge": "Thibitisha",
     "deadlineAcknowledged": "Imethibitishwa",
     "acknowledgeFailed": "Imeshindwa kuthibitisha. Jaribu tena.",
+    "appCallsLost_one": "Mwito {{count}} haukutekelezwa",
+    "appCallsLost_other": "Miwito {{count}} haikutekelezwa",
     "addressFixes": "Utabaki umeingia. Sasisha hadi anwani mpya: {{list}}",
     "quickAddressCut": "Yaliyokatwa: vifaa na simu zilizoingia kwenye anwani ya zamani, mialiko na viungo vya kurasa vilivyotumwa kwayo, na mawakala wa nje. Wape watu anwani mpya, na wale wasio na nenosiri wapewe msimbo wa kifaa kutoka Seva → Watumiaji; mawakala watajiunganisha tena. Anwani isiyobadilika iliyochaguliwa kwenye Seva → Ufikiaji kutoka nje hubaki ile ile hata baada ya kuwasha upya.",
     "permissionRoles": {
@@ -281,6 +283,7 @@
       "signInReturn": "Kuingia kwa <page>{{title}}</page> kunahitaji URI mpya ya uelekezaji ya seva kuongezwa kwa mtoa huduma: hadi wakati huo, kuingia hupitia anwani ya zamani",
       "appRevoked": "<page>{{title}}</page> ilibatilishwa na katalogi yake na kusimamishwa",
       "appStopped": "<page>{{title}}</page> iliendelea kuzidi bajeti yake na kusimamishwa",
+      "appCallsLost": "<page>{{title}}</page> ulisimamishwa kwa wiki moja, kwa hiyo miito ya webhook iliyokuwa imepokelewa haikutekelezwa na ikafutwa",
       "appNotice": "<page>{{title}}</page> ilikutumia taarifa",
       "system": "<page>{{title}}</page>",
       "appRequest": "Mtu fulani aliomba programu ya <page>{{title}}</page>",

@@ -34,7 +34,7 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -147,8 +147,9 @@ try {
       }
       const shared = join(source, 'shared-ui.json')
       for (const file of existsSync(shared) ? JSON.parse(readFileSync(shared, 'utf8')) : []) {
-        const copy = join(target, 'ui', file)
-        copyFileSync(join(sharedUI, file), place(copy))
+        // One with a folder in its name is kept elsewhere in the source.
+        const copy = join(target, 'ui', basename(file))
+        copyFileSync(file.includes('/') ? join(product, file) : join(sharedUI, file), place(copy))
         compare(place(copy), copy)
       }
     }

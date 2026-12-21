@@ -191,6 +191,10 @@
     "acknowledge": "Potwierdź",
     "deadlineAcknowledged": "Potwierdzone",
     "acknowledgeFailed": "Nie udało się potwierdzić. Spróbuj ponownie.",
+    "appCallsLost_one": "{{count}} wywołanie nie wykonane",
+    "appCallsLost_few": "{{count}} wywołania nie wykonane",
+    "appCallsLost_many": "{{count}} wywołań nie wykonanych",
+    "appCallsLost_other": "{{count}} wywołania nie wykonane",
     "addressFixes": "Pozostajesz zalogowany. Zaktualizuj na nowy adres: {{list}}",
     "quickAddressCut": "Odcięte: urządzenia i telefony zalogowane pod starym adresem, wysłane z nim zaproszenia i linki do stron oraz zewnętrzni agenci. Wyślij ludziom nowy adres, a osobom bez hasła — kod urządzenia z Serwer → Użytkownicy; agenci połączą się ponownie. Stały adres wybrany w Serwer → Dostęp z zewnątrz pozostaje ten sam po ponownym uruchomieniu.",
     "permissionRoles": {
@@ -309,6 +313,7 @@
       "signInReturn": "Logowanie przez <page>{{title}}</page> wymaga dodania u dostawcy nowego identyfikatora URI przekierowania serwera: do tego czasu logowanie odbywa się przez stary adres",
       "appRevoked": "Aplikacja <page>{{title}}</page> została wycofana z katalogu i zatrzymana",
       "appStopped": "Aplikacja <page>{{title}}</page> stale przekraczała swój budżet i została zatrzymana",
+      "appCallsLost": "Strona <page>{{title}}</page> została wstrzymana na tydzień, więc odebrane przez nią wywołania webhooka nie zostały wykonane i zostały usunięte",
       "appNotice": "Aplikacja <page>{{title}}</page> wysłała Ci powiadomienie",
       "system": "<page>{{title}}</page>",
       "appRequest": "Ktoś poprosił o aplikację <page>{{title}}</page>",

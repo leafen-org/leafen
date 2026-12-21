@@ -4,6 +4,7 @@
 // digests and HMAC. Everything outside goes through one host function, ask
 // (hosted.c); nothing else is here, and what isn't, isn't defined — a name
 // used all the same says so ("FormData is not defined").
+import { writer } from "hosted:console";
 import { URL, URLSearchParams } from "hosted:url";
 
 const { hosted } = globalThis, { ask, random, utf8, text } = hosted;
@@ -365,24 +366,7 @@ async function fetch(input, init) {
 
 // console: each call is a line of the run's log
 
-function said(value, held = [], deep = 0) {
-  if (typeof value === "string") return held.length ? JSON.stringify(value) : value;
-  if (typeof value === "bigint") return `${value}n`;
-  if (typeof value === "function") return `[Function: ${value.name || "(anonymous)"}]`;
-  if (typeof value !== "object" || value === null) return Object.is(value, -0) ? "-0" : String(value);
-  if (value instanceof Error) return value.stack ? `${value}\n${value.stack}`.trimEnd() : String(value);
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
-  if (value instanceof RegExp || value instanceof URL || value instanceof URLSearchParams) return String(value);
-  if (held.includes(value)) return "[Circular]";
-  if (deep > 4) return Array.isArray(value) ? "[Array]" : "[Object]";
-  const within = [...held, value], each = (item) => said(item, within, deep + 1), most = (list) => list.length > 100 ? [...list.slice(0, 100), `… ${list.length - 100} more`] : list;
-  if (Array.isArray(value)) return `[${most(value.slice(0, 101).map(each)).join(", ")}]`;
-  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return `${value.constructor.name}(${value.byteLength} bytes)`;
-  if (value instanceof Map) return `Map(${value.size}) {${most([...value].map(([key, item]) => `${each(key)} => ${each(item)}`)).join(", ")}}`;
-  if (value instanceof Set) return `Set(${value.size}) {${most([...value].map(each)).join(", ")}}`;
-  const name = value.constructor?.name, entries = value instanceof Headers ? [...value] : Object.entries(value);
-  return `${name && name !== "Object" ? `${name} ` : ""}{${most(entries.map(([key, item]) => `${/^[a-z_$][\w$]*$/i.test(key) ? key : JSON.stringify(key)}: ${each(item)}`)).join(", ")}}`;
-}
+const said = writer(Headers);
 
 // A first text's %s, %d, %i, %f, %j, %o, %O and %c take the values after it.
 function sentence(values) {

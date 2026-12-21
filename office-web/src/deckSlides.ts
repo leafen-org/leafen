@@ -9,10 +9,24 @@ const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 const said = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`, "u").exec(tag)?.[1];
 /** Where a relationship of a part in folder points, as a path in the file. */
 const resolved = (folder: string, target: string) => {
+  if (target.startsWith("/")) return target.slice(1);
   const path = folder.split("/");
   for (const step of target.split("/")) step === ".." ? path.pop() : step !== "." && path.push(step);
   return path.join("/");
 };
+
+/** The slides a show has, by their places in the file from 0: all but those hidden in it (skipped, as the original says). */
+export async function slidesShown(bytes: Uint8Array): Promise<number[]> {
+  const entries = new Map((entriesOf(bytes) ?? []).map((entry) => [entry.name, entry]));
+  const part = async (name: string) => {
+    const entry = entries.get(name);
+    return entry ? text(await partOf(bytes, entry)) : "";
+  };
+  const targets = new Map([...(await part("ppt/_rels/presentation.xml.rels")).matchAll(/<Relationship\b[^>]*\/>/gu)].map(([tag]) => [said(tag, "Id"), resolved("ppt", said(tag, "Target") ?? "")]));
+  const listed = [...(await part("ppt/presentation.xml")).matchAll(/<p:sldId\b[^>]*\/>/gu)].map(([tag]) => targets.get(said(tag, "r:id")) ?? "");
+  const hidden = await Promise.all(listed.map(async (name) => /^(?:0|false)$/u.test(said(/<p:sld\b[^>]*>/u.exec(await part(name))?.[0] ?? "", "show") ?? "")));
+  return listed.flatMap((_, at) => (hidden[at] ? [] : [at]));
+}
 
 /** The file with only the slides at `keep` (from 0, in the file's order), and without speaker notes where `notes` is false. */
 export async function slidesOnly(bytes: Uint8Array, keep: number[], notes = true): Promise<Uint8Array> {

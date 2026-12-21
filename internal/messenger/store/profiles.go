@@ -79,6 +79,7 @@ func (w *Writer) SetPhoto(user int64, org, key string, at time.Time) (string, er
 // workspace's icon or an app's: the photo route serves only those.
 func (store *Store) PhotoTaken(key string) bool {
 	var found int
-	return key != "" && store.db.QueryRow(`SELECT 1 FROM profiles WHERE photo_key = ?1 UNION ALL SELECT 1 FROM workspaces WHERE icon_key = ?1
+	return key != "" && store.db.QueryRow(`SELECT 1 FROM profiles WHERE photo_key = ?1 UNION ALL SELECT 1 FROM profiles WHERE outside_photo_key = ?1
+		UNION ALL SELECT 1 FROM workspaces WHERE icon_key = ?1
 		UNION ALL SELECT 1 FROM apps WHERE icon = ?1 LIMIT 1`, key).Scan(&found) == nil
 }

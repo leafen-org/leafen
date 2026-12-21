@@ -15,6 +15,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -92,7 +93,7 @@ func appEndpointServePage(event *core.RequestEvent, install storedAppInstall, en
 // document and whether the browser takes it compressed.
 func appEndpointPageHeaders(event *core.RequestEvent, name string) (bool, bool) {
 	header := event.Response.Header()
-	html := outbound.PageHeaders(header, name)
+	html := outbound.PageHeaders(header, name, appEndpointPageFolders(event.Request)...)
 	if header.Get("Cache-Control") == "private, no-store" {
 		header.Set("Cache-Control", "no-cache")
 	}
@@ -100,6 +101,20 @@ func appEndpointPageHeaders(event *core.RequestEvent, name string) (bool, bool) 
 		return strings.TrimSpace(strings.SplitN(part, ";", 2)[0]) == "gzip"
 	})
 	return html, accepts
+}
+
+// appEndpointPageFolders are the endpoint's own address at each of the
+// server's addresses, for its pages' policy (outbound.PagePolicy).
+func appEndpointPageFolders(request *http.Request) []string {
+	origins, _ := framingOrigins(request)
+	folders := []string{}
+	for _, origin := range origins {
+		folder := appframe.FolderSource(origin, appEndpointAddressPrefix+request.PathValue("slug")+"/"+request.PathValue("key")+"/")
+		if folder != "" {
+			folders = append(folders, folder)
+		}
+	}
+	return folders
 }
 
 // appEndpointWritePage sends a page held in memory, compressed or not.

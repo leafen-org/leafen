@@ -4,15 +4,25 @@ This guide is for people and for the agents they ask to install Leafen. Both
 follow the same steps. From 0.7 on, your data carries over when you update
 Leafen; on 0.1 or 0.2, update to 0.7.0 first, which carries their data over.
 
-Pick one way ([For agents](#for-agents) says which one an agent takes):
+Leafen is a workspace your team and your agents open at any hour, so it
+belongs on a server that stays on; wherever you start, it moves whole later
+([Moving to another server](self-hosting.md#moving-to-another-server)). Pick
+one way ([For agents](#for-agents) says which one an agent takes):
 
-- **Desktop app** (macOS, Windows) — for one person, or a few people on one
-  computer that stays on, and to try Leafen: it needs nothing else
-  installed. The app is the server, and its pages open in this computer's
-  browser; phones and other devices join it.
-- **Docker** — for a server that is always on, such as a company server or a
-  hosted machine, and for Linux, which has no desktop app: Leafen runs in
-  Docker there and is used in a browser.
+- **Docker** (recommended) — on your own server, a NAS or a VPS that is
+  always on, such as a company server or a hosted machine. It is used in a
+  browser.
+- **Always Free on Google Cloud** — to try Leafen on a server, free: a small
+  server Google keeps free every month, in the US, with 1 GB of memory, for
+  one person or a few. [Google Cloud's free server](google-cloud-free.md) is
+  the line for your agent and the same steps by hand; what stays free, and
+  its limits, are in [the limits](google-cloud-free-limits.md).
+- **Desktop app** (macOS, Windows, Linux) — on this computer. Alone, the app
+  is all you need: it is the whole of Leafen, needs nothing else installed,
+  and your phone and agents reach it while this computer is on. The app is
+  the server, and its pages open in this computer's browser; phones and
+  other devices join it. It also suits a few people on one computer that
+  stays on, and trying Leafen.
 - **From source** — to change Leafen or build it yourself. Trying it needs
   no build.
 
@@ -83,17 +93,22 @@ so a person who looks sees where things stand.
   answer. When the old data is in a backup zip or a snapshot folder and the
   server can't start at all, `leafen restore` (the
   [self-hosting guide](self-hosting.md#restore)) is the way.
-- **Which way: on macOS and Windows, the desktop app.** Install the
+- **Which way: on a person's own computer, the desktop app.** Install the
   [desktop app](#desktop-app) there, also when the person only asks you to
   try Leafen or to see what it is like: it needs nothing else on the
   computer, and you can look around it yourself (next). Copying the app
   into Applications (on Windows, unzipping the release's zip, whose folder
-  holds the program the commands below run), by command or as its steps
-  say, is the install; Leafen the person installed from the Microsoft Store
+  holds the program the commands below run; on Linux, installing the `.deb`
+  with `apt`, which asks for the person's password, or putting the AppImage in
+  a folder of theirs and making it runnable, which asks for none), by command
+  or as its steps say, is the install; Leafen the person installed from the Microsoft Store
   already is, and its program runs as `leafen-desktop` from any folder. Take
   Docker or a build from source only
-  when the person asks for one, or on Linux, which has no desktop app;
-  don't install Docker, Go or Node.js to try Leafen. Of the install, the
+  when the person asks for one, or on a computer without a screen, such as a
+  server; don't install Docker, Go or Node.js to try Leafen. Asked to put
+  Leafen on Google Cloud's free server, follow
+  [Google Cloud's free server](google-cloud-free.md) instead: it runs in
+  Google's Cloud Shell, not on this computer. Of the install, the
   person's hands do one thing at most: the system's question or warning
   when the app first opens (below). Ask them for that one press and wait,
   then go on with "The first run by commands".
@@ -185,8 +200,8 @@ They work while Leafen runs. The commands they print for you to run next,
 and those the app's own Leafen gives you over MCP, name the program as it is
 typed here (the desktop app's full path or, on Windows, its path as
 PowerShell runs it, not `leafen`), and a command run with `--dir` gives its
-next ones with the same `--dir`, as the folder's full path, so run them as
-they are given.
+next ones with the same `--dir`, as the folder's full path (the `app`
+commands, which open no data folder, without), so run them as they are given.
 `leafen setup status` says, at any time, what is done and the one thing next.
 
 1. **Language and name.** Ask which language Leafen should use (`ko`, `en`,
@@ -383,13 +398,15 @@ they are given.
    | macOS, Intel | `leafen-desktop-<version>-darwin-amd64.dmg` |
    | Windows, Intel or AMD (x64) | `leafen-desktop-<version>-windows-amd64.zip` |
    | Windows on Arm | `leafen-desktop-<version>-windows-arm64.zip` |
+   | Linux, Intel or AMD: Ubuntu 24.04 or later | `leafen-desktop-<version>-linux-amd64.deb` |
+   | Linux, Intel or AMD: other distributions | `leafen-desktop-<version>-linux-amd64.AppImage` |
 
    On macOS, Apple silicon or Intel is shown under Apple menu › About This Mac
    (**Chip** or **Processor**). The Mac app needs macOS 13 Ventura or later.
    On Windows, Settings › System › About shows it under **System type**
    (x64-based or ARM-based processor).
-   There is no Linux desktop app: on Linux, use [Docker](#docker) and a
-   browser.
+   On Linux, `uname -m` says `x86_64` for Intel or AMD. There is no app for
+   Linux on Arm: use [Docker](#docker) and a browser there.
 3. Open it:
    - **macOS** — open the file and drag **Leafen** onto **Applications**, then
      open Leafen from Applications. The app is signed and notarized by Apple:
@@ -409,19 +426,15 @@ they are given.
      the new one in place by hand once.
      Installing Leafen from the Microsoft Store later opens the same data, and
      the store keeps it up to date.
+   - **Linux** — see [Linux](#linux) below.
 4. Choose **Start new on this computer** (or **Log in** for a Leafen you use
    already) and enter your name. That is the first account. The app's window
-   then shows its start screen, whose **Pages** opens your workspace in this
-   computer's browser, logged in — for several pages at once, use the
-   browser's tabs.
-
-   **Open in app window** on the corner of **Pages** opens it in the app's
-   own window instead, which has no tabs. Its title bar says where you
-   are, takes you back with **Start screen** (its nine dots) and opens what
-   you are looking at in the browser, logged in, with **Open on the web**.
-   What the window hasn't sent to the server yet goes first. To skip the
-   start screen, turn on **Open Pages when Leafen starts** in the app's
-   preferences.
+   then shows its start screen, whose **Pages** opens your workspace in a tab
+   of the window; the plus beside the tabs opens another. **Open on the web**,
+   in a tab's menu by the mouse's right button, opens what it shows in your
+   browser, logged in. What the tab hasn't sent to the server yet goes first.
+   To skip the start screen, turn on **Open Pages when Leafen starts** in the
+   app's preferences.
 
 To use it from a phone or another computer, choose the workspace name in the
 sidebar › **Add a device** (also in Settings › Account, the row with your
@@ -429,6 +442,69 @@ name) and scan its QR code with the other device's camera (or the Leafen app,
 once released), or choose **Log in with a code** on that device's login screen and type the code it shows. To reach it
 from outside your network, open **Access from outside** on the server admin page
 and choose **Tailscale (free public address)**.
+
+### Linux
+
+**The `.deb`** is for Ubuntu 24.04 or later, which is what we test on. Debian 13
+and Linux Mint 22 have the same libraries, so it should install there too, but
+we haven't tried it yet. Download it, then install it in a terminal, in the
+folder it is in:
+
+```sh
+sudo apt install ./leafen-desktop-<version>-linux-amd64.deb
+```
+
+`apt` also brings what the window needs (GTK 4 and WebKitGTK). Leafen is then
+in your app list, and its commands run as `leafen-desktop` in a terminal.
+Links that start with `leafen:` open in it.
+
+**The AppImage** is for other distributions as new as Ubuntu 24.04 (glibc 2.39
+or later), such as current versions of Fedora, Arch and openSUSE. We haven't
+tried it on each of them yet; if it doesn't open on yours,
+[tell us](https://github.com/leafen-org/leafen/issues). It is one file that
+carries what the window needs. Put it in a folder you keep, let it run, and
+open it:
+
+```sh
+chmod +x leafen-desktop-<version>-linux-amd64.AppImage
+./leafen-desktop-<version>-linux-amd64.AppImage
+```
+
+Opened once, it also puts itself in your app list. Its commands run as the
+file itself: `./leafen-desktop-<version>-linux-amd64.AppImage setup status`.
+If the system says FUSE is missing, install your distribution's `fuse3`
+package, or add `--appimage-extract-and-run` after the file's name.
+
+On Ubuntu, take the `.deb`. Leafen's window shows web pages, such as sites you
+embed and apps other people made, and keeps them in a sandbox, away from your
+files. Ubuntu 24.04 and later, and distributions made from them, let only
+installed programs make that sandbox. The `.deb` sets it up. The AppImage can't,
+so there it opens a window that says so instead of Leafen.
+
+Some other systems turn sandboxes off for every program, such as Arch with the
+`linux-hardened` kernel. The AppImage says the same there. Ask whoever looks
+after the computer to allow user namespaces, or run Leafen in
+[Docker](#docker) and open it in a browser. If the window names a program that
+is missing (`bubblewrap`, `xdg-dbus-proxy`), install it with your package
+manager.
+
+The AppImage doesn't play some MP4 videos that the `.deb` plays.
+
+**Updating.** The app says when a newer version is out and opens its download
+page. Install the new `.deb` over the old one with the same command, or put
+the new AppImage in the old one's place, then start Leafen again. Leafen
+doesn't update itself on Linux.
+
+**Your data** is in `~/.local/share/Leafen`. Removing the app
+(`sudo apt remove leafen`, or deleting the AppImage) leaves it there.
+
+Leafen keeps your logins in the desktop's password store (GNOME Keyring,
+KWallet). On a desktop that has none, it keeps them in a file in that folder
+that only you can read.
+
+Closing the window leaves Leafen running, with its icon in the tray. GNOME
+shows tray icons with the AppIndicator extension, which Ubuntu has on from the
+start. Without it, open Leafen again from the app list.
 
 ## Docker
 
@@ -491,8 +567,8 @@ network, where the setup asks no code.
 3. Enter the first administrator's name.
 
 After the first run's steps, the browser shows Leafen's start screen at the
-server's address: **Pages** opens your workspace (its address is the
-server's followed by `/pages`), and the **Server** line opens the server
+server's address: **Pages** opens your workspace in a new tab (its address is
+the server's followed by `/pages`), and the **Server** line opens the server
 admin page.
 
 The server listens on port 8090. Settings such as the image's tag or another
@@ -643,8 +719,11 @@ go build -trimpath -buildvcs=false -o dist\leafen.exe .\desktop
 `npm.ps1`; `leafen.exe`, because Go adds `.exe` only to a name it picks itself.
 
 `./dist/leafen` (`.\dist\leafen.exe` on Windows) opens the desktop app; enter
-your name as above. To run the server alone, without a window — as on Linux,
-which has no desktop app — build `./cmd/leafen` instead and see the [self-hosting guide](self-hosting.md#without-docker).
+your name as above. On Linux the app's window is built with GTK 4 and
+WebKitGTK 6.0 (on Ubuntu 24.04 or later, `sudo apt install gcc pkg-config
+libgtk-4-dev libwebkitgtk-6.0-dev`). To run the server alone, without a
+window, build `./cmd/leafen` instead, which needs neither, and see the
+[self-hosting guide](self-hosting.md#without-docker).
 
 Build from a clone as above: `go install leafen.org/leafen/...@latest` does not
 work, because the program embeds the web build, which the repository doesn't

@@ -252,6 +252,11 @@ func loadNotionMarkdownReferences(
 		}
 		return reader.Readable(app, id)
 	}
+	closes := memoMentionCloser(func(id string) bool {
+		open, err := readable(id)
+		return err != nil || !open
+	}, app)
+	closer := func() searchMentionCloser { return closes }
 	linkTo := func(id string) (string, error) {
 		if reader.InternalIDs {
 			return notionMentionURL(reader.Origin, id), nil
@@ -294,6 +299,13 @@ func loadNotionMarkdownReferences(
 			}
 			reference.Tag, reference.Title = "page", page.GetString("title")
 			reference.Spans = ordinaryPageTitleSpans(page)
+			// A linked database's page with no name of its own goes by its
+			// source's, as its reader reads it.
+			if isFullPageDatabase(page) {
+				if read, made := pageMadeNameAsRead(app, closer, page.Id, reference.Title, false); made {
+					reference.Title = read
+				}
+			}
 			if reference.ID, err = name("page", page.Id); err != nil {
 				return nil, err
 			}

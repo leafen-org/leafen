@@ -222,7 +222,7 @@ func sendDuePageInviteEmails(ctx context.Context, app core.App, now time.Time) e
 // pageInviteEmailSkip names why an invitation no longer goes out, or "".
 func pageInviteEmailSkip(app core.App, row storedPageInviteEmail) (string, error) {
 	var shares int
-	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_page_permissions}} WHERE [[id]] = {:id}`).
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_page_permissions}} WHERE [[id]] = {:id} AND [[principal_type]] = 'email'`).
 		Bind(dbx.Params{"id": row.ShareID}).Row(&shares); err != nil {
 		return "", err
 	}
@@ -257,9 +257,9 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 	}
 	// An untitled page is called by its kind, a full-page database "새
 	// 데이터베이스", as the app and the notice emails call it.
-	plainTitle := notificationEmailLine(inviteeTitle(app, page.Id, page.GetString("title")), notificationEmailTitleRunes)
+	plainTitle := notificationEmailLine(inviteeTitle(app, page.Id, page.GetString("title"), row.Language), notificationEmailTitleRunes)
 	if plainTitle == "" {
-		kind, err := pageNameKindOf(app, page)
+		kind, err := pageNameKindOf(app, func() searchMentionCloser { return everyMentionClosed() }, page)
 		if err != nil {
 			return nil, err
 		}

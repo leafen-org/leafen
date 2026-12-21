@@ -19,19 +19,23 @@ func captureWorkspaceActivityDeletion(app core.App, job storedDatabaseMutationDe
 	case databaseMutationTargetSource:
 		target.EntityType = "dataSource"
 		target.Metadata.SourceID = job.TargetID
-		query = `SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]]={:id}`
+		query = `SELECT [[title]], COALESCE([[title_spans]], '') FROM {{leafen_data_sources}} WHERE [[id]]={:id}`
 	case databaseMutationTargetProperty:
 		target.EntityType = "property"
-		query = `SELECT [[name]] FROM {{leafen_database_properties}} WHERE [[id]]={:id}`
+		query = `SELECT [[name]], '' FROM {{leafen_database_properties}} WHERE [[id]]={:id}`
 	case databaseMutationTargetRow:
 		target.EntityType = "page"
 		target.Metadata.SubjectPageID = job.TargetID
 		target.Metadata.Name = databaseRowPageTitle(app, job.TargetID)
+		spans, _ := rowTitleSpans(app, job.TargetID)
+		target.Metadata.Mentions = workspaceActivityMentionsOf(spans)
 		return target, nil
 	default:
 		return target, errWorkspaceActivityInvalid
 	}
-	err := app.DB().NewQuery(query).Bind(dbx.Params{"id": job.TargetID}).Row(&target.Metadata.Name)
+	spans := ""
+	err := app.DB().NewQuery(query).Bind(dbx.Params{"id": job.TargetID}).Row(&target.Metadata.Name, &spans)
+	target.Metadata.Mentions = workspaceActivityNameMentions(spans)
 	return target, err
 }
 

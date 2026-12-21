@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,10 +22,13 @@ import (
 // another time, and has the host tell it again.
 
 // hostLines are the kinds of message a host's may be here. A line its own
-// screens draw of what is only there — a huddle, a canvas it has news of, a
-// rule of its — is none.
+// screens draw of what is only there — a huddle, which of its own
+// workspaces hold the channel — is none; one of what holds for everyone in
+// it — who may post, whether it is private — is the channel's, as is one of
+// its canvas tabs' updates (canvas_said_elsewhere.go).
 var hostLines = map[string]bool{"": true, "thread_broadcast": true, "me_message": true, "bot_message": true, "channel_join": true, "channel_leave": true, "channel_topic": true,
-	"channel_purpose": true, "channel_name": true, "channel_archive": true, "channel_unarchive": true, "reminder_add": true}
+	"channel_purpose": true, "channel_name": true, "channel_archive": true, "channel_unarchive": true, "reminder_add": true, canvasUpdateSubtype: true,
+	"channel_posting_permissions": true, "channel_convert_to_private": true, "channel_convert_to_public": true}
 
 // hostMessage is a message of a channel's host as the copy here keeps it.
 type hostMessage struct {
@@ -44,7 +48,8 @@ func (said hostSays) message(ctx context.Context, object map[string]any) (hostMe
 	if subtype == "file_share" || subtype == "slackbot_response" {
 		subtype = ""
 	}
-	if !ok || !hostLines[subtype] {
+	// A huddle's line is none even where it stands as a reply also sent.
+	if !ok || !hostLines[subtype] || object["room"] != nil {
 		return one, false
 	}
 	one.ts = ts
@@ -55,7 +60,9 @@ func (said hostSays) message(ctx context.Context, object map[string]any) (hostMe
 	one.Broadcast = object["reply_broadcast"] == true || subtype == "thread_broadcast"
 	one.Subtype, one.Text = subtype, cutTo(mcpArg(object, "text"), maxText)
 	one.files, _ = object["files"].([]any)
-	if joinLines[subtype] {
+	// A line of who came, went or updated a canvas says nothing of its own:
+	// the host's word that someone here did is taken as one.
+	if joinLines[subtype] || subtype == canvasUpdateSubtype {
 		one.User, one.Text = said.here(ctx, mcpArg(object, "user")), ""
 	}
 	if one.User == 0 {
@@ -66,6 +73,7 @@ func (said hostSays) message(ctx context.Context, object map[string]any) (hostMe
 		one.User = said.who(ctx, mcpArg(object, "user"), did...)
 	}
 	one.Blocks, one.Attachments, one.Metadata = said.dress(ctx, object)
+	one.Bot = said.workflowOf(ctx, object, one.User)
 	if by := mcpArg(object, "inviter"); subtype == "channel_join" && by != "" {
 		who := said.here(ctx, by)
 		if who == 0 {
@@ -125,6 +133,7 @@ func (said hostSays) dress(ctx context.Context, object map[string]any) (blocks, 
 			kept[field] = cutTo(word, maxTopic)
 		}
 	}
+	said.canvasLineWords(ctx, object, kept)
 	if len(kept) > 0 {
 		raw, _ := json.Marshal(kept)
 		metadata = string(raw)
@@ -148,6 +157,9 @@ func (w *web) takeChannelEvent(ctx context.Context, data *store.Store, _ string,
 		Event   realtime.Event    `json:"event"`
 		Names   map[string]string `json:"names"`
 		Yours   []string          `json:"yours"`
+		// Workflows is what whoever it names may run of other
+		// organizations' workflows, as the host says.
+		Workflows map[string]string `json:"workflows"`
 	}
 	if err := json.Unmarshal(body, &asked); err != nil {
 		return nil, slackapi.Refuse("invalid_arguments")
@@ -165,7 +177,7 @@ func (w *web) takeChannelEvent(ctx context.Context, data *store.Store, _ string,
 	if host.channel.Archived {
 		return map[string]any{}, nil
 	}
-	host.names, host.yours = asked.Names, asked.Yours
+	host.names, host.yours, host.runs = asked.Names, asked.Yours, asked.Workflows
 	me := caller{data: data, workspace: store.Workspace{ID: firstWorkspace(host.channel), Org: host.channel.Org}}
 	event := asked.Event
 	kind, _ := event["type"].(string)
@@ -183,19 +195,31 @@ func (w *web) takeChannelEvent(ctx context.Context, data *store.Store, _ string,
 		if accounts, err := data.MemberAccounts(ctx, pk); err == nil {
 			w.live.Send(accounts, realtime.Event{"type": kind, "channel": host.channel.ID})
 		}
+	case kind == "channel_rules_changed":
+		// Its rules are the host's: the copy's screens ask for them anew.
+		if accounts, err := data.MemberAccounts(ctx, pk); err == nil {
+			w.live.Send(accounts, realtime.Event{"type": kind, "channel": host.channel.ID})
+		}
 	case kind == "reaction_added" || kind == "reaction_removed":
 		err = w.takeReacted(ctx, me, host, event, kind == "reaction_added")
+	case kind == "group_converted_to_channel":
+		err = w.takeGroupMadePrivate(ctx, data, host.channel, mcpArg(event, "name"))
 	case kind == "pin_added" || kind == "pin_removed":
 		err = w.takePinned(ctx, me, host, event, kind == "pin_added")
 	case kind == "member_joined_channel":
 		// Its host's people; someone here comes into the copy here.
-		if host.here(ctx, mcpArg(event, "user")) == 0 {
-			user := host.who(ctx, mcpArg(event, "user"))
-			err = data.Write(ctx, func(writer *store.Writer) error { return writer.Join(pk, user, w.now()) })
+		user := host.here(ctx, mcpArg(event, "user"))
+		if user == 0 {
+			user = host.who(ctx, mcpArg(event, "user"))
+			if err = data.Write(ctx, func(writer *store.Writer) error { return writer.Join(pk, user, w.now()) }); err == nil {
+				w.outsiderCame(ctx, me, host, mcpArg(event, "user"), user)
+			}
 		}
 		// A copy kept to some of this server's groups keeps them out.
 		if errors.Is(err, store.ErrRestricted) {
 			err = nil
+		} else if err == nil {
+			w.tellCopyMembers(ctx, me, host.channel, kind, user)
 		}
 	case kind == "member_left_channel":
 		user := host.here(ctx, mcpArg(event, "user"))
@@ -207,8 +231,28 @@ func (w *web) takeChannelEvent(ctx context.Context, data *store.Store, _ string,
 			return err
 		})
 		w.canvases.recheckPerson(user)
+		w.tellCopyMembers(ctx, me, host.channel, kind, user)
 	}
 	return map[string]any{}, err
+}
+
+// tellCopyMembers has the people of a copy here see someone come into it or
+// go, as the host told — its open member lists read again, as a join or
+// leave here has them.
+func (w *web) tellCopyMembers(ctx context.Context, me caller, channel store.Channel, kind string, user int64) {
+	people, err := me.data.PeopleByPK(ctx, me.workspace, []int64{user})
+	if err != nil || people[user].ID == "" {
+		return
+	}
+	accounts, err := me.data.MemberAccounts(ctx, channel.PK)
+	if err != nil {
+		return
+	}
+	if account := people[user].AccountID; account != "" && !slices.Contains(accounts, account) {
+		accounts = append(accounts, account)
+	}
+	w.live.Send(accounts, realtime.Event{"type": kind, "user": people[user].ID, "channel": channel.ID, "channel_type": memberChannelType(channel.Kind),
+		"team": me.workspace.ID})
 }
 
 // hostOf is a server speaking of the copy here of a channel it keeps,
@@ -307,13 +351,25 @@ func (w *web) takeChanged(ctx context.Context, me caller, host hostSays, event r
 		return nil
 	}
 	if err := me.data.Write(ctx, func(writer *store.Writer) error {
-		if text != before.Text || !theirs && blocks != before.Blocks {
+		// Blocks alone changed and nobody edited it — a workflow's message
+		// whose button was pressed, an app's drawn anew — isn't edited here.
+		if text == before.Text && !theirs && blocks != before.Blocks && message["edited"] == nil {
+			if err := writer.SetBlocks(pk, ts, blocks); err != nil {
+				return err
+			}
+		} else if text != before.Text || !theirs && blocks != before.Blocks {
 			if _, err := writer.EditBlocks(pk, ts, text, &blocks, before.User, w.now()); err != nil {
 				return err
 			}
 		}
 		if metadata == hiddenSaid {
 			if err := writer.SetSaid(pk, ts, "", "", hiddenSaid); err != nil {
+				return err
+			}
+		}
+		// A canvas's line takes in those who updated it since.
+		if before.Subtype == canvasUpdateSubtype && metadata != "" {
+			if err := writer.SetMetadata(pk, ts, metadata); err != nil {
 				return err
 			}
 		}
@@ -367,6 +423,9 @@ func (w *web) takeReacted(ctx context.Context, me caller, host hostSays, event r
 	// One put or taken already stays as it is.
 	if refusal := (*slackapi.Error)(nil); asRefusal(err, &refusal) {
 		return nil
+	}
+	if err == nil && add && host.here(ctx, mcpArg(event, "user")) == 0 {
+		w.outsiderReacted(ctx, me, host, mcpArg(event, "user"), store.User{PK: user, ID: people[user].ID}, message, name)
 	}
 	return err
 }

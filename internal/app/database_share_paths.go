@@ -101,10 +101,7 @@ func bootstrapDatabasesSharedAlone(app core.App, principalID string, pageIDs []s
 		FROM {{leafen_database_shares}} [[share]]
 		WHERE (([[share]].[[principal_type]] = 'user' AND [[share]].[[principal_id]] = {:principalId})
 			OR ([[share]].[[principal_type]] = 'group' AND [[share]].[[principal_id]] IN (
-				SELECT [[share_group_member]].[[group_id]] FROM {{leafen_workspace_permission_group_members}} [[share_group_member]]
-				JOIN {{leafen_workspace_permission_groups}} [[share_group]] ON [[share_group]].[[id]] = [[share_group_member]].[[group_id]]
-				WHERE [[share_group_member]].[[user_id]] = {:principalId} AND [[share_group]].[[workspace_id]] = [[share]].[[workspace_id]]
-					AND [[share_group]].[[deleted_at]] IS NULL))
+				` + workspaceGroupsOfSQL("[[share]].[[workspace_id]]", "{:principalId}") + `))
 			OR ([[share]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[share]]", "principalId") + `))
 			AND ` + databaseSharedHereSQL("[[share]]") + ` AND ` + within + `
 		ORDER BY [[share]].[[created_at]], [[share]].[[container_id]]

@@ -13,7 +13,9 @@
 .published-title { flex-grow: 1; width: 70%; margin-block: auto; margin-inline: 20px 0; font-size: large; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .published-interval { margin-block: auto; margin-inline: 0 25px; font-size: small; }
 .published-wait { margin: 24px; color: var(--muted); }
-.published-stage { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.published-stage { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+/* A version being drawn, as large as it will be shown: the one before it is read until it is. */
+.published-stage > .published-unseen { position: absolute; inset: 0; visibility: hidden; }
 .published-stage > :is(.light, .hwp-pages) { flex: 1; min-height: 0; overflow: auto; }
 .published-band-links button { color: var(--publish-link); font-size: 14px; font-weight: 500; line-height: 24px; }
 .published-report textarea { width: 100%; }
@@ -22,3 +24,14 @@
 /* A Hangul file's pages on the page's white, each edged as the light view edges a Word file's, not on the preview's dark. */
 .published-stage > .hwp-pages { background: var(--paper); }
 .published-stage > .hwp-pages .hwp-page { box-shadow: 0 0 0 1px var(--line); }
+/* A workbook's sheets over it, as the original's page of one; one sheet alone has no tabs. A file made of it is told of in the middle. */
+.published-stage > .sheets { order: -1; height: 36px; border-block-end: 1px solid var(--publish-rule); }
+.published-stage > .sheets[data-single] { display: none; }
+.published-given { display: grid; place-content: center; justify-items: center; gap: 16px; flex: 1; padding: 24px; text-align: center; }
+/* What an OpenDocument spreadsheet made of it leaves out, under the file's line. */
+.published-given .published-left { max-inline-size: 560px; margin: 0; color: var(--muted); font-size: 13px; }
+/* A reader of what is published sees a cell's value, not its formula. */
+.published-stage > .light .formula { display: none; }
+/* The engine a PDF of the workbook is made by, out of sight. */
+.published-engine { position: fixed; inset: 0; z-index: -1; visibility: hidden; pointer-events: none; }
+.published-engine > canvas { display: block; width: 100%; height: 100%; }

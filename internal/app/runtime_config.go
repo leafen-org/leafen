@@ -31,8 +31,9 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		if settings.GoogleEnabled && settings.GoogleClientID != "" && settings.GoogleSecretCipher != "" {
 			providers = append(providers, authProviderGoogle)
 		}
-		if settings.OIDCEnabled && settings.OIDCClientID != "" && settings.OIDCSecretCipher != "" {
-			providers = append(providers, authProviderOIDC)
+		buttons, _ := oidcLoginButtons(event.App) // dropped read: offers on the login screen only; unread, none shows this time
+		for _, button := range buttons {
+			providers = append(providers, button.ID)
 		}
 		emailRecovery = settings.SMTPEnabled && settings.SMTPHost != "" && settings.SenderAddress != ""
 	}

@@ -9,6 +9,7 @@ import type { SheetPages } from "./sheetPages";
 import { drawnImage, onceRested, type Pictures } from "./pictures";
 import type { HangulFile } from "./read";
 import type { FileResource } from "./filesWire.generated";
+import type { PagesGiven } from "./previewWire.generated";
 
 /**
  * A Hangul file's pages are drawn at two pixels to a 96th of an inch, or fewer, down to three quarters, where that
@@ -67,7 +68,7 @@ export async function pagesOfHangul(file: HangulFile): Promise<Paged> {
  * A version's pages as a PDF, of a workbook which of them are each sheet's (sheetPages.ts), and where they stop
  * short of it, how many pages a document has or how many sheets a workbook.
  */
-export type Paged = { pdf: Uint8Array; sheets?: SheetPages[]; cut?: { pages: number } | { sheets: number } };
+export type Paged = { pdf: Uint8Array } & PagesGiven & { sheets?: SheetPages[]; cut?: { pages: number } | { sheets: number } };
 
 /** What a version's pages are sent as: the PDF alone, or after what they are of, which can be more than an address carries on its way. */
 function bodyOf({ pdf, sheets, cut }: Paged): { type: string; body: Blob } {

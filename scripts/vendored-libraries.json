@@ -21,6 +21,71 @@
       "sha256": "198ace58d01bcc40f4aaf4351bc5e0564ec40241491f4fa93188358a0d6bfa00"
     },
     {
+      "folder": "internal/app/documentpreview/vendor/ironcalc-wasm-0.9.1",
+      "name": "ironcalc-wasm",
+      "version": "0.9.1",
+      "usedBy": [
+        "the file preview",
+        "the office's light view"
+      ],
+      "from": "https://registry.npmjs.org/@ironcalc/wasm/-/wasm-0.9.1.tgz",
+      "fromSha256": "c888541d074062a05f773935bc853f8d200f6b8281f6780e77f9d8cbbc9be8a0",
+      "kept": "wasm.js, wasm_bg.wasm, snippets/, LICENSE-MIT, LICENSE-Apache-2.0 and THIRD-PARTY-NOTICES.md as published (IronCalc, MIT or Apache-2.0); it works out the formulas a workbook keeps no value of (light-formulas-worker.js)",
+      "npm": [
+        {
+          "name": "@ironcalc/wasm",
+          "version": "0.9.1"
+        }
+      ],
+      "crates": [
+        {
+          "name": "bitcode",
+          "version": "0.6.9"
+        },
+        {
+          "name": "bytemuck",
+          "version": "1.25.2"
+        },
+        {
+          "name": "chrono",
+          "version": "0.4.45"
+        },
+        {
+          "name": "csv",
+          "version": "1.4.0"
+        },
+        {
+          "name": "csv-core",
+          "version": "0.1.13"
+        },
+        {
+          "name": "js-sys",
+          "version": "0.3.106"
+        },
+        {
+          "name": "regex-lite",
+          "version": "0.1.9"
+        },
+        {
+          "name": "serde",
+          "version": "1.0.229"
+        },
+        {
+          "name": "serde_core",
+          "version": "1.0.229"
+        },
+        {
+          "name": "serde-wasm-bindgen",
+          "version": "0.6.5"
+        },
+        {
+          "name": "statrs",
+          "version": "0.19.1"
+        }
+      ],
+      "sha256": "1e456ce580440212f39a6957cd3adebf46ff1769336ba8e6a0c61cd8c8a63c2c"
+    },
+    {
       "folder": "internal/app/documentpreview/vendor/jszip-3.10.2",
       "name": "jszip",
       "version": "3.10.2",
@@ -551,7 +616,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "cbf01140b9c761768a97be35f94b46f204ccf3b8eff595376d964fbcec485fc8"
+      "sha256": "d1034ca21488e01c52acfc0d0146201f31bc184aaea6cb248cd4c5be9aecdb57"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.21.0",
@@ -560,9 +625,9 @@
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patch catalog-apps/office-editor/craft-patches/wordcraft/0001-east-asian-fonts-by-their-kind.patch applied",
+      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/wordcraft/0001 to 0005 applied, and craft-patches/craft-i18n/0001 and 0002 on craft-i18n",
       "fromSha256": "",
-      "kept": "wordcraft-web-a54757bb1365dc87.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-a54757bb1365dc87_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patch it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "wordcraft-web-2ecb003ca5cc5826.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-2ecb003ca5cc5826_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/wordcraft",
@@ -1081,7 +1146,7 @@
           "version": "0.5.2"
         }
       ],
-      "sha256": "24b0536af6c70c94351738693d484926455b9e589f157f7310955060fa433aa1"
+      "sha256": "7385258515e9fc82f498ca095460b6073c920b3aa7c23124d67aa57a73864cbe"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/gridcraft-web-0.20.0",
@@ -1090,9 +1155,9 @@
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/gridcraft/0001 to 0006 applied",
+      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/gridcraft/0001 to 0028 applied",
       "fromSha256": "",
-      "kept": "gridcraft-web-99ed1711b374191b.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-99ed1711b374191b_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "gridcraft-web-29422c5b55c3e848.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-29422c5b55c3e848_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/gridcraft",
@@ -1491,7 +1556,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "02ec1d37ce5be7a9e58d38aa8fbd5a33092c1d31186ee659cc59e1ebdf90672f"
+      "sha256": "abc79284de0a4897653a153c44d9f52b6f52e04c55084d201df3525c96fe4856"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/deckcraft-web-0.20.0",
@@ -1500,9 +1565,9 @@
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patch catalog-apps/office-editor/craft-patches/deckcraft/0001-script-fonts-by-their-kind.patch applied",
+      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/deckcraft/0001 to 0009 applied",
       "fromSha256": "",
-      "kept": "deckcraft-web-d82e7a76b40c00e0.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-d82e7a76b40c00e0_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patch it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "deckcraft-web-bcbcd9f67f4dbea5.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-bcbcd9f67f4dbea5_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/deckcraft",
@@ -1993,7 +2058,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "0fe2ee75f48615fc1d63ffbf9358619371ec59e94adf38ae9e48d74f051d2315"
+      "sha256": "0b25bd4ec80317019a773dad8132ec31810aaa971da4a1ee002f7c18c3bd5f03"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kr-2.004",

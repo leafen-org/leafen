@@ -11,18 +11,6 @@ import (
 	"time"
 )
 
-type activityQuery struct {
-	ItemName     string `json:"itemName"`
-	AncestorName string `json:"ancestorName"`
-	Filter       string `json:"filter"`
-	PageSize     int    `json:"pageSize"`
-	PageToken    string `json:"pageToken"`
-	// Everywhere is Leafen's: everything the person may see — their My
-	// Drive, the shared drives they are in and what others share with them —
-	// where Google's query asks one item or one folder at a time.
-	Everywhere bool `json:"leafenEverywhere"`
-}
-
 // stamp is an action where a history is read from: when it was done, its
 // number, and the drive's history it was found in.
 type stamp struct {
@@ -80,7 +68,7 @@ const (
 
 // historyOf is the history a query asks: an item's, a folder's, or with
 // neither named My Drive's, Google's default.
-func (api *API) historyOf(ctx context.Context, person member, wanted activityQuery, folder string) (history, error) {
+func (api *API) historyOf(ctx context.Context, person member, wanted activityQueryWire, folder string) (history, error) {
 	db := api.store.DB()
 	if wanted.Everywhere {
 		return api.everywhere(ctx, person)
@@ -201,9 +189,12 @@ func (past history) window(ctx context.Context, q querier, filter activityFilter
 		all = append(all, stamps...)
 	}
 	if past.inside != nil {
+		// What went out of a folder is told there too, by the folder its move names (store's activitiesLeft).
 		stamps, err := read("", "id", `WITH inside(id) AS (SELECT value FROM json_each(?)), done(id, time) AS (
 			SELECT a.id, a.time FROM inside JOIN activities a ON a.file_id = inside.id
-			UNION SELECT a.id, a.time FROM inside JOIN activities a ON a.parent_id = inside.id)
+			UNION SELECT a.id, a.time FROM inside JOIN activities a ON a.parent_id = inside.id
+			UNION SELECT a.id, a.time FROM inside JOIN activities a ON a.action = 'move'
+				AND json_extract(a.detail, '$.removedParents[0].driveItem.name') = 'items/' || inside.id)
 			SELECT id, time FROM done WHERE 1`, listed(past.inside))
 		if err != nil {
 			return nil, err
@@ -265,7 +256,7 @@ func actions(ctx context.Context, q querier, stamps []stamp) ([]done, error) {
 // folder and what is in it — My Drive's with no key — or everywhere the
 // person may see.
 func (api *API) queryActivity(response http.ResponseWriter, request *http.Request, person member) {
-	var wanted activityQuery
+	var wanted activityQueryWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -312,8 +303,8 @@ func (api *API) queryActivity(response http.ResponseWriter, request *http.Reques
 		writeBackendError(response)
 		return
 	}
-	reader := &activityReader{roles: api.rolesOf(db, person), folder: past.folder, item: asked, inside: map[string]bool{}, names: map[string][2]string{}}
-	activities, answer := []any{}, map[string]any{}
+	reader := &activityReader{roles: api.rolesOf(db, person), folder: past.folder, item: asked, inside: map[string]bool{}, names: map[string][2]string{}, drives: map[string]bool{}}
+	answer := activityResponseWire{Activities: []driveActivityWire{}}
 	for read := 0; !filter.nothing(); {
 		stamps, err := past.window(ctx, db, filter, after)
 		if err != nil {
@@ -327,7 +318,7 @@ func (api *API) queryActivity(response http.ResponseWriter, request *http.Reques
 		}
 		full := false
 		for _, row := range all {
-			if len(activities) == size {
+			if len(answer.Activities) == size {
 				full = true
 				break
 			}
@@ -347,18 +338,17 @@ func (api *API) queryActivity(response http.ResponseWriter, request *http.Reques
 					return
 				}
 				if resource != nil {
-					activities = append(activities, resource)
+					answer.Activities = append(answer.Activities, *resource)
 				}
 			}
 		}
 		if read += len(stamps); full || len(stamps) == activityWindow && read >= activityMost {
-			answer["nextPageToken"] = after.token()
+			answer.NextPageToken = after.token()
 			break
 		}
 		if len(stamps) < activityWindow {
 			break
 		}
 	}
-	answer["activities"] = activities
-	writeJSON(response, http.StatusOK, answer)
+	writeJSON(response, http.StatusOK, written(answer))
 }

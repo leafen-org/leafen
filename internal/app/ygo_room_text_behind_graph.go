@@ -56,6 +56,14 @@ type roomGraphFrameWords struct {
 	Words  string `json:"words"`
 }
 
+// updateNamesAnyMention reports an update about to come into a page's open
+// room whose words are a page or database mention's, by its own formats or by
+// those the room's text has where the words go (collaborationUpdateMentions).
+func updateNamesAnyMention(app core.App, room string, update []byte) bool {
+	targets, _ := collaborationUpdateMentions(openPageTextRoom(app, room), update)
+	return len(targets) > 0
+}
+
 // tellRoomTextBehindGraph tells the page's open room, if any, of text about
 // to come into it with the change that reached cursor; none when the
 // transaction changed no blocks of it, the text is too large to tell twice,
@@ -63,7 +71,7 @@ type roomGraphFrameWords struct {
 // reader apart (collaborationReaderUpdates), which a frame told to all can't
 // — and that text comes as before.
 func tellRoomTextBehindGraph(app core.App, room string, cursor int, update []byte) {
-	if cursor <= 0 || len(update) == 0 || len(update) > pageWordsMaxBytes || len(collaborationMentionTargets(update)) > 0 {
+	if cursor <= 0 || len(update) == 0 || len(update) > pageWordsMaxBytes || updateNamesAnyMention(app, room, update) {
 		return
 	}
 	authorization, ok := app.Store().Get(ygoRoomAuthorizationStoreKey).(*ygoRoomAuthorization)

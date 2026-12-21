@@ -10,15 +10,6 @@ import (
 // may use it and where. A draft is saved at every change of it and reaches no
 // file, so the log tells of it once, as it is published.
 
-// labelChange is what the label's custom methods are asked with.
-type labelChange struct {
-	Requests []deltaRequest `json:"requests"`
-	Policy   policyInput    `json:"disabledPolicy"`
-	CopyMode string         `json:"copyMode"`
-	Apps     *appsInput     `json:"enabledAppSettings"`
-	Rank     int            `json:"rank"`
-}
-
 // labelActs are the acts of the label's custom methods (changeLabel).
 var labelActs = map[string]string{
 	"publish": "PUBLISH_LABEL", "disable": "DISABLE_LABEL", "enable": "ENABLE_LABEL",
@@ -26,7 +17,7 @@ var labelActs = map[string]string{
 }
 
 // tellLabel tells the log of one of those methods done on a label named so.
-func (api *API) tellLabel(ctx context.Context, method, title string, wanted labelChange) {
+func (api *API) tellLabel(ctx context.Context, method, title string, wanted labelRequestWire) {
 	act, told := labelActs[method]
 	if !told {
 		return
@@ -36,7 +27,7 @@ func (api *API) tellLabel(ctx context.Context, method, title string, wanted labe
 	case "updateLabelCopyMode":
 		setting, value = "COPY_MODE", wanted.CopyMode
 	case "updateLabelEnabledAppSettings":
-		setting, value = "IN_DRIVE", map[bool]string{true: "true", false: "false"}[wanted.Apps.drive()]
+		setting, value = "IN_DRIVE", map[bool]string{true: "true", false: "false"}[wanted.EnabledAppSettings.drive()]
 	case "leafenRank":
 		setting, value = "RANK", itoa(wanted.Rank)
 	}

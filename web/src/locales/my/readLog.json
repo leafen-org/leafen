@@ -27,6 +27,7 @@
     "appOpen": "အက်ပ်တွင် ဖွင့်ခဲ့သည်",
     "appList": "အက်ပ်ရှိ စာရင်းတွင် ပြထားသည်",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "အေးဂျင့်",
     "mcpClient": "အေးဂျင့် · {{client}}",
     "share": "မျှဝေလင့်ခ်",

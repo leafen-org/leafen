@@ -109,7 +109,12 @@ func (w *Writer) NewCanvas(id string, owner int64, org, title string, conversati
 	if err != nil {
 		return File{}, err
 	}
-	_, err = w.exec(`INSERT INTO canvases (file, state, words, edited_by, edited_at) VALUES (?, ?, ?, ?, ?)`, pk, state, words, owner, at.Unix())
+	if _, err := w.exec(`INSERT INTO canvases (file, state, words, edited_by, edited_at) VALUES (?, ?, ?, ?, ?)`, pk, state, words, owner, at.Unix()); err != nil {
+		return File{}, err
+	}
+	if conversation != 0 {
+		err = w.lookAtCanvas(pk)
+	}
 	return File{PK: pk, ID: id, User: owner, Org: org, Name: title, Title: title, Mimetype: CanvasMimetype, Filetype: CanvasFiletype,
 		Size: int64(len(state)), CreatedAt: at.Unix()}, err
 }
@@ -171,13 +176,28 @@ func (store *Store) CanvasState(ctx context.Context, file int64) ([]byte, error)
 	return crdt.MergeUpdatesV1(parts...)
 }
 
+// canvasThere is ErrNotFound for a canvas deleted since what is written of
+// it was read.
+func (w *Writer) canvasThere(file int64) error {
+	var there bool
+	err := w.row(`SELECT EXISTS (SELECT 1 FROM canvases AS c JOIN files AS f ON f.pk = c.file WHERE c.file = ? AND f.deleted_at IS NULL)`, file).Scan(&there)
+	if err == nil && !there {
+		err = ErrNotFound
+	}
+	return err
+}
+
 // keepUpdates is how many updates a canvas keeps apart before they are put
 // into its state.
 const keepUpdates = 200
 
 // AddCanvasUpdates keeps what its screens changed in a canvas, and who;
-// past keepUpdates they go into its state.
+// past keepUpdates they go into its state. A canvas deleted meanwhile takes
+// nothing more: ErrNotFound.
 func (w *Writer) AddCanvasUpdates(file int64, updates [][]byte, by int64, at time.Time) error {
+	if err := w.canvasThere(file); err != nil {
+		return err
+	}
 	for _, update := range updates {
 		if _, err := w.exec(`INSERT INTO canvas_updates (canvas, data) VALUES (?, ?)`, file, update); err != nil {
 			return err
@@ -233,13 +253,16 @@ func (w *Writer) blobs(query string, args ...any) ([][]byte, error) {
 	return found, rows.Err()
 }
 
-// versionEvery is how long one version of a canvas takes in: it holds how
-// the canvas stood at the end of that while.
+// versionEvery is how long one version of a list takes in: it holds how the
+// list stood at the end of that while.
 const versionEvery = 10 * time.Minute
 
 // SettleCanvas keeps what a canvas's document now says of itself — its title
-// and its words — and its state as its newest version, a new one when the
-// last began versionEvery ago. It says whether the title changed.
+// and its words — and its state as its newest version, a new one each minute
+// of the clock it is edited in, as Slack's history lists them ("오후 3:31",
+// "오후 3:32"): edits in the same minute are one. The one before a new one
+// keeps only what it gained (canvas_version_parts.go). It says whether the
+// title changed.
 func (w *Writer) SettleCanvas(file int64, title, words string, state []byte, at time.Time) (bool, error) {
 	var before string
 	if err := w.row(`SELECT title FROM files WHERE pk = ? AND deleted_at IS NULL`, file).Scan(&before); err != nil {
@@ -259,7 +282,12 @@ func (w *Writer) SettleCanvas(file int64, title, words string, state []byte, at 
 	if err := w.row(`SELECT ifnull(max(version), 0), ifnull(max(began_at), 0) FROM canvas_versions WHERE canvas = ?`, file).Scan(&last, &began); err != nil {
 		return false, err
 	}
-	if at.Unix()-began >= int64(versionEvery/time.Second) {
+	if at.Unix()/60 != began/60 {
+		if last > 0 {
+			if err := w.keepPart(file, last); err != nil {
+				return false, err
+			}
+		}
 		last, began = last+1, at.Unix()
 	}
 	_, err := w.exec(`INSERT INTO canvas_versions (canvas, version, state, title, edited_by, began_at, edited_at)
@@ -300,16 +328,6 @@ func scanVersions(rows *sql.Rows, err error) ([]CanvasVersion, error) {
 		versions = append(versions, version)
 	}
 	return versions, rows.Err()
-}
-
-// CanvasVersionState is a kept version's document.
-func (store *Store) CanvasVersionState(ctx context.Context, file, version int64) ([]byte, error) {
-	var state []byte
-	err := store.db.QueryRowContext(ctx, `SELECT state FROM canvas_versions WHERE canvas = ? AND version = ?`, file, version).Scan(&state)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNotFound
-	}
-	return state, err
 }
 
 // SetTemplate makes a canvas a template, or no longer one.
@@ -373,6 +391,9 @@ func (store *Store) HoldInCanvas(ctx context.Context, canvas int64, org string, 
 		return nil
 	}
 	return store.Write(ctx, func(w *Writer) error {
+		if err := w.canvasThere(canvas); err != nil {
+			return err
+		}
 		if _, err := w.exec(`DELETE FROM canvas_files WHERE canvas = ?`, canvas); err != nil {
 			return err
 		}

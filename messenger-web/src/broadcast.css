@@ -27,3 +27,33 @@
 .m-broadcast-link:hover {
   text-decoration: underline;
 }
+/* In the thread, the line over a reply also sent: Slack's #+ mark, in the
+   link's blue, at the end of where the sender's picture stands, then where it
+   stands in the conversation in the dim words. */
+.m-also-sent {
+  display: grid;
+  grid-column: 1 / 3;
+  grid-template-columns: 36px auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: 8px;
+  margin-block: -4px -7px;
+  line-height: 19.5px;
+}
+.m-also-mark {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-self: end;
+  color: var(--m-link);
+}
+.m-also-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.m-also-link:hover {
+  text-decoration: underline;
+}

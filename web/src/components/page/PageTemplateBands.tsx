@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TemplateEditingBanner } from "@/components/database/TemplateEditingBanner";
-import { inlineDatabasePlaceholderTitle } from "@/components/editor/databaseTitles";
+import { databaseDisplayTitle } from "@/components/editor/databaseTitles";
 import type { DatabaseToolbarConfigMetadataResponse, DatabaseToolbarTemplateRepeatWire } from "@/databaseToolbarConfigWire.generated";
 import { createDatabaseToolbarConfigService } from "@/lib/databaseToolbarConfigService";
 import { newId } from "@/lib/ids";
@@ -38,7 +38,7 @@ export function PageTemplateBands({ page, pages, session, viewOnly }: {
   if (!template) return null;
   const database = template.database;
   // An untitled one by its kind's name, as the template's own band names it (templateBandDatabase).
-  return <TemplateEditingBanner databaseTitle={database?.title.trim() || inlineDatabasePlaceholderTitle()} viewing={viewOnly} repeat={repeat}
+  return <TemplateEditingBanner databaseTitle={databaseDisplayTitle(database?.title)} viewing={viewOnly} repeat={repeat}
     databaseIcon={database ? { icon: database.icon, iconType: database.iconType, workspaceId: page.workspaceId } : undefined} />;
 }
 

@@ -9,6 +9,8 @@
 // again with the proof for it.
 import { REAUTH_HEADER, REAUTH_REQUIRED } from "@leafen/shared-web/reauth";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
+import type { consoleRoutes } from "../consoleWire.generated";
+import type { ErrorResponse } from "../errorsWire.generated";
 import { language, t } from "../i18n";
 
 let asking: Promise<boolean> | null = null;
@@ -18,7 +20,7 @@ function openConsole(): Promise<boolean> {
   asking ??= (async () => {
     const { askReauth } = await import("@leafen/shared-web/reauthWindow");
     const proof = await askReauth({ action: "drive.console.open", opens: true, title: t("admin.reauth.title"), words: t("admin.reauth.words"), language: language() });
-    return proof !== null && (await fetchSignedIn("/drive/admin/leafen/v1/console", { headers: { [REAUTH_HEADER]: proof } })).ok;
+    return proof !== null && (await fetchSignedIn("/drive/admin/leafen/v1/console" satisfies typeof consoleRoutes.open.path, { headers: { [REAUTH_HEADER]: proof } })).ok;
   })().finally(() => (asking = null));
   return asking;
 }
@@ -42,7 +44,7 @@ export async function fetchConsole(path: string, init?: RequestInit): Promise<Re
 
 /** What a refusal asks the person to prove: "" to open the console, the action of what can't be undone, null for neither. */
 async function provingFor(refused: Response): Promise<string | null> {
-  const refusal = (await refused.clone().json().catch(() => null)) as { error?: { errors?: { reason?: string }[]; leafenReauthAction?: unknown } } | null;
+  const refusal = (await refused.clone().json().catch(() => null)) as Partial<ErrorResponse> | null;
   const error = refusal?.error;
   if (error?.errors?.[0]?.reason !== REAUTH_REQUIRED) return null;
   return typeof error.leafenReauthAction === "string" ? error.leafenReauthAction : "";

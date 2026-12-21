@@ -8,7 +8,7 @@ import { callMethod, list } from "./api";
 import { useLive } from "./liveBus";
 import type { Column, Item, View } from "./list/model";
 
-export type GivenLink = { kind: "canvas" | "list" | "workflow"; id: string; part?: string };
+export type GivenLink = { kind: "canvas" | "list" | "workflow"; id: string; part?: string; origin?: string };
 
 // The most cards under one message.
 const MOST = 3;
@@ -20,7 +20,8 @@ export function givenIn(links: string[]): GivenLink[] {
     const at = ownAddress(link);
     const id = at.kind === "shortcut" ? at.link : at.kind === "canvas" || at.kind === "list" ? at.id : "";
     if (!id || found.some((one) => one.id === id) || found.length === MOST) continue;
-    found.push(at.kind === "shortcut" ? { kind: "workflow", id } : { kind: at.kind as "canvas" | "list", id, part: at.kind === "canvas" ? at.section : at.kind === "list" ? at.item : undefined });
+    found.push(at.kind === "shortcut" ? { kind: "workflow", id, ...(at.origin ? { origin: at.origin } : {}) }
+      : { kind: at.kind as "canvas" | "list", id, part: at.kind === "canvas" ? at.section : at.kind === "list" ? at.item : undefined });
   }
   return found;
 }
@@ -28,16 +29,17 @@ export function givenIn(links: string[]): GivenLink[] {
 export type GivenCard =
   | { title: string; words: string }
   | { title: string; columns: Column[]; views: View[]; tasks: boolean; items: Item[] }
-  | { title: string; workflow: string; description: string; image?: string };
+  | { title: string; workflow: string; description: string; image?: string; link?: string; origin?: string };
 
 // How much of a canvas a card draws.
 const WORDS = 1500;
 
 async function readCard(one: GivenLink): Promise<GivenCard | null> {
   if (one.kind === "workflow") {
-    const answer = await callMethod("workflows.info", { link: one.id });
+    // One of another server's is asked there, and started there.
+    const answer = await callMethod("workflows.info", { link: one.id, ...(one.origin ? { origin: one.origin } : {}) });
     const workflow = answer.ok ? (answer.workflow as { id: string; title: string; description?: string; image?: string }) : null;
-    return workflow && { title: workflow.title, workflow: workflow.id, description: workflow.description ?? "", image: workflow.image };
+    return workflow && { title: workflow.title, workflow: workflow.id, description: workflow.description ?? "", image: workflow.image, ...(one.origin ? { link: one.id, origin: one.origin } : {}) };
   }
   if (one.kind === "canvas") {
     const answer = await callMethod("canvases.getContent", { canvas_id: one.id });

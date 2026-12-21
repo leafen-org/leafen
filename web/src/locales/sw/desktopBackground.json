@@ -24,6 +24,7 @@
   "shortcutModifierMac": "Njia ya mkato inahitaji Option, Control au Command ndani yake",
   "shortcutModifierWindows": "Njia ya mkato inahitaji Control au Alt ndani yake",
   "shortcutTaken": "{{shortcut}} tayari inatumika",
+  "shortcutRefusedLinux": "{{shortcut}} haiwezi kutumika: programu nyingine imeichukua, au kompyuta hii ya mezani haijaipa Leafen. Chagua njia nyingine ya mkato, au ufungue utafutaji kutoka kwenye aikoni ya Leafen kwenye trei.",
   "failed": "Imeshindwa kubadilisha mpangilio. Jaribu tena.",
   "finishSkipped": "Kamilisha yaliyorukwa wakati wa usakinishaji",
   "finishSkippedSection": "Usakinishaji",

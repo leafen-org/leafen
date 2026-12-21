@@ -118,7 +118,9 @@ func serveNotionAsyncWrite(
 		return err
 	})
 	if err != nil {
-		return notionRequestNotCompleted(event, err)
+		// Done, it is answered as a write that asked for no task is.
+		logKeptWriteStep(event.App, "async-task", err, diagnosticSourcePosition(0))
+		return event.JSON(http.StatusOK, result)
 	}
 	return writeNotionAsyncTask(event, http.StatusAccepted, task)
 }

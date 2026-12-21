@@ -27,11 +27,10 @@ func settlePageShareGroupInvite(app core.App, effect storedPublicMutationEffect,
 		return err
 	}
 	members := []string{}
-	if err := app.DB().NewQuery(`SELECT [[member]].[[user_id]] FROM {{leafen_workspace_permission_group_members}} [[member]]
-  JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]]=[[member]].[[group_id]] AND [[group]].[[workspace_id]]={:workspace} AND [[group]].[[deleted_at]] IS NULL
+	if err := app.DB().NewQuery(`SELECT [[member]].[[user_id]] FROM (` + workspaceGroupPeopleSQL("{:workspace}", "{:group}") + `) [[member]]
   JOIN {{leafen_organization_memberships}} [[organization]] ON [[organization]].[[user]]=[[member]].[[user_id]]
     AND [[organization]].[[organization]]={:organization} AND [[organization]].[[status]]='active'
-  WHERE [[member]].[[group_id]]={:group} AND [[member]].[[created_at]]<={:created} AND [[member]].[[user_id]]>{:after}
+  WHERE [[member]].[[created_at]]<={:created} AND [[member]].[[user_id]]>{:after}
   ORDER BY [[member]].[[user_id]] LIMIT {:limit}`).Bind(params).Column(&members); err != nil {
 		return err
 	}

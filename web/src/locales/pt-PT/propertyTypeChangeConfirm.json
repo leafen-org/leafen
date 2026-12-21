@@ -1,6 +1,8 @@
 {
   "unsupportedTitle": "Este tipo não pode ser alterado em segurança",
   "unsupportedMessage": "O Leafen não pode converter esta propriedade para {{typeLabel}} em segurança sem uma migração de valores gerida pelo servidor. Em vez disso, crie uma propriedade {{typeLabel}} e mova os valores de “{{propName}}”.",
+  "linksGo": "Todas as linhas perdem as páginas ligadas nesta propriedade.",
+  "linksComeBack": "Volte a alterá-la para uma relação com a mesma base de dados no prazo de 30 dias e as ligações regressam.",
   "twoWayEnds": "A base de dados relacionada deixa de sincronizar esta relação nos dois sentidos.",
   "twoWayContinue": "Continuar",
   "changedToast": "Tipo de propriedade alterado",

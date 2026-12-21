@@ -53,6 +53,18 @@ export function optimisticPageMetadata(page: Page, change: NativePageMetadataCha
 }
 
 /**
+ * The page with the wiki it is, or is in, as `shown` has it. Becoming a wiki,
+ * or a page again, leaves the page's cursor as it was, so of two records of
+ * one cursor the one on screen says which: a lock drawn over the record from
+ * before showed the wiki as a page until the server answered, its editors
+ * made anew both times and the lock's ⌘Z lost with them.
+ */
+export function withWikiAsShown(page: Page, shown: Page): Page {
+  const { isWiki, wikiRootId, wikiDataSourceId, wikiRevision, verifiedAt, verifiedBy, verificationExpiresAt } = shown;
+  return { ...page, isWiki, wikiRootId, wikiDataSourceId, wikiRevision, verifiedAt, verifiedBy, verificationExpiresAt };
+}
+
+/**
  * The page as `shown` once a change it showed (`optimistic`, made over
  * `baseline`) is refused: each value the change set goes back where it still
  * shows, and one written over it since — by a later change, or a read of

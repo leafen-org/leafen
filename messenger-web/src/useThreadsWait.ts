@@ -8,6 +8,7 @@ import { useLive } from "./liveBus";
 export function useThreadsWait(): boolean {
   const [waits, setWaits] = useState(false);
   const due = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // quiet: the mark stays as it was, read again as activity changes and the line comes back.
   const read = () => void callMethod("client.counts", { only: "threads" }).then((answer) => answer.ok && setWaits(Boolean((answer.threads as { has_unreads?: boolean } | undefined)?.has_unreads)));
   useEffect(() => {
     read();

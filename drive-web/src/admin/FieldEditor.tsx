@@ -2,7 +2,7 @@
 // fields under each option — dimmed while another is chosen, as the
 // original's —, a box, an amount of storage, a unit or a custom directory.
 import { useState, type ReactNode } from "react";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { adminApi } from "./adminApi";
 import { AudienceList, audienceNamed, audiencesOf } from "./AudienceList";
 import { CustomDirectoryField } from "./CustomDirectoryField";
@@ -11,12 +11,23 @@ import { AppsField, appsSaid } from "./AppsField";
 import { DefaultTemplateField } from "./DefaultTemplateField";
 import { UnitPicker } from "./parts";
 import type { Field, Option, Values } from "./schema";
-import { bareId, failed, shownBytes, unitName, type AdminData, type Notify, type Reload } from "./useAdmin";
+import { bareId, failed, organizationOf, shownBytes, unitName, type AdminData, type Notify, type Reload } from "./useAdmin";
 
 type EditorProps = { data: AdminData; values: Values; change: (key: string, value: unknown) => void; off?: boolean; reload: Reload; notify: Notify };
 
+/** A field's words, which name the organization where the original's do. */
+export const worded = (data: AdminData, key: MessageKey) => t(key, { org: organizationOf(data) });
+
+/** Whether what a field rests on stands as it needs: a field that doesn't is dimmed. */
+const rests = (field: Field, values: Values) => !field.needs || values[field.needs.key] === field.needs.value;
+
 export function FieldEditors({ fields, ...props }: EditorProps & { fields: Field[] }) {
-  return <>{fields.filter((field) => !field.when || field.when(props.values)).map((field) => <FieldEditor key={field.key} field={field} {...props} />)}</>;
+  return (
+    <>
+      {fields.filter((field) => !field.when || field.when(props.values))
+        .map((field) => <FieldEditor key={field.key} field={field} {...props} off={props.off || !rests(field, props.values)} />)}
+    </>
+  );
 }
 
 /** A box or a choice with the words beside it, and what belongs to it under them. */
@@ -36,17 +47,19 @@ function Choice({ type, name, checked, off, onChange, label, body, children }: {
 
 function FieldEditor({ field, ...props }: EditorProps & { field: Field }) {
   const { data, values, change, off } = props;
-  const body = field.body && t(field.body);
+  const say = (key: MessageKey) => worded(data, key);
+  const body = field.body && say(field.body);
   switch (field.kind) {
     case "radio":
       return (
         <fieldset className="ac-field" disabled={off}>
-          {field.label && <legend>{t(field.label)}</legend>}
+          {field.label && <legend>{say(field.label)}</legend>}
           {body && <p className="ac-choice-body">{body}</p>}
           {field.options.map((option) => {
             const chosen = values[field.key] === option.value;
             return (
-              <Choice key={option.value} type="radio" name={field.key} checked={chosen} off={off} label={t(option.label)} body={option.body && t(option.body)} onChange={() => change(field.key, option.value)}>
+              <Choice key={option.value} type="radio" name={field.key} checked={chosen} off={off} label={say(option.label)} body={option.body && say(option.body)}
+                onChange={() => change(field.key, option.value)}>
                 {(option.fields || option.allowlist) && (
                   <>
                     {option.allowlist && <Allowlist {...props} off={off || !chosen} />}
@@ -61,11 +74,21 @@ function FieldEditor({ field, ...props }: EditorProps & { field: Field }) {
     case "check": {
       const on = Boolean(values[field.key]) !== Boolean(field.invert);
       return (
-        <Choice type="checkbox" checked={on} off={off} label={t(field.label)} body={body} onChange={(checked) => change(field.key, field.invert ? !checked : checked)}>
+        <Choice type="checkbox" checked={on} off={off} label={say(field.label)} body={body} onChange={(checked) => change(field.key, field.invert ? !checked : checked)}>
           {field.fields && <FieldEditors {...props} fields={field.fields} off={off || !on} />}
         </Choice>
       );
     }
+    case "onoff":
+      return (
+        <fieldset className="ac-field ac-onoff" disabled={off}>
+          <legend>{say(field.label)}</legend>
+          {body && <p className="ac-choice-body">{body}</p>}
+          {([[true, "admin.on"], [false, "admin.off"]] as const).map(([value, label]) => (
+            <Choice key={label} type="radio" name={field.key} checked={Boolean(values[field.key]) === value} off={off} label={t(label)} onChange={() => change(field.key, value)} />
+          ))}
+        </fieldset>
+      );
     case "limit":
       return (
         <fieldset className="ac-field" disabled={off}>
@@ -131,7 +154,7 @@ function Allowlist({ data, off, reload, notify }: EditorProps) {
         <button className="text-button" disabled={off} onClick={() => setDomains(data.allowlist.join("\n"))}>{t("admin.allowlist.edit")}</button>
       ) : (
         <span className="ac-allowlist-edit">
-          <textarea value={domains} onChange={(event) => setDomains(event.target.value)} aria-label={t("admin.sharing.allowlisted")} placeholder="example.com" rows={4} />
+          <textarea value={domains} onChange={(event) => setDomains(event.target.value)} aria-label={worded(data, "admin.sharing.allowlisted")} placeholder="example.com" rows={4} />
           <button className="pill-button" onClick={() => setDomains(null)}>{t("admin.cancel")}</button>
           <button className="pill-button primary" onClick={() => void save()}>{t("admin.save")}</button>
         </span>
@@ -142,33 +165,42 @@ function Allowlist({ data, off, reload, notify }: EditorProps) {
 
 export type Said = { name?: string; value: string };
 
-/** What a setting's fields say now, as its row reads: each field's words over its value, of a choice's own fields only those of the chosen one. */
+/**
+ * What a setting's fields say now, as its row reads: each field's words over its value; of a choice's own fields those
+ * of the chosen one that aren't boxes — the original's row leaves out the boxes under a choice, and says those under a box.
+ */
 export function said(data: AdminData, fields: Field[], values: Values): Said[] {
-  const within = (option?: Option) => (option ? said(data, option.fields ?? [], values) : []);
+  const say = (key: MessageKey) => worded(data, key);
+  const within = (option?: Option) => (option ? said(data, (option.fields ?? []).filter((field) => field.kind !== "check"), values) : []);
   return fields.filter((field) => !field.when || field.when(values)).flatMap((field): Said[] => {
     switch (field.kind) {
       case "radio": {
         const option = field.options.find((each) => each.value === values[field.key]);
-        return [{ name: field.label && t(field.label), value: option ? t(option.label) : String(values[field.key] ?? "") }, ...within(option)];
+        return [{ name: field.label && say(field.label), value: option ? say(option.label) : String(values[field.key] ?? "") }, ...within(option)];
       }
       case "check": {
         const on = Boolean(values[field.key]) !== Boolean(field.invert);
-        return [{ name: t(field.label), value: t(on ? "admin.on" : "admin.off") }, ...(on ? said(data, field.fields ?? [], values) : [])];
+        return [{ name: say(field.label), value: t(on ? "admin.on" : "admin.off") }, ...(on ? said(data, field.fields ?? [], values) : [])];
       }
+      case "onoff":
+        return [{ name: say(field.label), value: t(values[field.key] ? "admin.on" : "admin.off") }];
       case "limit":
         return [{ value: values[field.key] ? shownBytes(Number(values[field.amount] ?? 0)) : t("admin.off") }];
       case "unit":
-        return [{ name: t(field.label), value: unitName(data, data.units.find((unit) => bareId(unit) === values[field.key]) ?? data.root) }];
+        // Under the choice it belongs to, the unit's name alone, as the original's row has it.
+        return [{ value: unitName(data, data.units.find((unit) => bareId(unit) === values[field.key]) ?? data.root) }];
       case "audiences":
-        return audiencesOf(values[field.key]).map((id, at) => ({ name: at === 0 ? t("admin.audiences.primary") : undefined, value: audienceNamed(data, id) }));
+        return audiencesOf(values[field.key]).map((id, at) => ({
+          name: at === 0 ? say("admin.audiences.choose") : undefined, value: at === 0 ? `${audienceNamed(data, id)} ${t("admin.audiences.primary")}` : audienceNamed(data, id),
+        }));
       case "labels": {
         const labels = defaultLabelsSaid(values[field.key]);
         return labels.length ? labels : [{ value: t("admin.classification.none") }];
       }
       case "template":
-        return [{ name: t(field.label), value: data.defaultTemplates.find((template) => template.id === values[field.key])?.name ?? t("admin.defaultTemplate.none") }];
+        return [{ name: say(field.label), value: data.defaultTemplates.find((template) => template.id === values[field.key])?.name ?? t("admin.defaultTemplate.none") }];
       case "custom":
-        return [{ name: t(field.label), value: data.custom.find((custom) => custom.id === values[field.key])?.name ?? t("admin.custom.missing") }];
+        return [{ name: say(field.label), value: data.custom.find((custom) => custom.id === values[field.key])?.name ?? t("admin.custom.missing") }];
       case "apps":
         return appsSaid(values);
     }

@@ -76,13 +76,22 @@ and it can't be deleted: every data source has exactly one Title property.
 **Change type** lists the types the property can become. The change applies
 at once and converts the values it can: a text "12" becomes the number 12;
 text that isn't a number becomes empty. People made text become mentions of
-them ("@Name"), apart by commas. A place made text keeps its name, or its
+them ("@Name"), apart by commas. A text's mentions give no words to the
+options, numbers, dates or web addresses it becomes, as not everyone who reads
+the database may open what they name: "one, @Plan, two" makes the options one
+and two. Made
+a date it takes the first date it mentions, and made text again it has its
+mentions and formatting back. A relation made any type but text is empty, and
+asks first ("Every row loses the pages linked in this property"); made a
+relation to the same database again within 30 days it has its links back, but
+in a cell changed meanwhile. Undone, a two-way relation is two-way again, and
+what was linked or unlinked on its other side meanwhile stays so on both. A place made text keeps its name, or its
 address when it has none; made any other type it is empty, and no other type
 becomes a place with a value. After a change that converts values,
 "Property type changed" offers **Undo**, which puts the original values back;
 ⌘Z (Ctrl+Z) does the same. The original values are kept for 30 days. A change
-that would end a two-way relation asks first ("The related database stops syncing
-this relation both ways, too"). **ID** shows in the list but can't be
+that would end a two-way relation asks first too ("The related database stops
+syncing this relation both ways, too"). **ID** shows in the list but can't be
 chosen, and an ID property can't change type.
 
 ### Delete and restore a property

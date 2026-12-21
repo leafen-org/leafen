@@ -4,6 +4,7 @@
 // (internal/drive/v3/publish.go reportPublished).
 import { useState } from "react";
 import { t, type MessageKey } from "./i18n";
+import type { AbuseReportSent } from "./reportsWire.generated";
 import { refusalOf, saidOf } from "./refusals";
 
 const reasons = ["spam", "intimate", "offensive", "harmful", "illegal"] as const;
@@ -21,7 +22,7 @@ export function PublishedReport({ send, onClose }: { send: (path: string, init: 
     if (!reason) return;
     setBusy(true);
     setSaid("");
-    void send("report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason, words: words.trim() }) })
+    void send("report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason, words: words.trim() } satisfies AbuseReportSent) })
       .then(async (answer) => {
         if (!answer.ok) throw await refusalOf(answer, "published report");
         setSent(true);

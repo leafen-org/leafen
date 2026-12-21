@@ -84,6 +84,14 @@ func mcpSendRecipient(app core.App, workspaceID, to string) (string, error) {
 	if err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	}
+	// An email names the account it names for a share, proven or trusted in
+	// the workspace (pageShareEmailAccount), as sending may share the item.
+	account := ""
+	if strings.Contains(given, "@") {
+		if account, err = pageShareEmailAccount(app, workspaceID, given); err != nil {
+			return "", failedBecause(errMCPToolFailed, err)
+		}
+	}
 	people := []struct {
 		ID   string `db:"id"`
 		Name string `db:"name"`
@@ -92,9 +100,9 @@ func mcpSendRecipient(app core.App, workspaceID, to string) (string, error) {
 		SELECT [[user]].[[id]], [[user]].[[name]] FROM {{users}} [[user]]
 		WHERE ([[user]].[[id]] = {:ownerId} OR [[user]].[[id]] IN (
 				SELECT [[user_id]] FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]] = {:workspaceId}))
-			AND (lower([[user]].[[email]]) = lower({:given}) OR lower(trim([[user]].[[name]])) = lower({:given}))
+			AND ([[user]].[[id]] = {:account} OR lower(trim([[user]].[[name]])) = lower({:given}))
 		ORDER BY [[user]].[[name]], [[user]].[[id]] LIMIT 6
-	`).Bind(dbx.Params{"ownerId": workspacePermissionOwnerID(workspace), "workspaceId": workspaceID, "given": given}).All(&people); err != nil {
+	`).Bind(dbx.Params{"ownerId": workspacePermissionOwnerID(workspace), "workspaceId": workspaceID, "given": given, "account": account}).All(&people); err != nil {
 		return "", failedBecause(errMCPToolFailed, err)
 	}
 	switch len(people) {

@@ -48,9 +48,11 @@ func followSAMLAddressChange(app core.App, previous, address string) {
 		ID           string `db:"id"`
 		ConnectionID string `db:"connection_id"`
 		Issuer       string `db:"issuer"`
+		Name         string `db:"name"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[provider]].[[id]], [[provider]].[[connection_id]], [[provider]].[[issuer]]
+	if err := app.DB().NewQuery(`SELECT [[provider]].[[id]], [[provider]].[[connection_id]], [[provider]].[[issuer]], [[connection]].[[name]]
 		FROM {{leafen_saml_providers}} [[provider]]
+		JOIN {{leafen_sso_connections}} [[connection]] ON [[connection]].[[id]] = [[provider]].[[connection_id]]
 		WHERE [[provider]].[[enabled]] = 1`).
 		All(&providers); err != nil {
 		app.Logger().Warn("leafen SAML return addresses not kept", "error", err)
@@ -68,7 +70,7 @@ func followSAMLAddressChange(app core.App, previous, address string) {
 			app.Logger().Warn("leafen SAML return notice failed", "error", err)
 			continue
 		}
-		leafen.NotifyReturnChange(app, administrators, "", address, "SAML", "/server/sso")
+		leafen.NotifyReturnChange(app, administrators, samlReturnKey(provider.ID), address, provider.Name+" · SAML", "/server/sso")
 	}
 }
 

@@ -9,6 +9,7 @@ import type { Conversation } from "./Frame";
 import { givenIn, type GivenLink } from "./givenLinks";
 import type { Given } from "./GivenShare";
 import * as I from "./icons";
+import { SelectField } from "./SelectField";
 import type { Words } from "./words";
 
 type Level = "read" | "write";
@@ -104,10 +105,8 @@ export function GivenInBox(props: {
           <span>
             <strong>{one.title || t("untitled")}</strong>
             {one.mayShare ? (
-              <select value={one.level} aria-label={t("canvasMay")} onChange={(event) => setWaiting((now) => ({ ...now, [one.id]: { ...one, level: event.target.value as Level } }))}>
-                <option value="write">{t("mayEdit")}</option>
-                <option value="read">{t("mayView")}</option>
-              </select>
+              <SelectField small label={t("accessLevel")} value={one.level} onChange={(level) => setWaiting((now) => ({ ...now, [one.id]: { ...one, level: level as Level } }))}
+                options={[{ value: "write", label: t("mayEdit") }, { value: "read", label: t("mayView") }]} />
             ) : <small>{t(one.kind === "list" ? "listWord" : "canvas")}</small>}
           </span>
           <button type="button" className="m-icon-button" aria-label={t("removeFile")} title={t("removeFile")} onClick={() => setAway((now) => [...now, one.id])}><I.Close size={14} /></button>

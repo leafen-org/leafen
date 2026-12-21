@@ -40,7 +40,7 @@ type ConnectInvite struct {
 	Status       string
 	CreatedAt    int64
 	DecidedAt    int64
-	Secret       string
+	Secret       Secret
 	Limited      bool
 	Direction    string
 	Accepting    string
@@ -56,15 +56,18 @@ type ConnectInvite struct {
 	SecretHash string
 	ExpiresAt  int64
 	Link       string
+	// Invitee is whom one made by name is for, 0 for one by email
+	// (stepInvitees).
+	Invitee int64
 }
 
 const connectInviteColumns = `id, conversation, ifnull(server, ''), ifnull(email, ''), ifnull(external_team, ''), ifnull(invited_by, 0), status, created_at,
-	ifnull(decided_at, 0), secret, limited, direction, accepting, host, requested, note, ` + madeMs + `, secret_hash, expires_at, link`
+	ifnull(decided_at, 0), secret, limited, direction, accepting, host, requested, note, ` + madeMs + `, secret_hash, expires_at, link, ifnull(invitee, 0)`
 
 func scanConnectInvite(row interface{ Scan(...any) error }) (ConnectInvite, error) {
 	one := ConnectInvite{}
 	err := row.Scan(&one.ID, &one.Conversation, &one.Server, &one.Email, &one.Team, &one.InvitedBy, &one.Status, &one.CreatedAt, &one.DecidedAt,
-		&one.Secret, &one.Limited, &one.Direction, &one.Accepting, &one.Host, &one.Requested, &one.Note, &one.MadeMs, &one.SecretHash, &one.ExpiresAt, &one.Link)
+		&one.Secret, &one.Limited, &one.Direction, &one.Accepting, &one.Host, &one.Requested, &one.Note, &one.MadeMs, &one.SecretHash, &one.ExpiresAt, &one.Link, &one.Invitee)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
@@ -124,9 +127,10 @@ func (w *Writer) AddConnectInvite(one ConnectInvite) error {
 		return word
 	}
 	_, err := w.exec(`INSERT INTO connect_invites (id, conversation, server, email, external_team, invited_by, status, created_at, secret, limited, direction, accepting, host, requested,
-		note, made_ms, secret_hash, expires_at, link) VALUES (?, ?, ?, ?, ?, nullif(?, 0), ?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, 0), ?, ?, ?)`, one.ID, one.Conversation, nothing(one.Server),
+		note, made_ms, secret_hash, expires_at, link, invitee)
+		VALUES (?, ?, ?, ?, ?, nullif(?, 0), ?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, 0), ?, ?, ?, nullif(?, 0))`, one.ID, one.Conversation, nothing(one.Server),
 		nothing(one.Email), nothing(one.Team), one.InvitedBy, one.Status, one.CreatedAt, one.Secret, one.Limited, one.Direction, one.Accepting, one.Host, one.Requested, one.Note, one.MadeMs,
-		one.SecretHash, one.ExpiresAt, one.Link)
+		one.SecretHash, one.ExpiresAt, one.Link, one.Invitee)
 	return err
 }
 
@@ -153,15 +157,21 @@ func (w *Writer) MeetTeam(id, server, name string, at time.Time) error {
 }
 
 // keepTeam keeps an organization of another server's: a name not said
-// ("") leaves the one known, as no organization goes by none.
+// ("") leaves the one known, as no organization goes by none. One kept as
+// another server's stays so, but for one set aside for this one
+// (KnowServerInPlace): it goes on as this one's, met anew — disconnected
+// there by the server set aside, it waits on an approval here as any.
 func (w *Writer) keepTeam(id, server, name string, at time.Time, ended string) error {
 	if !RemoteIDOK(id) {
 		return ErrWords
 	}
 	result, err := w.exec(`INSERT INTO external_teams (id, server, name, connected_at, disconnected_at) VALUES (?1, ?2, ?3, ?4, iif(?5, NULL, ?4))
 		ON CONFLICT (id) DO UPDATE SET name = iif(excluded.name = '', external_teams.name, excluded.name), server = excluded.server, disconnected_at = `+ended+`,
-			connected_at = iif(?5 AND external_teams.disconnected_at IS NOT NULL, excluded.connected_at, external_teams.connected_at)
-			WHERE external_teams.server IS NULL OR external_teams.server = excluded.server`, id, server, RemoteName(name), at.Unix(), ended == `NULL`)
+			connected_at = iif(?5 AND external_teams.disconnected_at IS NOT NULL, excluded.connected_at, external_teams.connected_at),
+			cut_at = iif(ifnull(external_teams.server, excluded.server) = excluded.server, external_teams.cut_at, nullif(external_teams.cut_at, 0))
+			WHERE external_teams.server IS NULL OR external_teams.server = excluded.server
+				OR external_teams.server IN (SELECT id FROM remote_servers WHERE address LIKE 'set-aside:' || id || ':' || ?2 || ':%')`,
+		id, server, RemoteName(name), at.Unix(), ended == `NULL`)
 	if err != nil {
 		return err
 	}
@@ -191,7 +201,9 @@ func (w *Writer) RemoteUser(org, server, remoteID, name, photo string, at time.T
 	if name = RemoteName(name); !RemoteIDOK(remoteID) {
 		return user, ErrWords
 	}
-	err := w.row(`SELECT u.pk, u.id FROM remote_users AS r JOIN users AS u ON u.pk = r.user WHERE r.server = ? AND r.remote_id = ?`, server, remoteID).Scan(&user.PK, &user.ID)
+	err := w.row(`SELECT u.pk, u.id FROM remote_users AS r JOIN users AS u ON u.pk = r.user WHERE r.server = ?1 AND r.remote_id = ?2
+		UNION ALL SELECT u.pk, u.id FROM remote_names AS h JOIN users AS u ON u.pk = h.user WHERE h.server = ?1 AND h.remote_id = ?2 LIMIT 1`, server, remoteID).
+		Scan(&user.PK, &user.ID)
 	if err == nil {
 		// A name not told keeps the one known.
 		if name == "" {
@@ -277,25 +289,6 @@ func (store *Store) UserPK(ctx context.Context, id string) (int64, string, error
 		return 0, "", ErrNotFound
 	}
 	return pk, kind, err
-}
-
-// TheirIDs are, for a server, the IDs its people have there by the IDs they
-// have here.
-func (store *Store) TheirIDs(ctx context.Context, server string) (map[string]string, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT u.id, r.remote_id FROM remote_users AS r JOIN users AS u ON u.pk = r.user WHERE r.server = ?`, server)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	found := map[string]string{}
-	for rows.Next() {
-		var here, there string
-		if err := rows.Scan(&here, &there); err != nil {
-			return nil, err
-		}
-		found[here] = there
-	}
-	return found, rows.Err()
 }
 
 // ExternalTeam is another server's organization this one is connected with.
@@ -435,9 +428,10 @@ CREATE INDEX incoming_invites_user ON incoming_invites(user, status);
 
 // IncomingInvite is an invitation of another server's to someone here.
 type IncomingInvite struct {
-	ID, Host, Server, Secret string
-	User                     int64
-	About, Status            string
+	ID, Host, Server string
+	Secret           Secret
+	User             int64
+	About, Status    string
 	// MadeMs is when it came, in Unix milliseconds (stepCutMoments).
 	CreatedAt, MadeMs int64
 }

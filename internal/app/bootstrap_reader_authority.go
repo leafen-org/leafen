@@ -58,8 +58,7 @@ func bootstrapReaderAuthority(app core.App, principalID string) (string, error) 
 					UNION SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[workspace_owner]] = {:principalId})
 				AND [[principal_type]] = 'user' AND [[principal_id]] = {:principalId} AND [[deleted_at]] = 0
 		UNION ALL
-		SELECT 'group', [[group_id]], [[role]] FROM {{leafen_workspace_permission_group_members}}
-			WHERE [[user_id]] = {:principalId}
+		SELECT 'group', [[group_id]], [[workspace_id]] || ':' || [[role]] FROM (` + personWorkspaceGroupsSQL("{:principalId}") + `)
 		UNION ALL
 		SELECT 'server', [[id]], CAST([[revision]] AS TEXT) FROM {{leafen_server_settings}}
 		ORDER BY 1, 2, 3

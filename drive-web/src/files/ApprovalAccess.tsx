@@ -1,6 +1,7 @@
 // Before an approval is asked of someone who can't open the file: shared with
 // them, opened to the organization, or left to them to ask, as the original's
 // window has it.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useState, type ReactNode } from "react";
 import { api, type DriveFile } from "../api";
 import { useDialogKeyboard } from "../dialogs/dialogKeyboard";
@@ -55,9 +56,9 @@ export function ApprovalAccess({ file, people, busy, onBack, onSend }: { file: D
   );
   return (
     <div className="scrim" onMouseDown={(event) => event.target === event.currentTarget && onBack()}>
-      <div className="share-confirm access-ask" {...keyboard} role="dialog" aria-label={t("approval.needAccess", { name: file.name })}>
+      <div className="share-confirm access-ask" {...keyboard} role="dialog" aria-label={t("approval.needAccess", { name: fileNameInLine(file.name) })}>
         <div className="access-head">
-          <h2>{t("approval.needAccess", { name: file.name })}</h2>
+          <h2>{t("approval.needAccess", { name: fileNameInLine(file.name) })}</h2>
           <button className="icon-button small" aria-label={t("help.help")} data-tip={t("help.help")} onClick={() => openOutside(guideUrl("sharing"))}><Icon name="help" size={20} /></button>
         </div>
         {choice("people", t("approval.shareWithThem"), people.map((chip) => (

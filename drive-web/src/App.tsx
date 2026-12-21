@@ -1,9 +1,10 @@
 // Leafen Drive's screens: the signed-in person's drive, each page by its
 // address, inside the frame every page shares.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { followSessionRenewals, followStoredSession, loadSession } from "@leafen/shared-web/authSessionStore";
 import { leaveForSignIn } from "@leafen/shared-web/commonSignIn";
+import { nameInstalledApp } from "@leafen/shared-web/installedApp";
 import { documentDirectionForLanguage } from "@leafen/shared-web/languages";
 import { useAccountLanguage } from "./shell/accountLanguage";
 import { api, downloadFrom, onSignedOut, type About, type Settings as SettingsShape } from "./api";
@@ -25,6 +26,7 @@ import { Uploads } from "./shell/Uploads";
 import { ServerBand } from "./shell/ServerBand";
 import { StorageBand } from "./shell/StorageBand";
 import { SkipLinks } from "./shell/SkipLinks";
+import { useLook } from "./shell/look";
 import { announce, Announcer } from "./shell/announcing";
 import { pointOf } from "./shell/pointOf";
 import "./shell/a11y.css";
@@ -47,6 +49,8 @@ import { Settings } from "./views/Settings";
 import { WorkspacePage, Workspaces } from "./views/Workspaces";
 import { editorsAvailable, forgetEditors, readFontsAhead } from "./files/editors";
 import { startOffline } from "./offline/offline";
+import { keepImportsOf } from "./files/imports";
+import { keepUploadsOf } from "./files/uploads";
 import { AdminConsole } from "./admin/AdminConsole";
 import { CaptionsPage } from "./captions/CaptionsPage";
 import { Framed, framed } from "./views/Framed";
@@ -90,10 +94,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = documentDirectionForLanguage(language);
-    // The installed app's name in the screens' language: the Korean manifest for Korean (vite.config.ts).
-    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    const href = manifest?.getAttribute("href");
-    if (manifest && href) manifest.setAttribute("href", href.replace(/manifest(\.ko)?\.webmanifest/, language.split("-")[0] === "ko" ? "manifest.ko.webmanifest" : "manifest.webmanifest"));
+    nameInstalledApp(language);
   }, [language]);
   // Whether the office's editors are there is known before a file is opened.
   // Asked again for someone else: the packages' addresses are the person's.
@@ -103,8 +104,13 @@ export function App() {
     forgetEditors();
     if (userId && !framed) void editorsAvailable().then(() => readFontsAhead(language)).catch(() => undefined);
   }, [userId, language]);
+  // What someone else had on its way stops as the sign-in changes, and goes from the screen.
+  useEffect(() => (keepUploadsOf(userId), keepImportsOf(userId)), [userId]);
   useEffect(() => {
     if (!session) return;
+    // The organization's labels are read with the person's drive, not once its page shows: a menu opened as soon as the
+    // files are there knows whether there are any, and one without has no Labels line even for a moment.
+    readLabels(true);
     let live = true;
     Promise.all([api.about(), api.settings()]).then(
       // Screens in Korean offer making Hangul files from then on (the server keeps it).
@@ -133,7 +139,7 @@ export function App() {
     return (
       <main className="center-page">
         <p>{t("app.signInEnded")}</p>
-        <button className="pill-button primary" onClick={leaveForSignIn}>
+        <button className="pill-button primary" onClick={() => leaveForSignIn(true)}>
           {t("app.signIn")}
         </button>
       </main>
@@ -199,19 +205,10 @@ function Frame({ session }: { session: Session }) {
     go(window.location.pathname, true);
     void api.contentLink(taken).then((found) => downloadFrom(found, ""), (error: unknown) => drive.fail(error));
   }, [taken]);
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.density = settings.density;
-    const dark = settings.appearance === "dark" || (settings.appearance === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    // A framed dialog takes the theme of the page it is framed in, whose frame is see-through only so.
-    const theme = framed ? new URLSearchParams(window.location.search).get("theme") : null;
-    root.dataset.theme = theme === "dark" || theme === "light" ? theme : dark ? "dark" : "light";
-    if (framed) root.dataset.framed = "1";
-    // Leafen's own colours, the other set: ?palette=leafen once, kept in this browser; ?palette=original goes back.
-    const asked = new URLSearchParams(window.location.search).get("palette");
-    if (asked === "original" || asked === "leafen") window.localStorage.setItem("leafen:drive:palette", asked);
-    root.dataset.palette = window.localStorage.getItem("leafen:drive:palette") === "leafen" ? "leafen" : "original";
-  }, [settings.density, settings.appearance]);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.density = settings.density;
+  }, [settings.density]);
+  useLook(session.user.id, settings.appearance);
   if (route.page === "captions") {
     return (
       <>

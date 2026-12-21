@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "name": "drive-channels",
+  "methods": [
+    { "goName": "filesWatch", "tsName": "watchFile", "name": "files.watch", "http": { "method": "POST", "path": "/drive/v3/files/{fileId}/watch" }, "request": "Channel", "answer": "Channel" },
+    { "goName": "changesWatch", "tsName": "watchChanges", "name": "changes.watch", "http": { "method": "POST", "path": "/drive/v3/changes/watch" }, "request": "Channel", "answer": "Channel" },
+    { "goName": "channelsStop", "tsName": "stop", "name": "channels.stop", "http": { "method": "POST", "path": "/drive/v3/channels/stop" }, "request": "Channel" }
+  ],
+  "records": [
+    {
+      "goName": "channelWire",
+      "tsName": "Channel",
+      "about": "A push notification channel, as Google's Drive API has one: an address of the\nclient's own that the server tells, until the channel ends or is stopped, as a\nfile it watches changes (files.watch), or anything it may see does\n(changes.watch). A client writes its ID, type and address, and its token,\nexpiration and params where it gives them; the server answers its kind, its\nresource and when it ends, with the token. channels.stop names it by its ID\nand resource.",
+      "fields": [
+        { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Expiration", "jsonName": "expiration", "goType": "json.RawMessage", "tsType": "string", "optional": true, "about": "When it ends, in milliseconds, as a string — a client may write it as a\nnumber too." },
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"api#channel\"", "optional": true },
+        { "goName": "Params", "jsonName": "params", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "about": "ttl, how many seconds it lasts, where expiration says nothing." },
+        { "goName": "ResourceID", "jsonName": "resourceId", "goType": "string", "tsType": "string", "optional": true, "about": "What is watched, the same for the same thing watched by the same person." },
+        { "goName": "ResourceURI", "jsonName": "resourceUri", "goType": "string", "tsType": "string", "optional": true, "about": "Where the client reads what is watched, with its own key." },
+        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string", "optional": true, "about": "The client's own word, which each message carries back to it." },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "\"web_hook\" | \"webhook\"", "optional": true }
+      ]
+    }
+  ]
+}

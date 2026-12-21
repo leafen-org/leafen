@@ -41,6 +41,7 @@ import type { Session } from "@/types";
 import styles from "../AuthGate.module.css";
 import { LanguageStep, LeafenBrand } from "./LanguageStep";
 import { TwoStepEnrolmentStep } from "./TwoStepEnrolmentStep";
+import { tellStepTaken, useStepTakenElsewhere } from "./stepTakenElsewhere";
 import { passwordAcceptable } from "@/lib/passwordRule";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { serverBandOf, serverStandingOf } from "../../../../shared-web/src/serverStanding";
@@ -160,6 +161,14 @@ export function AuthenticatedAccountGates({
   stepsOver.current = onStepsOver;
   useEffect(() => { if (gate === "clear") stepsOver.current?.(); }, [gate]);
 
+  // A step taken meanwhile on another screen signed in to the account — a
+  // page's tab of the app, where the account was added — is read anew here
+  // as this screen is seen again (stepTakenElsewhere.ts); one the server can't
+  // be asked about now stays as it is.
+  const takenElsewhere = useStepTakenElsewhere(busy || gate === "checking" || gate === "clear" ? null : gate, accountGateTransport, session);
+  // Read anew for that, the step shown stays till the next is known: no blank screen comes between.
+  const takenBefore = useRef(takenElsewhere);
+
   // Checked still, the screen is loading and names nothing yet.
   useLayoutEffect(() => {
     if (gate !== "clear") resetDocumentChrome(gate === "checking");
@@ -168,7 +177,9 @@ export function AuthenticatedAccountGates({
   useEffect(() => {
     const controller = new AbortController();
     const generation = ++operationGeneration.current;
-    if (!cachedLanguage && !freshAccount) setGate("checking");
+    const quietly = takenBefore.current !== takenElsewhere;
+    takenBefore.current = takenElsewhere;
+    if (!cachedLanguage && !freshAccount && !quietly) setGate("checking");
     void readAuthenticatedAccountGateState(accountGateTransport, session, controller.signal)
       .then(async (state) => {
         if (controller.signal.aborted || generation !== operationGeneration.current) return;
@@ -229,7 +240,7 @@ export function AuthenticatedAccountGates({
       languageSubmission.current?.abort();
       controller.abort();
     };
-  }, [cachedLanguage, chosenAhead, dismissErrors, fresh, freshAccount, heldAgain, session, stepsAlone]);
+  }, [cachedLanguage, chosenAhead, dismissErrors, fresh, freshAccount, heldAgain, session, stepsAlone, takenElsewhere]);
 
   // A language an agent chose from the terminal (`leafen setup language`)
   // finishes the step while it shows, as choosing it here does. It is looked
@@ -333,6 +344,7 @@ export function AuthenticatedAccountGates({
         : await accountPasswordService.change(session, passwords);
       if (generation !== operationGeneration.current) return;
       forgetSignInPassword();
+      tellStepTaken(session.user.id);
       onSession(nextSession);
       if (twoStepRequired) setGate("twoStep");
       else if (languageRequired) languageTurn(nextSession);
@@ -426,7 +438,7 @@ export function AuthenticatedAccountGates({
   // or this sign-in confirmed with its code, the steps go on.
   if (gate === "twoStep") {
     return <TwoStepEnrolmentStep session={session} confirm={twoStepConfirm} onSignOut={() => void signOut()}
-      onDone={() => { setTwoStepRequired(false); if (languageRequired) languageTurn(); else setGate("clear"); }} />;
+      onDone={() => { tellStepTaken(session.user.id); setTwoStepRequired(false); if (languageRequired) languageTurn(); else setGate("clear"); }} />;
   }
 
   if (gate === "password") {

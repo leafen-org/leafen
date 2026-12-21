@@ -22,12 +22,18 @@ export function writtenEnd(value: string): string {
   return `${date}, ${when.toLocaleTimeString(language(), { hour: "numeric", minute: "2-digit" })}`;
 }
 
-export function ExpiryButton({ value, onPick }: { value: string; /** Told "" when the end is taken away. */ onPick: (when: string) => void }) {
+export function ExpiryButton({ value, onPick, held }: {
+  value: string; /** Told "" when the end is taken away. */ onPick: (when: string) => void;
+  /** Given the button, for a menu's line that opens the same calendar by pressing it. */ held?: (button: HTMLButtonElement | null) => void;
+}) {
   const button = useRef<HTMLButtonElement>(null);
   const [from, setFrom] = useState<DOMRect | null>(null);
   return (
     <>
-      <button ref={button} type="button" className="icon-button small" aria-label={t("share.changeExpiration")} onClick={() => setFrom(button.current?.getBoundingClientRect() ?? null)}>
+      <button
+        ref={(node) => ((button.current = node), held?.(node))} type="button" className="icon-button small" aria-label={t("share.changeExpiration")}
+        onClick={() => setFrom(button.current?.getBoundingClientRect() ?? null)}
+      >
         <Icon name="edit" size={18} />
       </button>
       {from && <Calendar from={from} value={new Date(value)} onClose={() => setFrom(null)} onPick={(when) => (setFrom(null), onPick(when))} />}

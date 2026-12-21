@@ -1,12 +1,13 @@
 import type { Node, Schema } from "@tiptap/pm/model";
 import type * as Y from "yjs";
-import { compareGraphOrder, type ContentGraph, type GraphBlock } from "@/contentGraph";
+import type { ContentGraph, GraphBlock } from "@/contentGraph";
 import { TEXT_BLOCK_TYPES } from "@/lib/blockSemantics";
-import { blockRichText } from "@/lib/blockTextAhead";
+import { blockOwnText, blockRichText, blockTextsAsRead } from "@/lib/blockTextAhead";
 import { sanitizeTextSpans } from "@/lib/textOperations";
 import { nativeTiptapBody } from "./nativeTiptapBody";
 import { isDatabaseSourceTitle } from "./databaseTitles";
 import { syncedCopyDrawing } from "./blockOccurrences";
+import { editorBlockById, editorBlockChildrenNow } from "./editorBlockIndex";
 import type { TextSpan } from "@/lib/types";
 
 /** Server-only public labels are rendering metadata, never editor writes. */
@@ -28,8 +29,8 @@ export function staticProjectionSpans(value: unknown): TextSpan[] | undefined {
   });
 }
 
-/** What a block's node was last made from, and the node. */
-type Projected = { type: string; content: GraphBlock["content"]; rich: readonly TextSpan[]; nested: readonly Node[];
+/** What a block's node was last made from — its own text, where its document has one, with it — and the node. */
+type Projected = { type: string; content: GraphBlock["content"]; text: Y.Text | null; rich: readonly TextSpan[]; nested: readonly Node[];
   status: string | null; childrenSourceId: string | null; node: Node };
 
 /**
@@ -45,36 +46,31 @@ type Projected = { type: string; content: GraphBlock["content"]; rich: readonly 
 export type NativeProjectionCache = Map<string, Projected>;
 
 const NO_SPANS: readonly TextSpan[] = [];
+const NO_NODES: readonly Node[] = [];
+const NO_TRAIL: ReadonlySet<string> = new Set();
 const sameNodes = (left: readonly Node[], right: readonly Node[]) =>
   left.length === right.length && left.every((node, index) => node === right[index]);
 
 /** Builds a disposable view from the existing native tree and text authorities. */
 export function nativeTiptapBlocks(graph: ContentGraph, document: Y.Doc | null, schema: Schema, rootId: string | null = null, pageId = "",
   onlyBlockId: string | null = null, cache?: NativeProjectionCache): Node[] {
-  const children = new Map<string | null, GraphBlock[]>();
-  const ids = new Set(graph.blocks.map(block => block.id));
-  for (const block of graph.blocks) {
-    const group = children.get(block.parentId) ?? [];
-    group.push(block);
-    children.set(block.parentId, group);
-  }
-  for (const group of children.values()) group.sort(compareGraphOrder);
-  function project(block: GraphBlock, instance = "", trail: ReadonlySet<string> = new Set()): Node {
-    const rich = !TEXT_BLOCK_TYPES.has(block.type) ? NO_SPANS : document ? blockRichText(document, block.id)
-      : staticProjectionSpans(block.content.rich) ?? (typeof block.content.text === "string" ? [{ text: block.content.text }] : []);
+  const asRead = document && cache ? blockTextsAsRead(document) : null;
+  let projected = 0;
+  function project(block: GraphBlock, instance = "", trail = NO_TRAIL): Node {
+    projected += 1;
+    const id = instance ? `${instance}${block.id}` : block.id;
+    const kept = cache?.get(id);
+    const rich = !TEXT_BLOCK_TYPES.has(block.type) ? NO_SPANS
+      : document ? kept?.text && asRead?.(kept.text) || blockRichText(document, block.id)
+        : staticProjectionSpans(block.content.rich) ?? (typeof block.content.text === "string" ? [{ text: block.content.text }] : []);
     // A synced copy on its original's page draws the original's blocks (blockOccurrences).
     const original = syncedCopyDrawing(block, pageId, graph.blocks);
-    const localCopy = original !== null;
     const nestedSource = original ?? block.id;
     const recursive = trail.has(nestedSource);
-    const nextTrail = new Set([...trail, nestedSource]);
-    const nextInstance = localCopy ? `${instance}${block.id}/` : instance;
-    const nested = recursive || block.type === "template" || block.type === "button" ? []
-      : (children.get(nestedSource) ?? []).map(child => project(child, nextInstance, nextTrail));
-    const id = instance ? `${instance}${block.id}` : block.id;
+    const held = recursive || block.type === "template" || block.type === "button" ? [] : editorBlockChildrenNow(graph, nestedSource);
+    const nested = held.length ? projectInside(held, original !== null ? `${instance}${block.id}/` : instance, trail, nestedSource) : NO_NODES;
     const childrenSourceId = original;
-    const status = recursive || original !== null && !ids.has(original) ? "unavailable" : null;
-    const kept = cache?.get(id);
+    const status = recursive || original !== null && !editorBlockById(graph, original) ? "unavailable" : null;
     if (kept && kept.type === block.type && kept.content === block.content && kept.rich === rich && kept.status === status
       && kept.childrenSourceId === childrenSourceId && sameNodes(kept.nested, nested)) return kept.node;
     // A callout made on the screen holds its lines with no text of its own.
@@ -87,12 +83,17 @@ export function nativeTiptapBlocks(graph: ContentGraph, document: Y.Doc | null, 
     if (nested.length) content.push(schema.nodes.nativeChildren.create(null, nested));
     const node = schema.nodes.nativeBlock.create({ id, sourceId: instance ? block.id : null, childrenSourceId,
       projectionStatus: status, kind: block.type, props: block.content }, content);
-    cache?.set(id, { type: block.type, content: block.content, rich, nested, status, childrenSourceId, node });
+    const text = document && TEXT_BLOCK_TYPES.has(block.type) ? blockOwnText(document, block.id) : null;
+    cache?.set(id, { type: block.type, content: block.content, text, rich, nested, status, childrenSourceId, node });
     return node;
   }
-  const blocks = (onlyBlockId ? graph.blocks.filter(block => block.id === onlyBlockId) : children.get(rootId) ?? []).map(block => project(block));
-  // A block gone from the page goes from what is kept.
-  if (cache) {
+  function projectInside(held: readonly GraphBlock[], instance: string, trail: ReadonlySet<string>, source: string) {
+    const inside = new Set([...trail, source]);
+    return held.map(child => project(child, instance, inside));
+  }
+  const blocks = (onlyBlockId ? graph.blocks.filter(block => block.id === onlyBlockId) : editorBlockChildrenNow(graph, rootId)).map(block => project(block));
+  // A block gone from the page goes from what is kept: none is when no more are kept than were just projected.
+  if (cache && cache.size > projected) {
     const drawn = new Set<Node>();
     const walk = (node: Node) => {
       drawn.add(node);

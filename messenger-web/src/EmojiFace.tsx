@@ -6,8 +6,14 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { emojiChar, emojiNamed, onOwnEmoji, ownEmojiCount, ownEmojiPicture } from "./emoji";
 import { useMyPref } from "./myPrefs";
 
-export function EmojiFace({ name }: { name: string }) {
+/** Has what calls it drawn again as the workspace's own emoji come or change:
+ * words written before their pictures were known show them then. */
+export function useOwnEmoji() {
   useSyncExternalStore(onOwnEmoji, ownEmojiCount);
+}
+
+export function EmojiFace({ name }: { name: string }) {
+  useOwnEmoji();
   const bare = name.replace(/^:|:$/g, "");
   // 환경설정 › 메시지 및 미디어 "이모티콘을 일반 텍스트로 표시".
   if (useMyPref("emoji_plain") === "true") return <>{`:${bare}:`}</>;

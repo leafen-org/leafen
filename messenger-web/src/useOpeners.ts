@@ -1,6 +1,8 @@
 // What menus anywhere on the screen ask to open, opened by the App: a new
 // message or channel, a place of late, another day, the search at some
 // words.
+import { useRef } from "react";
+
 import type { Address } from "./address";
 import { callMethod, list } from "./api";
 import type { Conversation } from "./Frame";
@@ -22,6 +24,17 @@ export function useOpeners(o: {
   goTo: (channel: string, ts: string) => void;
   go: (address: Address) => void;
 }) {
+  const latest = useRef(o);
+  latest.current = o;
+  // A conversation just made or joined opens once this page knows of it (its
+  // event may come after the answer that made it), unless another was opened
+  // meanwhile.
+  const openKnown = (channel: string, from = o.current()?.id, tries = 50) => {
+    const now = latest.current;
+    const conversation = now.placeOf(channel);
+    if (conversation) return now.open(conversation);
+    if (tries > 0 && now.current()?.id === from) window.setTimeout(() => openKnown(channel, from, tries - 1), 100);
+  };
   // The first message of the open conversation from a time on, or its newest.
   const toDay = async (at: string) => {
     const channel = o.current()?.id;
@@ -35,14 +48,14 @@ export function useOpeners(o: {
   };
   useLive((event) => {
     if (event.type === "open_compose") o.setPage({ kind: "compose" });
+    else if (event.type === "open_saved") o.setPage({ kind: "saved" });
     else if (event.type === "new_channel") o.newChannel();
     else if (event.type === "open_shortcuts") o.shortcuts();
     else if (event.type === "open_directory") o.setPage({ kind: "directory", tab: event.tab === "channels" || event.tab === "outside" ? event.tab : "people" });
     else if (event.type === "open_day") void toDay(String(event.at));
     else if (event.type === "open_search") o.search(String(event.words ?? ""));
     else if (event.type === "open_message") {
-      const conversation = o.placeOf(String(event.channel));
-      if (!event.ts) return conversation && o.open(conversation);
+      if (!event.ts) return openKnown(String(event.channel));
       o.go({ kind: "message", channel: String(event.channel), ts: String(event.ts), thread: String(event.thread ?? "") || undefined });
     } else if (event.type === "open_recent") {
       const place = event.place as Recent;

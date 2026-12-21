@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 
 export const DEFAULT_DATABASE_TITLE = "";
 
@@ -18,8 +19,14 @@ export function untitledDataSourceTitle(sourceCount = 1): string {
   return sourceCount > 1 ? i18next.t("databaseView:newDataSource") : inlineDatabasePlaceholderTitle();
 }
 
+/** A database's name as words alone say it — a menu, a band, a label — a mention its reader may not open in it as any title says one, or an untitled one's. */
+export function databaseDisplayTitle(title: string | undefined): string {
+  return titleWithClosedMentions(title ?? "").trim() || inlineDatabasePlaceholderTitle();
+}
+
+/** A data source's name in a list, a mention its reader may not open in it as any title says one (closedMentions.ts). */
 export function dataSourceDisplayTitle(title: string | undefined, sourceCount = 1): string {
-  return title?.trim() || untitledDataSourceTitle(sourceCount);
+  return titleWithClosedMentions(title ?? "").trim() || untitledDataSourceTitle(sourceCount);
 }
 
 /**

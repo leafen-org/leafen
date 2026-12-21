@@ -222,14 +222,16 @@ func grantPublicMutationPermission(
 			return err
 		}
 	}
-	stored, err := pageShareStoredPrincipal(app, authorization.Page.Id, input.PrincipalType, input.PrincipalID)
+	storedType, stored, err := storedSharePrincipal(app, pageShareHolder, authorization.Workspace.WorkspaceID, authorization.Page.Id, input.PrincipalType, input.PrincipalID)
 	if err != nil {
 		return err
 	}
 	existed := stored != ""
 	if existed {
-		// Sharing again changes the share the page already has.
-		input.PrincipalID = stored
+		// Sharing again changes the share the page already has with them, by whichever name it has them.
+		input.PrincipalType, input.PrincipalID = storedType, stored
+	} else if err := admitShareGroup(app, authorization, input); err != nil {
+		return err
 	}
 	shareID := securityRandomID()
 	if _, err := app.DB().NewQuery(`
@@ -246,6 +248,9 @@ func grantPublicMutationPermission(
 		"actorId": authorization.Workspace.PrincipalID, "now": now.UnixMilli(),
 		"message": input.InviteMessage, "notify": input.NotifyOnAccess != nil && *input.NotifyOnAccess,
 	}).Execute(); err != nil {
+		return err
+	}
+	if err := keepOneShareOf(app, pageShareHolder, authorization.Workspace.WorkspaceID, authorization.Page.Id, input.PrincipalType, input.PrincipalID); err != nil {
 		return err
 	}
 	if input.PrincipalType == publicMutationPrincipalWorkspace && input.HideFromSearch != nil {
@@ -292,44 +297,6 @@ func grantPublicMutationPermission(
 		app, authorization.Workspace.WorkspaceID, authorization.Page.Id, authorization.Workspace.PrincipalID,
 		invited, shareID, now, input.InviteMessage,
 	)
-}
-
-// A guest with full access shares a page with people, not with the workspace
-// or the web: its general access isn't theirs to change. Nor is People's
-// database's anyone's (people_database_access.go).
-func refuseGeneralAccessChange(
-	app core.App, authorization pageAuthorization, state storedPublicMutationState, input publicMutationInput,
-) error {
-	general := input.Action == publicMutationActionSetWebSharing ||
-		input.Action == publicMutationActionGrantPermission && input.PrincipalType == publicMutationPrincipalWorkspace
-	if input.Action == publicMutationActionUpdatePermission || input.Action == publicMutationActionRemovePermission {
-		var count int
-		err := app.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_page_permissions}}
-			WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId} AND [[principal_type]]={:workspace}
-		`).Bind(dbx.Params{
-			"id": input.PermissionID, "workspaceId": state.WorkspaceID, "pageId": state.PageID,
-			"workspace": publicMutationPrincipalWorkspace,
-		}).Row(&count)
-		if err != nil {
-			return err
-		}
-		general = count > 0
-	}
-	if !general {
-		return nil
-	}
-	if err := refusePeopleDatabaseGeneralAccessChange(app, authorization, input); err != nil {
-		return err
-	}
-	_, guest, err := publicMutationReaderSeesPeople(app, authorization)
-	if err != nil {
-		return err
-	}
-	if guest {
-		return publicMutationRefused("a guest shares the page with people, not with the workspace or the web")
-	}
-	return nil
 }
 
 func updatePublicMutationPermission(

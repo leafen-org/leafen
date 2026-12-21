@@ -66,8 +66,9 @@ func databaseTemplateBodyBlocks(templateID string, raw json.RawMessage, stored b
 // loadDatabaseTemplatePageBody reads a template page's body as blocks with
 // their text, the form a template body is given and exported in. Rich keeps
 // the text's formatting, which archives carry; the template editor takes the
-// plain text it edits.
-func loadDatabaseTemplatePageBody(app core.App, templateID string, rich bool) ([]map[string]any, error) {
+// plain text it edits, as its person reads it (databaseTemplateBodyAsRead),
+// by each block's spans, given beside the blocks.
+func loadDatabaseTemplatePageBody(app core.App, templateID string, rich bool) ([]map[string]any, [][]graphTextSpan, error) {
 	stored := []struct {
 		ID       string `db:"id"`
 		ParentID string `db:"parent_id"`
@@ -80,22 +81,24 @@ func loadDatabaseTemplatePageBody(app core.App, templateID string, rich bool) ([
 		WHERE [[page_id]] = {:templateId}
 		ORDER BY [[parent_id]], [[position]], [[id]]
 	`).Bind(dbx.Params{"templateId": templateID}).All(&stored); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	blocks := make([]map[string]any, 0, len(stored))
+	blocks, texts := make([]map[string]any, 0, len(stored)), make([][]graphTextSpan, 0, len(stored))
 	if len(stored) == 0 {
-		return blocks, nil
+		return blocks, texts, nil
 	}
 	document, err := loadRowPageTextDocument(app, templateID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, block := range stored {
 		content := map[string]any{}
 		if err := json.Unmarshal([]byte(block.Content), &content); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		if spans, text := rowPageBlockText(document, block.ID); len(spans) > 0 {
+		spans, text := rowPageBlockText(document, block.ID)
+		texts = append(texts, spans)
+		if len(spans) > 0 {
 			content["text"] = text
 			// An archive's mention of someone kept carries their record
 			// (graph_text_span_kept_people.go).
@@ -111,7 +114,7 @@ func loadDatabaseTemplatePageBody(app core.App, templateID string, rich bool) ([
 			"id": block.ID, "parentId": parentID, "position": block.Position, "type": block.Type, "content": content,
 		})
 	}
-	return blocks, nil
+	return blocks, texts, nil
 }
 
 // replaceDatabaseTemplatePageBody gives a template page the body given as
@@ -279,7 +282,7 @@ func workspaceExportTemplatePayloadWithBody(app core.App, payload string) (strin
 		return "", err
 	}
 	templateID, _ := value["id"].(string)
-	blocks, err := loadDatabaseTemplatePageBody(app, templateID, true)
+	blocks, _, err := loadDatabaseTemplatePageBody(app, templateID, true)
 	if err != nil {
 		return "", err
 	}

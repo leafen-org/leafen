@@ -6,7 +6,7 @@
 // server that the person connected to the drive.
 import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@leafen/shared-web/authWire.generated";
-import { api, saveFrom, type Settings as SettingsShape } from "../api";
+import { api, saveFrom, type Settings as SettingsShape, type SettingsChange } from "../api";
 import { refusalOf } from "../refusals";
 import { formatSize } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -26,7 +26,7 @@ function Choice<K extends keyof SettingsShape>({ name, setting, options }: { nam
     <div className="choices" role="radiogroup" aria-label={name}>
       {options.map(([value, label]) => (
         <label key={String(value)} className="choice">
-          <input type="radio" name={String(setting)} checked={settings[setting] === value} onChange={() => void saveSettings({ [setting]: value } as Partial<SettingsShape>)} />
+          <input type="radio" name={String(setting)} checked={settings[setting] === value} onChange={() => void saveSettings({ [setting]: value } as SettingsChange)} />
           {t(label)}
         </label>
       ))}
@@ -167,7 +167,7 @@ function General() {
 
 /** What the drive keeps of what the person did, and those kept away from them. */
 function Privacy() {
-  const { settings, fail } = useDrive();
+  const { about, settings, fail } = useDrive();
   const [searches, setSearches] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => void api.searches().then((answer) => setSearches(answer.searches), fail), [fail]);
@@ -207,9 +207,12 @@ function Privacy() {
         <p className="settings-said">{t("block.peopleBody")}</p>
         <BlockedPeople />
       </Section>
-      <Section title="settings.export">
-        <ExportDrive />
-      </Section>
+      {/* Gone where the organization keeps its people from it, as the original's Takeout. */}
+      {about.leafenCanTakeOut !== false && (
+        <Section title="settings.export">
+          <ExportDrive />
+        </Section>
+      )}
     </>
   );
 }

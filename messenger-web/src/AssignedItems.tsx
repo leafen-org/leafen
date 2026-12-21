@@ -42,7 +42,7 @@ export function AssignedItems(props: { t: Words; language: string; me: string })
           </span>
         </button>
       ))}
-      <ReadEnd t={t} read={read} />
+      <ReadEnd t={t} read={read} words={t("assignedFailed")} />
       {read.known && !read.left && !read.why && read.items.length === 0 && <p className="m-empty">{t("noAssignedItems")}</p>}
     </>
   );

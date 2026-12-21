@@ -136,7 +136,7 @@
       "trashedManager": "Acest plugin este în coșul de gunoi (va fi șters definitiv pe {{date}}). Îl poți restaura din Administrare server → Aplicații → Instalate.",
       "revoked": "Un catalog de aplicații a revocat această versiune, așa că pluginul s-a oprit. Roagă un administrator să îl actualizeze la o altă versiune.",
       "platformRevoked": "Un catalog de aplicații a retras această versiune, așa că aplicația s-a oprit. Cere unui administrator să o actualizeze la altă versiune.",
-      "revokedManager": "Un catalog de aplicații a revocat această versiune, așa că pluginul s-a oprit. Actualizează-l la o altă versiune din Administrare server → Aplicații → Instalate ca să îl poți folosi din nou.",
+      "revokedManager": "Un catalog de aplicații a revocat această versiune, așa că pluginul s-a oprit. Actualizează-l la altă versiune în Administrare server → Aplicații → Instalate, apoi pornește-l ca să-l folosești din nou.",
       "notGranted": "Nu faci parte dintre persoanele care pot folosi acest plugin. Întreabă un administrator.",
       "platformNotGranted": "Nu faci parte dintre persoanele care pot folosi această aplicație. Întreabă un administrator.",
       "notGrantedManager": "Încă nu faci parte dintre persoanele care pot folosi acest plugin. Proprietarul unei organizații sau un administrator IT îl activează din Setări → Organizație → Pluginuri de pagină; pentru spațiile de lucru din afara unei organizații, se află în Administrare server → Aplicații → Instalate.",
@@ -151,7 +151,7 @@
       "turnedOffUnread": "Această aplicație este dezactivată în paginile acestei organizații. Proprietarul organizației sau un administrator IT o poate reactiva în Setări → Organizație → Pluginuri de pagină.",
       "openOrganizationApps": "Deschide pluginurile de pagină ale organizației",
       "platformStoppedManager": "Această aplicație este oprită. O poți reporni în Administrare server → Aplicații → Instalate.",
-      "platformRevokedManager": "Un catalog de aplicații a revocat această versiune, așa că aplicația s-a oprit. Instalează altă versiune în Administrare server → Aplicații ca să o poți folosi din nou.",
+      "platformRevokedManager": "Un catalog de aplicații a revocat această versiune, așa că aplicația s-a oprit. Instalează altă versiune în Administrare server → Aplicații, apoi pornește-o ca s-o folosești din nou.",
       "platformNotGrantedManager": "Încă nu faci parte dintre persoanele care pot folosi această aplicație. Cine o poate folosi se stabilește în Administrare server → Aplicații → Instalate."
     },
     "unreachableTitle": "Pluginul nu s-a deschis",
@@ -332,6 +332,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Înapoi la {{name}}",
     "loading": "Se deschide pluginul…",
     "serviceLoading": "Se deschide editorul…",
     "consent": "Mai întâi acceptă ce poate face acest plugin, pe ecranul lui.",

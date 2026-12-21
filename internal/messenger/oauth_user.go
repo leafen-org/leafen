@@ -32,7 +32,7 @@ func (w *web) oauthUserAccess(ctx context.Context, call *slackapi.Call) (slackap
 	if err != nil {
 		return nil, found(err, "invalid_client_id")
 	}
-	if secret != "" && store.HashToken(secret) != store.HashToken(app.ClientSecret) {
+	if secret != "" && !app.ProvedBy(secret) {
 		return nil, slackapi.Refuse("bad_client_secret")
 	}
 	switch kind := arg(call, "grant_type"); kind {

@@ -12,6 +12,8 @@ export function SettingRow<T>(o: {
   // What it is set to now; null while it is read.
   value: T | null;
   save: (draft: T) => Promise<boolean>;
+  // Whether a change can be kept as it is; always, where it isn't said.
+  ready?: (draft: T) => boolean;
   children: (draft: T, set: (next: T) => void) => ReactNode;
 }) {
   const { t } = o;
@@ -41,7 +43,7 @@ export function SettingRow<T>(o: {
         <form className="m-setting-body" onSubmit={(event) => (event.preventDefault(), void keep())}>
           {o.children(draft, setDraft)}
           <div>
-            <button type="submit" className="m-green" disabled={busy}>{t("settingSave")}</button>
+            <button type="submit" className="m-green" disabled={busy || o.ready?.(draft) === false}>{t("settingSave")}</button>
           </div>
         </form>
       )}
@@ -71,7 +73,7 @@ export function Choices<V extends string | boolean>(o: { name: string; value: V;
       {o.choices.map(([value, label, more]) => (
         <label key={String(value)}>
           <input type="radio" name={o.name} checked={o.value === value} onChange={() => o.set(value)} />
-          <span><strong>{label}</strong>{more && <span className="m-dim">{more}</span>}</span>
+          <span><span>{label}</span>{more && <span className="m-dim">{more}</span>}</span>
         </label>
       ))}
     </div>

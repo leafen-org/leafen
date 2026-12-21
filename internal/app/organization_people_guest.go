@@ -119,21 +119,20 @@ func pagePeopleReachWith(pages, owner, answer string) string {
 			UNION SELECT [[shared]].[[anchor]], [[address]].[[user_id]] FROM [[shared]]
 			JOIN {{leafen_account_emails}} [[address]] ON [[address]].[[email]] = lower(trim([[shared]].[[principal_id]]))
 			WHERE [[shared]].[[principal_type]] = 'email' AND `+provenAccountEmailInSQL("[[address]].", "{:workspaceId}")+`
-			UNION SELECT [[shared]].[[anchor]], [[group_member]].[[user_id]] FROM [[shared]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]] = [[shared]].[[principal_id]]
-			JOIN {{leafen_workspace_permission_group_members}} [[group_member]] ON [[group_member]].[[group_id]] = [[group]].[[id]]
-			WHERE [[shared]].[[principal_type]] = 'group' AND [[group]].[[workspace_id]] = {:workspaceId} AND [[group]].[[deleted_at]] IS NULL
+			UNION `+overWorkspaceGroupPeople("{:workspaceId}", "[[shared]].[[principal_id]]", "shared_seat", func(people string) string {
+		return `SELECT [[shared]].[[anchor]], [[shared_seat]].[[user_id]] FROM [[shared]]` + people + `WHERE [[shared]].[[principal_type]] = 'group'`
+	})+`
 			UNION SELECT [[decided]].[[anchor]], [[decided]].[[private_owner]] FROM [[decided]]
 			WHERE [[decided]].[[private_owner]] NOT IN ('', '`+leafenSystemAuthorID+`')
 			UNION SELECT [[decided]].[[anchor]], [[member]].[[principal_id]] FROM [[decided]]
 			JOIN {{leafen_teamspace_members}} [[member]] ON [[member]].[[teamspace_id]] = [[decided]].[[teamspace_id]]
 			WHERE [[member]].[[workspace_id]] = {:workspaceId} AND [[member]].[[deleted_at]] = 0 AND [[member]].[[principal_type]] = 'user'
-			UNION SELECT [[decided]].[[anchor]], [[group_member]].[[user_id]] FROM [[decided]]
+			UNION `+overWorkspaceGroupPeople("{:workspaceId}", "[[member]].[[principal_id]]", "team_seat", func(people string) string {
+		return `SELECT [[decided]].[[anchor]], [[team_seat]].[[user_id]] FROM [[decided]]
 			JOIN {{leafen_teamspace_members}} [[member]] ON [[member]].[[teamspace_id]] = [[decided]].[[teamspace_id]]
-			JOIN {{leafen_workspace_permission_groups}} [[group]] ON [[group]].[[id]] = [[member]].[[principal_id]]
-			JOIN {{leafen_workspace_permission_group_members}} [[group_member]] ON [[group_member]].[[group_id]] = [[group]].[[id]]
-			WHERE [[member]].[[workspace_id]] = {:workspaceId} AND [[member]].[[deleted_at]] = 0
-				AND [[member]].[[principal_type]] = 'group' AND [[group]].[[deleted_at]] IS NULL
+				AND [[member]].[[workspace_id]] = {:workspaceId} AND [[member]].[[deleted_at]] = 0
+				AND [[member]].[[principal_type]] = 'group'` + people
+	})+`
 			UNION SELECT [[decided]].[[anchor]], [[person]].[[user_id]] FROM [[decided]]
 			JOIN {{leafen_workspace_people_rows}} [[person]] ON [[person]].[[row_id]] = [[decided]].[[id]]
 			WHERE [[person]].[[workspace_id]] = {:workspaceId}

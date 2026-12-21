@@ -138,7 +138,7 @@
       "trashedManager": "Tento doplnok je v koši (natrvalo sa odstráni {{date}}). Môžete ho obnoviť v Správe servera → Aplikácie → Nainštalované.",
       "revoked": "Katalóg aplikácií zrušil túto verziu, a preto sa doplnok zastavil. Požiadajte správcu, aby ho aktualizoval na inú verziu.",
       "platformRevoked": "Katalóg aplikácií zrušil túto verziu, takže sa aplikácia zastavila. Požiadajte správcu, aby ju aktualizoval na inú verziu.",
-      "revokedManager": "Katalóg aplikácií zrušil túto verziu, a preto sa doplnok zastavil. Ak ho chcete znova používať, aktualizujte ho na inú verziu v Správe servera → Aplikácie → Nainštalované.",
+      "revokedManager": "Katalóg aplikácií túto verziu odvolal, takže plugin sa zastavil. Aktualizujte ho na inú verziu v časti Správa servera → Aplikácie → Nainštalované a potom ho zapnite, aby ste ho mohli opäť používať.",
       "notGranted": "Nemáte oprávnenie používať tento doplnok. Opýtajte sa správcu.",
       "platformNotGranted": "Nepatríte medzi ľudí, ktorí môžu túto aplikáciu používať. Obráťte sa na správcu.",
       "notGrantedManager": "Zatiaľ nemáte oprávnenie používať tento doplnok. Vlastník organizácie alebo IT správca ho zapína v Nastaveniach → Organizácia → Doplnky stránok; pre pracovné priestory mimo organizácie ho nájdete v Správe servera → Aplikácie → Nainštalované.",
@@ -153,7 +153,7 @@
       "turnedOffUnread": "Táto aplikácia je v stránkach tejto organizácie vypnutá. Vlastník organizácie alebo IT administrátor ju môže znova zapnúť v časti Nastavenia → Organizácia → Pluginy strán.",
       "openOrganizationApps": "Otvoriť doplnky stránok organizácie",
       "platformStoppedManager": "Táto aplikácia je zastavená. Znova ju môžete zapnúť v časti Správa servera → Aplikácie → Nainštalované.",
-      "platformRevokedManager": "Katalóg aplikácií odvolal túto verziu, preto sa aplikácia zastavila. Ak ju chcete znova používať, nainštalujte inú verziu v časti Správa servera → Aplikácie.",
+      "platformRevokedManager": "Katalóg aplikácií túto verziu odvolal, takže aplikácia sa zastavila. Nainštalujte inú verziu v časti Správa servera → Aplikácie a potom ju zapnite, aby ste ju mohli opäť používať.",
       "platformNotGrantedManager": "Zatiaľ nepatríte medzi ľudí, ktorí môžu túto aplikáciu používať. Kto ju môže používať, sa nastavuje v časti Správa servera → Aplikácie → Nainštalované."
     },
     "unreachableTitle": "Doplnok sa nepodarilo otvoriť",
@@ -338,6 +338,7 @@
     }
   },
   "appPlace": {
+    "backTo": "Späť na {{name}}",
     "loading": "Otvára sa plugin…",
     "serviceLoading": "Otvára sa editor…",
     "consent": "Najprv na obrazovke pluginu súhlaste s tým, čo môže robiť.",

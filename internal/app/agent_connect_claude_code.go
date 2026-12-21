@@ -143,7 +143,7 @@ func claudeCodeEntry(address, key string) (string, error) {
 }
 
 // addToClaudeCode adds the entry to Claude Code's settings in scope under
-// name, one it holds no server under (freeClaudeCodeEntryName), run in
+// name, one its settings in scope hold no server under (freeClaudeCodeEntryName), run in
 // folder; it removes and overwrites nothing. What Claude Code says goes back
 // without the key.
 func addToClaudeCode(program, scope, folder, name, entry, key string) error {
@@ -330,7 +330,7 @@ func connectClaudeCode(out io.Writer, app core.App, plan agentConnectPlan, way a
 		}
 		return writeAgentEntryKept(out, app, plan, working, held, asJSON)
 	}
-	name, taken, err := freeClaudeCodeEntryName(program, folder, plan.EntryNames)
+	name, taken, ownSettings, err := freeClaudeCodeEntryName(program, folder, way.claudeCodeScope(), plan.EntryNames)
 	if err != nil {
 		return err
 	}
@@ -368,7 +368,10 @@ func connectClaudeCode(out io.Writer, app core.App, plan agentConnectPlan, way a
 			held = append(held, other)
 		}
 	}
-	if len(held) > 0 {
+	switch {
+	case ownSettings:
+		lines = append(lines, agentEntryOwnSettingsTell(taken, name))
+	case len(held) > 0:
 		lines = append(lines, agentEntryBesideTell(held, refused, name))
 	}
 	lines = append(lines, claudeCodeAfter(plan.Ask.Language, scope, folder, made.Origin, name, name, agentConnectAgainOne,

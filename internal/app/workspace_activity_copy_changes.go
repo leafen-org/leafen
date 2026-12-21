@@ -45,6 +45,7 @@ func workspaceActivityCopyChanges(app core.App, actor string, scope workspaceAut
 	changes := []workspaceActivityChange{}
 	var metadata workspaceActivityMetadata
 	if json.Unmarshal([]byte(row.Metadata), &metadata) == nil && !metadata.Made && strings.TrimSpace(metadata.Name) != "" {
+		closedNameWords(readerCloser(app, actor), metadata.Mentions, &metadata.Name)
 		changes = append(changes, workspaceActivityChange{Kind: workspaceActivityChangeProperty, BlockID: graphValueTypeTitle,
 			PropertyType: graphValueTypeTitle, After: workspaceActivityClip(metadata.Name)})
 	}
@@ -61,13 +62,13 @@ func workspaceActivityCopyChanges(app core.App, actor string, scope workspaceAut
 // are counted.
 func workspaceActivityMadeChanges(app core.App, actor string, scope workspaceAuthorization, blocks []pageHistoryBlockState, document *crdt.Doc,
 	changes []workspaceActivityChange, cache map[string]*pageAuthorization) ([]workspaceActivityChange, int, error) {
-	more := 0
+	more, closer := 0, readerCloser(app, actor)
 	for _, block := range workspaceActivityCopyOrder(blocks) {
 		span := pageHistoryChangeSpan{ParentID: block.ParentID, Type: block.Type, Content: string(block.Content)}
 		text := func() (workspaceActivityText, error) {
 			runs := pageHistoryBlockTextRuns(document, block.ID)
 			rich, err := encodePageHistoryTextRuns(runs)
-			return workspaceActivityTextOf(pageHistoryTextRunsText(runs), rich), err
+			return workspaceActivityTextOf(closer, pageHistoryTextRunsText(runs), rich), err
 		}
 		// Those past the list are counted by whether they would be a line.
 		if len(changes) == workspaceActivityChangeItems {
@@ -188,10 +189,10 @@ func workspaceActivityMadeLine(app core.App, actor string, scope workspaceAuthor
 		if err != nil || child == nil {
 			return change, false, err
 		}
-		change.Kind, change.Text = workspaceActivityChangePage, strings.TrimSpace(child.Page.GetString("title"))
+		change.Kind, change.Text = workspaceActivityChangePage, strings.TrimSpace(pageTitleAsRead(app, actor, child.Page))
 		return change, true, nil
 	case graphBlockTypeInlineDatabase:
-		change, err := workspaceActivityDatabaseLine(app, blockID, block)
+		change, err := workspaceActivityDatabaseLine(app, actor, blockID, block)
 		return change, err == nil, err
 	case graphBlockTypeEquation:
 		change.Added = strings.TrimSpace(workspaceActivityExpression(block))

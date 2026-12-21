@@ -1,0 +1,262 @@
+/* "앱 관리" (ManageApps.tsx): the server's apps in one place — in the server
+   management page's panel, and over the start screen in a window of its own. */
+.manage {
+  /* The start screen's green, dark enough for white words on it in either theme. */
+  --start-green: #427c52;
+  min-width: 0;
+}
+
+.window {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  color: var(--text-default);
+}
+
+.window:lang(ko) {
+  word-break: keep-all;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 32px;
+  border-block-end: 1px solid var(--border-default);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.back:hover,
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The window's body scrolls under its head, its column as wide as a list reads well. */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.column {
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  margin-inline: auto;
+  padding: 18px 24px 48px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+
+.tab {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--start-green);
+  box-shadow: none;
+  color: #fff;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 70px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.about {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 12px 4px;
+  border-radius: 10px;
+  color: inherit;
+  text-align: start;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 24%;
+  box-shadow: 0 0 0 1px var(--border-default);
+  color: var(--text-secondary);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.row[data-off] .icon {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.words {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.button,
+.primary {
+  flex: none;
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.button {
+  background: var(--white-button-bg);
+  box-shadow: inset 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.primary {
+  background: var(--start-green);
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+
+.button:disabled,
+.primary:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.word {
+  flex: none;
+  max-width: 45%;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: end;
+}
+
+.heading {
+  margin: 28px 0 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  padding: 24px 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.said {
+  margin: 12px 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.said[data-error] {
+  color: var(--danger);
+}
+
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 4px;
+  font-size: 13px;
+}
+
+/* A finger's buttons are a fingertip tall. */
+:global([data-touch="true"]) .button,
+:global([data-touch="true"]) .primary,
+:global([data-touch="true"]) .tab {
+  min-height: 40px;
+}
+
+@media (max-width: 599px) {
+  .head {
+    padding: 10px 16px;
+  }
+
+  .column {
+    padding: 14px 16px 40px;
+  }
+}
+
+/* The page plugins and the server's rules for apps, after the apps. */
+.plugins {
+  margin-block-start: 12px;
+}
+
+/* Its part stands in the list's own column, with no room of its own around it. */
+.plugins > section {
+  padding: 0;
+  border-block-end: 0;
+}

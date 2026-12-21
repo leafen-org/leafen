@@ -1,11 +1,14 @@
 // The spreadsheet's cells formatted in part: a cell some of whose text is bold,
-// or of another colour, which an engine that doesn't keep such text writes as
-// plain text. Each save gives those the person didn't change their formatting
-// back, and names the others (keep-parts.js); a cell the engine wrote with the
-// same runs keeps its own. The file as opened and the engine's untouched save of it are
-// read once, as the first save comes; a save then reads only itself, and puts
-// its sheets together once, so what it costs is its own size — not three files',
-// nor a sheet's for each cell.
+// or of another colour. The engine keeps such a cell's runs with the cell —
+// wherever it goes, and apart from every other cell of the same text — and a
+// cell whose text the person changed is plain; each save names those
+// (keep-parts.js). A cell whose runs the engine couldn't read at all, which it
+// writes as plain text, gets its formatting back where the person didn't change
+// it. No other cell takes a cell's formatting for holding the same text. The
+// file as opened and the engine's untouched save of it are read once, as the
+// first save comes; a save then reads only itself, and puts its sheets together
+// once, so what it costs is its own size — not three files', nor a sheet's for
+// each cell.
 
 import { followCells, linesOf } from "./moved-cells.js";
 import { bytesOf } from "./zip-parts.js";
@@ -27,46 +30,19 @@ const formattedRun = /<(?:[\w.-]+:)?r>\s*<(?:[\w.-]+:)?rPr>\s*<(?!\/)/u;
 const itemText = (inner) => unescape([...inner.replace(/<(?:[\w.-]+:)?rPh\b[\s\S]*?<\/(?:[\w.-]+:)?rPh>/gu, "")
   .matchAll(/<(?:[\w.-]+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?t>/gu)].map((match) => match[1]).join(""));
 
-/**
- * A string item's runs as they look: each run's text, and for one with its own
- * formatting whether it is bold, italic, struck, underlined, and the raising,
- * size, colour and face it states.
- */
-function runLooks(item) {
-  return [...item.matchAll(/<(?:[\w.-]+:)?r>([\s\S]*?)<\/(?:[\w.-]+:)?r>/gu)].map(([, run]) => {
-    const props = /<(?:[\w.-]+:)?rPr>([\s\S]*?)<\/(?:[\w.-]+:)?rPr>/u.exec(run)?.[1];
-    if (props === undefined) return { text: itemText(run), own: null };
-    const element = (name) => new RegExp(`<(?:[\\w.-]+:)?${name}\\b([^>]*?)/?>`, "u").exec(props)?.[1];
-    const value = (name) => /\bval="([^"]*)"/u.exec(element(name) ?? "")?.[1];
-    const on = (name) => element(name) !== undefined && !/^(?:0|false)$/u.test(value(name) ?? "");
-    const color = element("color") === undefined ? undefined : [...element("color").matchAll(/\b(rgb|theme|tint|indexed|auto)="([^"]*)"/gu)]
-      .map(([, key, said]) => `${key}=${key === "tint" ? Number(said).toFixed(3) : said.toUpperCase()}`).sort().join(" ");
-    const size = value("sz") === undefined ? undefined : String(Number(value("sz")));
-    return {
-      text: itemText(run),
-      own: { flags: [on("b"), on("i"), on("strike"), element("u") === undefined ? "none" : value("u") ?? "single"].join(" "), stated: { vertAlign: value("vertAlign"), size, color, face: value("rFont") } },
-    };
-  });
-}
+/** A string item's runs: each run's text, and whether it has formatting of its own (`<rPr>`). */
+const runsOf = (item) => [...item.matchAll(/<(?:[\w.-]+:)?r>([\s\S]*?)<\/(?:[\w.-]+:)?r>/gu)]
+  .map(([, run]) => ({ text: itemText(run), own: /<(?:[\w.-]+:)?rPr>/u.test(run) }));
 
 /**
  * Whether `saved`, a cell's string item now, has the runs `item` had in the file
- * opened: the same texts, each with formatting of its own or not. `strict` asks
- * for their formatting too — the same bold, italic, strike and underline, and
- * what `item` states of the rest (a writer may state a size or face the file
- * left to its default) —, where the file had items of one text formatted
- * otherwise, which an engine keeping one string's runs per text writes alike.
- * Not strict, a format the person gave the whole cell, which the engine gives
- * its runs too, is no formatting lost.
+ * opened: the same texts, each with formatting of its own or not. A format the
+ * person gave the whole cell, which the engine gives its runs too, is no
+ * formatting lost.
  */
-function sameRuns(saved, item, strict) {
-  const [now, was] = [runLooks(saved), runLooks(item)];
-  return now.length === was.length && now.every((run, at) => {
-    const old = was[at];
-    if (run.text !== old.text || (run.own === null) !== (old.own === null)) return false;
-    if (old.own === null || !strict) return true;
-    return run.own.flags === old.own.flags && Object.entries(old.own.stated).every(([key, said]) => said === undefined || run.own.stated[key] === said);
-  });
+function sameRuns(saved, item) {
+  const [now, was] = [runsOf(saved), runsOf(item)];
+  return now.length === was.length && now.every((run, at) => run.text === was[at].text && run.own === was[at].own);
 }
 
 /** A workbook's shared strings: each item's inner XML, in order. */
@@ -75,7 +51,7 @@ function sharedItems(xml) {
 }
 
 /** A workbook's sheets, by name, and its shared strings part. */
-async function workbook(zip) {
+export async function workbook(zip) {
   const book = decoder.decode(await bytesOf(zip, "xl/workbook.xml") ?? new Uint8Array());
   const rels = decoder.decode(await bytesOf(zip, "xl/_rels/workbook.xml.rels") ?? new Uint8Array());
   const targets = new Map();
@@ -129,13 +105,13 @@ function cells(xml, strings) {
       item = /<(?:[\w.-]+:)?is>([\s\S]*?)<\/(?:[\w.-]+:)?is>/u.exec(inner)?.[1] ?? "";
       text = itemText(item);
     }
-    found.set(ref, { whole, at: match.index, type, style, item, text, value: item === null ? value : undefined });
+    found.set(ref, { whole, at: match.index, type, style, item, text, value: item === null ? value : undefined, rich: item !== null && formattedRun.test(item) });
   }
   return found;
 }
 
 /** Whether the engine wrote `saved`, a cell's string item now, with the runs `item` had in the file opened. */
-const engineKept = (saved, item, strict) => typeof saved === "string" && formattedRun.test(saved) && sameRuns(saved, item, strict);
+const engineKept = (saved, item) => typeof saved === "string" && formattedRun.test(saved) && sameRuns(saved, item);
 
 const textOf = async (zip, name) => {
   const bytes = name ? await bytesOf(zip, name) : null;
@@ -168,27 +144,26 @@ export async function openedRuns(original, before) {
         const xml = await textOf(before, then.sheets.get(sheet));
         if (!xml) return null;
         thenStrings ??= textOf(before, then.strings).then(stringsOf);
-        // Only what they hold is looked at again, not where they stood in the part.
+        // Only what they hold is looked at again, not where they stood in the part; `rich`: the engine read its runs.
         const found = cells(xml, await thenStrings);
-        for (const [ref, { type, style, text, value }] of found) found.set(ref, { type, style, text, value });
+        for (const [ref, { type, style, text, value, rich }] of found) found.set(ref, { type, style, text, value, rich });
         return { cells: found, lines: linesOf(found) };
       })());
     }
     return read.get(sheet);
   };
-  // Texts the file formats in part in more than one way.
-  const ways = new Map();
-  for (const [, cells] of formatted) for (const [, { item, text }] of cells) ways.set(text, (ways.get(text) ?? new Set()).add(item));
-  const ambiguous = new Set([...ways].filter(([, items]) => items.size > 1).map(([text]) => text));
-  return { formatted, sheets: then.sheets, cellsThen, ambiguous };
+  return { formatted, sheets: then.sheets, cellsThen };
 }
 
 /**
- * Gives cells formatted in part their formatting back where the engine
- * writes their text and look as it did for the file untouched, wherever in
- * the workbook they are now; names the others, whose text or look the person
- * changed. A text the person took away holds no formatting to lose. Answers
- * the parts to write, or none.
+ * Names the cells formatted in part whose text the person changed, wherever in
+ * the workbook they are now. The engine keeps a cell's runs with the cell, so
+ * what it writes of a cell whose runs it read is the cell's own: where such a
+ * cell stands plain, the person typed it again or another cell of its text
+ * stands there, and neither takes formatting back. A cell whose runs the engine
+ * couldn't read gets its formatting back where the engine writes its text and
+ * look as it did for the file untouched. A text the person took away holds no
+ * formatting to lose. Answers the parts to write, or none.
  */
 export async function keepCellRuns(opened, now, lost) {
   const written = new Map();
@@ -236,12 +211,17 @@ export async function keepCellRuns(opened, now, lost) {
       const as = (saved) => Boolean(saved && untouched && saved.type === "s" && saved.text === untouched.text && saved.style === untouched.style);
       const places = page.follow?.to(ref) ?? [];
       // Where the engine wrote it with the same runs, it kept them: nothing to give back, nothing lost.
-      const own = places.find((at) => !claimed.has(`${page.path}!${at}`) && engineKept(page.now.get(at)?.item, cell.item, opened.ambiguous.has(cell.text)));
+      const own = places.find((at) => !claimed.has(`${page.path}!${at}`) && engineKept(page.now.get(at)?.item, cell.item));
       if (own) {
         claimed.add(`${page.path}!${own}`);
         continue;
       }
       const there = places.find((at) => as(page.now.get(at)) && !claimed.has(`${page.path}!${at}`));
+      // The engine had its runs and writes what stands there plain: typed again, or another cell — its look is its own.
+      if (there && untouched.rich) {
+        claimed.add(`${page.path}!${there}`);
+        continue;
+      }
       if (there) {
         if (whole) keep(page, there, cell.item);
         else lost.push({ sheet: page.named, ref: there, was: `${sheet}!${ref}` });
@@ -266,12 +246,16 @@ export async function keepCellRuns(opened, now, lost) {
   for (const one of missing) {
     const { sheet, page, ref, cell, whole, untouched, places } = one;
     // Only where the text came to: not where it stood before, nor where another cell that had it went.
-    const found = (untouched && standing.get(look(untouched.text, untouched.style)) || [])
+    const standingThere = (untouched && standing.get(look(untouched.text, untouched.style)) || [])
       .filter(({ at, to }) => !claimed.has(`${at.path}!${to}`) && !at.follow?.moved(to));
-    if (found.length === 1 && engineKept(found[0].at.now.get(found[0].to)?.item, cell.item, opened.ambiguous.has(cell.text))) {
-      claimed.add(`${found[0].at.path}!${found[0].to}`);
+    // Where the engine took it (a cut and paste), it took its runs with it.
+    const went = standingThere.find(({ at, to }) => engineKept(at.now.get(to)?.item, cell.item));
+    if (went) {
+      claimed.add(`${went.at.path}!${went.to}`);
       continue;
     }
+    // Where the engine had its runs, a cell of its text elsewhere is another cell: nothing goes to it, nor is named.
+    const found = untouched?.rich ? [] : standingThere;
     if (found.length === 1 && twins.get(twin(one)) === 1 && whole) {
       keep(found[0].at, found[0].to, cell.item);
     } else if (found.length) {

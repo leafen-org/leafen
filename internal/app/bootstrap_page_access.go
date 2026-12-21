@@ -28,6 +28,7 @@ func bootstrapTeamspaceAccessSQL(teamspace, principal string) string {
 					AND [[access_restricted]].[[user_id]] = ` + principal + `)`
 	isDefault := teamspaceDefaultSQL(teamspace+".[[workspace_id]]", teamspace+".[[id]]", "access_settings")
 	return strings.NewReplacer("__TEAMSPACE__", teamspace, "__PRINCIPAL__", principal,
+		"__GROUPS__", workspaceGroupsOfSQL(teamspace+".[[workspace_id]]", principal),
 		"__RESTRICTED__", restricted, "__DEFAULT__", isDefault).Replace(`(
 		__TEAMSPACE__.[[deleted_at]] = 0 AND (
 			(__TEAMSPACE__.[[archived_at]] = 0 AND __TEAMSPACE__.[[access]] != 'private'
@@ -42,17 +43,11 @@ func bootstrapTeamspaceAccessSQL(teamspace, principal string) string {
 					AND [[access_member]].[[principal_id]] = __PRINCIPAL__)
 			OR EXISTS (
 				SELECT 1 FROM {{leafen_teamspace_members}} [[access_group_member]]
-				JOIN {{leafen_workspace_permission_groups}} [[access_group]]
-					ON [[access_group]].[[id]] = [[access_group_member]].[[principal_id]]
-					AND [[access_group]].[[workspace_id]] = __TEAMSPACE__.[[workspace_id]]
-					AND [[access_group]].[[deleted_at]] IS NULL
-				JOIN {{leafen_workspace_permission_group_members}} [[access_group_user]]
-					ON [[access_group_user]].[[group_id]] = [[access_group]].[[id]]
-					AND [[access_group_user]].[[user_id]] = __PRINCIPAL__
 				WHERE [[access_group_member]].[[workspace_id]] = __TEAMSPACE__.[[workspace_id]]
 					AND [[access_group_member]].[[teamspace_id]] = __TEAMSPACE__.[[id]]
 					AND [[access_group_member]].[[deleted_at]] = 0
-					AND [[access_group_member]].[[principal_type]] = 'group')
+					AND [[access_group_member]].[[principal_type]] = 'group'
+					AND [[access_group_member]].[[principal_id]] IN (__GROUPS__))
 		)
 	)`)
 }

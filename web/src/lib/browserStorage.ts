@@ -112,6 +112,17 @@ export function storePersonValue(name: string, value: string | null, options: Pe
   if (key) write(key, value);
 }
 
+/** Takes out one name's values of a person, each part's: what this browser keeps of what they read, not of how they like it. */
+export function forgetPersonValues(name: string, userId: string): void {
+  const storage = local(), whole = personKey(name, { userId });
+  if (!storage || !whole) return;
+  try {
+    for (const key of Object.keys(storage)) if (key === whole || key.startsWith(`${whole}:`)) storage.removeItem(key);
+  } catch {
+    // Without storage nothing was kept.
+  }
+}
+
 /**
  * Takes out every value a person kept on this browser, as their account is
  * deleted. Signing out keeps them: they are the person's alone, and come

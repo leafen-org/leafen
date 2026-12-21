@@ -22,6 +22,10 @@ type (
 	CompanyGroupInput                  = companyGroupInput
 	CompanyGroupMembersInput           = companyGroupMembersInput
 	APIErrorField                      = apiErrorField
+	CompanyGroupChange                 = companyGroupChange
+	SSODirectoryProblem                = ssoDirectoryProblem
+	SSOGroupsClaimSettings             = ssoGroupsClaimSettings
+	SSOGroupsClaimInput                = ssoGroupsClaimInput
 )
 
 const (
@@ -34,6 +38,26 @@ const (
 	SSONoticeKindDomainDropped           = ssoNoticeKindDomainDropped
 	CompanyGroupSourceSCIM               = companyGroupSourceSCIM
 	CompanyGroupSourceAdmin              = companyGroupSourceAdmin
+	CompanyGroupSourceClaim              = companyGroupSourceClaim
+	CompanyGroupMade                     = companyGroupMade
+	CompanyGroupRenamed                  = companyGroupRenamed
+	CompanyGroupDeleted                  = companyGroupDeleted
+	CompanyGroupJoined                   = companyGroupJoined
+	CompanyGroupLeft                     = companyGroupLeft
+	CompanyGroupTakenOver                = companyGroupTakenOver
+	CompanyGroupChangeBySCIM             = companyGroupChangeBySCIM
+	CompanyGroupChangeByAdmin            = companyGroupChangeByAdmin
+	CompanyGroupChangeByExpiry           = companyGroupChangeByExpiry
+	SSODirectorySourceSCIM               = ssoDirectorySourceSCIM
+	SSOProblemRequestRefused             = ssoProblemRequestRefused
+	SSOProblemTokenRevoked               = ssoProblemTokenRevoked
+	SSOProblemTokenExpired               = ssoProblemTokenExpired
+	SSOProblemSCIMOff                    = ssoProblemSCIMOff
+	SSOGroupsClaimNameRunes              = ssoGroupsClaimNameRunes
+	SSOGroupsClaimPrefixRunes            = ssoGroupsClaimPrefixRunes
+	SSOGroupsClaimValidDaysMost          = ssoGroupsClaimValidDaysMost
+	SSOGroupsClaimsTable                 = ssoGroupsClaimsTable
+	ErrorCodeSSOGroupsClaimInvalid       = errorCodeSSOGroupsClaimInvalid
 	ErrorCodeSSOConnectionNotFound       = errorCodeSSOConnectionNotFound
 	ErrorCodeSSOConnectionNameInvalid    = errorCodeSSOConnectionNameInvalid
 	ErrorCodeSSODomainInvalid            = errorCodeSSODomainInvalid
@@ -64,7 +88,11 @@ var (
 	ServerVerifiedDomainsSQL           = serverVerifiedDomainsSQL
 	JoinSSOArrivalWorkspaces           = joinSSOArrivalWorkspaces
 	OrganizationCompanyGroupSQL        = organizationCompanyGroupSQL
+	WorkspaceGroupsOfSQL               = workspaceGroupsOfSQL
+	WorkspaceGroupRowsSQL              = workspaceGroupRowsSQL
+	EveryWorkspaceGroup                = everyWorkspaceGroup
 	CompanyPeopleChanged               = companyPeopleChanged
+	CompanyGroupsOfPeople              = companyGroupsOfPeople
 	SSOExternalWorkspaceSQL            = ssoExternalWorkspaceSQL
 	SSOExternalJoinSQL                 = ssoExternalJoinSQL
 	SSOProtectedAccountSQL             = ssoProtectedAccountSQL
@@ -83,4 +111,19 @@ var (
 	ErrSSOConnectionNotHeld            = errSSOConnectionNotHeld
 	APIErrorAboutOnly                  = apiErrorAboutOnly
 	RefuseMissingInput                 = refuseMissingInput
+	CompanyGroupMemberNowSQL           = companyGroupMemberNowSQL
+	PartialIndexKey                    = partialIndexKey
+	CompanyGroupMemberKeptSQL          = companyGroupMemberKeptSQL
+	CompanyGroupsSynced                = companyGroupsSynced
+	NormalizedCompanyGroupName         = normalizedCompanyGroupName
+	RecordCompanyGroupChange           = recordCompanyGroupChange
+	RecordCompanyGroupPeople           = recordCompanyGroupPeople
+	RecordCompanyGroupAudit            = recordCompanyGroupAudit
+	CompanyGroupChangesWindow          = companyGroupChangesWindow
+	ErrCompanyGroupChangesCursor       = errCompanyGroupChangesCursor
+	NoteDirectoryReceived              = noteDirectoryReceived
+	NoteDirectoryProblem               = noteDirectoryProblem
+	SCIMCheckOf                        = scimCheckOf
+	SSOGroupsClaimOf                   = ssoGroupsClaimOf
+	ReadSSOGroupsClaimSettings         = readSSOGroupsClaimSettings
 )

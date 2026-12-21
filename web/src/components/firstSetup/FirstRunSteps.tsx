@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RemoteAddressChoice } from "@/components/remoteAccess/RemoteAddressChoice";
 import { addressReach, outsideAddress } from "@/lib/addressReach";
-import { finishFirstRun, firstRunStepsLeft, firstRunStepsLeftNow, followFirstRun, passFirstRunStep, type FirstRunStep } from "@/lib/firstRunSteps";
+import { finishFirstRun, firstRunStepsLeft, firstRunStepsLeftNow, firstRunStartAddress, followFirstRun, passFirstRunStep, type FirstRunStep } from "@/lib/firstRunSteps";
 import { holdPhoneOffer } from "@/lib/phoneOffer";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { linkOrigin } from "@/lib/serverOrigin";
@@ -98,9 +98,18 @@ export function FirstRunSteps({ session, workspaceId, blocked, onFinished }: {
   };
 
   const step = steps?.[0];
+  // The start settings' address, which the steps came with: the address step opens saying it is the server's, never
+  // asking first, and one that opens from outside passes it before it is drawn.
+  const startAddress = step === "address" ? firstRunStartAddress(userId) : "";
+  const startsOutside = Boolean(startAddress) && outsideAddress(startAddress);
+  useLayoutEffect(() => {
+    if (startsOutside) pass("address", true);
+    // pass reads the steps it renders with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startsOutside]);
   // A server that has its outside address passes the address step.
   useEffect(() => {
-    if (step !== "address") return undefined;
+    if (step !== "address" || startsOutside) return undefined;
     let current = true;
     void fetchRuntimeConfig(true).then(({ config }) => {
       if (!current) return;
@@ -110,14 +119,14 @@ export function FirstRunSteps({ session, workspaceId, blocked, onFinished }: {
     return () => { current = false; };
     // pass reads the steps it renders with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [startsOutside, step]);
 
   const clear = useAfterTyping(Boolean(step) && !blocked);
   if (!step || !clear) return null;
   if (step === "address") {
     const network = sameNetworkOrigin();
-    return addressChecked ? (
-      <RemoteAddressChoice session={session} workspaceId={workspaceId ?? undefined} screen onClose={(address) => pass("address", Boolean(address))} />
+    return addressChecked || startAddress ? (
+      <RemoteAddressChoice session={session} workspaceId={workspaceId ?? undefined} startAddress={startAddress} screen onClose={(address) => pass("address", Boolean(address))} />
     ) : (
       // Until the server's address is read, the step's own heading and lead
       // as it opens with them, not the bare mark (2026-11-06: a logo-only

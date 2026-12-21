@@ -5,10 +5,10 @@ import { onDesktopSettingsCommand } from "@/lib/desktopMenuCommands";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import { useProductToast } from "@/lib/productToast";
 import { pushRoute, replaceRoute, usePathname } from "@/lib/router";
-import { askPreferencesOnStart, keepWindowPlace, onServiceBar, openServiceFromWindow, tellServiceBar } from "@/lib/serviceWindow";
+import { askPreferencesOnStart, onServiceBar, openServiceFromWindow, tellServiceBar } from "@/lib/serviceWindow";
+import { inTab, openInTab, underTabs } from "@/lib/windowTab";
 import type { Session } from "@/types";
 import { useOpenOnWeb } from "./useOpenOnWeb";
-import { windowStartHolds } from "./windowStartPlace";
 
 /** Which of the server's screens the window shows: a service's, or "chooser" for the start screen. */
 export type WindowScreen = "pages" | "chooser" | "server" | "account" | "signOut";
@@ -22,13 +22,8 @@ const shownPlace = () => `${window.location.pathname}${window.location.search}${
  * shown opened on the web (useOpenOnWeb.ts) beside it, and nothing of that
  * is drawn inside the screen. Opened on the web, the window stays where it
  * was. A service beside the pages (the messenger, the drive, an installed
- * app) whose address it came to is the server's own page, which the window
- * goes to (lib/serviceWindow.ts), its own page left at its start screen to
- * come back to. Where the window is — a place of the pages here, none on the
- * start screen and the server's own screens — the app keeps, and opens the
- * window there as it next starts; the place it opened at is checked as it
- * comes up, the start screen taking its place where it no longer holds
- * (windowStartPlace.ts).
+ * app) whose address it came to is the server's own page, which a tab opens
+ * (lib/serviceWindow.ts), this one back at its start screen.
  */
 export function ServiceWindow({ session, outbox, screen }: {
   session: Session;
@@ -63,20 +58,17 @@ export function ServiceWindow({ session, outbox, screen }: {
 
   const pathname = usePathname();
   const place = shownPlace();
-  const userId = session.user.id;
-  useEffect(() => keepWindowPlace(screen === "pages" ? place : null, userId), [screen, place, userId]);
-  const sessionNow = useRef(session);
-  sessionNow.current = session;
+  // With tabs, a place of the pages the page under their row came to — a link, a sign-in's end — opens in one, and the
+  // start screen a page in a tab came to is the window's.
   useEffect(() => {
-    let current = true;
-    void windowStartHolds(sessionNow.current, shownPlace()).then((holds) => {
-      if (!current) return;
-      if (!holds) replaceRoute("/");
-      else if (isServicePlace(pathname)) openServiceFromWindow(shownPlace(), true);
-    });
-    return () => {
-      current = false;
-    };
+    const apart = underTabs() ? screen === "pages" : inTab() && screen === "chooser";
+    if (!apart) return;
+    void openInTab(underTabs() ? place : "/").catch(() => undefined);
+    if (underTabs()) replaceRoute("/");
+    else window.history.back();
+  }, [screen, place]);
+  useEffect(() => {
+    if (isServicePlace(pathname)) openServiceFromWindow(shownPlace(), true);
   }, [pathname]);
   return null;
 }

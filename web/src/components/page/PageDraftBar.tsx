@@ -7,18 +7,18 @@ import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
 import type { Page, Session } from "@/types";
 import { followFreshPageEdits, freshPageGoes, isFreshPage, leaveFreshPage } from "./freshPages";
 import { endPageDraft, usePageDraft } from "./pageDrafts";
-import { useDraftPageLeaving } from "./draftPageLeaving";
+import { isDraftMadeHere, useDraftPageLeaving } from "./draftPageLeaving";
 import { TopBar } from "./TopBar";
 import styles from "./PageDraftBar.module.css";
 
 /**
  * The open page's bar: its own (TopBar), or, for a draft, ✕ alone
- * (pageDrafts.ts). A page "새로 › 페이지" made goes as it is left with
- * nothing in it (draftPageLeaving.ts).
+ * (pageDrafts.ts). A page "새로 › 페이지" made is a draft until something
+ * is put in it, and goes as it is left with nothing (draftPageLeaving.ts).
  */
 export function PageBar(props: ComponentProps<typeof TopBar>) {
   const draft = usePageDraft(props.page?.id);
-  useDraftPageLeaving(props.page, props.session, props.onTrashChange, props.pages);
+  useDraftPageLeaving(props.page, props.session);
   return draft && props.page && props.session
     ? <PageDraftBar page={props.page} session={props.session} onTrashChange={props.onTrashChange} />
     : <TopBar {...props} />;
@@ -47,7 +47,8 @@ function PageDraftBar({ page, session, onTrashChange }: {
   // goes back to where it came from, or home in its place.
   const close = () => {
     const from = endPageDraft(page.id), goes = freshPageGoes(page);
-    if (isFreshPage(page.id) && onTrashChange) {
+    // A draft this tab made goes on the server as it is left (draftPageLeaving.ts).
+    if (isFreshPage(page.id) && onTrashChange && !isDraftMadeHere(page.id)) {
       void leaveFreshPage(session, page, (made) => asPartOfStep(() => onTrashChange(made, true, new AbortController().signal))).catch(() => undefined);
     }
     if (reach.back) {

@@ -38,6 +38,11 @@ type Service struct {
 	// FrameRoutes are where an app's screen, with no origin of its own,
 	// reads its files and opens its rooms (platform.FrameRoutes).
 	FrameRoutes []string
+	// BuildFiles is the folder its screens' build is answered from, and Guest names
+	// the guest a request comes from (platform.BuildFiles, platform.Service's
+	// Guest): the program hands both to the server's request limits.
+	BuildFiles string
+	Guest      func(request *http.Request) string
 	// DriveApps are the installed apps the drive offers a person, or with
 	// all every one that opens files in it or uses it, for its administrator
 	// (platform.Service's DriveApps): the program hands them to the drive.
@@ -59,6 +64,10 @@ type Service struct {
 	// "Open app" on an app's own workspace goes to its screen
 	// (app.Service.AppSlugs).
 	AppSlugs func(ctx context.Context) map[string]string
+	// StartApps are the installed apps a person may open, the first installed
+	// first (platform.Service's): the program hands them to the server, which
+	// keeps the order of the person's start screen (app.Service.StartApps).
+	StartApps func(ctx context.Context, userID string) []StartApp
 	// Shutdown is the platform's part of the server's stop: its requests and
 	// scheduled runs under way end first (platform.Service's).
 	Shutdown func(ctx context.Context) error
@@ -80,6 +89,12 @@ type DriveApp struct {
 // (platform.PagesListing).
 type PagesApp struct {
 	ID, Slug, Name, Icon string
+}
+
+// StartApp is an installed app on a person's start screen (platform.StartApp).
+type StartApp struct {
+	ID, Name string
+	Unread   int
 }
 
 // DriveAppMake is a kind of new file an app makes (platform.DriveAppMake).

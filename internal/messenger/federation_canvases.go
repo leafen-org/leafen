@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 
@@ -33,14 +32,35 @@ var remoteMethods = map[string]bool{
 	"slackLists.items.create": true, "slackLists.items.update": true, "slackLists.items.move": true, "slackLists.items.archive": true,
 	"slackLists.items.delete": true, "slackLists.items.deleteMultiple": true, "slackLists.columns.edit": true, "slackLists.views.edit": true,
 	"slackLists.versions.list": true, "slackLists.versions.get": true, "slackLists.versions.restore": true,
+	"slackLists.download.start": true, listDownloadMethod: true, "slackLists.items.history": true,
+	// A canvas's comments and the reactions on its lines are kept beside it.
+	"files.comments.list": true, "files.comments.add": true, "files.comments.edit": true, "files.comments.delete": true, "files.comments.resolve": true,
+	"files.reactions.list": true, "files.reactions.add": true, "files.reactions.remove": true,
 	// What a channel says of itself and what is pinned in it are its host's,
 	// told to every copy.
 	"conversations.setTopic": true, "conversations.setPurpose": true, "pins.add": true, "pins.remove": true,
+	// A group direct message with them is made a private channel there.
+	conversationsMpimToPrivateMethod: true,
+	// So are the links at its top, and the folders they are in.
+	"bookmarks.add": true, "bookmarks.edit": true, "bookmarks.list": true, "bookmarks.move": true, "bookmarks.remove": true,
+	"bookmarks.folders.add": true, "bookmarks.folders.list": true, "bookmarks.folders.remove": true, "bookmarks.folders.rename": true,
+	// Who may post in it, answer in its threads and change its tabs are its
+	// host's rules, which keep the host's people and the copy's alike.
+	"conversations.rules": true,
 }
 
-// keptFile is the canvas or list a call names.
+// keptFile is the canvas or list a call or an answer names.
 func keptFile(args map[string]any) string {
 	return cmpOr(mcpArg(args, "canvas_id"), mcpArg(args, "list_id"))
+}
+
+// namedFile is the canvas or list one of remoteMethods names: by its file,
+// for its comments and reactions.
+func namedFile(method string, args map[string]any) string {
+	if strings.HasPrefix(method, "files.") {
+		return mcpArg(args, "file")
+	}
+	return keptFile(args)
 }
 
 // registerSharedCanvases has those methods asked of the host when what they
@@ -56,7 +76,7 @@ func (w *web) registerSharedCanvases(api *slackapi.API) {
 // readsOnly says one of remoteMethods changes nothing.
 func readsOnly(method string) bool {
 	switch method[strings.LastIndex(method, ".")+1:] {
-	case "list", "info", "get", "getContent", "lookup", "connect":
+	case "list", "info", "get", "getContent", "lookup", "connect", "rules":
 		return true
 	}
 	return false
@@ -66,7 +86,10 @@ func readsOnly(method string) bool {
 // the channel or canvas it names is kept there.
 func (w *web) elsewhere(ctx context.Context, call *slackapi.Call, method string) (slackapi.Result, bool, error) {
 	inside, within := call.As.(caller)
-	if within && (inside.remote != "" || readsOnly(method)) {
+	if within && inside.remote != "" {
+		return w.relayed(ctx, inside, call, method)
+	}
+	if within && readsOnly(method) {
 		return nil, false, nil
 	}
 	me, err := w.people.member(ctx, call)
@@ -83,18 +106,24 @@ func (w *web) elsewhere(ctx context.Context, call *slackapi.Call, method string)
 				// alone.
 				return nil, true, slackapi.Refuse("channel_kept_elsewhere")
 			} else if ok {
+				// A canvas or a list of this server's put at the top of the
+				// host's channel stays here.
+				if file, access, err := w.givenByID(ctx, me, arg(call, "file_id")); err == nil && method == "conversations.tabs.add" && fileKeeper(file) == "" {
+					answer, err := w.tabKeptHere(ctx, me, call, host, channel, file, access)
+					return answer, true, err
+				}
 				server = host.ID
+				// Its own people's workspace says whether they may.
+				if method == conversationsMpimToPrivateMethod {
+					if err := w.mayMakeGroupPrivate(ctx, me); err != nil {
+						return nil, true, err
+					}
+				}
 			}
 		}
 	}
-	if id := keptFile(call.Args); server == "" && id != "" {
-		if file, err := me.data.FileByID(ctx, id); err == nil {
-			if rest, ok := strings.CutPrefix(file.URL, hostFilePrefix); ok {
-				server, _, _ = strings.Cut(rest, "/")
-			}
-		} else if errors.Is(err, store.ErrNotFound) {
-			server, _ = me.data.RemoteCanvas(ctx, id)
-		}
+	if id := namedFile(method, call.Args); server == "" && id != "" {
+		server = keeperOf(ctx, me.data, id)
 	}
 	if server == "" || within {
 		return nil, false, nil
@@ -111,16 +140,10 @@ func (w *web) elsewhere(ctx context.Context, call *slackapi.Call, method string)
 			w.sentWords.note(wordOf(channel.PK, me.user.PK, "said", line), w.now())
 		}
 	}
-	answer, err := w.federate(ctx, me.data, known.Address, "api.call", map[string]any{"method": method, "args": call.Args,
-		"user": map[string]any{"id": me.user.ID, "name": w.callerName(ctx, me)}})
+	answer, err := w.askKeeper(ctx, me, known, method, call, nil)
 	if err != nil {
-		var refusal *slackapi.Error
-		if asRefusal(err, &refusal) {
-			return nil, true, refusal
-		}
-		return nil, true, slackapi.Refuse("remote_unreachable")
+		return nil, true, err
 	}
-	delete(answer, "ok")
 	// The channel is answered as it is here, by its name here.
 	if about, ok := answer["channel"].(map[string]any); ok && (method == conversationsSetTopicMethod || method == conversationsSetPurposeMethod) {
 		if channel, err := me.data.ConversationByID(ctx, me.user.PK, me.workspace, cmpOr(arg(call, "channel_id"), arg(call, "channel"))); err == nil {
@@ -129,14 +152,38 @@ func (w *web) elsewhere(ctx context.Context, call *slackapi.Call, method string)
 			answer["channel"] = object
 		}
 	}
-	w.noteCanvases(ctx, me.data, server, answer)
-	if method == "canvases.connect" {
-		answer, err = w.canvases.passThrough(me, known, answer)
-		if err != nil {
-			return nil, true, err
+	return slackapi.Result(answer), true, nil
+}
+
+// askKeeper runs a method on the server that keeps what it names, as the
+// caller (one more thing told with it, the file a tab puts there), and
+// answers as this server would: its canvases and lists noted as that
+// server's, a list's download and a canvas's live document by way of here.
+func (w *web) askKeeper(ctx context.Context, me caller, known store.RemoteServer, method string, call *slackapi.Call, file map[string]any) (map[string]any, error) {
+	asked := map[string]any{"method": method, "args": call.Args, "user": map[string]any{"id": me.user.ID, "name": w.callerName(ctx, me),
+		"workflows": outsiderRuns(ctx, me.data, me.workspace.ID)}}
+	if file != nil {
+		asked["file"] = file
+	}
+	answer, err := w.federate(ctx, me.data, known.Address, "api.call", asked)
+	if err != nil {
+		var refusal *slackapi.Error
+		if asRefusal(err, &refusal) {
+			return nil, refusal
+		}
+		return nil, slackapi.Refuse("remote_unreachable")
+	}
+	delete(answer, "ok")
+	w.noteCanvases(ctx, me.data, known.ID, answer)
+	if method == listDownloadMethod {
+		if answer["download_url"], err = w.hostListAddress(ctx, me, call, mcpArg(answer, "download_url")); err != nil {
+			return nil, err
 		}
 	}
-	return slackapi.Result(answer), true, nil
+	if method == "canvases.connect" {
+		return w.canvases.passThrough(me, known, answer)
+	}
+	return answer, nil
 }
 
 // topicLine is what a channel's line says as a call sets its topic or
@@ -168,7 +215,11 @@ func (w *web) noteCanvases(ctx context.Context, data *store.Store, server string
 			files = append(files, id)
 		}
 	}
-	files = slices.DeleteFunc(files, func(id string) bool { return !store.RemoteIDOK(id) })
+	// One of this server's own stays its own.
+	files = slices.DeleteFunc(files, func(id string) bool {
+		file, err := data.FileByID(ctx, id)
+		return !store.RemoteIDOK(id) || err == nil && fileKeeper(file) == ""
+	})
 	if len(files) == 0 {
 		return
 	}
@@ -188,7 +239,9 @@ func (w *web) takeCall(ctx context.Context, data *store.Store, _ string, key ed2
 	var asked struct {
 		Method string         `json:"method"`
 		Args   map[string]any `json:"args"`
-		User   struct{ ID, Name string }
+		User   struct{ ID, Name, Workflows string }
+		// File is a canvas or a list of the asking server's a tab puts here.
+		File *keptThere `json:"file"`
 	}
 	if err := json.Unmarshal(body, &asked); err != nil || !remoteMethods[asked.Method] {
 		return nil, slackapi.Refuse("unknown_method")
@@ -201,6 +254,7 @@ func (w *web) takeCall(ctx context.Context, data *store.Store, _ string, key ed2
 	if err != nil {
 		return nil, slackapi.Refuse("not_in_channel")
 	}
+	heardRuns(ctx, data, user.PK, asked.User.Workflows)
 	org := ""
 	if id := cmpOr(mcpArg(asked.Args, "channel_id"), mcpArg(asked.Args, "channel")); id != "" {
 		pk, err := data.ConversationPK(ctx, id)
@@ -216,7 +270,7 @@ func (w *web) takeCall(ctx context.Context, data *store.Store, _ string, key ed2
 			return nil, err
 		}
 		org = channel.Org
-	} else if file, err := data.FileByID(ctx, keptFile(asked.Args)); err == nil {
+	} else if file, err := data.FileByID(ctx, namedFile(asked.Method, asked.Args)); err == nil {
 		org = file.Org
 	} else {
 		return nil, slackapi.Refuse("canvas_not_found")
@@ -233,6 +287,11 @@ func (w *web) takeCall(ctx context.Context, data *store.Store, _ string, key ed2
 	me := caller{data: data, user: user, workspace: workspace, remote: server}
 	if err := w.refuseAcross(ctx, me, workspace.ID, cmpOr(connectKind(asked.Method), "connect")); err != nil {
 		return nil, err
+	}
+	if asked.File != nil {
+		if err := w.keepTabbed(ctx, me, asked.Method, asked.Args, *asked.File); err != nil {
+			return nil, err
+		}
 	}
 	answer, err := w.api.Do(ctx, asked.Method, me, w.origin(), asked.Args)
 	if err != nil {
@@ -252,16 +311,31 @@ func (w *web) takeFileEvent(ctx context.Context, data *store.Store, _ string, ke
 	var told struct {
 		File  string         `json:"file"`
 		Event realtime.Event `json:"event"`
+		Title string         `json:"title"`
+		Yours []string       `json:"yours"`
 	}
 	if err := json.Unmarshal(body, &told); err != nil || !store.RemoteIDOK(told.File) {
 		return nil, slackapi.Refuse("invalid_arguments")
 	}
-	if server, err := data.RemoteCanvas(ctx, told.File); err != nil || server != "S"+strings.ToUpper(fingerprint(key)) {
+	keeper := "S" + strings.ToUpper(fingerprint(key))
+	if server, err := data.RemoteCanvas(ctx, told.File); err != nil || server != keeper {
+		return map[string]any{}, nil
+	}
+	// Who updated it is said in the channels kept here, and told no further.
+	if told.Event["type"] == canvasUpdatedEvent {
+		w.canvases.updatedThere(ctx, data, keeper, told.File, told.Event, told.Yours)
 		return map[string]any{}, nil
 	}
 	event, ok := eventOf(told.File, told.Event)
-	if watching := w.live.Watchers(told.File); ok && len(watching) > 0 {
+	if !ok {
+		return map[string]any{}, nil
+	}
+	if watching := w.live.Watchers(told.File); len(watching) > 0 {
 		w.live.SendWatching(told.File, watching, event)
 	}
+	if letters := []rune(told.Title); len(letters) > mostTitle {
+		told.Title = string(letters[:mostTitle])
+	}
+	w.keptThereChanged(ctx, data, keeper, told.File, told.Title, event)
 	return map[string]any{}, nil
 }

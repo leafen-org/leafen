@@ -22,7 +22,7 @@ func (api *API) listProtectionDetectors(response http.ResponseWriter, request *h
 	api.protection.RLock()
 	detectors := api.protection.detectors
 	api.protection.RUnlock()
-	writeJSON(response, http.StatusOK, map[string]any{"detectors": detectors})
+	writeJSON(response, http.StatusOK, protectionDetectorListWire{Detectors: detectors})
 }
 
 // wordsMost and wordMost are how many words a detector's list has, and how
@@ -138,10 +138,7 @@ func (api *API) deleteProtectionDetector(response http.ResponseWriter, request *
 // testProtectionDetector tries a regular expression on a text, as the
 // original's dialog does, telling what it finds in it.
 func (api *API) testProtectionDetector(response http.ResponseWriter, request *http.Request, _ member) {
-	var wanted struct {
-		Expression string `json:"regularExpression"`
-		Text       string `json:"text"`
-	}
+	var wanted detectorTestWire
 	if err := readJSON(request.Body, &wanted); err != nil {
 		writeUnreadJSON(response, err)
 		return
@@ -152,5 +149,5 @@ func (api *API) testProtectionDetector(response http.ResponseWriter, request *ht
 		return
 	}
 	found := expression.FindAllString(wanted.Text, 100)
-	writeJSON(response, http.StatusOK, map[string]any{"count": len(found), "found": found[:min(len(found), 10)]})
+	writeJSON(response, http.StatusOK, detectorTestResultWire{Count: len(found), Found: found[:min(len(found), 10)]})
 }

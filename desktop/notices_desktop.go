@@ -1,4 +1,4 @@
-//go:build (darwin && !ios) || windows
+//go:build (darwin && !ios) || windows || (linux && !android)
 
 package main
 
@@ -49,15 +49,19 @@ func newDesktopNotices() *DesktopNotices {
 		if result.Error != nil {
 			return
 		}
-		info := result.Response.UserInfo
-		url, _ := info["url"].(string)
-		profile, _ := info["profile"].(string)
-		user, _ := info["user"].(string)
-		if url != "" {
-			openNoticePage(profile, user, url)
-		}
+		openNotice(result.Response.UserInfo)
 	})
 	return notices
+}
+
+// openNotice opens what a pressed notification says it is of (show).
+func openNotice(info map[string]any) {
+	url, _ := info["url"].(string)
+	profile, _ := info["profile"].(string)
+	user, _ := info["user"].(string)
+	if url != "" {
+		openNoticePage(profile, user, url)
+	}
 }
 
 // services are the system's notification and badge services, started with
@@ -110,7 +114,7 @@ func (n *DesktopNotices) show(notice phoneNotice, profile, user, address string)
 	}
 	// No thread: Windows turns one into a toast header, which shows the
 	// toast as only "new notification".
-	err := n.notifier.SendNotification(notifications.NotificationOptions{ID: notice.ID, Title: notice.Title, Body: notice.Body,
+	err := sendNotice(n.notifier, notifications.NotificationOptions{ID: notice.ID, Title: notice.Title, Body: notice.Body,
 		Data: map[string]interface{}{"url": address, "profile": profile, "user": user}})
 	n.showFailing.Store(err != nil)
 	return err

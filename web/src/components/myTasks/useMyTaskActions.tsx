@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DatabaseViewSettingsItem } from "@/components/database/DatabaseViewSettingsPanel";
@@ -57,7 +58,7 @@ export function useMyTaskActions({ session, workspaceId, read, openHref, onSourc
   useEffect(() => followFreshMyTasksTrashed(reload), [reload]);
 
   const picked = pickedMyTaskSources(sources);
-  const sourceName = (source: { title: string }) => source.title || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
+  const sourceName = (source: { title: string }) => titleWithClosedMentions(source.title) || untitledPageDisplayTitle({ kind: "database", viewBlock: false });
   async function create(source: DatabaseMyTaskSource) {
     setMenuOpen(false);
     // It opens beside the list, its title taking what is typed.

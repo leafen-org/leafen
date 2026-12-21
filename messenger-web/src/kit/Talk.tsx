@@ -62,7 +62,7 @@ export function TalkHistory({ t, language, app, onOpen }: { t: Words; language: 
           <small className="m-dim">{when.format(new Date(Number(one.latest_reply) * 1000))}</small>
         </button>
       ))}
-      <ReadEnd t={t} read={read} />
+      <ReadEnd t={t} read={read} words={t("talkFailed")} />
     </div>
   );
 }

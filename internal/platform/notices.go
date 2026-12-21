@@ -201,7 +201,8 @@ func (service *Service) notify(ctx context.Context, app *installed, userID strin
 	if sent >= maxNoticesHour {
 		return "too_many", nil
 	}
-	if _, err := db.ExecContext(ctx, `DELETE FROM notices WHERE at < ?`, stamp(now.Add(-noticesKept))); err != nil {
+	// A piece of those past their days at a time (pieces.go): what a long stop left goes over the next notices.
+	if err := deleteOnePiece(ctx, db, "notices", `at < ?`, stamp(now.Add(-noticesKept))); err != nil {
 		return "", err
 	}
 	notice := rand.Text()
@@ -340,15 +341,15 @@ func (service *Service) switchNotices(response http.ResponseWriter, request *htt
 }
 
 // dropNotices lets go of the notices of an app ("" for every app) to a
-// person ("" for everyone).
+// person ("" for everyone), a piece at a time (pieces.go).
 func (service *Service) dropNotices(ctx context.Context, appID, userID string) error {
 	db := service.records()
-	for _, statement := range []string{
-		`DELETE FROM ` + pushOutbox + ` WHERE notification_id IN (SELECT id FROM notices WHERE (? = '' OR app_id = ?) AND (? = '' OR user_id = ?))`,
-		`DELETE FROM notices WHERE (? = '' OR app_id = ?) AND (? = '' OR user_id = ?)`,
-		`DELETE FROM notices_off WHERE (? = '' OR app_id = ?) AND (? = '' OR user_id = ?)`,
+	for _, each := range [][2]string{
+		{pushOutbox, `notification_id IN (SELECT id FROM notices WHERE (? = '' OR app_id = ?) AND (? = '' OR user_id = ?))`},
+		{"notices", `(? = '' OR app_id = ?) AND (? = '' OR user_id = ?)`},
+		{"notices_off", `(? = '' OR app_id = ?) AND (? = '' OR user_id = ?)`},
 	} {
-		if _, err := db.ExecContext(ctx, statement, appID, appID, userID, userID); err != nil {
+		if err := deleteInPieces(ctx, db, each[0], each[1], appID, appID, userID, userID); err != nil {
 			return err
 		}
 	}

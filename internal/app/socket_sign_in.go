@@ -46,14 +46,15 @@ func socketToken(request *http.Request) string {
 // policy violation, "logged out" (shared-web/src/socketSignIn.ts
 // SOCKET_LOGGED_OUT). The screen then doesn't open it again.
 func closeSocketLoggedOut(conn *websocket.Conn) {
-	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "logged out"),
+	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, socketLoggedOutReason),
 		time.Now().Add(10*time.Second))
 }
 
+const socketLoggedOutReason = "logged out"
+
 // refuseSocketSignIn answers a socket that comes with a sign-in that ended,
-// or none: opened and closed so at once. A browser tells its screen nothing
-// of an opening refused by its status but that the connection was lost, and
-// one refused 401 was opened again and again while the screen was in view. A
+// or none: opened and closed so at once (refuseOpenedSocket) — one refused
+// 401 was opened again and again while the screen was in view. A
 // sign-in the database failed to read (err) is answered busy, to be asked
 // again; a request that isn't a socket's is refused by its status.
 func refuseSocketSignIn(event *core.RequestEvent, upgrader *websocket.Upgrader, err error) error {
@@ -63,24 +64,33 @@ func refuseSocketSignIn(event *core.RequestEvent, upgrader *websocket.Upgrader, 
 	if !websocket.IsWebSocketUpgrade(event.Request) {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	conn, err := upgrader.Upgrade(event.Response, event.Request, nil)
+	refuseOpenedSocket(event.Response, event.Request, upgrader, websocket.ClosePolicyViolation, socketLoggedOutReason)
+	return nil
+}
+
+// refuseOpenedSocket opens a socket the server refuses and closes it at once
+// with the code and reason the screen reads, sending nothing else on it: a
+// browser tells its screen nothing of an opening refused by its status but
+// that the connection was lost.
+func refuseOpenedSocket(response http.ResponseWriter, request *http.Request, upgrader *websocket.Upgrader, code int, reason string) {
+	conn, err := upgrader.Upgrade(response, request, nil)
 	if err != nil {
-		return nil
+		return
 	}
 	defer conn.Close()
-	closeSocketLoggedOut(conn)
+	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, reason), time.Now().Add(10*time.Second))
 	// What the screen sent as it opened is read until its own close comes:
 	// left unread, the connection resets and the close is lost on the way.
-	conn.SetReadLimit(socketLoggedOutReadLimit)
-	_ = conn.SetReadDeadline(time.Now().Add(socketLoggedOutWait))
+	conn.SetReadLimit(socketRefusedReadLimit)
+	_ = conn.SetReadDeadline(time.Now().Add(socketRefusedWait))
 	for {
 		if _, _, err := conn.ReadMessage(); err != nil {
-			return nil
+			return
 		}
 	}
 }
 
 const (
-	socketLoggedOutReadLimit = 64 << 10
-	socketLoggedOutWait      = 2 * time.Second
+	socketRefusedReadLimit = 64 << 10
+	socketRefusedWait      = 2 * time.Second
 )

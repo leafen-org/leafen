@@ -57,7 +57,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	dependencyShifts, dependencyShiftsDenied, relatedChanges := 0, 0, 0
 	dependencyShiftTasks, restoringDates := false, false
 	relationPairWork, hidingWork := []databaseRelationPairWork(nil), []databaseRelationPairWork(nil)
-	ownRows := map[string]struct{}(nil)
+	ownRows, relationsRecorded := map[string]struct{}(nil), []string(nil)
 	sprintRowsMade, meetingRowsMade := []string(nil), []string(nil)
 	lockOnly := false // a write that only locked or unlocked inline databases
 
@@ -88,7 +88,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			return false, graphInputError(errorCodeGraphInvalid, "A database page body holds blocks only.")
 		}
 		if !hooks.AllowTrashedPage {
-			if trashed, err := pageInTrashPath(txApp, pageID); err != nil {
+			if trashed, err := pageTrashHoldsOff(txApp, pageID, principalID); err != nil { // a draft takes its maker's
 				return false, err
 			} else if trashed {
 				return false, pageInTrashError()
@@ -587,7 +587,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		if err != nil {
 			return false, err
 		}
-		conversions, err := pendingDatabasePropertyConversions(txApp, pageID, input.Operations)
+		conversions, err := pendingDatabasePropertyConversions(txApp, pageID, input.Operations, &relationsRecorded)
 		if err != nil {
 			return false, err
 		}
@@ -616,7 +616,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			automationEventsAdmitted: &automationEventsAdmitted, addedRows: &addedRows,
 		}.persist(operationContext, txApp, update, stateVector)
 	})
-	if err == nil {
+	if err = p.graphMutationKeptAfterAll(ctx, err, contentOwnerID, pageID, input.MutationID); err == nil {
 		p.settleStoredText(pageID, typingStored.and(wordsStored))
 	}
 	if err == nil && len(childPageJobs.moves) > 0 {
@@ -633,5 +633,5 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			p.app.Logger().Warn("leafen wiki page link not kept", "page", pageID, "error", linkErr)
 		}
 	}
-	return receipt, err
+	return p.withRelationsEmptied(contentOwnerID, pageID, relationsRecorded, receipt, err)
 }

@@ -224,7 +224,7 @@ export function WorkspaceSettingsContent({
         {ManagedUsers && organization?.organization.capabilities.canManageIdentity ? (
           // An account's actions are the server management page's: their places here lead there, for one who sees it.
           <ManagedUsers session={session} organizationId={workspace.organizationId}
-            openOnServer={serverAdminSections({ administrator: serverAdministrator, appPlatform: true, managedUsers: true }).includes("server-managed")
+            openOnServer={serverAdminSections({ administrator: serverAdministrator, managedUsers: true }).includes("server-managed")
               ? (account) => openServerAdmin({ section: "server-managed", account }) : undefined} />
         ) : null}
         {enterprise.loading ? notice(t("loadingOrganization"), true)

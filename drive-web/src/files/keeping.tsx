@@ -1,6 +1,7 @@
 // Keeping items: the trash (in, out, for good, emptied), locks, and a file's
 // versions — each asked first as the original asks, told after with undo
 // where there is one.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { useMemo } from "react";
 import { api, FOLDER, SHORTCUT, type DriveFile } from "../api";
 import { Dialog } from "../dialogs/Dialog";
@@ -83,7 +84,7 @@ export function useKeeping() {
           ]);
         };
         // A shortcut is told as one, as the original asks it; what others share is told they keep it until it is deleted forever.
-        const said = one ? (files[0].mimeType === SHORTCUT ? t("keep.trashShortcutBody") : t("keep.trashBody", { name: files[0].name })) : t("keep.trashCount", { count: files.length });
+        const said = one ? (files[0].mimeType === SHORTCUT ? t("keep.trashShortcutBody") : t("keep.trashBody", { name: fileNameInLine(files[0].name) })) : t("keep.trashCount", { count: files.length });
         const kept = files.some((file) => file.shared && !file.driveId && file.mimeType !== SHORTCUT);
         confirm(t("keep.trashTitle"), kept ? `${said} ${t("keep.trashSharedBody")}` : said, t("keep.trashButton"), away);
       },
@@ -97,7 +98,7 @@ export function useKeeping() {
         const others = files.filter(onlyTakenOut).length;
         confirm(
           one ? t(folder ? "keep.takeOutFolder" : "keep.takeOutFile") : t("keep.takeOutSome", { count: files.length }),
-          one ? t("keep.takeOutBody", { name: files[0].name })
+          one ? t("keep.takeOutBody", { name: fileNameInLine(files[0].name) })
             : [t("keep.takeOutCount", { count: others }), ...(others < files.length ? [t("keep.trashCount", { count: files.length - others })] : [])].join(" "),
           t("keep.takeOutButton"),
           async () => {
@@ -119,9 +120,9 @@ export function useKeeping() {
         refreshAside();
         if (!done.length) return fail(failed[0].error);
         const first = done[0].result;
-        // A shared drive's item comes back with no way to its place in the notice, as the original's.
-        const place = first?.driveId ? undefined : first?.parents?.[0];
-        notify(told(done.length === 1 && files.length === 1 ? t("keep.restored", { name: first.name }) : t("keep.restoredCount", { count: done.length }), failed), [
+        // A shared drive's item, or a folder, comes back with no way to its place in the notice, as the original's.
+        const place = first?.driveId || first?.mimeType === FOLDER ? undefined : first?.parents?.[0];
+        notify(told(done.length === 1 && files.length === 1 ? t("keep.restored", { name: fileNameInLine(first.name) }) : t("keep.restoredCount", { count: done.length }), failed), [
           ...(place ? [{ label: t("keep.showLocation"), run: () => go(folderPath(place, about.rootFolderId)) }] : []),
           { label: t("toast.undo"), run: () => undoing(done.map(({ result }) => result), () => null, (item) => api.trash(item.id, true)), redo: () => void keeping.restore(files) },
         ]);
@@ -130,7 +131,7 @@ export function useKeeping() {
         if (!files.length) return;
         confirm(
           t("keep.deleteTitle"),
-          files.length === 1 ? t("keep.deleteBody", { name: files[0].name }) : t("keep.deleteCount", { count: files.length }),
+          files.length === 1 ? t("keep.deleteBody", { name: fileNameInLine(files[0].name) }) : t("keep.deleteCount", { count: files.length }),
           t("keep.deleteButton"),
           async () => {
             const { done, failed } = await eachItem(files, (file) => api.deleteForever(file.id));
@@ -154,18 +155,17 @@ export function useKeeping() {
         }, undefined, true);
       },
       lock(file: DriveFile) {
-        confirm(t("keep.lockTitle"), t("keep.lockBody"), t("keep.lockButton"), async () => {
-          await api.lock(file.id, true);
-          refresh();
-          notify(t("keep.locked"));
-        }, file);
+        confirm(t("keep.lockTitle"), t("keep.lockBody"), t("keep.lockButton"), () => keeping.setLock(file, true), file);
       },
       unlock(file: DriveFile) {
-        confirm(t("keep.unlockTitle"), t("keep.unlockBody"), t("keep.unlock"), async () => {
-          await api.lock(file.id, false);
-          refresh();
-          notify(t("keep.unlocked"));
-        }, file);
+        confirm(t("keep.unlockTitle"), t("keep.unlockBody"), t("keep.unlock"), () => keeping.setLock(file, false), file);
+      },
+      /** Its lock shows on it, or goes, before the server has it. */
+      async setLock(file: DriveFile, readOnly: boolean) {
+        const contentRestrictions = readOnly ? [{ type: "globalContentRestriction", readOnly, ownerRestricted: false, systemRestricted: false }] : [];
+        const { failed } = await eachShown([file], ({ id }) => ({ id, contentRestrictions }), ({ id }) => api.lock(id, readOnly), { answered: (now) => now, refused: refresh });
+        if (failed.length) return fail(failed[0].error);
+        notify(t(readOnly ? "keep.locked" : "keep.unlocked"));
       },
       versions(file: DriveFile) {
         openDialog(<Versions file={file} />);

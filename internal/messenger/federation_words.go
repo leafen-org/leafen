@@ -96,6 +96,9 @@ type hostSays struct {
 	// host renamed them: any other is of its own people, though someone
 	// here goes by the same.
 	yours []string
+	// runs is what those it names may run of other organizations'
+	// workflows (connect_workflows.go).
+	runs map[string]string
 }
 
 // joinLines are the lines of who came and went, which say nothing of their
@@ -169,7 +172,7 @@ func wordsRefused(err error) error {
 }
 
 // fileEvents are the changes of a canvas or a list its keeper tells.
-var fileEvents = map[string]bool{"list_items_changed": true, "list_changed": true, "file_change": true, "file_deleted": true, "file_access_changed": true, "file_comment": true}
+var fileEvents = map[string]bool{"list_items_changed": true, "list_changed": true, "file_change": true, "file_deleted": true, "file_access_changed": true, "file_comment": true, "file_reaction": true}
 
 // eventOf is a file's event as it is told here: of that file alone, whatever
 // it names.

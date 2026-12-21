@@ -29,14 +29,25 @@
 .variables-none { margin: auto 0; text-align: center; }
 .variables-none strong { font-size: 15px; font-weight: 500; }
 .variables-none p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
-.variable-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.variable-head { position: relative; display: flex; align-items: center; gap: 8px; }
-.variable-head strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.variable-card input { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
-.variable-insert { justify-self: end; }
-.variable-menu { position: absolute; inset-inline-end: 0; top: 32px; z-index: 2; padding: 8px 0; border-radius: 4px; background: var(--panel); box-shadow: 0 2px 6px 2px var(--shade-15); }
-.variable-menu button { display: block; width: 100%; min-width: 120px; padding: 6px 16px; text-align: start; }
-.variable-menu button:hover { background: var(--hover); }
+/* A variable's card: its name of 14, its value and how many times it is shown of 12 under it, and, pointed at, the two round buttons
+   40 wide at its end and Insert at its foot, as the original's. */
+.variable-card { position: relative; display: grid; gap: 12px; padding: 14px 16px 18px; border-radius: 8px; background: var(--home-strip); }
+.variable-card:is(:hover, :focus-within) { background: color-mix(in srgb, var(--text) 8%, var(--home-strip)); }
+.variable-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 500; }
+.variable-acts { position: absolute; inset-block-start: 4px; inset-inline-end: 6px; display: flex; }
+.variable-acts > .round { width: 40px; height: 40px; }
+.variable-value { display: flex; align-items: center; gap: 10px; min-width: 0; height: 20px; padding: 0; border-radius: 2px; color: var(--muted); font-size: 12px; text-align: start; }
+button.variable-value:not(:disabled):hover { background: var(--hover); }
+.variable-value > svg { flex: none; }
+.variable-value > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+input.variable-value { box-sizing: border-box; width: 100%; margin-block: -4px; height: 28px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 4px;
+  background: var(--panel); color: var(--text); font-family: inherit; outline: none; }
+.variable-used { color: var(--muted); font-size: 12px; line-height: 16px; }
+.variable-insert { position: absolute; inset-block-end: 6px; inset-inline-end: 6px; height: 40px; padding: 0 20px; border-radius: 20px; color: var(--accent); font-size: 14px; font-weight: 500; }
+.variable-insert:hover { background: var(--hover); }
+.variable-card:not(:hover, :focus-within) > :is(.variable-acts, .variable-insert) { opacity: 0; }
+.variable-card:is(:hover, :focus-within) > .variable-name { padding-inline-end: 80px; }
+@media (hover: none), (pointer: coarse) { .variable-card > :is(.variable-acts, .variable-insert) { opacity: 1 !important; } }
 
 /* A sheet's data extraction (ExtractPanel.tsx): with no chip picked, how one comes there; with one, its facts to draw out and where to. */
 .extract .comments-head h2 { flex: 1; font-size: 18px; font-weight: 400; }
@@ -51,3 +62,4 @@
 .extract-fields legend { margin-bottom: 8px; padding: 0; font-weight: 500; }
 .extract-kind { margin-block-start: 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .extract-go { justify-self: end; }
+.extract-said { margin: 0; color: var(--danger); font-size: 13px; line-height: 1.45; }

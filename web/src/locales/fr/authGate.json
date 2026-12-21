@@ -162,6 +162,7 @@
     "access": "Dans les espaces de travail sélectionnés, cette connexion peut faire tout ce que vous pouvez faire, en votre nom : lire, modifier et, si vous êtes administrateur, gérer. Les espaces de travail que vous ne sélectionnez pas restent masqués.",
     "agentAccess": "Il agit en votre nom, avec toutes les actions que vous pouvez effectuer dans Leafen, dans tous vos espaces de travail — lire, modifier et, si vous êtes administrateur·rice, gérer — votre nom apparaît sur ce qu’il modifie. Vous pouvez le déconnecter à tout moment dans les paramètres de Leafen.",
     "agentAccessGuest": "Il agit en votre nom, en tant qu’invité·e ici : uniquement sur les pages partagées avec vous, en lisant et en modifiant dans la mesure de ce que vous pouvez, votre nom sur ce qu’il modifie. Vous pouvez le déconnecter à tout moment dans les paramètres de Leafen.",
+    "agentAccessNoWorkspace": "Il agit en votre nom, avec les droits dont vous disposez dans Leafen. Vous n’êtes encore dans aucun espace de travail ; il n’a donc accès à aucune page : dans le drive et la messagerie, il ne lit et ne modifie que ce que vous pouvez voir, et votre nom figure sur ce qu’il modifie. Vous pouvez le déconnecter à tout moment dans les paramètres de Leafen.",
     "agentMessenger": "Dans Messenger, l’agent écrit en votre nom, y compris dans les canaux avec des invité·es ou reliés à Slack.",
     "agentRefusedGuest": "Vous êtes invité·e ici, et l’organisation qui a partagé des pages avec vous a désactivé les agents des invités : l’un de vos agents ne peut donc pas se connecter. Un·e administrateur·rice de cette organisation peut les réactiver.",
     "workspacesLegend": "Espaces de travail à connecter",
@@ -178,7 +179,7 @@
     "waitingFull": "Trop de connexions approuvées attendent encore leur agent. Réessayez dans quelques minutes.",
     "appTitle": "Approuver l’application",
     "appAccess": {
-      "read": "Cette connexion peut lire les pages, les bases de données et les commentaires des espaces de travail sélectionnés, en votre nom.",
+      "read": "Il peut lire les pages, bases de données, commentaires et fichiers des espaces de travail sélectionnés, en votre nom.",
       "content": "Cette connexion peut lire et modifier les pages, les blocs, les commentaires, les fichiers et les lignes de base de données des espaces de travail sélectionnés, en votre nom.",
       "structure": "Il peut aussi modifier les bases de données, les vues, les automatisations, la barre latérale et le partage des espaces de travail sélectionnés, en votre nom.",
       "admin": "Il peut aussi gérer les membres et les paramètres des espaces de travail sélectionnés, en votre nom."
@@ -313,6 +314,8 @@
   "invitationWorking": "Adhésion en cours…",
   "invitationHaveAccount": "J’ai déjà un compte ici",
   "invitationSignIn": "L’adresse e-mail de cette invitation possède déjà un compte ici. Connectez-vous, et l’invitation est à vous.",
+  "invitationAddressUsed": "Cette adresse e-mail est déjà utilisée par un compte ici. Si c’est le vôtre, connectez-vous.",
+  "invitationJoinAsNew": "Ce n’est pas mon compte — m’inscrire",
   "deviceOwnerButton": "Connexion en tant que propriétaire",
   "deviceOwnerHelp": "Touch ID, Face ID ou le mot de passe de l’appareil confirment que cet appareil vous appartient.",
   "deviceOwnerHelpWindows": "Windows Hello ou votre mot de passe Windows confirment que cet appareil vous appartient.",
@@ -390,6 +393,9 @@
     "deviceTitle": "Ce lien connecte un appareil",
     "deviceBody": "C’est un lien à usage unique qui connecte un appareil à un compte. Ce navigateur est déjà connecté en tant que {{account}}, il n’a donc pas été utilisé ici. Ouvrez-le sur l’appareil à connecter, ou dans un autre navigateur ou une fenêtre privée.",
     "deviceBodyApp": "C’est un lien à usage unique qui connecte un appareil à un compte. Cette application est déjà connectée en tant que {{account}}, il n’a donc pas été utilisé ici. Ouvrez-le sur l’appareil à connecter, ou dans une fenêtre privée du navigateur.",
+    "addressUsedTitle": "Un autre compte utilise l’e-mail de cette invitation",
+    "addressUsedBody": "Si ce compte est le vôtre, connectez-vous à ce compte pour accepter l’invitation. Sinon, vous pouvez l’accepter avec {{account}}, le compte avec lequel vous êtes actuellement connecté ici.",
+    "takeHere": "Accepter avec ce compte",
     "copy": "Copier le lien",
     "close": "Fermer",
     "copied": "Lien copié"

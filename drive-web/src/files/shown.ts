@@ -88,6 +88,21 @@ export function gone(ids: string[]): ListEdit<DriveFile> {
   return (items) => (items.some((item) => away.has(item.id)) ? items.filter((item) => !away.has(item.id)) : undefined);
 }
 
+/** The items of these IDs as a list last showed them, those no list shows left out. */
+export function listedItems(ids: string[]): Map<string, DriveFile> {
+  const wanted = new Set(ids);
+  const found = new Map<string, DriveFile>();
+  keptFiles.each((_key, { items }) => items.forEach((item) => wanted.has(item.id) && found.set(item.id, item)));
+  return found;
+}
+
+/** The names of what the lists show in a folder. */
+export function namesListedIn(folder: string): Set<string> {
+  const names = new Set<string>();
+  keptFiles.each((_key, { items }) => items.forEach((item) => item.parents?.[0] === folder && !item.trashed && names.add(item.name)));
+  return names;
+}
+
 /** Folders the screens know of, by their IDs: a folder's path draws from them before the server says it. */
 export const knownFolders = new Map<string, DriveFile>();
 

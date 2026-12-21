@@ -1,0 +1,96 @@
+/* A list turned to the items it put away (ListArchived.tsx), as Slack's: its
+   title so marked, a search the list's width, the items read-only and dimmed,
+   and a band along its foot with the way back. */
+.m-archived-view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-block-end: 96px;
+}
+.m-archived-view-title {
+  margin: 0;
+  padding: 16px 20px 8px;
+  color: var(--m-text-bright);
+  font: 900 22px/30px var(--m-font);
+}
+.m-archived-view-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 4px 20px 12px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text-dim);
+  box-sizing: border-box;
+}
+.m-archived-view-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--m-text-bright);
+  font: 400 13px var(--m-font);
+}
+.m-archived-view-head {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  color: var(--m-text-dim);
+  font: 700 13px var(--m-font);
+}
+.m-archived-view-table .m-cell-name .m-cell-value,
+.m-archived-view-name {
+  color: var(--m-text-dim);
+}
+.m-archived-view-name {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+}
+/* The words around the name keep their spaces: "Name (Archived)". */
+.m-archived-view-words {
+  white-space: pre;
+}
+.m-archived-view-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--m-text);
+  font-size: 15px;
+  text-align: center;
+}
+.m-archived-view-none p {
+  margin: 0;
+}
+.m-archived-view-mark {
+  color: var(--m-text-dim);
+}
+.m-archived-view-band {
+  position: absolute;
+  inset-inline: 50px 46px;
+  inset-block-end: 23px;
+  padding: 24px 30px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-view);
+  color: var(--m-text);
+  font: 400 15px/22.5px var(--m-font);
+  text-align: center;
+  box-sizing: border-box;
+}
+.m-archived-view-band strong {
+  font-weight: 700;
+}
+.m-archived-view-band .m-link-button {
+  font-weight: 700;
+}

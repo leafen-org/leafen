@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { Fragment, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { pageHref } from "@/lib/navigation";
@@ -153,8 +154,8 @@ export function WorkspaceActivityChanges({ item, read, onOpen, pageOf, untitledP
               data-boxed={!page && !database && updateLineBoxed(change.blockType, change.kind) ? "" : undefined}
               data-blank={change.kind === "added" && updateLineBlank(change.blockType) ? "" : undefined}>
               <span className={styles.activityChangeText}>
-                {page ? <ActivityChangePage page={pageOf?.(change.blockId)}>{change.text || untitledPage(change.blockId)}</ActivityChangePage>
-                  : database ? <ActivityChangePage database>{change.text || untitledActivityName("dataSource", "")}</ActivityChangePage>
+                {page ? <ActivityChangePage page={pageOf?.(change.blockId)}>{titleWithClosedMentions(change.text) || untitledPage(change.blockId)}</ActivityChangePage>
+                  : database ? <ActivityChangePage database>{titleWithClosedMentions(change.text) || untitledActivityName("dataSource", "")}</ActivityChangePage>
                   : change.kind === "added" || change.kind === "changed" || change.kind === "deleted"
                     ? <UpdateLine change={change.kind} blockType={change.blockType} checked={change.checked} language={change.language}
                       was={change.was} steps={change.steps}

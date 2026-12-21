@@ -71,6 +71,25 @@ export function blockRichText(document: Y.Doc, blockId: string): TextSpan[] {
   return shown?.spans ?? own;
 }
 
+/** A block's own collaborative text, as the page's document holds it. */
+export function blockOwnText(document: Y.Doc, blockId: string): Y.Text {
+  return textOf(document, blockId);
+}
+
+/**
+ * Reads lines' texts by the texts themselves, for one walk through a page:
+ * the spans blockRichText last read of a text, while it stays as it was then
+ * and no line of the page shows a text ahead of its own; undefined where the
+ * line is to be read by its name (blockRichText). Asking the document for
+ * each line's text by its name took a page of 30,000 lines some 10 ms at
+ * each change of its blocks, when one of them had changed.
+ */
+export function blockTextsAsRead(document: Y.Doc): (text: Y.Text) => TextSpan[] | undefined {
+  const kept = reads.get(document);
+  if (!kept || kept.changing || document._transaction || ahead.get(document)?.size) return () => undefined;
+  return (text) => kept.spans.get(text);
+}
+
 /**
  * What is typed into a line coming back (showBlockTextAhead) while its own
  * text is not there: the words the line shows, nothing written yet, and

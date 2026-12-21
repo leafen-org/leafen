@@ -162,6 +162,7 @@
     "access": "En los espacios de trabajo seleccionados puede hacer todo lo que tú puedes, como tú: leer, editar y, si eres administrador, gestionar. Los espacios de trabajo que no selecciones permanecen ocultos.",
     "agentAccess": "Funciona como tú, con todo lo que puedes hacer en Leafen, en todos tus espacios de trabajo: leer, editar y, si eres administrador, gestionar, y deja tu nombre en lo que cambia. Puedes desconectarlo en cualquier momento en la configuración de Leafen.",
     "agentAccessGuest": "Funciona como tú, que eres invitado aquí: solo en las páginas compartidas contigo, leyendo y editando hasta donde tú puedes, con tu nombre en lo que cambia. Puedes desconectarlo en cualquier momento en la configuración de Leafen.",
+    "agentAccessNoWorkspace": "Funciona como tú, con lo que puedes hacer en Leafen. Todavía no estás en ningún espacio de trabajo, así que no llega a ninguna página: en el drive y el mensajero solo lee y edita lo que puedes ver, con tu nombre en lo que cambia. Puedes desconectarlo en cualquier momento en la configuración de Leafen.",
     "agentMessenger": "En Messenger, el agente escribe en tu nombre, incluso en canales con invitados o conectados a Slack.",
     "agentRefusedGuest": "Aquí eres invitado y la organización que compartió páginas contigo ha desactivado los agentes de los invitados, así que ninguno de tus agentes puede conectarse. Un administrador de esa organización puede volver a activarlos.",
     "workspacesLegend": "Espacios de trabajo para conectar",
@@ -178,7 +179,7 @@
     "waitingFull": "Hay demasiadas conexiones aprobadas que aún esperan a sus agentes. Inténtalo de nuevo en unos minutos.",
     "appTitle": "Aprobar app",
     "appAccess": {
-      "read": "Puede leer páginas, bases de datos y comentarios en los espacios de trabajo seleccionados, como tú.",
+      "read": "Puede leer páginas, bases de datos, comentarios y archivos en los espacios de trabajo seleccionados en tu nombre.",
       "content": "Puede leer y editar páginas, bloques, comentarios, archivos y filas de bases de datos en los espacios de trabajo seleccionados, como tú.",
       "structure": "También puede cambiar las bases de datos, las vistas, las automatizaciones, la barra lateral y el uso compartido de los espacios de trabajo seleccionados, en tu nombre.",
       "admin": "También puede gestionar los miembros y la configuración de los espacios de trabajo seleccionados, en tu nombre."
@@ -313,6 +314,8 @@
   "invitationWorking": "Uniéndose…",
   "invitationHaveAccount": "Ya tengo una cuenta aquí",
   "invitationSignIn": "El correo electrónico de esta invitación ya tiene una cuenta aquí. Inicia sesión y la invitación será tuya.",
+  "invitationAddressUsed": "Ya hay una cuenta aquí con este correo electrónico. Si es tuya, inicia sesión.",
+  "invitationJoinAsNew": "No es mi cuenta — unirme como nueva",
   "deviceOwnerButton": "Iniciar sesión como propietario del dispositivo",
   "deviceOwnerHelp": "Touch ID, Face ID o la contraseña del dispositivo demuestran que es tuyo.",
   "deviceOwnerHelpWindows": "Windows Hello o tu contraseña de Windows demuestran que este dispositivo es tuyo.",
@@ -390,6 +393,9 @@
     "deviceTitle": "Este enlace registra un dispositivo",
     "deviceBody": "Es un enlace de un solo uso que inicia sesión en una cuenta desde un dispositivo. Este navegador ya tiene la sesión iniciada como {{account}}, así que no se usó aquí. Ábrelo en el dispositivo que debe iniciar sesión, o en otro navegador o en una ventana privada.",
     "deviceBodyApp": "Es un enlace de un solo uso que inicia sesión en una cuenta desde un dispositivo. Esta app ya tiene la sesión iniciada como {{account}}, así que no se usó aquí. Ábrelo en el dispositivo que debe iniciar sesión, o en la ventana privada de un navegador.",
+    "addressUsedTitle": "Otra cuenta usa el correo de esta invitación",
+    "addressUsedBody": "Si esa cuenta es tuya, inicia sesión en ella para aceptar la invitación. Si no es tuya, puedes aceptarla como {{account}}, la cuenta que está abierta aquí ahora.",
+    "takeHere": "Aceptar con esta cuenta",
     "copy": "Copiar enlace",
     "close": "Cerrar",
     "copied": "Enlace copiado"

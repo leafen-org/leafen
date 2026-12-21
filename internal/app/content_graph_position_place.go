@@ -2,7 +2,9 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -37,6 +39,9 @@ import (
 // A change's blocks are found by the positions they were given, whatever
 // place they took (2026-11-11: on an empty page the first of several took
 // p0000000000, which sorts after "b1", and the others went in before it).
+// Nor are they the parent's own to it: one the change put first stays before
+// those it places after it (a line given "a0" and a database given
+// p0000000000 in one change on an empty page stood the database first).
 // The old "aN" count — N blocks in — is gone (2026-11-15): "a7" to "a1" sent
 // one change each stood 7,1,6,2,5,3,4, and "b2" then "b1" in one change, or
 // two children placed under a toggle with a child, stood the wrong way round.
@@ -48,16 +53,19 @@ type givenPlace struct{ position, id string }
 // position: those placed first ("a0"), those in the writer's own order, the
 // block those went after, and those placed among the stored blocks; and the
 // parents that held no stored block when the change first placed one there.
+// least is, for each parent, the smallest place counted from 0 of the blocks
+// the change places there (countedInPositionOrder).
 type positionPlaces struct {
 	first, last, among map[string][]givenPlace
 	base               map[string]*string
 	empty              map[string]bool
+	least              map[string]string
 }
 
 func newPositionPlaces() *positionPlaces {
 	return &positionPlaces{
 		first: map[string][]givenPlace{}, last: map[string][]givenPlace{}, among: map[string][]givenPlace{},
-		base: map[string]*string{}, empty: map[string]bool{},
+		base: map[string]*string{}, empty: map[string]bool{}, least: map[string]string{},
 	}
 }
 
@@ -117,7 +125,7 @@ func (places *positionPlaces) put(
 func (places *positionPlaces) storedSpot(
 	app core.App, orders *structuralOrderView, owner, pageID, parentID, position string, deleted map[string]struct{},
 ) (after *string, found, among bool, err error) {
-	last, err := storedBlockUpTo(app, owner, pageID, parentID, lastStoredPlace)
+	last, err := storedBlockUpTo(app, owner, pageID, parentID, lastStoredPlace, places.first[parentID])
 	if err != nil {
 		return nil, false, false, err
 	}
@@ -133,7 +141,7 @@ func (places *positionPlaces) storedSpot(
 		after, err = places.countedBlock(orders, parentID, position, deleted)
 		return after, err == nil, false, err
 	}
-	before, err := storedBlockUpTo(app, owner, pageID, parentID, position)
+	before, err := storedBlockUpTo(app, owner, pageID, parentID, position, nil)
 	if err != nil {
 		return nil, false, false, err
 	}
@@ -172,7 +180,9 @@ func (places *positionPlaces) storedSpot(
 // countedBlock is the block that many from a parent's start, as position
 // counts from 0, or its last when it holds fewer; nil for its start. The
 // blocks the change put in the writer's own order aren't counted: the first
-// of them was, and the others stand around it.
+// of them was, and the others stand around it. Those it put first aren't
+// either, and stay before it. The count is the change's smallest there,
+// whichever of its blocks counts it first.
 func (places *positionPlaces) countedBlock(
 	orders *structuralOrderView, parentID, position string, deleted map[string]struct{},
 ) (*string, error) {
@@ -183,13 +193,20 @@ func (places *positionPlaces) countedBlock(
 	if err != nil {
 		return nil, err
 	}
+	if least, given := places.least[parentID]; given && least < position {
+		position = least
+	}
 	count, suffix := splitStructuralPlace(position)
 	if suffix != "" {
 		count++
 	}
-	own := givenIDs(places.last[parentID])
+	own, first := givenIDs(places.last[parentID]), givenIDs(places.first[parentID])
 	var after *string
 	for _, id := range entry.ids {
+		if _, placed := first[id]; placed {
+			after = &id
+			continue
+		}
 		if count == 0 {
 			break
 		}
@@ -282,16 +299,25 @@ const (
 )
 
 // storedBlockUpTo is a parent's block stored last by its place up to a place,
-// that place included, or nil.
-func storedBlockUpTo(app core.App, owner, pageID, parentID, place string) (*givenPlace, error) {
+// that place included, passing over those in skip, or nil.
+func storedBlockUpTo(app core.App, owner, pageID, parentID, place string, skip []givenPlace) (*givenPlace, error) {
+	ids := make([]string, 0, len(skip))
+	for _, passed := range skip {
+		ids = append(ids, passed.id)
+	}
+	passed, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
 	found := givenPlace{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[id]], [[position]] FROM {{leafen_blocks}}
 		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[parent_id]] = {:parentId}
 			AND [[position]] >= 'p0' AND [[position]] <= {:place} AND [[position]] GLOB {:form}
+			AND [[id]] NOT IN (SELECT [[value]] FROM json_each({:passed}))
 		ORDER BY [[position]] DESC, [[id]] DESC LIMIT 1
 	`).Bind(dbx.Params{
-		"owner": owner, "pageId": pageID, "parentId": parentID, "place": place, "form": storedPlaceGlob,
+		"owner": owner, "pageId": pageID, "parentId": parentID, "place": place, "form": storedPlaceGlob, "passed": string(passed),
 	}).Row(&found.id, &found.position)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -329,4 +355,103 @@ func storedBlockPlace(position string) bool {
 		}
 	}
 	return true
+}
+
+// countedInPositionOrder is the change's operations with the new blocks that
+// count their place from 0 (a stored place of the numbers counted from 0,
+// given no block to go after) taken, under each parent, in the order of
+// their places, each in a slot one of them was sent in: blocks of one change
+// stand by the places they are given in whatever order they were sent, and
+// the first of them counts its place from the parent's start (countedBlock).
+// Sent the largest first (2026-12-21: p0000000001 then p0000000000 on a page
+// with a block), the first counted one went past the blocks there and the
+// rest stood around it, after them. One another operation of the change
+// names (as its parent, or the block it goes after) before the slot it would
+// take keeps the order they were sent in, as all of them then do, the first
+// of them counting from the smallest place (countedBlock). A block whose
+// metadata can't be read is left where it was sent: the change stops at it
+// as it goes.
+func (places *positionPlaces) countedInPositionOrder(
+	operations []graphOperation, explicitStart map[string]struct{}, metadata *structuralMetadataView,
+) []graphOperation {
+	slots := map[string][]int{}
+	for index, operation := range operations {
+		block := operation.Block
+		if operation.Kind != graphOperationKindUpsertBlock || block == nil || block.AfterID != nil ||
+			!storedBlockPlace(block.Position) || structuralPlaceNumbering(block.Position) != 0 {
+			continue
+		}
+		if _, start := explicitStart[block.ID]; start {
+			continue
+		}
+		if _, exists, err := metadata.get(block.ID); err != nil || exists {
+			continue
+		}
+		parentID := ""
+		if block.ParentID != nil {
+			parentID = *block.ParentID
+		}
+		slots[parentID] = append(slots[parentID], index)
+		if least, given := places.least[parentID]; !given || block.Position < least {
+			places.least[parentID] = block.Position
+		}
+	}
+	var ordered []graphOperation
+	takes := map[string]int{}
+	for _, indexes := range slots {
+		sorted := slices.Clone(indexes)
+		slices.SortStableFunc(sorted, func(left, right int) int {
+			return strings.Compare(operations[left].Block.Position, operations[right].Block.Position)
+		})
+		if slices.Equal(sorted, indexes) {
+			continue
+		}
+		if ordered == nil {
+			ordered = slices.Clone(operations)
+		}
+		for slot, from := range sorted {
+			ordered[indexes[slot]] = operations[from]
+			takes[operations[from].Block.ID] = indexes[slot]
+		}
+	}
+	if ordered == nil {
+		return operations
+	}
+	for index, operation := range ordered {
+		for _, named := range operationBlockNames(operation) {
+			if slot, moved := takes[named]; moved && index < slot {
+				return operations
+			}
+		}
+	}
+	return ordered
+}
+
+// operationBlockNames is the blocks an operation places a block by: its
+// parent and the block it goes after.
+func operationBlockNames(operation graphOperation) []string {
+	names := []string{}
+	for _, name := range []*string{blockField(operation.Block, true), blockField(operation.Block, false)} {
+		if name != nil {
+			names = append(names, *name)
+		}
+	}
+	if operation.Move != nil {
+		for _, name := range []*string{operation.Move.ParentID, operation.Move.AfterID} {
+			if name != nil {
+				names = append(names, *name)
+			}
+		}
+	}
+	return names
+}
+
+func blockField(block *graphBlock, parent bool) *string {
+	if block == nil {
+		return nil
+	}
+	if parent {
+		return block.ParentID
+	}
+	return block.AfterID
 }

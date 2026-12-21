@@ -14,8 +14,8 @@ import { useLive } from "./liveBus";
 import { loadQuick, setNameRules, setPublicFiles, setQuick } from "./quick";
 import { Under } from "./Under";
 import type { Words } from "./words";
+import type { OwnEmoji as Own } from "./emojiWire.generated";
 
-type Own = { name: string; alias_for?: string; user_id?: string; can_delete?: boolean };
 
 export function OwnEmoji({ t, ready, names }: { t: Words; ready: boolean; names: Record<string, string> }) {
   // The way the window opens: with a picture, or naming another emoji.
@@ -49,7 +49,7 @@ function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string
   useEffect(() => () => URL.revokeObjectURL(shown), [shown]);
   const load = async () => {
     const answer = await callMethod("emoji.adminList");
-    if (answer.ok) setOwn(list<Own>(answer, "emoji") ?? []);
+    if (answer.ok) setOwn(list(answer, "emoji") ?? []);
     else setWhy(answer.error);
   };
   useEffect(() => void load(), []);
@@ -126,7 +126,7 @@ function AddEmoji({ t, names, first, onClose }: { t: Words; names: Record<string
               <div key={one.name}>
                 <span className="m-own-emoji-face"><EmojiFace name={one.name} /></span>
                 <span>:{one.name}:{one.alias_for && <small className="m-dim"> {t("ownEmojiStands", { name: `:${one.alias_for}:` })}</small>}</span>
-                <small className="m-dim">{names[one.user_id ?? ""]}</small>
+                <small className="m-dim">{names[one.user_id]}</small>
                 {one.can_delete && <button type="button" className="m-icon-button" aria-label={t("removeOne", { name: `:${one.name}:` })} onClick={() => void remove(one)}><I.Trash size={16} /></button>}
               </div>
             ))}

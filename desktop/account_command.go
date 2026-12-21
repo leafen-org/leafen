@@ -33,7 +33,7 @@ func runOwnDataCommand(args []string) int {
 	// the app's first start, so its folder is made; any other command makes
 	// none, and says so where the app has no data of its own.
 	locate := localDataPath
-	if len(args) > 0 && args[0] == "setup" {
+	if commandline.Command(args) == "setup" {
 		locate = localDataDir
 	}
 	dataDir, err := locate()
@@ -46,7 +46,7 @@ func runOwnDataCommand(args []string) int {
 	app.UseSetupApp(app.SetupApp{Choice: setupChoice, SignedIn: setupSignedIn})
 	run := func() error { return app.Execute(product) }
 	// `setup` opens no data: it leaves its request beside the app's.
-	if len(args) > 0 && args[0] == "setup" {
+	if commandline.Command(args) == "setup" {
 		product.RootCmd.SetArgs(args)
 		run = product.RootCmd.Execute
 	}

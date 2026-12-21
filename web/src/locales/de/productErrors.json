@@ -672,6 +672,8 @@
     "currentPasswordNext": "Wenn du es vergessen hast, melde dich ab und setze es auf der Anmeldeseite zurück.",
     "code": "Der Code ist falsch oder wurde bereits verwendet.",
     "codeNext": "Gib den Code ein, den deine Authenticator-App jetzt anzeigt.",
+    "twoStepUnreadable": "Dieser Server kann derzeit keine 2-Schritt-Codes prüfen: Sein Einstellungsschlüssel fehlt oder ist nicht der Schlüssel, mit dem sie gespeichert wurden.",
+    "twoStepUnreadableNext": "Melde dich mit einem Wiederherstellungscode an oder wende dich an die Serveradministration – auf dem Server sagt der Befehl „leafen lost-settings-key“, was zu tun ist.",
     "recoveryCode": "Der Wiederherstellungscode ist falsch oder wurde bereits verwendet.",
     "recoveryCodeNext": "Gib einen Wiederherstellungscode ein, den du noch nicht verwendet hast.",
     "accountDeactivated": "Dieses Konto wurde vom Admin des Servers deaktiviert.",
@@ -969,6 +971,8 @@
     "useAnotherOptionName": "Verwende einen anderen Namen oder wähle die bereits vorhandene Option aus.",
     "optionsInUseLeftOut": "Bei dieser Änderung entfallen Optionen, die von Seiten verwendet werden.",
     "keepOptionsOrDeleteOneByOne": "Behalte diese Optionen, oder lösche sie einzeln über das Menü der jeweiligen Option.",
-    "optionsRefusedUntilKeptOrDeleted": "Ein erneuter Versuch ohne Änderung wird aus demselben Grund abgelehnt."
+    "optionsRefusedUntilKeptOrDeleted": "Ein erneuter Versuch ohne Änderung wird aus demselben Grund abgelehnt.",
+    "providerEmailUnverified": "Der Anmeldeanbieter gibt nicht an, dass diese E-Mail-Adresse verifiziert ist.",
+    "providerEmailUnverifiedNext": "Bitte deine Administrator/-in, den Anbieter zu veranlassen, die Adresse als verifiziert zu senden, oder dich über das Unternehmensverzeichnis hinzuzufügen."
   }
 }

@@ -28,6 +28,7 @@
     "appOpen": "Tətbiqdə açıldı",
     "appList": "Tətbiqdə siyahıda göstərildi",
     "api": "API",
+    "apiClient": "API · {{client}}",
     "mcp": "Agent",
     "mcpClient": "Agent · {{client}}",
     "share": "Paylaşım linki",

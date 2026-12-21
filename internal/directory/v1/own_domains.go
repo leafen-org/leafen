@@ -21,7 +21,7 @@ import (
 // first, the others after it by name.
 
 func (api *API) listOwnDomains(response http.ResponseWriter, request *http.Request) {
-	if _, ok := api.organization(response, request); !ok {
+	if _, ok := api.organization(response, request, request.PathValue("customer")); !ok {
 		return
 	}
 	people := map[string]int{}
@@ -57,9 +57,9 @@ func (api *API) listOwnDomains(response http.ResponseWriter, request *http.Reque
 		})
 		names = append([]string{primary}, slices.DeleteFunc(names, func(name string) bool { return name == primary })...)
 	}
-	domains := make([]map[string]any, 0, len(names))
+	domains := make([]domainWire, 0, len(names))
 	for at, name := range names {
-		domains = append(domains, map[string]any{"kind": "admin#directory#domain", "domainName": name, "isPrimary": at == 0})
+		domains = append(domains, domainWire{DomainName: name, IsPrimary: at == 0, Kind: "admin#directory#domain"})
 	}
-	writeJSON(response, http.StatusOK, map[string]any{"kind": "admin#directory#domains", "domains": domains})
+	writeJSON(response, http.StatusOK, domainsWire{Domains: domains, Kind: "admin#directory#domains"})
 }

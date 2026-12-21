@@ -251,9 +251,19 @@ func loadNotionUserDirectoryRows(
 			return err
 		}
 		// A restricted member lists the people they share a place with.
-		visible := "1"
-		if authorization.Restricted {
-			visible = `[[listed]].[[id]] IN (` + restrictedVisiblePeopleSQL() + `)`
+		params := dbx.Params{
+			"workspaceId": workspaceID,
+			"readerId":    principalID,
+			"afterUserId": afterUserID,
+			"pageLimit":   limit,
+			"query":       peopleSearchTyped(query),
+			"wide":        peopleSearchWide,
+		}
+		visible, err := restrictedPeopleKept(txApp, params, authorization.Restricted, "[[listed]].[[id]]")
+		if err != nil {
+			return err
+		} else if visible == "" {
+			visible = "1"
 		}
 		return txApp.DB().NewQuery(`
 			WITH [[page_ids]] AS (SELECT [[listed]].[[id]] FROM (
@@ -296,14 +306,7 @@ func loadNotionUserDirectoryRows(
 				[[page]].[[email_verified]], [[frontier]].[[permission_cursor]]
 			FROM [[frontier]] LEFT JOIN [[page]] ON 1 = 1
 			ORDER BY [[page]].[[id]]
-		`).WithContext(ctx).Bind(dbx.Params{
-			"workspaceId": workspaceID,
-			"readerId":    principalID,
-			"afterUserId": afterUserID,
-			"pageLimit":   limit,
-			"query":       peopleSearchTyped(query),
-			"wide":        peopleSearchWide,
-		}).All(&rows)
+		`).WithContext(ctx).Bind(params).All(&rows)
 	})
 	return rows, err
 }

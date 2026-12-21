@@ -1,6 +1,7 @@
 // What the drive does with items, as its menus, buttons and keys ask: each
 // action that changes them shows it at once and asks the server after
 // (doing.ts), then tells the person how it went.
+import { fileNameInLine } from "@leafen/shared-web/fileNames";
 import { openPlace } from "../shell/openPlace";
 import { useMemo } from "react";
 import { copyText } from "@leafen/shared-web/copyText";
@@ -21,6 +22,7 @@ import { openEditor, opensInEditor } from "./editors";
 import { openPreview } from "../preview/store";
 import { pickWhenListed } from "./picking";
 import { RiskDialog, riskOf } from "./risky";
+import { ToDrive } from "./ToDrive";
 import { brokenOf } from "./shortcuts";
 import { ApplyLabels } from "../labels/ApplyLabels";
 import { isHere, offlineNow } from "../offline/offline";
@@ -30,19 +32,20 @@ import { defaultAppFor, openInApp } from "./apps";
 import { zipToDownload } from "./downloads";
 
 /**
- * As the original asks before a move changes who reaches the items: into a
- * shared drive, its members own them; from a shared folder into one that is
- * not, those who saw them through it no longer can.
+ * As the original asks before a move changes who reaches the items: from a
+ * shared folder into one that is not, those who saw them through it no longer
+ * can. A move into a shared drive is asked once the window has closed (ToDrive).
  */
 async function movingAsk(from: string | undefined, fromName: string, to: DriveFile, inDrive: string | undefined, root: string): Promise<PickAsk | null> {
   // My Drive is no one's but its person's: what leaves it opens to no fewer.
   if (!from || to.id === from || from === root) return null;
-  if (to.driveId && to.driveId !== inDrive) return { title: t("dialog.toDriveTitle"), body: t("dialog.toDriveBody", { folder: to.name }), yes: t("dialog.moveHere") };
+  // Into another shared drive it is asked once the window has closed.
+  if (to.driveId && to.driveId !== inDrive) return null;
   // Whether each is shared, as the screens know it, else as the server says.
   const known = knownFolders.get(from);
   const [source, target] = await Promise.all([known?.shared !== undefined ? known : api.get(from), to.shared !== undefined ? to : api.get(to.id)]);
   if (!source.shared || target.shared) return null;
-  return { title: t("dialog.accessChangesTitle"), body: t("dialog.accessChangesBody", { folder: fromName }), yes: t("dialog.moveHere") };
+  return { title: t("dialog.accessChangesTitle"), body: t("dialog.accessChangesBody", { folder: fileNameInLine(fromName) }), yes: t("dialog.moveHere") };
 }
 
 export type RowAction = "share" | "download" | "rename" | "star" | "trash" | "ask";
@@ -76,7 +79,7 @@ export function useActions() {
             onSubmit={async (name) => {
               const folder = await api.createFolder(name, parent);
               // The original says nothing: the new folder is picked in the list, and ⌘Z puts it in the trash.
-              pickWhenListed(folder.id);
+              pickWhenListed(folder.id, parent);
               showMade([folder]);
               refreshAside();
               const put = (trashed: boolean) => () => undoing([folder], () => (trashed ? null : folder), (one) => api.trash(one.id, trashed));
@@ -103,7 +106,7 @@ export function useActions() {
                 if (!done.length) return fail(failed[0].error);
                 setFocused(done[0].result);
                 refreshAside();
-                notify(t("toast.renamed", { name, from: file.name }), [
+                notify(t("toast.renamed", { name: fileNameInLine(name), from: fileNameInLine(file.name) }), [
                   {
                     label: t("toast.undo"),
                     run: () => undoing([file], named(file.name), (one) => api.update(one.id, { name: file.name })),
@@ -119,11 +122,11 @@ export function useActions() {
 
       async copy(files: DriveFile[]) {
         // As the original's: what is being made while it is, then what was, with an undo that takes the copies away.
-        notify(files.length === 1 ? t("toast.copyingOne", { name: t("copy.name", { name: files[0].name }) }) : t("toast.copyingSome", { count: files.length }));
+        notify(files.length === 1 ? t("toast.copyingOne", { name: fileNameInLine(t("copy.name", { name: files[0].name })) }) : t("toast.copyingSome", { count: files.length }));
         const { done, failed } = await eachItem(files, (file) => api.copy(file.id, t("copy.name", { name: file.name })));
         showMade(done.map(({ result }) => result));
         if (!done.length) return fail(failed[0].error);
-        notify(told(done.length === 1 ? t("toast.copiedOne", { name: done[0].result.name }) : t("toast.copiedSome", { count: done.length }), failed), [
+        notify(told(done.length === 1 ? t("toast.copiedOne", { name: fileNameInLine(done[0].result.name) }) : t("toast.copiedSome", { count: done.length }), failed), [
           {
             label: t("toast.undo"),
             run: () => {
@@ -146,7 +149,7 @@ export function useActions() {
           api.copy(file.id, file.parents?.[0] === folder.id ? t("copy.name", { name: file.name }) : file.name, folder.id));
         showMade(done.map(({ result }) => result));
         if (!done.length) return failed.length ? fail(failed[0].error) : undefined;
-        notify(told(done.length === 1 ? t("toast.copied", { name: done[0].result.name }) : t("toast.copiedCount", { count: done.length }), failed));
+        notify(told(done.length === 1 ? t("toast.copied", { name: fileNameInLine(done[0].result.name) }) : t("toast.copiedCount", { count: done.length }), failed));
       },
 
       /** Pastes items as shortcuts in a folder (⇧⌘V). */
@@ -166,7 +169,7 @@ export function useActions() {
         const { done, failed } = await eachShown(files, (file) => ({ id: file.id, starred }), (file) => api.update(file.id, { starred }), { answered: asIs, refused: refresh });
         if (!done.length) return fail(failed[0].error);
         // The file a preview shows says so by its name, with no undo, as the original's.
-        if (shown) return notify(t(starred ? "toast.starredShown" : "toast.unstarredShown", { name: done[0].item.name }));
+        if (shown) return notify(t(starred ? "toast.starredShown" : "toast.unstarredShown", { name: fileNameInLine(done[0].item.name) }));
         const folders = done.filter(({ item }) => item.mimeType === FOLDER).length;
         const what = folders === done.length ? "folder" : folders ? "item" : "file";
         const said = t(starred ? "toast.starredSome" : "toast.unstarredSome", { what: t(`toast.what.${what}${done.length === 1 ? "" : "s"}` as Parameters<typeof t>[0]), count: done.length });
@@ -218,9 +221,11 @@ export function useActions() {
         const to = folder.id === about.rootFolderId ? t("nav.myDrive") : folder.name;
         // Into a shared drive the original says its members reach them, and offers undo alone.
         const intoDrive = Boolean(folder.driveId && folder.driveId !== first.driveId);
+        const toName = fileNameInLine(to);
         const message = intoDrive
-          ? t("toast.movedToDrive", { count: moved.length, to })
-          : moved.length === 1 && files.length === 1 ? t("toast.moved", { name: first.name, from: fromName, to }) : t("toast.movedCount", { count: moved.length, to });
+          ? t("toast.movedToDrive", { count: moved.length, to: toName })
+          : moved.length === 1 && files.length === 1 ? t("toast.moved", { name: fileNameInLine(first.name), from: fileNameInLine(fromName), to: toName })
+          : t("toast.movedCount", { count: moved.length, to: toName });
         // The original's order: the way to the folder, then undo.
         notify(told(message, failed), [
           ...(intoDrive ? [] : [{ label: t("toast.openFolder"), run: () => go(folderPath(folder.id, about.rootFolderId)) }]),
@@ -242,12 +247,16 @@ export function useActions() {
         const open = (fromName: string) =>
           openDialog(
             <FolderPicker
-              title={files.length === 1 ? t("dialog.move", { name: first.name }) : t("dialog.moveCount", { count: files.length })}
+              title={files.length === 1 ? t("dialog.move", { name: fileNameInLine(first.name) }) : t("dialog.moveCount", { count: files.length })}
               current={from ? { id: from, name: fromName, drive: from === first.driveId } : undefined}
               action={t("dialog.moveHere")}
               exclude={files.map((file) => file.id)}
-              // The dialog closes as the move shows, the server asked after.
-              onPick={async (folder) => void actions.moveTo(files, folder).catch(fail)}
+              // The dialog closes as the move shows, the server asked after; into a shared drive the original asks first, the window closed.
+              onPick={async (folder) => {
+                if (!folder.driveId || folder.driveId === first.driveId) return void actions.moveTo(files, folder).catch(fail);
+                const drive = folder.id === folder.driveId ? folder.name : (knownFolders.get(folder.driveId)?.name ?? folder.name);
+                window.setTimeout(() => openDialog(<ToDrive drive={drive} count={files.length} onMove={() => void actions.moveTo(files, folder).catch(fail)} />));
+              }}
               ask={(folder) => movingAsk(from, fromName, folder, first.driveId, about.rootFolderId)}
               cancelled={t("toast.moveCancelled")}
             />,
@@ -261,7 +270,7 @@ export function useActions() {
         const targets = files.map((file) => (file.mimeType === SHORTCUT && file.shortcutDetails ? { ...file, id: file.shortcutDetails.targetId } : file));
         openDialog(
           <FolderPicker
-            title={files.length === 1 ? t("dialog.addShortcut", { name: files[0].name }) : t("dialog.addShortcuts", { count: files.length })}
+            title={files.length === 1 ? t("dialog.addShortcut", { name: fileNameInLine(files[0].name) }) : t("dialog.addShortcuts", { count: files.length })}
             action={t("dialog.addHere")}
             exclude={files.map((file) => file.id)}
             onPick={async (folder) => {
@@ -340,7 +349,7 @@ export function useActions() {
           return openPreview(file);
         }
         const { on, away } = offlineNow();
-        if (on && away) return isHere(file.id) ? openPreview(file) : notify(t("offline.cannotOpen", { name: file.name }));
+        if (on && away) return isHere(file.id) ? openPreview(file) : notify(t("offline.cannotOpen", { name: fileNameInLine(file.name) }));
         // A file of a kind an app the person uses by default opens (Settings ›
         // Manage apps) opens in it, where they may take its content out.
         const app = file.capabilities?.canDownload === false ? undefined : defaultAppFor(file, settings.defaultApps ?? []);
@@ -370,7 +379,7 @@ export function useActions() {
         try {
           const made = await api.createShortcut({ ...file, id: file.shortcutDetails.targetId, name: t("copy.name", { name: file.name }) }, file.parents[0]);
           showMade([made]);
-          notify(t("toast.copied", { name: made.name }));
+          notify(t("toast.copied", { name: fileNameInLine(made.name) }));
         } catch (error) {
           fail(error);
         }
@@ -389,16 +398,18 @@ export function useActions() {
       /** Goes to the folder a shortcut's target is in. */
       /** Goes to the folder an item is in, the item picked there, as the original's. */
       showLocation(file: DriveFile) {
-        pickWhenListed(file.id, "center");
-        go(folderPath(file.parents?.[0] ?? about.rootFolderId, about.rootFolderId));
+        const parent = file.parents?.[0] ?? about.rootFolderId;
+        pickWhenListed(file.id, parent, "center");
+        go(folderPath(parent, about.rootFolderId));
       },
 
       async showTarget(file: DriveFile) {
         if (!file.shortcutDetails) return;
         try {
           const target = await api.get(file.shortcutDetails.targetId);
-          pickWhenListed(target.id, "center");
-          go(target.parents?.[0] ? folderPath(target.parents[0], about.rootFolderId) : "/drive/shared-with-me");
+          const parent = target.parents?.[0];
+          pickWhenListed(target.id, parent ?? "shared", "center");
+          go(parent ? folderPath(parent, about.rootFolderId) : "/drive/shared-with-me");
         } catch (error) {
           fail(error);
         }

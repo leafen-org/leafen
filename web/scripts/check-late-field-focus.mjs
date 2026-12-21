@@ -48,7 +48,6 @@ const ALLOWED = [
   ['components/admin/AdministratorApps.tsx', 'row?.scrollIntoView({ block: "center" })', 'a row\'s button'],
   ['components/admin/AdministratorApps.tsx', 'if (setUp) setSecretsFor(installed);', 'a row\'s button'],
   ['components/admin/AdministratorApps.tsx', '[data-app-restore]', 'a button'],
-  ['components/admin/PlatformAppRows.tsx', 'row?.scrollIntoView({ block: "center" })', 'a row\'s button'],
   ['components/admin/AdministratorUserManagement.tsx', 'newButton.current?.focus()', 'a button'],
   ['components/database/DatabaseViewTabs.tsx', 'tab?.focus();', 'a tab'],
   ['components/database/DatabaseViewTabs.tsx', 'rootRef.current?.contains(active))) name.focus()', 'the name the press gave the caret (focusOpenedField) kept while the closing menu hands the focus back to its tab'],

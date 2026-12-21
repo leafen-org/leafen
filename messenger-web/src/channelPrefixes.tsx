@@ -13,6 +13,7 @@ export type Prefix = { prefix: string; description: string; added_by?: string };
 export function usePrefixes(): Prefix[] {
   const [prefixes, setPrefixes] = useState<Prefix[]>([]);
   useEffect(() => {
+    // quiet: a channel is named as any other until the prefixes are read.
     void callMethod("team.channelPrefixes.list").then((answer) => answer.ok && setPrefixes(list<Prefix>(answer, "prefixes") ?? []));
   }, []);
   return prefixes;

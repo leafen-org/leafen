@@ -140,7 +140,7 @@ func (api *API) copyForSigner(ctx context.Context, q querier, userID, fileID str
 		return err
 	}
 	kind := pdfType
-	made, err := api.insertFile(ctx, q, signer, metadata{Name: &name, MimeType: &kind, Parents: []string{signer.rootFolderID}, unseen: true}, signed.content(pdfType))
+	made, err := api.insertFile(ctx, q, signer, metadata{fileChangeWire: fileChangeWire{Name: &name, MimeType: &kind, Parents: []string{signer.rootFolderID}}, unseen: true}, signed.content(pdfType))
 	if err == nil {
 		err = api.roomFor(ctx, q, made, signed.size)
 	}
@@ -163,8 +163,8 @@ func (asked *signatureRequest) marks() []signing.Mark {
 			continue
 		}
 		signer := asked.signers[field.Signer]
-		mark := signing.Mark{Page: field.Page, At: field.Rect}
-		drawn := (*signedMark)(nil)
+		mark := signing.Mark{Page: field.Page, At: signing.Rect(field.Rect)}
+		drawn := (*signatureMarkWire)(nil)
 		switch field.Type {
 		case "signature":
 			drawn = signer.signed.Signature
@@ -181,7 +181,7 @@ func (asked *signatureRequest) marks() []signing.Mark {
 			mark.Text = signer.signed.Date
 		}
 		if drawn != nil {
-			mark.Text, mark.Strokes, mark.Aspect = drawn.Text, drawn.Strokes, drawn.Aspect
+			mark.Text, mark.Strokes, mark.Aspect = drawn.Text, strokesOf(drawn.Strokes), drawn.Aspect
 		}
 		mark.Picture = signer.signed.Pictures[mark.Text]
 		marks = append(marks, mark)
@@ -207,10 +207,8 @@ func (api *API) trailOf(ctx context.Context, q querier, requester member, item *
 	}
 	words := trailWords[language]
 	known := func(userID string) (name, address string) {
-		person := api.userByID(ctx, q, userID, member{})
-		name, _ = person["displayName"].(string)
-		address, _ = person["emailAddress"].(string)
-		return name, address
+		person := api.userRecordByID(ctx, q, userID, member{})
+		return person.DisplayName, person.EmailAddress
 	}
 	requesterName, requesterAddress := known(asked.requester)
 	var asksOf []string

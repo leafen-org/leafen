@@ -24,6 +24,7 @@
   "shortcutModifierMac": "शॉर्टकटमध्ये Option, Control किंवा Command यापैकी एक असणे आवश्यक आहे",
   "shortcutModifierWindows": "शॉर्टकटमध्ये Control किंवा Alt असणे आवश्यक आहे.",
   "shortcutTaken": "{{shortcut}} आधीच वापरात आहे",
+  "shortcutRefusedLinux": "{{shortcut}} वापरता येत नाही: तो दुसरे अॅप वापरत आहे, किंवा या डेस्कटॉपने तो Leafen ला दिलेला नाही. दुसरा शॉर्टकट निवडा, किंवा ट्रेमधील Leafen च्या आयकॉनवरून शोध उघडा.",
   "failed": "सेटिंग बदलता आली नाही. पुन्हा प्रयत्न करा.",
   "finishSkipped": "इंस्टॉलच्या वेळी वगळलेले पूर्ण करा",
   "finishSkippedSection": "इंस्टॉल",

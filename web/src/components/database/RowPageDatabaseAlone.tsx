@@ -1,3 +1,4 @@
+import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import pageStyles from "@/components/page/PageView.module.css";
 import { TopBarLock } from "@/components/page/TopBarLock";
@@ -52,7 +53,7 @@ export function RowPageDatabaseAlone({ blockId, children, onReturn, pathDatabase
   usePageColumn(docRef);
   const title = opened?.title || inlineDatabasePlaceholderTitle();
   const icon = opened?.icon ?? "", iconType = opened?.iconType ?? "none";
-  useFullRowWindowTitle(true, title, { icon, iconType, workspaceId: snapshot.workspaceId, id: blockId });
+  useFullRowWindowTitle(true, titleWithClosedMentions(title), { icon, iconType, workspaceId: snapshot.workspaceId, id: blockId });
   const alone = useMemo(() => ({ blockId, title, titleSpans: opened?.titleSpans, icon: { icon, iconType } }),
     [blockId, icon, iconType, opened?.titleSpans, title]);
   // Locked, it shows its lock after the path, as a page's database alone does (TopBar).

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // What one Leafen process does in the data folder doesn't go from under
@@ -23,8 +25,9 @@ import (
 // (takeDataOpeningTurn).
 
 // leafenTempDirName is Leafen's own work folder in the data folder, left out
-// of backups and snapshots as PocketBase's is.
-const leafenTempDirName = ".leafen_temp"
+// of backups and snapshots as PocketBase's is: the services' scratch folder
+// too (datafiles.Scratch), where each keeps what is only its for a while.
+const leafenTempDirName = datafiles.ScratchFolder
 
 const (
 	dataOpeningLockName = ".leafen-temp.lock"

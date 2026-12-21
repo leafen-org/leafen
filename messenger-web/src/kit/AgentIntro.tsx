@@ -19,7 +19,7 @@ export function AgentIntro({ t, info, onAsk }: { t: Words; info: AppInfo; onAsk:
   if (!agent) return null;
   return (
     <div className="m-agent-intro">
-      <p>{agent.description}</p>
+      {agent.description && <p>{agent.description}</p>}
       {agent.suggested_prompts.length > 0 && (
         <div className="m-talk-offers" role="group" aria-label={t("agentPrompts")}>
           {agent.suggested_prompts.map((one) => (

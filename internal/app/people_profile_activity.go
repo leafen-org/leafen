@@ -90,9 +90,16 @@ func loadPersonWork(app core.App, authorization workspaceAuthorization, personID
 	for index := range activity {
 		labels[activity[index].PageID] = append(labels[activity[index].PageID], &activity[index].personPageLabel)
 	}
-	if err := namePersonPagesBySources(app, labels); err != nil {
+	if err := namePersonPagesBySources(app, readerCloser(app, authorization.PrincipalID), labels); err != nil {
 		return nil, nil, nil, err
 	}
+	names := newListedNames()
+	for pageID, named := range labels {
+		for _, label := range named {
+			names.page(pageID, &label.Title)
+		}
+	}
+	names.asRead(app, authorization.PrincipalID)
 	params["since"] = time.Now().UnixMilli() - personCollaborationWindowMS
 	collaborators, err := loadPersonCollaborators(app, params, worked)
 	if err != nil {
@@ -136,14 +143,14 @@ func labelPersonActivity(app core.App, activity []personActivity) error {
 // namePersonPagesBySources gives the untitled full-page databases of several
 // sources among the person's pages and activity their sources' titles, which
 // name them as everywhere (full_page_database_sources_name.go).
-func namePersonPagesBySources(app core.App, labels map[string][]*personPageLabel) error {
+func namePersonPagesBySources(app core.App, closer func() searchMentionCloser, labels map[string][]*personPageLabel) error {
 	ids := []string{}
 	for id, named := range labels {
 		if named[0].PageKind == pageKindDatabase && !named[0].ViewBlock && named[0].Title == "" {
 			ids = append(ids, id)
 		}
 	}
-	titles, err := untitledFullPageDatabaseSourceTitles(app, ids)
+	titles, err := untitledFullPageDatabaseSourceTitles(app, closer, ids)
 	for id, sources := range titles {
 		for _, label := range labels[id] {
 			label.SourceTitles = sources

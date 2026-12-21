@@ -95,20 +95,9 @@ func placeChildPageBlock(
 	return alignChildPageSidebar(app, doc, metadata, ownerID, workspaceID, parentPageID, []string{pageID})
 }
 
-// beginServerPageHistoryCapture starts noting the blocks a change the server
-// makes to a page touches, for a page whose history has begun.
-func beginServerPageHistoryCapture(
-	app core.App, pageID string, doc *crdt.Doc, operations []graphOperation,
-) (*pageHistoryGraphCapture, error) {
-	if started, err := pageHistoryStarted(app, pageID); err != nil || !started {
-		return nil, err
-	}
-	return beginPageHistoryGraphCapture(doc, operations)
-}
-
 // saveServerStructuralBatch keeps a change the server made to a page's
-// blocks and records it for the page's readers, and in its history when a
-// capture noted the blocks it touched, with the activity it is part of.
+// blocks (changeServerBlocks) and records it for the page's readers, and in
+// its history when one is given, with the activity it is part of.
 func saveServerStructuralBatch(
 	app core.App, ownerID, pageID, actorID, reason string,
 	batch *structuralMutationBatch, history *pageHistoryGraphCapture, activity ...workspaceActivityGraphContext,
@@ -127,7 +116,7 @@ func saveServerStructuralBatch(
 		return err
 	}
 	if err := recordServerGraphBlocksChange(
-		app, ownerID, pageID, reason+":"+newDiagnosticReference(), update, history,
+		app, ownerID, pageID, reason+":"+newDiagnosticReference(), update, &batch.blocks,
 	); err != nil || history == nil {
 		return err
 	}

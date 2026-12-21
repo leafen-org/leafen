@@ -8,11 +8,9 @@ import { callMethod } from "./api";
 import { Over } from "./Confirm";
 import { whyWords } from "./FailedLine";
 import * as I from "./icons";
+import { PHOTO_MOST_MB, tooHeavy } from "./photoMost";
 import { WorkspaceIcon } from "./ui";
 import type { Words } from "./words";
-
-// The largest picture the server keeps, in megabytes.
-const MOST_MB = 8;
 
 export function SetupLogo({ t, workspace, onClose }: { t: Words; workspace: string; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
@@ -24,7 +22,7 @@ export function SetupLogo({ t, workspace, onClose }: { t: Words; workspace: stri
   useEffect(() => () => void (shown && URL.revokeObjectURL(shown)), [shown]);
   const save = async () => {
     if (!file) return;
-    if (file.size > MOST_MB << 20) return setWhy(t("why_too_large"));
+    if (tooHeavy(file)) return setWhy(t("why_too_large"));
     setSaving(true);
     const form = new FormData();
     form.append("image", file);
@@ -54,7 +52,7 @@ export function SetupLogo({ t, workspace, onClose }: { t: Words; workspace: stri
               <li>{t("setupLogoTip2")}</li>
               <li>{t("setupLogoTip3")}</li>
               <li>{t("setupLogoTip4")}</li>
-              <li>{t("setupLogoTip5", { size: MOST_MB })}</li>
+              <li>{t("setupLogoTip5", { size: PHOTO_MOST_MB })}</li>
             </ul>
           </div>
         </div>

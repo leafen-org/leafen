@@ -6,9 +6,10 @@
 // of it; the copy made, it goes. One kept by a page that went before it could
 // make its copy is made as the next office page of the person's opens, or as
 // the network comes back — once, whichever of their pages gets to it first.
-import { changeWritten, readWritten } from "@leafen/shared-web/writtenHere";
+import { changeWrittenEntries, readWrittenEntry, writtenEntries } from "@leafen/shared-web/writtenHere";
 import { uploadFile } from "./api";
 import { copyName } from "./copyName";
+import { signedInAs } from "./whose";
 
 const NAME = "leafen-office-unsent-copies";
 type Unsent = { name: string; type: string; bytes: Uint8Array };
@@ -20,10 +21,10 @@ const alone = <T>(user: string, work: () => Promise<T>): Promise<T> =>
 
 /** Makes the copy of what is kept under `entry` and lets it go: the copy, or null where it still waits. */
 async function send(user: string, entry: string): Promise<Copied | null> {
-  const unsent = (await readWritten<Unsent>(NAME, user))[entry];
-  if (!unsent?.bytes) return null;
+  const unsent = await readWrittenEntry<Unsent>(NAME, user, entry);
+  if (!unsent?.bytes || !signedInAs(user)) return null;
   const made = await uploadFile(new File([unsent.bytes as BlobPart], unsent.name, { type: unsent.type })).catch(() => null);
-  if (made) await changeWritten<Unsent>(NAME, user, (all) => void delete all[entry]);
+  if (made) await changeWrittenEntries<Unsent>(NAME, user, [entry], (all) => void delete all[entry]);
   return made && { id: made.id, name: made.name };
 }
 
@@ -34,8 +35,9 @@ async function send(user: string, entry: string): Promise<Copied | null> {
  */
 export async function keepInCopy(user: string, fileId: string, bytes: Uint8Array, name: string, type: string): Promise<Copied | "waits" | "lost"> {
   const entry = `${fileId}:${Date.now()}`;
-  const kept = await changeWritten<Unsent>(NAME, user, (all) => void (all[entry] = { name: copyName(name), type, bytes }));
+  const kept = await changeWrittenEntries<Unsent>(NAME, user, [entry], (all) => void (all[entry] = { name: copyName(name), type, bytes }));
   if (!kept) {
+    if (!signedInAs(user)) return "lost";
     const made = await uploadFile(new File([bytes as BlobPart], copyName(name), { type })).catch(() => null);
     return made ? { id: made.id, name: made.name } : "lost";
   }
@@ -45,7 +47,7 @@ export async function keepInCopy(user: string, fileId: string, bytes: Uint8Array
 /** Makes the copies a page that went left kept here, now and as the network comes back. Answers how to stop. */
 export function sendKeptCopies(user: string): () => void {
   const all = () => void alone(user, async () => {
-    for (const entry of Object.keys(await readWritten<Unsent>(NAME, user))) if (!(await send(user, entry))) return;
+    for (const entry of await writtenEntries(NAME, user)) if (!(await send(user, entry))) return;
   }).catch(() => undefined);
   all();
   window.addEventListener("online", all);

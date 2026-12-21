@@ -672,6 +672,8 @@
     "currentPasswordNext": "如果忘記密碼，請登出並在登入頁面重設。",
     "code": "代碼錯誤或已使用過。",
     "codeNext": "請輸入驗證器應用程式目前顯示的代碼。",
+    "twoStepUnreadable": "此伺服器目前無法檢查兩步驟驗證碼：其設定金鑰遺失，或與儲存驗證碼時使用的金鑰不同。",
+    "twoStepUnreadableNext": "請使用復原代碼登入，或通知伺服器的管理員；在伺服器上執行 leafen lost-settings-key 會說明該怎麼做。",
     "recoveryCode": "復原代碼錯誤或已使用過。",
     "recoveryCodeNext": "請輸入尚未使用過的復原代碼。",
     "accountDeactivated": "伺服器管理員已停用此帳號。",
@@ -966,6 +968,8 @@
     "useAnotherOptionName": "請改用其他名稱，或選擇現有的選項。",
     "optionsInUseLeftOut": "此變更會略過頁面正在使用的選項。",
     "keepOptionsOrDeleteOneByOne": "請保留這些選項，或從各選項的選單中逐一刪除。",
-    "optionsRefusedUntilKeptOrDeleted": "維持原樣再次嘗試，仍會因相同原因遭到拒絕。"
+    "optionsRefusedUntilKeptOrDeleted": "維持原樣再次嘗試，仍會因相同原因遭到拒絕。",
+    "providerEmailUnverified": "登入提供者未回報此電子郵件地址為已驗證。",
+    "providerEmailUnverifiedNext": "請洽詢你的管理員，請提供者將此地址回報為已驗證，或透過公司目錄新增你。"
   }
 }

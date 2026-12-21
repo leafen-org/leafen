@@ -126,7 +126,7 @@ func fetchMCPNotionObject(
 	} else if names, _, err = mcpWriteDiscussions(app, authority, rawID); err != nil {
 		return nil, notionMCPFetchOutput{}, err
 	}
-	_, page, err := fetchMCPPage(ctx, app, mcpFetchInput{ID: rawID, Discussions: names})
+	page, err := readPageMarkdownBody(ctx, app, mcpPageMarkdownDoor(app, authority), mcpFetchInput{ID: rawID, Discussions: names})
 	if errors.Is(err, errMCPCantRead) {
 		// The page tools' refusal reads as a permission alone; fetch takes
 		// any address, and one Leafen doesn't know is refused the same way

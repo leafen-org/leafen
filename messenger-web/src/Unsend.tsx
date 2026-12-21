@@ -2,7 +2,7 @@
 // message, sent a few minutes ago at most, deleted and its words put back in
 // the box (as the place's draft, which the box takes), after a window that
 // says so — unless the reader asked it not to be shown again.
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { callMethod } from "./api";
 
@@ -18,6 +18,14 @@ const ASKS = "unsend-asks";
 
 /** A message the reader sent, kept to unsend it. */
 export type Sent = { channel: string; ts: string; text: string; blocks?: string; at: number; name: string };
+
+// The reader's last message sent, from whichever box: the one ⌘Z unsends.
+const lastSent: { current: Sent | null } = { current: null };
+
+/** A message the reader just sent, kept to unsend it. */
+export function noteSent(message: Sent) {
+  lastSent.current = message;
+}
 
 /** Whether the window asks before unsending. */
 export function unsendAsks(): boolean {
@@ -68,8 +76,8 @@ export function useUnsend(o: {
   failed: (why: string) => void;
   removed: (ts: string) => void;
   putBack: (channel: string, text: string, blocks: string) => void;
-}): { sent: (message: Sent) => void; undo: () => void; window: ReactNode } {
-  const last = useRef<Sent | null>(null);
+}): { sent: (message: Sent) => void; undo: (channel?: string) => void; window: ReactNode } {
+  const last = lastSent;
   const [asking, setAsking] = useState<Sent | null>(null);
   const unsend = async (sent: Sent) => {
     setAsking(null);
@@ -82,9 +90,10 @@ export function useUnsend(o: {
     o.removed(sent.ts);
     o.putBack(sent.channel, sent.text, sent.blocks ?? "");
   };
-  const undo = () => {
+  // In the open conversation's box, or in another's (the split view's pane).
+  const undo = (channel = o.open()) => {
     const sent = last.current;
-    if (!sent || sent.channel !== o.open() || Date.now() - sent.at > UNSEND_WINDOW_MS) return;
+    if (!sent || sent.channel !== channel || Date.now() - sent.at > UNSEND_WINDOW_MS) return;
     if (unsendAsks()) setAsking(sent);
     else void unsend(sent);
   };
@@ -97,8 +106,5 @@ export function useUnsend(o: {
       onUnsend={() => void unsend(asking)}
     />
   ) : null;
-  const sent = (message: Sent) => {
-    last.current = message;
-  };
-  return { sent, undo, window };
+  return { sent: noteSent, undo, window };
 }

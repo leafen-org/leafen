@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"sort"
 	"strconv"
@@ -230,33 +229,93 @@ func readReplicaFileListOnce(store scheduledBackupStore, root string, key *sched
 	}
 	held := map[string]scheduledBackupEntry{}
 	for _, piece := range pieces {
-		reader, err := key.reader(store, scheduledBackupStoreJoin(replicaFilesFolder(root), piece.name))
-		if err != nil {
+		if err := readReplicaFilePiece(store, key, scheduledBackupStoreJoin(replicaFilesFolder(root), piece.name), held); err != nil {
 			return nil, err
-		}
-		raw, err := io.ReadAll(io.LimitReader(reader, 1<<30))
-		reader.Close()
-		if err != nil {
-			return nil, err
-		}
-		decoded := replicaFilesPiece{}
-		if err := json.Unmarshal(raw, &decoded); err != nil || decoded.Format != replicaFilesFormat || decoded.Version != replicaFilesVersion {
-			return nil, errors.New("the replica's file list is not valid")
-		}
-		if decoded.Whole {
-			clear(held)
-		}
-		for _, path := range decoded.Removed {
-			delete(held, path)
-		}
-		for _, entry := range decoded.Set {
-			if !sha256Pattern.MatchString(entry.SHA256) || !scheduledBackupEntryPathValid(entry.Path) || entry.Bytes < 0 {
-				return nil, errors.New("the replica's file list names a file it can't hold")
-			}
-			held[entry.Path] = entry
 		}
 	}
 	return held, nil
+}
+
+var errReplicaFileListInvalid = errors.New("the replica's file list is not valid")
+
+// readReplicaFilePiece reads a piece of the list into held an entry at a
+// time (replica_list_read.go): a whole piece says all of it, so what held had
+// goes; another removes and sets, a path it both removes and sets being as
+// set. What says the piece's form, and whether it is whole, are written before
+// its entries and known before any of them is taken.
+func readReplicaFilePiece(store scheduledBackupStore, key *scheduledBackupKey, path string, held map[string]scheduledBackupEntry) error {
+	reader, err := key.reader(store, path)
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	list := newReplicaListReader(reader, errReplicaFileListInvalid)
+	format, version, whole, began := "", 0, false, false
+	known := func() bool { return format == replicaFilesFormat && version == replicaFilesVersion }
+	begin := func() error {
+		if !known() {
+			return errReplicaFileListInvalid
+		}
+		if whole && !began {
+			clear(held)
+		}
+		began = true
+		return nil
+	}
+	// The paths this piece sets, which its removals leave as set. Of a whole
+	// one, removals remove nothing: held was cleared before what it sets.
+	set := map[string]bool{}
+	err = list.object(func(name string) error {
+		switch name {
+		case "format":
+			return list.value(&format)
+		case "version":
+			return list.value(&version)
+		case "whole":
+			if began {
+				return errReplicaFileListInvalid
+			}
+			return list.value(&whole)
+		case "set":
+			if err := begin(); err != nil {
+				return err
+			}
+			return list.values(func() error {
+				entry := scheduledBackupEntry{}
+				if err := list.value(&entry); err != nil {
+					return err
+				}
+				if !sha256Pattern.MatchString(entry.SHA256) || !scheduledBackupEntryPathValid(entry.Path) || entry.Bytes < 0 {
+					return errors.New("the replica's file list names a file it can't hold")
+				}
+				held[entry.Path] = entry
+				if !whole {
+					set[entry.Path] = true
+				}
+				return nil
+			})
+		case "removed":
+			if err := begin(); err != nil {
+				return err
+			}
+			return list.values(func() error {
+				removed := ""
+				if err := list.value(&removed); err != nil {
+					return err
+				}
+				if !whole && !set[removed] {
+					delete(held, removed)
+				}
+				return nil
+			})
+		}
+		return list.skip()
+	})
+	if err == nil {
+		// One that sets and removes nothing says as much.
+		err = begin()
+	}
+	return err
 }
 
 // writePiece writes the next piece of the list.

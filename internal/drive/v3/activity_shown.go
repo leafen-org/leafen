@@ -19,24 +19,33 @@ type activityReader struct {
 	item   *file  // the one item whose history is read: a change to its folders' sharing is told as its own
 	inside map[string]bool
 	names  map[string][2]string // people's names and addresses, by their IDs
+	drives map[string]bool      // whether an item is a shared drive's top folder, by its ID
 }
 
 // shows says whether an action shows to the person: one on an item they may
-// read now; and one on an item gone for good when they did it, or it was in
-// a drive or a folder they may read.
+// read now; one done in a folder they read on an item that left it since, its
+// leaving too, as the original's folder goes on telling them (leftFolder); and
+// one on an item gone for good when they did it, or it was in a drive or a
+// folder they may read.
 func (reader *activityReader) shows(ctx context.Context, row done) (bool, error) {
 	if reader.folder != "" {
 		in, err := reader.within(ctx, row.fileID)
 		if err == nil && !in && row.parent.Valid {
 			in, err = reader.within(ctx, row.parent.String)
 		}
+		if left := leftBy(row); err == nil && !in && left != "" {
+			in, err = reader.within(ctx, left)
+		}
 		if err != nil || !in {
 			return false, err
 		}
 	}
 	held, err := reader.on(ctx, row.fileID)
-	if err != nil || held.there {
-		return held.role != "", err
+	if err != nil || held.role != "" {
+		return err == nil, err
+	}
+	if held.there {
+		return reader.leftFolder(ctx, row)
 	}
 	if row.actor.String == reader.person.UserID {
 		return true, nil
@@ -50,6 +59,54 @@ func (reader *activityReader) shows(ctx context.Context, row done) (bool, error)
 		}
 	}
 	return false, nil
+}
+
+// leftFolder says whether an action on an item the person doesn't read now was
+// done in a folder they do read, which the item has left since. One whose
+// access is its own, or that something else keeps from them — its owner, a
+// data protection rule —, wasn't theirs to see there either.
+func (reader *activityReader) leftFolder(ctx context.Context, row done) (bool, error) {
+	folder := leftBy(row)
+	if folder == "" {
+		folder = row.parent.String
+	}
+	if folder == "" {
+		return false, nil
+	}
+	held, err := reader.on(ctx, folder)
+	if err != nil || held.role == "" {
+		return false, err
+	}
+	item, err := loadFile(ctx, reader.q, reader.person, row.fileID)
+	if err != nil || item.InheritedOff || item.Parent.String == folder {
+		return false, err
+	}
+	if hidden, err := reader.api.hiddenFrom(ctx, reader.person, item); err != nil || hidden {
+		return false, err
+	}
+	if kept, err := reader.api.protectedFrom(ctx, reader.q, reader.person, item); err != nil || kept {
+		return false, err
+	}
+	shut, err := reader.api.shutFrom(ctx, reader.q, reader.person, item.Owner.String)
+	return err == nil && !shut, err
+}
+
+// leftBy is the folder a move took its item out of, "" for any other action.
+func leftBy(row done) string {
+	if row.action != "move" {
+		return ""
+	}
+	var detail struct {
+		Removed []struct {
+			DriveItem struct {
+				Name string `json:"name"`
+			} `json:"driveItem"`
+		} `json:"removedParents"`
+	}
+	if json.Unmarshal([]byte(row.text), &detail) != nil || len(detail.Removed) == 0 {
+		return ""
+	}
+	return strings.TrimPrefix(detail.Removed[0].DriveItem.Name, "items/")
 }
 
 // within says whether an item is the folder read, or in it.
@@ -82,7 +139,7 @@ func (reader *activityReader) within(ctx context.Context, id string) (bool, erro
 // all it tells is kept from the person. Beside Google's fields an item names
 // the folder it was in, when the person may see it, and a permission the
 // person it is for, so a history reads without asking for each.
-func (reader *activityReader) resource(ctx context.Context, row done) (map[string]any, error) {
+func (reader *activityReader) resource(ctx context.Context, row done) (*driveActivityWire, error) {
 	detail := map[string]any{}
 	_ = json.Unmarshal([]byte(row.text), &detail)
 	sharing, err := reader.readsSharing(ctx, row)
@@ -97,13 +154,13 @@ func (reader *activityReader) resource(ctx context.Context, row done) (map[strin
 	if err := reader.placesTold(ctx, row, detail); err != nil {
 		return nil, err
 	}
-	item := map[string]any{"name": "items/" + row.fileID, "title": row.title, "mimeType": row.mimeType}
+	item := activityItemWire{Name: "items/" + row.fileID, Title: row.title, MimeType: row.mimeType}
 	// A folder's sharing changed is the item's changed too, as Google tells it
 	// in the item's history: on the item, naming the folder it came from.
 	inherited := reader.item != nil && row.fileID != reader.item.ID
 	if inherited {
 		detail["leafenInherited"] = item
-		item = map[string]any{"name": "items/" + reader.item.ID, "title": reader.item.Name, "mimeType": reader.item.MimeType}
+		item = activityItemWire{Name: "items/" + reader.item.ID, Title: reader.item.Name, MimeType: reader.item.MimeType}
 	}
 	if row.parentTitle.Valid && !inherited {
 		held, err := reader.on(ctx, row.parent.String)
@@ -111,29 +168,37 @@ func (reader *activityReader) resource(ctx context.Context, row done) (map[strin
 			return nil, err
 		}
 		if held.role != "" {
-			item["leafenParent"] = map[string]any{"name": "items/" + row.parent.String, "title": row.parentTitle.String, "mimeType": FolderType}
+			item.LeafenParent = &activityItemWire{Name: "items/" + row.parent.String, Title: row.parentTitle.String, MimeType: FolderType}
 		}
 	}
-	target := map[string]any{"driveItem": item}
+	if err := reader.markDriveRoots(ctx, detail, &item); err != nil {
+		return nil, err
+	}
+	target := activityTargetWire{DriveItem: &item}
 	if comment, ok := detail[commentTarget].(map[string]any); ok {
 		delete(detail, commentTarget)
 		comment["parent"] = item
-		target = map[string]any{"fileComment": comment}
+		target = activityTargetWire{FileComment: comment}
 	}
 	act := map[string]any{row.action: detail}
-	known := map[string]any{"personName": "people/" + row.actor.String, "isCurrentUser": row.actor.String == reader.person.UserID,
-		"displayName": row.name, "emailAddress": row.email}
+	shown := &driveActivityWire{PrimaryActionDetail: act, Actions: []activityActionWire{{Detail: act}}, Targets: []activityTargetWire{target}, Timestamp: row.time}
+	// What the drive did itself has no one who did it, as Google names its system.
+	if row.actor.String == "" {
+		shown.Actors = []activityActorWire{{System: map[string]any{}}}
+		return shown, nil
+	}
+	known := activityKnownUserWire{PersonName: "people/" + row.actor.String, IsCurrentUser: row.actor.String == reader.person.UserID,
+		DisplayName: row.name, EmailAddress: &row.email}
 	// Someone from outside the organization who only reads the item has its people by name alone.
 	if !sharing && row.actor.String != reader.person.UserID {
 		if outside, err := reader.api.isOutside(ctx, reader.person.UserID); err != nil {
 			return nil, err
 		} else if outside {
-			delete(known, "emailAddress")
+			known.EmailAddress = nil
 		}
 	}
-	who := map[string]any{"user": map[string]any{"knownUser": known}}
-	return map[string]any{"primaryActionDetail": act, "actors": []any{who},
-		"actions": []any{map[string]any{"detail": act}}, "targets": []any{target}, "timestamp": row.time}, nil
+	shown.Actors = []activityActorWire{{User: &activityUserWire{KnownUser: known}}}
+	return shown, nil
 }
 
 // readsSharing says whether the person sees whom the item an action shows on
@@ -260,4 +325,56 @@ func (reader *activityReader) nameIn(ctx context.Context, permission any) error 
 	}
 	who["displayName"], who["emailAddress"] = named[0], named[1]
 	return nil
+}
+
+// markDriveRoots says of each item an action names that is a shared drive's
+// top folder that it is, as the Activity API's driveFolder type does: the
+// item it was done to, the folder it is in, and the folders a move names.
+func (reader *activityReader) markDriveRoots(ctx context.Context, detail map[string]any, item *activityItemWire) error {
+	for _, one := range []*activityItemWire{item, item.LeafenParent} {
+		if one == nil {
+			continue
+		}
+		top, err := reader.driveTop(ctx, strings.TrimPrefix(one.Name, "items/"))
+		if err != nil {
+			return err
+		}
+		if top {
+			one.DriveFolder = &activityDriveFolderWire{Type: "SHARED_DRIVE_ROOT"}
+		}
+	}
+	var items []map[string]any
+	for _, kind := range []string{"addedParents", "removedParents"} {
+		folders, _ := detail[kind].([]any)
+		for _, folder := range folders {
+			entry, _ := folder.(map[string]any)
+			if named, ok := entry["driveItem"].(map[string]any); ok {
+				items = append(items, named)
+			}
+		}
+	}
+	for _, named := range items {
+		id, _ := named["name"].(string)
+		top, err := reader.driveTop(ctx, strings.TrimPrefix(id, "items/"))
+		if err != nil {
+			return err
+		}
+		if top {
+			named["driveFolder"] = map[string]any{"type": "SHARED_DRIVE_ROOT"}
+		}
+	}
+	return nil
+}
+
+// driveTop says whether an item is a shared drive's top folder, each asked once.
+func (reader *activityReader) driveTop(ctx context.Context, id string) (bool, error) {
+	if top, read := reader.drives[id]; read {
+		return top, nil
+	}
+	var top bool
+	if err := reader.q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM drives WHERE id = ?)`, id).Scan(&top); err != nil {
+		return false, err
+	}
+	reader.drives[id] = top
+	return top, nil
 }
