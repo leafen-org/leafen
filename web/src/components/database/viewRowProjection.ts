@@ -11,9 +11,35 @@ import { effectiveFilterGroup } from "@/shared/database/queryFilterGroups";
 import type { QueryProperty, QueryViewConfig } from "@/shared/database/queryTypes";
 import { lookupById, lookupOver } from "@/lib/keptLookup";
 import { rowTypedOn } from "@/lib/rowTypedIn";
+import { nativeDatabaseFilterSnapshot, type DatabaseFilterGraph, type DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { itemsReplacedFrom, moveItems, placesById, replaceItems, workedOutBefore, type Places } from "@/lib/rowsReplaced";
 
 const NO_PAGES: Readonly<Record<string, Page | undefined>> = Object.freeze({});
+
+/**
+ * What a view's filters, sorts and search read other pages' values with: the
+ * read its cells draw them from (PropertyValueReadContext) — the pages it has
+ * read, related ones beside its own, and every database's properties. A
+ * formula or a rollup reading through a relation keeps and orders a row by the
+ * value its cell shows: without them, a formula following a relation read
+ * every related page's value as empty, and a filter on it kept no row. Every
+ * view hands it over, as it hands it to its conditional colors; null only
+ * where no page beyond the rows themselves is read.
+ */
+export type ViewRowsRead = {
+  pagesById: Readonly<Record<string, Page | undefined>>;
+  propsByDatabaseId: Readonly<Record<string, readonly DbProperty[] | undefined>>;
+};
+
+/** The read a database's filter snapshot holds, as a view's rows take it (ViewRowsRead). */
+export function viewRowsReadOf(snapshot: Pick<DatabaseFilterSnapshot, "pagesById" | "propertiesByDatabase">): ViewRowsRead {
+  return { pagesById: snapshot.pagesById, propsByDatabaseId: snapshot.propertiesByDatabase };
+}
+
+/** The read a graph's rows and properties make (ViewRowsRead): its rows' pages and each of its databases' properties. */
+export function graphViewRowsRead(graph: DatabaseFilterGraph, workspaceId: string, currentUserId?: string): ViewRowsRead {
+  return viewRowsReadOf(nativeDatabaseFilterSnapshot({ currentUserId: currentUserId ?? "", graph, snapshotIdentity: "", workspaceId }));
+}
 
 /**
  * A view's rows in its order: its filters and sorts applied, as the table,
@@ -40,8 +66,8 @@ export function projectRows({
   workspaceId: string;
   /** With sub-items on: where the rows shown though not kept by the filter are written. */
   subitems?: { faded: ReadonlySet<string> };
-  /** The related databases, which a filter or sort on a formula or a rollup reads through. */
-  related?: { pagesById: Readonly<Record<string, Page | undefined>>; propsByDb: Readonly<Record<string, readonly DbProperty[] | undefined>> };
+  /** The read its cells draw values from, which a filter or sort on a formula or a rollup reads through (ViewRowsRead). */
+  related: ViewRowsRead | null;
 }): GraphRow[] {
   // A view with no filter, sort, search or order of its own shows its rows
   // as given, the same list.
@@ -76,7 +102,7 @@ export function projectRows({
   let typedIn: GraphRow | undefined;
   const idsOf = (config: ViewConfig | undefined) => {
     const shownOf = (list: Page[]) => applyView(list, props, { ...presentationView, config }, pagesById,
-      { currentPageId: pageId, currentUserId, propsByDb: related?.propsByDb as Record<string, DbProperty[]> | undefined }, nativeBoardQueryBounds).map((page) => page.id);
+      { currentPageId: pageId, currentUserId, propsByDb: related?.propsByDatabaseId as Record<string, DbProperty[]> | undefined }, nativeBoardQueryBounds).map((page) => page.id);
     const ids = shownOf(pages), typedOn = rowTypedOn(), at = typedOn && places.get(typedOn.id);
     if (!typedOn || at === undefined || ids.includes(typedOn.id)) return ids;
     const began = shownOf(pages.map((page, index) => index === at ? pageOf(typedOn, at) : page));

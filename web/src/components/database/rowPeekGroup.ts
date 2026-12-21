@@ -1,7 +1,9 @@
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
+import type { DbProperty, Page } from "@/lib/types";
 import { boardSubgroupConfig } from "./boardSubgroupModel";
 import { tableGrouper, tableGroupsOf } from "./tableGrouping";
 import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
+import type { ViewRowsRead } from "./viewRowProjection";
 
 /**
  * The shown rows of the open row's group — and of its sub-group, on a board
@@ -9,24 +11,26 @@ import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
  * ⌃⇧J) step through. A row in several groups (tags, people) steps through
  * the first of them; a view that groups by nothing, all its rows.
  */
-export function rowsOfItsGroup(shown: readonly GraphRow[], rowId: string, { properties, view, currentUserId, rows }: {
-  properties: readonly GraphProperty[]; view: GraphView; currentUserId?: string; rows: readonly GraphRow[];
+export function rowsOfItsGroup(shown: readonly GraphRow[], rowId: string, { properties, view, currentUserId, rows, related }: {
+  properties: readonly GraphProperty[]; view: GraphView; currentUserId?: string; rows: readonly GraphRow[]; related: ViewRowsRead | null;
 }): readonly GraphRow[] {
   const groupings = [{ id: view.config.groupBy, config: view.config }];
   if (view.type === "board") groupings.push({ id: view.config.subGroupBy, config: boardSubgroupConfig(view.config) });
   let kept = shown;
   for (const { id, config } of groupings) {
     const property = typeof id === "string" ? properties.find((candidate) => candidate.id === id) : undefined;
-    if (property) kept = sameGroup(kept, rowId, property, { properties, config, currentUserId, rows });
+    if (property) kept = sameGroup(kept, rowId, property, { properties, config, currentUserId, rows, related });
   }
   return kept;
 }
 
-function sameGroup(shown: readonly GraphRow[], rowId: string, property: GraphProperty, { properties, config, currentUserId, rows }: {
-  properties: readonly GraphProperty[]; config: Record<string, unknown>; currentUserId?: string; rows: readonly GraphRow[];
+function sameGroup(shown: readonly GraphRow[], rowId: string, property: GraphProperty, { properties, config, currentUserId, rows, related }: {
+  properties: readonly GraphProperty[]; config: Record<string, unknown>; currentUserId?: string; rows: readonly GraphRow[]; related: ViewRowsRead | null;
 }): readonly GraphRow[] {
-  const groupsOf = tableGroupsOf(property, tableGrouper(property, { config, currentUserId, ...tableGroupPages(properties, rows) }));
-  const valueOf = tableGroupValueReader(property, properties, rows);
+  // Its groups read through relations as the view's do (ViewRowsRead).
+  const pagesById = related?.pagesById as Readonly<Record<string, Page>> | undefined;
+  const groupsOf = tableGroupsOf(property, tableGrouper(property, { config, currentUserId, ...tableGroupPages(properties, rows, pagesById) }));
+  const valueOf = tableGroupValueReader(property, properties, rows, pagesById, related?.propsByDatabaseId as Readonly<Record<string, readonly DbProperty[]>> | undefined);
   const byId = new Map(shown.map((row) => [row.id, row]));
   // A sub-item goes in its top row's group, as a grouped view shows it (listGroups).
   const top = (row: GraphRow) => {

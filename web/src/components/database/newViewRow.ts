@@ -1,6 +1,6 @@
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import { holdTypingWhileRowOpens, requestPageTitleFocus } from "@/lib/pageTitleFocus";
-import { projectRows } from "./viewRowProjection";
+import { projectRows, type ViewRowsRead } from "./viewRowProjection";
 
 /** The view a row is made in, as its filters and search read a row. */
 export type NewRowView = {
@@ -9,6 +9,8 @@ export type NewRowView = {
   workspaceId: string;
   contextPageId?: string;
   currentUserId?: string;
+  /** What its cells read values with: a row made under a parent reads through it as the view's rows do (ViewRowsRead). */
+  propertyValueContext?: ViewRowsRead;
 };
 
 /**
@@ -35,7 +37,8 @@ export function newRowShows(values: Readonly<Record<string, unknown>>, at: NewRo
   const row = { id: "new-row", dataSourceId: at.view.dataSourceId, subitemParentId: null, position: "", values: Object.fromEntries(given),
     createdAt: now, updatedAt: now, createdBy: by, lastEditedBy: by } as GraphRow;
   const view = { ...at.view, config: { ...at.view.config, search: undefined } };
-  return projectRows({ currentUserId: at.currentUserId, pageId: at.contextPageId ?? "", properties: at.properties, rows: [row], view, workspaceId: at.workspaceId }).length > 0;
+  return projectRows({ currentUserId: at.currentUserId, pageId: at.contextPageId ?? "", properties: at.properties, rows: [row], view, workspaceId: at.workspaceId,
+    related: at.propertyValueContext ?? null }).length > 0;
 }
 
 /** newRowShows for seeds as a list's and a board's give them: the title apart from the other values. */

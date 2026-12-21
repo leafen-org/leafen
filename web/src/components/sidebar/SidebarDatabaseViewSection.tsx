@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { useTranslation } from "react-i18next";
 import { compareGraphOrder, type ContentGraph, type GraphRow } from "@/contentGraph";
 import { galleryPresentationPage } from "@/components/database/galleryViewModel";
-import { projectRows } from "@/components/database/viewRowProjection";
+import { graphViewRowsRead, projectRows } from "@/components/database/viewRowProjection";
 import { markFreshRow, useFreshRowsLeaving } from "@/components/database/freshRows";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PageRenamePopover, renamePopoverAt, renamePopoverAtPoint } from "@/components/page/PageRenamePopover";
@@ -166,6 +166,8 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
       currentUserId, pageId: view.pageId, properties, workspaceId, rows: shownRows,
       // A row made here goes in its place among them, first for "새 페이지", in the view's own order too.
       view: madeNow.length ? viewWithRowsPlaced(shownView, shownRows, madeNow.map(({ id }) => id)) ?? shownView : shownView,
+      // Its filters and sorts read through relations as the view's do, over every row and database the page read.
+      related: graphViewRowsRead(graph, workspaceId, currentUserId),
     });
   }, [currentUserId, graph, leaving, made, properties, shownView, view.dataSourceId, view.pageId, workspaceId]);
   const listed = rows.slice(0, limit);

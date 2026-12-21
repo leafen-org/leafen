@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { cardRowsWithSubitems, subitemDisplayMode } from "./subitemFilterScope";
-import { projectRows } from "./viewRowProjection";
+import { projectRows, viewRowsReadOf } from "./viewRowProjection";
 
 const CARD_VIEWS = new Set(["board", "gallery", "calendar"]);
 
@@ -24,7 +24,7 @@ export function useGroupListRows(view: GraphView, properties: readonly GraphProp
     const scope = subitems && !cards ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
     const shown = projectRows({
       currentUserId: query.currentUserId, pageId: query.currentPageId ?? "", properties, rows, view, workspaceId: query.workspaceId ?? "",
-      subitems: scope, related: { pagesById: query.pagesById, propsByDb: query.propertiesByDatabase },
+      subitems: scope, related: viewRowsReadOf(query),
     });
     if (!subitems) return shown;
     if (cards) return cardRowsWithSubitems(shown, view.config);

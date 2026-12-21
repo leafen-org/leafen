@@ -399,8 +399,8 @@ export function evaluateFormula(
     const { value: result, failure } = evaluateFormulaExpressionResult(expression, (name) => resolveOn(row, props, name, true), {
       pageId: row.id,
       resolveRelatedProp: (page, name) => {
-        const related = pagesById[page.id];
-        const relatedProps = page.databaseId ? propsByDb?.[page.databaseId] : undefined;
+        // A page of the formula's own database (a sub-item's parent) reads with its properties, as a rollup's does (propertiesForDatabase).
+        const related = pagesById[page.id], relatedProps = page.databaseId ? propsByDb?.[page.databaseId] ?? (page.databaseId === prop.databaseId ? props : undefined) : undefined;
         if (!related || !relatedProps) return "";
         admitProperties(relatedProps, state);
         return resolveOn(related, relatedProps, name);

@@ -6,7 +6,7 @@ import { visibleViewProperties } from "@/components/database/queryProjection";
 import { cellSpansOrText } from "@/components/database/richTextCellModel";
 import { displayPropertyValue } from "@/components/database/rollup";
 import { tableColumnWidth } from "@/components/database/tableViewModel";
-import { projectRows } from "@/components/database/viewRowProjection";
+import { graphViewRowsRead, projectRows } from "@/components/database/viewRowProjection";
 import type { DbView, TextSpan, ViewConfig } from "@/lib/types";
 import { SIMPLE_TABLE_MAX_WIDTH, SIMPLE_TABLE_TURN_MAX_OPERATIONS, type SimpleTableTurn } from "./databaseSimpleTable";
 import { simpleTableColumnWidth } from "./simpleTableColumns";
@@ -37,7 +37,7 @@ export function simpleTableFromDatabase(graph: ContentGraph, block: GraphBlock, 
   const shown = visibleViewProperties(properties.map(galleryPresentationProperty), presentationView(view), nativeBoardQueryBounds)
     .flatMap((shownProperty) => properties.filter((property) => property.id === shownProperty.id));
   const sourceRows = graph.rows.filter((row) => row.dataSourceId === view.dataSourceId && !row.archivedAt);
-  const rows = projectRows({ ...where, properties, rows: sourceRows, view });
+  const rows = projectRows({ ...where, properties, rows: sourceRows, view, related: graphViewRowsRead(graph, where.workspaceId, where.currentUserId) });
   if (!shown.length || shown.length > SIMPLE_TABLE_MAX_WIDTH || rows.length + 4 > SIMPLE_TABLE_TURN_MAX_OPERATIONS) return null;
   const title = properties.find((property) => property.type === "title");
   const pages = Object.fromEntries(graph.rows.map((row, index) =>

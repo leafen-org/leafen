@@ -254,11 +254,11 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const newRowTemplate = useNewRowTemplate(snapshot.dataSource.id, snapshot.view);
   const database = useMemo(() => dataSourcePage(snapshot.dataSource, snapshot.workspaceId, 0, { databaseFeatures: snapshot.databaseFeatures }), [snapshot]);
   // Its rows its filters keep in its sorts' order, or its own: an edit that arrives places the rows it changed alone (viewRowProjection.ts), and a value picked shows on its card,
-  // in its new group, at once, the order worked out behind the press (useDeferredPlacing; a card made, moved or gone is placed at once).
-  const placing = useDeferredPlacing(snapshot.rows, snapshot.view),
+  // in its new group, at once, the order worked out behind the press (useDeferredPlacing; a card made, moved or gone is placed at once), reading through relations as its cards do.
+  const placing = useDeferredPlacing(snapshot.rows, snapshot.view, snapshot.propertyValueContext),
     placedFrom = useMemo(() =>
       projectRows({ currentUserId: snapshot.currentUserId, pageId: snapshot.contextPageId ?? "", properties: snapshot.properties,
-        rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId }),
+        rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId, related: placing.related ?? null }),
       [placing, snapshot.contextPageId, snapshot.currentUserId, snapshot.properties, snapshot.workspaceId]);
   const placed = useMemo(() => rowsAsNow(placedFrom, placing.rows, snapshot.rows), [placedFrom, placing.rows, snapshot.rows]);
   const shownRows = useMemo(() => rowPagesInOrder(placed, pagesById) as Page[] | undefined ?? placed.flatMap((row) => pagesById[row.id] ?? []), [pagesById, placed]);

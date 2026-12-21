@@ -25,7 +25,8 @@ export function myTasksDropGroup({ view, properties, rows, placing, currentUserI
 }): ReadonlySet<string> {
   const moved = new Set(placing.ids), values = placing.values ?? {};
   const asMoved = rows.map((row) => values[row.id] ? { ...row, values: { ...row.values, ...values[row.id] } } : row);
-  const shown = projectRows({ currentUserId, pageId, properties, rows: asMoved, view, workspaceId });
+  // Its properties are its own (a task's status, people, dates, source) and read no other page.
+  const shown = projectRows({ currentUserId, pageId, properties, rows: asMoved, view, workspaceId, related: null });
   const groupBy = view.type === "board" ? boardGroupPropertyId(view.config, properties) : view.config.groupBy;
   const property = typeof groupBy === "string" ? properties.find(({ id }) => id === groupBy) : undefined;
   if (!property) return new Set([...shown.map(({ id }) => id), ...moved]);

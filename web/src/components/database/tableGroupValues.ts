@@ -35,7 +35,8 @@ export function tableGroupValueReader(
   });
   const props = properties.map(galleryPresentationProperty);
   const prop = props.find((candidate) => candidate.id === property.id)!;
-  const dbProps = { [property.dataSourceId]: props };
+  // A formula reading another database through a relation reads its pages with that database's properties, as its cell does.
+  const dbProps = { ...propsByDb, [property.dataSourceId]: props } as Record<string, DbProperty[]>;
   if (property.type === "rollup") {
     // A rollup groups by the values it works out, each related value it shows
     // as it is (tableGroupsOf).

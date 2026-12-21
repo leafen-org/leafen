@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import { useLendRowOrder, type LentRowOrder } from "./lentRowSiblings";
 import { rowsOfItsGroup } from "./rowPeekGroup";
-import { projectRows } from "./viewRowProjection";
+import { projectRows, type ViewRowsRead } from "./viewRowProjection";
 
 type ShownRowsInput = {
   rows: readonly GraphRow[];
@@ -12,10 +12,12 @@ type ShownRowsInput = {
   pageId: string;
   workspaceId: string;
   subitems: boolean;
+  /** What its cells read values with, which its filters and sorts read through relations with too (ViewRowsRead). */
+  related: ViewRowsRead | null;
 };
 
-const shownRows = ({ rows, properties, view, currentUserId, pageId, workspaceId, subitems }: ShownRowsInput) =>
-  projectRows({ currentUserId, pageId, properties, rows, view, workspaceId, subitems: subitems ? { faded: new Set<string>() } : undefined });
+const shownRows = ({ rows, properties, view, currentUserId, pageId, workspaceId, subitems, related }: ShownRowsInput) =>
+  projectRows({ currentUserId, pageId, properties, rows, view, workspaceId, subitems: subitems ? { faded: new Set<string>() } : undefined, related });
 
 /** The rows before and after one among its group's as shown (rowsOfItsGroup); null for a row the view doesn't show. */
 function siblingsAmong(shown: readonly GraphRow[], rowId: string, input: ShownRowsInput) {
@@ -35,26 +37,26 @@ export function useRowPeekSiblings({ rowId, lendTo, ...input }: ShownRowsInput &
   rowId: string | undefined;
   lendTo?: (rowId: string) => void;
 }): { previous?: string; next?: string } {
-  const { rows, properties, view, currentUserId, pageId, workspaceId, subitems } = input;
+  const { rows, properties, view, currentUserId, pageId, workspaceId, subitems, related } = input;
   const lendToNow = useRef(lendTo);
   lendToNow.current = lendTo;
   const lending = Boolean(lendTo);
   const lentOrder = useMemo((): LentRowOrder | null => {
     if (!lending) return null;
-    const same = { rows, properties, view, currentUserId, pageId, workspaceId, subitems };
+    const same = { rows, properties, view, currentUserId, pageId, workspaceId, subitems, related };
     // Worked out once a peek asks, not as the view draws.
     let shown: readonly GraphRow[] | null = null;
     return {
       siblingsOf: (id) => siblingsAmong(shown ??= shownRows(same), id, same),
       open: (id) => lendToNow.current?.(id),
     };
-  }, [currentUserId, lending, pageId, properties, rows, subitems, view, workspaceId]);
+  }, [currentUserId, lending, pageId, properties, related, rows, subitems, view, workspaceId]);
   useLendRowOrder(lentOrder);
   return useMemo(() => {
     if (!rowId) return {};
-    const same = { rows, properties, view, currentUserId, pageId, workspaceId, subitems };
+    const same = { rows, properties, view, currentUserId, pageId, workspaceId, subitems, related };
     return siblingsAmong(shownRows(same), rowId, same) ?? {};
-  }, [currentUserId, pageId, properties, rowId, rows, subitems, view, workspaceId]);
+  }, [currentUserId, pageId, properties, related, rowId, rows, subitems, view, workspaceId]);
 }
 
 /**

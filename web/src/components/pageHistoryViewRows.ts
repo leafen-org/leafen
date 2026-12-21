@@ -33,7 +33,9 @@ export function pageHistoryViewRows(database: PageHistoryDatabase, view: PageHis
   const shown = { id: view.id ?? "", databaseId: database.dataSourceId ?? "", name: view.name, type: view.type, config, position: 0 } as unknown as DbView;
   try {
     const byId = new Map(marks.map((mark) => [mark.row.id, mark]));
-    return applyView(pages, properties, shown, {}, {}, nativeBoardQueryBounds).flatMap((page) => byId.get(page.id) ?? []);
+    // A formula reading another of its rows through a relation (a sub-item's parent) reads it among them.
+    return applyView(pages, properties, shown, Object.fromEntries(pages.map((page) => [page.id, page])), {}, nativeBoardQueryBounds)
+      .flatMap((page) => byId.get(page.id) ?? []);
   } catch {
     return marks;
   }

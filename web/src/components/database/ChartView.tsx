@@ -115,6 +115,8 @@ export function ChartView({
           search,
           currentPageId: contextPageId,
           currentUserId: snapshot.currentUserId,
+          // Its filters read through relations as its values do, the properties read with its pages (pagesById).
+          propsByDb: snapshot.propertiesByDatabaseId,
         }, snapshot.queryBounds),
     [
       rows,

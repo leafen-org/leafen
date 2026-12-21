@@ -266,12 +266,12 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const view = useMemo(() => timelinePresentationView(snapshot.view), [snapshot.view]);
   // Its rows its filters keep, in its sorts' order; with sub-items, those around them its sub-item option
   // shows, faded. An edit that arrives places the rows it changed alone (viewRowProjection.ts);
-  // a value picked shows at once (each row's page read as it is now, after the order), the order worked out behind the press (useDeferredPlacing).
-  const placing = useDeferredPlacing(snapshot.rows, snapshot.view);
+  // a value picked shows at once (each row's page read as it is now, after the order), the order worked out behind the press (useDeferredPlacing), reading through relations as its bars do.
+  const placing = useDeferredPlacing(snapshot.rows, snapshot.view, snapshot.propertyValueContext);
   const { rows: placed, faded } = useMemo(() => {
     const subitems = placing.rows.some((row) => !!row.subitemParentId) ? { faded: NO_FADED } : undefined;
     return { rows: projectRows({ currentUserId: snapshot.currentUserId, pageId: snapshot.contextPageId ?? "", properties: snapshot.properties,
-      rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId, subitems }), faded: subitems?.faded ?? NO_FADED };
+      rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId, subitems, related: placing.related ?? null }), faded: subitems?.faded ?? NO_FADED };
   }, [placing, snapshot.contextPageId, snapshot.currentUserId, snapshot.properties, snapshot.workspaceId]);
   const scoped = useMemo(() => placed.flatMap((row) => pagesById[row.id] ?? []), [pagesById, placed]);
   // An inline timeline shows its first rows and "더 불러오기", as a table does.

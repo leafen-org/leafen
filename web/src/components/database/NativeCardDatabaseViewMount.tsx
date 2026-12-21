@@ -140,7 +140,7 @@ export function NativeCardDatabaseViewMount({
     const scope = placing.view.type === "list" && subitemsEnabled ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
     const related = placing.related;
     const rows = projectRows({ currentUserId, pageId: contextPageId ?? pageId, properties, rows: placing.rows, view: placing.view, workspaceId, subitems: scope,
-      related: related && { pagesById: related.pagesById, propsByDb: related.propsByDatabaseId } });
+      related: related ?? null });
     // A map shows the top rows, with no word of it on its filter icon.
     return { placedRows: placing.view.type === "map" && subitemsEnabled ? rows.filter((row) => !row.subitemParentId) : rows, fadedRowIds: scope?.faded };
   }, [contextPageId, currentUserId, pageId, placing, properties, subitemsEnabled, workspaceId]);

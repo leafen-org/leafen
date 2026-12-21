@@ -204,7 +204,7 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     content: { dataSourceId: sourceId, viewId: activeView.id },
   }), [activeView.id, sourceId]);
   // Its status filter's list opens the options of the databases a task the view shows is in (statusFilterFolded).
-  const shownKey = useMemo(() => JSON.stringify([...new Set(projectRows({ currentUserId: me, pageId: sourceId, properties, rows, view: activeView, workspaceId })
+  const shownKey = useMemo(() => JSON.stringify([...new Set(projectRows({ currentUserId: me, pageId: sourceId, properties, rows, view: activeView, workspaceId, related: null })
     .flatMap((row) => statusConfig.rowOptionIds[row.id] ?? []))]), [activeView, me, properties, rows, sourceId, statusConfig, workspaceId]);
   const shownProperties = useMemo(() => properties.map((property) => property.id === STATUS
     ? { ...property, config: { ...property.config, shownOptionIds: JSON.parse(shownKey) as string[] } } : property), [properties, shownKey]);

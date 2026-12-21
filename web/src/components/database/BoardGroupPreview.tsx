@@ -151,7 +151,8 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
     id: local.id, databaseId: local.dataSourceId, name: local.name, type: "table", position: 0,
     config: { ...local.config, rowOrder: filters.view.config.rowOrder, sorts: undefined, search: undefined,
       quickFilters: [...(local.config.quickFilters as ViewConfig["quickFilters"] ?? []), ...(filters.lockedFilter ? [filters.lockedFilter] : [])] } as ViewConfig,
-  } satisfies DbView, { ...filters.pagesById }, { currentUserId: filters.currentUserId }, filters.bounds) : group.rows;
+  } satisfies DbView, { ...filters.pagesById }, { currentUserId: filters.currentUserId,
+    propsByDb: filters.snapshot.propertiesByDatabase as Record<string, DbProperty[]> }, filters.bounds) : group.rows;
   const rows = needle ? narrowed.filter((row) => rowText(row, properties).includes(needle)) : narrowed;
   const parts = sections?.(rows).filter((part) => part.rows.length > 0);
   const table = (shown: readonly Page[]) => (

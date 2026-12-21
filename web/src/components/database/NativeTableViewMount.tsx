@@ -5,7 +5,7 @@ import { RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabas
 import { madeAfterPaint } from "./madeAfterPaint";
 import type { GraphDataSource, GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
-import type { DbProperty, Page, ViewConfig } from "@/lib/types";
+import type { DbProperty, ViewConfig } from "@/lib/types";
 import {
   TableView,
   type TableRowOpenMode,
@@ -15,12 +15,12 @@ import {
   type TableViewSnapshot,
 } from "./TableView";
 import { nativeBoardQueryBounds } from "./boardViewModel";
-import { graphRowsIdentity, nativeDatabaseFilterSnapshot, type DatabaseFilterGraph } from "./databaseFilterSnapshot";
+import { graphRowsIdentity, type DatabaseFilterGraph } from "./databaseFilterSnapshot";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { firstLoadLimit, groupRowLoads, loadMoreStep, tableRowWindow, topRowCount } from "./queryProjection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useNativePropertyCells } from "./useNativePropertyCells";
-import { projectRows, rowsAsNow, useDeferredPlacing } from "./viewRowProjection";
+import { graphViewRowsRead, projectRows, rowsAsNow, useDeferredPlacing } from "./viewRowProjection";
 import { viewQuery, type ViewNoResultsCommands } from "./DatabaseNoResults";
 import { DashboardFilteredContext } from "./dashboardWidgetHeight";
 import { galleryPresentationPage } from "./galleryViewModel";
@@ -77,6 +77,12 @@ type NativeTableViewMountProps = {
   /** The toolbar's filter menu and search, for a table its query leaves empty. */
   noResults?: ViewNoResultsCommands;
 };
+
+// What a filter or sort on a formula or a rollup reads through (ViewRowsRead): the related databases' pages and
+// properties, as its cells read them; none while no property reads another row.
+function relatedRead(graph: DatabaseFilterGraph | undefined, currentUserId: string | undefined, workspaceId: string) {
+  return graph ? graphViewRowsRead(graph, workspaceId, currentUserId) : null;
+}
 
 function subitemWindows(rows: readonly GraphRow[], snapshotIdentity: string) {
   const children = new Map<string, string[]>();
@@ -147,10 +153,8 @@ export function NativeTableViewMount({
   // With sub-items, the rows shown around those the filter keeps fade.
   const { placedRows, fadedRowIds } = useMemo(() => {
     const scope = subitemsEnabled ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
-    const related = placing.related
-      ? nativeDatabaseFilterSnapshot({ currentUserId: currentUserId ?? "", graph: placing.related, snapshotIdentity: "", workspaceId }) : undefined;
     const projected = projectRows({ currentUserId, pageId: contextPageId ?? pageId, properties, rows: placing.rows, view: placing.view, workspaceId, subitems: scope,
-      related: related && { pagesById: related.pagesById as Record<string, Page | undefined>, propsByDb: related.propertiesByDatabase } });
+      related: relatedRead(placing.related, currentUserId, workspaceId) });
     return { placedRows: projected, fadedRowIds: scope?.faded };
   }, [contextPageId, currentUserId, pageId, placing, properties, subitemsEnabled, workspaceId]);
   // Each placed row as it is now: values changed since show in their places.
@@ -178,7 +182,7 @@ export function NativeTableViewMount({
   madeRowPlace.current = (afterRowId) => {
     const search = view.config.search;
     const rowsNow = typeof search === "string" && search.trim() ? projectRows({ currentUserId, pageId: contextPageId ?? pageId, properties, rows,
-      view: { ...view, config: { ...view.config, search: undefined } }, workspaceId }) : projectedRowsRef.current;
+      view: { ...view, config: { ...view.config, search: undefined } }, workspaceId, related: relatedRead(readsRelated ? filterGraph : undefined, currentUserId, workspaceId) }) : projectedRowsRef.current;
     const ids = new Set(rowsNow.map(({ id }) => id));
     const tops = rowsNow.filter((candidate) => !candidate.subitemParentId || !ids.has(candidate.subitemParentId));
     const after = afterRowId ? tops.findIndex((candidate) => candidate.id === afterRowId) : -1;

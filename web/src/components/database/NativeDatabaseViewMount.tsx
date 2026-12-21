@@ -386,7 +386,7 @@ export function NativeDatabaseViewMount({
   }, [activeView, effectiveView, toolbarSearch]);
   useDatabaseDocumentViewName({ block, views, dashboardWidgets, activeView, ownPage, listOnly });
   const peekSiblings = useRowPeekSiblings({ rowId: controller.rowSelection?.rowId, rows, properties, view: toolbarView,
-    currentUserId: session?.user.id, pageId: filterPageId ?? pageId, workspaceId, subitems: subitemsOn, lendTo: onOpenRow && openRow });
+    currentUserId: session?.user.id, pageId: filterPageId ?? pageId, workspaceId, subitems: subitemsOn, related: rowPreviewPropertyValueContext, lendTo: onOpenRow && openRow });
   // A signed-in reader reads the automations; only an editor changes them.
   const automationService = useMemo(() => session && !listOnly
     ? createDatabaseAutomationService(api, session, pageId, source.id)
@@ -682,7 +682,7 @@ export function NativeDatabaseViewMount({
     session, pageId, dataSourceId: source.id, properties, propertyValueContext: rowPreviewPropertyValueContext, title: databaseBlockSourceName(block, source, ownPageTitle || displayTitle),
     previewRows: viewPreviewPages(rows, propertyValueSnapshot.pagesById as Readonly<Record<string, Page | undefined>>), editing: rowPagePropertyEditing,
     firstShown: () => viewFirstShownRowId({ rows, properties, view: toolbarView, currentUserId: session?.user.id,
-      pageId: filterPageId ?? pageId, workspaceId, subitems: subitemsOn ? { faded: new Set() } : undefined }),
+      pageId: filterPageId ?? pageId, workspaceId, subitems: subitemsOn ? { faded: new Set() } : undefined, related: rowPreviewPropertyValueContext }),
   } : null);
   const layoutBuilder = builder ? <PageLayoutTabProviders environment={tabEnvironment}>{builder}</PageLayoutTabProviders> : null;
   const accessDialog = usePropertyAccessDialog({ session, workspaceId, source, properties,
