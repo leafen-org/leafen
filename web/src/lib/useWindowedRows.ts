@@ -1,4 +1,4 @@
-import { type CSSProperties, type Key, type RefObject, startTransition, useEffect, useLayoutEffect, useState } from "react";
+import { type CSSProperties, type Key, type RefObject, startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { defaultRangeExtractor, type Range, useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import { afterNextPaint } from "./afterPress";
@@ -68,6 +68,16 @@ export type WindowedRows = {
   reveal(index: number): void;
 };
 
+/** Has a list stand `height` high at least, or lets go of it: once what it
+ * now draws is laid out under the height it held, its lines being size
+ * containers of their own whose words come a layout after them. */
+function holdHeight(list: HTMLElement, height: number | undefined) {
+  const least = height === undefined ? "" : `${height}px`;
+  if (list.style.minHeight === least) return;
+  if (!least) void list.offsetHeight;
+  list.style.minHeight = least;
+}
+
 /**
  * A long list of rows drawn only around what its page shows, as TanStack
  * Virtual places them in the element (or window) that scrolls the page: rows
@@ -102,10 +112,40 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     heldLines.set(list, lines);
     list.setAttribute(HELD_LINES, "");
   });
+  // How high the list holds itself while it leaves lines out: null as high as
+  // it stands, undefined not at all.
+  const held = useRef<number | null | undefined>(undefined);
+  // The items a short list draws (null once it is long), and how high each
+  // stood as the list grew long.
+  const shortKeys = useRef<readonly Key[] | null>(null);
+  const stood = useRef<ReadonlyMap<Key, number>>(new Map());
   // undefined until the list has drawn and its scroller is known.
   const [scroller, setScroller] = useState<HTMLElement | null | undefined>(undefined);
   const [margin, setMargin] = useState(0);
   const large = count > threshold;
+  // A short list grown long, before its lines are taken out: it holds the
+  // height it stands at, laid out so the hold is there as they go, and they
+  // keep the heights they stood at where they are left out — guessed again, a
+  // list of tall lines was suddenly much shorter and its page went back up it.
+  // Its scroller is found at once, so the lines in view stay as they are: the
+  // list drawn empty first, the browser followed a grouped table's head to
+  // the page's top.
+  if (large && shortKeys.current) {
+    const list = listRef.current, keys = shortKeys.current;
+    shortKeys.current = null;
+    if (list) {
+      const heights = new Map<Key, number>();
+      for (const line of list.querySelectorAll<HTMLElement>(":scope > [data-index]")) {
+        const key = keys[Number(line.dataset.index)];
+        if (key !== undefined) heights.set(key, line.offsetHeight);
+      }
+      stood.current = heights;
+      holdHeight(list, list.offsetHeight);
+      void list.offsetHeight;
+      const found = scroller === undefined ? scrollingAncestor(list) : null;
+      if (found) setScroller(found);
+    }
+  }
   const windowed = large && scroller !== undefined;
   // How many lines a list drawn whole has drawn: -1 until it has lines and
   // its first frame's are found, null once all are.
@@ -136,6 +176,18 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
       setDrawn((current) => current === null || current + progressive >= count ? null : current + progressive);
     }));
   }, [count, drawn, partial, progressive]);
+  // A list that leaves lines out holds the height of all of them itself, not
+  // by its gaps alone. WebKit lays a size container out before it styles what
+  // was just drawn in it: the lines and the gap taken out are gone by then and
+  // those put in not there yet, so for that layout the list stood shorter by
+  // all of them, and a page scrolled past its end was pulled back to it — over
+  // and over, a long table's end never reached. Written as each draw ends, the
+  // height is there for the next one; before the virtualizer moves the page or
+  // the scroller is looked for, both of which lay the page out.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (list) holdHeight(list, held.current === null ? list.offsetHeight : held.current);
+  });
   // Found once the list is long, when what scrolls the page overflows.
   useLayoutEffect(() => {
     if (large && listRef.current) setScroller(scrollingAncestor(listRef.current));
@@ -165,7 +217,8 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     for (const index of [...pinned, ...pinFor?.(range.startIndex) ?? []]) if (index >= 0 && index < range.count) indexes.add(index);
     return [...indexes].sort((left, right) => left - right);
   };
-  const shared = { count, estimateSize, getItemKey, overscan: 8, scrollMargin: margin, rangeExtractor };
+  const sizeOf = (index: number) => (stood.current.size ? stood.current.get(getItemKey(index)) : undefined) ?? estimateSize(index);
+  const shared = { count, estimateSize: sizeOf, getItemKey, overscan: 8, scrollMargin: margin, rangeExtractor };
   const inElement = useVirtualizer<HTMLElement, HTMLElement>({
     ...shared, enabled: windowed && scroller !== null, getScrollElement: () => scroller ?? null,
     // Starts where its scroller stands: a list that grows past `threshold`
@@ -179,16 +232,26 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
 
   if (!large) {
     const shown = partial ? Math.max(0, Math.min(count, drawn ?? count)) : count;
-    let after = 0;
-    for (let index = shown; index < count; index += 1) after += estimateSize(index);
+    let after = 0, all = 0;
+    if (shown < count) for (let index = 0; index < count; index += 1) {
+      const size = estimateSize(index);
+      all += size;
+      if (index >= shown) after += size;
+    }
+    held.current = after > 0 ? all : undefined;
+    const keys = Array.from({ length: shown }, (_, index) => getItemKey(index));
+    shortKeys.current = keys;
     return {
-      entries: Array.from({ length: shown }, (_, index) => ({ kind: "row", index, key: getItemKey(index) })),
+      entries: keys.map((key, index) => ({ kind: "row", index, key })),
       after,
       reveal() { if (partial) setDrawn(null); },
     };
   }
   // A long list draws nothing until its scroller is found, before paint.
-  if (!windowed) return { entries: [], after: count * estimateSize(0), reveal() {} };
+  if (!windowed) {
+    held.current = null;
+    return { entries: [], after: count * estimateSize(0), reveal() {} };
+  }
   const entries: WindowedRowEntry[] = [];
   let cursor = margin;
   for (const item of virtualizer.getVirtualItems()) {
@@ -196,9 +259,11 @@ export function useWindowedRows({ listRef, count, threshold, estimateSize, getIt
     entries.push({ kind: "row", index: item.index, key: item.key });
     cursor = Math.max(cursor, item.end);
   }
+  const total = virtualizer.getTotalSize();
+  held.current = total;
   return {
     entries,
-    after: Math.max(0, margin + virtualizer.getTotalSize() - cursor),
+    after: Math.max(0, margin + total - cursor),
     measure: virtualizer.measureElement,
     reveal: (index) => virtualizer.scrollToIndex(index, { align: "auto" }),
   };
