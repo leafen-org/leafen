@@ -2286,7 +2286,7 @@
   "sidebarPresetByWorkspace": "Erstellt von Workspace",
   "sidebarPresetChangeIcon": "Icon ändern",
   "sidebarPresetPageWarning": "Einige Mitglieder dieses Workspaces können diese Seite nicht öffnen",
-  "sidebarPresetWarning": "Einige Mitglieder dieses Workspaces können nicht alle Tastaturkürzel oder Bereiche dieser Voreinstellung nutzen",
+  "sidebarPresetWarning": "Einige Mitglieder dieses Workspaces können nicht alle Schnellzugriffe oder Bereiche dieser Voreinstellung nutzen",
   "sidebarPresetPreview": "Vorschau",
   "sidebarPresetPreviewEnd": "Vorschau verlassen",
   "sidebarPresetsLeave": "Änderungen an der Seitenleiste verwerfen?",
