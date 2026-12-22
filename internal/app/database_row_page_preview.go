@@ -56,7 +56,7 @@ func loadDatabaseRowPagePreview(app core.App, rowID string) ([]storedDatabaseRow
 			WHERE [[tree]].[[depth]] < {:depth}
 				AND [[tree]].[[type]] NOT IN ('toggle', 'toggle_heading_1', 'toggle_heading_2', 'toggle_heading_3', 'toggle_heading_4')
 		)
-		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]], '' AS [[sort_key]]
+		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]]
 		FROM [[tree]]
 		ORDER BY [[depth]], [[parent_id]], [[position]], [[id]]
 		LIMIT {:most}

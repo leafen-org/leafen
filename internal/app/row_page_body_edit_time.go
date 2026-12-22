@@ -121,7 +121,7 @@ func rowPageBodyWordsDrawn(app core.App, rowID string, written []crdt.TextChange
 			Bind(dbx.Params{"rowId": rowID}).Row(&owner); err != nil {
 			return false, err
 		}
-		post, err := loadDatabaseRowPageBodyWindow(app, owner, rowID, "", feedPostBodyBlocks)
+		post, err := loadDatabaseRowPageBodyWindow(app, owner, rowID, databaseRowPageBlockPlace{}, feedPostBodyBlocks)
 		if err != nil {
 			return false, err
 		}

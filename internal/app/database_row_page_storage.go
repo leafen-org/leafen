@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -95,7 +94,7 @@ func loadDatabaseRowPageWindowInTransactionFor(
 	if card := databaseRowPageCardReads[body]; card != nil {
 		window, err = card(app, rowID)
 	} else {
-		window, err = loadDatabaseRowPageBodyWindow(app, authority.OwnerID, rowID, cursor.SortKey, limit)
+		window, err = loadDatabaseRowPageBodyWindow(app, authority.OwnerID, rowID, cursor.After, limit)
 	}
 	if err != nil {
 		return databaseRowPageSnapshot{}, err
@@ -136,12 +135,14 @@ func loadDatabaseRowPageWindowInTransactionFor(
 	}
 	var nextCursor *string
 	if hasMore && len(window) > 0 {
+		last := window[len(window)-1]
 		encoded, err := encodeDatabaseRowPageCursor(databaseRowPageCursor{
 			PrincipalID: principalID, RowID: rowID,
 			ContainerSnapshotRevision: containerRevision,
 			AuthorityRevision:         authority.AuthorityRevision,
 			BodySnapshotRevision:      authority.BodySnapshotRevision,
-			SortKey:                   window[len(window)-1].SortKey, Limit: limit,
+			After:                     databaseRowPageBlockPlace{ParentID: last.ParentID, Position: last.Position, ID: last.ID},
+			Limit:                     limit,
 		})
 		if err != nil {
 			return databaseRowPageSnapshot{}, err
@@ -303,48 +304,31 @@ func loadDatabaseRowPageValues(
 }
 
 // loadDatabaseRowPageBodyWindow reads a window of a row page's body in the
-// order of its blocks' parents, places and IDs, after the block a cursor's
-// key names. The key carries the three with ':' between them, and the window
-// goes on after them compared in that same order, never as the joined text:
-// ':' sorts after the digits a parent's ID or a place's end can begin with,
-// so the text's order isn't the blocks'.
+// order of its blocks' parents, places and IDs, after the block a cursor
+// names (the body's start for none), compared as the three they are and never
+// as one joined text, whose order isn't the blocks'.
 func loadDatabaseRowPageBodyWindow(
 	app core.App,
 	ownerID string,
 	rowID string,
-	cursor string,
+	after databaseRowPageBlockPlace,
 	limit int,
 ) ([]storedDatabaseRowPageBodyBlock, error) {
 	params := dbx.Params{"ownerId": ownerID, "rowId": rowID, "limit": limit + 1}
-	after := ""
-	if cursor != "" {
-		parentID, position, id, ok := splitDatabaseRowPageSortKey(cursor)
-		if !ok {
-			return nil, errDatabaseRowPageCursorInvalid
-		}
-		after = `AND ([[parent_id]], [[position]], [[id]]) > ({:afterParentId}, {:afterPosition}, {:afterId})`
-		params["afterParentId"], params["afterPosition"], params["afterId"] = parentID, position, id
+	from := ""
+	if after.ID != "" {
+		from = `AND ([[parent_id]], [[position]], [[id]]) > ({:afterParentId}, {:afterPosition}, {:afterId})`
+		params["afterParentId"], params["afterPosition"], params["afterId"] = after.ParentID, after.Position, after.ID
 	}
 	blocks := []storedDatabaseRowPageBodyBlock{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]],
-			[[parent_id]] || ':' || [[position]] || ':' || [[id]] AS [[sort_key]]
+		SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]]
 		FROM {{leafen_blocks}} INDEXED BY [[idx_leafen_blocks_page_order]]
-		WHERE [[owner]]={:ownerId} AND [[page_id]]={:rowId} ` + after + `
+		WHERE [[owner]]={:ownerId} AND [[page_id]]={:rowId} ` + from + `
 		ORDER BY [[parent_id]], [[position]], [[id]]
 		LIMIT {:limit}
 	`).Bind(params).All(&blocks)
 	return blocks, err
-}
-
-// splitDatabaseRowPageSortKey reads a window cursor's key back into its last
-// block's parent, place and ID; no part of any holds a ':'.
-func splitDatabaseRowPageSortKey(key string) (string, string, string, bool) {
-	parts := strings.Split(key, ":")
-	if len(parts) != 3 || parts[2] == "" {
-		return "", "", "", false
-	}
-	return parts[0], parts[1], parts[2], true
 }
 
 // loadDatabaseRowPageFirstBlock reads a body's first block and the first block
@@ -355,7 +339,7 @@ func loadDatabaseRowPageFirstBlock(app core.App, rowID string) ([]storedDatabase
 	for parentID := ""; len(blocks) < 2; parentID = blocks[len(blocks)-1].ID {
 		var block storedDatabaseRowPageBodyBlock
 		err := app.DB().NewQuery(`
-			SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]], '' AS [[sort_key]]
+			SELECT [[id]], [[parent_id]], [[position]], [[type]], [[content]]
 			FROM {{leafen_blocks}}
 			WHERE [[page_id]]={:rowId} AND [[parent_id]]={:parentId}
 			ORDER BY [[position]], [[id]]
@@ -370,11 +354,4 @@ func loadDatabaseRowPageFirstBlock(app core.App, rowID string) ([]storedDatabase
 		blocks = append(blocks, block)
 	}
 	return blocks, nil
-}
-
-// validDatabaseRowPageSortKey says whether a cursor carries a key a window
-// gave.
-func validDatabaseRowPageSortKey(key string) bool {
-	_, _, _, ok := splitDatabaseRowPageSortKey(key)
-	return ok
 }

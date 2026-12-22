@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -74,23 +73,12 @@ type databaseRowPageAuthority struct {
 	mover databaseMover
 }
 
-type databaseRowPageCursor struct {
-	PrincipalID               string `json:"principalId"`
-	RowID                     string `json:"rowId"`
-	ContainerSnapshotRevision int    `json:"containerSnapshotRevision"`
-	AuthorityRevision         int    `json:"authorityRevision"`
-	BodySnapshotRevision      int    `json:"bodySnapshotRevision"`
-	SortKey                   string `json:"sortKey"`
-	Limit                     int    `json:"limit"`
-}
-
 type storedDatabaseRowPageBodyBlock struct {
 	ID       string `db:"id"`
 	ParentID string `db:"parent_id"`
 	Position string `db:"position"`
 	Type     string `db:"type"`
 	Content  string `db:"content"`
-	SortKey  string `db:"sort_key"`
 }
 
 // databaseRowPageValuesMaxBodyBytes holds an item's title as long as a page's
@@ -419,37 +407,6 @@ func databaseRowPageSnapshotIdentity(rowID string, containerRevision, authorityR
 			strconv.Itoa(authorityRevision) + ":" + strconv.Itoa(bodyRevision),
 	))
 	return hex.EncodeToString(digest[:])
-}
-
-func encodeDatabaseRowPageCursor(cursor databaseRowPageCursor) (string, error) {
-	encoded, err := json.Marshal(cursor)
-	if err != nil || len(encoded) > databaseRowPageCursorBytes {
-		return "", errDatabaseRowPageCursorInvalid
-	}
-	return base64.RawURLEncoding.EncodeToString(encoded), nil
-}
-
-func decodeDatabaseRowPageCursor(raw, principalID, rowID string, limit int) (databaseRowPageCursor, error) {
-	if strings.TrimSpace(raw) == "" {
-		return databaseRowPageCursor{
-			PrincipalID: principalID, RowID: rowID, Limit: limit,
-		}, nil
-	}
-	decoded, err := base64.RawURLEncoding.DecodeString(raw)
-	if err != nil || len(decoded) == 0 || len(decoded) > databaseRowPageCursorBytes {
-		return databaseRowPageCursor{}, errDatabaseRowPageCursorInvalid
-	}
-	cursor := databaseRowPageCursor{}
-	if json.Unmarshal(decoded, &cursor) != nil || cursor.PrincipalID != principalID ||
-		cursor.RowID != rowID || !validDatabaseRowPageSortKey(cursor.SortKey) ||
-		cursor.ContainerSnapshotRevision < 0 || cursor.AuthorityRevision < 1 ||
-		cursor.BodySnapshotRevision < 0 {
-		return databaseRowPageCursor{}, errDatabaseRowPageCursorInvalid
-	}
-	if cursor.Limit != limit {
-		return databaseRowPageCursor{}, refuse(errDatabaseRowPageCursorInvalid, "%s", queryCursorLimitProblem(cursor.Limit, limit))
-	}
-	return cursor, nil
 }
 
 func loadDatabaseRowPageWindow(
