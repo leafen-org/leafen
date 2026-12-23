@@ -177,9 +177,10 @@ func localOwnerOf(app core.App) *LocalOwner {
 
 // guard turns away what isn't the owner's window: a request naming another
 // host, as a rebound name does, or sent from a page elsewhere than the
-// server's own or the packaged client's. At the outside address the owner
-// turned on — the tunnel's, or an earlier one forwarding here — the server
-// answers as any server does (devices,
+// server's own or the packaged client's. A browser extension its person added
+// is answered, but for what the app's own pages alone do (extensionAnswered).
+// At the outside address the owner turned on — the tunnel's, or an earlier one
+// forwarding here — the server answers as any server does (devices,
 // invitations and backup sign-ins come in there too), but for the window's
 // own routes. The window's frame of a provider's player comes in at
 // localhost and passes (localhostProviderFrame). What the server sends its
@@ -200,7 +201,7 @@ func (owner *LocalOwner) guard(event *core.RequestEvent) error {
 		return apiError(event, http.StatusMisdirectedRequest, errorCodeLocalOwnerAddressRejected, "This server only answers its own app.")
 	}
 	if origin := event.Request.Header.Get("Origin"); origin != "" && origin != owner.origin && !isPackagedClientOrigin(origin) &&
-		!owner.originlessFrameRequest(origin, event.Request) {
+		!owner.originlessFrameRequest(origin, event.Request) && !(isBrowserExtensionOrigin(origin) && extensionAnswered(event.Request)) {
 		return apiError(event, http.StatusForbidden, errorCodeLocalOwnerAddressRejected, "This server only answers its own app.")
 	}
 	return event.Next()
