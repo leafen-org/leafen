@@ -472,9 +472,14 @@ network's for an entry with `privateNetwork`, never the server's own machine,
 a link-local address or a cloud's metadata address. It follows at most three
 redirects, each under an entry (a secret stays with its own host), and allows
 1 MB requests, 5 MB answers, 30 seconds, 120 calls a minute for each person
-and 8 at once for each app. An action in `reads` sends GET and HEAD alone. The
-administrator sees each call: when, for whom, the host, the path, the status
-and the bytes; they are kept 30 days. When the server keeps to its network
+and 8 at once for each app. Its methods are `GET`, `HEAD`, `POST`, `PUT`, `PATCH`
+and `DELETE`, and, since 0.10.3, `OPTIONS` and what syncs with a calendar or
+contacts server (CalDAV, CardDAV): `PROPFIND`, `REPORT`, `PROPPATCH`, `MKCOL` and
+`MKCALENDAR` — name `"minLeafen": "0.10.3"` with those. An action in `reads` sends
+`GET`, `HEAD`, `OPTIONS`, `PROPFIND` and `REPORT` alone. `MOVE` and `COPY` aren't
+sent: move an event by a `PUT` where it goes (`If-None-Match: *`), then a `DELETE`
+where it was. The administrator sees each call: when, for whom, the host, the
+path, the status and the bytes; they are kept 30 days. When the server keeps to its network
 (outside connections off), the relay reaches only that network too.
 
 ### Outside logins

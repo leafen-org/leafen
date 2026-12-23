@@ -159,6 +159,7 @@ export interface ApiResponse<T = unknown> {
     contentType?: string;
 }
 export interface RelayRequest {
+    /** GET, HEAD, POST, PUT, PATCH or DELETE; since 0.10.3 also OPTIONS, PROPFIND, REPORT, PROPPATCH, MKCOL or MKCALENDAR. */
     method?: string;
     /** An address the administrator approved in the manifest's network.relay. */
     url: string;

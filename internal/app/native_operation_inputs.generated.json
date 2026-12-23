@@ -15605,9 +15605,15 @@
       "DELETE",
       "GET",
       "HEAD",
+      "MKCALENDAR",
+      "MKCOL",
+      "OPTIONS",
       "PATCH",
       "POST",
-      "PUT"
+      "PROPFIND",
+      "PROPPATCH",
+      "PUT",
+      "REPORT"
      ],
      "required": true,
      "closed": true
@@ -31133,9 +31139,15 @@
       "DELETE",
       "GET",
       "HEAD",
+      "MKCALENDAR",
+      "MKCOL",
+      "OPTIONS",
       "PATCH",
       "POST",
-      "PUT"
+      "PROPFIND",
+      "PROPPATCH",
+      "PUT",
+      "REPORT"
      ],
      "required": true,
      "closed": true

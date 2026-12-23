@@ -957,9 +957,12 @@ running for them; the plugin's own account has none.
   allows 1 MB requests, 5 MB responses, 30 seconds, 120 calls a minute per plugin
   and person and 8 at once per plugin, and records host, path, status and size.
   Private-network addresses need `privateNetwork` and the administrator's
-  approval. This server's own machine (`localhost`, `127.0.0.1`, `::1`),
-  link-local addresses and a cloud's metadata address are never reached, even
-  with `privateNetwork`; `validate` refuses a relay or socket naming one, and a
+  approval. Its methods are `GET`, `HEAD`, `POST`, `PUT`, `PATCH` and `DELETE`,
+  and, since 0.10.3, `OPTIONS`, `PROPFIND`, `REPORT`, `PROPPATCH`, `MKCOL` and
+  `MKCALENDAR`, for a calendar or contacts server (CalDAV, CardDAV): name
+  `"minLeafen": "0.10.3"` with those. This server's own machine (`localhost`,
+  `127.0.0.1`, `::1`), link-local addresses and a cloud's metadata address are
+  never reached, even with `privateNetwork`; `validate` refuses a relay or socket naming one, and a
   name that resolves to one is refused when called, saying which. Secrets go
   only in headers, by name: `{{secret:NAME}}` for a secret
   the manifest lists and the administrator sets, `{{oauth:KEY}}` for an outside

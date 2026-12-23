@@ -266,10 +266,8 @@ type appManifestEndpoint struct {
 	Pages bool `json:"pages,omitempty"`
 }
 
-// appEndpointMethods are the methods an endpoint may name: HTTP's own and
-// WebDAV's, CalDAV's and CardDAV's.
-var appEndpointMethods = []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "PROPFIND", "PROPPATCH", "MKCOL",
-	"COPY", "MOVE", "LOCK", "UNLOCK", "REPORT", "MKCALENDAR", "SEARCH", "ACL"}
+// appEndpointMethods are the methods an endpoint may name.
+var appEndpointMethods = outbound.EndpointMethods
 
 // appManifestEvent runs a worker function when the app's workspace changes
 // in one of the event kinds Leafen's event webhooks know.

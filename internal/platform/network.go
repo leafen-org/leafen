@@ -144,16 +144,17 @@ func (manifest Manifest) secretNames() []string {
 }
 
 // relayer is leafen_relay for a run: one request to an approved address,
-// answered masked. An action that only reads (reads) sends only GET and
-// HEAD, which change nothing there either.
+// answered masked. An action that only reads (reads) sends only what changes
+// nothing there either (outbound.Reads).
 func (service *Service) relayer(app *installed, person account.Identity, filler *outbound.Credentials, reads bool) appengine.HostFunc {
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		request := outbound.Request{}
 		if err := json.Unmarshal(payload, &request); err != nil {
 			return nil, fmt.Errorf(`%w: it takes {"method", "url", "headers", "body", "bodyBase64"}`, errRelayDenied)
 		}
-		if method := strings.ToUpper(request.Method); reads && method != "GET" && method != "HEAD" {
-			return nil, fmt.Errorf("%w: the manifest says this action only reads (reads): it sends GET and HEAD alone", errRelayDenied)
+		if reads && !outbound.Reads(request.Method) {
+			return nil, fmt.Errorf("%w: the manifest says this action only reads (reads): it sends %s alone",
+				errRelayDenied, strings.Join(outbound.ReadingMethods, ", "))
 		}
 		secrets, err := service.secretValues(ctx, app.manifest.ID)
 		if err != nil {

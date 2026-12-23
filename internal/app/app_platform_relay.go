@@ -38,7 +38,8 @@ var (
 	appRelayLimiter = outbound.NewLimits(appRelayPerMinute, appRelayConcurrent)
 	// appRelayMethods are the methods the relay sends — the boundary sends
 	// no other — named as the route's own input, which its description gives.
-	appRelayMethods = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true}
+	appRelayMethods = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true,
+		"OPTIONS": true, "PROPFIND": true, "PROPPATCH": true, "MKCOL": true, "REPORT": true, "MKCALENDAR": true}
 )
 
 type appRelayCall struct {
@@ -60,7 +61,7 @@ func runAppRelay(ctx context.Context, call appRelayCall, input appRelayInput) (a
 	method := strings.ToUpper(input.Method)
 	if !appRelayMethods[method] {
 		logAppRelay(call, outbound.Record{Method: method, Outcome: "denied"})
-		return appRelayResponse{}, fmt.Errorf("%w: a method and an address", errAppRelayDenied)
+		return appRelayResponse{}, fmt.Errorf("%w: %v", errAppRelayDenied, outbound.Sent(method))
 	}
 	secrets, err := appSecretValues(call.App, call.Install.ID)
 	if err != nil {

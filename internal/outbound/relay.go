@@ -34,7 +34,6 @@ const (
 var (
 	secretPattern = regexp.MustCompile(`\{\{secret:([A-Z][A-Z0-9_]{0,63})\}\}`)
 	oauthPattern  = regexp.MustCompile(`\{\{oauth:([a-z][a-zA-Z0-9_-]{0,47})\}\}`)
-	methods       = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true}
 	// droppedHeaders are the headers a relay never passes, either way.
 	droppedHeaders = map[string]bool{
 		"host": true, "connection": true, "content-length": true, "transfer-encoding": true, "upgrade": true,
@@ -134,8 +133,11 @@ func Do(ctx context.Context, call Call, input Request) (Response, Record, error)
 func do(ctx context.Context, call Call, input Request, record *Record) (Response, error) {
 	denied, failed := call.Errors.Denied, call.Errors.Failed
 	target, err := url.Parse(input.URL)
-	if err != nil || !methods[record.Method] {
+	if err != nil || record.Method == "" {
 		return Response{}, fmt.Errorf("%w: a method and an address", denied)
+	}
+	if err := Sent(record.Method); err != nil {
+		return Response{}, fmt.Errorf("%w: %v", denied, err)
 	}
 	record.Host, record.Path = target.Host, target.EscapedPath()
 	body := []byte(input.Body)
@@ -258,7 +260,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 				headers.Del(name)
 			}
 		}
-		if response.StatusCode == http.StatusSeeOther || method == "POST" &&
+		if response.StatusCode == http.StatusSeeOther || methodOf(method).turns &&
 			(response.StatusCode == http.StatusMovedPermanently || response.StatusCode == http.StatusFound) {
 			method, body = "GET", nil
 		}

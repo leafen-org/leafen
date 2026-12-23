@@ -100,11 +100,6 @@ func FirstHeader(request *http.Request, names ...string) string {
 // goes to the app's worker, which answers the status, headers and body.
 // Nothing it answers can act as a page of Leafen's.
 
-// EndpointMethods are the methods an endpoint may take: HTTP's own and
-// WebDAV's, CalDAV's and CardDAV's.
-var EndpointMethods = []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "PROPFIND", "PROPPATCH", "MKCOL",
-	"COPY", "MOVE", "LOCK", "UNLOCK", "REPORT", "MKCALENDAR", "SEARCH", "ACL"}
-
 // EndpointAnswerHeaders are the headers a worker's answer may carry; Leafen sets its own others.
 var EndpointAnswerHeaders = []string{"Accept-Ranges", "Allow", "Cache-Control", "Content-Disposition", "Content-Language",
 	"Content-Range", "Content-Type", "DAV", "ETag", "Expires", "Last-Modified", "Location", "Lock-Token", "MS-Author-Via",
