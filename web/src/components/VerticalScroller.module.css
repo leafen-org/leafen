@@ -11,6 +11,22 @@
   scrollbar-gutter: stable;
 }
 
+/* A screen that has the window to itself, as an app's question to connect
+   has, scrolls by this one rule. The document never scrolls (globals.css),
+   so a screen that only filled the window (min-height) left what was past
+   its foot out of reach: the wheel, a finger and End moved nothing. It is as
+   tall as the window shows, with a phone's address bar in or out, so nothing
+   around it scrolls beside it. The bar's room is kept at both sides, so what
+   is centred stands in the window's middle whether or not it scrolls. */
+.window {
+  composes: scroller;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  scrollbar-gutter: stable both-edges;
+  overscroll-behavior: contain;
+}
+
 /* A block centred in a scroller, any scroller, stands there by margins of
    half the room beside it — max(0px, calc((100% - <its width>) / 2)) — not
    by automatic ones. A right-to-left scroller in WebKit draws its scroll bar

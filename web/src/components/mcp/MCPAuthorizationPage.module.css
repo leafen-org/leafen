@@ -1,5 +1,5 @@
 .layout {
-  min-height: 100vh;
+  composes: window from "../VerticalScroller.module.css";
   display: grid;
   place-items: center;
   padding: 24px;
