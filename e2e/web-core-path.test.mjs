@@ -5,7 +5,8 @@
 // joins by its invite link, in a browser of their own, finds it there and
 // sees a line the owner adds, though the owner reloaded the moment it
 // showed; and a database table shared with them shows a row as the owner
-// adds it, a row the owner's reload made at once keeps.
+// adds it, a row the owner's reload made at once keeps, and which, opened in
+// a side peek, shows its text as sharp as the page's.
 // Each step goes on from what the one before it made; a step that fails
 // skips the rest.
 //
@@ -195,6 +196,19 @@ describe('the web core path', () => {
     assert.deepEqual(await rowTitles(owner), [firstRow])
     await assert.doesNotReject(rowTitled(second, firstRow).waitFor(), 'the owner\'s new row shows without a reload')
     assert.deepEqual(await rowTitles(second), [firstRow])
+  })
+
+  step('a row opened in a side peek is not left on a layer of its own, which blurs its text on a half pixel', async () => {
+    // An odd window: the peek, half of it, starts on a half pixel (sidePeekWidth.ts).
+    await owner.setViewportSize({ width: 1281, height: 800 })
+    const row = rowTitled(owner, firstRow)
+    await row.hover()
+    await row.locator('[data-table-row-open="side"]').click()
+    const panel = owner.locator('aside[data-row-peek-panel][data-mode="side"][data-motion-state="open"]')
+    await panel.waitFor()
+    await panel.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+    assert.equal(await panel.evaluate((element) => getComputedStyle(element).willChange), 'auto',
+      'the open peek asks for no layer of its own')
   })
 })
 

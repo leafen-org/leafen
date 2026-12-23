@@ -46,7 +46,9 @@
   transition:
     opacity 180ms ease,
     transform 220ms cubic-bezier(0.2, 0, 0, 1);
-  will-change: transform;
+  /* No will-change: the browser gives the slide its own layer only while it
+     runs. Kept on an open peek, that layer draws its text blurred wherever
+     the peek starts on a half pixel (half an odd window, sidePeekWidth.ts). */
 }
 /* Beside the page, not over it, a side peek wears a faint ring and
    shadow, not an overlay's. */
