@@ -13,6 +13,20 @@ internal/app/mcp_connection_codes.go
 internal/app/mcp_device_connections.go
 -->
 
+## Why connect an AI agent?
+
+Connect your AI assistant to let it find, read, and update information in
+Leafen when you ask. For example, ask it to summarize project notes, turn a
+discussion into a draft page, or save useful findings from your work.
+
+Leafen can also serve as shared memory for your agents: they can consult
+information saved there and keep it updated across projects.
+
+Leafen does not include its own AI. You connect an agent you already use, such
+as Claude Code, Codex, or Hermes.
+
+## What this chapter covers
+
 This chapter shows how to connect an AI agent you already use to Leafen over
 MCP — any agent that speaks it: Claude Code, Codex, Cursor or the Claude and
 ChatGPT apps, open ones such as Hermes Agent, or one running DeepSeek or a
@@ -22,8 +36,7 @@ anyone who uses an agent. Every MCP tool, with its name and what it does, is
 in the [MCP reference](../../MCP.md); the API is in
 [Building on Leafen](../developers.md).
 
-Leafen has no AI or agent of its own. An agent comes in from outside and
-sends what it works on to its own model.
+An agent comes in from outside and sends what it works on to its own model.
 
 ## Connect an agent
 
